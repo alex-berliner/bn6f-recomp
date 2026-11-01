@@ -82,3 +82,13 @@ stands. Remaining blips after this work: the same 11, all TIMING.
 Reproduction files (germandell ~/recomp-handoff/check): blipdump.sh/blipdump2.sh (cold dumps G-3..G+3),
 blipan.py (compare), blipst.sh + blipchk.sh (save states and per-state EWRAM compare),
 blipw2.sh (watch-writes).
+
+## Reviewer check (mask width)
+
+blipan.py's "sound" mask is EWRAM 0x02007E00..0x02033600, much wider than the m4a mix
+buffer (unk_2006EF8 .. ePaletteBuffer 0x02008170) and covering game data. Rechecked every blip
+with only 0x02006EF8..0x02008170 masked, G-3..G+3, check/blipd and check/blipd2: the only other
+EWRAM bytes that differ are 1 to 5 bytes in 0x0201089a..0x020108b2 (off_2010890 m4a music
+player block), 0x02010a1c (off_2010A08 block) and 0x02010b90 (byte_2010B90, the SFX request
+byte read by asm00_0.s:92). All are sound-driver state, which lockstep does not compare, so the
+TIMING verdict stands. Future EWRAM compares should mask those sound blocks, not 0x02007E00..0x02033600.
