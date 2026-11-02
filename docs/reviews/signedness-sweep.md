@@ -41,7 +41,7 @@ Total 262 flag lines, all reviewed: **no BUG**, 2 LATENT (both fixed for faithfu
 
 | function | C | asm | what | why latent |
 |---|---|---|---|---|
-| battle_objectCountdownPhaseOrReset_8016E3C | asm00_2_8012BA2.c:4157 | asm00_2.s:18975 (str at :18982) | `ST32(R5 + oBattleObject_CurPhaseAndPhaseInitialized (0xA), PendingStateAction)`; the asm stores the word at `oBattleObject_CurStateActionPhaseAndPhaseInitialized` (0x8: state, action, phase, phase-initialised) | The address is misaligned and both targets store words aligned down (ST32 masks `& ~3` in the flat build, ARM7 forces the alignment on GBA), so the store lands at 0x8 anyway. Fixed: the 0x8 field name. |
+| battle_objectCountdownPhaseOrReset_8016E3C | asm00_2_8012BA2.c:4157 | asm00_2.s:18975 (str at :18984) | `ST32(R5 + oBattleObject_CurPhaseAndPhaseInitialized (0xA), PendingStateAction)`; the asm stores the word at `oBattleObject_CurStateActionPhaseAndPhaseInitialized` (0x8: state, action, phase, phase-initialised) | The address is misaligned and both targets store words aligned down (ST32 masks `& ~3` in the flat build, ARM7 forces the alignment on GBA), so the store lands at 0x8 anyway. Fixed: the 0x8 field name. |
 | subsystem_launchMail | asm00_1_8005C04.c:338 | asm00_1.s:6332 | `ST8(gameState + oGameState_FacingDirectionAfterWarp, ...)`; the asm does `ldrb r0; str r0, [r5,#0x30]` (a u32 field, GameState.inc: `u32 FacingDirectionAfterWarp`) | The upper three bytes stay as they were instead of becoming 0; every writer (asm00_0.s:2060, asm00_1.s:4387/5999/6134, asm03_1_1.s:14400) stores a byte-sized facing value as a word, so they are already 0. ow_player.s:2114 reads the word. Fixed: ST32. |
 
 ## Reviewed OK

@@ -4154,7 +4154,7 @@ Next battle_objectCountdownPhaseOrReset_8016E3C(void) {
 
     R0 = 0;
     ST8(R5 + oBattleObject_AIType, R0);
-    ST32(R5 + oBattleObject_CurPhaseAndPhaseInitialized,
+    ST32(R5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized,   /* asm: str at +0x8 (state..phase-init); +0xA only worked by store alignment */
          LD32(R5 + oBattleObject_PendingStateAction));
 
     /* Thumb `mov r0, #0` is MOVS, so it sets N/Z (C/V still come from

@@ -335,7 +335,7 @@ Next subsystem_launchMail(void) {
     ST32(gameState + oGameState_PlayerX,      LD32(playerObj + 0x1C));
     ST32(gameState + oGameState_PlayerY,      LD32(playerObj + 0x20));
     ST32(gameState + oGameState_PlayerZ,      LD32(playerObj + 0x24));
-    ST8 (gameState + oGameState_FacingDirectionAfterWarp, LD8(playerObj + 0x10));
+    ST32(gameState + oGameState_FacingDirectionAfterWarp, LD8(playerObj + 0x10));   /* asm: ldrb; str (a u32 field) */
 
     /* ask the game loop to switch to subsystem 0x34 (mail) */
     ST8(gameState + oGameState_SubsystemIndex, 0x34);
