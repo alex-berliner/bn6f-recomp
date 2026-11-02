@@ -6615,11 +6615,10 @@ static ChipAttrResult pick_chip_attr(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32
     u32 saved_offset = offset;
     u32 found_count = 0;
 
-    /* Backward scan: from offset down by 4 while (col - 4) >= 0, i.e. col >= 4.
-     * Original: "sub r2, #4; bge" tests the result of r2-4, so the last
-     * scanned col satisfies col >= 4; cols 0..3 are not scanned here. */
-    for (u32 col = saved_offset; col >= 4; col -= 4) {
-        found_count = scan_attr_pair(base, col, pool);
+    /* Backward scan: from offset down by 4 to the last col >= 0.
+     * asm: scan, then "sub r2, #4; bge loop", so a col of 0..3 is still scanned. */
+    for (s32 col = (s32)saved_offset; col >= 0; col -= 4) {
+        found_count = scan_attr_pair(base, (u32)col, pool);
         if (found_count > 0)
             break;
     }

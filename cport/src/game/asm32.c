@@ -1292,6 +1292,7 @@ static u32 ai_updateDiveAttack_impl(u32 obj, u32 aiVars) {
 
             ST16(aiVars + oAIAttackVars_HitElement, 0x28);
             ST8(aiVars + oAIAttackVars_AttackElement, 0);
+            return obj;   /* asm: this path ends at locret_8110A8C, skipping the shared setPanelsFromCoordinates tail */
         }
     }
 
@@ -5285,7 +5286,9 @@ static u32 advance_move_step(u32 battle_obj, u32 ai_state, u32 attack_vars) {
 
 /* battleObject_advanceMoveStep_811339A(r5=obj, r6=ai_state, r7=attack_vars) -> r1 */
 Next battleObject_advanceMoveStep_811339A(void) {
+    u32 saved_r4 = R4;   /* asm: push {r4,lr} ... pop {r4,pc}; the spawn path sets r4 = 0x14 for spawn_t1_0x0_EffectObject */
     R1 = advance_move_step(R5, R6, R7);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
