@@ -43,3 +43,26 @@ ai_prepareTargetedAttack pick.r4 (asm32.s:9261 reads the caller's r4, `push {r4}
 ## Not covered
 
 Values that are wrong but passed through a wrapper parameter (the wrapper sets R_N, so no FLAG) are only caught by the ZERO and STALE heuristics; callees whose asm reads an input through an indirect call (`bx`, jump tables) are not seen; ARM-mode functions are parsed with the Thumb rules; `NOCALL` (`--all`) lists sites with no C call found (inlined/reimplemented).
+
+## Re-run with the parser fixes (tools/asmparse.py)
+
+The asm parser is now `tools/asmparse.py`, shared by `check_live_regs.py` and `check_call_args.py`. It fixes
+three gaps that `docs/reviews/call-args-sweep.md` found: `/* */` block comments were parsed as code (in
+map_script_cutscene.s the comment line `spoils: r6` started a function named `spoils`, so
+ReadMapScriptHalfword and its neighbours were lost or misattributed); colon-less local labels on their own
+line (`.readjustToolkitExtraPtrsLoop`) were dropped as directives, so branches to them went nowhere; and
+`stmia r7!, {r0-r3}` read only r0 and r3 (now r0-r3, so `inputs(sound_8000808)` is r0 r1 r2 r3).
+
+Re-run over all readable C on top of 11915f65, compared with a run of the old parser on the same tree:
+
+| | old parser | new parser |
+|---|---|---|
+| sites with a live register the callee reads | 3716 | 3901 |
+| FLAG | 0 | 0 |
+| ZERO | 31 | 31 |
+| STALE | 17 | 17 |
+
+The FLAG/ZERO/STALE lines are identical (`diff` of the sorted outputs is empty), so there are **no new flags
+to review and no new BUGs**. The 185 extra sites are calls whose callee reads (now visible: the reads behind
+a block comment, a dot label or a register range) are all covered by the C wrapper's parameters or an
+`RN =` assignment. `check_call_args.py` gives the same 19 mismatches as before with the shared parser.

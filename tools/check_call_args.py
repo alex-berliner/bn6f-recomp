@@ -54,6 +54,7 @@ from typing import Union
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import funcindex  # noqa: E402
+import asmparse  # noqa: E402
 import check_live_regs as clr  # noqa: E402
 
 M32 = 0xFFFFFFFF
@@ -350,58 +351,7 @@ def operands(args: str) -> list[str]:
     return out
 
 
-def parse_asm(asm_dir: str) -> dict[str, clr.Fn]:
-    """check_live_regs.parse_asm, plus the colon-less local labels (`.loop` on its own line) that it skips
-    as directives (so branches to them were lost), and with /* */ block comments removed (their lines
-    looked like labels and instructions: `spoils: r6` became a function named `spoils`)."""
-    fns: dict[str, clr.Fn] = {}
-    for path in sorted(glob.glob(os.path.join(asm_dir, "*.s"))):
-        cur: clr.Fn | None = None
-        pending = False
-        in_comment = False
-        with open(path, encoding="utf-8", errors="replace") as fh:
-            for n, raw in enumerate(fh, 1):
-                if in_comment or "/*" in raw:             # block comments (`/* (r6:...) -> r4\n spoils: r6 */`)
-                    text, out_ = raw, ""
-                    while text:
-                        if in_comment:
-                            e = text.find("*/")
-                            if e < 0:
-                                text = ""
-                            else:
-                                text, in_comment = text[e + 2:], False
-                        else:
-                            b = text.find("/*")
-                            if b < 0:
-                                out_, text = out_ + text, ""
-                            else:
-                                out_, text, in_comment = out_ + text[:b], text[b + 2:], True
-                    raw = out_
-                if clr.START.match(raw):
-                    pending, cur = True, None
-                    continue
-                if clr.END.match(raw):
-                    cur = None
-                    continue
-                line = raw.split("//")[0].split("@")[0].strip()
-                if not line:
-                    continue
-                m = re.match(r"^(\.?\w+):", line) or re.match(r"^(\.\w+)\s*$", line)
-                if m:
-                    if pending and not m.group(1).startswith("."):
-                        cur, pending = clr.Fn(m.group(1)), False
-                        fns[cur.name] = cur
-                    if cur is not None:
-                        cur.labels[m.group(1)] = len(cur.ins)
-                    rest = line[m.end():].strip()
-                    if not rest or rest.startswith("."):
-                        continue
-                    line = rest
-                if line.startswith(".") or cur is None:
-                    continue
-                parts = line.split(None, 1)
-                cur.ins.append(clr.Ins(parts[0].lower(), parts[1] if len(parts) > 1 else "", n, os.path.basename(path)))
-    return fns
+parse_asm = asmparse.parse_asm
 
 
 class State:
@@ -783,21 +733,6 @@ def run_fn(fns: dict[str, clr.Fn], units: dict, fn: clr.Fn, init: State,
                     entry[t] = j
                     work.append(t)
     return [sites[k] for k in sorted(sites)] + extra
-
-
-_clr_effects = clr.effects
-
-
-def _effects(i: clr.Ins) -> tuple[list[str], list[str]]:
-    """check_live_regs.effects, with the register list of stmia read in full (it keeps only the names
-    spelled out, so `stmia r7!, {r0-r3}` read r0 and r3 but not r1, r2)."""
-    if i.op == "stmia":
-        base = i.args.split(",")[0].replace("!", "").strip()
-        return ([base] if base in TRACK else []) + clr.reglist(i.args), [base] if base in TRACK else []
-    return _clr_effects(i)
-
-
-clr.effects = _effects
 
 
 # ── C side ────────────────────────────────────────────────────────────────────────────────────

@@ -13,6 +13,9 @@ branches (push is not a read). The C side: all call_* wrappers of CALLEE (params
 assigned in the wrapper body) used in the function's C region, plus any `RN = ...` outside wrappers in
 that region. A register not covered is flagged. Conservative: false positives are expected; review by hand.
 
+The asm is read with tools/asmparse.py (shared with tools/check_call_args.py), which drops /* */ comments,
+keeps colon-less `.label` lines and expands register ranges on the read side (`stmia r7!, {r0-r3}`).
+
 usage: tools/check_live_regs.py [--all] [ASM_DIR]    (--all also lists callees with no C call found)
 """
 from __future__ import annotations
@@ -25,111 +28,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import funcindex  # noqa: E402
 
-START = re.compile(r"^\s*(?:thumb|arm)_(?:func|local)_start\b")
-END = re.compile(r"^\s*(?:thumb|arm)_func_end\b")
-LABEL = re.compile(r"^(\w+):")
-REG = re.compile(r"\b(r(?:1[0-2]|[0-9])|sp|lr|pc)\b")
-COND = {"beq", "bne", "bcs", "bcc", "bhs", "blo", "bmi", "bpl", "bvs", "bvc", "bhi", "bls", "bge", "blt", "bgt", "ble"}
-TRACK = [f"r{i}" for i in range(13)]
+from asmparse import COND, END, START, TRACK, Fn, Ins, effects, parse_asm, reglist, regs_of  # noqa: E402,F401
+
 CALL_CLOBBER = {"r0", "r1", "r2", "r3", "r12"}
-
-
-class Ins:
-    __slots__ = ("op", "args", "line", "file")
-
-    def __init__(self, op: str, args: str, line: int, file: str) -> None:
-        self.op, self.args, self.line, self.file = op, args, line, file
-
-
-class Fn:
-    def __init__(self, name: str) -> None:
-        self.name = name
-        self.ins: list[Ins] = []
-        self.labels: dict[str, int] = {}
-
-
-def regs_of(text: str) -> list[str]:
-    return [r for r in REG.findall(text) if r in TRACK]
-
-
-def reglist(text: str) -> list[str]:
-    m = re.search(r"\{([^}]*)\}", text)
-    out: list[str] = []
-    if not m:
-        return out
-    for part in m.group(1).split(","):
-        part = part.strip()
-        mm = re.fullmatch(r"(r\d+)-(r\d+)", part)
-        if mm:
-            out += [f"r{i}" for i in range(int(mm.group(1)[1:]), int(mm.group(2)[1:]) + 1)]
-        elif part in TRACK:
-            out.append(part)
-    return out
-
-
-def parse_asm(asm_dir: str) -> dict[str, Fn]:
-    fns: dict[str, Fn] = {}
-    for path in sorted(glob.glob(os.path.join(asm_dir, "*.s"))):
-        cur: Fn | None = None
-        pending = False
-        with open(path, encoding="utf-8", errors="replace") as fh:
-            for n, raw in enumerate(fh, 1):
-                if START.match(raw):
-                    pending, cur = True, None
-                    continue
-                if END.match(raw):
-                    cur = None
-                    continue
-                line = raw.split("//")[0].strip()
-                if not line or line.startswith((".", "@")):
-                    continue
-                m = LABEL.match(line)
-                if m:
-                    if pending:
-                        cur, pending = Fn(m.group(1)), False
-                        fns[cur.name] = cur
-                    if cur is not None:
-                        cur.labels[m.group(1)] = len(cur.ins)
-                    continue
-                if cur is None:
-                    continue
-                parts = line.split(None, 1)
-                cur.ins.append(Ins(parts[0].lower(), parts[1] if len(parts) > 1 else "", n, os.path.basename(path)))
-    return fns
-
-
-def effects(i: Ins) -> tuple[list[str], list[str]]:
-    """(reads, writes) of one non-branch instruction, over r0-r12."""
-    op, a = i.op, i.args
-    if op == "movflag":
-        return [], ["r0", "r1"]
-    if op == "push":
-        return [], []                       # saving, not using
-    if op == "pop":
-        return [], reglist(a)
-    if op in ("cmp", "cmn", "tst"):
-        return regs_of(a), []
-    if op in ("str", "strb", "strh"):
-        return regs_of(a), []
-    if op == "stmia":
-        base = a.split(",")[0].replace("!", "").strip()
-        return regs_of(a), [base] if base in TRACK else []
-    if op == "ldmia":
-        base = a.split(",")[0].replace("!", "").strip()
-        return [base] if base in TRACK else [], reglist(a) + ([base] if base in TRACK else [])
-    ops = [x.strip() for x in a.split(",", 1)]
-    if not ops or ops[0] not in TRACK:
-        return [], []
-    rd = ops[0]
-    rest = regs_of(ops[1]) if len(ops) > 1 else []
-    if op in ("mov", "mvn", "neg", "ldr", "ldrb", "ldrh", "ldrsb", "ldrsh", "adr"):
-        return rest, [rd]
-    if op in ("add", "sub", "lsl", "lsr", "asr", "ror", "orr", "and", "bic", "eor", "mul", "adc", "sbc"):
-        nops = len(a.split(","))
-        if nops >= 3:                         # rd, rs, rt/#imm
-            return rest, [rd]
-        return rest + [rd], [rd]              # rd, rt/#imm (read-modify-write)
-    return [], []
 
 
 def targets(i: Ins, fn: Fn) -> tuple[bool, list[int | str]]:
