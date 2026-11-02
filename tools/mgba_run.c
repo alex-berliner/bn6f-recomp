@@ -74,6 +74,126 @@ static uint32_t watched_load16(struct ARMCore *cpu, uint32_t a, int *cycles) {
     if (g_watch_bus && (a & 1)) bus_note("misaligned halfword load at %08x", a);
     return g_load16(cpu, a, cycles);
 }
+
+/* Checkpoint digests (--digest-every N) and --dump-at-game dumps, and where in
+ * the game frame they are taken (--digest-point):
+ *   start  at the start of the first hardware frame in which the game counter
+ *          reads G (the old default). Work the game does after its counter
+ *          increment can spill into the next hardware frame in a slower build,
+ *          so a checkpoint can catch a tile upload half done.
+ *   end    right after the store that makes the counter read G + 1, i.e. when
+ *          frame G's work is done and frame G + 1's begins: the program point
+ *          --dump-mem-at-when G + 1 dumps at (main_'s strh in the original),
+ *          found by the write to the counter, not by pc, so a port with other
+ *          code addresses is sampled at the same point. Independent of how
+ *          many hardware frames a build needs for a game frame.
+ * The end point is taken inside a hook on the CPU's store functions (as
+ * watch_loads hooks the loads): it only reads memory, so the run itself is
+ * the same in both modes. */
+static unsigned game_counter_peek(struct mCore *core, unsigned long addr);
+static struct {
+    int end;                          /* --digest-point end */
+    struct mCore *core;
+    unsigned long frame_addr;         /* --game-frame-addr: the word that points to the counter */
+    uint32_t ctr;                     /* the counter's address (where frame_addr points) */
+    unsigned long every;              /* --digest-every */
+    unsigned last;                    /* the last checkpoint digested */
+    unsigned fr;                      /* the hardware frame being run (hw= in the digest line) */
+    unsigned long at[64];             /* --dump-at-game G1,G2,... PREFIX */
+    unsigned nat;
+    unsigned long long done_at;
+    const char *at_prefix;
+} g_dg = { .last = ~0u };
+
+static void print_digest(struct mCore *core, const char *tag, unsigned g, unsigned fr) {
+    static const struct { const char *n; unsigned base, size; } dr[] = {
+        { "ewram", 0x02000000, 0x40000 }, { "pal", 0x05000000, 0x400 },
+        { "vram", 0x06000000, 0x18000 }, { "oam", 0x07000000, 0x400 } };
+    printf("%s game=%u hw=%u", tag, g, fr);
+    for (unsigned r = 0; r < 4; r++) {
+        unsigned long long h = 1469598103934665603ull;
+        for (unsigned a = 0; a < dr[r].size; a += 4) {
+            h ^= core->busRead32(core, dr[r].base + a);
+            h *= 1099511628211ull;
+        }
+        printf(" %s=%016llx", dr[r].n, h);
+    }
+    printf("\n");
+}
+
+/* --dump-at-game: the bytes the digest hashes (palette, VRAM, OAM, in that
+ * order), at the point a digest of game frame G would be taken: those of the
+ * listed frames that are G or earlier and not yet written. */
+static void dump_at_game(struct mCore *core, unsigned g) {
+    for (unsigned k = 0; k < g_dg.nat; k++) {
+        if ((g_dg.done_at >> k) & 1 || g < g_dg.at[k])
+            continue;
+        g_dg.done_at |= 1ull << k;
+        char path[512];
+        snprintf(path, sizeof path, "%s_%lu.bin", g_dg.at_prefix, g_dg.at[k]);
+        FILE *o = fopen(path, "wb");
+        if (!o) { perror(path); continue; }
+        static const unsigned base[3] = { 0x05000000, 0x06000000, 0x07000000 }, size[3] = { 0x400, 0x18000, 0x400 };
+        for (unsigned r = 0; r < 3; r++)
+            for (unsigned a = 0; a < size[r]; a += 4) {
+                uint32_t v = core->busRead32(core, base[r] + a);
+                fwrite(&v, 4, 1, o);
+            }
+        fclose(o);
+    }
+}
+
+/* A store wrote bytes [lo, hi). If it moved the pointer to the counter, follow
+ * it; if it wrote the counter, frame (counter - 1)'s work has ended. Mirrors
+ * of the addresses are not matched (the game writes both through the pointer). */
+static void end_store(uint32_t lo, uint32_t hi) {
+    struct mCore *core = g_dg.core;
+    if (lo < g_dg.frame_addr + 4 && hi > g_dg.frame_addr)
+        g_dg.ctr = core->busRead32(core, g_dg.frame_addr);
+    if (lo >= g_dg.ctr + 2 || hi <= g_dg.ctr)
+        return;
+    unsigned v = game_counter_peek(core, g_dg.frame_addr);
+    if (!v)
+        return;
+    unsigned g = v - 1;
+    if (g_dg.every && g % g_dg.every == 0 && g != g_dg.last) {
+        g_dg.last = g;
+        print_digest(core, "digest", g, g_dg.fr);
+    }
+    dump_at_game(core, g);
+}
+static void (*g_store32)(struct ARMCore *, uint32_t, int32_t, int *);
+static void (*g_store16)(struct ARMCore *, uint32_t, int16_t, int *);
+static void (*g_store8)(struct ARMCore *, uint32_t, int8_t, int *);
+static uint32_t (*g_store_multiple)(struct ARMCore *, uint32_t, int, enum LSMDirection, int *);
+static void end_store32(struct ARMCore *cpu, uint32_t a, int32_t v, int *cycles) {
+    g_store32(cpu, a, v, cycles);
+    end_store(a & ~3u, (a & ~3u) + 4);
+}
+static void end_store16(struct ARMCore *cpu, uint32_t a, int16_t v, int *cycles) {
+    g_store16(cpu, a, v, cycles);
+    end_store(a & ~1u, (a & ~1u) + 2);
+}
+static void end_store8(struct ARMCore *cpu, uint32_t a, int8_t v, int *cycles) {
+    g_store8(cpu, a, v, cycles);
+    end_store(a, a + 1);
+}
+static uint32_t end_store_multiple(struct ARMCore *cpu, uint32_t base, int mask, enum LSMDirection dir, int *cycles) {
+    uint32_t r = g_store_multiple(cpu, base, mask, dir, cycles);
+    uint32_t n = 4 * (uint32_t)__builtin_popcount((unsigned)mask & 0xFFFF);
+    end_store(base - n - 4, base + n + 4);   /* every direction (IA, IB, DA, DB) stays inside */
+    return r;
+}
+static void watch_counter_stores(struct mCore *core) {   /* --digest-point end */
+    struct ARMCore *cpu = core->cpu;
+    if (cpu->memory.store32 != end_store32) { g_store32 = cpu->memory.store32; cpu->memory.store32 = end_store32; }
+    if (cpu->memory.store16 != end_store16) { g_store16 = cpu->memory.store16; cpu->memory.store16 = end_store16; }
+    if (cpu->memory.store8 != end_store8) { g_store8 = cpu->memory.store8; cpu->memory.store8 = end_store8; }
+    if (cpu->memory.storeMultiple != end_store_multiple) {
+        g_store_multiple = cpu->memory.storeMultiple;
+        cpu->memory.storeMultiple = end_store_multiple;
+    }
+}
 static void watch_loads(struct mCore *core) {
     struct ARMCore *cpu = core->cpu;
     if (cpu->memory.load32 != watched_load32) { g_load32 = cpu->memory.load32; cpu->memory.load32 = watched_load32; }
@@ -473,9 +593,8 @@ static void do_handoff(struct mCore *core, const char *dir) {
 int main(int argc, char **argv) {
     const char *rom = NULL, *input = NULL, *shots = NULL, *bios = NULL, *dump = NULL;
     unsigned frames = 600, every = 0, bios_intro = 0;
-    unsigned long marker = 0, guest = 0, game_frame_addr = 0, until_game_frame = 0, digest_every = 0;
+    unsigned long marker = 0, guest = 0, game_frame_addr = 0, until_game_frame = 0;
     unsigned long stall_frames = 3600;   /* with --until-game-frame: stop after a minute without a game frame */
-    unsigned long dump_at[64]; unsigned ndump_at = 0; unsigned long long dumped_at = 0; const char *dump_at_prefix = NULL;
     /* --dump-mem-at-when G1,G2,... PREFIX: at those game frames (start of HW
      * frame where when == G), write the game's full state (EWRAM, IWRAM,
      * VRAM, palette, OAM, SRAM, and a small block of key I/O registers)
@@ -607,7 +726,6 @@ int main(int argc, char **argv) {
     int cnt_active = 0, cnt_dumped = 0;
     uint64_t pg_total = 0;
     unsigned pg_hw0 = 0;
-    unsigned last_digest = ~0u;
     unsigned long shot_game = 0;
     int trace_pc = 0;
     unsigned long prof_from = 0, prof_steps = 0;
@@ -622,9 +740,9 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--marker")) marker = strtoul(argv[++i], 0, 0);
         else if (!strcmp(argv[i], "--dump-ram")) dump = argv[++i];
         else if (!strcmp(argv[i], "--dump-at-game")) {   /* G1,G2,... PREFIX: palette+VRAM+OAM at those game frames */
-            for (char *t = strtok(argv[++i], ","); t && ndump_at < 64; t = strtok(NULL, ","))
-                dump_at[ndump_at++] = strtoul(t, 0, 0);
-            dump_at_prefix = argv[++i];
+            for (char *t = strtok(argv[++i], ","); t && g_dg.nat < 64; t = strtok(NULL, ","))
+                g_dg.at[g_dg.nat++] = strtoul(t, 0, 0);
+            g_dg.at_prefix = argv[++i];
         }
         else if (!strcmp(argv[i], "--dump-mem-at-when")) {   /* G1,G2,... PREFIX: full game state at those game frames */
             for (char *t = strtok(argv[++i], ","); t && ndump_mem_at < 64; t = strtok(NULL, ","))
@@ -649,7 +767,12 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--game-frame-addr")) game_frame_addr = strtoul(argv[++i], 0, 0);
         else if (!strcmp(argv[i], "--until-game-frame")) until_game_frame = strtoul(argv[++i], 0, 0);
         else if (!strcmp(argv[i], "--stall-frames")) stall_frames = strtoul(argv[++i], 0, 0);   /* 0: never give up */
-        else if (!strcmp(argv[i], "--digest-every")) digest_every = strtoul(argv[++i], 0, 0);
+        else if (!strcmp(argv[i], "--digest-every")) g_dg.every = strtoul(argv[++i], 0, 0);
+        else if (!strcmp(argv[i], "--digest-point")) {   /* start | end: where checkpoints are sampled (see g_dg) */
+            const char *m = argv[++i];
+            if (strcmp(m, "start") && strcmp(m, "end")) { fprintf(stderr, "--digest-point: start or end, not %s\n", m); return 2; }
+            g_dg.end = !strcmp(m, "end");
+        }
         else if (!strcmp(argv[i], "--shot-at-game-frame")) shot_game = strtoul(argv[++i], 0, 0);
         else if (!strcmp(argv[i], "--guest")) guest = strtoul(argv[++i], 0, 0);
         else if (!strcmp(argv[i], "--trace-pc")) trace_pc = 1;
@@ -800,6 +923,13 @@ int main(int argc, char **argv) {
         while (next_poke < npokes && poke_gs[next_poke] < resume_g) next_poke++;
     }
     if (save_every) next_save = (resume_g / save_every + 1) * save_every;
+    g_dg.core = core;
+    g_dg.frame_addr = game_frame_addr;
+    if (!game_frame_addr) g_dg.end = 0;   /* checkpoints are game frames: nothing to sample without the counter */
+    if (g_dg.end) {
+        g_dg.ctr = core->busRead32(core, game_frame_addr);
+        watch_counter_stores(core);
+    }
 
     if (call_dir) {
         DIR *d = opendir(call_dir);
@@ -1041,39 +1171,18 @@ int main(int argc, char **argv) {
         while (!resumed && evi < nev && evs[evi].frame <= when)
             keyinput = evs[evi++].keyinput;
         /* At each checkpoint game frame (start of the frame, before input is
-         * read), print a digest of EWRAM, palette, VRAM and OAM. */
-        if (digest_every && game_frame_addr && when % digest_every == 0 && when != last_digest) {
-            last_digest = when;
-            static const struct { const char *n; unsigned base, size; } dr[] = {
-                { "ewram", 0x02000000, 0x40000 }, { "pal", 0x05000000, 0x400 },
-                { "vram", 0x06000000, 0x18000 }, { "oam", 0x07000000, 0x400 } };
-            printf("digest game=%u hw=%u", when, fr);
-            for (unsigned r = 0; r < 4; r++) {
-                unsigned long long h = 1469598103934665603ull;
-                for (unsigned a = 0; a < dr[r].size; a += 4) {
-                    h ^= core->busRead32(core, dr[r].base + a);
-                    h *= 1099511628211ull;
-                }
-                printf(" %s=%016llx", dr[r].n, h);
+         * read), print a digest of EWRAM, palette, VRAM and OAM; with
+         * --digest-point end the store hook prints it instead (g_dg). */
+        if (g_dg.end) {
+            g_dg.fr = fr;
+            g_dg.ctr = core->busRead32(core, game_frame_addr);
+            watch_counter_stores(core);   /* a no-op unless the core reset its memory functions */
+        } else if (game_frame_addr) {
+            if (g_dg.every && when % g_dg.every == 0 && when != g_dg.last) {
+                g_dg.last = when;
+                print_digest(core, "digest", when, fr);
             }
-            printf("\n");
-        }
-        /* --dump-at-game: the bytes the digest hashes (palette, VRAM, OAM, in
-         * that order), at the same moment as a digest would be taken. */
-        for (unsigned k = 0; k < ndump_at && game_frame_addr; k++) {
-            if ((dumped_at >> k) & 1 || when < dump_at[k])
-                continue;
-            dumped_at |= 1ull << k;
-            char path[512];
-            snprintf(path, sizeof path, "%s_%lu.bin", dump_at_prefix, dump_at[k]);
-            FILE *o = fopen(path, "wb");
-            static const unsigned base[3] = { 0x05000000, 0x06000000, 0x07000000 }, size[3] = { 0x400, 0x18000, 0x400 };
-            for (unsigned r = 0; r < 3; r++)
-                for (unsigned a = 0; a < size[r]; a += 4) {
-                    uint32_t v = core->busRead32(core, base[r] + a);
-                    fwrite(&v, 4, 1, o);
-                }
-            fclose(o);
+            dump_at_game(core, when);
         }
         /* --dump-mem-at-when: taken in the main loop right after the game
          * counter was incremented to G (see the trig_t stepping below: the
@@ -1540,22 +1649,8 @@ done:
             printf(" %08x", core->busRead32(core, guest + i * 4));
         printf("\n");
     }
-    if (final_digest) {
-        static const struct { const char *n; unsigned base, size; } dr[] = {
-            { "ewram", 0x02000000, 0x40000 }, { "pal", 0x05000000, 0x400 },
-            { "vram", 0x06000000, 0x18000 }, { "oam", 0x07000000, 0x400 } };
-        unsigned when = game_frame_addr ? game_counter(core, game_frame_addr) : 0;
-        printf("final game=%u hw=%u", when, frames);
-        for (unsigned r = 0; r < 4; r++) {
-            unsigned long long h = 1469598103934665603ull;
-            for (unsigned a = 0; a < dr[r].size; a += 4) {
-                h ^= core->busRead32(core, dr[r].base + a);
-                h *= 1099511628211ull;
-            }
-            printf(" %s=%016llx", dr[r].n, h);
-        }
-        printf("\n");
-    }
+    if (final_digest)
+        print_digest(core, "final", game_frame_addr ? game_counter(core, game_frame_addr) : 0, frames);
     if (dump_save) {
         /* The game's save memory as it sees it: BN6 has 32 KB of SRAM at
          * 0x0E000000. (libmgba 0.10's savedataClone returns garbage here.) */

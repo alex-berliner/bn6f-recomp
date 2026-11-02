@@ -6,19 +6,30 @@
 # change what the game sees), and compares the visible machine state —
 # palette, VRAM and OAM — at every checkpoint. EWRAM is reported too but is
 # expected to differ (sound/RNG/decompression progress depend on real time).
-# A mismatch is accepted as timing (work the game does in its VBlank
-# interrupt, e.g. copying tiles to VRAM, landing one game frame earlier or
-# later because the port runs at a different speed) when it is isolated, the
-# next checkpoint matches again, and every differing range of the tested
-# ROM's memory equals the original's one game frame before or after (or the
-# tested ROM equals the original one game frame before and after: it was in
-# the middle of rewriting VRAM when the frame started).
+#
+# Where a checkpoint G is sampled (LOCKSTEP_DIGEST, mgba_run --digest-point):
+#   end (default)  right after the store that makes the game counter read G + 1,
+#                  i.e. when frame G's work is done (the program point
+#                  mgba_run --dump-mem-at-when G + 1 uses), found by the write to
+#                  the counter in both ROMs. The state there does not depend on
+#                  how many hardware frames a build needs, so every mismatch
+#                  fails.
+#   start          the old mode: at the start of the first hardware frame in
+#                  which the counter reads G. Work after the counter increment
+#                  (e.g. a tile upload) can land one hardware frame later in a
+#                  slower port, so a mismatch is accepted as timing when it is
+#                  isolated, the next checkpoint matches again, and every
+#                  differing range of the tested ROM's memory equals the
+#                  original's one game frame before or after (or the tested
+#                  ROM equals the original one game frame before and after: it
+#                  was in the middle of rewriting VRAM when the frame started);
+#                  it cannot excuse an upload split across the frame boundary.
 # On any other mismatch, screenshots of both are written next to the digests.
 #
 # The original game's side of a replay depends only on its inputs, so its digests
 # and end-of-run save memory are cached (build-wf-cache/lockstep next to the bn6f
 # the original ROM comes from), keyed by the hashes of the original ROM, mgba_run,
-# the BIOS, the trace and its .sav and .poke, and the frame counts: a replay then
+# the BIOS, the trace and its .sav and .poke, the frame counts and the digest point: a replay then
 # runs only the tested ROM. LOCKSTEP_CACHE=off replays the original every time;
 # LOCKSTEP_CACHE=DIR keeps the cache there.
 #
@@ -50,7 +61,13 @@ TRACE=${2:-$TRACES/wander.trace}
 N=${3:-8000}
 EVERY=${4:-20}
 HW=$(( N * 2 > 200000 ? N * 2 : 200000 ))   # hardware frames a replay may take (long routes need more)
-RUN_ARGS="--frames $HW --game-frame-addr $GAME_FRAME_ADDR --quiet"   # part of the cache key: change both together
+DIGEST=${LOCKSTEP_DIGEST:-end}
+case "$DIGEST" in
+  start|end) ;;
+  *) echo "LOCKSTEP_DIGEST: start or end, not $DIGEST" >&2; exit 2 ;;
+esac
+# part of the cache key (orig_entry, SEC_KEY): cached digests of one digest point never serve the other
+RUN_ARGS="--frames $HW --game-frame-addr $GAME_FRAME_ADDR --quiet --digest-point $DIGEST"
 case "${LOCKSTEP_CACHE:-}" in
   off) CACHE= ;;
   "") CACHE="$(cd -P "$BN6F_DIR/.." && pwd)/build-wf-cache/lockstep" ;;
@@ -119,7 +136,7 @@ if [ -n "$SECTION_FROM" ]; then
     fi
   fi
   echo "port: cold boot, --handoff at $SECTION_FROM (orig state), replay to $SEC_TO"
-  "$MGBA" "$ROM" --frames $HW --game-frame-addr $GAME_FRAME_ADDR --quiet --bios "$BIOS" --input "$TRACE" --until-game-frame "$((SEC_TO + 1))" --digest-every "$EVERY" --dump-save "$OUT/port.txt.sav" --handoff "$OUT" "$SECTION_FROM" $(poke_args "$ROM" "$TRACE") | grep digest > "$OUT/port.txt"
+  "$MGBA" "$ROM" $RUN_ARGS --bios "$BIOS" --input "$TRACE" --until-game-frame "$((SEC_TO + 1))" --digest-every "$EVERY" --dump-save "$OUT/port.txt.sav" --handoff "$OUT" "$SECTION_FROM" $(poke_args "$ROM" "$TRACE") | grep digest > "$OUT/port.txt"
   # Filter/comparison: only the [SECTION_FROM, SEC_TO] window.
   STATUS=0
   export LS_HW="$HW" LS_ORIG="$ORIG" LS_MGBA="$MGBA" LS_BIOS="$BIOS" LS_FRAME_ADDR="$GAME_FRAME_ADDR" LS_ROM="$ROM" LS_TRACE="$TRACE"
@@ -188,6 +205,7 @@ else
 fi
 status=0
 export LS_HW="$HW" LS_ORIG="$ORIG" LS_MGBA="$MGBA" LS_BIOS="$BIOS" LS_FRAME_ADDR="$GAME_FRAME_ADDR" LS_ROM="$ROM" LS_TRACE="$TRACE"
+export LS_DIGEST="$DIGEST"
 # the --poke-at arguments go through files: a long route's (beastsp: ~1,000 writes) are over the 128 KB
 # limit on one environment variable
 # (inside $(...), as above: poke_args's nm | awk ends nm with SIGPIPE, which set -e would take for a failure)
@@ -213,7 +231,7 @@ def dump(rom, poke, frames, prefix):
     subprocess.run([os.environ["LS_MGBA"], rom, "--frames", os.environ["LS_HW"], "--bios", os.environ["LS_BIOS"],
                     "--input", os.environ["LS_TRACE"], "--game-frame-addr", os.environ["LS_FRAME_ADDR"],
                     "--until-game-frame", str(max(frames) + 1), "--dump-at-game", ",".join(map(str, frames)), prefix,
-                    "--quiet"] + shlex.split(open(poke).read()), check=True, stdout=subprocess.DEVNULL)
+                    "--digest-point", os.environ["LS_DIGEST"], "--quiet"] + shlex.split(open(poke).read()), check=True, stdout=subprocess.DEVNULL)
 
 
 def timing_only(gs):
@@ -245,8 +263,9 @@ def timing_only(gs):
 skewed = 0
 if bad:
     gs = [game(i) for i in bad]
-    # isolated, healed by the next checkpoint, and nothing but timing
-    if all(i + 1 < n and i + 1 not in bad for i in bad) and min(gs) > 0 and len(gs) <= 60 and timing_only(gs):
+    # isolated, healed by the next checkpoint, and nothing but timing (only where the digest point
+    # depends on the build's speed: at the end of a game frame the state does not, so it must match)
+    if os.environ["LS_DIGEST"] == "start" and all(i + 1 < n and i + 1 not in bad for i in bad) and min(gs) > 0 and len(gs) <= 60 and timing_only(gs):
         skewed = len(bad)
     else:
         a, b = o[bad[0]], t[bad[0]]

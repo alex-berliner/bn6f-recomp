@@ -92,3 +92,13 @@ EWRAM bytes that differ are 1 to 5 bytes in 0x0201089a..0x020108b2 (off_2010890 
 player block), 0x02010a1c (off_2010A08 block) and 0x02010b90 (byte_2010B90, the SFX request
 byte read by asm00_0.s:92). All are sound-driver state, which lockstep does not compare, so the
 TIMING verdict stands. Future EWRAM compares should mask those sound blocks, not 0x02007E00..0x02033600.
+
+## Fix landed (2026-11-01)
+
+The proposal above is in: lockstep's checkpoints are now sampled at the end of game frame G
+(`mgba_run --digest-point end`: right after the store that makes the counter read G + 1, found
+by the write to the counter in both ROMs; `LOCKSTEP_DIGEST=start` keeps the old sampling). Same
+port ROM (c20d9d18 build, identical to check/blip.gba): beastsp to 1855000 is OK, 92750
+checkpoints, 0 mismatches, no timing excuse (timing_only() now runs only in start mode), and
+the other 16 routes pass. The c20d9d18 bug reintroduced still fails beastsp `--from 619200 --to
+619400` (8 of 11 checkpoints, first at 619260).
