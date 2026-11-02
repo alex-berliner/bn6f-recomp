@@ -291,3 +291,18 @@ c/v. No further BUG.
 | weatherComp_checkTrigger70_8090004 | HAS | asm25.s:1189 | asm25.s:1328 | cport/src/game/asm25.c:810 |
 | weatherComp_findRingCapture_80901EC | HAS | asm25.s:1473 | asm25.s:1370 | cport/src/game/asm25.c:1132 |
 | weatherComp_layOrbTrail_809005C | HAS | asm25.s:1286 | asm25.s:911 | cport/src/game/asm25.c:936 |
+
+## Re-run on the shared parser (tools/asmparse.py)
+
+`check_return_flags.py` now reads the asm with `tools/asmparse.py` (shared with `check_live_regs.py` and
+`check_call_args.py`) instead of its own parser; it keeps a small second pass (`asmparse.asm_lines`) for the
+data it needs outside functions (`.word sym+1` jump tables, `cs_call_native_with_return_value` macro uses).
+Its old parser already kept colon-less `.labels`, but it parsed `/* */` block comments as code: on the same
+tree the old parser found 13250 functions including bogus ones such as `spoils` (a comment line in
+map_script_cutscene.s) and missed `ReadMapScriptHalfword`; the shared parser finds 13246 and none of those.
+
+Re-run on top of c501e680, old parser vs new parser, same tree: the default report, `--consumers` and
+`--sites` outputs are byte-identical (514 flags-returning functions: 245 direct, 80 cutscene-indirect, 28 C
+result readers, 16 indirect sites; same per-function marks). **No new flags, no new BUGs.** The functions
+the comment bug misattributed (the ReadMapScript* readers) are not flag consumers or producers in this
+sweep, so their recovery changes nothing here.

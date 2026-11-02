@@ -2,7 +2,9 @@
 local labels, and the registers one instruction reads and writes. Shared by tools/check_live_regs.py and
 tools/check_call_args.py (one parser instead of a copy each). Standard library only.
 
-  parse_asm(DIR)   NAME -> Fn (instructions, labels) for every function in DIR/*.s
+  parse_asm(DIR)   NAME -> Fn (instructions with their `//` comment, labels, file:line) for every function
+                   in DIR/*.s
+  asm_lines(DIR)   (file, line number, code, comment) for every line, block comments removed (data scans)
   effects(INS)     (reads, writes) over r0-r12 of one non-branch instruction
   reglist(TEXT)    the registers of a `{r0-r3, r5, lr}` list, ranges expanded (lr/pc/sp left out)
 
@@ -28,15 +30,21 @@ TRACK = [f"r{i}" for i in range(13)]
 
 
 class Ins:
-    __slots__ = ("op", "args", "line", "file")
+    __slots__ = ("op", "args", "line", "file", "comment")
 
-    def __init__(self, op: str, args: str, line: int, file: str) -> None:
-        self.op, self.args, self.line, self.file = op, args, line, file
+    def __init__(self, op: str, args: str, line: int, file: str, comment: str = "") -> None:
+        self.op, self.args, self.line, self.file, self.comment = op, args, line, file, comment
+
+    def loc(self) -> str:
+        return f"{self.file}:{self.line}"
+
+    def text(self) -> str:
+        return f"{self.op} {self.args}".strip()
 
 
 class Fn:
-    def __init__(self, name: str) -> None:
-        self.name = name
+    def __init__(self, name: str, file: str = "", line: int = 0) -> None:
+        self.name, self.file, self.line = name, file, line
         self.ins: list[Ins] = []
         self.labels: dict[str, int] = {}
 
@@ -100,7 +108,7 @@ def parse_asm(asm_dir: str) -> dict[str, Fn]:
                 if m:
                     lab = m.group(1) or m.group(2)
                     if pending and not lab.startswith("."):
-                        cur, pending = Fn(lab), False
+                        cur, pending = Fn(lab, os.path.basename(path), n), False
                         fns[cur.name] = cur
                     if cur is not None:
                         cur.labels[lab] = len(cur.ins)
@@ -110,7 +118,9 @@ def parse_asm(asm_dir: str) -> dict[str, Fn]:
                 if line.startswith(".") or cur is None:
                     continue
                 parts = line.split(None, 1)
-                cur.ins.append(Ins(parts[0].lower(), parts[1] if len(parts) > 1 else "", n, os.path.basename(path)))
+                comment = raw.split("//", 1)[1].strip() if "//" in raw else ""
+                cur.ins.append(Ins(parts[0].lower(), parts[1] if len(parts) > 1 else "", n, os.path.basename(path),
+                                   comment))
     return fns
 
 
@@ -147,3 +157,17 @@ def effects(i: Ins) -> tuple[list[str], list[str]]:
             return rest, [rd]
         return rest + [rd], [rd]              # rd, rt/#imm (read-modify-write)
     return [], []
+
+
+def asm_lines(asm_dir: str):
+    """(basename, line number, code without comments, `//` comment) for every non-empty line of DIR/*.s."""
+    for path in sorted(glob.glob(os.path.join(asm_dir, "*.s"))):
+        base = os.path.basename(path)
+        in_comment = False
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            for n, raw in enumerate(fh, 1):
+                if in_comment or "/*" in raw:
+                    raw, in_comment = strip_block_comments(raw, in_comment)
+                line = raw.split("//")[0].strip()
+                if line:
+                    yield base, n, line, (raw.split("//", 1)[1].strip() if "//" in raw else "")
