@@ -13,7 +13,8 @@ width, the value a call left (`ret(CALLEE).rN`), or add/sub/shift/mask/mul of th
 normalised, so `x + x`, `lsl x, #1` and `2 * x` compare equal). Values that differ on two paths into a block
 are unknown. A branch into another function's code, or falling off the end, continues there. At every
 `bl X`, tail `b X` and `mov lr, pc; bx rN` whose target resolves to a known address, the state is recorded
-as a call site of X. What a call does to the registers is summarised from the callee's own asm the same
+as a call site of X; a `mov lr, pc; bx rN` whose rN was loaded from a jump table (`[table + index]`) is a
+call site of every function in that table. What a call does to the registers is summarised from the callee's own asm the same
 way: the registers that are not their entry value at some return (`writes`) and the registers it reads
 while they still hold their entry value, through its callees (`reads`; a store or a `mov` copy counts as
 a read, push does not). A callee of the function that the C has no wrapper for (reimplemented inline) is
@@ -31,18 +32,26 @@ helper only referenced from a function-pointer table is rooted at the asm table 
 parameters). The global registers RN are tracked through calls: a wrapper call sets its parameter
 registers and then the ones its callee writes, a GUEST_CALL the ones its callee writes, any other call
 (helpers, functions in other files) makes them unknown; RN at the start of a `Next` adapter is the entry
-register, at the start of a helper it is the caller's RN at the call.
+register, at the start of a helper it is the caller's RN at the call; after a call of a helper in the same
+file it is the helper's RN at its returns (all equal, or unknown), and a typed helper's result is its
+`return` expression evaluated the same way. Assignments also count in their compound forms (`x += e`,
+`x++`, `&x` passed somewhere is an unknown write). Reaching is textual but knows: an assignment in another
+`case` arm, in the `if` arm of a braceless if/else, in a `return` statement or in a block that returns
+does not reach; an assignment later in an enclosing loop makes the value unknown. Narrow C types are
+modelled (`(u8)`/`(u16)` masks, `(s8)`/`(s16)`/LDS8/LDS16 and `ldrsb`/`ldrsh` sign-extend, locals and
+parameters declared u8/u16/s8/s16 are narrowed) and `>>` is asr on a signed operand, lsr otherwise.
 
 Each C call is matched to the call site of the same callee, among the asm functions of its context roots,
 that agrees on the most registers (ties: the one in the same order). Reported per register:
   MISMATCH  both sides resolved and different (constant vs constant, or load / entry / result shapes)
-Unresolved registers (either side unknown) are counted, not reported (`--unresolved` lists them). C calls
+Unresolved registers (either side unknown) are counted, not reported (`--unresolved` lists them,
+`--reasons` counts them by why the C value is unknown). C calls
 with no asm call site of that callee in reach are "unchecked" (`--unchecked` lists them). `reads=no` means
 the callee never reads that register: latent at most. False positives are expected (memory written
 between two loads of the same field, braceless if/else, equivalent arithmetic the normaliser does not
 know); the verdicts are manual (docs/reviews/call-args-sweep.md).
 
-usage: tools/check_call_args.py [ASM_DIR] [--unchecked] [--unresolved] [--verbose]
+usage: tools/check_call_args.py [ASM_DIR] [--unchecked] [--unresolved] [--reasons] [--verbose]
 """
 from __future__ import annotations
 
@@ -199,27 +208,42 @@ def neg(a: Val) -> Val:
 def op(name: str, a: Val, b: Val) -> Val:
     if a is None or b is None:
         return None
-    if name in ("lsr", "asr"):
-        name = "shr"                            # the C side cannot tell them apart reliably (blind spot)
     if a[0] == "c" and b[0] == "c":
         x, y = a[1], b[1]
-        f = {"lsl": lambda: x << (y & 0xFF) if y < 32 else 0, "shr": lambda: x >> y if y < 32 else 0,
-             "and": lambda: x & y, "orr": lambda: x | y, "eor": lambda: x ^ y, "bic": lambda: x & ~y,
-             "mul": lambda: x * y}
+        sx = x - (1 << 32) if x & 0x80000000 else x
+        f = {"lsl": lambda: x << (y & 0xFF) if y < 32 else 0, "lsr": lambda: x >> y if y < 32 else 0,
+             "asr": lambda: sx >> min(y, 31), "and": lambda: x & y, "orr": lambda: x | y, "eor": lambda: x ^ y,
+             "bic": lambda: x & ~y, "mul": lambda: x * y,
+             "sext": lambda: ((x & ((1 << y) - 1)) ^ (1 << (y - 1))) - (1 << (y - 1)) if 0 < y < 32 else x}
         if name in f:
             return C(f[name]())
-    if name in ("lsl", "shr") and b == ("c", 0):
+    if name == "sext":                          # sign-extend the low B bits
+        if b[1] >= 32:
+            return a
+        if a[0] == "m" and a[1] == str(b[1]):
+            return ("m", f"s{b[1]}", a[2])
+        if a[0] == "m" and a[1] == f"s{b[1]}":
+            return a
+        return ("op", "sext", a, b)
+    if name in ("lsl", "lsr", "asr") and b == ("c", 0):
         return a
+    if name == "asr" and b[0] == "c" and 0 < b[1] < 32 and a[0] == "op" and a[1] == "mul" and a[2] == C(1 << b[1]):
+        return op("sext", a[3], C(32 - b[1]))                  # lsl #k; asr #k = sign-extend
     if name == "lsl" and b[0] == "c" and b[1] < 32:
         return op("mul", C(1 << b[1]), a)
-    if name == "shr" and b[0] == "c" and b[1] < 32 and a[0] == "op" and a[1] == "mul" and a[2][0] == "c" \
+    if name == "lsr" and b[0] == "c" and b[1] < 32 and a[0] == "op" and a[1] == "mul" and a[2][0] == "c" \
             and a[2][1] and a[2][1] & (a[2][1] - 1) == 0 and a[2][1].bit_length() - 1 >= b[1]:
         sa = a[2][1].bit_length() - 1                          # lsl #a; lsr #b (a >= b) = mask, then lsl #(a-b)
         return op("mul", C(1 << (sa - b[1])), op("and", a[3], C((1 << (32 - sa)) - 1)))
-    if name == "and" and a[0] == "c" and b[0] == "m" and (a[1] & ((1 << int(b[1])) - 1)) == (1 << int(b[1])) - 1:
+    if name == "and" and b[0] == "c" and a[0] == "m":
+        a, b = b, a
+    if name == "and" and a[0] == "c" and b[0] == "m" and b[1].startswith("s") and not a[1] >> int(b[1][1:]):
+        b = ("m", b[1][1:], b[2])                              # masked to the load width: sign bits gone
+    if name == "and" and a[0] == "c" and b[0] == "m" and b[1].isdigit() \
+            and (a[1] & ((1 << int(b[1])) - 1)) == (1 << int(b[1])) - 1:
         return b                                               # mask wider than the load
-    if name == "and" and b[0] == "c" and a[0] == "m" and (b[1] & ((1 << int(a[1])) - 1)) == (1 << int(a[1])) - 1:
-        return a
+    if name == "and" and a[0] == "c" and b[0] == "m" and b[1].isdigit() and int(b[1]) < 32 and a[1] >> int(b[1]):
+        return op("and", C(a[1] & ((1 << int(b[1])) - 1)), b)  # bits above the load are 0 anyway
     if name == "bic" and b[0] == "c":
         return op("and", a, C(~b[1]))
     if name in ("and", "orr", "eor", "mul"):
@@ -230,7 +254,8 @@ def op(name: str, a: Val, b: Val) -> Val:
             k = a[1]
             if name in ("orr", "eor") and k == 0 or name == "and" and k == M32 or name == "mul" and k == 1:
                 return b
-            if name == "mul" and k and k & (k - 1) == 0 and b[0] == "op" and b[1] == "shr" and b[3] == C(k.bit_length() - 1):
+            if name == "mul" and k and k & (k - 1) == 0 and b[0] == "op" and b[1] in ("lsr", "asr") \
+                    and b[3] == C(k.bit_length() - 1):
                 return op("and", b[2], C(~(k - 1)))             # lsr #k; lsl #k = clear the low bits
             if name == "mul" and b[0] == "op" and b[1] == "mul" and b[2][0] == "c":
                 return op("mul", C(k * b[2][1]), b[3])
@@ -250,7 +275,7 @@ def op(name: str, a: Val, b: Val) -> Val:
 def load(width: str, addr: Val) -> Val:
     if addr is None:
         return None
-    return ("m", width.lstrip("s"), addr)
+    return ("m", width, addr)
 
 
 def show(v: Val) -> str:
@@ -613,6 +638,28 @@ def run_foreign(fns: dict[str, clr.Fn], units: dict, target: tuple[str, int], s:
         FOREIGN.discard(target)
 
 
+LABEL_AT: dict[int, str] = {}     # address -> table label (from the A_ names and `off_8xxxxxx` style names)
+
+
+def table_targets(tv: Val) -> list[str]:
+    """The functions a jump-table load `[table + index]` can call: TABLE's `.word X+1` entries."""
+    if tv is None or tv[0] != "m" or tv[1] != "32":
+        return []
+    addr = tv[2]
+    if addr is None:
+        return []
+    base = [t[1] for t in terms(addr) if t[0] == "c"]
+    if len(base) != 1 or len(terms(addr)) < 2:
+        return []
+    lab = LABEL_AT.get(base[0]) or ADDR_NAMES.get(base[0])
+    out = []
+    for w in TABLES.get(lab or "", []):
+        m = re.fullmatch(r"(\w+)\s*\+\s*1", w)
+        if m:
+            out.append(m.group(1))
+    return list(dict.fromkeys(out))
+
+
 def run_fn(fns: dict[str, clr.Fn], units: dict, fn: clr.Fn, init: State,
            exits: list[State] | None = None, start: int = 0) -> list[Site]:
     """Forward symbolic run of FN from INIT (at instruction START); the call sites it reaches, with the
@@ -670,6 +717,9 @@ def run_fn(fns: dict[str, clr.Fn], units: dict, fn: clr.Fn, init: State,
                         sites[k] = Site(callee, s.copy(), i, f"{i.file}:{i.line}")
                         for r in callee_writes(fns, units, callee):
                             s.r[r] = ("ret", callee, r)
+                    elif READ_SINK[-1] is None and exits is None:
+                        for callee in table_targets(tv):        # `ldr rN, [table, idx]; bx rN`: every entry
+                            extra.append(Site(callee, s.copy(), i, f"{i.file}:{i.line}"))
                     for r in CALL_CLOBBER:
                         s.r[r] = None
                     k += 1
@@ -779,8 +829,10 @@ def match_brace(text: str, open_idx: int) -> int:
 
 
 class CFunc:
-    def __init__(self, name: str, params: list[str], body: str, start: int, line: int, is_next: bool) -> None:
+    def __init__(self, name: str, params: list[str], body: str, start: int, line: int, is_next: bool,
+                 sig: str = "") -> None:
         self.name, self.params, self.body, self.start, self.line, self.is_next = name, params, body, start, line, is_next
+        self.sig = sig
 
 
 class Wrapper:
@@ -848,7 +900,8 @@ class CFile:
                 self.wrappers[name] = Wrapper(name, g.group(1), [p for p in params if re.fullmatch(r"r\d+", p)], fixed)
                 continue
             is_next = m.group(1).strip().split()[-1] == "Next" and not params
-            self.funcs[name] = CFunc(name, params, body, ob + 1, self.text.count("\n", 0, ob + 1) + 1, is_next)
+            self.funcs[name] = CFunc(name, params, body, ob + 1, self.text.count("\n", 0, ob + 1) + 1, is_next,
+                                     m.group(3))
         self._callers: dict[str, list[tuple[CFunc, int]]] | None = None
 
     def callers(self, name: str) -> list[tuple[CFunc, int]]:
@@ -869,13 +922,28 @@ class CFile:
 Env = Union[dict, None]     # param name -> (arg text, caller CFunc, caller env, position)
 
 
+def narrow(ty: str, v: Val) -> Val:
+    """A value converted to the C type TY (u8/u16 mask, s8/s16 sign-extend)."""
+    return {"u8": lambda: op("and", C(0xFF), v), "u16": lambda: op("and", C(0xFFFF), v),
+            "s8": lambda: op("sext", v, C(8)), "s16": lambda: op("sext", v, C(16))}[ty]()
+
+
+def atomic(e: str) -> bool:
+    """True when E has no top-level binary operator (a cast in front of it applies to all of it)."""
+    return "?" not in e and all(len(split_top(e, g)) == 1
+                                for g in (("|",), ("^",), ("&",), ("<<", ">>"), ("+", "-"), ("*",)))
+
+
 def strip_parens(e: str) -> str:
     e = e.strip()
     while True:
-        m = re.match(r"^\(\s*(?:const\s+)?(?:u32|s32|u16|s16|u8|s8|int|unsigned|uintptr_t|bool|"
+        m = re.match(r"^\(\s*(?:const\s+)?(?:u32|s32|int|unsigned|uintptr_t|bool|"
                      r"u32\s*\*|u16\s*\*|u8\s*\*|void\s*\*)\s*\)\s*", e)
         if m:
-            e = e[m.end():].strip()
+            rest = e[m.end():].strip()
+            if not atomic(rest):
+                return e                       # `(s32)x >> 1`: the cast belongs to the first operand only
+            e = rest
             continue
         if e.startswith("(") and match_paren(e, 0) == len(e) - 1:
             e = e[1:-1].strip()
@@ -932,11 +1000,17 @@ def split_top(e: str, ops: tuple[str, ...]) -> list[tuple[str, str]]:
     return out
 
 
+MAX_DEPTH = 120
+
+
 class CEval:
     def __init__(self, cf: CFile, writes) -> None:
         self.cf = cf
         self.writes = writes
         self._effects: dict[int, list[tuple[int, dict[str, str]]]] = {}
+        self.why: list[str] | None = None
+        self._memo: dict[tuple, tuple[Val, str]] = {}
+        self._keep: list = []
 
     def result(self, wname: str, argtext: str, reg: str, f: CFunc, env: Env, depth: int, pos: int | None) -> Val:
         """The wrapper result field REG: ret(callee).REG if the callee may write REG, else the value REG had
@@ -949,7 +1023,7 @@ class CEval:
             return self.ev(args[w.regs.index(reg)], f, env, depth + 1, pos)
         if reg in w.fixed:
             return self.ev(w.fixed[reg], f, env, depth + 1, pos)
-        return None
+        return self.ev(f"R{reg[1:]}", f, env, depth + 1, pos)   # left alone: the global register before the call
 
     def const_name(self, n: str) -> int | None:
         if n in self.cf.local_consts:
@@ -986,51 +1060,107 @@ class CEval:
             if re.match(r"[A-Z0-9_]+$", name) and name not in ("GUEST_CALL_ADDR", "CALL", "CALL_A", "CALLX",
                                                                 "CALL_DIRECT", "CALL_LEAF", "SWI", "TAIL", "JUMP"):
                 continue                          # other upper-case macros: no guest calls
-            out.append((idx, {"*": "\0unk"}))
+            if name in self.cf.funcs and not self.cf.funcs[name].is_next:
+                out.append((idx, {"*": f"\0helper:{name}:*:{idx}"}))
+                continue
+            out.append((idx, {"*": f"\0unk:{name}"}))
         self._effects[key] = out
         return out
 
     def assigns(self, f: CFunc, name: str) -> list[tuple[int, str]] | None:
-        """[(index, rhs)] of plain assignments to NAME in F; None if it is also changed another way.
-        For a global register RN, calls are assignments too (call_effects)."""
+        """[(index, rhs)] of the assignments to NAME in F: `NAME = e`, `NAME op= e` (rhs `(NAME) op (e)`,
+        NAME then being the value before), `NAME++`/`--`, and `&NAME` (an opaque write at that point). NAME
+        may be a regex fragment (struct fields). For a global register RN, calls are assignments too
+        (call_effects)."""
         b = f.body
+        out: list[tuple[int, str]] = []
+        for m in re.finditer(r"(?<![\w.>])%s\s*=(?!=)" % name, b):
+            out.append((m.start(), split_comma(b[m.end():b.find(";", m.end())])))
+        for m in re.finditer(r"(?<![\w.>])%s\s*(<<|>>|[-+*/%%&|^])=" % name, b):
+            out.append((m.start(), f"({m.group(0)[:m.start(1) - m.start()].strip()}) {m.group(1)} "
+                                   f"({split_comma(b[m.end():b.find(';', m.end())])})"))
+        for m in re.finditer(r"(?:(\+\+|--)\s*(?<![\w.>])%s\b|(?<![\w.>])%s\s*(\+\+|--))" % (name, name), b):
+            opx = m.group(1) or m.group(2)
+            var = re.sub(r"\+\+|--", "", m.group(0)).strip()
+            out.append((m.start(), f"({var}) {'+' if opx == '++' else '-'} 1"))
+        for m in re.finditer(r"&\s*%s\b" % name, b):
+            k = m.start() - 1
+            while k >= 0 and b[k].isspace():
+                k -= 1
+            if k >= 0 and (b[k].isalnum() or b[k] in "_)]&"):
+                continue                       # `x & name`, `&&`: not address-of
+            if b[m.end():m.end() + 1] in ("[", ".") or b[m.end():m.end() + 2] == "->":
+                continue
+            out.append((m.start(), "\0addr"))
         if re.fullmatch(r"R\d+", name):
             r = "r" + name[1:]
-            out = [(m.start(), split_comma(b[m.end():b.find(";", m.end())]))
-                   for m in re.finditer(r"(?<![\w.>])%s\s*=(?!=)" % name, b)]
-            if re.search(r"(?:\+\+|--)\s*%s\b|\b%s\s*(?:\+\+|--|[-+*/%%&|^]=|<<=|>>=)" % (name, name), b):
-                return None
             for idx, eff in self.call_effects(f):
                 if r in eff:
                     out.append((idx, eff[r]))
                 elif "*" in eff:
-                    out.append((idx, "\0unk"))
-            return sorted(out)
-        if re.search(r"(?:\+\+|--)\s*%s\b|\b%s\s*(?:\+\+|--|[-+*/%%&|^]=|<<=|>>=)" % (name, name), b):
-            return None
-        if re.search(r"&\s*%s\b(?!\s*[&=])" % name, b):
-            amp = [m for m in re.finditer(r"&\s*%s\b" % name, b) if not b[max(0, m.start() - 1)] == "&"]
-            if amp:
-                return None
-        out = []
-        for m in re.finditer(r"(?<![\w.>])%s\s*=(?!=)" % name, b):
-            end = b.find(";", m.end())
-            rhs = b[m.end():end]
-            # skip `for (x = 0; ...)` style is fine (still an assignment); a declaration list `u32 a = 1, b = 2`:
-            out.append((m.start(), split_comma(rhs)))
-        return out
+                    out.append((idx, eff["*"].replace(":*:", f":{r}:")))
+        return sorted(out)
+
+    def helper_env_text(self, e: str, open_idx: int, f: CFunc, env: Env, pos: int | None, h: CFunc) -> Env:
+        """Like helper_env, for a call written inside the expression text E (arguments taken from E)."""
+        args = clr.split_args(e, open_idx)
+        p0 = pos if pos is not None else len(f.body)
+        henv: dict = {p: (args[k], f, env, p0) for k, p in enumerate(h.params) if k < len(args)}
+        henv["\0caller"] = (f, env, p0)
+        return henv
+
+    def helper_exits(self, h: CFunc) -> list[int]:
+        """Body positions where helper H returns: each `return` statement and the end."""
+        return [m.start() for m in re.finditer(r"\breturn\b", h.body)] + [len(h.body)]
+
+    def helper_env(self, f: CFunc, env: Env, idx: int, h: CFunc) -> Env:
+        """The context of a call of helper H at F.body[IDX:] (its parameters bound to the arguments)."""
+        op_ = f.body.find("(", idx)
+        args = clr.split_args(f.body, op_)
+        henv: dict = {p: (args[k], f, env, idx) for k, p in enumerate(h.params) if k < len(args)}
+        henv["\0caller"] = (f, env, idx)
+        return henv
 
     def ev(self, e: str, f: CFunc, env: Env, depth: int = 0, pos: int | None = None) -> Val:
-        if depth > 12:
-            return None
+        """The symbolic value of C expression E evaluated in F at body index POS (memoised per context)."""
+        key = (e, id(f), id(env), pos)
+        hit = self._memo.get(key)
+        if hit is not None:
+            if hit[0] is None and self.why is not None:
+                self.why.append(hit[1])
+            return hit[0]
+        self._memo[key] = (None, "cyclic evaluation")
+        self._keep.append(env)                          # keeps id(env) unique while the memo lives
+        outer, self.why = self.why, []
+        v = self._ev(e, f, env, depth, pos)
+        mine, self.why = self.why, outer
+        if self.why is not None and v is None:
+            self.why.extend(mine[:1] or ["C: unknown"])
+        self._memo[key] = (v, mine[0] if mine else "C: unknown")
+        return v
+
+    def _ev(self, e: str, f: CFunc, env: Env, depth: int = 0, pos: int | None = None) -> Val:
+        if depth > MAX_DEPTH:
+            return self.no(f"evaluation too deep (more than {MAX_DEPTH} steps)")
         if e.startswith("\0"):
             if e.startswith("\0ret:"):
                 _, callee, reg = e.split(":")
                 return ("ret", callee, reg)
-            return None
+            if e.startswith("\0helper:"):          # RN after a call of a helper in this file
+                _, hname, reg, sidx = e.split(":")
+                h = self.cf.funcs[hname]
+                henv = self.helper_env(f, env, int(sidx), h)
+                vals = {self.ident(f"R{reg[1:]}", h, henv, depth + 1, p) for p in self.helper_exits(h)}
+                return vals.pop() if len(vals) == 1 else self.no("several values at the helper's returns")
+            if e == "\0addr":
+                return self.no("variable whose address is passed")
+            return self.no("R after an unmodelled call (C function in another file)")
         e = strip_parens(e)
         if not e:
-            return None
+            return self.no("empty expression")
+        mc = re.match(r"^\(\s*(u8|s8|u16|s16)\s*\)\s*", e)
+        if mc and atomic(e[mc.end():]):                 # a narrowing cast of the whole operand
+            return narrow(mc.group(1), self.ev(e[mc.end():], f, env, depth + 1, pos))
         m = re.fullmatch(r"(0[xX][0-9a-fA-F]+|\d+)[uUlL]*", e)
         if m:
             return C(int(m.group(1), 0))
@@ -1042,7 +1172,7 @@ class CEval:
             return C(~v[1]) if v is not None and v[0] == "c" else None
         # binary operators, lowest precedence first
         if "?" in e:
-            return None
+            return self.no("ternary")
         for group, mk in ((("|",), "orr"), (("^",), "eor"), (("&",), "and"), (("<<", ">>"), "sh"),
                           (("+", "-"), "add"), (("*",), "mul")):
             parts = split_top(e, group)
@@ -1057,15 +1187,15 @@ class CEval:
                     elif o == "<<":
                         acc = op("lsl", acc, v)
                     elif o == ">>":
-                        acc = op("lsr", acc, v)
+                        acc = op("asr" if self.signed(parts[0][1], f) else "lsr", acc, v)
                     else:
                         acc = op(mk, acc, v)
                 return acc
         if re.search(r"[<>=!]=|&&|\|\||[<>]", e):
-            return None
+            return self.no("comparison")
         m = re.fullmatch(r"(LD8|LD16|LD32|LDS8|LDS16)\s*\((.*)\)", e, re.S)
         if m and match_paren(e, e.index("(")) == len(e) - 1:
-            w = {"LD8": "8", "LD16": "16", "LD32": "32", "LDS8": "8", "LDS16": "16"}[m.group(1)]
+            w = {"LD8": "8", "LD16": "16", "LD32": "32", "LDS8": "s8", "LDS16": "s16"}[m.group(1)]
             return load(w, self.ev(m.group(2), f, env, depth + 1, pos))
         m = re.fullmatch(r"(call_\w+)\s*\((.*)\)\s*\.\s*(r\d+)", e, re.S)
         if m and m.group(1) in self.cf.wrappers and match_paren(e, e.index("(")) == e.rfind(")"):
@@ -1075,6 +1205,42 @@ class CEval:
             return self.field(m.group(1), m.group(2), f, env, depth, pos)
         if re.fullmatch(r"[A-Za-z_]\w*", e):
             return self.ident(e, f, env, depth, pos)
+        m = re.match(r"(\w+)\s*\(", e)
+        if m and m.group(1) in self.cf.funcs and not self.cf.funcs[m.group(1)].is_next \
+                and match_paren(e, m.end() - 1) == len(e) - 1:
+            h = self.cf.funcs[m.group(1)]                  # a typed helper in this file: its return value
+            henv = self.helper_env_text(e, m.end() - 1, f, env, pos, h)
+            rets = [(r.end(), h.body[r.end():h.body.find(";", r.end())]) for r in re.finditer(r"\breturn\b", h.body)]
+            vals = {self.ev(t, h, henv, depth + 1, k) for k, t in rets if t.strip()}
+            if len(vals) == 1:
+                return vals.pop()
+            return self.no("typed helper with several return values")
+        if m:
+            return self.no("call of a C function in another file")
+        if "->" in e:
+            return self.no("struct pointer field (->)")
+        if "[" in e:
+            return self.no("array index")
+        if e.startswith("*"):
+            return self.no("pointer dereference")
+        if e.startswith("&"):
+            return self.no("address of")
+        return self.no("other expression")
+
+    def signed(self, text: str, f: CFunc) -> bool:
+        """Whether the C operand TEXT is signed (so `>>` is an arithmetic shift): an s8/s16/s32/int cast,
+        an LDS load, or a variable declared signed."""
+        t = text.strip()
+        if re.match(r"\(\s*(?:s8|s16|s32|int|signed)\s*\)", t) or re.match(r"LDS(?:8|16)\s*\(", t):
+            return True
+        t = strip_parens(t)
+        if re.fullmatch(r"[A-Za-z_]\w*", t):
+            return re.search(r"\b(?:s8|s16|s32|int|signed)\s+(?:const\s+)?%s\b" % t, f.sig + ";" + f.body) is not None
+        return False
+
+    def no(self, why: str) -> Val:
+        if self.why is not None:
+            self.why.append(why)
         return None
 
     def initial(self, name: str, f: CFunc, env: Env, depth: int, pos: int | None) -> Val:
@@ -1086,53 +1252,150 @@ class CEval:
             if env and "\0caller" in env:          # a helper: the global register as its caller left it
                 g, genv, cpos = env["\0caller"]
                 return self.ev(name, g, genv, depth + 1, cpos)
-            return None
+            return self.no("R at the start of a table-rooted helper")
         if name in f.params:
             if env is None or name not in env:
-                return None
+                return self.no("helper parameter without a call context")
             arg, cf_, cenv, cpos = env[name]
             return self.ev(arg, cf_, cenv, depth + 1, cpos)
         k = self.const_name(name)
         if k is not None:
             return C(k)
-        return None
+        return self.no("local with no reaching assignment")
 
     def field(self, var: str, fld: str, f: CFunc, env: Env, depth: int, pos: int | None) -> Val:
         """VAR.FLD: the reaching `VAR.FLD = ...` stores, else the field of the call result VAR holds."""
-        if re.search(r"&\s*%s\b" % var, f.body):
-            return None
+        if any(rhs == "\0addr" for _, rhs in self.assigns(f, var)):
+            return self.no("struct whose address is taken")
         asg = self.assigns(f, r"%s\s*\.\s*%s" % (var, fld))
-        if asg is None:
-            return None
+        if pos is not None and loop_carried(f.body, asg, pos):
+            return self.no("assigned again later in an enclosing loop")
         reach, init = reaching(f.body, asg, pos)
         vals = {self.ev(rhs, f, env, depth + 1, idx) for idx, rhs in reach}
         if init:
             whole = self.assigns(f, var)
             if not whole:
-                return None
+                return self.no("struct field not from a wrapper result")
             wreach, winit = reaching(f.body, whole, pos)
             if winit or len(wreach) != 1:
-                return None
+                return self.no("struct field not from a wrapper result")
             rhs = wreach[0][1]
             mm = re.match(r"\s*(call_\w+)\s*\(", rhs)
             if not (mm and mm.group(1) in self.cf.wrappers and re.fullmatch(r"r\d+", fld)):
-                return None
+                return self.no("struct field not from a wrapper result")
             vals.add(self.result(mm.group(1), rhs[mm.end() - 1:], fld, f, env, depth, wreach[0][0]))
         if len(vals) == 1:
             return vals.pop()
-        return None
+        return self.no("several reaching values (if/else, loop)")
 
     def ident(self, name: str, f: CFunc, env: Env, depth: int, pos: int | None) -> Val:
         asg = self.assigns(f, name)
         if asg is None:
-            return None
+            return self.no("variable modified by ++/op=/&")
+        if pos is not None and loop_carried(f.body, asg, pos):
+            return self.no("assigned again later in an enclosing loop")
         reach, init = reaching(f.body, asg, pos)
         vals = {self.ev(rhs, f, env, depth + 1, idx) for idx, rhs in reach}
         if init:
             vals.add(self.initial(name, f, env, depth, pos))
         if len(vals) == 1:
-            return vals.pop()
-        return None
+            v = vals.pop()
+            mt = re.search(r"\b(u8|u16|s8|s16)\s+(?:const\s+)?%s\b" % re.escape(name), f.sig + ";" + f.body)
+            return narrow(mt.group(1), v) if mt and v is not None else v     # a narrow local/parameter
+        return self.no("several reaching values (if/else, loop)")
+
+
+LOOPS: dict[int, list[tuple[int, int, int, int]]] = {}
+
+
+def loops_of(body: str) -> list[tuple[int, int, int, int]]:
+    """(start, header end, body start, body end) of each braced for/while/do loop in BODY."""
+    if id(body) not in LOOPS:
+        out = []
+        for m in re.finditer(r"\b(for|while)\s*\(|\bdo\s*\{", body):
+            if m.group(0).startswith("do"):
+                ob = m.end() - 1
+                out.append((m.start(), ob, ob, match_brace(body, ob)))
+                continue
+            cp = match_paren(body, m.end() - 1)
+            if cp < 0:
+                continue
+            k = cp + 1
+            while k < len(body) and body[k].isspace():
+                k += 1
+            if k < len(body) and body[k] == "{":
+                out.append((m.start(), cp, k, match_brace(body, k)))
+        LOOPS[id(body)] = out
+    return LOOPS[id(body)]
+
+
+SWITCHES: dict[int, list[tuple[int, int]]] = {}
+
+
+def other_case(body: str, idx: int, pos: int) -> bool:
+    """True when IDX and POS are in different `case` arms of one switch (a `case`/`default` label of that
+    switch lies between them), so the assignment at IDX does not reach POS (fall-through not modelled)."""
+    if id(body) not in SWITCHES:
+        sw = []
+        for m in re.finditer(r"\bswitch\s*\(", body):
+            cp = match_paren(body, m.end() - 1)
+            k = body.find("{", cp)
+            if cp >= 0 and k >= 0 and not body[cp + 1:k].strip():
+                sw.append((k, match_brace(body, k)))
+        SWITCHES[id(body)] = sw
+    st = max(body.rfind(";", 0, idx), body.rfind("{", 0, idx), body.rfind("}", 0, idx)) + 1
+    if re.match(r"\s*(?:if\s*\(.*\)\s*)?return\b", body[st:idx], re.S):
+        return True                                     # `return A;` / `if (c) return A;`: exits
+    dx = brace_depth(body, idx)
+    if dx > brace_depth(body, pos):                     # in a nested block that returns after IDX
+        ob = idx
+        d = 0
+        while ob > 0:
+            ob -= 1
+            if body[ob] == "}":
+                d += 1
+            elif body[ob] == "{":
+                if d == 0:
+                    break
+                d -= 1
+        cb = match_brace(body, ob)
+        if cb < pos and re.search(r"\breturn\b|RETURN_TO_CALLER\s*\(|\bgoto\b", body[idx:cb]):
+            seg = body[idx:cb]
+            k = re.search(r"\breturn\b|RETURN_TO_CALLER\s*\(|\bgoto\b", seg).start()
+            if brace_depth(body, idx + k) == dx:
+                return True
+    end = body.find(";", idx)                           # if (c) A; else <POS>: A does not reach
+    if 0 <= end < pos:
+        du = brace_depth(body, pos)
+        for m in reversed(list(re.finditer(r"\belse\b", body[end:pos]))):
+            e0 = end + m.end()
+            if brace_depth(body, end + m.start()) == du and not body[end + 1:end + m.start()].strip() \
+                    and ";" not in body[e0:pos] and "{" not in body[e0:pos]:
+                return True
+            break
+    for ob, cb in SWITCHES[id(body)]:
+        if ob < idx < cb and ob < pos < cb:
+            d0 = brace_depth(body, ob + 1)
+            for m in re.finditer(r"\b(?:case\b[^:]*|default\s*):", body[idx:pos]):
+                if brace_depth(body, idx + m.start()) == d0:
+                    return True
+    return False
+
+
+def loop_carried(body: str, asg: list[tuple[int, str]], pos: int) -> bool:
+    """True when an assignment can reach POS around an enclosing loop's back edge: one inside the loop
+    after POS, or in a `for` header's step part."""
+    for start, hend, bstart, bend in loops_of(body):
+        if not bstart < pos < bend:
+            continue
+        semi = body.find(";", start, hend)
+        for idx, _ in asg:
+            if pos < idx < bend:
+                return True
+            if body.startswith("for", start) and semi >= 0 and body.find(";", semi + 1, hend) >= 0 \
+                    and body.find(";", semi + 1, hend) < idx < hend:
+                return True
+    return False
 
 
 CALL_SPAN: dict[tuple[int, int], int] = {}     # (id of a body, index of a call) -> index of its ')'
@@ -1155,7 +1418,10 @@ def reaching(body: str, asg: list[tuple[int, str]], pos: int | None) -> tuple[li
         if span is not None:                     # a call: done before POS unless POS is inside its arguments
             return a[0] < pos and not pos <= span
         return a[0] < pos and body.find(";", a[0]) < pos   # an assignment: its statement ended before POS
-    for idx, rhs in sorted((a for a in asg if before(a)), reverse=True):
+    def effect(a: tuple[int, str]) -> int:              # an assignment takes effect at its `;` (after calls in it)
+        return a[0] if (id(body), a[0]) in CALL_SPAN else body.find(";", a[0])
+    for idx, rhs in sorted((a for a in asg if before(a) and not other_case(body, a[0], pos)), key=effect,
+                           reverse=True):
         out.append((idx, rhs))
         da = brace_depth(body, idx)
         if da <= du:
@@ -1224,6 +1490,9 @@ def contexts(cf: CFile, f: CFunc, depth: int = 0, seen: tuple[str, ...] = ()) ->
 
 # ── main ──────────────────────────────────────────────────────────────────────────────────────
 
+REASONS: dict[str, int] = {}     # unresolved register -> why (first unknown leaf of the C value)
+
+
 def main() -> int:
     argv = [a for a in sys.argv[1:] if not a.startswith("--")]
     show_unchecked = "--unchecked" in sys.argv
@@ -1235,6 +1504,13 @@ def main() -> int:
     scan_asm_extra(asm_dir)
     fns = parse_asm(asm_dir)
     index_labels(fns)
+    for lab in TABLES:
+        mm = re.search(r"_([0-9A-Fa-f]{7,8})$", lab)
+        if mm:
+            LABEL_AT.setdefault(int(mm.group(1), 16), lab)
+    for a_, n_ in ADDR_NAMES.items():
+        if n_ in TABLES:
+            LABEL_AT.setdefault(a_, n_)
     units: dict = {}        # (kept for the run_fn signature; register effects come from the asm itself)
     readable = funcindex.readable_functions()
 
@@ -1247,7 +1523,7 @@ def main() -> int:
         if fn is None or root in ARM:
             pools[root] = []
             return []
-        wrapped = {w.callee for w in cf.wrappers.values()}
+        wrapped = {w.callee for w in cf.wrappers.values()} | set(re.findall(r"\bGUEST_CALL\(\s*(\w+)", cf.text))
         out: list[Site] = []
 
         def go(fn_: clr.Fn, init: State, d: int, chain: tuple[str, ...]) -> None:
@@ -1269,6 +1545,8 @@ def main() -> int:
     files = sorted(set(readable.values()))
     for path in files:
         CALL_SPAN.clear()          # keyed by id() of bodies: per file
+        LOOPS.clear()
+        SWITCHES.clear()
         cf = CFile(path)
         ce = CEval(cf, lambda c: callee_writes(fns, units, c))
         base = os.path.basename(path)
@@ -1297,15 +1575,20 @@ def main() -> int:
                     continue
                 any_site = False
                 per_reg: dict[str, list[tuple[Val, Val, Site, str]]] = {}
+                why: dict[str, str] = {}
                 reg_status: dict[str, str] = {}
                 for env, root in ctxs:
                     sites = [s for s in pool(root, cf) if s.callee == w.callee]
                     if not sites:
                         continue
                     any_site = True
-                    cvals = {r: ce.ev(a, f, env, 0, m.start()) for r, a in argmap.items()}
-                    for r, t in w.fixed.items():
-                        cvals[r] = ce.ev(t, f, env, 0, m.start())
+                    cvals: dict[str, Val] = {}
+                    for r, a in list(argmap.items()) + list(w.fixed.items()):
+                        ce.why = []
+                        cvals[r] = ce.ev(a, f, env, 0, m.start())
+                        if cvals[r] is None:
+                            why.setdefault(r, ce.why[0] if ce.why else "C: unknown")
+                        ce.why = None
                     best = None
                     nth = sum(1 for mm in re.finditer(r"\b(call_\w+)\s*\(|\bGUEST_CALL\s*\(\s*(\w+)\s*\)", f.body[:m.start()])
                               if (cf.wrappers[mm.group(1)].callee if mm.group(1) in cf.wrappers else mm.group(2)) == w.callee)
@@ -1343,6 +1626,9 @@ def main() -> int:
                 for r, st in reg_status.items():
                     stats["regs"] += 1
                     stats[st] += 1
+                    if st == "unresolved":
+                        REASONS[why.get(r, "asm value unknown (paths merge, unknown base, ...)")] = \
+                            REASONS.get(why.get(r, "asm value unknown (paths merge, unknown base, ...)"), 0) + 1
                 for r, lst in sorted(per_reg.items()):
                     cv, av, s, root = lst[0]
                     reads = "yes" if r in reads_of(fns, units, w.callee) else "no"
@@ -1354,6 +1640,9 @@ def main() -> int:
                           " ".join(f"{r}:{st}" for r, st in sorted(reg_status.items())))
     for x in flags:
         print(x)
+    if "--reasons" in sys.argv:
+        for k, v in sorted(REASONS.items(), key=lambda kv: -kv[1]):
+            print(f"REASON {v:5d} {k}")
     if show_unchecked:
         for x in unchecked:
             print(x)

@@ -109,3 +109,103 @@ ReadMapScriptHalfword and its neighbours were misattributed); colon-less local l
 `.readjustToolkitExtraPtrsLoop` are skipped as directives, so branches to them are lost; and
 `stmia r7!, {r0-r3}` reads only r0 and r3 (ranges are not expanded on the read side), so
 `inputs(sound_8000808)` misses r1 and r2. The live-register sweep's results may be affected; not redone here.
+
+## Round 2: fewer blind spots (on 05aa32f0)
+
+### Why registers were unresolved
+
+`--reasons` (new) counts each unresolved register by the first C sub-expression that had no value. First
+breakdown (2542 unresolved; the tool already evaluated a wrapper result the callee leaves alone as the
+register's value before the call):
+
+| reason | count |
+|---|---|
+| R global after a call of a helper in the same file (its effect on R0-R12 not modelled) | 1330 |
+| variable changed by `++`/`op=`/`&` (gave up on the whole variable) | 519 |
+| call of a typed C function (its return value) | 180 |
+| several reaching values (if/else, loop) | 111 |
+| asm value unknown (paths merge, unknown base) | 90 |
+
+What the tool learned (in this order; each step re-run and checked against the c20d9d18 and mutated
+constant self-checks, which still fire):
+
+- Helper calls: RN after a call of a helper in the same file is the helper's RN at its returns, and a typed
+  helper's result is its `return` expression, both evaluated with the helper's parameters bound to the
+  call's arguments. Evaluation is memoised per context (and allowed deeper, 120 steps).
+- Compound assignments (`x += e`, `x++`) are assignments; `&x` is an unknown write at that point only.
+  The old `&` test also took `a & x` for address-of; fixed.
+- Reaching assignments: an assignment later in an enclosing loop makes the value unknown (soundness: the
+  textual walk used to take the value before the loop); assignments in another `case` arm, the `if` arm of a
+  braceless if/else, a `return` statement or a block that returns do not reach; `x = f(...)` takes effect
+  after the calls in it (the helper call inside `R0 = block_column(...)` used to look later than the store).
+- A narrowing cast in front of the first operand only (`(s32)R1 >> 1`) is no longer applied to the whole
+  expression.
+- Jump-table dispatch (`ldr rN, [table, idx]; mov lr, pc; bx rN`) is a call site of every function in the
+  table; C that dispatches with a switch of GUEST_CALLs is now checked (this is most of the unchecked drop).
+- Narrow types and signedness: `(u8)`/`(u16)` mask, `(s8)`/`(s16)`, LDS8/LDS16 and `ldrsb`/`ldrsh`
+  sign-extend, locals and parameters declared u8/u16/s8/s16 are narrowed, `lsl #k; asr #k` is a sign
+  extension, `>>` is asr on a signed operand (cast, LDS load or signed declaration) and lsr otherwise; masks
+  wider than a load and `x + x`-style arithmetic are normalised as before.
+
+### Before / after
+
+| | round 1 | round 2 |
+|---|---|---|
+| C call sites | 7830 | 7830 |
+| checked (matched to an asm call site) | 7210 | 7734 |
+| unchecked (no call site of the callee in reach) | 603 | 79 |
+| unchecked (no `Next` root) | 17 | 17 |
+| register arguments compared | 13253 | 14385 |
+| agree | 10539 | 13201 |
+| unresolved | 2691 | 1127 |
+| mismatch lines | 23 (19 after the round-1 fixes) | 57 |
+
+Unresolved now, top 5: assigned again later in an enclosing loop 416 (loop-carried, mostly genuinely
+varying counters), several reaching values 138, asm value unknown 116, RN after a call of a C function in
+another file 93, local with no reaching assignment 89.
+
+### New flags (40 lines not in the round-1 list; the round-1 OK sites battle_getActorEmotion_802A564 and sprite_update dropped out)
+
+**BUG: none.**
+
+LATENT (wrong value, no effect):
+
+| function | C | asm | reg | C value | asm value | why latent |
+|---|---|---|---|---|---|---|
+| battle_runLoserSequence_800825A (`update_battle_end_wait` -> `play_music`) | asm00_1_800801C.c:85 (call at :128) | asm00_1.s:11435 | r2 | what flags_clearBits_eStruct2035280_801BED6 left | 1 (`mov r2, #1` for the loser-side eor) | PlayMusic queues r0-r3 through m4a_800061E -> sound_8000808; m4a_SongNumStart overwrites r2. Only the sound request record's a2 word differs. **Fixed** for faithfulness (`R2 = 1`), like navi_submenu_handle_b in round 1. |
+| object_destroySpawnEffectAndDespawn (`_body`) | asm31.c:6048 | asm31.s:33572 | r0, r1 | `[entry r7 + 0xa/0xb]` | `[[r5+0x54] + 0xa/0xb]` (asm reloads `ldr r7, [r5,#oBattleObject_CollisionDataPtr]`) | The C takes the collision pointer from `call_battle_refreshObjectCollisionFromExtraVars_80C6AB8(...).r7`, but that callee preserves r7, so it is the caller's r7. The only path in (sub_80C69AC -> table off_80C6A00 -> battle_object_dispatchPhaseHandler_80C6A34 -> off_80C6A48) loads `ldr r7, [r5,#oBattleObject_CollisionDataPtr]` first, so it is the same pointer. Wrong only for a new caller. |
+| start_screen_init_gfx / start_screen_menu_update_input | start_screen.c:424, :636 | asm03_0.s:20599, :21075 | r0 | `(u8)` of what SetScreenFade / IsScreenFadeActive left | the full r0 | musicGameState_8000784 only queues r0 for sound_tickAllMusicPlayers_814EA58, which loads r0 = 0x20 first; the typed wrapper's `u8 r0` can change the record's a0 word. |
+| init_move_step | asm00_2_801728E.c:614 | asm00_2.s:20449 | r0, r1 | `(u8)(panel + delta)` | panel + delta | object_reservePanel does not read r0/r1. |
+| battle_initNaviCustomizerScene_81356F4 | asm36.c:4205 | asm36.s:11710 | r7 | entry r7 | entry r10 | navicust_giveKeyItem14C does not read r7. |
+
+OK (equivalent; reviewed against the callee):
+
+- C narrows to u8/u16 a value already in range: GetCurPETNavi / GetCurPETNaviStatsByte / GetCurPETNaviStatsHword
+  results (byte / halfword loads) in asm33_81263D0.c:714, :721, asm32_8119438.c:2844, chatbox.c (copy_bytes),
+  asm37_0.c:798 (r2), :1267, :1274; ReadNPCScriptHalfword results and a two-byte flag id passed to
+  TestEventFlag / ClearEventFlag / mysteryData_registerNpcVisit (npc.c:547, :637, :1214, chatbox.c:1889); a byte
+  plus 0x15D0 (asm03_1_0.c:1719); the event flag word at `[[0x2011CC0]+0x14]` (asm28_0.c:1003, flag ids are
+  16-bit); a stored-then-reloaded NameID (asm00_1_8005C04.c:1896, :1903); `2*((angle+0x20)&0xC0)>>6 + 1`
+  (npc.c:304); `[r5+8] - 1` with `[r5+8] >= 1` on that path (asm03_0.c:3898).
+- The callee uses only the low bits: sprite_setAnimation (`strb r0`; asm31.c:2648, asm32.c:8442),
+  sprite_setSubEntryPaletteBank_800304A (`lsl r0, #4; strb`; asm32.c:8448), sub_8134F88 / sub_8134FB0 compare
+  with halfword fields and the cursor+scroll sum stays below 0x10000 (asm36.c:3409, :3411),
+  battle_objectCheckPanelByAlliance_800E5AC (`(u8)(x + delta)` vs `x + delta`: 0xFF and 0xFFFFFFFF are both
+  rejected by object_isValidPanel; asm00_2_801728E.c:601).
+- battle_object_tickHitFlashAlpha_801641A (asm00_2_8012BA2.c:3107, :3113): `(u16)(Timer2 - 1)` differs from
+  the asm only when Timer2 was 0 on entry, and the asm takes the calls only when the decrement is nonzero
+  (`sub r0, #1; strh; beq`), i.e. Timer2 >= 2 in practice.
+- Several calls of one helper, paired with the wrong `bl` because the narrowed value no longer matched the
+  right one exactly: reloadCurNaviStatBoosts_813c3ac `get_navi_stat` / `set_navi_stat` (asm37_0.c:789, :798;
+  the 0 and `navi` calls both exist in C and asm), battle_clearIncompatibleChipSlot_813CEA0
+  (asm37_0.c:1260; stats 9, 0x2D, 0x2D+0x2E in the same order), petNaviMenuFrame_812368C `set_pet_stat`
+  (asm33.c:662; `navi_idx` then `saved_stat`, as the asm).
+- sub_801CF3C (asm00_2_801B9E6.c:2218): `a | b << 16 | 0x40000100 | c << 25` vs the asm's adds of the same
+  disjoint fields (and sprite_queueOamEntryThunk_802FE28 does not read r0).
+
+### Still not covered
+
+Loop-carried values, if/else joins (no per-path matching), calls into C functions of other files, memory
+written between two loads of the same field, GUEST_CALL_ADDR and computed jumps other than `[table+index]`
+loads, ARM functions, and the 79 call sites whose callee the asm reaches only by fall-through or a branch
+into the middle of another function.
