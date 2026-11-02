@@ -124,8 +124,10 @@ static u32 update_battle_end_wait(u32 controller, u32 toolkit, u32 preserved_r4)
         u32 battle = LD32(toolkit + oToolkit_BattleStatePtr);
         ST8(battle + oBattleState_LoserSide, LD8(battle + oBattleState_PlayerSide) ^ 1);
 
-        if (get_battle_effects_sub_800825A() & 8)        /* bit 3: the player lost */
+        if (get_battle_effects_sub_800825A() & 8) {      /* bit 3: the player lost */
+            R2 = 1;    /* asm: r2 is still the 1 of the loser-side eor at bl PlayMusic (lands in the sound request record) */
             play_music(SONG_LOSER);
+        }
 
         /* bit 1 shortens the wait from 0x66 to 0x5e frames */
         u16 wait;

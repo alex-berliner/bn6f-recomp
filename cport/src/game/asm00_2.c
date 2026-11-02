@@ -2745,6 +2745,7 @@ Next ai_setupAttackVars(void) {
  * and at 1 afterwards, matching the original's scratch register usage. */
 Next battle_isChipSpecialDarkInvisQualifying_8012ABC(void) {
     u32 result = 0;
+    const u32 entry_r0 = R0;    /* asm: mov r6, r0 at entry */
 
     GUEST_CALL(GetBattleMode);
     if (R0 != 1) {
@@ -2753,6 +2754,7 @@ Next battle_isChipSpecialDarkInvisQualifying_8012ABC(void) {
         s32 stat = (s32)R0;
 
         if (stat >= 0x17 && stat <= 0x18) {
+            R0 = entry_r0;      /* asm: mov r0, r6 (the entry r0, not the stat byte) before bl getChip8021DA8 */
             GUEST_CALL(getChip8021DA8);
             const u32 chip = R0;
             const u32 flags = LD8(chip + 9);

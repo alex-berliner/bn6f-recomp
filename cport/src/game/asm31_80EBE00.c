@@ -515,7 +515,7 @@ static void beast_strike_step(u32 r2_val, u32 battle_obj, u32 attack_vars, u32 r
     }
 
     /* --- Always: tick the step timer and end the attack after four frames --- */
-    u16 timer = (u16)(LD16(attack_vars + oAIAttackVars_StepTimer) + 1);
+    u32 timer = LD16(attack_vars + oAIAttackVars_StepTimer) + 1;   /* asm: ldrh; add; cmp on 32 bits (0xFFFF + 1 > 4) */
     ST16(attack_vars + oAIAttackVars_StepTimer, timer);
 
     if ((s32)timer > 4)

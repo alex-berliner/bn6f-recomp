@@ -1292,6 +1292,7 @@ static u32 ai_updateDiveAttack_impl(u32 obj, u32 aiVars) {
 
             ST16(aiVars + oAIAttackVars_HitElement, 0x28);
             ST8(aiVars + oAIAttackVars_AttackElement, 0);
+            return obj;   /* asm: this path ends at locret_8110A8C, skipping the shared setPanelsFromCoordinates tail */
         }
     }
 
@@ -5285,7 +5286,9 @@ static u32 advance_move_step(u32 battle_obj, u32 ai_state, u32 attack_vars) {
 
 /* battleObject_advanceMoveStep_811339A(r5=obj, r6=ai_state, r7=attack_vars) -> r1 */
 Next battleObject_advanceMoveStep_811339A(void) {
+    u32 saved_r4 = R4;   /* asm: push {r4,lr} ... pop {r4,pc}; the spawn path sets r4 = 0x14 for spawn_t1_0x0_EffectObject */
     R1 = advance_move_step(R5, R6, R7);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -9549,7 +9552,7 @@ typedef struct {
 static BeastSlotMaskResult beast_update_slot_mask(u32 sprite, u32 r5_in, u32 r10_in) {
     /* Index into the AI pattern word array from the sprite's two half-word fields */
     u32 idx = ((u32)(LD16(sprite + 0x3A) + LD16(sprite + 0x38))) << 2;
-    u32 pattern_id = (LD16(A_word_201DA80 + idx) - 0x90) & 0xFFFF;
+    u32 pattern_id = LD16(A_word_201DA80 + idx) - 0x90;   /* asm: sub r0, #0x90 on 32 bits, no 16-bit mask */
     u32 sub_index = LD8(sprite + 0x0E);
 
     /* Dispatch table yields the pattern base pointer and other registers */

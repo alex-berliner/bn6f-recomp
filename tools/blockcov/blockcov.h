@@ -46,18 +46,27 @@ static inline u32 cov_load(u32 a, u32 size, u32 v) {
     return v;
 }
 
-/* cpu.h's host loads (TARGET_FLAT), with every load the original makes logged */
+/* cpu.h's host loads (TARGET_FLAT), with every load the original makes logged. Inline functions, not
+ * macros that name the address twice: readable code passes addresses with side effects (swi.c's
+ * `LD8(src++)` in the LZ77/RLE/Huffman loops), which a double evaluation stepped twice (the coverage
+ * build decompressed text one byte off, a harness difference the normal builds do not have). */
+static inline u32 cov_ld32(u32 a) { return cov_load(a, 4, flat_ld32(a)); }
+static inline u32 cov_ld16(u32 a) { return cov_load(a, 2, flat_ld16(a)); }
+static inline u32 cov_ld8(u32 a) { return cov_load(a, 1, (u32)*(volatile u8 *)(uintptr_t)a); }
+static inline u32 cov_lds16(u32 a) {
+    return cov_load(a, 2, (a & 1) ? (u32)(s32)*(volatile s8 *)(uintptr_t)a : (u32)(s32)*(volatile s16 *)(uintptr_t)a);
+}
+static inline u32 cov_lds8(u32 a) { return cov_load(a, 1, (u32)(s32)*(volatile s8 *)(uintptr_t)a); }
 #undef LD32
 #undef LD16
 #undef LD8
 #undef LDS16
 #undef LDS8
-#define LD32(a)  cov_load((u32)(a), 4, flat_ld32((u32)(a)))
-#define LD16(a)  cov_load((u32)(a), 2, flat_ld16((u32)(a)))
-#define LD8(a)   cov_load((u32)(a), 1, (u32)*(volatile u8 *)(uintptr_t)(u32)(a))
-#define LDS16(a) cov_load((u32)(a), 2, ((u32)(a) & 1) ? (u32)(s32)*(volatile s8 *)(uintptr_t)(u32)(a) \
-                                                      : (u32)(s32)*(volatile s16 *)(uintptr_t)(u32)(a))
-#define LDS8(a)  cov_load((u32)(a), 1, (u32)(s32)*(volatile s8 *)(uintptr_t)(u32)(a))
+#define LD32(a)  cov_ld32((u32)(a))
+#define LD16(a)  cov_ld16((u32)(a))
+#define LD8(a)   cov_ld8((u32)(a))
+#define LDS16(a) cov_lds16((u32)(a))
+#define LDS8(a)  cov_lds8((u32)(a))
 
 /* the difftest's hooks (cport/host/difftest.c; empty there unless DIFFTEST_COVERAGE) */
 void cov_trial_begin(void);

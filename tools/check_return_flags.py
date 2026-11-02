@@ -32,11 +32,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import funcindex  # noqa: E402
 
-COND = {"beq", "bne", "bcs", "bcc", "bhs", "blo", "bmi", "bpl", "bvs", "bvc", "bhi", "bls", "bge", "blt", "bgt", "ble"}
-START = re.compile(r"^\s*(?:thumb|arm)_(?:func|local)_start\b")
-END = re.compile(r"^\s*(?:thumb|arm)_func_end\b")
-LABEL = re.compile(r"^(\.?\w+):?\s*$|^(\w+):")
-LOCAL = re.compile(r"^\.\w+$")
+from asmparse import COND, Fn, Ins, asm_lines  # noqa: E402
+import asmparse  # noqa: E402
+
 HI = {"r8", "r9", "r10", "r11", "r12", "sp", "lr", "pc"}
 # ops that never touch the flags (Thumb-1)
 NOFLAG = {"ldr", "ldrb", "ldrh", "ldrsb", "ldrsh", "str", "strb", "strh", "push", "stmia", "ldmia", "nop", "pop"}
@@ -44,39 +42,22 @@ SETS = {"cmp", "cmn", "tst", "lsl", "lsr", "asr", "ror", "orr", "and", "bic", "e
         "sbc", "ands", "orrs", "eors", "bics", "movs", "adds", "subs", "movflag", "svc"}
 MACRO_CALL = re.compile(r"^cs_call_native_with_return_value\s+ptr1=(\w+)\+1")
 
-
-class Ins:
-    __slots__ = ("op", "args", "line", "file", "comment")
-
-    def __init__(self, op: str, args: str, line: int, file: str, comment: str = "") -> None:
-        self.op, self.args, self.line, self.file, self.comment = op, args, line, file, comment
-
-    def loc(self) -> str:
-        return f"{self.file}:{self.line}"
-
-    def text(self) -> str:
-        return f"{self.op} {self.args}".strip()
+_PREDS: dict[int, list[list[int]]] = {}
 
 
-class Fn:
-    def __init__(self, name: str, file: str, line: int) -> None:
-        self.name, self.file, self.line = name, file, line
-        self.ins: list[Ins] = []
-        self.labels: dict[str, int] = {}
-        self._preds: list[list[int]] | None = None
-
-    def preds(self) -> list[list[int]]:
-        if self._preds is None:
-            p: list[list[int]] = [[] for _ in self.ins]
-            for i, ins in enumerate(self.ins):
-                if i + 1 < len(self.ins) and (not ends_flow(ins) or is_indirect_call(self, i)):
-                    p[i + 1].append(i)
-                if ins.op == "b" or ins.op in COND:
-                    t = self.labels.get(ins.args.split()[0]) if ins.args else None
-                    if t is not None and t < len(self.ins):
-                        p[t].append(i)
-            self._preds = p
-        return self._preds
+def preds(fn: Fn) -> list[list[int]]:
+    """Predecessor instruction indexes of each instruction of FN (fall-through and local branches)."""
+    if id(fn) not in _PREDS:
+        p: list[list[int]] = [[] for _ in fn.ins]
+        for i, ins in enumerate(fn.ins):
+            if i + 1 < len(fn.ins) and (not ends_flow(ins) or is_indirect_call(fn, i)):
+                p[i + 1].append(i)
+            if ins.op == "b" or ins.op in COND:
+                t = fn.labels.get(ins.args.split()[0]) if ins.args else None
+                if t is not None and t < len(fn.ins):
+                    p[t].append(i)
+        _PREDS[id(fn)] = p
+    return _PREDS[id(fn)]
 
 
 def ends_flow(i: Ins) -> bool:
@@ -103,56 +84,23 @@ WORD = re.compile(r"^\.word\s+(\w+)\+1\b")
 
 
 def parse_asm(asm_dir: str) -> tuple[dict[str, Fn], dict[str, list[tuple[str, int, str]]]]:
-    fns: dict[str, Fn] = {}
+    """The functions (tools/asmparse.py), plus the data the sweep needs from the other lines: the
+    `.word sym+1` tables under each label (TABLES) and the `cs_call_native_with_return_value ptr1=X+1`
+    script macro uses, target -> [(file, line, enclosing label)]."""
+    fns = asmparse.parse_asm(asm_dir)
+    macro: dict[str, list[tuple[str, int, str]]] = {}
     curlab = ""
-    macro: dict[str, list[tuple[str, int, str]]] = {}   # target -> [(file, line, enclosing fn)]
-    for path in sorted(glob.glob(os.path.join(asm_dir, "*.s"))):
-        base = os.path.basename(path)
-        cur: Fn | None = None
-        pending = False
-        last: str = ""
-        with open(path, encoding="utf-8", errors="replace") as fh:
-            for n, raw in enumerate(fh, 1):
-                if START.match(raw):
-                    pending, cur = True, None
-                    continue
-                if END.match(raw):
-                    cur = None
-                    continue
-                line = raw.split("//")[0].strip()
-                comment = raw.split("//", 1)[1].strip() if "//" in raw else ""
-                if not line or line.startswith("@"):
-                    continue
-                mw = WORD.match(line)
-                if mw and curlab:
-                    TABLES.setdefault(curlab, []).append(mw.group(1))
-                m = MACRO_CALL.match(line)
-                if m:
-                    macro.setdefault(m.group(1), []).append((base, n, last))
-                    continue
-                if line.startswith("."):
-                    if LOCAL.match(line):
-                        if cur is not None:
-                            cur.labels[line] = len(cur.ins)
-                    elif line.endswith(":") and " " not in line:
-                        if cur is not None:
-                            cur.labels[line[:-1]] = len(cur.ins)
-                    continue
-                m2 = re.match(r"^(\w+):", line)
-                if m2:
-                    curlab = m2.group(1)
-                if m2:
-                    last = m2.group(1)
-                    if pending:
-                        cur, pending = Fn(m2.group(1), base, n), False
-                        fns[cur.name] = cur
-                    if cur is not None:
-                        cur.labels[m2.group(1)] = len(cur.ins)
-                    continue
-                if cur is None:
-                    continue
-                parts = line.split(None, 1)
-                cur.ins.append(Ins(parts[0].lower(), parts[1] if len(parts) > 1 else "", n, base, comment))
+    for base, n, line, _comment in asm_lines(asm_dir):
+        mw = WORD.match(line)
+        if mw and curlab:
+            TABLES.setdefault(curlab, []).append(mw.group(1))
+        m = MACRO_CALL.match(line)
+        if m:
+            macro.setdefault(m.group(1), []).append((base, n, curlab))
+            continue
+        m2 = re.match(r"^(\w+):", line)
+        if m2:
+            curlab = m2.group(1)
     return fns, macro
 
 
@@ -169,7 +117,7 @@ def sources(fn: Fn, start: int) -> tuple[list[int], bool]:
     found: list[int] = []
     entry = False
     seen: set[int] = set()
-    work = list(fn.preds()[start])
+    work = list(preds(fn)[start])
     if start == 0:
         entry = True
     while work:
@@ -185,7 +133,7 @@ def sources(fn: Fn, start: int) -> tuple[list[int], bool]:
             continue
         if j == 0:
             entry = True
-        work.extend(fn.preds()[j])
+        work.extend(preds(fn)[j])
     return found, entry
 
 
@@ -235,7 +183,7 @@ def last_setters(fn: Fn, ret: int) -> tuple[list[int], list[int], bool]:
     calls: list[int] = []
     entry = ret == 0
     seen: set[int] = set()
-    work = list(fn.preds()[ret])
+    work = list(preds(fn)[ret])
     if fn.ins[ret].op == "b" and fn.ins[ret].args.split()[0] not in fn.labels:
         pass
     while work:
@@ -252,7 +200,7 @@ def last_setters(fn: Fn, ret: int) -> tuple[list[int], list[int], bool]:
             continue
         if j == 0:
             entry = True
-        work.extend(fn.preds()[j])
+        work.extend(preds(fn)[j])
     return sorted(setters), sorted(calls), entry
 
 
