@@ -22,8 +22,9 @@
 #                  differing range of the tested ROM's memory equals the
 #                  original's one game frame before or after (or the tested
 #                  ROM equals the original one game frame before and after: it
-#                  was in the middle of rewriting VRAM when the frame started);
-#                  it cannot excuse an upload split across the frame boundary.
+#                  was in the middle of rewriting VRAM when the frame started).
+#                  That also excuses a real one-checkpoint bug that heals, and it
+#                  replays both ROMs again to dump the neighbouring frames.
 # On any other mismatch, screenshots of both are written next to the digests.
 #
 # The original game's side of a replay depends only on its inputs, so its digests

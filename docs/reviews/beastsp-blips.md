@@ -101,4 +101,7 @@ by the write to the counter in both ROMs; `LOCKSTEP_DIGEST=start` keeps the old 
 port ROM (c20d9d18 build, identical to check/blip.gba): beastsp to 1855000 is OK, 92750
 checkpoints, 0 mismatches, no timing excuse (timing_only() now runs only in start mode), and
 the other 16 routes pass. The c20d9d18 bug reintroduced still fails beastsp `--from 619200 --to
-619400` (8 of 11 checkpoints, first at 619260).
+619400` (8 of 11 checkpoints, first at 619260). For comparison, `LOCKSTEP_DIGEST=start` with the
+same runner and ROM also exits OK, with all 11 blips excused by timing_only() (the mid-upload ones
+through its "equals the original at G-1 and G+1" clause, so the check above that it fails for
+141200, 513100, 514020, 540020, 1134020 does not hold for that clause).
