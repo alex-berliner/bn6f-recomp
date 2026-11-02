@@ -2950,10 +2950,8 @@ Next sub_8049808(void) {
  * Writes one byte into chatbox state based on a flag check and the current
  * chatbox sub-state, then ticks the chatbox state machine. */
 Next chatbox_inputHandler_8049888(void) {
-    u32 r0;
-
     /* Probe flag 0x80; if it isn't set, the state byte stays untouched. */
-    r0 = 0x80;
+    R0 = 0x80;    /* asm: mov r0, #0x80 for the callee (was a C local, so it saw the caller's r0) */
     GUEST_CALL(chatbox_mask_eFlags2009F38);
     if (ZERO_FLAG()) {
         /* Flag 0x80 unset: pick the next state from the chatbox sub-state. */

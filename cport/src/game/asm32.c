@@ -9549,7 +9549,7 @@ typedef struct {
 static BeastSlotMaskResult beast_update_slot_mask(u32 sprite, u32 r5_in, u32 r10_in) {
     /* Index into the AI pattern word array from the sprite's two half-word fields */
     u32 idx = ((u32)(LD16(sprite + 0x3A) + LD16(sprite + 0x38))) << 2;
-    u32 pattern_id = (LD16(A_word_201DA80 + idx) - 0x90) & 0xFFFF;
+    u32 pattern_id = LD16(A_word_201DA80 + idx) - 0x90;   /* asm: sub r0, #0x90 on 32 bits, no 16-bit mask */
     u32 sub_index = LD8(sprite + 0x0E);
 
     /* Dispatch table yields the pattern base pointer and other registers */

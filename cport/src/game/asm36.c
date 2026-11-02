@@ -2181,14 +2181,13 @@ static struct b_submenu_out navi_submenu_handle_b(u32 r2, u32 r4, u32 r5, u32 r1
     u32 chatbox = LD32(r10 + oToolkit_ChatboxPtr);
     ST32(chatbox + 0x4C, script_idx); /* stash script index in chatbox */
 
-    call_chatbox_runScript_803FD9C_on_eTextScript2028A20_sub_8133BB4(2, r4, r5);
+    call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_sub_8133BB4 scr =
+        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_sub_8133BB4(2, r4, r5);
 
-    /* PlaySoundEffect receives r2 from chatbox's clobbered output */
+    /* asm: r2 at bl PlaySoundEffect is what the chatbox call left (it lands in the sound request record) */
     call_PlaySoundEffect_result_sub_8133BB4 sfx =
-        call_PlaySoundEffect_sub_8133BB4(SOUND_CANT_JACK_IN, script_idx); /* placeholder */
+        call_PlaySoundEffect_sub_8133BB4(SOUND_CANT_JACK_IN, scr.r2);
 
-    /* The chatbox wrapper returns r2; re-read from its result to be exact.
-     * But we only need the value that PlaySoundEffect ultimately leaves. */
     out.nz_val = 1; /* mov #1; tst → Z=0, N=0 */
     out.r2 = sfx.r2; out.r5 = sfx.r5; out.r10 = sfx.r10;
     return out;
