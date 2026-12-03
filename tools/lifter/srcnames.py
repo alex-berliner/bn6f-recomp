@@ -16,8 +16,10 @@ Now the lifter writes what the source wrote, wherever that can be found and chec
   comment gives the field (`// (byte_200A00B - 0x200a008)`), that expression;
 - an `adr`: its operand.
 An expression is used only when it evaluates, with the values bn6f's ELF gives its symbols, to the
-value the instruction has; otherwise the lifter falls back to what it did before (the number, or
-an address's label). A number the source writes stays a number. Labels become `A_label` and
+value the instruction has, and (for a source line) when the line names the instruction's registers
+(a line table out of step with the sources, as while a bn6f commit of comments waits for its build,
+would otherwise lend an instruction its neighbour's name); otherwise the lifter falls back to what it
+did before (the number, or an address's label). A number the source writes stays a number. Labels become `A_label` and
 assembler constants keep their names (the lifter defines both in bn6f_syms.h with the ELF's
 values), so the compiled code is the same: only the spelling changes.
 """
@@ -46,6 +48,8 @@ GAS_LEVELS = [("*", "/", "%", "<<", ">>"), ("|", "&", "^"), ("+", "-")]
 C_PREC = {"*": 13, "/": 13, "%": 13, "+": 12, "-": 12, "<<": 11, ">>": 11, "&": 8, "^": 7, "|": 6}
 UNARY_PREC = 14
 ATOM_PREC = 16
+REG_NUMBER = {**{f"r{n}": n for n in range(16)}, "sb": 9, "sl": 10, "fp": 11, "ip": 12, "sp": 13, "lr": 14, "pc": 15}
+REG_WORD = re.compile(r"\b(r1[0-5]|r[0-9]|sb|sl|fp|ip|sp|lr|pc)\b")
 
 
 @dataclass(frozen=True)
@@ -242,7 +246,7 @@ class SourceNames:
             texts += self.pool.get(self.rom_address(literal_addr), [])
         code = self._code(ins.addr)
         m = re.match(r"ldr\w*\s+\w+\s*,\s*=\s*(.+)$", code)
-        if m:
+        if m and self.line_matches(ins, code):
             texts.append(m.group(1))
         for t in texts:
             r = self.render(t, value, plain=True)
@@ -255,9 +259,10 @@ class SourceNames:
         """An immediate operand or offset: the operand as written; a bare number by the comment's field."""
         src = self.info.source_line(ins.addr) or ""
         code, _, comment = src.partition("//")
-        ops = re.findall(r"#\s*([^,\]#]+)", strip_comment(code))
+        code = strip_comment(code)
+        ops = re.findall(r"#\s*([^,\]#]+)", code)
         r, kind = None, ""
-        if len(ops) == 1:
+        if len(ops) == 1 and self.line_matches(ins, code):
             written = ops[0].strip()
             if not re.fullmatch(r"[-+]?(0[xX][0-9a-fA-F]+|\d+)", written):
                 r, kind = self.render(written, value), "operand"
@@ -269,8 +274,9 @@ class SourceNames:
 
     def address(self, ins, value: int) -> Rendered | None:
         """`adr rN, EXPR`."""
-        m = re.match(r"adr\w*\s+\w+\s*,\s*(.+)$", self._code(ins.addr))
-        r = self.render(m.group(1), value) if m else None
+        code = self._code(ins.addr)
+        m = re.match(r"adr\w*\s+\w+\s*,\s*(.+)$", code)
+        r = self.render(m.group(1), value) if m and self.line_matches(ins, code) else None
         if r is not None:
             self._count("adr", ins.addr)
         return r
@@ -350,6 +356,26 @@ class SourceNames:
         a, pa = self._c(e.left)
         b, pb = self._c(e.right)
         return f"{a if pa >= p else f'({a})'} {e.op} {b if pb > p else f'({b})'}", p
+
+    @staticmethod
+    def line_matches(ins, code: str) -> bool:
+        """Whether source CODE names the registers instruction INS uses (pc as a base aside: `adr`,
+        `ldr rN, =X`)."""
+        regs: set[int] = set()
+        if ins.kind == "dp":
+            if ins.op not in ("cmp", "cmn", "tst", "teq"):
+                regs.add(ins.rd)
+            if ins.op not in ("mov", "mvn"):
+                regs.add(ins.rn)
+        elif ins.kind == "mem":
+            regs |= {ins.rd, ins.rn}
+        else:
+            return False
+        if ins.op2 is not None and not ins.op2.is_imm:
+            regs.add(ins.op2.rm)
+            if ins.op2.rs is not None:
+                regs.add(ins.op2.rs)
+        return regs - {15} == {REG_NUMBER[r] for r in REG_WORD.findall(code.lower())} - {15}
 
     # ── helpers ────────────────────────────────────────────────────────
 
