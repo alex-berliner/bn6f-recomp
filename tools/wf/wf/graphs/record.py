@@ -31,8 +31,13 @@ RENAMEABLE = (SymbolStatus.CONFIRMED, SymbolStatus.PROBABLE)
 ACCEPTED_VERDICTS = (Verdict.PASSED, Verdict.PASSED_WITH_UNCHECKED_FUNCTIONS)
 # what the record tools change: the database and the PC port's symbol files, the bn6f pointer, and the
 # port's hand-written code, test files, lifter lists and lint baseline that rename_symbol.py renames in
-# (nothing else is ever committed)
-RECORDED_PATHS = (REPO / "symbols", REPO / "bn6f", REPO / "cport/src/game", REPO / "cport/host/difftest.cfg",
+# (nothing else is ever committed). src/gba and src/runtime belong here for the same reason src/game
+# does: rename_symbol.py renames in all three (cport/src/gba's boot code calls the game's entry points
+# by name), and a bn6f rename committed without the port file it renamed leaves `wf queue`, which
+# builds the last commit, compiling a name bn6f no longer has (cport/src/runtime/reloc.c's sub_814D994,
+# gone since record-20261020-005646's rename, Oct 2026: review R2-A13).
+RECORDED_PATHS = (REPO / "symbols", REPO / "bn6f", REPO / "cport/src/game", REPO / "cport/src/gba",
+                  REPO / "cport/src/runtime", REPO / "cport/host/difftest.cfg",
                   REPO / "cport/host/difftest_gen.c", REPO / "tools/lifter/iwram.txt",
                   REPO / "tools/lifter/not_entries.txt", REPO / "tools/abi/lint_baseline.json",
                   REPO / "tools/abi/retype_queue.tsv")

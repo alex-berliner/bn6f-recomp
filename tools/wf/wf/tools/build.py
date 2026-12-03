@@ -9,7 +9,7 @@ import time
 from contextlib import nullcontext
 from datetime import datetime
 from pathlib import Path
-from typing import TextIO
+from typing import Iterator, TextIO
 
 from wf.repo import CPORT, REPO, STATE_DIR, TOOLCHAIN_BIN
 from wf.tools.locks import BN6F, held
@@ -25,6 +25,58 @@ SHARED = ("bn6f", "roms", "gbarecomp", "build-tools", "toolchain", "build-checkp
 CCACHE_LOG = STATE_DIR / "ccache.tsv"   # every workflow build: when, where, files compiled, ccache hits
 
 
+def _bn6f_needs_rebuild(bn6f_dir: Path) -> bool:
+    """True when bn6f.elf is older than a bn6f source, so its DWARF is out of step with the .s files
+    the lifter reads next to it.
+
+    The lifter reads both: bn6f.elf's DWARF for the line each address assembles on, and the .s file
+    for what that line says. tools/symdoc.py --commit --no-build adds `// symdb:` comment lines to
+    the .s files and commits them without rebuilding, which shifts those line numbers while the DWARF
+    keeps the old ones; the lifter then reads a comment instead of the instruction, lifts no A_ name
+    for it, and cport/include/bn6f_syms.h comes out short (247,680 bytes against the 272,478 a
+    current lift writes). The hand-written code in cport/src/game still uses the names, so the host
+    build stops at
+    '../src/game/asm00_1_800801C.c:39:30: error: 'A_byte_203CA74' undeclared', the queue's first step
+    fails, and a shift ends before it has planned anything. One rebuild makes the two agree again, and
+    the rebuild is cheap (assembling the five .s files with -g and linking them takes about a second
+    and a half, one file changed or five), so the check is worth making before every lift. make
+    cannot be asked instead: it keeps no .o files (they are intermediate, so it deletes them after
+    linking) and would answer "rebuild" every time."""
+    built = [path for path in (bn6f_dir / "bn6f.elf", bn6f_dir / "bn6f.gba") if path.exists()]
+    if not built:
+        return True
+    oldest = min(path.stat().st_mtime for path in built)
+    return any(source.stat().st_mtime > oldest for source in _bn6f_sources(bn6f_dir))
+
+
+def _bn6f_sources(bn6f_dir: Path) -> Iterator[Path]:
+    """The bn6f files the ELF's line numbers are about: the assembly, and the includes it assembles."""
+    for root, dirs, files in os.walk(bn6f_dir):
+        dirs[:] = [d for d in dirs if d not in {".git", "build", "tools", "temp"}]
+        for name in files:
+            if name.endswith((".s", ".inc")):
+                yield Path(root) / name
+
+
+def _bn6f_toolchain() -> list[str]:
+    """bn6f's Makefile reaches for binutils it does not carry (tools/binutils is gitignored and not
+    there), so it is told where the toolchain's are, as tools/rename_symbol.py does."""
+    return [f"{name}={TOOLCHAIN_BIN}/arm-none-eabi-{tool}"
+            for name, tool in (("AS", "as"), ("LD", "ld"), ("OBJCOPY", "objcopy"), ("OBJDUMP", "objdump"))]
+
+
+def _rebuild_bn6f(bn6f_dir: Path, out: TextIO) -> bool:
+    """Rebuild bn6f.elf and bn6f.gba from the sources the lifter is about to read, so the DWARF in the
+    ELF and the lines of the .s files agree again. make re-checks the ROM against bn6f.sha1 too, so a
+    rebuild that changed the game fails the build here, with make's own complaint, rather than
+    quietly lifting something else. True if it worked."""
+    command = ["make", "-C", str(bn6f_dir), f"-j{os.cpu_count()}", *_bn6f_toolchain()]
+    _ = out.write(f"$ {' '.join(command)}\n")
+    out.flush()
+    done = subprocess.run(command, stdout=out, stderr=subprocess.STDOUT, check=False)
+    return done.returncode == 0
+
+
 def lift_and_build(log_dir: Path, tree: Path = REPO) -> BuiltRom | BuildFailure:
     """Lift and build the tree (the main checkout, or a run's worktree; bn6f is the main one's)."""
     log = LogPath(log_dir / "build.log")
@@ -38,6 +90,10 @@ def lift_and_build(log_dir: Path, tree: Path = REPO) -> BuiltRom | BuildFailure:
     stats = log_dir / "ccache.stats"
     env = {**os.environ, "PATH": f"{TOOLCHAIN_BIN}:{os.environ['PATH']}", "CCACHE_STATSLOG": str(stats)}
     with open(log, "w") as out:
+        if _bn6f_needs_rebuild(REPO / "bn6f"):
+            with held(BN6F, exclusive=True):
+                if not _rebuild_bn6f(REPO / "bn6f", out):
+                    return BuildFailure(log=log, last_lines=_last_lines(log, 12))
         for command in (lift, *builds):
             out.write(f"$ {' '.join(command)}\n")
             out.flush()
@@ -91,6 +147,10 @@ def build_host_difftest(log_dir: Path, build_dir: str = "build-wf-host", tree: P
     if lift is not None:
         commands.insert(0, lift)
     with open(log, "w") as out:
+        if lift is not None and _bn6f_needs_rebuild(REPO / "bn6f"):
+            with held(BN6F, exclusive=True):
+                if not _rebuild_bn6f(REPO / "bn6f", out):
+                    return BuildFailure(log=log, last_lines=_last_lines(log, 12))
         for command in commands:
             out.write(f"$ {' '.join(command)}\n")
             out.flush()
