@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# suite.sh [-j N] [--routes a,b] [--short] [--tag TAG] [--out DIR] [--dry-run] ROM
+#
+# The whole regression grid: tools/lockstep.sh on every recorded route (the list is
+# tools/traces/routes.tsv: the 16 normal routes and the long one, beastsp), N replays at a time.
+#
+#   ROM            the tested ROM (the original is bn6f/bn6f.gba, as in lockstep.sh)
+#   -j N           replays at once (default 4); the longest routes start first
+#   --routes a,b   only these routes (names from routes.tsv)
+#   --short        without the long routes (beastsp), the set `wf verify` replays
+#   --tag TAG      names the output directory check/TAG (default: the date and time)
+#   --out DIR      the output directory itself (default check/TAG under the repo, git-ignored)
+#   --dry-run      print the commands, run nothing
+#
+# DIR gets one log per route (ROUTE.log, ROUTE.exit with lockstep's exit status), the replays'
+# working files (work/ROUTE), summary.tsv (route, exit, lockstep's last result line) and, when
+# every replay has ended, a DONE file. Exit status: 0 if every route passed, 1 if any failed,
+# 2 for a usage error. Lockstep itself (digest point, cache, paths) is described in lockstep.sh.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+. "$ROOT/tools/common.sh"
+usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
+
+JOBS=4 SELECT= SHORT=0 TAG= OUT_DIR= DRY=0 ROM=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -j) JOBS=${2:?-j needs a number}; shift 2 ;;
+    -j*) JOBS=${1#-j}; shift ;;
+    --routes) SELECT=${2:?--routes needs a list}; shift 2 ;;
+    --short) SHORT=1; shift ;;
+    --tag) TAG=${2:?--tag needs a name}; shift 2 ;;
+    --out) OUT_DIR=${2:?--out needs a directory}; shift 2 ;;
+    --dry-run) DRY=1; shift ;;
+    -h|--help) usage ;;
+    -*) echo "suite.sh: unknown option $1" >&2; usage ;;
+    *) [ -z "$ROM" ] || { echo "suite.sh: one ROM only" >&2; usage; }; ROM=$1; shift ;;
+  esac
+done
+[ -n "$ROM" ] || usage
+case "$JOBS" in ''|*[!0-9]*|0) echo "suite.sh: -j wants a positive number, not $JOBS" >&2; exit 2 ;; esac
+[ "$DRY" = 1 ] || [ -f "$ROM" ] || { echo "suite.sh: no ROM $ROM" >&2; exit 2; }
+ROM=$(realpath -m "$ROM")
+[ -n "$TAG" ] || TAG=$(date +%Y%m%d-%H%M%S)
+[ -n "$OUT_DIR" ] || OUT_DIR="$ROOT/check/$TAG"
+OUT_DIR=$(realpath -m "$OUT_DIR")
+
+# the route list: "name frames long" from routes.tsv, longest first; filtered
+LIST=$(awk -F'\t' '!/^#/ && NF >= 3 && $1 != "name" { print $2, $1, $3 }' "$TRACES/routes.tsv" | sort -rn | awk '{ print $2, $1, $3 }')
+if [ -n "$SELECT" ]; then
+  for r in ${SELECT//,/ }; do
+    echo "$LIST" | awk -v r="$r" '$1 == r { f = 1 } END { exit !f }' || { echo "suite.sh: no route $r in routes.tsv" >&2; exit 2; }
+  done
+  LIST=$(echo "$LIST" | awk -v sel=",$SELECT," 'index(sel, "," $1 ",") { print }')
+fi
+[ "$SHORT" = 1 ] && LIST=$(echo "$LIST" | awk '$3 != 1 { print }')
+[ -n "$LIST" ] || { echo "suite.sh: no routes selected" >&2; exit 2; }
+
+if [ "$DRY" = 1 ]; then
+  echo "# $(echo "$LIST" | wc -l) routes, $JOBS at a time, output $OUT_DIR"
+  while read -r name frames _; do
+    echo "OUT=$OUT_DIR/work/$name $ROOT/tools/lockstep.sh $ROM $TRACES/$name.trace $frames > $OUT_DIR/$name.log 2>&1"
+  done <<< "$LIST"
+  exit 0
+fi
+
+mkdir -p "$OUT_DIR/work"
+rm -f "$OUT_DIR/DONE" "$OUT_DIR/summary.tsv"
+echo "suite: $(echo "$LIST" | wc -l) routes, $JOBS at a time, output $OUT_DIR"
+run_route() {   # NAME FRAMES: one lockstep replay; its exit status goes to NAME.exit
+  local name=$1 frames=$2 st=0
+  OUT="$OUT_DIR/work/$name" "$ROOT/tools/lockstep.sh" "$ROM" "$TRACES/$name.trace" "$frames" > "$OUT_DIR/$name.log" 2>&1 || st=$?
+  echo "$st" > "$OUT_DIR/$name.exit"
+  echo "suite: $name exit $st"
+}
+while read -r name frames _; do
+  while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n || true; done
+  run_route "$name" "$frames" &
+done <<< "$LIST"
+wait
+
+FAILED=0
+{
+  while read -r name _; do
+    st=$(cat "$OUT_DIR/$name.exit" 2>/dev/null || echo missing)
+    [ "$st" = 0 ] || FAILED=$((FAILED + 1))
+    res=$(grep -E '^(OK|FAIL)' "$OUT_DIR/$name.log" | tail -n 1 || true)
+    printf '%s\t%s\t%s\n' "$name" "$st" "${res:-no result line}"
+  done <<< "$LIST"
+} > "$OUT_DIR/summary.tsv"
+cat "$OUT_DIR/summary.tsv"
+FAILED=$(awk -F'\t' '$2 != 0' "$OUT_DIR/summary.tsv" | wc -l)
+echo "$(date '+%Y-%m-%d %H:%M:%S') $FAILED failed" > "$OUT_DIR/DONE"
+echo "suite: done, $FAILED of $(wc -l < "$OUT_DIR/summary.tsv") routes failed"
+[ "$FAILED" = 0 ]
