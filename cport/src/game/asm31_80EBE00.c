@@ -10473,7 +10473,7 @@ static u32 choose_ai_attack(u32 obj, u32 ai_state, u32 attack_vars) {
         ST8(ai_state + oAIState_AttackCounter, nxt);
 
         u32 table = A_byte_810A6BA;
-        u8 action = LD8(table + (u32)nxt);
+        u8 action = LD8(table + (u32)cur);   /* asm: ldrb r0, [r1, r0] indexes with the old counter (r0), not r1 */
 
         if (action == 1) {
             skip = true;
@@ -10497,7 +10497,7 @@ static u32 choose_ai_attack(u32 obj, u32 ai_state, u32 attack_vars) {
         ST8(ai_state + oAIState_TurnCounter, nxt);
 
         u32 table = A_byte_810A6B8;
-        u8 action = LD8(table + (u32)nxt);
+        u8 action = LD8(table + (u32)cur);   /* asm: ldrb r0, [r1, r0] indexes with the old counter (r0), not r1 */
 
         if (action == 1) {
             skip = true;
