@@ -47,3 +47,19 @@ game frames (about an hour of the 8 h 44 min run) when it came in.
   pet_getCurNaviChainedLookup_800A4E0 was taken out (it chose the regular chip from the wrong
   folder: the hand dealt at game frame 142918 differed). Lockstep takes about 12 minutes on it
   (the others take 10 s to 2 min), so it is in routes.py's LONG_ROUTES, which verify leaves out.
+
+## battle, title_mash_a, wander: scripted routes (not recorded here)
+
+Three early routes from the first week of the C port (2026-10-07/08) that are not tools/record.sh sessions: input
+traces from power-on with a blank save (no `.sav` chain), added for `tools/speed.sh` and the first lockstep tests. All three are in
+`tools/traces/routes.tsv`, so lockstep, verify and `tools/suite.sh` replay them.
+
+| Route | Frames | From | Covers |
+|---|---|---|---|
+| title_mash_a | 8000 | power-on | the title screen, by its name with A pressed repeatedly (the default input of `tools/speed.sh`) |
+| wander | 8000 | power-on | wandering input from power-on (the default trace of `tools/lockstep.sh` and `tools/profile.sh`) |
+| battle | 20000 | power-on | a battle whose start `battle.poke` forces (added 2026-10-08), then input in it |
+
+`title_mash_a` has coverage edges but no `.prof` (`tools/blockcov/uncovered.py routes` wants
+`--title-prof`). `tools/traces/menus.trace`, a 158-byte menu-input recording left uncommitted and
+committed by accident with the calling-convention doc (57d116c7, 2026-10-08), was in no route list and has been deleted.

@@ -217,7 +217,7 @@ everything), `SoundMainRAM_iwram_03005700` (callers unknown).
    lifted callees to `lifted_calls.h` wrappers; remove mirroring code.
 5. **Generate** (`gen.py`, `gen_structs.py`), build, `lint.py`.
 6. **Verify** in the existing order (`docs/PROCESS.md` §3): host difftest random and
-   captured calls, CPU oracle, lockstep on every route, battle sweep for battle code,
+   captured calls, CPU oracle, lockstep on the short routes (`wf verify`; `tools/suite.sh` adds `beastsp`), battle sweep for battle code,
    `tools/speed.sh` when adapters sit on hot paths. Record when a check compared nothing.
 7. **Record:** symbols/db (abi block, evidence, repro), `symdoc.py` comment in bn6f,
    renames if the meaning is now confirmed. Commit locally.

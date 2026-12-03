@@ -10,7 +10,7 @@ port 7241). `./wf status` says where every run is.
 
 | Workflow | Does |
 |---|---|
-| [verify](workflows/verify.md) | lift and build, difftest (random and captured calls), CPU oracle, lockstep on every route, battle sweep (§3) |
+| [verify](workflows/verify.md) | lift and build, difftest (random and captured calls), CPU oracle, lockstep on the 16 short routes (`beastsp` runs through `tools/suite.sh`, §3), battle sweep (§3) |
 | [capture](workflows/capture.md) | the original's own calls of functions, on as few routes as possible, in parallel |
 | [farm](workflows/farm.md), [farm-batch](workflows/farm-batch.md) | cheap models convert small functions one at a time and draft their symbol entries (§4) |
 | [drafts](workflows/drafts.md) | symbol entries for accepted farm candidates that have none |
@@ -176,9 +176,10 @@ functions were never compared"). What each proves, and what it cannot see:
 | Host difftest, random | Readable vs lifted original (`L_NAME`) on random inputs: memory, return target, SP, contract registers/flags (every r0-r12 the contract does not leave free and the flags callers read, or the function's `compare=` line; before 2026-10-10 only functions with a `compare=` line had registers compared) | Random RAM makes functions that follow pointers through game structures **out of domain** (the original faults, or returns elsewhere though the lifter proves it never unwinds: the input overwrote its own frame): then it compares nothing (`difftest_gen.c` has structured inputs for some: a list with a terminator, a block size the game uses, and for every function that jumps through a table on a selector byte, listed by `tools/abi/jump_tables.py` (rerun it after installs), a selector the table has; a random walk or copy that runs into the guest stack reads the original's pushed registers, which the port's frames are not, so it needs one too). A random input on which the original made a misaligned halfword or word load and the two differ is out of domain too, as on the CPU oracle (the ARM7 rotates the value; typed C reads its type); so is one where the original's own stack frame took part (the oracle's free-stack rule: an input register points into the free stack below SP, or the original's result changes when its stack moves to the top of EWRAM: a random destination with a huge count that ran over its saved count, a search that found its pushed registers); captured calls stay compared. Each function's random inputs come from its own stream, seeded from its name (`-s` seeds them all), so an install or a take-out elsewhere leaves them as they were. Host builds publish every return target (`RETURN_NR` is `RETURN` under `DIFFTEST`), or a wrong return target would go unseen. |
 | Host difftest, captured calls | Same, on the original's own calls ([capture](workflows/capture.md)) | The best per-function check for pointer-heavy code, but only for the paths the captured calls take; a snapshot mutator in `difftest_gen.c` (`-m N`) reaches the others (e.g. `mut_npc_secondary`). |
 | CPU oracle | The **original** (mGBA, real BIOS) vs the port from the same entry states built from real game memory, the return target included (since 2026-10-11) | Holds hand-written functions to their `difftest.cfg` contract. Known artifact classes: `tools/oracle_triage.md` (differences give the verdict "needs triage"). `--lifted` runs the lifted originals instead: a difference there too comes from a callee. |
-| Lockstep | The whole game replayed by the game's frame counter on every route (`wf/routes.py`): palette, VRAM, OAM identical at every checkpoint G, sampled right after the store that makes the counter read G + 1 (frame G's work done; the point `--dump-mem-at-when G+1` dumps at, found by the counter write in both ROMs, `mgba_run --digest-point end`, since 2026-11-01), so the port's speed does not move it and every difference fails; save memory at the end | **Does not compare sound state or EWRAM**, and cannot see a wrong return target on functions only called directly. `LOCKSTEP_DIGEST=start` gives the old sampling (start of the hardware frame in which the counter reads G), which needs `timing_only()` to accept one-game-frame skew (on the c20d9d18 port it excuses all 11 beastsp blips of `docs/reviews/beastsp-blips.md`). |
+| Lockstep | The whole game replayed by the game's frame counter on a route (`tools/traces/routes.tsv`, read by `wf/routes.py`; `wf verify` replays the 16 short ones, `tools/suite.sh` all 17, `beastsp` included): palette, VRAM, OAM identical at every checkpoint G, sampled right after the store that makes the counter read G + 1 (frame G's work done; the point `--dump-mem-at-when G+1` dumps at, found by the counter write in both ROMs, `mgba_run --digest-point end`, since 2026-11-01), so the port's speed does not move it and every difference fails; save memory at the end | **Does not compare sound state or EWRAM**, and cannot see a wrong return target on functions only called directly. `LOCKSTEP_DIGEST=start` gives the old sampling (start of the hardware frame in which the counter reads G), which needs `timing_only()` to accept one-game-frame skew (on the c20d9d18 port it excuses all 11 beastsp blips of `docs/reviews/beastsp-blips.md`). |
 | Battle sweep | 116 battle records via pokes | Run when battle code changes (`--battle-code`). |
 | Other sweeps (not in a workflow yet) | 108 maps, every chip, random play | `tools/mapsweep.py` + `tools/tracesweep.sh`, `tools/chipsweep.py`, `tools/fuzzsweep.sh` |
+| Static sweeps (current, run by hand) | the asm against the C: call arguments, live registers, return flags, shift carry, signedness; readable blocks no route runs; code nothing reaches | `tools/check_call_args.py`, `check_live_regs.py`, `check_return_flags.py`, `check_shift_carry.py`, `check_signedness.py` (shared parser `tools/asmparse.py`; write-ups in `docs/reviews/*-sweep.md`), `tools/blockcov/uncovered.py`, `tools/find_hidden_code.py` |
 
 By hand, for triage: `(cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -n 2000 NAME)`,
 `build-host/difftest -S DIR/NAME NAME`, `tools/oracle.py --base SNAPDIR --states 24 --out OUT NAME...`,
@@ -186,8 +187,30 @@ By hand, for triage: `(cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest
 Lockstep caches the original game's side of each replay (digests and end save, in
 `build-wf-cache/lockstep`, keyed by the hashes of the original ROM, `mgba_run`, the
 BIOS, the trace with its `.sav`/`.poke`, the frame counts and the digest point), so after the first
-run only the tested ROM is replayed and verify runs all routes at once;
+run only the tested ROM is replayed and verify runs the 16 short routes at once;
 `LOCKSTEP_CACHE=off` replays both.
+
+Lockstep samples each checkpoint at the end of the game frame (`LOCKSTEP_DIGEST=end`, the
+default since 2026-11-01); `LOCKSTEP_DIGEST=start` gives the old point, at the start of the
+first hardware frame that reads the counter as G. Section mode,
+`tools/lockstep.sh --from G [--to G2] ROM [TRACE] [FRAMES] [EVERY]`, starts the port cold,
+hands it the original's state at game frame G and compares only G to G2 (the original's side is
+cached too); `--cached TRACE` exits 0 when the original's side of a replay is cached.
+
+**The whole grid, `tools/suite.sh`.** It runs `tools/lockstep.sh` on all 17 routes of
+`tools/traces/routes.tsv` (name, end frame, long flag: the one list that `wf/routes.py`,
+`tools/mutate/mutate.py`, `tools/blockcov/uncovered.py` and the suite read; a new route is a
+line there):
+
+    tools/suite.sh [-j N] [--routes a,b] [--short] [--tag TAG] [--out DIR] [--dry-run] ROM
+
+`-j` is how many replays run at once (default 4, longest first), `--short` leaves out
+`beastsp` (the 16 routes `wf verify` replays), `--dry-run` prints the commands. The output
+goes to `check/TAG/` (git-ignored; TAG defaults to the date and time): `ROUTE.log` and
+`ROUTE.exit` per route, `summary.tsv` (route, exit, lockstep's result line), and `DONE` when
+every replay has ended. The exit status is non-zero if any route failed. It is a shell script,
+not a `wf` command, because lockstep is one and the suite then runs on a bare compute host
+without the workflow environment; the paths come from `tools/common.sh` like lockstep's.
 
 New recordings: `tools/record.sh NAME START.sav` (the user plays; inputs and a
 frame counter are shown on screen; start/end saves are stored), checked with
@@ -373,3 +396,5 @@ lists the readable functions with their evidence. Open: the NPC script
 actions no route runs, the lifter improvements in §4's results, and moving
 small functions from their bn6f-source files into subsystem files as whole
 subsystems are converted.
+
+Last updated: 2026-12-03 (test grid consolidated: one route list, `tools/suite.sh`).

@@ -46,7 +46,7 @@ only when its inputs moved (below).
      "calls_per_1000_frames": null,
      "callers": []},
     {"route": "beastsp", "executed": true, "entry_cycles": 118, "function_cycles": 963,
-     "frames": 432312, "frames_from": "wf/routes.py",
+     "frames": 1855000, "frames_from": "wf/routes.py",
      "calls": 42, "calls_per_1000_frames": 0.0971,
      "callers": [{"site": "0x03005C68",      // the call instruction
                   "caller": "0x0805A1B0",     // the function holding it ("" when no unit does)
