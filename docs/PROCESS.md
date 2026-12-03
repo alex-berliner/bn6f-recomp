@@ -397,4 +397,6 @@ actions no route runs, the lifter improvements in §4's results, and moving
 small functions from their bn6f-source files into subsystem files as whole
 subsystems are converted.
 
-Last updated: 2026-12-03 (test grid consolidated: one route list, `tools/suite.sh`).
+Validated 2026-12-03 on the build host (spare Linux, `ssh alex@10.67.1.167`, repo `~/recomp`): `tools/suite.sh -j 14` on f2b0d364, all 17 routes exit 0, beastsp 92750 checkpoints to game frame 1854980 with no mismatch (end-of-frame digest), 43.5 min wall. The port was built with arm-none-eabi-gcc 13.2.1 (`~/arm13` there, first on PATH); the host's stock 14.2.1 rejected one dead declaration in asm29.c, since removed.
+
+Last updated: 2026-12-03 15:40 EST (test grid consolidated: one route list, `tools/suite.sh`; full grid validated).

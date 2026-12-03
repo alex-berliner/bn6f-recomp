@@ -1772,8 +1772,6 @@ typedef struct {
     u32 r5;
 } SpriteTickRegs;
 
-static SpriteTickTicks_helper_unused; /* (placeholder removed below) */
-
 static SpriteTickRegs sub_80A77FC_typed(u32 sprite)
 {
     /* Bit 7 of the frame parameters marks the end of the animation cycle. */
