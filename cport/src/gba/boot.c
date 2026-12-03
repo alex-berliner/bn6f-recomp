@@ -105,7 +105,7 @@ __attribute__((used)) void gba_boot(void) {   /* entered from crt0.c (asm) */
 
     ST8(0x020081B0u, 0);      /* byte_20081B0 */
     ST32(0x02009930u, 1);     /* dword_2009930 */
-    ST32(0x0200A870u, 0);     /* dword_200A870 */
+    ST32(0x0200A870u, 0);     /* gameFrameCounter */
     REG_DISPSTAT = 8;
     REG_KEYCNT = 0x83FF;
     DIAG(0x03E0);                                                          /* green */
