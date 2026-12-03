@@ -76,11 +76,3 @@ def _tool(command: list[str], log: LogPath) -> subprocess.CompletedProcess[str]:
 
 def yaml_path(name: SymbolName) -> Path:
     return DATABASE / f"{name}.yaml"
-
-
-def refresh_pc_port_symbols(log: LogPath, build: bool = True) -> None:
-    """After renames: refresh the PC port's symbol overlay (tools/import_symbols.sh), rebuilding bn6f first
-    unless the caller just did."""
-    done = _tool(["tools/import_symbols.sh", *([] if build else ["--no-build"])], log)
-    if done.returncode != 0:
-        raise ToolOutputError(f"import_symbols.sh failed, see {log}")

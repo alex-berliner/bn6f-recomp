@@ -21,7 +21,7 @@ if len(sys.argv) < 4:
     sys.exit(2)
 
 orig_dir, port_dir, g = sys.argv[1], sys.argv[2], int(sys.argv[3])
-ROOT = os.environ.get("ROOT", "/home/alex/Code/recomp/build-wf-worktrees/handoff")
+ROOT = os.environ.get("ROOT", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from lifter import elfinfo
 

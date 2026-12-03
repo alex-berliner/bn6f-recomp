@@ -22,7 +22,7 @@ from wf.routes import ALL_ROUTES
 from wf.tools.build import lift_and_build
 from wf.tools.git import changed_files, commit_files
 from wf.tools.locks import MAIN_TREE, held
-from wf.tools.symbols import (DATABASE, check_database, entry, refresh_pc_port_symbols, rename_symbols, render_database,
+from wf.tools.symbols import (DATABASE, check_database, entry, rename_symbols, render_database,
                               write_bn6f_comments)
 from wf.types import BuiltRom, CommitHash, LogPath, Rename, Result, SymbolName, SymbolStatus, ToolMessage
 
@@ -54,8 +54,7 @@ def record_graph() -> Graph["RecordState"]:
             Transition(after=build_port_before_renames, go_to=write_comments_into_bn6f),
             Transition(after=write_comments_into_bn6f, go_to=rename_in_bn6f, when=renames_requested),
             Transition(after=write_comments_into_bn6f, go_to=render_symbols, when=no_renames_requested),
-            Transition(after=rename_in_bn6f, go_to=refresh_pc_port_symbols_after_renames),
-            Transition(after=refresh_pc_port_symbols_after_renames, go_to=render_symbols),
+            Transition(after=rename_in_bn6f, go_to=render_symbols),
             Transition(after=render_symbols, go_to=build_port_after_renames, when=symbols_were_renamed),
             Transition(after=render_symbols, go_to=commit_records, when=nothing_was_renamed),
             Transition(after=build_port_after_renames, go_to=commit_records, when=port_rom_unchanged),
@@ -190,22 +189,6 @@ def rename_in_bn6f(given: RenameInput) -> RenameOutput:
     """Rename in bn6f (built once, ROM stays identical, bn6f commit) and in the port's code."""
     return RenameOutput(renamed_in_bn6f=rename_symbols(given.renames, LogPath(given.run_dir / "rename.log"),
                                                        run=current_run_id()))
-
-
-class RefreshInput(Result):
-    run_dir: Path
-
-
-class RefreshOutput(Result):
-    pass
-
-
-@workflow.step
-def refresh_pc_port_symbols_after_renames(given: RefreshInput) -> RefreshOutput:
-    """Refresh the PC port's symbol overlay from the renamed bn6f (tools/import_symbols.sh, without building
-    bn6f again)."""
-    refresh_pc_port_symbols(LogPath(given.run_dir / "import_symbols.log"), build=False)
-    return RefreshOutput()
 
 
 class CommentsInput(Result):

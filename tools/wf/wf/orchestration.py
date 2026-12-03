@@ -451,9 +451,6 @@ STEP_SUMMARIES: dict[tuple[str, str], str] = {
         "(rebuilt, checked byte-identical, and committed in bn6f, one pair per line under a short subject), in the "
         "port's hand-written code, the lifter's label lists and the lint baseline. This is the run's one bn6f "
         "build: it checks the comments written just before too.",
-    ("record", "refresh_pc_port_symbols_after_renames"):
-        "After renames, a record run refreshes the PC port's symbol overlay from the renamed bn6f "
-        "(tools/import_symbols.sh, without building bn6f again).",
     ("record", "write_comments_into_bn6f"):
         "A record run writes each symbols/db entry as a `// symdb:` comment block at the symbol's definition in "
         "the bn6f disassembly (tools/symdoc.py) and commits in bn6f. Without renames it builds bn6f and checks "

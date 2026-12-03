@@ -58,7 +58,7 @@ Rename in bn6f (built once, ROM stays identical, bn6f commit) and in the port's 
 
 - reads: `renames: tuple[Rename, ...]`, `run_dir: Path`
 - produces: `renamed_in_bn6f: CommitHash`
-- then: `refresh_pc_port_symbols_after_renames`
+- then: `render_symbols`
 
 ### `render_symbols` (step)
 
@@ -67,15 +67,6 @@ Regenerate symbols/SYMBOLS.md and symbols/symdb.sqlite.
 - reads: `run_dir: Path`
 - produces: nothing
 - then: `build_port_after_renames` when `symbols_were_renamed`; `commit_records` when `nothing_was_renamed`
-
-### `refresh_pc_port_symbols_after_renames` (step)
-
-Refresh the PC port's symbol overlay from the renamed bn6f (tools/import_symbols.sh, without building
-bn6f again).
-
-- reads: `run_dir: Path`
-- produces: nothing
-- then: `render_symbols`
 
 ### `build_port_after_renames` (step)
 

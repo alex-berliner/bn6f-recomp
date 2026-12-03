@@ -58,7 +58,7 @@ def test_renames_with_an_unchanged_port_rom_skip_the_re_verify(monkeypatch: pyte
     report = record_with(database, monkeypatch, tmp_path, renames=(Rename(old=KNOWN, new=NEW_NAME),))
 
     assert report.verdict is RecordVerdict.RECORDED and report.port_rom_unchanged
-    assert database.called == ["check", "port", "comments", "rename", "pc port symbols", "render", "port", "commit"]
+    assert database.called == ["check", "port", "comments", "rename", "render", "port", "commit"]
     assert database.comments_built_bn6f == [False]     # the rename's build is the run's only one
 
 
@@ -119,9 +119,6 @@ def install(database: FakeDatabase, monkeypatch: pytest.MonkeyPatch, run_dir: Pa
         database.called.append("rename")
         return CommitHash("b1")
 
-    def refresh_pc_port_symbols(log: LogPath, build: bool = True) -> None:
-        database.called.append("pc port symbols")
-
     def write_bn6f_comments(log: LogPath, build: bool = True) -> CommitHash | None:
         database.called.append("comments")
         database.comments_built_bn6f.append(build)
@@ -150,7 +147,7 @@ def install(database: FakeDatabase, monkeypatch: pytest.MonkeyPatch, run_dir: Pa
 
     fakes: dict[str, object] = {
         "check_database": check_database, "entry": entry, "rename_symbols": rename_symbols,
-        "refresh_pc_port_symbols": refresh_pc_port_symbols, "write_bn6f_comments": write_bn6f_comments,
+        "write_bn6f_comments": write_bn6f_comments,
         "render_database": render_database, "run_verify": run_verify, "commit_files": commit_files,
         "changed_files": changed_files, "port_rom_hash": port_rom_hash,
     }

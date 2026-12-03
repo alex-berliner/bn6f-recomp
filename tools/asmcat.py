@@ -3,8 +3,7 @@
 The symbol names in symbols/db entries change as renames land, so evidence
 reproduce commands should not hardcode a label. Instead they pass the address:
 this tool resolves the function's current name from the lifter's header
-comments in cport/src/lifted (which tools/import_symbols.sh refreshes after
-every rename) and prints the body from bn6f/asm.
+comments in cport/src/lifted (which the lifter regenerates) and prints the body from bn6f/asm.
 
     python3 tools/asmcat.py 080CA568
 

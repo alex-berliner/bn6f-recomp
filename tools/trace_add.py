@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Append input steps to a game-frame keyed trace (gbarecomp keyinput format).
+"""Append input steps to a game-frame keyed trace (the keyinput trace format of tools/record: "frame,0xKEYINPUT", active low).
 
     trace_add.py TRACE START STEP [STEP ...]
 

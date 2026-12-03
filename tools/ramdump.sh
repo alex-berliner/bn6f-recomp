@@ -6,9 +6,8 @@
 # Outputs go to $OUT_DIR/{ROUTE}_{orig,port}_<frame>.{ewram,iwram,vram,
 # pal,oam,save,ior}.bin, for tools/handoff_diff.py to diff and classify.
 #
-# Run on a fast host (germandell here, but the script is host-agnostic —
-# libmgba must be reachable via $LD_LIBRARY_PATH). $ROOT is the
-# recomp-remote mirror; the binary lives at $ROOT/build-tools/mgba_run.bin
+# Host-agnostic: libmgba must be reachable via $LD_LIBRARY_PATH. $ROOT is the repo checkout
+# (default: the one this script is in); the binary lives at $ROOT/build-tools/mgba_run.bin
 # (overridden by $MGBA_RUN).
 set -euo pipefail
 ROUTE=$1
@@ -17,7 +16,7 @@ shift
 # or repeated gf lines.  Accept either --frames 5000,9700 or "5000,9700"
 GF_LIST=$1
 OUT_DIR=${OUT_DIR:-/tmp/ramdump}
-ROOT=${ROOT:-~/recomp-remote}
+ROOT=${ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
 MAX_GF=$(echo $GF_LIST | tr ',' ' ' | tr ' ' '\n' | sort -n | tail -1)
 HW_BUDGET=$(( MAX_GF * 3 > 100000 ? MAX_GF * 3 : 100000 ))
 
