@@ -2882,16 +2882,16 @@ Next ClearCustGauge(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── battle_getTotalDamageTakenForActor_801DFE4 ── */
-/* Total damage the player has taken in the current battle, kept as a halfword
- * at +0x20 of the battle stats struct (2035280). */
-static u16 battle_getTotalDamageTakenForActor(void) {
+/* ── GetCustGauge ── */
+/* The custom gauge (0 to 0x4000), kept as a halfword at +0x20 of the battle
+ * HUD struct (2035280). */
+static u16 getCustGauge(void) {
     return LD16(A_eStruct2035280 + 0x20);
 }
 
-/* battle_getTotalDamageTakenForActor() -> r0 */
-Next battle_getTotalDamageTakenForActor_801DFE4(void) {
-    R0 = battle_getTotalDamageTakenForActor();
+/* getCustGauge() -> r0 */
+Next GetCustGauge(void) {
+    R0 = getCustGauge();
     RETURN_TO_CALLER();
 }
 

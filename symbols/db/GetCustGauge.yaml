@@ -1,15 +1,12 @@
-name: battle_getTotalDamageTakenForActor_801DFE4
+name: GetCustGauge
 address: '0x0801DFE4'
 kind: function
-status: confirmed
-summary: Getter returning the total damage the player has taken in the current battle.
-interface: u16 battle_getTotalDamageTakenForActor(void)
-details: 'Reads a halfword at offset 0x20 of the battle stats struct based at 2035280 (field word_20352A0) and returns
-  it in r0. The field accumulates the damage dealt to the player over the course of the current battle; callers
-  can use it e.g. for Fauché/Falzar-style effects or HUD/stat checks that depend on damage taken. No state is modified;
-  lr is used as the return address (plain tail return, no other registers touched).
-
-  '
+status: probable
+summary: Returns the custom gauge (u16 at eStruct2035280+0x20, 0 to 0x4000).
+interface: () -> r0 = custom gauge
+details: 'Accessor for the custom gauge. The earlier reading took +0x20 for AIData.TotalDamageTaken, but
+  eStruct2035280 is not an AIData record: it is the battle HUD struct whose +0x20 ClearCustGauge, SetCustGauge
+  and AddCustGauge write. Callers: battle_isCustGaugeFull_800A21C (compares it with 0x4000) and battle_calcCustGaugeRamp.'
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -17,15 +14,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 93' --file leaves_farm_93.c battle_getTotalDamageTakenForActor_801DFE4
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 93' --file leaves_farm_93.c
+    battle_getTotalDamageTakenForActor_801DFE4
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function battle_getTotalDamageTakenForActor_801DFE4
 
     ./wf verify --function battle_getTotalDamageTakenForActor_801DFE4 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
-    domain (verify run convert-20261020-105112-verify-4)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261020-105112-verify-4)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -44,6 +42,18 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: battlesweep, beastsp.'
   reproduce: grep -l '^0801dfe4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-10-20'
+  detail: 'eStruct2035280+0x20 is the custom gauge: ClearCustGauge (confirmed) zeroes it, SetCustGauge
+    clamps what it stores there to 0x4000, battle_fillCustGauge fills it with SetCustGauge(0x4000), and
+    battle_dispatchNextPhase adds 13 to it each frame the battle is not time-stopped.'
+  refs:
+  - bn6f/asm/asm00_2.s:32258
+  - bn6f/asm/asm00_2.s:32189
+  - bn6f/asm/asm00_1.s:16272
+  - bn6f/asm/asm00_2.s:4544
+  reproduce: python3 tools/asmcat.py 0x0801DFE4
+  result: 'ldrh r0, [eStruct2035280, #0x20]: the halfword the gauge setters write'
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm00_2_801B9E6.c
@@ -53,6 +63,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f e87b5c9b
   tool: tools/symdoc.py
+- date: '2026-10-20'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b369aecd
+  tool: tools/symdoc.py
+- date: '2026-10-20'
+  what: rename battle_getTotalDamageTakenForActor_801DFE4 -> GetCustGauge
+  where: bn6f abfc4a89
+  tool: tools/rename_symbol.py
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - battlesweep
@@ -62,3 +80,11 @@ open_questions:
 sources:
 - tools/wf run convert-20261020-105112
 - recomp da063e1
+- claude session_01WFp8UePQ4NMHsiu16Siidk
+previous_names:
+- sub_801DFE4
+- battle_getTotalDamageTakenForActor_801DFE4
+related:
+- ClearCustGauge
+- SetCustGauge
+- battle_fillCustGauge
