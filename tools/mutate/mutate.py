@@ -82,11 +82,21 @@ GRAPH = os.path.join(MAIN, "build-abi", "graph.json")
 TOOLCHAIN_BIN = os.path.join(MAIN, "toolchain", "bin")
 OUT = os.environ.get("MUTATE_OUT", os.path.join(TREE, "build-mutate"))
 
-# tools/wf/wf/routes.py (kept in step by hand: tools/wf imports pydantic, this tool only the standard library)
-ROUTES = {"battles1": 20111, "battles2": 20609, "battle": 20000, "menus2": 23042, "menus3": 12950,
-          "story1": 9700, "story2": 33546, "story3": 17576, "story4": 33703, "story5": 52712,
-          "story6": 36237, "story7": 12601, "story8": 22494, "story9": 38715, "title_mash_a": 8000,
-          "wander": 8000}
+def read_routes(include_long: bool) -> dict[str, int]:
+    """Route name -> game frames from tools/traces/routes.tsv, the list wf/routes.py shares (this tool
+    imports only the standard library, so it reads the file itself). Long routes (beastsp) only on request."""
+    routes: dict[str, int] = {}
+    with open(os.path.join(MAIN, "tools", "traces", "routes.tsv")) as f:
+        for line in f:
+            if line.startswith("#") or line.startswith("name\t") or not line.strip():
+                continue
+            name, frames, long = line.rstrip("\n").split("\t")
+            if long != "1" or include_long:
+                routes[name] = int(frames)
+    return routes
+
+
+ROUTES = read_routes(include_long=False)   # as before: beastsp stays out of the mutation test's sets
 TRIALS = 300          # verify's random difftest trials
 ORACLE_STATES = 24    # verify's oracle states per function
 GBA_CFLAGS = ["-mcpu=arm7tdmi", "-mthumb", "-mthumb-interwork", "-ffreestanding", "-fno-strict-aliasing",

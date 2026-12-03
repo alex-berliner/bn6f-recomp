@@ -1,38 +1,27 @@
 """The recorded routes lockstep replays, with how many game frames each covers
-(docs/PROCESS.md §3, "Recorded routes")."""
+(docs/PROCESS.md §3, "Recorded routes"). The list itself is tools/traces/routes.tsv, the one source
+that tools/suite.sh, tools/mutate/mutate.py and tools/blockcov/uncovered.py read too."""
 from wf.repo import TRACES
 from wf.types import FrameCount, Route, RouteName
 
-
-def _route(name: str, length: int) -> Route:
-    return Route(name=RouteName(name), trace=TRACES / f"{name}.trace", length=FrameCount(length))
+ROUTES_TSV = TRACES / "routes.tsv"
 
 
-ALL_ROUTES: tuple[Route, ...] = (
-    _route("battles1", 20111),
-    _route("battles2", 20609),
-    _route("battle", 20000),
-    _route("menus2", 23042),
-    _route("menus3", 12950),
-    _route("story1", 9700),
-    _route("story2", 33546),
-    _route("story3", 17576),
-    _route("story4", 33703),
-    _route("story5", 52712),
-    _route("story6", 36237),
-    _route("story7", 12601),
-    _route("story8", 22494),
-    _route("story9", 38715),
-    _route("title_mash_a", 8000),
-    _route("wander", 8000),
-)
+def _load() -> tuple[tuple[Route, ...], tuple[Route, ...]]:
+    short: list[Route] = []
+    long: list[Route] = []
+    for line in ROUTES_TSV.read_text().splitlines():
+        if not line.strip() or line.startswith("#") or line.startswith("name\t"):
+            continue
+        name, frames, is_long = line.split("\t")
+        route = Route(name=RouteName(name), trace=TRACES / f"{name}.trace", length=FrameCount(int(frames)))
+        (long if is_long == "1" else short).append(route)
+    return tuple(short), tuple(long)
 
 
 # Long routes: lockstep passes on them but takes minutes, so verify leaves them out; captures replay
 # them in windows from their checkpoints (tools/import_route.py, which also sets the length).
-LONG_ROUTES: tuple[Route, ...] = (
-    _route("beastsp", 1855000),   # BN6F BeastSP speedrun rebuilt from video (tools/traces/SESSIONS.md)
-)
+ALL_ROUTES, LONG_ROUTES = _load()
 
 
 def route_named(name: RouteName) -> Route:

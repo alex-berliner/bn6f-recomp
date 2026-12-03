@@ -35,8 +35,13 @@ import funcindex  # noqa: E402
 import instrument  # noqa: E402
 import oracle  # noqa: E402
 
-ROUTES = ["battles1", "battles2", "battle", "menus2", "menus3", "story1", "story2", "story3", "story4", "story5",
-          "story6", "story7", "story8", "story9", "title_mash_a", "wander", "beastsp"]
+def read_routes() -> list[str]:
+    """Every route name in tools/traces/routes.tsv (long ones too), the list wf/routes.py shares."""
+    with open(os.path.join(bc.MAIN, "tools", "traces", "routes.tsv")) as f:
+        return [l.split("\t")[0] for l in f if l.strip() and not l.startswith("#") and not l.startswith("name\t")]
+
+
+ROUTES = read_routes()
 COVERAGE = os.path.join(bc.MAIN, "tools", "traces", "coverage")
 ROUTECOV = os.path.join(bc.OUT, "routecov.json")
 RESULTS = os.path.join(bc.OUT, "uncovered.jsonl")

@@ -1,0 +1,22 @@
+# The recorded routes: the one list tools/wf/wf/routes.py, tools/suite.sh, tools/mutate/mutate.py and
+# tools/blockcov/uncovered.py read. Tab separated: name, end frame (game frames), long.
+# long = 1: lockstep takes minutes (beastsp), so verify and the short sets leave it out.
+# A new route is a line here (tools/import_route.py sets the frame count for a long one).
+name	frames	long
+battles1	20111	0
+battles2	20609	0
+battle	20000	0
+menus2	23042	0
+menus3	12950	0
+story1	9700	0
+story2	33546	0
+story3	17576	0
+story4	33703	0
+story5	52712	0
+story6	36237	0
+story7	12601	0
+story8	22494	0
+story9	38715	0
+title_mash_a	8000	0
+wander	8000	0
+beastsp	1855000	1
