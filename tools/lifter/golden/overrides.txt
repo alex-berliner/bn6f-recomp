@@ -92,6 +92,7 @@ GetChipCountOfCode
 GetCurPETNavi
 GetCurPETNaviStatsByte
 GetCurPETNaviStatsHword
+GetCustGauge
 GetMaxAndCurHPForCurPETNavi_80010D4
 GetNaviStatsAddrGivenCurPETNavi
 GetNaviStatsByte
@@ -972,7 +973,6 @@ battle_getStateUnk40_800A704
 battle_getStateUnk5c_800139A
 battle_getStoryFlagFromBattleState_802CE60
 battle_getSubstateFinishedFlag_801FE5E
-GetCustGauge
 battle_gfx_renderLatticeOrSpinner_811E0BA
 battle_handleCollisionCrouchSlideReset_801A45C
 battle_hitSelfAndFrontPanel
