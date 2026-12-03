@@ -777,7 +777,7 @@
 0x0800A18E	thumb	battle_isBattleOver
 0x0800A1AA	thumb	battle_isRareEventRollSuccess
 0x0800A1D0	thumb	battle_checkNaviFreeze_800A1D0
-0x0800A21C	thumb	battle_shouldPlayDeathAnim_800A21C
+0x0800A21C	thumb	battle_isCustGaugeFull_800A21C
 0x0800A244	thumb	sub_800A244
 0x0800A29A	thumb	sub_800A29A
 0x0800A2D0	thumb	battle_setStateFlags
@@ -1204,7 +1204,7 @@
 0x080109A4	thumb	battle_chipEffectDispatcher_80109A4
 0x08010A90	thumb	sub_8010A90
 0x08010AE4	thumb	sub_8010AE4
-0x08010B78	thumb	battle_calcDamageTakenRamp
+0x08010B78	thumb	battle_calcCustGaugeRamp
 0x08010BD0	thumb	battle_getMissingHpCapped
 0x08010BF0	thumb	battle_getPlayerHpMod100
 0x08010C06	thumb	battle_getHalfMaxHPofTarget
@@ -1974,9 +1974,9 @@
 0x0801DF8C	thumb	battle_setEnemyCountFromNaviStats_801DF8C
 0x0801DF92	thumb	ClearCustGauge
 0x0801DFA2	thumb	SetCustGauge
-0x0801DFB8	thumb	battle_addHudField20
-0x0801DFD0	thumb	battle_hudSubtractValueAt20
-0x0801DFE4	thumb	battle_getTotalDamageTakenForActor_801DFE4
+0x0801DFB8	thumb	AddCustGauge
+0x0801DFD0	thumb	SubtractCustGauge
+0x0801DFE4	thumb	GetCustGauge
 0x0801DFEA	thumb	chatbox_openMessageWindow_801DFEA
 0x0801E006	thumb	battle_setUnkFlags44_0x40_801E006
 0x0801E012	thumb	eStruct2035280_requestBit40AndDispatch
@@ -4114,6 +4114,7 @@
 0x0804CCC0	thumb	t4_setCycleFrameIndex
 0x0804CCF0	thumb	t4_loadScreenBackgroundTiles
 0x0804CD20	thumb	battleObject_runCurAnimHandler_804CD20
+0x0804CD3C	thumb	sub_804CD3C
 0x0804CD5C	thumb	battle_initBeastspBackground
 0x0804CDCC	thumb	battle_initBeastspBgRenderLayer3
 0x0804CDD4	thumb	battle_renderBgLayer3TilesAndHandleEvent_804CDD4
