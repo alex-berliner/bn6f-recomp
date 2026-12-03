@@ -1,0 +1,60 @@
+name: call_m4aSoundMain
+address: '0x080005AC'
+kind: function
+status: probable
+summary: Thin wrapper the VCount interrupt path uses to invoke the M4A sound sequencer's per-frame update.
+interface: () -> r0 = clobbered (return of m4aSoundMain); no meaningful args or return
+details: The routine is a small 12-instruction stub whose only substantive action is calling m4aSoundMain at 0x0814E918,
+  the M4A engine's main sequencer tick that processes all active channels and enqueues OAM-free audio work for the
+  frame. Its sole caller is the IWRAM VCount interrupt callback sound_vcountCallback (0x03005D78), which per its
+  known summary runs m4aSoundVSync followed by this call, so this function is simply the ROM-side trampoline for
+  the main audio update step in that interrupt sequence. Because it is placed near the start of ROM (0x080005AC)
+  and runs on every recorded route (battle, menus, story, overworld), it is a global engine service rather than
+  scene-specific logic. Any remaining instructions are likely register save/restore or a pointer load around the
+  call, not additional logic.
+evidence:
+- method: assembly-reading
+  date: '2026-10-18'
+  detail: 'callees list: sole callee 0x0814E918 m4aSoundMain, the M4A main update; caller list: only caller 0x03005D78
+    sound_vcountCallback, whose summary says m4aSoundVSync then m4aSoundMain; runs on every recorded route (battle,
+    menus, story, wander), consistent with a per-frame audio tick; 12-instruction size at 0x080005AC fits a trampoline/stub,
+    not standalone logic'
+  refs:
+  - bn6f/asm/asm00_0.s:7
+  - 0x03005D78 sound_vcountCallback
+  - 0x0814E918 m4aSoundMain
+  reproduce: python3 tools/asmcat.py 0x080005AC
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
+coverage:
+- battle
+- battles1
+- battles2
+- battlesweep
+- beastsp
+- chips
+- fuzz
+- maps
+- menus2
+- menus3
+- story1
+- story2
+- story3
+- story4
+- story5
+- story6
+- story7
+- story8
+- story9
+- wander
+open_questions:
+- the instruction listing was empty, so the exact wrapping code (register saves, any flag/variable touched around
+  the call) could not be verified
+- whether the stub passes or sets any global state before calling m4aSoundMain is unknown without the asm body
+sources:
+- wf investigate investigate-20261018-182231
+changes:
+- date: '2026-10-18'
+  what: doc comment (symdb block) at the definition
+  where: bn6f edd8d9a9
+  tool: tools/symdoc.py
