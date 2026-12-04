@@ -60,7 +60,8 @@ fi
 
 # the commands that make missing split-route saves (a "# needs-sav:" line in the section's .poke)
 MAKE_SAV=$(while read -r name _; do
-  [ -f "$TRACES/$name.sav" ] || sed -n 's/^# needs-sav: //p' "$TRACES/$name.poke" 2>/dev/null
+  # (a route without a .poke needs no save; testing for it keeps the loop's status 0 under pipefail)
+  [ -f "$TRACES/$name.sav" ] || [ ! -f "$TRACES/$name.poke" ] || sed -n 's/^# needs-sav: //p' "$TRACES/$name.poke"
 done <<< "$LIST" | sort -u)
 
 if [ "$DRY" = 1 ]; then
