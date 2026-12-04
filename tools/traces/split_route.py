@@ -16,7 +16,8 @@ Lan's room: "Do you want to save what happened today?"):
               the same game state in both runs) on, shifted to this section's own frame numbers:
               route frame f is section frame f - shift, shift = resume - l, where `l` is the
               section frame that matches the route's `resume`. `fixes` adds writes of the game
-              variables a reload does not bring back (RNG seeds and the like).
+              variables a reload does not bring back (RNG seeds and the like), and
+              `key_repeat_phase` one of the key-repeat phase (see below).
 
 Later splits are more [[section]] tables in the spec: each section but the last ends at a prompt
 (`cut`, `edit`), each but the first starts at the `resume` frame after one, from the .sav the section
@@ -30,12 +31,10 @@ The spec is TOML (tools/traces/beastsp.split.toml says what each field means). C
                                          and the BIOS; the .sav files are git-ignored, never commit
                                          them: they come from running the original game)
     split_route.py seed SPEC K           write section K's start state: run the unsplit route on the
-                                         original to its `resume` frame, take the memory ranges listed
+                                         original to its `resume` frame and take the memory ranges listed
                                          as `seed` for K (game variables the save does not restore) into
-                                         K's `fixes` file and those listed as `stale` (VRAM and palette
-                                         buffers) into .seed_NAME.poke, as pokes landing at the end of
-                                         section frame `l` (see "stale state" below); then run `write`
-                                         again
+                                         K's `fixes` file, as pokes landing at the end of section frame
+                                         `l`; then run `write` again
     split_route.py check SPEC K DIGESTS [--until G]
                                          digest test: replay section K on the original (digest at the
                                          end of every 20th frame) and compare palette, VRAM and OAM with
@@ -44,17 +43,20 @@ The spec is TOML (tools/traces/beastsp.split.toml says what each field means). C
                                          multiple of 4, the orig.txt of tools/lockstep.sh every 20th),
                                          at the matching route frames
 
-Stale state. A cold boot leaves VRAM, palette RAM and the game's palette buffers where the game
-never writes (unused tiles and palette slots) as the boot left them, the unsplit run as the whole game
-before did, so their raw digests differ for good although every frame looks the same. `seed` copies
-those ranges from the unsplit run at `resume` into the section; what the digest test then compares is
-the game's own writes. Nothing here is in the port's own memory (IWRAM 0x03005700 and up).
+Key-repeat phase. main_updateJoypad_80003E4 steps eJoypad_LowSensitivityTimer (0..4) once per game
+frame, together with the game frame counter, and nothing else writes it, so from a cold boot it reads
+(game frame) mod 5 in every run. A section's frames are the route's minus `shift`; with the shift
+65536 that keeps the u16 frame counter equal, the section's phase is 65536 mod 5 = 1 behind for good,
+and a held direction repeats a frame apart (a menu cursor stops one entry further). A save does not
+hold the phase and copying the dumped byte is a frame late (the dump is taken after that frame's
+joypad update), so `key_repeat_phase = true` makes `write` set it at `l` to what the unsplit run has
+there: resume mod 5.
 
-The stale ranges are game graphics read out of the original ROM, so they never go into a commit: `seed`
-writes them to tools/traces/.seed_NAME.poke (git-ignored, like the .sav), and the section's .poke says
-it needs that file with a "# needs-seed: .seed_NAME.poke" line. tools/common.sh poke_args then passes
-the file's writes too, and stops with the command that makes it when it is missing. The small game
-variables (`seed`) are not assets and stay in the committed .poke.
+Stale VRAM. A cold boot and Continue leave VRAM and the game's palette buffers where the game has not
+written since as the title screen left them, the unsplit run as section 1's play did; their raw
+digests differ until the game has written over them (beastsp_s2: section frame 247100). Nothing
+copies them: they are game graphics and live state of the unsplit run, and the game converges by
+itself.
 
 Landing. Every section after the first starts from a save, so its lag frames (game frames that take
 two hardware frames) do not fall where they did in the unsplit run, and a write given by game frame
@@ -231,12 +233,11 @@ POKE_LIVE = (
 )
 
 
-def format_poke(pokes: list[Poke], live: bool = False, needs_seed: str = "") -> str:
-    """The .poke text; `live` adds the POKE_LIVE line (then every write must have its landing frame),
-    `needs_seed` a "# needs-seed: FILE" line (the generated, git-ignored file of stale-state writes)."""
+def format_poke(pokes: list[Poke], live: bool = False) -> str:
+    """The .poke text; `live` adds the POKE_LIVE line (then every write must have its landing frame)."""
     if live and any(p.landed is None for p in pokes):
         raise ValueError("a poke-live file needs a landing frame on every line")
-    return (POKE_LIVE if live else "") + (f"# needs-seed: {needs_seed}\n" if needs_seed else "") + "".join(
+    return (POKE_LIVE if live else "") + "".join(
         f"{p.frame}{'' if p.landed is None else ':' + str(p.landed)} {p.spec}\n" for p in pokes
     )
 
@@ -259,7 +260,7 @@ class Section:
     bringup: list[KeyEvent] = field(default_factory=list)
     fixes: list[Poke] = field(default_factory=list)
     seed: list[tuple[int, int]] = field(default_factory=list)  # (address, size) game variables `seed` copies
-    stale: list[tuple[int, int]] = field(default_factory=list)  # stale VRAM etc. ranges (never committed)
+    key_repeat_phase: bool = False  # set the key-repeat phase at `l` to the unsplit run's (see the docstring)
     fixes_path: str = ""  # the file `fixes` come from (may not exist yet: `seed` writes it)
     last: bool = False  # the final section: no cut, takes the route to its end
 
@@ -298,15 +299,20 @@ def load_spec(path: str) -> tuple[str, list[Section]]:
             fixes=fixes,
             fixes_path=fixes_path,
             seed=[parse_range(r) for r in sp.get("seed", [])],
-            stale=[parse_range(r) for r in sp.get("stale", [])],
+            key_repeat_phase=sp.get("key_repeat_phase", False),
             last=i == len(spec["section"]),
         ))
     return os.path.join(base, spec["route"]), sections
 
 
-def seed_name(name: str) -> str:
-    """The generated file of a section's stale-state writes, next to its .poke (git-ignored)."""
-    return f".seed_{name}.poke"
+JOYPAD_REPEAT_PHASE = 0x0200A283  # eJoypad_LowSensitivityTimer (eJoypad 0x0200A270 + 0x13)
+
+
+def key_repeat_phase_poke(resume: int, l: int) -> Poke:
+    """The write that gives the section at the end of its frame `l` the key-repeat phase the unsplit run
+    has at the end of route frame `resume`: resume mod 5 (it steps with the frame counter from a cold
+    boot and is never reset)."""
+    return Poke(l - 1, l, f"0x{JOYPAD_REPEAT_PHASE:x}=0x{resume % 5:x}/1")
 
 
 def build_section(sec: Section, trace: list[KeyEvent], pokes: list[Poke], route_end: int) -> tuple[str, str]:
@@ -326,9 +332,9 @@ def build_section(sec: Section, trace: list[KeyEvent], pokes: list[Poke], route_
             f"route frame {sec.resume} = frame {sec.l} here (shift {sec.shift})"
         )
     first_poke = sec.first if sec.index > 1 else 0
-    out_pokes = section_pokes(pokes, first_poke, last_poke, sec.shift if sec.index > 1 else 0, sec.fixes)
-    needs = seed_name(sec.name) if sec.stale else ""
-    return format_trace(events, [comment]), format_poke(out_pokes, live=sec.index > 1, needs_seed=needs)
+    fixes = sec.fixes + ([key_repeat_phase_poke(sec.resume, sec.l)] if sec.index > 1 and sec.key_repeat_phase else [])
+    out_pokes = section_pokes(pokes, first_poke, last_poke, sec.shift if sec.index > 1 else 0, fixes)
+    return format_trace(events, [comment]), format_poke(out_pokes, live=sec.index > 1)
 
 
 # ---- running mgba_run -------------------------------------------------------------------------
@@ -421,8 +427,8 @@ def seed_pokes(dumps: dict[str, bytes], ranges: list[tuple[int, int]], frame: in
 def cmd_seed(spec_path: str, k: int) -> int:
     route, sections = load_spec(spec_path)
     sec = sections[k - 1]
-    if k < 2 or not (sec.seed or sec.stale) or not sec.fixes_path:
-        raise SystemExit(f"section {k} needs a `seed` or `stale` list and a `fixes` file in the spec (and is not section 1)")
+    if k < 2 or not sec.seed or not sec.fixes_path:
+        raise SystemExit(f"section {k} needs a `seed` list and a `fixes` file in the spec (and is not section 1)")
     prefix = os.path.join(os.path.dirname(route), f".seed_{sec.name}")
     # `--dump-mem-at-when G + 1` is the state when frame G's work is done (what a digest at G is)
     at = sec.resume + 1
@@ -442,11 +448,6 @@ def cmd_seed(spec_path: str, k: int) -> int:
     with open(sec.fixes_path, "w") as fh:
         fh.write(format_poke(seed_pokes(dumps, sec.seed, sec.l - 1, sec.l)))
     print(f"{sec.fixes_path}: {len(sec.seed)} ranges of route frame {sec.resume} as pokes at frame {sec.l}")
-    if sec.stale:  # game graphics: a generated file, never committed
-        stale_path = os.path.join(os.path.dirname(route), seed_name(sec.name))
-        with open(stale_path, "w") as fh:
-            fh.write(format_poke(seed_pokes(dumps, sec.stale, sec.l - 1, sec.l)))
-        print(f"{stale_path}: {len(sec.stale)} ranges of route frame {sec.resume} (git-ignored, not for a commit)")
     return 0
 
 

@@ -23,16 +23,17 @@ fixes = "beastsp_s2.fix"
 # back: the RNG seeds (the main and the secondary one, and the two copies the battle intro restores
 # from), the play time (eStruct2001c04_GameTimeFrames: the section's counts the idle frames before `l`),
 # the random-encounter step counter, the build string the save writes (zero in the unsplit run) and the
-# event flag byte 0x2E0 (flags 0x1700-0x1707). Not copied: the joypad state (eJoypad), although its
-# free-running key-repeat phase is one frame off after the load (a menu cursor lands on 6 instead of 5
-# at section frame 116960); copying it, or only that byte, at `l` makes the section drift earlier (OAM
-# at 18920-36740), because the unsplit run's Lan is still walking at `resume` and the section's is not.
-# Palette RAM itself is not seeded (the game copies the buffers there every frame: the digest test
-# gives the same result with and without it).
+# event flag byte 0x2E0 (flags 0x1700-0x1707).
 seed = ["0x020013f0+4", "0x02001120+4", "0x02001064+4", "0x0203cbe4+4", "0x0203f4a4+4",
         "0x02001c1c+4", "0x02001c14+4", "0x02001c70+0x14", "0x02001f68+4"]
-# Stale history: VRAM and the game's palette buffers in IWRAM (two copies of each of the BG and OBJ
-# palettes, 0x03001550-0x03001D60), tiles and palette slots the unsplit run loaded long before and the
-# section never loads. These are game graphics: `seed` writes them to the git-ignored
-# .seed_beastsp_s2.poke (the .poke only says "# needs-seed:"), never into a commit.
-stale = ["0x06000000+0x18000", "0x03001550+0x810"]
+# The key-repeat phase eJoypad_LowSensitivityTimer reads (game frame) mod 5 in both runs (it steps with
+# the frame counter from a cold boot and nothing resets it), so with the shift 65536 the section's is one
+# behind for good (a menu cursor lands on entry 6 instead of 5 at section frame 116960 without this).
+# `write` sets it at `l` to the unsplit run's, 83558 mod 5 = 3.
+key_repeat_phase = true
+# Not copied: VRAM and the palette buffers. Until section frame 247100 the section's VRAM differs from
+# the unsplit run's where neither has written since its start (the unsplit run's tiles from section 1's
+# play, the section's title-screen OBJ tiles at 0x06013F10-0x06014164 that Continue leaves and New Game
+# clears); the game writes over them by itself. Not copied either: the rest of the joypad state (at
+# `resume` the unsplit run holds B+Up and Lan is still running, 24 px from where the section's stands;
+# the camera differs until the first fade at 18260 and nothing after it).

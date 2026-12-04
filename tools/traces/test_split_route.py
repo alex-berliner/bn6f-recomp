@@ -129,15 +129,7 @@ def test_poke_live_marks_sections_that_start_from_a_save():
         raise AssertionError("a poke-live file without a landing frame was written")
 
 
-def test_needs_seed_line_is_written_and_ignored_by_the_parser():
-    pokes = [sr.Poke(5, 6, "0x2=0x3/1")]
-    text = sr.format_poke(pokes, live=True, needs_seed=sr.seed_name("x_s2"))
-    assert "# needs-seed: .seed_x_s2.poke\n" in text
-    assert sr.parse_poke(text) == pokes
-    assert "needs-seed" not in sr.format_poke(pokes, live=True)
-
-
-def test_stale_ranges_are_parsed_and_make_a_section_need_the_seed_file(tmp_path):
+def test_key_repeat_phase_is_set_at_l_to_the_unsplit_runs(tmp_path):
     (tmp_path / "r.trace").write_text("0,0x3FF\n")
     (tmp_path / "r.poke").write_text("")
     spec = tmp_path / "r.toml"
@@ -149,15 +141,18 @@ cut = 100
 end = 100
 [[section]]
 name = "r_s2"
-resume = 150
+resume = 153
 l = 50
 end = 400
 seed = ["0x02001000+4"]
-stale = ["0x06000000+0x20"]
+key_repeat_phase = true
 ''')
     route, secs = sr.load_spec(str(spec))
-    assert secs[1].stale == [(0x6000000, 0x20)] and secs[1].seed == [(0x2001000, 4)]
+    assert secs[1].key_repeat_phase and secs[1].seed == [(0x2001000, 4)] and not secs[0].key_repeat_phase
     _, poke = sr.build_section(secs[1], [sr.KeyEvent(0, 0x3FF)], [], 400)
-    assert "# needs-seed: .seed_r_s2.poke\n" in poke
+    # route frame 153 has phase 153 mod 5 = 3, written to land at the end of section frame 50
+    assert poke.splitlines()[1:] == ["49:50 0x200a283=0x3/1"]
     _, poke1 = sr.build_section(secs[0], [sr.KeyEvent(0, 0x3FF)], [], 400)
-    assert "needs-seed" not in poke1
+    assert "0x200a283" not in poke1
+    secs[1].key_repeat_phase = False
+    assert "0x200a283" not in sr.build_section(secs[1], [sr.KeyEvent(0, 0x3FF)], [], 400)[1]

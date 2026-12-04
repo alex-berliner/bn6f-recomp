@@ -30,7 +30,7 @@
 # The original game's side of a replay depends only on its inputs, so its digests
 # and end-of-run save memory are cached (build-wf-cache/lockstep next to the bn6f
 # the original ROM comes from), keyed by the hashes of the original ROM, mgba_run,
-# the BIOS, the trace and its .sav and .poke (and the seed file the .poke asks for), the frame counts and the digest point: a replay then
+# the BIOS, the trace and its .sav and .poke, the frame counts and the digest point: a replay then
 # runs only the tested ROM. LOCKSTEP_CACHE=off replays the original every time;
 # LOCKSTEP_CACHE=DIR keeps the cache there.
 #
@@ -74,12 +74,9 @@ case "${LOCKSTEP_CACHE:-}" in
   "") CACHE="$(cd -P "$BN6F_DIR/.." && pwd)/build-wf-cache/lockstep" ;;
   *) CACHE=$LOCKSTEP_CACHE ;;
 esac
-seed_file() {   # the generated stale-state pokes a .poke asks for ("# needs-seed:", see poke_args), if any
-  sed -n "s|^# needs-seed: *|$(dirname "$TRACE")/|p" "${TRACE%.trace}.poke" 2>/dev/null
-}
 orig_entry() {   # the cache directory for this replay of the original
   local key f
-  key=$({ for f in "$ORIG" "$MGBA" "$BIOS" "$TRACE" "${TRACE%.trace}.sav" "${TRACE%.trace}.poke" "$(seed_file)"; do
+  key=$({ for f in "$ORIG" "$MGBA" "$BIOS" "$TRACE" "${TRACE%.trace}.sav" "${TRACE%.trace}.poke"; do
             if [ -f "$f" ]; then sha1sum < "$f"; else echo none; fi
           done
           echo "$RUN_ARGS $N $EVERY"; } | sha1sum | cut -c1-16)
@@ -104,7 +101,7 @@ if [ -n "$SECTION_FROM" ]; then
   # what we compare against). The original can be cached by adding the
   # section to the cache key.
   SEC_TO=${SECTION_TO:-$N}
-  SEC_KEY=$({ for f in "$ORIG" "$MGBA" "$BIOS" "$TRACE" "${TRACE%.trace}.sav" "${TRACE%.trace}.poke" "$(seed_file)"; do
+  SEC_KEY=$({ for f in "$ORIG" "$MGBA" "$BIOS" "$TRACE" "${TRACE%.trace}.sav" "${TRACE%.trace}.poke"; do
                if [ -f "$f" ]; then sha1sum < "$f"; else echo none; fi
              done
              echo "$RUN_ARGS $N $EVERY $SECTION_FROM $SEC_TO" ; } | sha1sum | cut -c1-16)

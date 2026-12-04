@@ -83,7 +83,6 @@ cport/src/game/*.o
 
 # regression suite output (tools/suite.sh)
 /check/
-# split sections: the next section's save comes from running the original (tools/traces/split_route.py sav); the seed file is generated
+# split sections: the next section's save comes from running the original (tools/traces/split_route.py sav)
 tools/traces/*_s[0-9]*.sav
 tools/traces/*_s[0-9]*.fix
-tools/traces/.seed_*
