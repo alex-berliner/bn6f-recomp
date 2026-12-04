@@ -277,14 +277,67 @@ landing at the end of frame `l`). Copying the byte with `seed` does not work: th
 that frame's joypad update, one step late (4, not 3); that was the earlier "copying it drifts" result.
 
 Not copied: VRAM, palette RAM and the palette buffers. A cold boot and Continue leave the section's
-VRAM, where the game has not written since, as the title screen left it, and the unsplit run's as
-section 1's play left it: the digests differ until the game has written over both. Dumps at matching
-frames: 40663 bytes differ at section frame 18100, 1691 at 25000, 486 at 40000 (all VRAM), then only
-the title screen's OBJ tiles (0x06014080-0x060140FD, written at section frame 225-250; New Game clears
-them, Continue does not; idling on the title screen does not), 104 bytes from 116000 to 190000, and 0
-from section frame 247100 on. The rest of the joypad state is not copied either: at `resume` the
+VRAM, where the game has not written since, as the title screen left it, and the unsplit run's as New
+Game and section 1's play left it. The rest of the joypad state is not copied either: at `resume` the
 unsplit run holds B+Up and its Lan is still running, 24 pixels from where the section's stands, which
 moves the camera until the first fade (18040-18260) and nothing after it.
+
+Stale VRAM, region by region (dumps of palette/VRAM/OAM of section frame f against route frame
+f + 65536 on the original, `--dump-at-game` at 44 frames from 18030 to 250000, the last frame at which
+each 32-byte block differs; BG0 tiles at 0x06008000, BG1/BG2 8bpp tiles at 0x06000000, maps at
+0x0600E000-0x0600FFFF, OBJ tiles from 0x06010000):
+
+- BG tiles and maps (14817 bytes at 0x06008000-0x0600BFFF, 7798 at 0x06000000-0x06007FFF, 4435 at
+  0x0600C000-0x0600DFFF at section frame 18030): tiles past the end of the room's tileset, the section's
+  zero or title screen, the unsplit run's from earlier maps. The bedtime cutscene and the morning's map
+  loads write over them: equal by 18300 (BG maps), 22000 (most tiles), 23000 (0x0600CC00-0x0600CEFF).
+- Palettes (from the IWRAM palette buffers): OBJ palettes equal by 22000, BG palette 13
+  (0x050001A0-0x050001BF) by 38000.
+- The other OBJ tiles (0x06010000-0x06017FFF outside the rows below; 15145 bytes at 18030): sprite slots
+  whose last writer differs (the room, the unsplit run's battles and menus, the title screen): equal by
+  18300-38000, as the route's sprites upload their animation frames there.
+- OBJ tiles 0x06013F00-0x0601416F, 0x06014C80-0x06014F5F: the title screen's sprite graphics.
+  `startScreen_initGfx_802FCC0` (title screen start, section frame 232 on every boot) decompresses
+  `comp_87F36A0` to 0x06013000-0x0601516F. Choosing New Game runs `load_game_802F756`'s new-game branch,
+  whose `resetOverworldScene_800260C` zero-fills OAM and all OBJ tiles 0x06010000-0x06017FFF (route frame
+  617 in the unsplit run); Continue takes the other branch, which clears nothing. After that, in the
+  unsplit run, only battles and town cutscenes ever write these rows (route frames 0-83700 watched:
+  writes at 618, the clear, and 11548 only, the latter `setupNaviDisplay_802C34E` putting the Navi emblem at
+  0x06014000-0x0601407F in the tutorial battle). In the section the route writes over them through the
+  sprite frame queue (`ProcessGFXTransferQueue`): 0x06014000-0x0601407F at 62221 (a battle; equal by
+  60000-65000), 0x06014C80-0x06014F5F at 75928 (a fade to a map; equal by 75000-80000),
+  0x06013F00-0x06013F9F and 0x06014100-0x0601417F at 101658 (the chip trader cutscene, "Whir-whir...
+  Clunk!"; equal by 104000).
+- OBJ tiles 0x06014080-0x060140FF (104 bytes differ): title graphics in the section, zero in the
+  unsplit run since its New Game. Nothing in the route writes them until the recorded player's soft reset
+  (A+B+Select+Start at section frame 247085, route 312621): `main_initToolkitAndOtherSubsystems` calls
+  `resetOverworldScene_800260C` again (both runs zero there at 247086), the title screen reloads its
+  graphics and the player picks Continue, so both runs have the same history from then on. That, not the
+  game writing over the bytes, is why the digest test is equal from section frame 247100.
+
+Why no input before `l` fixes it (the section's frames 464-18021 are free, Lan idle in his room at
+night). The only code that clears OBJ tiles is `resetOverworldScene_800260C`, called from the boot/soft
+reset path, New Game and `ow_initCreditsOverworld`; `zeroFillVRAM` stops at 0x0600DFFF, and no other
+writer of 0x06013F00-0x0601416F is reachable from the room. A soft reset clears them but the title
+screen then writes them again (every path to Continue passes `startScreen_initGfx_802FCC0`); New Game
+clears them after the title but also runs `initNewGameData_8004DF0`, which resets the loaded game (event
+flags, key items, GameState); poking the title menu choice to take that branch is the same thing. Tried
+on the original (variants of beastsp_s2.trace with extra inputs at section frames 1000-2904, the
+region 0x06013F00-0x060155FF watched to frame 4000, then the digest test against `~/split/ref4full.txt`
+from `l` to section frame 250100; the committed section gives 151 of 11604 checkpoints equal, one window
+18040-247080, palette at 916, VRAM at all):
+  - PET menu opened and closed (Start, B): writes only 0x06015000-0x060155FF (the menu's sprites); 151
+    of 11604, window 18040-247080; game RAM at `l` differs in 1753 EWRAM and 516 IWRAM bytes (menu work
+    areas)
+  - Chip Folder opened from the PET menu: writes 0x06014800-0x06014CFF; 151 of 11604, same window; RAM at
+    `l` differs in 13182 EWRAM and 4008 IWRAM bytes
+  - L (MegaMan speaks), Select: no write to the region; 151 of 11604, same window (L: 2019 EWRAM bytes
+    differ at `l`)
+  So the window cannot shrink from this side: its end is the 104 bytes at 0x06014080 that only the soft
+  reset at 247085 rewrites, and every earlier region is as long-lived as the first battle (62221), map
+  change (75928) and cutscene (101658) of the route that write over it. A split that starts a section
+  right after a soft reset of the route (here at route frame 312621, the route's own title and Continue)
+  would have no stale VRAM at all: both runs boot through the title screen and load a save there.
 
 Measured 2026-12-04 on the build host (the port is the 9a362d54 build, unchanged). Unsplit reference:
 `beastsp` 43.5 min lockstep.
@@ -299,7 +352,8 @@ Measured 2026-12-04 on the build host (the port is the 9a362d54 build, unchanged
   frame + 65536, every 4 frames: `split_route.compare_digests`), from `l` = 18022 to the end:
   - committed (game variables and the key-repeat phase, nothing else; from lockstep's `orig.txt`):
     77119 of 88572 checkpoints equal; the 11453 that differ are one window, 18040-247080 (VRAM at all
-    of them, palette at 916: the stale VRAM above); equal at every checkpoint from 247100 to 1789460
+    of them, palette at 916: the stale VRAM above); equal at every checkpoint from 247100 (after the
+    route's soft reset at 247085) to 1789460
   - the same plus VRAM and the palette buffers copied from the unsplit run at `l` (the old seed, for
     comparison only): 88560 of 88572 equal; only 18040-18260 differ (12, the camera above), equal
     from 18280 to the end, so nothing but the stale VRAM and the camera window is left
@@ -499,4 +553,4 @@ subsystems are converted.
 
 Validated 2026-12-03 on the build host (spare Linux, `ssh alex@10.67.1.167`, repo `~/recomp`): `tools/suite.sh -j 14` on f2b0d364, all 17 routes exit 0, beastsp 92750 checkpoints to game frame 1854980 with no mismatch (end-of-frame digest), 43.5 min wall. The port was built with arm-none-eabi-gcc 13.2.1 (`~/arm13` there, first on PATH); the host's stock 14.2.1 rejected one dead declaration in asm29.c, since removed.
 
-Last updated: 2026-12-04 05:10:45 EST (split routes: beastsp_s2.fix, the game-variable seed, is committed so `write` works on a fresh checkout).
+Last updated: 2026-12-04 05:38:00 EST (split routes: where beastsp_s2's stale VRAM comes from, region by region, and why no input before `l` removes it; the window ends at the route's soft reset).

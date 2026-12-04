@@ -32,8 +32,11 @@ seed = ["0x020013f0+4", "0x02001120+4", "0x02001064+4", "0x0203cbe4+4", "0x0203f
 # `write` sets it at `l` to the unsplit run's, 83558 mod 5 = 3.
 key_repeat_phase = true
 # Not copied: VRAM and the palette buffers. Until section frame 247100 the section's VRAM differs from
-# the unsplit run's where neither has written since its start (the unsplit run's tiles from section 1's
-# play, the section's title-screen OBJ tiles at 0x06013F10-0x06014164 that Continue leaves and New Game
-# clears); the game writes over them by itself. Not copied either: the rest of the joypad state (at
-# `resume` the unsplit run holds B+Up and Lan is still running, 24 px from where the section's stands;
-# the camera differs until the first fade at 18260 and nothing after it).
+# the unsplit run's where neither has written since its start: the unsplit run's from New Game (which
+# zero-fills the OBJ tiles, resetOverworldScene_800260C) and section 1's play, the section's from the title
+# screen (its sprite graphics at 0x06013000-0x0601516F, which Continue does not clear). The route writes
+# over most of it by 104000; the last 104 bytes (0x06014080-0x060140FF) go at the recorded player's soft
+# reset at 247085, after which both runs pass the title screen and Continue. No input before `l` can clear
+# them (docs/PROCESS.md, "Stale VRAM"). Not copied either: the rest of the joypad state (at `resume` the
+# unsplit run holds B+Up and Lan is still running, 24 px from where the section's stands; the camera
+# differs until the first fade at 18260 and nothing after it).

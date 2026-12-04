@@ -53,10 +53,11 @@ joypad update), so `key_repeat_phase = true` makes `write` set it at `l` to what
 there: resume mod 5.
 
 Stale VRAM. A cold boot and Continue leave VRAM and the game's palette buffers where the game has not
-written since as the title screen left them, the unsplit run as section 1's play did; their raw
-digests differ until the game has written over them (beastsp_s2: section frame 247100). Nothing
-copies them: they are game graphics and live state of the unsplit run, and the game converges by
-itself.
+written since as the title screen left them, the unsplit run as New Game and section 1's play did;
+their raw digests differ until the game has written over them. Nothing copies them: they are game
+graphics and live state of the unsplit run. On beastsp_s2 the last of it (title-screen sprite tiles that
+only New Game clears) goes at the recorded player's soft reset (section frame 247085), and no input
+before `l` reaches code that clears it (docs/PROCESS.md, "Stale VRAM").
 
 Landing. Every section after the first starts from a save, so its lag frames (game frames that take
 two hardware frames) do not fall where they did in the unsplit run, and a write given by game frame
