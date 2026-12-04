@@ -227,7 +227,7 @@ is section frame f - 65536. Everything is in `tools/traces/beastsp.split.toml`; 
 
     tools/traces/split_route.py write SPEC          # trace and poke of every section (pure; committed)
     tools/traces/split_route.py sav SPEC             # run section 1 on the original: beastsp_s2.sav (git-ignored)
-    tools/traces/split_route.py seed SPEC 2          # the .fix file (game variables) and .seed_beastsp_s2.poke (VRAM, git-ignored); then `write`
+    tools/traces/split_route.py seed SPEC 2          # the .fix file (game variables, git-ignored); then `write`
     tools/traces/split_route.py check SPEC 2 ORIG.txt [--until G]   # digest test against the unsplit run
     tools/lockstep.sh ROM tools/traces/beastsp_s1.trace 83700
     tools/lockstep.sh ROM tools/traces/beastsp_s2.trace 1789464     # needs beastsp_s2.sav: run `sav` first
@@ -261,47 +261,51 @@ port, which nothing visible followed).
 Seed (`seed` in the spec, copied from the unsplit run at the end of route frame `resume`). Game
 variables the save does not bring back: the five RNG words, the play time
 (`eStruct2001c04_GameTimeFrames`), the random-encounter step counter, the build string the save writes
-and the event flag byte 0x2E0. Stale history: VRAM and the palette buffers (IWRAM
-0x03001550-0x03001D60), tiles and palette slots the unsplit run loaded long before that a cold boot
-never has; no game variable makes them, and without them no checkpoint's VRAM digest ever matches
-(with only the game variables: 0 of 88572 checkpoints equal). Palette RAM is not seeded: the game
-copies the buffers there every frame, and the digest test gives the same result with and without it.
-The game variables are not assets: `seed` puts them in the `.fix` file, `write` merges them into the
-committed `beastsp_s2.poke`. VRAM and the palette buffers are game graphics read out of the original
-ROM, so they are never committed: `seed` writes them to `tools/traces/.seed_beastsp_s2.poke`
-(git-ignored, made on a host with the original ROM and BIOS like the `.sav`; `stale` in the spec lists
-the ranges), and the committed `.poke` only says `# needs-seed: .seed_beastsp_s2.poke`. `poke_args`
-then passes that file's writes too (merged by frame, same landing rule) and stops with the command
-that makes the file when it is missing. To set up section 2 on a host: `split_route.py sav SPEC` then
+and the event flag byte 0x2E0. `seed` puts them in the `.fix` file and `write` merges them into the
+committed `beastsp_s2.poke`. To set up section 2 on a host: `split_route.py sav SPEC` then
 `split_route.py seed SPEC 2`; `write` is only needed after a change to the spec, and regenerates the
-committed files byte for byte.
+committed files byte for byte (it needs the `.fix`, which `seed` makes).
+
+Key-repeat phase (`key_repeat_phase = true` in the spec). `main_updateJoypad_80003E4` steps
+`eJoypad_LowSensitivityTimer` (0-4) once per game frame, with the frame counter, and nothing else
+writes it (watched on the original: route frames 0-260000, section frames 0-195000), so from a cold
+boot it reads (game frame) mod 5 in every run. The shift 65536 keeps the u16 counter equal but leaves
+the phase 65536 mod 5 = 1 behind for good, and a held direction then repeats a frame apart: the menu
+cursor that landed on entry 6 instead of 5 at section frame 116960, the event flags and folder that
+followed, the different battles from 192320. `write` adds `18021:18022 0x200a283=0x3/1` (resume mod 5,
+landing at the end of frame `l`). Copying the byte with `seed` does not work: the dump is taken after
+that frame's joypad update, one step late (4, not 3); that was the earlier "copying it drifts" result.
+
+Not copied: VRAM, palette RAM and the palette buffers. A cold boot and Continue leave the section's
+VRAM, where the game has not written since, as the title screen left it, and the unsplit run's as
+section 1's play left it: the digests differ until the game has written over both. Dumps at matching
+frames: 40663 bytes differ at section frame 18100, 1691 at 25000, 486 at 40000 (all VRAM), then only
+the title screen's OBJ tiles (0x06014080-0x060140FD, written at section frame 225-250; New Game clears
+them, Continue does not; idling on the title screen does not), 104 bytes from 116000 to 190000, and 0
+from section frame 247100 on. The rest of the joypad state is not copied either: at `resume` the
+unsplit run holds B+Up and its Lan is still running, 24 pixels from where the section's stands, which
+moves the camera until the first fade (18040-18260) and nothing after it.
 
 Measured 2026-12-04 on the build host (the port is the 9a362d54 build, unchanged). Unsplit reference:
 `beastsp` 43.5 min lockstep.
 
-- Section 1 on the port: `tools/lockstep.sh` exit 0, 4185 checkpoints, 111 s. Its dumped save is
-  byte for byte what a run from the blank `beastsp.sav` dumps.
+- Section 1 on the port: `tools/lockstep.sh` exit 0, 4185 checkpoints, 121 s (the original cached).
+  Its dumped save is byte for byte what a run from the blank `beastsp.sav` dumps.
 - Section 2 on the port: `tools/lockstep.sh` exit 0, palette, VRAM and OAM identical at all 89474
-  checkpoints to game frame 1789460, 2033 s (before the landing fix: exit 1 at 46760, then at
-  370480 with only the seed lines fixed).
+  checkpoints to game frame 1789460, 2515 s with four other replays on the host (2033 s alone, the
+  run before this change; before the landing fix: exit 1 at 46760, then at 370480 with only the seed
+  lines fixed).
 - Section 2, digest test (original only, against the unsplit run's digests at route frame = section
-  frame + 65536; computed from lockstep's `orig.txt` with `split_route.compare_digests`): 8391 of
-  88572 checkpoints equal (5960 before), 8391 of the 8714 before section frame 192300. The windows
-  that differ, with their causes: 18040-18260 VRAM (12 BG map bytes: at `l` the unsplit run's Lan is
-  still walking, 24 pixels from where the section's stands, so the camera scrolls differently until the
-  first fade), 18920 and 19620-19640 (one and two checkpoints in the night scene), 116960-122780 OAM
-  (a menu cursor lands on entry 6 instead of 5), 171340-172260 VRAM, and from 192320 on everything:
-  by section frame 150000 49 bytes of `eEventFlags` (0x02002178-0x020021B3) and the regular chip
-  (`eNaviStats0_Folder1Reg`, 0x0F against 0x18) differ, the menus after 116960 having gone another
-  way, and the recorded inputs then play different battles. The menu difference comes from the key-repeat phase
-  (`eJoypad_LowSensitivityTimer`, a 0-4 counter stepped once per joypad update): it is one off after
-  the load (3 against 4 at frame 18022, 1 against 2 at 100000) and a held key repeats a frame apart.
-  It is not a variable to seed: copying the joypad state at `l` makes the section drift earlier (OAM
-  at 18920-36740, the unsplit Lan's walk), and setting the counter at 100000, where everything else is
-  equal, leaves it one off again by 116960 (3 against 2), so the two runs do not update the joypad the
-  same number of times per game frame. Full equality needs the section to start where both runs are
-  at rest with the same input history (a later `resume`), or a digest test that tolerates it; open.
-- Wall time: section 1 alone 111 s plus section 2 about 34 min (2033 s) against 43.5 min unsplit.
+  frame + 65536, every 4 frames: `split_route.compare_digests`), from `l` = 18022 to the end:
+  - committed (game variables and the key-repeat phase, nothing else; from lockstep's `orig.txt`):
+    77119 of 88572 checkpoints equal; the 11453 that differ are one window, 18040-247080 (VRAM at all
+    of them, palette at 916: the stale VRAM above); equal at every checkpoint from 247100 to 1789460
+  - the same plus VRAM and the palette buffers copied from the unsplit run at `l` (the old seed, for
+    comparison only): 88560 of 88572 equal; only 18040-18260 differ (12, the camera above), equal
+    from 18280 to the end, so nothing but the stale VRAM and the camera window is left
+  - before this change (the old seed, no key-repeat phase): 8391 of 88572 equal (first drift of the
+    menus at 116960); with only the game variables and no key-repeat phase, 0.
+- Wall time: section 1 alone about 2 min plus section 2 about 34 min (alone) against 43.5 min unsplit.
   Splitting once this early saves little (section 1 is 2 minutes); the point is that sections can
   run on different hosts at once.
 
@@ -495,4 +499,4 @@ subsystems are converted.
 
 Validated 2026-12-03 on the build host (spare Linux, `ssh alex@10.67.1.167`, repo `~/recomp`): `tools/suite.sh -j 14` on f2b0d364, all 17 routes exit 0, beastsp 92750 checkpoints to game frame 1854980 with no mismatch (end-of-frame digest), 43.5 min wall. The port was built with arm-none-eabi-gcc 13.2.1 (`~/arm13` there, first on PATH); the host's stock 14.2.1 rejected one dead declaration in asm29.c, since removed.
 
-Last updated: 2026-12-04 02:17:20 EST (split routes: the VRAM and palette-buffer seed is a generated, git-ignored .seed_NAME.poke that a "# needs-seed:" line in the .poke asks poke_args for; no game graphics in commits).
+Last updated: 2026-12-04 05:09:30 EST (split routes: beastsp_s2 sets the key-repeat phase and copies no VRAM or palette buffers; digests equal to the unsplit run from section frame 247100 to the end).
