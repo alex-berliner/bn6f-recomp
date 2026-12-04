@@ -212,6 +212,99 @@ every replay has ended. The exit status is non-zero if any route failed. It is a
 not a `wf` command, because lockstep is one and the suite then runs on a bare compute host
 without the workflow environment; the paths come from `tools/common.sh` like lockstep's.
 
+**Split routes, `tools/traces/split_route.py`.** A long route can be cut at its in-game save
+prompts into sections that each start from a cold boot and a `.sav`, so they replay on different
+machines at once. `beastsp` is split once, at its first bedtime prompt ("Do you want to save what
+happened today?" in Lan's room, route game frame 83612, found with screenshots of the original and the
+text script `CompText87565E8_unk21`): `beastsp_s1` is the route up to the prompt with the answer changed
+to Yes (the recorded player said No: the edit releases Right in frames 83624-83629 so A lands on Yes),
+the game saves (the save is written within two game frames, "OK! ... All saved!" is on screen from
+frame 83636 to about 83648) and the section ends at 83700; `beastsp_s2` is a cold boot with that save,
+Continue, then the route's own inputs and writes from route frame 83558 (`resume`) on. The load puts
+Lan back in his room before sleeping, so section 2 plays the bedtime and the rest again; route frame f
+is section frame f - 65536. Everything is in `tools/traces/beastsp.split.toml`; it is not in
+`routes.tsv`.
+
+    tools/traces/split_route.py write SPEC          # trace and poke of every section (pure; committed)
+    tools/traces/split_route.py sav SPEC             # run section 1 on the original: beastsp_s2.sav (git-ignored)
+    tools/traces/split_route.py seed SPEC 2          # the .fix file (game variables) and .seed_beastsp_s2.poke (VRAM, git-ignored); then `write`
+    tools/traces/split_route.py check SPEC 2 ORIG.txt [--until G]   # digest test against the unsplit run
+    tools/lockstep.sh ROM tools/traces/beastsp_s1.trace 83700
+    tools/lockstep.sh ROM tools/traces/beastsp_s2.trace 1789464     # needs beastsp_s2.sav: run `sav` first
+
+The `.sav` of section 2 is made by the original game and never committed (`.gitignore`); `sav` remakes
+it byte for byte. Choices that make the digest test work: the shift is 65536, the game's frame counter (a u16)
+wraps there, so both runs have the same counter value at matching frames (the RNG and every
+menu blink mix it in: with a shift of 82840 the first Zenny mystery data differed, 1000 against
+800, at section frame 30380); the cost is that section digests at multiples of 20 fall on route
+frames 16 mod 20, so the unsplit reference is made with `--digest-every 4` (a superset), not the
+every-20 lockstep cache. `resume` is the route frame at which the section's Lan stands as he did when the
+recorded player started walking into the bed, and the section's frame `l` (18022, idle) is where that input starts.
+
+Landing. A write in a `.poke` lands at main_awaitFrame's entry; the original goes by its game frame G,
+other ROMs by the LANDED frame measured on the unsplit original (`G:LANDED`, see `poke_args` in
+`tools/common.sh`). A section after the first starts from a save, so its lag frames do not fall where
+the unsplit run's did, and the original's G-based landing moves: on beastsp_s2 the route's teleport
+write `435999:435999` (route frame 435999 lagged in the unsplit run) landed at section frame 370464
+on the original and at 370463 on the port, and lockstep failed there. The seed writes had the same
+fault: a plain `18022` line landed at the end of frame 18023 on the original and of 18022 on the port,
+which put the RNG one step back on the original only (its mystery data then rolled other contents at
+the next jack-in, and the Zenny text tiles at 0x060157B9-0x060160E0 differed from section frame 46760:
+the first lockstep failure). So `write` starts the `.poke` of every section after the first with a
+`# poke-live` line, and `poke_args` then lands every write by LANDED in every ROM, the original
+included (where the unsplit original's write landed); `seed` writes `l-1:l` lines (the state at the
+end of frame `l`). Check where writes landed with the `at=` of `mgba_run`'s `poke` lines. Neither
+divergence was a port bug: up to the write both ROMs' palette, VRAM, OAM and game RAM were equal
+(all but the sound engine's state and one word at 0x0200A234, 0 on the original and 0x3DEF on the
+port, which nothing visible followed).
+
+Seed (`seed` in the spec, copied from the unsplit run at the end of route frame `resume`). Game
+variables the save does not bring back: the five RNG words, the play time
+(`eStruct2001c04_GameTimeFrames`), the random-encounter step counter, the build string the save writes
+and the event flag byte 0x2E0. Stale history: VRAM and the palette buffers (IWRAM
+0x03001550-0x03001D60), tiles and palette slots the unsplit run loaded long before that a cold boot
+never has; no game variable makes them, and without them no checkpoint's VRAM digest ever matches
+(with only the game variables: 0 of 88572 checkpoints equal). Palette RAM is not seeded: the game
+copies the buffers there every frame, and the digest test gives the same result with and without it.
+The game variables are not assets: `seed` puts them in the `.fix` file, `write` merges them into the
+committed `beastsp_s2.poke`. VRAM and the palette buffers are game graphics read out of the original
+ROM, so they are never committed: `seed` writes them to `tools/traces/.seed_beastsp_s2.poke`
+(git-ignored, made on a host with the original ROM and BIOS like the `.sav`; `stale` in the spec lists
+the ranges), and the committed `.poke` only says `# needs-seed: .seed_beastsp_s2.poke`. `poke_args`
+then passes that file's writes too (merged by frame, same landing rule) and stops with the command
+that makes the file when it is missing. To set up section 2 on a host: `split_route.py sav SPEC` then
+`split_route.py seed SPEC 2`; `write` is only needed after a change to the spec, and regenerates the
+committed files byte for byte.
+
+Measured 2026-12-04 on the build host (the port is the 9a362d54 build, unchanged). Unsplit reference:
+`beastsp` 43.5 min lockstep.
+
+- Section 1 on the port: `tools/lockstep.sh` exit 0, 4185 checkpoints, 111 s. Its dumped save is
+  byte for byte what a run from the blank `beastsp.sav` dumps.
+- Section 2 on the port: `tools/lockstep.sh` exit 0, palette, VRAM and OAM identical at all 89474
+  checkpoints to game frame 1789460, 2033 s (before the landing fix: exit 1 at 46760, then at
+  370480 with only the seed lines fixed).
+- Section 2, digest test (original only, against the unsplit run's digests at route frame = section
+  frame + 65536; computed from lockstep's `orig.txt` with `split_route.compare_digests`): 8391 of
+  88572 checkpoints equal (5960 before), 8391 of the 8714 before section frame 192300. The windows
+  that differ, with their causes: 18040-18260 VRAM (12 BG map bytes: at `l` the unsplit run's Lan is
+  still walking, 24 pixels from where the section's stands, so the camera scrolls differently until the
+  first fade), 18920 and 19620-19640 (one and two checkpoints in the night scene), 116960-122780 OAM
+  (a menu cursor lands on entry 6 instead of 5), 171340-172260 VRAM, and from 192320 on everything:
+  by section frame 150000 49 bytes of `eEventFlags` (0x02002178-0x020021B3) and the regular chip
+  (`eNaviStats0_Folder1Reg`, 0x0F against 0x18) differ, the menus after 116960 having gone another
+  way, and the recorded inputs then play different battles. The menu difference comes from the key-repeat phase
+  (`eJoypad_LowSensitivityTimer`, a 0-4 counter stepped once per joypad update): it is one off after
+  the load (3 against 4 at frame 18022, 1 against 2 at 100000) and a held key repeats a frame apart.
+  It is not a variable to seed: copying the joypad state at `l` makes the section drift earlier (OAM
+  at 18920-36740, the unsplit Lan's walk), and setting the counter at 100000, where everything else is
+  equal, leaves it one off again by 116960 (3 against 2), so the two runs do not update the joypad the
+  same number of times per game frame. Full equality needs the section to start where both runs are
+  at rest with the same input history (a later `resume`), or a digest test that tolerates it; open.
+- Wall time: section 1 alone 111 s plus section 2 about 34 min (2033 s) against 43.5 min unsplit.
+  Splitting once this early saves little (section 1 is 2 minutes); the point is that sections can
+  run on different hosts at once.
+
 New recordings: `tools/record.sh NAME START.sav` (the user plays; inputs and a
 frame counter are shown on screen; start/end saves are stored), checked with
 `tools/check_recording.sh NAME`, logged in `tools/traces/SESSIONS.md`.
@@ -402,4 +495,4 @@ subsystems are converted.
 
 Validated 2026-12-03 on the build host (spare Linux, `ssh alex@10.67.1.167`, repo `~/recomp`): `tools/suite.sh -j 14` on f2b0d364, all 17 routes exit 0, beastsp 92750 checkpoints to game frame 1854980 with no mismatch (end-of-frame digest), 43.5 min wall. The port was built with arm-none-eabi-gcc 13.2.1 (`~/arm13` there, first on PATH); the host's stock 14.2.1 rejected one dead declaration in asm29.c, since removed.
 
-Last updated: 2026-12-03 17:01 EST (imported_symbols.tsv is generated by tools/sym/export_imported_symbols.py).
+Last updated: 2026-12-04 02:17:20 EST (split routes: the VRAM and palette-buffer seed is a generated, git-ignored .seed_NAME.poke that a "# needs-seed:" line in the .poke asks poke_args for; no game graphics in commits).

@@ -1,0 +1,38 @@
+# The split of beastsp at its first bedtime save prompt (tools/traces/split_route.py says how it is used).
+route = "beastsp"
+
+# Section 2's start: a cold boot, START on the title screen (frames 400-401), A on Continue.
+bringup = ["0,0x3FF", "400,0x3F7", "402,0x3FF", "462,0x3FE", "464,0x3FF"]
+
+[[section]]
+name = "beastsp_s1"
+cut = 83700
+end = 83700
+[[section.edit]]
+start = 83624
+stop = 83630
+release = ["Right"]
+
+[[section]]
+name = "beastsp_s2"
+resume = 83558
+l = 18022
+end = 1789464
+fixes = "beastsp_s2.fix"
+# Copied from the unsplit run at `resume` (split_route.py seed). Game variables the save does not bring
+# back: the RNG seeds (the main and the secondary one, and the two copies the battle intro restores
+# from), the play time (eStruct2001c04_GameTimeFrames: the section's counts the idle frames before `l`),
+# the random-encounter step counter, the build string the save writes (zero in the unsplit run) and the
+# event flag byte 0x2E0 (flags 0x1700-0x1707). Not copied: the joypad state (eJoypad), although its
+# free-running key-repeat phase is one frame off after the load (a menu cursor lands on 6 instead of 5
+# at section frame 116960); copying it, or only that byte, at `l` makes the section drift earlier (OAM
+# at 18920-36740), because the unsplit run's Lan is still walking at `resume` and the section's is not.
+# Palette RAM itself is not seeded (the game copies the buffers there every frame: the digest test
+# gives the same result with and without it).
+seed = ["0x020013f0+4", "0x02001120+4", "0x02001064+4", "0x0203cbe4+4", "0x0203f4a4+4",
+        "0x02001c1c+4", "0x02001c14+4", "0x02001c70+0x14", "0x02001f68+4"]
+# Stale history: VRAM and the game's palette buffers in IWRAM (two copies of each of the BG and OBJ
+# palettes, 0x03001550-0x03001D60), tiles and palette slots the unsplit run loaded long before and the
+# section never loads. These are game graphics: `seed` writes them to the git-ignored
+# .seed_beastsp_s2.poke (the .poke only says "# needs-seed:"), never into a commit.
+stale = ["0x06000000+0x18000", "0x03001550+0x810"]
