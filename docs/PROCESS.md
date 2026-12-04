@@ -363,6 +363,36 @@ Measured 2026-12-04 on the build host (the port is the 9a362d54 build, unchanged
   Splitting once this early saves little (section 1 is 2 minutes); the point is that sections can
   run on different hosts at once.
 
+Soft resets (`split_route.py resets TRACE [--verify]`). `main_static_screen_fade_8000454` reboots the
+game (`entryRomInit_800023C`, `main_initToolkitAndOtherSubsystems`) when A+B+Select+Start are all held
+and one of them is newly pressed, a screen fade is active and the main mode `i_joGameSubsysSel`
+(0x0200A480) is not 0x10; after the reboot the main mode is 0x10 (title screen) and the u16 frame
+counter `iCurrFrame` keeps running. Without the fade the combo does nothing, so `resets` lists the key
+presses and `--verify` replays the route on the original and reads the main mode 3 frames before and
+after each one. beastsp, the only route with the combo (none of the other 18 traces has it), route
+frames (section frames of `beastsp_s2` are 65536 less):
+
+    route frame   main mode -3 -> +3   gap from the previous split point
+       312621     0x04 -> 0x10 reset    312621
+       994953     0x04 -> 0x10 reset    682332
+      1000242     0x04 -> 0x04 none     (no fade: B joined A+Select+Start in the overworld)
+      1000263     0x04 -> 0x10 reset      5310
+      1079124     0x04 -> 0x10 reset     78861
+      1088172     0x04 -> 0x10 reset      9048
+      1498706     0x04 -> 0x10 reset    410534
+      1515960     0x04 -> 0x10 reset     17254
+      1571036     0x04 -> 0x10 reset     55076
+      1811035     0x04 -> 0x10 reset    239999
+      1816273     0x04 -> 0x10 reset      5238   (route end 1855000: 38727 more)
+
+So 10 resets. As split points they need no save prompt and no input edit (the recorded player already
+goes through the title and Continue), and the reboot clears the OBJ tiles that make the stale-VRAM window
+above. The longest piece is 312621-994953 (682332 frames, 37% of the route), so splitting at every
+reset bounds a section at about 16 of the 43.5 minutes; the bedtime prompts inside that piece would cut
+it further. Measured 2026-12-04 on the build host with the original: the dumps of
+`--dump-mem-at-when` at each press -3, +3 and +40 (40 frames after 1000242 shows 0x10, from the press
+at 1000263); `resets --verify` itself printed the same, 29 min on the build host.
+
 New recordings: `tools/record.sh NAME START.sav` (the user plays; inputs and a
 frame counter are shown on screen; start/end saves are stored), checked with
 `tools/check_recording.sh NAME`, logged in `tools/traces/SESSIONS.md`.
@@ -553,4 +583,4 @@ subsystems are converted.
 
 Validated 2026-12-03 on the build host (spare Linux, `ssh alex@10.67.1.167`, repo `~/recomp`): `tools/suite.sh -j 14` on f2b0d364, all 17 routes exit 0, beastsp 92750 checkpoints to game frame 1854980 with no mismatch (end-of-frame digest), 43.5 min wall. The port was built with arm-none-eabi-gcc 13.2.1 (`~/arm13` there, first on PATH); the host's stock 14.2.1 rejected one dead declaration in asm29.c, since removed.
 
-Last updated: 2026-12-04 05:38:00 EST (split routes: where beastsp_s2's stale VRAM comes from, region by region, and why no input before `l` removes it; the window ends at the route's soft reset).
+Last updated: 2026-12-04 10:05:00 EST (split routes: the soft resets of beastsp, found by `split_route.py resets --verify`).

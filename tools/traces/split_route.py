@@ -42,6 +42,12 @@ The spec is TOML (tools/traces/beastsp.split.toml says what each field means). C
                                          --digest-point end; every 4th frame covers any shift that is a
                                          multiple of 4, the orig.txt of tools/lockstep.sh every 20th),
                                          at the matching route frames
+    split_route.py resets TRACE [--verify]
+                                         the soft resets in a recorded route: frames where A, B, Select
+                                         and Start are all held and one of them is newly pressed (the
+                                         key test of main_static_screen_fade_8000454); with --verify,
+                                         replay TRACE on the original and keep only those after which
+                                         the game really rebooted (see "Soft resets" below)
 
 Key-repeat phase. main_updateJoypad_80003E4 steps eJoypad_LowSensitivityTimer (0..4) once per game
 frame, together with the game frame counter, and nothing else writes it, so from a cold boot it reads
@@ -65,6 +71,14 @@ G lands where that section's lag puts it: on the original a frame later than the
 places where the unsplit run lagged and the section does not. Such sections' .poke files therefore
 start with a "# poke-live" line: tools/common.sh poke_args then lands every write by LANDED in every
 ROM, the original included, which is where the unsplit original's write landed.
+
+Soft resets. main_static_screen_fade_8000454 reboots the game (entryRomInit_800023C,
+main_initToolkitAndOtherSubsystems) when A+B+Select+Start are held, one of them is newly pressed,
+a screen fade is active and the main mode (i_joGameSubsysSel) is not 0x10; the reboot leaves the
+main mode at 0x10 (title) and the u16 frame counter running. A press without a fade does nothing,
+so the key test alone over-counts: `resets --verify` reads the main mode 3 frames before and after
+each press on the original. They are split points that need no save prompt: the game after one
+depends only on the save and the RNG, not on stale VRAM (the reboot clears it).
 
 The pure parts (parsing, key edits, frame shifting) are the functions below and are tested in
 tools/traces/test_split_route.py.
@@ -343,6 +357,43 @@ def build_section(sec: Section, trace: list[KeyEvent], pokes: list[Poke], route_
 _DIGEST = re.compile(r"digest game=(\d+) hw=(\d+) (ewram=\S+) (pal=\S+) (vram=\S+) (oam=\S+)")
 
 
+RESET_KEYS = mask(("A", "B", "Select", "Start"))
+TITLE_MODE = 0x10  # i_joGameSubsysSel after a reboot; main_static_screen_fade_8000454 does nothing in it
+
+
+def soft_reset_presses(events: list[KeyEvent]) -> list[int]:
+    """The frames where A, B, Select and Start are all held and at least one of them was not held the
+    frame before: the key half of main_static_screen_fade_8000454's reboot test."""
+    out: list[int] = []
+    prev = IDLE
+    for ev in normalize(events):
+        held = ~ev.keys & RESET_KEYS
+        if held == RESET_KEYS and (~prev & RESET_KEYS) != RESET_KEYS:
+            out.append(ev.frame)
+        prev = ev.keys
+    return out
+
+
+def rebooted(before: int, after: int) -> bool:
+    """A press rebooted the game if the main mode went from something else to TITLE_MODE."""
+    return before != TITLE_MODE and after == TITLE_MODE
+
+
+def elf_symbol(name: str) -> int:
+    """The address of `name` in the original's ELF (bn6f.elf next to the ROM)."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import gamepaths
+
+    env = dict(os.environ, PATH=os.path.expanduser("~/arm13/usr/bin") + ":" + os.environ["PATH"])
+    out = subprocess.run(["arm-none-eabi-nm", gamepaths.ORIG_ELF], check=True, capture_output=True, text=True,
+                         env=env).stdout
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) == 3 and parts[2] == name:
+            return int(parts[0], 16)
+    raise SystemExit(f"{name} not in {gamepaths.ORIG_ELF}")
+
+
 def _poke_args(rom: str, trace: str) -> list[str]:
     """tools/common.sh's poke_args: --save, --poke-at ... for the trace's sidecars (the one implementation)."""
     cmd = f'ROOT={shlex.quote(ROOT)}; . "$ROOT/tools/common.sh"; poke_args {shlex.quote(rom)} {shlex.quote(trace)}'
@@ -507,6 +558,31 @@ def cmd_check(spec_path: str, k: int, digests_path: str, until: int | None) -> i
     return 0
 
 
+def cmd_resets(trace: str, verify: bool) -> int:
+    with open(trace) as f:
+        presses = soft_reset_presses(parse_trace(f.read()))
+    if not verify:
+        print("\n".join(map(str, presses)))
+        return 0
+    if 2 * len(presses) > 64:  # mgba_run --dump-mem-at-when takes at most 64 frames
+        raise SystemExit(f"{len(presses)} presses: verify at most 32 at a time")
+    mode_off = elf_symbol("i_joGameSubsysSel") - 0x02000000
+    frames = [g for f in presses for g in (f - 3, f + 3)]
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        run_original(trace, presses[-1] + 4, ["--dump-mem-at-when", ",".join(map(str, frames)), f"{tmp}/d"])
+
+        def mode(g: int) -> int:
+            with open(f"{tmp}/d_{g}.ewram.bin", "rb") as f:
+                return f.read()[mode_off]
+
+        for f in presses:
+            b, a = mode(f - 3), mode(f + 3)
+            print(f"{f} main mode {b:#04x} -> {a:#04x}: {'reset' if rebooted(b, a) else 'no reset'}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -523,7 +599,12 @@ def main(argv: list[str]) -> int:
     c.add_argument("section", type=int)
     c.add_argument("digests")
     c.add_argument("--until", type=int)
+    r = sub.add_parser("resets")
+    r.add_argument("trace")
+    r.add_argument("--verify", action="store_true")
     a = ap.parse_args(argv)
+    if a.cmd == "resets":
+        return cmd_resets(a.trace, a.verify)
     if a.cmd == "write":
         return cmd_write(a.spec)
     if a.cmd == "sav":

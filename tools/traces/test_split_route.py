@@ -156,3 +156,12 @@ key_repeat_phase = true
     assert "0x200a283" not in poke1
     secs[1].key_repeat_phase = False
     assert "0x200a283" not in sr.build_section(secs[1], [sr.KeyEvent(0, 0x3FF)], [], 400)[1]
+
+
+def test_soft_reset_presses_need_all_four_keys_and_a_new_press():
+    # beastsp route frames 1000241-1000268: B joins A+Select+Start at 1000242, all released, then Start
+    # and Select held, A and B join at 1000263; a repeat of the full combo is not a new press
+    ev = sr.parse_trace("0,0x3FF\n1000241,0x3F2\n1000242,0x3F0\n1000250,0x3F0\n1000252,0x3F9\n"
+                        "1000256,0x3FF\n1000262,0x3FC\n1000263,0x3F0\n1000268,0x3FF\n2000000,0x3F1\n")
+    assert sr.soft_reset_presses(ev) == [1000242, 1000263]
+    assert sr.rebooted(0x04, 0x10) and not sr.rebooted(0x04, 0x04) and not sr.rebooted(0x10, 0x10)
