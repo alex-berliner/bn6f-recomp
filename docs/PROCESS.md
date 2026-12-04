@@ -472,6 +472,33 @@ Wall time: the 11 lockstep runs together took 17.3 min (11:24-11:41), set by the
 (1037 s), against 43.5 min unsplit; the next longest are r6 (694 s), r1 (499 s) and r9 (445 s). r2 is 37% of
 the route; the bedtime prompts inside it would cut it further.
 
+Game RAM (`tools/traces/ramcheck_sections.py run`, then `analyze`; original only, dumps in
+$RAMCHECK_DIR, default ~/ramcheck): each section's EWRAM and IWRAM at route frame P - 3 (P the press that
+ends it; r11 at 1854990), plus 650000, 1300000 and 1700000 inside r2, r6 and r9, against the unsplit run at
+the same route frame. A differing byte is stale when the unsplit run has the same value at the section's
+start (reset + 3) as at the compare frame and so has the section. Measured 2026-12-04 on the build host
+(one unsplit replay to 1854990 and the 11 sections side by side, about 30 min; a second run from scratch
+gave the same output):
+
+    section  route frame  EWRAM differ / real  IWRAM differ / real
+    r1         312618          0 / 0              0 / 0
+    r2         994950         43 / 0              0 / 0     (650000: 44 / 0, 0 / 0)
+    r3        1000260       5010 / 0             68 / 2
+    r4        1079121        351 / 0              0 / 0
+    r5        1088169      22734 / 0             63 / 3
+    r6        1498703        298 / 0              0 / 0     (1300000: 315 / 0, 0 / 0)
+    r7        1515957      17159 / 0            189 / 2
+    r8        1571033        814 / 0             83 / 0
+    r9        1811032       1038 / 0             36 / 0     (1700000: 1517 / 0, 113 / 0)
+    r10       1816270       2693 / 0             41 / 2
+    r11       1854990       2229 / 0             42 / 3
+
+eEventFlags (0x5A8 bytes), the map, GameProgress, zenny and bugfrags are equal at every compare frame;
+palette and OAM too. The real IWRAM bytes are single bytes past `end_file_3007B00`, at 0x03007F37,
+0x03007F4C, 0x03007F5C and 0x03007C38-0x03007C39: stack, where what is left depends on where interrupts
+fell; not traced to a writer, and nothing that follows differs. So every section ends in the unsplit run's
+game state.
+
 New recordings: `tools/record.sh NAME START.sav` (the user plays; inputs and a
 frame counter are shown on screen; start/end saves are stored), checked with
 `tools/check_recording.sh NAME`, logged in `tools/traces/SESSIONS.md`.
@@ -662,4 +689,4 @@ subsystems are converted.
 
 Validated 2026-12-03 on the build host (spare Linux, `ssh alex@10.67.1.167`, repo `~/recomp`): `tools/suite.sh -j 14` on f2b0d364, all 17 routes exit 0, beastsp 92750 checkpoints to game frame 1854980 with no mismatch (end-of-frame digest), 43.5 min wall. The port was built with arm-none-eabi-gcc 13.2.1 (`~/arm13` there, first on PATH); the host's stock 14.2.1 rejected one dead declaration in asm29.c, since removed.
 
-Last updated: 2026-12-04 11:46:16 EST (split routes: beastsp split at its 10 soft resets into 11 sections, digest test, stale VRAM check and lockstep of all 11).
+Last updated: 2026-12-04 13:29:12 EST (split routes: game RAM of the 11 soft-reset sections against the unsplit run, `ramcheck_sections.py`).
