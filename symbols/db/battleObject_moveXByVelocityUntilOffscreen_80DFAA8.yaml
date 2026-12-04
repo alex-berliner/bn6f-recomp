@@ -1,0 +1,39 @@
+name: battleObject_moveXByVelocityUntilOffscreen_80DFAA8
+address: '0x080DFAA8'
+kind: function
+status: probable
+summary: 'Action 0 of the basic collision-state object: moves X by XVelocity and updates its panels, or,
+  once the object is offscreen to the left, switches to action 4 phase 0 (object_setStateDestroy).'
+interface: (r5 = battle object) -> void; r0, r1 clobbered
+details: Calls battle_objectIsOffscreenLeft; when it returns zero it adds oBattleObject_XVelocity to oBattleObject_X,
+  then calls object_setPanelsFromCoordinates and object_updateCollisionPanels. When offscreen it stores
+  4 in oBattleObject_CurAction (the second entry of the action table off_80DFAA0) and 0 in CurPhase. It
+  is the first entry of the action table that object_updateCollisionStateBasic indexes with CurAction.
+evidence:
+- method: assembly-reading
+  date: '2026-12-04'
+  detail: 'bl battle_objectIsOffscreenLeft; tst; bne off; ldr r0,[r5,#X]; ldr r1,[r5,#XVelocity]; add;
+    str; bl object_setPanelsFromCoordinates; bl object_updateCollisionPanels; off: mov r0,#4; strb r0,[r5,#CurAction];
+    mov r0,#0; strb r0,[r5,#CurPhase]. off_80DFAA0: sub_80DFAA8+1, object_setStateDestroy+1.'
+  refs:
+  - bn6f/asm/asm31.s:89872
+  - bn6f/asm/asm31.s:89867 off_80DFAA0
+  - bn6f/asm/asm31.s:89833 object_updateCollisionStateBasic
+  reproduce: python3 tools/asmcat.py 0x080DFAA8
+  result: X += XVelocity with panel refresh, or CurAction = 4 when offscreen left
+- method: coverage
+  date: '2026-12-04'
+  detail: called 29258 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*80dfaa8 ' tools/traces/coverage/beastsp.prof
+  result: 080dfaa8 29258
+changes:
+- date: '2026-12-04'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d05e5daa
+  tool: tools/symdoc.py
+- date: '2026-12-04'
+  what: rename sub_80DFAA8 -> battleObject_moveXByVelocityUntilOffscreen_80DFAA8
+  where: bn6f 5d070dd9
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80DFAA8

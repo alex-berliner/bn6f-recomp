@@ -1,0 +1,48 @@
+name: ow_cybercrowIsUpdateBlocked_80A8DF0
+address: '0x080A8DF0'
+kind: function
+status: probable
+summary: 'Returns nonzero (NE) when the Cybercrow object must not run its behavior this frame: chatbox
+  flag 0x80 set, a cutscene script other than the crow lesson one is loaded, the overworld player is busy,
+  or a screen fade is active.'
+interface: () -> r0 = 1 if blocked else 0, flags set by tst r0,r0; r4 restored, r1-r3 clobbered
+details: 'r4 = 1 (blocked) unless every check passes. 1) chatbox_mask_eFlags2009F38(0x80) nonzero: blocked.
+  2) cutscene_checkOriginalCutsceneScriptPos_8036F70 on pointer 0x0808C2F0 (byte_808C2F0, the script started
+  by the crow lesson code in asm37_1.s:2746): when it is nonzero (the lesson script is the current one)
+  the non-null script test is skipped, otherwise IsCutsceneScriptNonNull nonzero means blocked. 3) owPlayer_isBusyOrCutsceneActive_809E462
+  nonzero: blocked. 4) IsScreenFadeActive with Z set (fade active): blocked; otherwise r4 = 0. The three
+  Cybercrow behaviors (object_cybercrowOrbitUpdate, sub_80A8BBC, sub_80A8C08) each call it first and only
+  run sprite_update when it returns NE.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-04'
+  detail: 'mov r4,#1; bl chatbox_mask_eFlags2009F38(0x80); bne ret; ldr r0,=0x0808C2F0 (byte_80A8E20 word);
+    bl cutscene_checkOriginalCutsceneScriptPos_8036F70; bne next; bl IsCutsceneScriptNonNull; bne ret;
+    next: bl owPlayer_isBusyOrCutsceneActive_809E462; bne ret; bl IsScreenFadeActive; beq ret; mov r4,#0;
+    ret: mov r0,r4; tst r0,r0. Callers at asm29.s:7627, 7677 and 7712 each do bl sub_80A8DF0; bne <sprite_update
+    only>. IsScreenFadeActive ends with cmp ActiveFlag,#1, so Z means active.'
+  refs:
+  - bn6f/asm/asm29.s:7998
+  - bn6f/asm/asm29.s:7627 object_cybercrowOrbitUpdate
+  - bn6f/asm/asm29.s:7677 sub_80A8BBC
+  - bn6f/asm/asm29.s:7712 sub_80A8C08
+  - bn6f/asm/asm37_1.s:2746 crow lesson StartCutscene(byte_808C2F0)
+  - bn6f/asm/asm00_1.s:6964 IsScreenFadeActive
+  reproduce: python3 tools/asmcat.py 0x080A8DF0
+  result: four independent block conditions, returns r4 as 1 or 0
+- method: coverage
+  date: '2026-12-04'
+  detail: called 60886 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*80a8df0 ' tools/traces/coverage/beastsp.prof
+  result: 080a8df0 60886
+changes:
+- date: '2026-12-04'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d05e5daa
+  tool: tools/symdoc.py
+- date: '2026-12-04'
+  what: rename sub_80A8DF0 -> ow_cybercrowIsUpdateBlocked_80A8DF0
+  where: bn6f 5d070dd9
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80A8DF0

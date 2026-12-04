@@ -1,0 +1,49 @@
+name: battle_updateTypeSpriteObject_80E0B8C
+address: '0x080E0B8C'
+kind: function
+status: probable
+summary: 'Per-frame update of a type-sprite battle object: follows its related object (position, visibility),
+  offsets by the related actor arm position and runs its current action handler.'
+interface: (r5 = battle object whose RelatedObject1Ptr is the object it follows) -> void; r4, r6 saved;
+  flags and r0-r3 clobbered
+details: 'State 1 of the three-state handler t4_0x7_80E0AD4 (state 0 = battle_initTypeSpriteObject, which
+  also calls this once at its end; state 2 frees the object). Sets header flag bit 2, then clears it when
+  no player is found for the object alliance, when DirectionAngle is 0, or when the related object is
+  on an invalid panel (object_isValidPanel). Unless CurAction is 8 it copies three words at +0x34 from
+  the related object and lowers Y16 and Z16 by 2. It then takes the related object flip direction, looks
+  up the arm position of the related NameID (enemy_getArmPosition_800F26C), indexes it with byte 4 of
+  the record oBattleObject_ExtraVars points to through getIndexedSignedBytePair_8018842, and adds the
+  pair (x scaled by the flip, shifted to 16.16) to X and Z. Finally it calls the action handler for CurAction
+  (table off_80E0C68: battle_processBarrierOnHit, battle_hitEffectUpdate, object_slideAndFree) and repeats
+  the visibility test.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-04'
+  detail: 'ldr r4,[r5,#RelatedObject1Ptr]; orr flags,#2 / bic on battle_findPlayerByAlliance_800EB6C==0,
+    DirectionAngle==0, object_isValidPanel==0; ldmia/stmia 3 words at +0x34; sub Y16,#2; sub Z16,#2; bl
+    object_getFlipDirection; bl enemy_getArmPosition_800F26C; bl getIndexedSignedBytePair_8018842; X +=
+    r0*flip<<16, Z += r1<<16; ldr r1,[off_80E0C68,CurAction]; mov lr,pc; bx r1. Table t4_0x7_80E0AD4 off_80E0AFC:
+    battle_initTypeSpriteObject, sub_80E0B8C, object_freeMemoryWrapper_8016C9C; battle_initTypeSpriteObject
+    ends with bl sub_80E0B8C.'
+  refs:
+  - bn6f/asm/asm31.s:92069
+  - bn6f/asm/asm31.s:91999 t4_0x7_80E0AD4 state table
+  - bn6f/asm/asm31.s:92064 battle_initTypeSpriteObject
+  reproduce: python3 tools/asmcat.py 0x080E0B8C
+  result: state-1 entry of the type-sprite object handler, pairs with battle_initTypeSpriteObject
+- method: coverage
+  date: '2026-12-04'
+  detail: called 686400 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*80e0b8c ' tools/traces/coverage/beastsp.prof
+  result: 080e0b8c 686400
+changes:
+- date: '2026-12-04'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d05e5daa
+  tool: tools/symdoc.py
+- date: '2026-12-04'
+  what: rename sub_80E0B8C -> battle_updateTypeSpriteObject_80E0B8C
+  where: bn6f 5d070dd9
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80E0B8C

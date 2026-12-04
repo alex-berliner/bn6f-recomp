@@ -1,0 +1,41 @@
+name: shopBuyMenu_queueScrollArrowOam_804722C
+address: '0x0804722C'
+kind: function
+status: probable
+summary: Queues one animated list scroll arrow sprite of the buy menu at x = r0, y = r1, at the top (r2
+  = 0) or the bottom (r2 = 1) of the list, unless [r5+5] is nonzero.
+interface: (r0 = x, r1 = y, r2 = 0 top / 1 bottom arrow, r5 = menu struct) -> void; r0-r4, r6, r7 clobbered
+details: Returns at once when byte [r5+5] is nonzero. Otherwise it packs r0 << 16 | r1 as the position,
+  takes the low 5 bits of the frame counter (oToolkit_CurFramePtr) times 2 to index the halfword table
+  byte_8047268 (32 entries in runs of 0xE00F, 0xE00E, 0xE011 and 0xE010, one per frame of a 32-frame cycle),
+  adds r2 * 2 to it and calls sprite_queueOamEntryThunk_802FE28 with r3 = 1. The two callers in shopBuyMenu_updateFrame_8047134
+  draw the r2 = 0 arrow at (0x50, 3) when the halfword [r5+0x18] is nonzero and the r2 = 1 arrow at (0x50,
+  0x55) when [r5+0x12] minus [r5+0x18] is more than 5, which fits a scroll offset and a list length.
+evidence:
+- method: assembly-reading
+  date: '2026-12-04'
+  detail: 'ldrb r3,[r5,#5]; bne ret; r0 = x<<16 | y; r6 = CurFramePtr halfword & 0x1f; ldrh r1,[byte_8047268,r6*2];
+    add r1,r1,r2*2; bl sprite_queueOamEntryThunk_802FE28 (r3 = 1). Callers: mov r0,#0x50; mov r1,#3; mov
+    r2,#0 when [r5+0x18] != 0, and mov r0,#0x50; mov r1,#0x55; mov r2,#1 when [r5+0x12]-[r5+0x18] > 5.'
+  refs:
+  - bn6f/asm/asm03_2.s:2349
+  - bn6f/asm/asm03_2.s:2292 shopBuyMenu_updateFrame_8047134 (up arrow)
+  - bn6f/asm/asm03_2.s:2302 shopBuyMenu_updateFrame_8047134 (down arrow)
+  reproduce: python3 tools/asmcat.py 0x0804722C
+  result: one OAM entry from a 32-frame animated table
+- method: coverage
+  date: '2026-12-04'
+  detail: called 37608 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*804722c ' tools/traces/coverage/beastsp.prof
+  result: 0804722c 37608
+changes:
+- date: '2026-12-04'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d05e5daa
+  tool: tools/symdoc.py
+- date: '2026-12-04'
+  what: rename sub_804722C -> shopBuyMenu_queueScrollArrowOam_804722C
+  where: bn6f 5d070dd9
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_804722C

@@ -10064,7 +10064,7 @@ Next nullsub_8118FE0(void) {
 /* sub_8118FE4(r5 = battle object, r10 = context):
  * Runs the object's event handler selected by its state byte at +9 (dispatch
  * table at off_8119010: entry 0 = battle_dispatchEventScript_8119018,
- * entry 1 = sub_8119084). Afterwards, if the object's graphic (+4) differs
+ * entry 1 = sprite_queueOamRowOf8_8119084). Afterwards, if the object's graphic (+4) differs
  * from the cached value (+0xC), restarts its sprite animation.
  * Outputs: r5/r10 passed through the handler, r11 likewise. */
 Next sub_8118FE4(void) {
@@ -10075,7 +10075,7 @@ Next sub_8118FE4(void) {
     if (state == 0)
         GUEST_CALL(battle_dispatchEventScript_8119018);
     else
-        GUEST_CALL(sub_8119084);
+        GUEST_CALL(sprite_queueOamRowOf8_8119084);
 
     /* Only reload the sprite when the graphic actually changed. */
     u32 graphic = LD8(R5 + 4);

@@ -1,0 +1,37 @@
+name: submenu_placeRowSpriteState23Anim3_81188EC
+address: '0x081188EC'
+kind: function
+status: probable
+summary: Sets sprite state byte [r5] = 0x23, places the sprite at x 0x88, y 0x1B + row * 0x12 (row = halfword
+  [r6+0x20]) and switches to animation 3 when the loaded animation differs.
+interface: (r5 = sprite object, r6 = menu record with row at +0x20) -> void; r0-r4 clobbered
+details: Same body as submenu_placeRowSpriteState1Anim3_8118A58 with 0x23 stored in [r5] instead of 1.
+  Entries 1 and 13 of the sprite handler table off_8118890 used by battleObject_dispatchSpriteUpdate_8118874,
+  which has the 0x23 state also set by npc_updateState23.
+evidence:
+- method: assembly-reading
+  date: '2026-12-04'
+  detail: mov r4,#0x23; strb r4,[r5]; mov r0,#4; strb r0,[r5,#0xc]; mov r0,#0x88; mov r1,#0x1b; ldrh r2,[r6,#0x20];
+    mov r3,#0x12; mul r2,r3; add r1,r1,r2; bl sprite_setCoordinates; mov r0,#3; strb r0,[r5,#0xc]; ldrb
+    r1,[r5,#0xd]; cmp; beq; bl sprite_setAnimation; bl sprite_loadAnimationData.
+  refs:
+  - bn6f/asm/asm32.s:22459
+  - bn6f/asm/asm32.s:22420 off_8118890 entries 1 and 13 (22420, 22432)
+  reproduce: python3 tools/asmcat.py 0x081188EC
+  result: same body as sub_8118A58 with [r5] = 0x23
+- method: coverage
+  date: '2026-12-04'
+  detail: called 23552 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*81188ec ' tools/traces/coverage/beastsp.prof
+  result: 081188ec 23552
+changes:
+- date: '2026-12-04'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d05e5daa
+  tool: tools/symdoc.py
+- date: '2026-12-04'
+  what: rename sub_81188EC -> submenu_placeRowSpriteState23Anim3_81188EC
+  where: bn6f 5d070dd9
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_81188EC

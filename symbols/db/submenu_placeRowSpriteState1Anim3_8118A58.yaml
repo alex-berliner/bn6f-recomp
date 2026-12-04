@@ -1,0 +1,39 @@
+name: submenu_placeRowSpriteState1Anim3_8118A58
+address: '0x08118A58'
+kind: function
+status: probable
+summary: Sets sprite state byte [r5] = 1, places the sprite at x 0x88, y 0x1B + row * 0x12 (row = halfword
+  [r6+0x20]) and switches to animation 3 when the loaded animation differs.
+interface: (r5 = sprite object, r6 = menu record with row at +0x20) -> void; r0-r4 clobbered
+details: Stores 1 in [r5], computes y = 0x1B + [r6+0x20] * 0x12, calls sprite_setCoordinates(0x88, y),
+  stores 3 in [r5+0xC] and, when it differs from the previous animation byte [r5+0xD], calls sprite_setAnimation
+  and sprite_loadAnimationData. Twin of sub_81188EC, which stores 0x23 in [r5] instead of 1. Entry 11
+  of the sprite handler table off_8118890 used by battleObject_dispatchSpriteUpdate_8118874.
+evidence:
+- method: assembly-reading
+  date: '2026-12-04'
+  detail: mov r4,#1; strb r4,[r5]; mov r0,#4; strb r0,[r5,#0xc]; mov r0,#0x88; mov r1,#0x1b; ldrh r2,[r6,#0x20];
+    mov r3,#0x12; mul r2,r3; add r1,r1,r2; bl sprite_setCoordinates; mov r0,#3; strb r0,[r5,#0xc]; ldrb
+    r1,[r5,#0xd]; cmp; beq; bl sprite_setAnimation; bl sprite_loadAnimationData.
+  refs:
+  - bn6f/asm/asm32.s:22684
+  - bn6f/asm/asm32.s:22430 off_8118890 sprite handler table, entry 11
+  - bn6f/asm/asm32.s:22459 sub_81188EC (twin)
+  reproduce: python3 tools/asmcat.py 0x08118A58
+  result: same body as sub_81188EC with [r5] = 1
+- method: coverage
+  date: '2026-12-04'
+  detail: called 38148 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*8118a58 ' tools/traces/coverage/beastsp.prof
+  result: 08118a58 38148
+changes:
+- date: '2026-12-04'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d05e5daa
+  tool: tools/symdoc.py
+- date: '2026-12-04'
+  what: rename sub_8118A58 -> submenu_placeRowSpriteState1Anim3_8118A58
+  where: bn6f 5d070dd9
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8118A58

@@ -1,0 +1,49 @@
+name: groundmanMinigame_getEntryFlagPair_8143B5E
+address: '0x08143B5E'
+kind: function
+status: probable
+summary: 'Returns the two event flag ids of Groundman minigame entry r0 on the current minigame map: (table1[map]
+  + r0, table2[map] + r0).'
+interface: (r0 = entry index) -> r0 = event flag id = halfword table dword_8143B7C[map index] + r0, r1
+  = event flag id = halfword table dword_8143B84[map index] + r0; r4-r7 preserved
+details: 'Calls GetGroundmanMinigameMapIndex (0 or 1: GroundmanMinigameMaps lists CENTRAL_AREA1, CENTRAL_AREA2),
+  doubles it, and adds the entry index to a halfword picked from each of two tables: dword_8143B7C holds
+  0x0D38 and 0x0D68, dword_8143B84 holds 0x1670 and 0x1670. Callers pass r0 straight to TestEventFlag,
+  SetEventFlag or ClearEventFlagRange as an event flag id (object_revealOnFlag, groundmanMinigameFindActiveEntry,
+  countSetEventFlags, ow_resetGroundmanMinigameProgress); sub_8143482 tests r0 and, when it is clear,
+  calls ClearEventFlag on r1. What the two flag families mean in the game is not established here, so
+  the name stays at the table-lookup level.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-04'
+  detail: 'push {r4-r7,lr}; mov r4,r0; bl GetGroundmanMinigameMapIndex; lsl r3,r0,#1; ldrh r0,[table1,r3];
+    add r0,r0,r4 (flag id 1); ldrh r1,[table2,r3]; add r1,r1,r4 (flag id 2); pop. Table words: dword_8143B7C
+    = 0xD680D38, dword_8143B84 = 0x16701670. Callers: sub_8143482 loop (TestEventFlag(r0), else ClearEventFlag(r1)),
+    ow_resetGroundmanMinigameProgress, countSetEventFlags (TestEventFlag(r0) per entry), groundmanMinigameFindActiveEntry,
+    object_revealOnFlag (TestEventFlag(r0) with the object''s [r5+4] as index).'
+  refs:
+  - bn6f/asm/asm37_1.s:3873
+  - bn6f/asm/asm37_1.s:3697 sub_8143482
+  - bn6f/asm/asm37_1.s:4005 ow_resetGroundmanMinigameProgress
+  - bn6f/asm/asm37_1.s:4144 countSetEventFlags
+  - bn6f/asm/asm37_1.s:4382 groundmanMinigameFindActiveEntry
+  - bn6f/asm/asm29.s:10728 object_revealOnFlag
+  reproduce: python3 tools/asmcat.py 0x08143B5E
+  result: bl GetGroundmanMinigameMapIndex, two ldrh table reads indexed by map*2, each plus the argument;
+    returns both sums in r0 and r1
+- method: coverage
+  date: '2026-12-04'
+  detail: called 1395476 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*8143b5e ' tools/traces/coverage/beastsp.prof
+  result: 08143b5e 1395476
+changes:
+- date: '2026-12-04'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d05e5daa
+  tool: tools/symdoc.py
+- date: '2026-12-04'
+  what: rename sub_8143B5E -> groundmanMinigame_getEntryFlagPair_8143B5E
+  where: bn6f 5d070dd9
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8143B5E

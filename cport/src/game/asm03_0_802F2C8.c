@@ -985,10 +985,10 @@ static void lz77_uncompress(u32 src, u32 dest) {
     GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
 }
 
-/* register form: calls sub_8030B0C outside this file, which has no typed C interface yet */
+/* register form: calls coordEvent_initTableHeader_8030B0C outside this file, which has no typed C interface yet */
 static void call_sub_8030B0C(u32 arg) {
     R0 = arg;
-    GUEST_CALL(sub_8030B0C);
+    GUEST_CALL(coordEvent_initTableHeader_8030B0C);
 }
 
 /* register form: calls sub_8031600 outside this file, which has no typed C interface yet */

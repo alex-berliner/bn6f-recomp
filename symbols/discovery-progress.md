@@ -2216,3 +2216,40 @@ external commit `82978e42` mid-batch 7 fixed the pre-existing
 cleanly after batch 7. A few placeholders (sub_8083DF0, sub_8086EA8,
 sub_810D808) refused to be named by the model because their bodies
 weren't extractable from the ROM.
+
+## Batch 45 (2026-12-04)
+
+25 functions, all probable, renamed (record-20261204-182831; bn6f d05e5daa symdb comments, 5d070dd9 renames;
+bn6f.gba: OK; port ROM unchanged, 9a362d54). First batch after the 12-03 switch to Claude only: the
+entries were written by a Claude Sonnet subagent reading the assembly, callers and callees itself (no
+outside model), and spot-checked against the assembly (getEntryFlagPair, stepHalfwayToTarget,
+dispatchPhaseByStateIndex). Picked as the 25 most-called placeholders in the beastsp route
+(tools/traces/coverage/beastsp.prof, 22792 to 1395476 calls) that are ROM functions of 16-200 bytes
+without a symbols/db entry; 1108 beastsp-run placeholders without an entry were left before the batch.
+Placeholders in symbols/imported_symbols.tsv: 4338 -> 4313.
+
+- sub_8143B5E -> groundmanMinigame_getEntryFlagPair_8143B5E
+- sub_8143BFC -> groundmanMinigame_getCountdownStart_8143BFC
+- sub_8143F90 -> groundmanMinigame_getCountdownScaled40_8143F90
+- sub_80E0B8C -> battle_updateTypeSpriteObject_80E0B8C
+- sub_80AA140 -> ow_dispatchRevealObjectState_80AA140
+- sub_810E2A6 -> ai_collisionHook_setHitFlag64Or65_810E2A6
+- sub_8118320 -> calc_stepHalfwayToTarget_8118320
+- sub_80A88E2 -> ow_updateRemovableObject_80A88E2
+- sub_80A8DF0 -> ow_cybercrowIsUpdateBlocked_80A8DF0
+- sub_80A8B2C -> ow_cybercrowDispatchBehavior_80A8B2C
+- sub_810E1BC -> ai_idleWaitIntervalThenSwitchScript4_810E1BC
+- sub_80A8D42 -> ow_cybercrowCountdownWhileNearPlayer_80A8D42
+- sub_809B9EC -> cutscene_addPhaseTableStepToXY_809B9EC
+- sub_809B974 -> cutscene_stepMoveByPhaseTable_809B974
+- sub_81383F4 -> game_dispatchStepThenSubstep_81383F4
+- sub_8119084 -> sprite_queueOamRowOf8_8119084
+- sub_8118A58 -> submenu_placeRowSpriteState1Anim3_8118A58
+- sub_81188EC -> submenu_placeRowSpriteState23Anim3_81188EC
+- sub_804722C -> shopBuyMenu_queueScrollArrowOam_804722C
+- sub_8118AB0 -> submenu_easeLinkedRecordToSlot_8118AB0
+- sub_804CE0C -> battle_addDriftToBg3Scroll_804CE0C
+- sub_80DFAA8 -> battleObject_moveXByVelocityUntilOffscreen_80DFAA8
+- sub_8030B0C -> coordEvent_initTableHeader_8030B0C
+- sub_8009C94 -> battle_dispatchPhaseByStateIndex_8009C94
+- sub_80C01D8 -> battleObject_mirrorRelatedSpriteState_80C01D8

@@ -741,7 +741,7 @@
 0x08009C06	thumb	battle_stateResultScreenHandler
 0x08009C2A	thumb	battle_subphaseFadeOut
 0x08009C56	thumb	rfu_stepShowNaviCommError
-0x08009C94	thumb	sub_8009C94
+0x08009C94	thumb	battle_dispatchPhaseByStateIndex_8009C94
 0x08009CD0	thumb	battle_initBattlePhase
 0x08009D58	thumb	battle_transitionFrameStep
 0x08009D78	thumb	sub_8009D78
@@ -2733,7 +2733,7 @@
 0x08030A60	thumb	npc_freeAllObjectsThenSpawnObjectsFromList
 0x08030A8C	thumb	npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c
 0x08030AA4	thumb	decompressCoordEventData_8030aa4
-0x08030B0C	thumb	sub_8030B0C
+0x08030B0C	thumb	coordEvent_initTableHeader_8030B0C
 0x08030B1E	thumb	findFirstEntryWithId_8030B1E
 0x08030B6A	thumb	checkCollision_8030b6a
 0x08030CAC	thumb	owObject_lineDraw_8030CAC
@@ -3872,7 +3872,7 @@
 0x0804709C	thumb	shopBuyMenu_confirmPurchase
 0x08047134	thumb	shopBuyMenu_updateFrame_8047134
 0x080471F8	thumb	text_decompressMessageAssets_80471F8
-0x0804722C	thumb	sub_804722C
+0x0804722C	thumb	shopBuyMenu_queueScrollArrowOam_804722C
 0x080472E8	thumb	sprite_emitColumnEntry_80472E8
 0x0804733C	thumb	storeObfuscatedRandomToken_804733C
 0x08047366	thumb	checkScrambledCounter_8047366
@@ -4118,7 +4118,7 @@
 0x0804CD5C	thumb	battle_initBeastspBackground
 0x0804CDCC	thumb	battle_initBeastspBgRenderLayer3
 0x0804CDD4	thumb	battle_renderBgLayer3TilesAndHandleEvent_804CDD4
-0x0804CE0C	thumb	sub_804CE0C
+0x0804CE0C	thumb	battle_addDriftToBg3Scroll_804CE0C
 0x0804CE3C	thumb	sub_804CE3C
 0x0804CE90	thumb	ACDCTown_EnterMapGroup
 0x0804CF32	thumb	ACDCTown_LoadGFXAnims
@@ -4618,8 +4618,8 @@
 0x0809B868	thumb	object_setEventFlagsLoadRecord
 0x0809B890	thumb	sub_809B890
 0x0809B910	thumb	sub_809B910
-0x0809B974	thumb	sub_809B974
-0x0809B9EC	thumb	sub_809B9EC
+0x0809B974	thumb	cutscene_stepMoveByPhaseTable_809B974
+0x0809B9EC	thumb	cutscene_addPhaseTableStepToXY_809B9EC
 0x0809BA14	thumb	battle_loadBeastSpDmg_809BA14
 0x0809BDB8	thumb	ow_warpTableSpawnAndTeleport
 0x0809BEC0	thumb	sub_809BEC0
@@ -5114,7 +5114,7 @@
 0x080A8860	thumb	ow_clearEventFlagAndFreeObject
 0x080A8870	thumb	dispatchTableCall
 0x080A8894	thumb	sub_80A8894
-0x080A88E2	thumb	sub_80A88E2
+0x080A88E2	thumb	ow_updateRemovableObject_80A88E2
 0x080A8918	thumb	sub_80A8918
 0x080A8980	thumb	sub_80A8980
 0x080A8988	thumb	ow_removeObject
@@ -5126,7 +5126,7 @@
 0x080A8AB4	thumb	sub_80A8AB4
 0x080A8AF4	thumb	sub_80A8AF4
 0x080A8B24	thumb	sub_80A8B24
-0x080A8B2C	thumb	sub_80A8B2C
+0x080A8B2C	thumb	ow_cybercrowDispatchBehavior_80A8B2C
 0x080A8B4C	thumb	object_cybercrowOrbitUpdate
 0x080A8BBC	thumb	sub_80A8BBC
 0x080A8C08	thumb	sub_80A8C08
@@ -5135,10 +5135,10 @@
 0x080A8CB8	thumb	sprite_changeAnimation
 0x080A8CCC	thumb	sub_80A8CCC
 0x080A8D02	thumb	ow_stepAngleTowardTarget
-0x080A8D42	thumb	sub_80A8D42
+0x080A8D42	thumb	ow_cybercrowCountdownWhileNearPlayer_80A8D42
 0x080A8D7C	thumb	ow_enqueueObjectInteractionArea
 0x080A8DB0	thumb	npc_triggerCutscene
-0x080A8DF0	thumb	sub_80A8DF0
+0x080A8DF0	thumb	ow_cybercrowIsUpdateBlocked_80A8DF0
 0x080A8E74	thumb	owMapObject_weatherTornado_80A8E74
 0x080A8E9C	thumb	owMapObject_weatherTornado_init_80A8E9C
 0x080A8F08	thumb	owMapObject_weatherTornado_active_80A8F08
@@ -5228,7 +5228,7 @@
 0x080AA0FC	thumb	sub_80AA0FC
 0x080AA104	thumb	palette_copyTableRow_80AA104
 0x080AA134	thumb	sub_80AA134
-0x080AA140	thumb	sub_80AA140
+0x080AA140	thumb	ow_dispatchRevealObjectState_80AA140
 0x080AA160	thumb	sub_80AA160
 0x080AA194	thumb	object_revealOnFlag
 0x080AA1C8	thumb	object_updateFreeOnFrameFlag
@@ -5822,7 +5822,7 @@
 0x080C0144	thumb	sub_80C0144
 0x080C0178	thumb	t1_0x28_80C0178
 0x080C0198	thumb	battle_setupObjectSpriteEnterUpdate
-0x080C01D8	thumb	sub_80C01D8
+0x080C01D8	thumb	battleObject_mirrorRelatedSpriteState_80C01D8
 0x080C023C	thumb	object_clearDisplayAndAnim
 0x080C025C	thumb	battle_playOneShotAnimState
 0x080C02A6	thumb	object_spawnType28LinkedToParent
@@ -7795,7 +7795,7 @@
 0x080DF90C	thumb	t3_0xd1_80DF90C
 0x080DF930	thumb	sub_80DF930
 0x080DFA58	thumb	object_updateCollisionStateBasic
-0x080DFAA8	thumb	sub_80DFAA8
+0x080DFAA8	thumb	battleObject_moveXByVelocityUntilOffscreen_80DFAA8
 0x080DFACE	thumb	object_setStateDestroy
 0x080DFAD6	thumb	ai_spawnSubObject
 0x080DFB20	thumb	sub_80DFB20
@@ -7864,7 +7864,7 @@
 0x080E0A0A	thumb	sub_80E0A0A
 0x080E0AD4	thumb	t4_0x7_80E0AD4
 0x080E0B08	thumb	battle_initTypeSpriteObject
-0x080E0B8C	thumb	sub_80E0B8C
+0x080E0B8C	thumb	battle_updateTypeSpriteObject_80E0B8C
 0x080E0C74	thumb	battle_processBarrierOnHit
 0x080E0CAA	thumb	battle_hitEffectUpdate
 0x080E0D38	thumb	object_slideAndFree
@@ -10648,10 +10648,10 @@
 0x0810DFD0	thumb	sub_810DFD0
 0x0810E0D4	thumb	ai_freeBattleObjectExtraSlots
 0x0810E17A	thumb	ai_updateBehavior
-0x0810E1BC	thumb	sub_810E1BC
+0x0810E1BC	thumb	ai_idleWaitIntervalThenSwitchScript4_810E1BC
 0x0810E1F0	thumb	sub_810E1F0
 0x0810E262	thumb	battle_animEndSelectNextAnim
-0x0810E2A6	thumb	sub_810E2A6
+0x0810E2A6	thumb	ai_collisionHook_setHitFlag64Or65_810E2A6
 0x0810E2EC	thumb	ai_tryEnterAttackFinishState
 0x0810E336	thumb	battle_setByte67ToOne
 0x0810E340	thumb	battle_clearObjByte67
@@ -11214,7 +11214,7 @@
 0x08118234	thumb	submenu_updateChipPalette_8118234
 0x081182A4	thumb	battleObject_setBeastOutPhaseAndSprite_81182A4
 0x08118314	thumb	battleObject_getCurStateRowPtr_8118314
-0x08118320	thumb	sub_8118320
+0x08118320	thumb	calc_stepHalfwayToTarget_8118320
 0x08118344	thumb	submenu_dispatchByIndex_8118344
 0x08118368	thumb	battle_beastOut_initActor_8118368
 0x081183C4	thumb	battle_beastOut_runBattleStep_81183C4
@@ -11242,7 +11242,7 @@
 0x0811880C	thumb	battleObject_initBeastSP_811880C
 0x08118874	thumb	battleObject_dispatchSpriteUpdate_8118874
 0x081188CC	thumb	object_forceAnimIndex2
-0x081188EC	thumb	sub_81188EC
+0x081188EC	thumb	submenu_placeRowSpriteState23Anim3_81188EC
 0x0811891C	thumb	object_refreshAnimStateFromFlags
 0x08118964	thumb	object_setupActorVariant
 0x08118998	thumb	npc_updateState23
@@ -11251,10 +11251,10 @@
 0x081189E0	thumb	sub_81189E0
 0x08118A00	thumb	objectUpdateAnimByFlag
 0x08118A2C	thumb	sub_8118A2C
-0x08118A58	thumb	sub_8118A58
+0x08118A58	thumb	submenu_placeRowSpriteState1Anim3_8118A58
 0x08118A88	thumb	sprite_applyAnimRequest
 0x08118AA8	thumb	sub_8118AA8
-0x08118AB0	thumb	sub_8118AB0
+0x08118AB0	thumb	submenu_easeLinkedRecordToSlot_8118AB0
 0x08118B48	thumb	sub_8118B48
 0x08118B98	thumb	table_getNextLinkedRecord_8118B98
 0x08118BA4	thumb	battleObject_updateDispatcher_8118BA4
@@ -11282,7 +11282,7 @@
 0x08118FE0	thumb	nullsub_8118FE0
 0x08118FE4	thumb	sub_8118FE4
 0x08119018	thumb	battle_dispatchEventScript_8119018
-0x08119084	thumb	sub_8119084
+0x08119084	thumb	sprite_queueOamRowOf8_8119084
 0x081190D8	thumb	sub_81190D8
 0x081190E0	thumb	sub_81190E0
 0x081190F8	thumb	sprite_testFrameParamsMaskC0_81190F8
@@ -12758,7 +12758,7 @@
 0x08138348	thumb	game_runModeHandlersAndFrameTick
 0x0813838C	thumb	t4_delayedScreenScrollFade
 0x081383C4	thumb	startFadeState
-0x081383F4	thumb	sub_81383F4
+0x081383F4	thumb	game_dispatchStepThenSubstep_81383F4
 0x0813842C	thumb	sub_813842C
 0x08138478	thumb	sprite_advanceAnimFrame
 0x081384AC	thumb	sprite_queueSheetGfxUpload
@@ -13234,10 +13234,10 @@
 0x08143978	thumb	ow_groundmanMinigameTick
 0x08143A54	thumb	ow_groundmanStartCutscene
 0x08143B30	thumb	GetGroundmanMinigameMapIndex
-0x08143B5E	thumb	sub_8143B5E
+0x08143B5E	thumb	groundmanMinigame_getEntryFlagPair_8143B5E
 0x08143B88	thumb	GetGroundmanMinigameProgGridCoordsAndTextScriptIndex
 0x08143BB0	thumb	sub_8143BB0
-0x08143BFC	thumb	sub_8143BFC
+0x08143BFC	thumb	groundmanMinigame_getCountdownStart_8143BFC
 0x08143C18	thumb	get_groundmanMinigameMapId
 0x08143C30	thumb	ow_resetGroundmanMinigameProgress
 0x08143C62	thumb	ow_switchGroundmanNpcList
@@ -13261,7 +13261,7 @@
 0x08143F68	thumb	e_setFieldC
 0x08143F72	thumb	sub_8143F72
 0x08143F7C	thumb	e_decrementCountdown
-0x08143F90	thumb	sub_8143F90
+0x08143F90	thumb	groundmanMinigame_getCountdownScaled40_8143F90
 0x08143FAA	thumb	e_resetStateFields
 0x08143FC4	thumb	e_bounceValue
 0x08144010	thumb	sub_8144010
