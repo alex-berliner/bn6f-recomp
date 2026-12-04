@@ -386,12 +386,91 @@ frames (section frames of `beastsp_s2` are 65536 less):
       1816273     0x04 -> 0x10 reset      5238   (route end 1855000: 38727 more)
 
 So 10 resets. As split points they need no save prompt and no input edit (the recorded player already
-goes through the title and Continue), and the reboot clears the OBJ tiles that make the stale-VRAM window
-above. The longest piece is 312621-994953 (682332 frames, 37% of the route), so splitting at every
+goes through the title and Continue). (The reboot clears the OBJ tiles that made the stale-VRAM window
+above, but not BG VRAM: see the soft-reset split below.) The longest piece is 312621-994953 (682332 frames, 37% of the route), so splitting at every
 reset bounds a section at about 16 of the 43.5 minutes; the bedtime prompts inside that piece would cut
 it further. Measured 2026-12-04 on the build host with the original: the dumps of
 `--dump-mem-at-when` at each press -3, +3 and +40 (40 frames after 1000242 shows 0x10, from the press
 at 1000263); `resets --verify` itself printed the same, 29 min on the build host.
+
+Soft-reset split (`tools/traces/beastsp.resets.toml`, sections `beastsp_r1`..`beastsp_r11`; `reset = true`
+in `split_route.py`). Section 1 is the route from power-on to the first reset; each later section starts
+right after a reset and ends with the next one, so the 11 sections cover the whole route and replay side
+by side:
+
+    tools/traces/split_route.py write tools/traces/beastsp.resets.toml   # .trace/.poke (pure; committed)
+    tools/traces/split_route.py sav tools/traces/beastsp.resets.toml     # the 11 .sav (git-ignored), 36 min
+    tools/traces/split_route.py seed tools/traces/beastsp.resets.toml    # the 10 .fix (committed), 31 min
+    tools/traces/split_route.py check SPEC K REF4.txt                    # digest test of section K
+    tools/traces/split_route.py stale SPEC [K ...]                       # where it differs, and why
+    tools/lockstep.sh ROM tools/traces/beastsp_rK.trace END              # END = the section's `end`
+
+How a section after the first starts. Keys drive the work of the frame after the one they are read in, so
+the reboot runs in the work of route frame press + 1 (`resume`; dumps on the original: main mode 0x04 at
+press + 1, 0x10 and the cooldown 0x0A at press + 2). The section is a cold boot with the unsplit run's save
+memory at the reset, nothing pressed in frame 0 (the cold boot's init: the reboot's
+`main_initToolkitAndOtherSubsystems` plus `SeedRNG`), and at the end of frame 0 (main_awaitFrame's first
+entry, `0:0` lines of the `# poke-live` .poke) writes that make it the unsplit run's state after the reboot
+frame:
+
+- the u16 frame counter `iCurrFrame` (0x0200A210) = l = resume mod 65536: the reboot does not clear it, and
+  the RNG and blinks mix it in. mgba_run's unwrapped counter takes the jump 0 -> l as a forward step, so
+  section frame f is route frame f + shift, shift = resume - l, a multiple of 65536 (16, 12, 8, 4 or 0 mod
+  20, all covered by the every-4 reference).
+- `seed` (copied from the unsplit run by `split_route.py seed`, one replay for all ten): the five RNG words
+  (0x020013F0, 0x02001120, 0x02001064, 0x0203CBE4, 0x0203F4A4; a cold boot runs `SeedRNG`, the reboot keeps
+  them running); the reset cooldown byte 0x0200A484 (0x0A after a reboot, 0 after a cold boot); and
+  `eJoypad` 0x0200A270-0x0200A283 from the dump at `resume` itself (`@0`: right after that frame's joypad
+  update). The reboot does not touch the joypad state, and the route still holds A+B+Select+Start there;
+  without it those keys are fresh presses on the title's first frame. It carries the key-repeat phase,
+  which reads resume mod 5 at all 10 resets (the reboot does not reset it either).
+
+Then the route's keys of `resume`, its inputs and writes after it, shifted: the recorded player's own Start
+presses and Continue. Not copied: VRAM, palettes, the rest of EWRAM (on r2's title 68216 EWRAM bytes
+differ from the unsplit run's, 55110 of them in sound and decompression buffers by `tools/handoff_diff.py`). The `.sav` is made with a replay of the route to each
+reset (`--dump-save`), not from `--dump-mem-at-when`'s `save` region: that one is read 32 bits at a time
+and SRAM's 8-bit bus repeats the first byte of each word, so the earlier `~/rsplit/d_*.save.bin` are not
+saves; a section started from one had no Continue on the title and played New Game.
+
+Results, 2026-12-04 on the build host (the original for the digest test; the port is the 9a362d54 build,
+unchanged; the 11 lockstep runs started at once, 22 replays on the host's 16 threads next to the `stale`
+replay and two `check` runs, so the times include that contention):
+
+    section  route frames       frames   digest test: equal / compared; last diff  stale differing bytes   lockstep
+    r1             0-312622     312623   15632 of 15632                            -                       exit 0, 15632 checkpoints, 499 s
+    r2        312623-994954     682332   24390 of 34117: VRAM 245000, pal 57760  109 at 186945, 0 at the end   exit 0, 34117, 1037 s
+    r3        994955-1000264      5310   0 of 266: VRAM at end, pal 13040          15573 -> 1642           exit 0, 266, 28 s
+    r4       1000265-1079125     78861   0 of 3943: VRAM at end, pal 18680         1627 -> 607             exit 0, 3943, 162 s
+    r5       1079126-1088173      9048   0 of 452: VRAM at end, pal 32120          4648 -> 1725            exit 0, 452, 25 s
+    r6       1088174-1498707    410534   0 of 20527: VRAM at end, pal 40000         114 (from 121704 on)    exit 0, 20527, 694 s
+    r7       1498708-1515961     17254   0 of 863: VRAM at end, pal 58280          1854                    exit 0, 863, 57 s
+    r8       1515962-1571037     55076   0 of 2754: VRAM at end, pal 9220          2328 -> 1762            exit 0, 2754, 142 s
+    r9       1571038-1811036    239999   0 of 12000: VRAM at end, pal 66380        1762 -> 223             exit 0, 12000, 445 s
+    r10      1811037-1816274      5238   0 of 262: VRAM at end, pal 41960          14241 -> 2309           exit 0, 262, 20 s
+    r11      1816275-1854999     38725   0 of 1936: VRAM at end, pal 48240         2386 -> 223             exit 0, 1936, 82 s
+
+(Section frames in the digest columns; route frame = section frame + shift: 262144 for r2, 983040 r3-r4,
+1048576 r5-r6, 1441792 r7, 1507328 r8-r9, 1769472 r10-r11.) OAM is equal at every checkpoint of every
+section, the palette from the end of the title and the save's first map on (400-7300 frames after the
+reset: palette entries the title does not set keep the old game's colours in the unsplit run, r2 at section
+frames 50556 and 50656: 764 bytes differ, all unchanged in both runs since the reset; the title's fades act
+on them, so a few differ without being byte-for-byte stale), and VRAM differs at every
+checkpoint of r3-r11 and of r2 until section frame 245000 (route 507144), after which r2 is equal to its
+end. Why VRAM: the reboot does not clear BG VRAM, so after a reset the unsplit run keeps there what
+earlier maps loaded and the cold boot has zero (on r2's title 46429 bytes differ, all in
+0x06000000-0x0600DFFF); the save's maps write over most of it, and the rest stays until a later map
+loads tiles there (r2 at 245000). At
+the end of r4, for example, 607 bytes: 0x0600CD00-0x0600CFFF (498) and 0x0600DF00-0x0600DFFF (109).
+`split_route.py stale --samples 6` (palette, VRAM and OAM of every section and of the unsplit run at 6
+frames spread over each section, 1914 s) shows that every differing byte is stale: at all 50 frames after
+the first, each byte that differs is unchanged in both runs since the section's first frame ("0 differing
+bytes that are not stale"; the counts above are the first sample after the title -> the last). So the
+sections replay the unsplit run's game: the only difference is VRAM nobody wrote since the reset, which
+only a VRAM write (not allowed: graphics are never copied from the unsplit run) could remove.
+
+Wall time: the 11 lockstep runs together took 17.3 min (11:24-11:41), set by the longest section, r2
+(1037 s), against 43.5 min unsplit; the next longest are r6 (694 s), r1 (499 s) and r9 (445 s). r2 is 37% of
+the route; the bedtime prompts inside it would cut it further.
 
 New recordings: `tools/record.sh NAME START.sav` (the user plays; inputs and a
 frame counter are shown on screen; start/end saves are stored), checked with
@@ -583,4 +662,4 @@ subsystems are converted.
 
 Validated 2026-12-03 on the build host (spare Linux, `ssh alex@10.67.1.167`, repo `~/recomp`): `tools/suite.sh -j 14` on f2b0d364, all 17 routes exit 0, beastsp 92750 checkpoints to game frame 1854980 with no mismatch (end-of-frame digest), 43.5 min wall. The port was built with arm-none-eabi-gcc 13.2.1 (`~/arm13` there, first on PATH); the host's stock 14.2.1 rejected one dead declaration in asm29.c, since removed.
 
-Last updated: 2026-12-04 10:05:00 EST (split routes: the soft resets of beastsp, found by `split_route.py resets --verify`).
+Last updated: 2026-12-04 11:46:16 EST (split routes: beastsp split at its 10 soft resets into 11 sections, digest test, stale VRAM check and lockstep of all 11).
