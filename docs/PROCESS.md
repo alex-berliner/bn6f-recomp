@@ -227,7 +227,7 @@ is section frame f - 65536. Everything is in `tools/traces/beastsp.split.toml`; 
 
     tools/traces/split_route.py write SPEC          # trace and poke of every section (pure; committed)
     tools/traces/split_route.py sav SPEC             # run section 1 on the original: beastsp_s2.sav (git-ignored)
-    tools/traces/split_route.py seed SPEC 2          # the .fix file (game variables, git-ignored); then `write`
+    tools/traces/split_route.py seed SPEC 2          # the .fix file (game variables only, committed); then `write`
     tools/traces/split_route.py check SPEC 2 ORIG.txt [--until G]   # digest test against the unsplit run
     tools/lockstep.sh ROM tools/traces/beastsp_s1.trace 83700
     tools/lockstep.sh ROM tools/traces/beastsp_s2.trace 1789464     # needs beastsp_s2.sav: run `sav` first
@@ -264,7 +264,7 @@ variables the save does not bring back: the five RNG words, the play time
 and the event flag byte 0x2E0. `seed` puts them in the `.fix` file and `write` merges them into the
 committed `beastsp_s2.poke`. To set up section 2 on a host: `split_route.py sav SPEC` then
 `split_route.py seed SPEC 2`; `write` is only needed after a change to the spec, and regenerates the
-committed files byte for byte (it needs the `.fix`, which `seed` makes).
+committed files byte for byte (it reads the committed `.fix`; `seed` remakes it from the unsplit run).
 
 Key-repeat phase (`key_repeat_phase = true` in the spec). `main_updateJoypad_80003E4` steps
 `eJoypad_LowSensitivityTimer` (0-4) once per game frame, with the frame counter, and nothing else
@@ -499,4 +499,4 @@ subsystems are converted.
 
 Validated 2026-12-03 on the build host (spare Linux, `ssh alex@10.67.1.167`, repo `~/recomp`): `tools/suite.sh -j 14` on f2b0d364, all 17 routes exit 0, beastsp 92750 checkpoints to game frame 1854980 with no mismatch (end-of-frame digest), 43.5 min wall. The port was built with arm-none-eabi-gcc 13.2.1 (`~/arm13` there, first on PATH); the host's stock 14.2.1 rejected one dead declaration in asm29.c, since removed.
 
-Last updated: 2026-12-04 05:09:30 EST (split routes: beastsp_s2 sets the key-repeat phase and copies no VRAM or palette buffers; digests equal to the unsplit run from section frame 247100 to the end).
+Last updated: 2026-12-04 05:10:45 EST (split routes: beastsp_s2.fix, the game-variable seed, is committed so `write` works on a fresh checkout).
