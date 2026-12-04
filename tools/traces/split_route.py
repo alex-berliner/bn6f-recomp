@@ -29,12 +29,16 @@ The spec is TOML (tools/traces/beastsp.split.toml says what each field means). C
     split_route.py sav SPEC [--upto K]   run sections 1..K on the original, in order, and dump each
                                          one's end save as the next one's .sav (host with mgba_run
                                          and the BIOS; the .sav files are git-ignored, never commit
-                                         them: they come from running the original game)
-    split_route.py seed SPEC K           write section K's start state: run the unsplit route on the
-                                         original to its `resume` frame and take the memory ranges listed
-                                         as `seed` for K (game variables the save does not restore) into
-                                         K's `fixes` file, as pokes landing at the end of section frame
-                                         `l`; then run `write` again
+                                         them: they come from running the original game); a soft-reset
+                                         section's .sav is instead the unsplit run's save memory at its
+                                         reset (a replay of the route per section, side by side),
+                                         section 1's a copy of the route's .sav
+    split_route.py seed SPEC [K ...]     write the start state of sections K (default: every section
+                                         with a `seed` list): run the unsplit route on the original once
+                                         and take the memory ranges listed as `seed` (game variables the
+                                         save does not restore) at each one's `resume` into its `fixes`
+                                         file, as pokes landing at the end of section frame `l` (frame 0
+                                         for a soft-reset section); then run `write` again
     split_route.py check SPEC K DIGESTS [--until G]
                                          digest test: replay section K on the original (digest at the
                                          end of every 20th frame) and compare palette, VRAM and OAM with
@@ -42,6 +46,13 @@ The spec is TOML (tools/traces/beastsp.split.toml says what each field means). C
                                          --digest-point end; every 4th frame covers any shift that is a
                                          multiple of 4, the orig.txt of tools/lockstep.sh every 20th),
                                          at the matching route frames
+    split_route.py stale SPEC [K ...] [--samples N]
+                                         where the digest test differs: dump palette, VRAM and OAM of
+                                         soft-reset sections K (default all) and of the unsplit run at N
+                                         frames spread over each section, and count the differing bytes
+                                         that are stale (unchanged in both runs since the section's
+                                         first frame: left from before the reset in the unsplit run,
+                                         from the cold boot in the section); exit 1 if any is not
     split_route.py resets TRACE [--verify]
                                          the soft resets in a recorded route: frames where A, B, Select
                                          and Start are all held and one of them is newly pressed (the
@@ -79,6 +90,21 @@ main mode at 0x10 (title) and the u16 frame counter running. A press without a f
 so the key test alone over-counts: `resets --verify` reads the main mode 3 frames before and after
 each press on the original. They are split points that need no save prompt: the game after one
 depends only on the save and the RNG, not on stale VRAM (the reboot clears it).
+
+Soft-reset sections (`reset = true`, tools/traces/beastsp.resets.toml). A route can be split at its soft
+resets instead: section 1 is the route from power-on up to and including the first reset frame, and
+every later section starts right after a reset and ends with the next one. `resume` is the route frame
+whose work runs the reboot: the press `resets` lists + 1 (keys are read a frame before the work they
+drive); `cut` is the route frame after the section's last (the next press + 2). Such a section is a cold boot with the unsplit run's save memory at
+the reset (`sav`), nothing pressed in frame 0 (the cold boot's init, which is the reboot's init plus
+SeedRNG), and at the end of frame 0 (main_awaitFrame's first entry) writes that make it the unsplit
+run's state after the reset frame: the u16 frame counter set to l = resume mod 65536 (the reboot does
+not clear it; mgba_run's unwrapped counter jumps from 0 to l, so section frame f is route frame
+f + shift with shift = resume - l, a multiple of 65536, and the counter, the key-repeat phase's partner,
+reads the same in both runs), and its `seed` game variables (the RNG words, which the reboot leaves
+running, the reset cooldown, the joypad state). Then the route's keys of frame `resume` and its inputs
+and writes after it, shifted. The recorded player's own title screen and Continue load the save; no
+bringup, no edit, no stale VRAM (the reboot clears it in both runs).
 
 The pure parts (parsing, key edits, frame shifting) are the functions below and are tested in
 tools/traces/test_split_route.py.
@@ -274,10 +300,12 @@ class Section:
     edits: list[Edit] = field(default_factory=list)
     bringup: list[KeyEvent] = field(default_factory=list)
     fixes: list[Poke] = field(default_factory=list)
-    seed: list[tuple[int, int]] = field(default_factory=list)  # (address, size) game variables `seed` copies
+    seed: list[tuple[int, int, int]] = field(default_factory=list)  # (address, size, k): game variables `seed`
+    # copies from the unsplit run's dump at route frame resume + k (see parse_seed)
     key_repeat_phase: bool = False  # set the key-repeat phase at `l` to the unsplit run's (see the docstring)
     fixes_path: str = ""  # the file `fixes` come from (may not exist yet: `seed` writes it)
     last: bool = False  # the final section: no cut, takes the route to its end
+    reset: bool = False  # starts right after the route's soft reset at route frame `resume` (see the docstring)
 
     @property
     def shift(self) -> int:
@@ -289,9 +317,12 @@ def load_spec(path: str) -> tuple[str, list[Section]]:
     base = os.path.dirname(os.path.abspath(path))
     with open(path, "rb") as fh:
         spec = tomllib.load(fh)
-    bringup = parse_trace("\n".join(spec["bringup"]))
+    bringup = parse_trace("\n".join(spec.get("bringup", [])))
     sections: list[Section] = []
     for i, sp in enumerate(spec["section"], start=1):
+        if sp.get("reset", False):
+            sections.append(reset_section(i, sp, base, last=i == len(spec["section"])))
+            continue
         fixes: list[Poke] = []
         fixes_path = os.path.join(base, sp["fixes"]) if "fixes" in sp else ""
         if fixes_path and os.path.exists(fixes_path):
@@ -313,11 +344,65 @@ def load_spec(path: str) -> tuple[str, list[Section]]:
             bringup=padded_bringup(bringup, sp.get("pad", 0)) if i > 1 else [],
             fixes=fixes,
             fixes_path=fixes_path,
-            seed=[parse_range(r) for r in sp.get("seed", [])],
+            seed=[parse_seed(r) for r in sp.get("seed", [])],
             key_repeat_phase=sp.get("key_repeat_phase", False),
             last=i == len(spec["section"]),
         ))
     return os.path.join(base, spec["route"]), sections
+
+
+def read_fixes(path: str) -> list[Poke]:
+    if path and os.path.exists(path):
+        with open(path) as fh:
+            return parse_poke(fh.read())
+    return []
+
+
+COUNTER_WRAP = 65536  # iCurrFrame is a u16
+
+
+def reset_section(index: int, sp: dict, base: str, last: bool) -> Section:
+    """A section that starts right after the route's soft reset at route frame `resume` (see "Soft-reset
+    sections" in the docstring): l = resume mod 65536, the shift a multiple of 65536; `cut` is the route
+    frame after the section's last one (the next reset + 1, or the route's end), `end` follows from it."""
+    resume = sp["resume"]
+    l = resume % COUNTER_WRAP
+    fixes_path = os.path.join(base, sp["fixes"]) if "fixes" in sp else ""
+    return Section(
+        index=index,
+        name=sp["name"],
+        first=resume + 1,
+        resume=resume,
+        l=l,
+        cut=sp["cut"],
+        end=sp["cut"] - (resume - l),
+        bringup=[KeyEvent(0, IDLE)],
+        fixes=read_fixes(fixes_path),
+        fixes_path=fixes_path,
+        seed=[parse_seed(r) for r in sp.get("seed", [])],
+        last=last,
+        reset=True,
+    )
+
+
+def reset_trace(events: list[KeyEvent], resume: int, shift: int) -> list[KeyEvent]:
+    """A soft-reset section's inputs: nothing at frame 0 (the cold boot's init; the counter write at its
+    end makes the next frame l + 1), then the route's keys of `resume` at l = resume - shift and the
+    route's inputs after it, shifted."""
+    l = resume - shift
+    out = [KeyEvent(0, IDLE), KeyEvent(l, keys_at(events, resume))]
+    out.extend(KeyEvent(ev.frame - shift, ev.keys) for ev in events if ev.frame > resume)
+    return normalize(out)
+
+
+GAME_FRAME = 0x0200A210  # iCurrFrame (the toolkit's CurFramePtr, mgba_run --game-frame-addr 0x020093D4 points at it)
+
+
+def frame_counter_poke(l: int) -> Poke:
+    """The write at the end of a soft-reset section's frame 0 (main_awaitFrame's first entry, the cold
+    boot's init done) that sets the u16 frame counter to l, what the unsplit run's reads after its reset
+    frame; mgba_run's unwrapped counter then jumps from 0 to l (a forward step is taken as is)."""
+    return Poke(0, 0, f"0x{GAME_FRAME:x}=0x{l:x}/2")
 
 
 JOYPAD_REPEAT_PHASE = 0x0200A283  # eJoypad_LowSensitivityTimer (eJoypad 0x0200A270 + 0x13)
@@ -332,6 +417,16 @@ def key_repeat_phase_poke(resume: int, l: int) -> Poke:
 
 def build_section(sec: Section, trace: list[KeyEvent], pokes: list[Poke], route_end: int) -> tuple[str, str]:
     """(trace text, poke text) of one section."""
+    if sec.reset:
+        src = trace if sec.last else cut_trace(trace, sec.cut)
+        events = reset_trace(src, sec.resume, sec.shift)
+        out_pokes = section_pokes(pokes, sec.first, sec.cut, sec.shift, [frame_counter_poke(sec.l)] + sec.fixes)
+        comment = (
+            f"section {sec.index} of a split of the route at its soft resets: cold boot with the route's save at "
+            f"its reboot in route frame {sec.resume}, frame 0's counter set to {sec.l} = the route's mod 65536 "
+            f"(shift {sec.shift}), route frames {sec.resume + 1}..{sec.cut - 1}"
+        )
+        return format_trace(events, [comment]), format_poke(out_pokes, live=True)
     if sec.index == 1:
         events = cut_trace(apply_edits(trace, sec.edits, sec.cut), sec.cut)
         last_poke = sec.cut
@@ -452,6 +547,17 @@ def parse_range(text: str) -> tuple[int, int]:
     return int(addr, 0), int(size, 0)
 
 
+def parse_seed(text: str) -> tuple[int, int, int]:
+    """A `seed` entry: "0x2001120+4" -> (0x2001120, 4, 1), taken from the unsplit run's dump at route frame
+    resume + 1 (mgba_run --dump-mem-at-when resume + 1: frame `resume`'s work done); "0x200a270+0x14@0" ->
+    (0x200a270, 0x14, 0), the dump at `resume` itself, taken right after frame resume's joypad update and
+    before the rest of its work (for the joypad state, which the next frame's update has moved on in the
+    + 1 dump)."""
+    rng, _, k = text.partition("@")
+    addr, size = parse_range(rng)
+    return addr, size, int(k, 0) if k else 1
+
+
 # the regions mgba_run --dump-mem-at-when writes, by the top byte of the address
 REGIONS = {0x02: ("ewram", 0x02000000), 0x03: ("iwram", 0x03000000), 0x05: ("pal", 0x05000000),
            0x06: ("vram", 0x06000000), 0x07: ("oam", 0x07000000)}
@@ -476,30 +582,65 @@ def seed_pokes(dumps: dict[str, bytes], ranges: list[tuple[int, int]], frame: in
     return pokes
 
 
-def cmd_seed(spec_path: str, k: int) -> int:
+DUMP_REGIONS = ("ewram", "iwram", "pal", "vram", "oam", "save", "ior")
+
+
+def dump_run(trace: str, frames: list[int], tmpdir: str) -> dict[int, dict[str, bytes]]:
+    """Replay `trace` on the original and return mgba_run --dump-mem-at-when's dumps at the given game
+    frames (frame -> region name -> bytes): the state right after the counter was incremented to that
+    frame."""
+    frames = sorted(set(frames))
+    if len(frames) > 64:  # mgba_run --dump-mem-at-when takes at most 64 frames
+        raise SystemExit(f"{len(frames)} dump frames: at most 64 per replay")
+    import tempfile
+
+    out: dict[int, dict[str, bytes]] = {}
+    with tempfile.TemporaryDirectory(dir=tmpdir) as tmp:
+        run_original(trace, frames[-1] + 1, ["--dump-mem-at-when", ",".join(map(str, frames)), f"{tmp}/d"])
+        for g in frames:
+            out[g] = {}
+            for name in DUMP_REGIONS:
+                path = f"{tmp}/d_{g}.{name}.bin"
+                if os.path.exists(path):
+                    with open(path, "rb") as fh:
+                        out[g][name] = fh.read()
+    return out
+
+
+def dump_unsplit(route: str, frames: list[int]) -> dict[int, dict[str, bytes]]:
+    """dump_run of the unsplit route."""
+    return dump_run(route + ".trace", frames, os.path.dirname(route))
+
+
+def section_seed_pokes(sec: Section, dumps: dict[int, dict[str, bytes]]) -> list[Poke]:
+    """Section `sec`'s `seed` ranges, each from the dump at route frame resume + k, as writes at the end
+    of section frame l (frame 0 for a soft-reset section, where the frame counter write makes it l)."""
+    frame, landed = (0, 0) if sec.reset else (sec.l - 1, sec.l)
+    pokes: list[Poke] = []
+    for addr, size, k in sec.seed:
+        pokes += seed_pokes(dumps[sec.resume + k], [(addr, size)], frame, landed)
+    return pokes
+
+
+def cmd_seed(spec_path: str, ks: list[int]) -> int:
     route, sections = load_spec(spec_path)
-    sec = sections[k - 1]
-    if k < 2 or not sec.seed or not sec.fixes_path:
-        raise SystemExit(f"section {k} needs a `seed` list and a `fixes` file in the spec (and is not section 1)")
-    prefix = os.path.join(os.path.dirname(route), f".seed_{sec.name}")
-    # `--dump-mem-at-when G + 1` is the state when frame G's work is done (what a digest at G is)
-    at = sec.resume + 1
-    run_original(route + ".trace", sec.resume + 2, ["--dump-mem-at-when", str(at), prefix])
-    dumps: dict[str, bytes] = {}
-    for name in ("ewram", "iwram", "pal", "vram", "oam", "save", "ior"):
-        path = f"{prefix}_{at}.{name}.bin"
-        if os.path.exists(path):
-            with open(path, "rb") as fh:
-                dumps[name] = fh.read()
-            os.remove(path)
-    # The dump is the state when section frame l's work is done, so it must land at main_awaitFrame's
-    # entry with the counter reading l (the end of frame l's work): LANDED is l, which the section's
-    # "# poke-live" line makes every ROM use. (A plain "l" line landed there on the port but a frame
-    # later on the original, which put the RNG and the palette phase one frame back on the original
-    # only; the "at=" of mgba_run's poke lines shows where each write landed.)
-    with open(sec.fixes_path, "w") as fh:
-        fh.write(format_poke(seed_pokes(dumps, sec.seed, sec.l - 1, sec.l)))
-    print(f"{sec.fixes_path}: {len(sec.seed)} ranges of route frame {sec.resume} as pokes at frame {sec.l}")
+    chosen = [sections[k - 1] for k in ks] if ks else [s for s in sections if s.seed]
+    for sec in chosen:
+        if sec.index < 2 or not sec.seed or not sec.fixes_path:
+            raise SystemExit(f"section {sec.index} needs a `seed` list and a `fixes` file in the spec (and is not section 1)")
+    # one replay for all of them; `--dump-mem-at-when G + 1` is the state when frame G's work is done
+    dumps = dump_unsplit(route, [sec.resume + k for sec in chosen for _, _, k in sec.seed])
+    for sec in chosen:
+        # The dump is the state when route frame `resume`'s work is done, so it lands at main_awaitFrame's
+        # entry with the counter reading l (the end of frame l's work; frame 0 of a soft-reset section):
+        # LANDED is l, which the section's "# poke-live" line makes every ROM use. (A plain "l" line
+        # landed there on the port but a frame later on the original, which put the RNG and the palette
+        # phase one frame back on the original only; the "at=" of mgba_run's poke lines shows where each
+        # write landed.)
+        with open(sec.fixes_path, "w") as fh:
+            fh.write(format_poke(section_seed_pokes(sec, dumps)))
+        print(f"{sec.fixes_path}: {len(sec.seed)} ranges of route frame {sec.resume} as pokes at frame "
+              f"{0 if sec.reset else sec.l}")
     return 0
 
 
@@ -530,9 +671,31 @@ def cmd_write(spec_path: str) -> int:
 
 def cmd_sav(spec_path: str, upto: int | None) -> int:
     route, sections = load_spec(spec_path)
+    resets = [s for s in sections if s.reset and (upto is None or s.index <= upto + 1)]
+    if resets:
+        # A soft-reset section's save is the unsplit run's save memory at its reset (the reboot does not
+        # touch it; the title's Continue loads it): one replay of the route per section, to the frame after
+        # the reset, run side by side. (Not from --dump-mem-at-when: its "save" region is read a word at a
+        # time, and SRAM's 8-bit bus returns the word's first byte four times.) Section 1 of such a split
+        # starts from the route's own .sav.
+        from concurrent.futures import ThreadPoolExecutor
+
+        def one(sec: Section) -> str:
+            out = trace_path(route, sec, ".sav")
+            run_original(route + ".trace", sec.resume + 1, ["--dump-save", out])
+            return f"{sec.name}.sav: the unsplit run's save memory after route frame {sec.resume} ({os.path.getsize(out)} bytes)"
+
+        with ThreadPoolExecutor(max_workers=os.cpu_count() or 1) as pool:
+            for line in pool.map(one, resets):
+                print(line)
+        if os.path.exists(route + ".sav"):
+            import shutil
+
+            shutil.copyfile(route + ".sav", trace_path(route, sections[0], ".sav"))
+            print(f"{sections[0].name}.sav: a copy of {os.path.basename(route)}.sav")
     for sec, nxt in zip(sections, sections[1:]):
-        if upto is not None and sec.index > upto:
-            break
+        if nxt.reset or (upto is not None and sec.index > upto):
+            continue
         out = trace_path(route, nxt, ".sav")
         run_original(trace_path(route, sec, ".trace"), sec.end, ["--dump-save", out])
         print(f"{nxt.name}.sav written by {sec.name} on the original ({os.path.getsize(out)} bytes)")
@@ -552,10 +715,59 @@ def cmd_check(spec_path: str, k: int, digests_path: str, until: int | None) -> i
           f"{matched} match, {len(bad)} differ")
     if bad:
         print("differing checkpoints by part: " + ", ".join(f"{p} {n}" for p, n in per_part.items()))
+        for i, part in enumerate(PARTS):
+            frames = [f for f in bad if mine[f][i] != reference[f + sec.shift][i]]
+            if frames:
+                print(f"  {part}: first {frames[0]}, last {frames[-1]} (route {frames[-1] + sec.shift})")
         print(f"first difference at section frame {bad[0]} (route frame {bad[0] + sec.shift}); "
               f"last at {bad[-1]}; first ten: {bad[:10]}")
         return 1
     return 0
+
+
+def stale_report(mine: dict[int, dict[str, bytes]], route: dict[int, dict[str, bytes]], shift: int,
+                 parts: tuple[str, ...] = PARTS) -> list[tuple[int, str, int, int]]:
+    """For every dumped section frame f (and route frame f + shift) after the first: (f, part, bytes that
+    differ, how many of them are stale: unchanged since the first dumped frame in both runs, i.e. left
+    from before the section's start and not written since)."""
+    frames = sorted(mine)
+    f0 = frames[0]
+    out: list[tuple[int, str, int, int]] = []
+    for f in frames[1:]:
+        for part in parts:
+            a, b = mine[f][part], route[f + shift][part]
+            a0, b0 = mine[f0][part], route[f0 + shift][part]
+            diff = [i for i in range(len(a)) if a[i] != b[i]]
+            out.append((f, part, len(diff), sum(a[i] == a0[i] and b[i] == b0[i] for i in diff)))
+    return out
+
+
+def cmd_stale(spec_path: str, ks: list[int], samples: int) -> int:
+    """Where a section's palette, VRAM and OAM differ from the unsplit run's, at `samples` frames spread
+    over the section, and whether every differing byte is stale (see stale_report): one replay of the
+    unsplit route for all the sections, and one of each section, side by side."""
+    route, sections = load_spec(spec_path)
+    chosen = [sections[k - 1] for k in ks] if ks else [s for s in sections if s.reset]
+    plan: dict[int, list[int]] = {}
+    for sec in chosen:
+        first, last = sec.l + 1, sec.end - 1  # the title's first frame; the frame before the next reboot's
+        plan[sec.index] = sorted({first + (last - first) * i // (samples - 1) for i in range(samples)})
+    route_dumps = {}
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=os.cpu_count() or 1) as pool:
+        unsplit = pool.submit(dump_unsplit, route, [f + sections[i - 1].shift for i, fs in plan.items() for f in fs])
+        mine = {sec.index: pool.submit(dump_run, trace_path(route, sec, ".trace"), plan[sec.index],
+                                       os.path.dirname(route)) for sec in chosen}
+        route_dumps = unsplit.result()
+        bad = 0
+        for sec in chosen:
+            rows = stale_report(mine[sec.index].result(), route_dumps, sec.shift)
+            for f, part, n, stale in rows:
+                bad += n - stale
+                print(f"{sec.name} frame {f} (route {f + sec.shift}) {part}: {n} bytes differ, {stale} stale")
+    print(f"{bad} differing bytes that are not stale")
+    return 1 if bad else 0
 
 
 def cmd_resets(trace: str, verify: bool) -> int:
@@ -593,12 +805,16 @@ def main(argv: list[str]) -> int:
     s.add_argument("--upto", type=int)
     g = sub.add_parser("seed")
     g.add_argument("spec")
-    g.add_argument("section", type=int)
+    g.add_argument("section", type=int, nargs="*")
     c = sub.add_parser("check")
     c.add_argument("spec")
     c.add_argument("section", type=int)
     c.add_argument("digests")
     c.add_argument("--until", type=int)
+    st = sub.add_parser("stale")
+    st.add_argument("spec")
+    st.add_argument("section", type=int, nargs="*")
+    st.add_argument("--samples", type=int, default=5)
     r = sub.add_parser("resets")
     r.add_argument("trace")
     r.add_argument("--verify", action="store_true")
@@ -611,6 +827,8 @@ def main(argv: list[str]) -> int:
         return cmd_sav(a.spec, a.upto)
     if a.cmd == "seed":
         return cmd_seed(a.spec, a.section)
+    if a.cmd == "stale":
+        return cmd_stale(a.spec, a.section, a.samples)
     return cmd_check(a.spec, a.section, a.digests, a.until)
 
 

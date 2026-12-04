@@ -1,0 +1,120 @@
+# The split of beastsp at its 10 soft resets into 11 sections (tools/traces/split_route.py: "Soft-reset
+# sections"; docs/PROCESS.md, "Split routes"). Not the bedtime split of beastsp.split.toml.
+#
+# Section 1 is the route from power-on (the route's own blank beastsp.sav) up to and including the first
+# reset. Every later section starts right after a reset of the route: `resume` is the route frame after
+# the press `split_route.py resets` lists (keys are read a frame before the work they drive, so the reboot,
+# main_static_screen_fade_8000454 -> entryRomInit_800023C, main_initToolkitAndOtherSubsystems, runs in the
+# work of frame press + 1: the dump at press + 1 still has main mode 0x04, the one at press + 2 has 0x10 and
+# the cooldown 0x0A). Such a section is a cold boot with the unsplit run's save memory at that reset
+# (split_route.py sav; git-ignored), its frame counter set at the end of frame 0 to the route's
+# (l = resume mod 65536, so section frame f is route frame f + a multiple of 65536), then the route's keys of
+# `resume` and its inputs and writes after it: the recorded player's own title screen and Continue. A
+# section ends with the next reset (`cut` is the route frame after its last one: the next press + 2).
+#
+# `seed` (split_route.py seed, into the section's .fix, committed): game variables the reboot does not set
+# the way a cold boot does, copied from the unsplit run at the reset. A cold boot runs SeedRNG
+# (ePrimaryRngSeed = 0xA338244F) and starts the rest at zero; the reboot keeps the RNG words running. So:
+# the five RNG words (the primary and secondary seeds and the copies the battle intro restores from), the
+# reset cooldown byte 0x0200A484 that main_static_screen_fade_8000454 sets to 0x0A after a reboot (0 after a
+# cold boot; while it is nonzero the combo is ignored, and it counts down only during fades), and the
+# joypad state eJoypad (held, new, repeat and previous keys, hold counters and the key-repeat phase,
+# 0x0200A270-0x0200A283), which the reboot does not touch: the route still holds the combo there, so without
+# it the keys would be fresh presses on the title screen's first frame (@0: the dump right after frame
+# resume's joypad update; the + 1 dump has the next frame's).
+route = "beastsp"
+
+[[section]]
+name = "beastsp_r1"
+cut = 312623
+end = 312623
+
+[[section]]
+name = "beastsp_r2"
+reset = true
+resume = 312622
+cut = 994955
+fixes = "beastsp_r2.fix"
+seed = ["0x020013f0+4", "0x02001120+4", "0x02001064+4", "0x0203cbe4+4", "0x0203f4a4+4", "0x0200a484+4",
+        "0x0200a270+0x14@0"]
+
+[[section]]
+name = "beastsp_r3"
+reset = true
+resume = 994954
+cut = 1000265
+fixes = "beastsp_r3.fix"
+seed = ["0x020013f0+4", "0x02001120+4", "0x02001064+4", "0x0203cbe4+4", "0x0203f4a4+4", "0x0200a484+4",
+        "0x0200a270+0x14@0"]
+
+[[section]]
+name = "beastsp_r4"
+reset = true
+resume = 1000264
+cut = 1079126
+fixes = "beastsp_r4.fix"
+seed = ["0x020013f0+4", "0x02001120+4", "0x02001064+4", "0x0203cbe4+4", "0x0203f4a4+4", "0x0200a484+4",
+        "0x0200a270+0x14@0"]
+
+[[section]]
+name = "beastsp_r5"
+reset = true
+resume = 1079125
+cut = 1088174
+fixes = "beastsp_r5.fix"
+seed = ["0x020013f0+4", "0x02001120+4", "0x02001064+4", "0x0203cbe4+4", "0x0203f4a4+4", "0x0200a484+4",
+        "0x0200a270+0x14@0"]
+
+[[section]]
+name = "beastsp_r6"
+reset = true
+resume = 1088173
+cut = 1498708
+fixes = "beastsp_r6.fix"
+seed = ["0x020013f0+4", "0x02001120+4", "0x02001064+4", "0x0203cbe4+4", "0x0203f4a4+4", "0x0200a484+4",
+        "0x0200a270+0x14@0"]
+
+[[section]]
+name = "beastsp_r7"
+reset = true
+resume = 1498707
+cut = 1515962
+fixes = "beastsp_r7.fix"
+seed = ["0x020013f0+4", "0x02001120+4", "0x02001064+4", "0x0203cbe4+4", "0x0203f4a4+4", "0x0200a484+4",
+        "0x0200a270+0x14@0"]
+
+[[section]]
+name = "beastsp_r8"
+reset = true
+resume = 1515961
+cut = 1571038
+fixes = "beastsp_r8.fix"
+seed = ["0x020013f0+4", "0x02001120+4", "0x02001064+4", "0x0203cbe4+4", "0x0203f4a4+4", "0x0200a484+4",
+        "0x0200a270+0x14@0"]
+
+[[section]]
+name = "beastsp_r9"
+reset = true
+resume = 1571037
+cut = 1811037
+fixes = "beastsp_r9.fix"
+seed = ["0x020013f0+4", "0x02001120+4", "0x02001064+4", "0x0203cbe4+4", "0x0203f4a4+4", "0x0200a484+4",
+        "0x0200a270+0x14@0"]
+
+[[section]]
+name = "beastsp_r10"
+reset = true
+resume = 1811036
+cut = 1816275
+fixes = "beastsp_r10.fix"
+seed = ["0x020013f0+4", "0x02001120+4", "0x02001064+4", "0x0203cbe4+4", "0x0203f4a4+4", "0x0200a484+4",
+        "0x0200a270+0x14@0"]
+
+[[section]]
+name = "beastsp_r11"
+reset = true
+resume = 1816274
+cut = 1855000
+fixes = "beastsp_r11.fix"
+seed = ["0x020013f0+4", "0x02001120+4", "0x02001064+4", "0x0203cbe4+4", "0x0203f4a4+4", "0x0200a484+4",
+        "0x0200a270+0x14@0"]

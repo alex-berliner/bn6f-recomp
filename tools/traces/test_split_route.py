@@ -148,7 +148,7 @@ seed = ["0x02001000+4"]
 key_repeat_phase = true
 ''')
     route, secs = sr.load_spec(str(spec))
-    assert secs[1].key_repeat_phase and secs[1].seed == [(0x2001000, 4)] and not secs[0].key_repeat_phase
+    assert secs[1].key_repeat_phase and secs[1].seed == [(0x2001000, 4, 1)] and not secs[0].key_repeat_phase
     _, poke = sr.build_section(secs[1], [sr.KeyEvent(0, 0x3FF)], [], 400)
     # route frame 153 has phase 153 mod 5 = 3, written to land at the end of section frame 50
     assert poke.splitlines()[1:] == ["49:50 0x200a283=0x3/1"]
@@ -165,3 +165,65 @@ def test_soft_reset_presses_need_all_four_keys_and_a_new_press():
                         "1000256,0x3FF\n1000262,0x3FC\n1000263,0x3F0\n1000268,0x3FF\n2000000,0x3F1\n")
     assert sr.soft_reset_presses(ev) == [1000242, 1000263]
     assert sr.rebooted(0x04, 0x10) and not sr.rebooted(0x04, 0x04) and not sr.rebooted(0x10, 0x10)
+
+
+def test_reset_section_starts_after_the_reset_with_the_counter_set(tmp_path):
+    # a route with a reset at route frame 70000 (A+B+Select+Start = 0x3F0 held from 69998), Start presses
+    # after it, a write at 70100 and a second reset at 140000
+    (tmp_path / "r.trace").write_text(
+        "0,0x3FF\n69998,0x3F0\n70003,0x3FF\n70020,0x3F7\n70022,0x3FF\n139999,0x3F0\n140004,0x3FF\n")
+    (tmp_path / "r.poke").write_text("70100:70101 0x2001000=0x5/4\n150000:150001 0x2001000=0x6/4\n")
+    (tmp_path / "r2.fix").write_text("0:0 0x20013f0=0x1234/4\n")
+    spec = tmp_path / "r.toml"
+    spec.write_text('''route = "r"
+[[section]]
+name = "r1"
+cut = 70001
+end = 70001
+[[section]]
+name = "r2"
+reset = true
+resume = 70000
+cut = 140001
+fixes = "r2.fix"
+seed = ["0x020013f0+4", "0x0200a270+0x14@0"]
+''')
+    route, secs = sr.load_spec(str(spec))
+    s = secs[1]
+    # l is the route frame mod 65536, so the u16 counter reads the same in both runs
+    assert (s.l, s.shift, s.end, s.first) == (70000 - 65536, 65536, 140001 - 65536, 70001)
+    assert s.seed == [(0x20013f0, 4, 1), (0x200a270, 0x14, 0)]
+    trace = sr.parse_trace((tmp_path / "r.trace").read_text())
+    pokes = sr.parse_poke((tmp_path / "r.poke").read_text())
+    assert s.last
+    s.last = False  # as if a third section followed: the inputs are cut too
+    t, p = sr.build_section(s, trace, pokes, 155000)
+    ev = sr.parse_trace(t)
+    # idle at frame 0, the route's keys of the reset frame at l, then its inputs shifted; released at the cut
+    assert ev[:3] == [sr.KeyEvent(0, 0x3FF), sr.KeyEvent(4464, 0x3F0), sr.KeyEvent(70003 - 65536, 0x3FF)]
+    assert sr.keys_at(ev, 70020 - 65536) == 0x3F7
+    assert ev[-1] == sr.KeyEvent(140001 - 65536, 0x3FF)
+    # poke-live; the counter write and the fixes land at the end of frame 0; the route's writes in the
+    # section's range shifted; the one after the cut left out
+    assert p.splitlines() == [sr.POKE_LIVE.strip(), "0:0 0x200a210=0x1170/2", "0:0 0x20013f0=0x1234/4",
+                              f"{70100 - 65536}:{70101 - 65536} 0x2001000=0x5/4"]
+    # section 1 is the route up to and including the reset frame
+    t1, p1 = sr.build_section(secs[0], trace, pokes, 155000)
+    assert sr.parse_trace(t1)[-2:] == [sr.KeyEvent(69998, 0x3F0), sr.KeyEvent(70001, 0x3FF)] and p1 == ""
+
+
+def test_section_seed_pokes_take_each_range_from_its_dump():
+    s = sr.Section(index=2, name="x", first=0, resume=100, l=100, cut=0, end=0, reset=True,
+                   seed=[(0x2000000, 4, 1), (0x2000004, 4, 0)])
+    dumps = {101: {"ewram": bytes([1, 0, 0, 0, 2, 0, 0, 0])}, 100: {"ewram": bytes([3, 0, 0, 0, 4, 0, 0, 0])}}
+    assert sr.section_seed_pokes(s, dumps) == [sr.Poke(0, 0, "0x2000000=0x1/4"), sr.Poke(0, 0, "0x2000004=0x4/4")]
+    s.reset = False
+    assert sr.section_seed_pokes(s, dumps)[0] == sr.Poke(99, 100, "0x2000000=0x1/4")
+
+
+def test_stale_report_counts_bytes_neither_run_wrote_since_the_start():
+    # section frames 10, 20 = route frames 110, 120; byte 0 stale (both unchanged), byte 1 written by the
+    # route only (a real difference), byte 2 equal
+    mine = {10: {"vram": bytes([0, 5, 7])}, 20: {"vram": bytes([0, 5, 8])}}
+    route = {110: {"vram": bytes([9, 5, 7])}, 120: {"vram": bytes([9, 6, 8])}}
+    assert sr.stale_report(mine, route, 100, ("vram",)) == [(20, "vram", 2, 1)]
