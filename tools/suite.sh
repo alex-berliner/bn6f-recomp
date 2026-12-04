@@ -2,7 +2,10 @@
 # suite.sh [-j N] [--routes a,b] [--short] [--tag TAG] [--out DIR] [--dry-run] ROM
 #
 # The whole regression grid: tools/lockstep.sh on every recorded route (the list is
-# tools/traces/routes.tsv: the 16 normal routes and the long one, beastsp), N replays at a time.
+# tools/traces/routes.tsv: the 16 normal routes and the long ones, beastsp's 11 soft-reset
+# sections beastsp_r1..r11), N replays at a time. Sections of a split route replay from saves
+# that tools/traces/split_route.py sav makes (git-ignored): the first run on a checkout makes the
+# missing ones before the replays (beastsp: about 36 min, the original replayed to each reset).
 #
 #   ROM            the tested ROM (the original is bn6f/bn6f.gba, as in lockstep.sh)
 #   -j N           replays at once (default 4); the longest routes start first
@@ -55,8 +58,14 @@ fi
 [ "$SHORT" = 1 ] && LIST=$(echo "$LIST" | awk '$3 != 1 { print }')
 [ -n "$LIST" ] || { echo "suite.sh: no routes selected" >&2; exit 2; }
 
+# the commands that make missing split-route saves (a "# needs-sav:" line in the section's .poke)
+MAKE_SAV=$(while read -r name _; do
+  [ -f "$TRACES/$name.sav" ] || sed -n 's/^# needs-sav: //p' "$TRACES/$name.poke" 2>/dev/null
+done <<< "$LIST" | sort -u)
+
 if [ "$DRY" = 1 ]; then
   echo "# $(echo "$LIST" | wc -l) routes, $JOBS at a time, output $OUT_DIR"
+  [ -z "$MAKE_SAV" ] || echo "$MAKE_SAV" | sed "s|^|(cd $ROOT \&\& |; s|\$|)|"
   while read -r name frames _; do
     echo "OUT=$OUT_DIR/work/$name $ROOT/tools/lockstep.sh $ROM $TRACES/$name.trace $frames > $OUT_DIR/$name.log 2>&1"
   done <<< "$LIST"
@@ -65,6 +74,12 @@ fi
 
 mkdir -p "$OUT_DIR/work"
 rm -f "$OUT_DIR/DONE" "$OUT_DIR/summary.tsv"
+while read -r cmd; do
+  [ -n "$cmd" ] || continue
+  echo "suite: making split-route saves: $cmd (log $OUT_DIR/make_sav.log)"
+  read -ra args <<< "$cmd"
+  (cd "$ROOT" && "${args[@]}") >> "$OUT_DIR/make_sav.log" 2>&1 || { echo "suite: $cmd failed, see $OUT_DIR/make_sav.log" >&2; exit 1; }
+done <<< "$MAKE_SAV"
 echo "suite: $(echo "$LIST" | wc -l) routes, $JOBS at a time, output $OUT_DIR"
 run_route() {   # NAME FRAMES: one lockstep replay; its exit status goes to NAME.exit
   local name=$1 frames=$2 st=0

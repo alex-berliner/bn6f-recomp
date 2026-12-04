@@ -1,3 +1,4 @@
+# needs-sav: python3 tools/traces/split_route.py sav tools/traces/beastsp.resets.toml
 10300:10301 0x200434c=0x0500/2,0x200435e=0x0601/2
 10923:10924 0x20013f0=0x6959ed56/4
 10974:10975 0x2001120=0x73782825/4

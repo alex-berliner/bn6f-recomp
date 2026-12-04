@@ -24,11 +24,21 @@
 #
 # A trace recorded from a save file (tools/record --save) has it next to it
 # as NAME.sav; poke_args passes it too (--save), so every script that replays
-# traces starts both ROMs from it.
+# traces starts both ROMs from it. A section of a split route replays from a
+# .sav that split_route.py sav makes from the original (git-ignored, so absent
+# on a fresh checkout); its .poke names that command on a "# needs-sav:" line,
+# and poke_args stops with it rather than replay from no save (the title would
+# then have no Continue). tools/suite.sh runs the command first.
 poke_args() {
-  local rom=$1 trace=$2 p="${2%.trace}.poke" elf g spec pc live=
+  local rom=$1 trace=$2 p="${2%.trace}.poke" elf g spec pc live= mk
   [ -f "${trace%.trace}.sav" ] && echo --save "${trace%.trace}.sav"
   [ -f "$p" ] || return 0
+  mk=$(sed -n 's/^# needs-sav: //p' "$p")
+  if [ -n "$mk" ] && [ ! -f "${trace%.trace}.sav" ]; then
+    echo "poke_args: ${trace%.trace}.sav is missing; make it with: $mk" >&2
+    kill -TERM $$
+    return 1
+  fi
   case "$rom" in
     */bn6f/bn6f.gba) elf="${rom%.gba}.elf" ;;
     *) elf="${rom%.gba}.elf" ;;

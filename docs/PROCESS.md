@@ -10,7 +10,7 @@ port 7241). `./wf status` says where every run is.
 
 | Workflow | Does |
 |---|---|
-| [verify](workflows/verify.md) | lift and build, difftest (random and captured calls), CPU oracle, lockstep on the 16 short routes (`beastsp` runs through `tools/suite.sh`, §3), battle sweep (§3) |
+| [verify](workflows/verify.md) | lift and build, difftest (random and captured calls), CPU oracle, lockstep on the 16 short routes (`beastsp`'s 11 sections run through `tools/suite.sh`, §3), battle sweep (§3) |
 | [capture](workflows/capture.md) | the original's own calls of functions, on as few routes as possible, in parallel |
 | [farm](workflows/farm.md), [farm-batch](workflows/farm-batch.md) | cheap models convert small functions one at a time and draft their symbol entries (§4) |
 | [drafts](workflows/drafts.md) | symbol entries for accepted farm candidates that have none |
@@ -176,7 +176,7 @@ functions were never compared"). What each proves, and what it cannot see:
 | Host difftest, random | Readable vs lifted original (`L_NAME`) on random inputs: memory, return target, SP, contract registers/flags (every r0-r12 the contract does not leave free and the flags callers read, or the function's `compare=` line; before 2026-10-10 only functions with a `compare=` line had registers compared) | Random RAM makes functions that follow pointers through game structures **out of domain** (the original faults, or returns elsewhere though the lifter proves it never unwinds: the input overwrote its own frame): then it compares nothing (`difftest_gen.c` has structured inputs for some: a list with a terminator, a block size the game uses, and for every function that jumps through a table on a selector byte, listed by `tools/abi/jump_tables.py` (rerun it after installs), a selector the table has; a random walk or copy that runs into the guest stack reads the original's pushed registers, which the port's frames are not, so it needs one too). A random input on which the original made a misaligned halfword or word load and the two differ is out of domain too, as on the CPU oracle (the ARM7 rotates the value; typed C reads its type); so is one where the original's own stack frame took part (the oracle's free-stack rule: an input register points into the free stack below SP, or the original's result changes when its stack moves to the top of EWRAM: a random destination with a huge count that ran over its saved count, a search that found its pushed registers); captured calls stay compared. Each function's random inputs come from its own stream, seeded from its name (`-s` seeds them all), so an install or a take-out elsewhere leaves them as they were. Host builds publish every return target (`RETURN_NR` is `RETURN` under `DIFFTEST`), or a wrong return target would go unseen. |
 | Host difftest, captured calls | Same, on the original's own calls ([capture](workflows/capture.md)) | The best per-function check for pointer-heavy code, but only for the paths the captured calls take; a snapshot mutator in `difftest_gen.c` (`-m N`) reaches the others (e.g. `mut_npc_secondary`). |
 | CPU oracle | The **original** (mGBA, real BIOS) vs the port from the same entry states built from real game memory, the return target included (since 2026-10-11) | Holds hand-written functions to their `difftest.cfg` contract. Known artifact classes: `tools/oracle_triage.md` (differences give the verdict "needs triage"). `--lifted` runs the lifted originals instead: a difference there too comes from a callee. |
-| Lockstep | The whole game replayed by the game's frame counter on a route (`tools/traces/routes.tsv`, read by `wf/routes.py`; `wf verify` replays the 16 short ones, `tools/suite.sh` all 17, `beastsp` included): palette, VRAM, OAM identical at every checkpoint G, sampled right after the store that makes the counter read G + 1 (frame G's work done; the point `--dump-mem-at-when G+1` dumps at, found by the counter write in both ROMs, `mgba_run --digest-point end`, since 2026-11-01), so the port's speed does not move it and every difference fails; save memory at the end | **Does not compare sound state or EWRAM**, and cannot see a wrong return target on functions only called directly. `LOCKSTEP_DIGEST=start` gives the old sampling (start of the hardware frame in which the counter reads G), which needs `timing_only()` to accept one-game-frame skew (on the c20d9d18 port it excuses all 11 beastsp blips of `docs/reviews/beastsp-blips.md`). |
+| Lockstep | The whole game replayed by the game's frame counter on a route (`tools/traces/routes.tsv`, read by `wf/routes.py`; `wf verify` replays the 16 short ones, `tools/suite.sh` all of them, `beastsp`'s 11 soft-reset sections included): palette, VRAM, OAM identical at every checkpoint G, sampled right after the store that makes the counter read G + 1 (frame G's work done; the point `--dump-mem-at-when G+1` dumps at, found by the counter write in both ROMs, `mgba_run --digest-point end`, since 2026-11-01), so the port's speed does not move it and every difference fails; save memory at the end | **Does not compare sound state or EWRAM**, and cannot see a wrong return target on functions only called directly. `LOCKSTEP_DIGEST=start` gives the old sampling (start of the hardware frame in which the counter reads G), which needs `timing_only()` to accept one-game-frame skew (on the c20d9d18 port it excuses all 11 beastsp blips of `docs/reviews/beastsp-blips.md`). |
 | Battle sweep | 116 battle records via pokes | Run when battle code changes (`--battle-code`). |
 | Other sweeps (not in a workflow yet) | 108 maps, every chip, random play | `tools/mapsweep.py` + `tools/tracesweep.sh`, `tools/chipsweep.py`, `tools/fuzzsweep.sh` |
 | Static sweeps (current, run by hand) | the asm against the C: call arguments, live registers, return flags, shift carry, signedness; readable blocks no route runs; code nothing reaches | `tools/check_call_args.py`, `check_live_regs.py`, `check_return_flags.py`, `check_shift_carry.py`, `check_signedness.py` (shared parser `tools/asmparse.py`; write-ups in `docs/reviews/*-sweep.md`), `tools/blockcov/uncovered.py`, `tools/find_hidden_code.py` |
@@ -197,15 +197,25 @@ first hardware frame that reads the counter as G. Section mode,
 hands it the original's state at game frame G and compares only G to G2 (the original's side is
 cached too); `--cached TRACE` exits 0 when the original's side of a replay is cached.
 
-**The whole grid, `tools/suite.sh`.** It runs `tools/lockstep.sh` on all 17 routes of
+**The whole grid, `tools/suite.sh`.** It runs `tools/lockstep.sh` on all 27 routes of
 `tools/traces/routes.tsv` (name, end frame, long flag: the one list that `wf/routes.py`,
 `tools/mutate/mutate.py`, `tools/blockcov/uncovered.py` and the suite read; a new route is a
-line there):
+line there). `beastsp` is listed as its 11 soft-reset sections `beastsp_r1`..`beastsp_r11` (see
+"Soft-reset split" below), which replay side by side: with `-j 11` or more the long routes take
+as long as the longest section, r2 (17 min), instead of 43.5 min. They start from saves that
+`split_route.py sav` makes from the original (git-ignored): each section's `.poke` names that
+command on a `# needs-sav:` line, `poke_args` stops with it when the `.sav` is missing (rather than
+replay from no save, where the title has no Continue), and the suite runs it once before the
+replays when any is missing (beastsp: about 36 min on the build host, then never again on that
+checkout). Measured 2026-12-04 on the build host from no section saves, port 9a362d54,
+`tools/suite.sh -j 11 --routes beastsp_r1,...,beastsp_r11`: saves made in 36 min (all 11 byte for byte
+the ones made before), then the 11 lockstep replays with a cold cache in 17.2 min, every one exit 0;
+53.6 min in all, 17.2 min on later runs:
 
     tools/suite.sh [-j N] [--routes a,b] [--short] [--tag TAG] [--out DIR] [--dry-run] ROM
 
 `-j` is how many replays run at once (default 4, longest first), `--short` leaves out
-`beastsp` (the 16 routes `wf verify` replays), `--dry-run` prints the commands. The output
+the long ones, `beastsp`'s sections (the 16 routes `wf verify` replays), `--dry-run` prints the commands. The output
 goes to `check/TAG/` (git-ignored; TAG defaults to the date and time): `ROUTE.log` and
 `ROUTE.exit` per route, `summary.tsv` (route, exit, lockstep's result line), and `DONE` when
 every replay has ended. The exit status is non-zero if any route failed. It is a shell script,
@@ -689,4 +699,4 @@ subsystems are converted.
 
 Validated 2026-12-03 on the build host (spare Linux, `ssh alex@10.67.1.167`, repo `~/recomp`): `tools/suite.sh -j 14` on f2b0d364, all 17 routes exit 0, beastsp 92750 checkpoints to game frame 1854980 with no mismatch (end-of-frame digest), 43.5 min wall. The port was built with arm-none-eabi-gcc 13.2.1 (`~/arm13` there, first on PATH); the host's stock 14.2.1 rejected one dead declaration in asm29.c, since removed.
 
-Last updated: 2026-12-04 13:29:12 EST (split routes: game RAM of the 11 soft-reset sections against the unsplit run, `ramcheck_sections.py`).
+Last updated: 2026-12-04 15:58:12 EST (the suite replays beastsp as its 11 soft-reset sections; saves made on demand).

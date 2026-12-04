@@ -227,3 +227,15 @@ def test_stale_report_counts_bytes_neither_run_wrote_since_the_start():
     mine = {10: {"vram": bytes([0, 5, 7])}, 20: {"vram": bytes([0, 5, 8])}}
     route = {110: {"vram": bytes([9, 5, 7])}, 120: {"vram": bytes([9, 6, 8])}}
     assert sr.stale_report(mine, route, 100, ("vram",)) == [(20, "vram", 2, 1)]
+
+
+def test_needs_sav_marks_sections_that_replay_from_a_generated_save():
+    import dataclasses
+
+    a = sr.Section(index=1, name="r_s1", first=0, resume=0, l=0, cut=10, end=10)
+    b = dataclasses.replace(a, index=2, name="r_s2", resume=12, l=5)
+    assert not sr.needs_sav(a, [a, b], True) and sr.needs_sav(b, [a, b], False)
+    r = dataclasses.replace(b, reset=True)
+    assert sr.needs_sav(a, [a, r], True) and not sr.needs_sav(a, [a, r], False)
+    line = sr.needs_sav_line(os.path.join(sr.ROOT, "tools", "traces", "x.toml"))
+    assert line == "# needs-sav: python3 tools/traces/split_route.py sav tools/traces/x.toml\n"

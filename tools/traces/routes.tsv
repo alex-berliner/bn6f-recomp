@@ -1,6 +1,9 @@
 # The recorded routes: the one list tools/wf/wf/routes.py, tools/suite.sh, tools/mutate/mutate.py and
 # tools/blockcov/uncovered.py read. Tab separated: name, end frame (game frames), long.
-# long = 1: lockstep takes minutes (beastsp), so verify and the short sets leave it out.
+# long = 1: lockstep takes minutes (beastsp's sections), so verify and the short sets leave it out.
+# beastsp itself (1855000 frames, 43.5 min) is replayed as its 11 soft-reset sections, beastsp_r1..r11
+# (tools/traces/beastsp.resets.toml, docs/PROCESS.md "Soft-reset split"), which run side by side;
+# frames is the section's own end frame.
 # A new route is a line here (tools/import_route.py sets the frame count for a long one).
 name	frames	long
 battles1	20111	0
@@ -19,4 +22,14 @@ story8	22494	0
 story9	38715	0
 title_mash_a	8000	0
 wander	8000	0
-beastsp	1855000	1
+beastsp_r1	312623	1
+beastsp_r2	732811	1
+beastsp_r3	17225	1
+beastsp_r4	96086	1
+beastsp_r5	39598	1
+beastsp_r6	450132	1
+beastsp_r7	74170	1
+beastsp_r8	63710	1
+beastsp_r9	303709	1
+beastsp_r10	46803	1
+beastsp_r11	85528	1

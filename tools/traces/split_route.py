@@ -644,6 +644,21 @@ def cmd_seed(spec_path: str, ks: list[int]) -> int:
     return 0
 
 
+NEEDS_SAV = "# needs-sav: "  # then the command that makes the section's .sav (run from the repo root; tools/common.sh poke_args, tools/suite.sh)
+
+
+def needs_sav(sec: Section, sections: list[Section], route_has_sav: bool) -> bool:
+    """Whether the section replays from a .sav that `sav` makes (git-ignored, so absent on a fresh checkout):
+    every section after the first, and section 1 of a soft-reset split when the route has a .sav (a copy)."""
+    return sec.index > 1 or (route_has_sav and any(s.reset for s in sections))
+
+
+def needs_sav_line(spec_path: str) -> str:
+    """The .poke header line naming the command that makes the .sav, with repo-relative paths."""
+    rel = os.path.relpath(os.path.abspath(spec_path), ROOT)
+    return f"{NEEDS_SAV}python3 tools/traces/split_route.py sav {rel}\n"
+
+
 def trace_path(route: str, sec: Section, ext: str) -> str:
     return os.path.join(os.path.dirname(route), sec.name + ext)
 
@@ -661,6 +676,8 @@ def cmd_write(spec_path: str) -> int:
             if late:
                 print(f"warning: {len(late)} route writes lie between the prompt and the cut of section 1", file=sys.stderr)
         t, p = build_section(sec, trace, pokes, route_end)
+        if needs_sav(sec, sections, os.path.exists(route + ".sav")):
+            p = needs_sav_line(spec_path) + p
         with open(trace_path(route, sec, ".trace"), "w") as fh:
             fh.write(t)
         with open(trace_path(route, sec, ".poke"), "w") as fh:
