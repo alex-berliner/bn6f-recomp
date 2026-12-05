@@ -2271,3 +2271,40 @@ Placeholders in symbols/imported_symbols.tsv: 4338 -> 4313.
 - sub_8030B0C -> coordEvent_initTableHeader_8030B0C
 - sub_8009C94 -> battle_dispatchPhaseByStateIndex_8009C94
 - sub_80C01D8 -> battleObject_mirrorRelatedSpriteState_80C01D8
+
+## Batch 46 (2026-12-05)
+
+The first batch run as one ./wf discover graph (run discover-20261205-063746; recomp 951a7e62, bn6f
+2d2ed711 renames, 204b5d3e symdb comments, both fast-forwarded by the land step). 25 beastsp placeholders
+(11514 to 51762 calls), drafted from the assembly by a Claude Sonnet subagent, then null/skip/return:0/return:1
+on the spare box and judged with screenshots: 9 confirmed, 16 probable, 1 renamed by the judge
+(sub_804AA58 drafted as a hypothesis, the scroll knob of the Chip Trader list on screen). The full 27-route
+suite passed on the port ROM (d3375887, unchanged). An earlier run of the same batch was dropped: its
+intervene window ended before the patched function ran on beastsp_r2 (fixed in 6f9a9fd0), which also
+means batch 45's 16 "no anchor changed" items were never tested.
+
+- sub_8143088 -> ow_crowLessonGetAreaIndex_8143088 (confirmed)
+- sub_81385BC -> game_stepBgScrollYWithTimer_81385BC (probable)
+- sub_81170AC -> sprite_setPaletteUnlessFieldsEqual_81170AC (probable)
+- sub_80C02F8 -> battleObject_updateSpriteIfRelatedActive_80C02F8 (probable)
+- sub_80A89DC -> ow_dispatchMovingObjectState_80A89DC (probable)
+- sub_80A8A50 -> ow_stepMovingObjectAndFreeAtEnd_80A8A50 (probable)
+- sub_8008DDC -> battle_stepMainStateRunning_8008DDC (probable)
+- sub_811E9A0 -> object_dispatchKind23Sprite67_811E9A0 (confirmed)
+- sub_811E980 -> groundmanMinigame_placeCountdownMarker_811E980 (confirmed)
+- sub_811EA0C -> sprite_updateDigitMaskAtFixedPos_811EA0C (confirmed)
+- sub_811E858 -> object_dispatchKind23Sprite65_811E858 (probable)
+- sub_802C280 -> battle_chipSelectWaitButtonThenBranch_802C280 (probable)
+- sub_80E8F5C -> battleObject_dispatchCurActionNoop_80E8F5C (probable)
+- sub_80A96C8 -> owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8 (probable)
+- sub_80A971C -> owMapObject_weatherOrb_isDueToFadeOut_80A971C (confirmed)
+- sub_813691C -> battle_beastOutStepSlotEvery20Frames_813691C (probable)
+- sub_814FD54 -> m4a_plyXcmdDispatch_814FD54 (probable)
+- sub_809BEC0 -> cutscene_stepMoveByPhaseTableUntilEnd_809BEC0 (confirmed)
+- sub_809B890 -> cutscene_stepMoveByPhaseTableThenSound_809B890 (probable)
+- sub_802C490 -> battle_chipSelectClampRowSpan_802C490 (probable)
+- sub_80BC1DA -> battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA (confirmed)
+- sub_8118CF4 -> submenu_setSpriteXYFromCursorCell_8118CF4 (confirmed)
+- sub_81358FC -> navicust_stepSnapshotCoordsThenInput_81358FC (probable)
+- sub_804AA58 -> menu_queueScrollKnob_804AA58 (confirmed)
+- sub_811E6A0 -> sprite_setMaskFromCrowLessonFlag_811E6A0 (probable)
