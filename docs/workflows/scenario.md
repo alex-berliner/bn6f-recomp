@@ -221,3 +221,13 @@ Entries 1-4 as the first cross (scn_dc_1..4) add 0. Not reachable by scripted in
 0x30 = ePETMenuData[4] << 2 with the cursor at 0xC; the PET menu cursor only takes 0-7 (the list) and 8 (EXIT), a tour of RIGHT + DOWN visited
 only the known screens (+2 functions, dropped). The type 0x0B GUI is spawned by ow_runEventStepFromStateTable for an object-table entry of kind 2
 (byte_2019A00 + 8 * index), a map interaction that needs a walk to a specific map object (a recording).
+
+### Full Synchro poke probe (2026-12-05, not kept)
+
+Six boss scenarios on scn_x_r11_2's pile wrote NaviStats.Mood (0x020047DA) = 0x10 and AIData.CounterHitChainFlag (the player's eAIData0 + 0x32 =
+0x020340B2) = 0xFFFF every 40 frames from game frame 66900 (both writes stick: chip_probe watch shows no later change), with cross window entry 1-6 each
+turn: 0 new functions, so the Beast Out hand entry (kind 2, sub_8029344) never came up. The custom screen's setup (battle_updateBeastOutCounter_802A40C,
+canBattleObjectBeastOut_80159C6: NaviStats.BeastOutCounter (0x020047ED, 3 from the start) must be 0 and BeastOutLockoutTimer 0) has more gates than
+Mood and the chain flag. Open: poke BeastOutCounter too, or find where the cross window list is built (the next question, not started). Enemy HP and
+NaviCust program bits: not started (the battle object table of the enemy was not located: eBattleObjectsLinkedListStart 0x02009380 holds the player only
+in a 1840-byte scan at game frame 55300 of scn_n_r11_ai17).
