@@ -547,6 +547,15 @@ evidence:
     data/auto/run13q.0/fix_0004.json replays the path with it'
   result: '19:10:31 fix 4: write 0x203cdb0=0xa62130a/4,0x203cdb4=0xb32ffff/4,0x203cdb8=0xffff040a/4,0x203cdbc=0x46dffff/4,0x203cdc0=0x34040c5c/4,0x203cdc4=0x34c03477/4,0x203cdc8=0x34c0167b/4,0x203cdcc=0x344634ac/4,0x203cdd0=0x1876349a/4,0x203cdd4=0x340b341e/4,0x203cdd8=0xffff3445/4,0x203cddc=0xffffffff/4,0x203cde0=0xffffffff/4,0x203cde4=0xffffffff/4,0x203cde8=0xffffffff/4
     at game 1826821; going on from there'
+- method: runtime
+  date: '2026-12-05'
+  detail: 'When the pile is filled, relative to the battle start (all 710 battles of tools/traces/battles.tsv): the pile is
+    zeroed at the first frame of the battle (subsystem 0x0C) and written with the shuffled folder about 65 frames later
+    (66 frames in battles1; the folder_frame column is the game frame whose work wrote it). The first battle of a route
+    shows no clear, the pile is still empty.'
+  reproduce: 'ROOT=$PWD; . tools/common.sh; T=$TRACES/battles1.trace; $MGBA_RUN $ORIG_ROM --frames 400000 --game-frame-addr $GAME_FRAME_ADDR --quiet --bios $GBA_BIOS --input $T --until-game-frame 5200 --watch 0x0203CDB0 60 $(poke_args $ORIG_ROM $T)'
+  result: 'watch of battles1: game=5100 all zero (battle started at 5099), game=5166 first non-zero bytes 36 02 36 16 59 34 ...
+    (written in the work of frame 5165); same for the battles at 7199 (filled 7265) and 1600 (filled 1666)'
 open_questions: []
 sources:
 - vidsync docs/vidsync/SYMBOL_DOSSIER.md (vidsync commit 80649ee)

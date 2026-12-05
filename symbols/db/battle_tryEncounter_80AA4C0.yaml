@@ -72,6 +72,14 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1, story2,
     story3, story4, story5, story6, story7, story8, story9, wander.'
   reproduce: grep -l '^080aa4c0 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-05'
+  detail: 'The store of GameState.CurBattleDataPtr is at pc 0x080AA59E (the entry pickBattleSettingsEntry_80AA5F4 chose,
+    locGotBattleSettings_80AA59E) for 568 of the 710 recorded battles, and at 0x080AA54A (str r0,[r7,#0x1C]: a preset
+    pending encounter, [r6+0x2C] with high byte 8, after the RNG gate) for the rest of its cases (tools/traces/battles.tsv,
+    source=random). The subsystem byte reads 8 on the next frame.'
+  reproduce: 'ROOT=$PWD; . tools/common.sh; T=$TRACES/battles1.trace; $MGBA_RUN $ORIG_ROM --frames 400000 --game-frame-addr $GAME_FRAME_ADDR --quiet --bios $GBA_BIOS --input $T --until-game-frame 1590 --watch-writes 0x02001B9C 4 1500 1590 $(poke_args $ORIG_ROM $T)'
+  result: 'watch game=1583 hw=1662 pc=080aa59e lr=080aa6f9 cpsr=0000003f addr=02001b9c 00->78 (battles1, 0x080B4B78)'
 changes:
 - date: '2026-10-10'
   what: readable C replacement in cport/src/game/asm29.c

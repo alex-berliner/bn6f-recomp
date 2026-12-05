@@ -1601,6 +1601,18 @@ evidence:
     | grep watch; ./wf scenario build scn_battles1_virus; tools/suite.sh --routes scn_battles1_virus PORT.gba'
   result: 'watch game=11005 hw=11178 pc=080aa59e lr=080aa6f9 addr=02001b9c e8->98; field at 11300: 0x80b4b98 (battles1) vs 0x80aef30
     (scn_battles1_virus); section result: 101 checkpoints (pal/vram/oam only), 0 mismatches'
+- method: runtime
+  date: '2026-12-05'
+  detail: 'Who writes CurBattleDataPtr (+0x1C), over all 27 recorded routes (710 battles, tools/traces/battles.tsv, made by
+    tools/traces/battle_index.py): a random encounter is stored by battle_tryEncounter_80AA4C0 (pc 0x080AA59E, or 0x080AA54A
+    for a preset pending encounter) on the frame the encounter roll passes; a forced battle (cutscene, event, boss) by StartBattle
+    (pc 0x08005BD4; callers CutsceneCmd_start_fixed_battle, start_battle_809913C, chatbox_804247C). 568 random, 141 script,
+    1 only by a route .poke (battle.trace). The subsystem byte (+0) reads 8 from the next game frame and 0x0C 16 frames after
+    that; the pointer is not cleared when the battle ends. In many beastsp sections the route .poke then overwrites it with the
+    formation the recorded video had (vidsync fix, 2 frames after the game''s own write).'
+  reproduce: 'ROOT=$PWD; . tools/common.sh; T=$TRACES/battles1.trace; $MGBA_RUN $ORIG_ROM --frames 400000 --game-frame-addr $GAME_FRAME_ADDR --quiet --bios $GBA_BIOS --input $T --until-game-frame 1590 --watch-writes 0x02001B9C 4 1500 1590 $(poke_args $ORIG_ROM $T)'
+  result: 'watch game=1583 hw=1662 pc=080aa59e lr=080aa6f9 addr=02001b9c 00->78 (and 9d 00->4b, 9e 00->0b, 9f 00->08: 0x080B4B78,
+    the first random encounter of battles1; subsystem 0x0C at frame 1600). Forced battle, the same command on story7 (--until-game-frame 1048, window 1000 1048): pc=08005bd4 lr=080381c7 (CutsceneCmd_start_fixed_battle) game=1045, 0x080AF280, a Navi'
 related:
 - eOWPlayerObject
 open_questions: []

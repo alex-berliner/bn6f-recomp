@@ -47,6 +47,13 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus2, story4, story7.'
   reproduce: grep -l '^080381a0 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-05'
+  detail: 'Starts the forced battles of cutscenes: StartBattle stores the record at pc 0x08005BD4 with lr 0x080381C7, a return
+    address inside this function (story7 frame 1045, 0x080AF280, a Navi; menus2 frames 10449, 14057, 18744; story4 13175;
+    tools/traces/battles.tsv, writer_lr).'
+  reproduce: 'ROOT=$PWD; . tools/common.sh; T=$TRACES/story7.trace; $MGBA_RUN $ORIG_ROM --frames 400000 --game-frame-addr $GAME_FRAME_ADDR --quiet --bios $GBA_BIOS --input $T --until-game-frame 1048 --watch-writes 0x02001B9C 4 1000 1048 $(poke_args $ORIG_ROM $T)'
+  result: 'watch game=1045 hw=1123 pc=08005bd4 lr=080381c7 addr=02001b9c 30->80'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/map_script_cutscene.c

@@ -52,6 +52,13 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: battles1, fuzz, maps, menus2, story2.'
   reproduce: grep -l '^08005bc8 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-05'
+  detail: 'The store of CurBattleDataPtr is at pc 0x08005BD4; it is the writer of every forced battle in the recorded routes
+    (141 of 710, tools/traces/battles.tsv, source=script): callers CutsceneCmd_start_fixed_battle (lr 0x080381C7, 32+),
+    start_battle_809913C and chatbox_804247C. Boss (Navi) records go through it too, e.g. story7 frame 1045, 0x080AF280, enemy 0x143.'
+  reproduce: 'ROOT=$PWD; . tools/common.sh; T=$TRACES/story7.trace; $MGBA_RUN $ORIG_ROM --frames 400000 --game-frame-addr $GAME_FRAME_ADDR --quiet --bios $GBA_BIOS --input $T --until-game-frame 1048 --watch-writes 0x02001B9C 4 1000 1048 $(poke_args $ORIG_ROM $T)'
+  result: 'watch game=1045 hw=1123 pc=08005bd4 lr=080381c7 cpsr=0000003f addr=02001b9c 30->80 (then 9d 1d->f2, 9e 0b->0a: 0x080AF280)'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_25.c
