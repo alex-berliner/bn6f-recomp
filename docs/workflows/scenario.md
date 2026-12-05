@@ -210,3 +210,14 @@ Measured with `coverage.py target --spare` (12,000-frame fights on beastsp_r11 a
 
 The 12,000-frame Falzar fight reaches 7 turns but its HP never drops below half with the owned chips. In beastsp_r2 CurPETNavi is 7 only from
 game frame 74781 to 91460 and 0xA from 470598 to 489904.
+
+### DustCross B+LEFT and the pause screens (2026-12-05)
+
+| scenario | kind | what | new |
+|---|---|---|---|
+| scn_dc_5 | boss | scn_x_r11_2's pile; turn 1 picks the 5th cross window entry (DustCross), later turns entry 1; `bleft = true` mixes B+LEFT holds into the fight. Suite 451 checkpoints, 0 mismatches | 18 |
+
+Entries 1-4 as the first cross (scn_dc_1..4) add 0. Not reachable by scripted input: pause submenu 0xC (GUI types 0x37/0x41) is submenu byte
+0x30 = ePETMenuData[4] << 2 with the cursor at 0xC; the PET menu cursor only takes 0-7 (the list) and 8 (EXIT), a tour of RIGHT + DOWN visited
+only the known screens (+2 functions, dropped). The type 0x0B GUI is spawned by ow_runEventStepFromStateTable for an object-table entry of kind 2
+(byte_2019A00 + 8 * index), a map interaction that needs a walk to a specific map object (a recording).

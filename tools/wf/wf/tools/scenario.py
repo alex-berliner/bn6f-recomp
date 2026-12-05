@@ -298,7 +298,10 @@ def _menu_tour(inputs: Inputs, start: int) -> list[tuple[int, int]]:
     for item in inputs.items:
         press(t, "START")
         t += 55
-        for _ in range(item):
+        if item >= 8:                           # the right column (cursor byte 8 and up): RIGHT, then DOWN
+            press(t, "RIGHT")
+            t += 14
+        for _ in range(item - 8 if item >= 8 else item):
             press(t, "DOWN")
             t += 14
         press(t, "A")
