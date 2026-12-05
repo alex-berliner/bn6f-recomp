@@ -1589,6 +1589,18 @@ evidence:
   reproduce: 'grep -n '' fix 1: '' data/auto/run13l.0.out   # in ~/vidsync on the driver PC; remote/py.sh pathcheck.py
     data/auto/run13l.0/fix_0001.json replays the path with it'
   result: '14:19:30 fix 1: write 0x2001b9c=0x80b7c54/4 at game 1793548; going on from there'
+- method: runtime
+  date: '2026-12-05'
+  detail: 'tools/traces/scenarios/scn_battles1_virus.toml: on battles1 the game writes oGameState_CurBattleDataPtr (0x02001B9C)
+    in game frame 11005 (pc 080aa59e, from a routine at lr 080aa6f9); poking 0x080AEF30 there at game frame 11005 (after that
+    write) leaves it in place and the encounter starts that formation: at game frame 11300 the field reads 0x080B4B98 on the
+    unpoked route and 0x080AEF30 with the poke. The port (lifted, batch 46 build) then matches the original over the next 2000
+    frames of scripted battle input (101 checkpoints, 0 mismatches, same end save).'
+  reproduce: 'build-tools/mgba_run bn6f/bn6f.gba --quiet --frames 400000 --bios roms/gba_bios.bin --input tools/traces/battles1.trace
+    --game-frame-addr 0x020093D4 --until-game-frame 11012 --save tools/traces/battles1.sav --watch-writes 0x2001b9c 4 10980 11010
+    | grep watch; ./wf scenario build scn_battles1_virus; tools/suite.sh --routes scn_battles1_virus PORT.gba'
+  result: 'watch game=11005 hw=11178 pc=080aa59e lr=080aa6f9 addr=02001b9c e8->98; field at 11300: 0x80b4b98 (battles1) vs 0x80aef30
+    (scn_battles1_virus); section result: 101 checkpoints (pal/vram/oam only), 0 mismatches'
 related:
 - eOWPlayerObject
 open_questions: []
