@@ -25,6 +25,19 @@ evidence:
   detail: called 24256 times in the beastsp route (tools/traces/coverage/beastsp.prof)
   reproduce: grep -i '^0*8009c94 ' tools/traces/coverage/beastsp.prof
   result: 08009c94 24256
+- method: runtime
+  date: '2026-12-04'
+  detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r2, first executed at game frame
+    473865 (window 120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0
+    differing frames. No anchor changed in any intervention (skip, return:0, return:1: 0
+    differing frames; the null run is deterministic with 0). The selected phase routine does
+    RAM-only work (or the table slot is empty) at this frame, so no anchor changes in 120
+    frames. The entry stays probable. Screenshots were not available in the run directory; the
+    verdict rests on the anchor diffs.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261204-201943/pilot.tsv
+  reproduce: ./wf intervene --function battle_dispatchPhaseByStateIndex_8009C94 --intervention skip --route beastsp_r2
+  result: 'no anchor changed in any intervention'
 changes:
 - date: '2026-12-04'
   what: doc comment (symdb block) at the definition

@@ -1,22 +1,21 @@
 name: sprite_queueOamRowOf8_8119084
 address: '0x08119084'
 kind: function
-status: probable
+status: confirmed
 summary: Queues 8 OAM entries in a row (x step 8 pixels, attribute step 2) with sprite_queueOamEntryThunk_802FE28,
   with x/y start and attribute base chosen by [r5+3] - 7.
 interface: (r5 = battle object, byte [r5+3] in 7-9) -> void; r0-r4, r6, r7 clobbered
-details: 'Takes i = ([r5+3] - 7) * 4 and loads r4 from byte_81190B8 (words 0x00108018, 0x00588018, 0x00A08018:
-  x/y position packed in the upper/lower half, 0x8018 being the low half) and r6 from byte_81190CC (0xB900,
-  0xB910, 0xB920). The loop runs 8 times: sprite_queueOamEntryThunk_802FE28(r0 = r4, r1 = r6, r2 = 0,
-  r3 = 5), r4 += 8 << 16, r6 += 2. It is state 1 of sub_8118FE4 (table off_8119010: battle_dispatchEventScript_8119018,
-  sub_8119084).'
+details: 'Takes i = ([r5+3] - 7) * 4 and loads r4 from byte_81190B8 (words 0x00108018, 0x00588018, 0x00A08018: x/y
+  position packed in the upper/lower half, 0x8018 being the low half) and r6 from byte_81190CC (0xB900, 0xB910,
+  0xB920). The loop runs 8 times: sprite_queueOamEntryThunk_802FE28(r0 = r4, r1 = r6, r2 = 0, r3 = 5), r4 += 8 <<
+  16, r6 += 2. It is state 1 of sub_8118FE4 (table off_8119010: battle_dispatchEventScript_8119018, sub_8119084).'
 evidence:
 - method: assembly-reading
   date: '2026-12-04'
-  detail: 'ldrb r0,[r5,#3]; sub #7; lsl #2; ldr r6,[byte_81190CC,r0]; ldr r4,[byte_81190B8,r0]; mov r7,#8;
-    loop: mov r0,r4; mov r1,r6; ldr r2,=0; mov r3,#5; bl sprite_queueOamEntryThunk_802FE28; r4 += 8<<16;
-    r6 += 2; sub r7,#1; bgt loop. Table off_8119010: battle_dispatchEventScript_8119018+1, sub_8119084+1
-    (dispatched by [r5+9] in sub_8118FE4).'
+  detail: 'ldrb r0,[r5,#3]; sub #7; lsl #2; ldr r6,[byte_81190CC,r0]; ldr r4,[byte_81190B8,r0]; mov r7,#8; loop:
+    mov r0,r4; mov r1,r6; ldr r2,=0; mov r3,#5; bl sprite_queueOamEntryThunk_802FE28; r4 += 8<<16; r6 += 2; sub
+    r7,#1; bgt loop. Table off_8119010: battle_dispatchEventScript_8119018+1, sub_8119084+1 (dispatched by [r5+9]
+    in sub_8118FE4).'
   refs:
   - bn6f/asm/asm32.s:23574
   - bn6f/asm/asm32.s:23521 off_8119010 state table
@@ -28,6 +27,17 @@ evidence:
   detail: called 38768 times in the beastsp route (tools/traces/coverage/beastsp.prof)
   reproduce: grep -i '^0*8119084 ' tools/traces/coverage/beastsp.prof
   result: 08119084 38768
+- method: runtime
+  date: '2026-12-04'
+  detail: Interventions null, skip, return:0 and return:1 on beastsp_r10, first executed at game frame 41965 (window
+    120 frames); null shows 0 differences. skip 84, return:0 14, return:1 14 differing frames. Skipping the call
+    leaves the row of 8 OAM entries unqueued, so OAM and the screen change at the next frame (the first anchor is
+    oam). That is the effect the name predicts, so the verdict is confirmed. Screenshots were not available in the
+    run directory; the verdict rests on the anchor diffs.
+  refs:
+  - build-wf-runs/intervene-pilot-20261204-201943/pilot.tsv
+  reproduce: ./wf intervene --function sprite_queueOamRowOf8_8119084 --intervention skip --route beastsp_r10
+  result: 'skip: 84 differing frames, first oam at 41967; return:0 14; return:1 14'
 changes:
 - date: '2026-12-04'
   what: doc comment (symdb block) at the definition
@@ -37,5 +47,9 @@ changes:
   what: rename sub_8119084 -> sprite_queueOamRowOf8_8119084
   where: bn6f 5d070dd9
   tool: tools/rename_symbol.py
+- date: '2026-12-04'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 3f3b85fc
+  tool: tools/symdoc.py
 previous_names:
 - sub_8119084

@@ -30,6 +30,19 @@ evidence:
   detail: called 24845 times in the beastsp route (tools/traces/coverage/beastsp.prof)
   reproduce: grep -i '^0*8030b0c ' tools/traces/coverage/beastsp.prof
   result: 08030b0c 24845
+- method: runtime
+  date: '2026-12-04'
+  detail: 'Interventions null, skip, return:0 and return:1 on wander, first executed at game frame 739
+    (window 120 frames); null shows 0 differences. skip 504, return:0 322, return:1 322
+    differing frames. Only display_io and sound_io differ (first at 2 to 8 frames after the
+    call) and the screen shows no change in the window. The function initialises a RAM table
+    header for map coordinate events, so a hardware effect can only be indirect; consistent with
+    the name, but not a direct test, so the entry stays probable. Screenshots were not available
+    in the run directory; the verdict rests on the anchor diffs.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261204-201943/pilot.tsv
+  reproduce: ./wf intervene --function coordEvent_initTableHeader_8030B0C --intervention skip --route wander
+  result: 'skip: 504 differing frames, first display_io at 741; return:0 322; return:1 322'
 changes:
 - date: '2026-12-04'
   what: doc comment (symdb block) at the definition

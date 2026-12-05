@@ -29,6 +29,19 @@ evidence:
   detail: called 53566 times in the beastsp route (tools/traces/coverage/beastsp.prof)
   reproduce: grep -i '^0*810e1bc ' tools/traces/coverage/beastsp.prof
   result: 0810e1bc 53566
+- method: runtime
+  date: '2026-12-04'
+  detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r8, first executed at game frame
+    10776 (window 120 frames); null shows 0 differences. skip 658, return:0 714, return:1 714
+    differing frames. Only display_io and sound_io differ (first at the frame after the call);
+    OAM, VRAM, palette and the screen are unchanged within the window. The function changes the
+    AI script id, a RAM-only effect whose hardware consequences come later, so the entry stays
+    probable. Screenshots were not available in the run directory; the verdict rests on the
+    anchor diffs.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261204-201943/pilot.tsv
+  reproduce: ./wf intervene --function ai_idleWaitIntervalThenSwitchScript4_810E1BC --intervention skip --route beastsp_r8
+  result: 'skip: 658 differing frames, first display_io at 10777; return:0 714; return:1 714'
 changes:
 - date: '2026-12-04'
   what: doc comment (symdb block) at the definition

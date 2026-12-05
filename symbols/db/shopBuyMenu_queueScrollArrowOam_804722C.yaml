@@ -28,6 +28,18 @@ evidence:
   detail: called 37608 times in the beastsp route (tools/traces/coverage/beastsp.prof)
   reproduce: grep -i '^0*804722c ' tools/traces/coverage/beastsp.prof
   result: 0804722c 37608
+- method: runtime
+  date: '2026-12-04'
+  detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r8, first executed at game frame
+    30625 (window 120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0
+    differing frames. No anchor changed in any intervention (skip, return:0, return:1: 0
+    differing frames; the null run is deterministic with 0). The buy menu scroll arrows appear not to be queued in this window (possibly [r5+5] is nonzero or the list is not scrolling; not checked), so nothing changes in OAM; the route is not a clear test of the function. The
+    entry stays probable. Screenshots were not available in the run directory; the verdict rests
+    on the anchor diffs.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261204-201943/pilot.tsv
+  reproduce: ./wf intervene --function shopBuyMenu_queueScrollArrowOam_804722C --intervention skip --route beastsp_r8
+  result: 'no anchor changed in any intervention'
 changes:
 - date: '2026-12-04'
   what: doc comment (symdb block) at the definition

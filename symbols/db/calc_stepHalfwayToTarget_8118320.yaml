@@ -1,23 +1,21 @@
 name: calc_stepHalfwayToTarget_8118320
 address: '0x08118320'
 kind: function
-status: probable
-summary: 'Eases a value toward a target: returns target + (current - target) / 2 (rounded toward the target),
-  or the target itself when the half distance is 1 or less.'
+status: confirmed
+summary: 'Eases a value toward a target: returns target + (current - target) / 2 (rounded toward the target), or
+  the target itself when the half distance is 1 or less.'
 interface: (r0 = target, r1 = current) -> r0 = new value; r1, r2 clobbered; pure, no memory access
-details: 'r2 = target; d = current - target. If d >= 0: half = d >> 1, and when half > 1 the result is
-  target + half, else target. If d < 0: half = (-d) >> 1, and when half > 1 the result is target + (d
-  >> 1) (arithmetic shift), else target. Callers store the result back and compare it with the target
-  to detect arrival (sub_8118AB0 and the beast-out transform timers in battle_beastOutTransformAdvanceTimers
-  pass 0xB6 and 0x2F as targets).'
+details: 'r2 = target; d = current - target. If d >= 0: half = d >> 1, and when half > 1 the result is target +
+  half, else target. If d < 0: half = (-d) >> 1, and when half > 1 the result is target + (d >> 1) (arithmetic shift),
+  else target. Callers store the result back and compare it with the target to detect arrival (sub_8118AB0 and the
+  beast-out transform timers in battle_beastOutTransformAdvanceTimers pass 0xB6 and 0x2F as targets).'
 evidence:
 - method: assembly-reading
   date: '2026-12-04'
-  detail: 'mov r2,r0; sub r0,r1,r0 (d = current - target); cmp r0,#0; blt neg; lsr r0,r0,#1; cmp r0,#1;
-    ble done; add r2,r2,r0. neg: mov r1,r0; neg r0,r0; lsr r0,r0,#1; cmp r0,#1; ble done; asr r1,r1,#1;
-    add r2,r2,r1. done: mov r0,r2. Callers at asm32.s:21179, 22154, 22171, 22231 (mov r0,#0xb6; ldrh r1,[r7,#0xc];
-    bl sub_8118320; strh r0,[r7,#0xc]; cmp with the target), 22247 and sub_8118AB0 store the result back
-    and compare it with the target.'
+  detail: 'mov r2,r0; sub r0,r1,r0 (d = current - target); cmp r0,#0; blt neg; lsr r0,r0,#1; cmp r0,#1; ble done;
+    add r2,r2,r0. neg: mov r1,r0; neg r0,r0; lsr r0,r0,#1; cmp r0,#1; ble done; asr r1,r1,#1; add r2,r2,r1. done:
+    mov r0,r2. Callers at asm32.s:21179, 22154, 22171, 22231 (mov r0,#0xb6; ldrh r1,[r7,#0xc]; bl sub_8118320; strh
+    r0,[r7,#0xc]; cmp with the target), 22247 and sub_8118AB0 store the result back and compare it with the target.'
   refs:
   - bn6f/asm/asm32.s:21602
   - bn6f/asm/asm32.s:22231 beast-out transform timers (target 0xB6)
@@ -29,6 +27,19 @@ evidence:
   detail: called 136936 times in the beastsp route (tools/traces/coverage/beastsp.prof)
   reproduce: grep -i '^0*8118320 ' tools/traces/coverage/beastsp.prof
   result: 08118320 136936
+- method: runtime
+  date: '2026-12-04'
+  detail: Interventions null, skip, return:0 and return:1 on beastsp_r8, first executed at game frame 28956 (window
+    120 frames); null shows 0 differences. skip 881, return:0 1058, return:1 1058 differing frames. Replacing the
+    easing step moves the eased coordinates of the linked sprite records (its caller submenu_easeLinkedRecordToSlot_8118AB0
+    shows the identical first anchors), and OAM and the screen change; skip and the two return values differ in
+    count (881 vs 1058), so the returned value is used as the new coordinate. That matches an easing step whose
+    result is stored back, so the verdict is confirmed. Screenshots were not available in the run directory; the
+    verdict rests on the anchor diffs.
+  refs:
+  - build-wf-runs/intervene-pilot-20261204-201943/pilot.tsv
+  reproduce: ./wf intervene --function calc_stepHalfwayToTarget_8118320 --intervention skip --route beastsp_r8
+  result: 'skip: 881 differing frames, first oam at 28990; return:0 1058; return:1 1058'
 changes:
 - date: '2026-12-04'
   what: doc comment (symdb block) at the definition
@@ -38,5 +49,9 @@ changes:
   what: rename sub_8118320 -> calc_stepHalfwayToTarget_8118320
   where: bn6f 5d070dd9
   tool: tools/rename_symbol.py
+- date: '2026-12-04'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 3f3b85fc
+  tool: tools/symdoc.py
 previous_names:
 - sub_8118320
