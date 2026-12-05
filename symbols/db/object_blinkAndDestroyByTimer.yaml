@@ -31,6 +31,21 @@ evidence:
     (oBattleObject_* fields). A better name focuses on the destroy-after-blink behavior.; run wf investigate
     investigate-20261019-055111; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: reached only through off_80117D4 indexes that
+    only Gregar transformations (byte_8020354 TF 1-5, 0xB, 0xD-0x11, 0x17) or the Gregar link navis 1-5 (byte_80210DD
+    BPwrAtk 0x40, 0x43, 0x44, 0x47, 0x48) supply, or through AIAttackJumptable actions 0x35, 0x3C, 0x41, 0x46, 0x4F,
+    0x56 that only those handlers return (also link: a Gregar partner); a single Falzar player''s AIData BButton,
+    BPwrAtk, BLeftAbility, APwrAtk/BeastOutAPwrAtk and NaviBonusIndex (the five off_80117D4 dispatchers) only hold
+    0, 1, 3, 8, 0xA, 0xC, 0xF, 0x10, 0x16, 0x17, 0x19, 0x1B, 0x1D, 0x1E, 0x21-0x26, 0x28, 0x2A-0x2C, 0x3B, 0x3D,
+    0x41, 0x42, 0x45, 0x46, 0x49-0x4C, 0x8B: every NaviStats byte 4/5/7/0x39/0x44 store (raw-offset scan) writes
+    a constant of that set, a byte_80210DD row of navi 0 or 6-0xA, a byte_8020354 row of a Falzar TF, the t4 0x84
+    chip Param2 0x21-0x26, or a copy; the collision InflictedBugs path never targets these bytes; every index the
+    routes ran is in the set (docs/reviews/never-run-roots.md, Proofs 2026-12-05); referrers: off_80D9780. A single
+    player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why object_blinkAndDestroyByTimer
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - meaning of bit 0x2 in oObjectHeader_Flags (hide? blink-off?) — needs a caller or the renderer that reads
   the flag

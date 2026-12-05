@@ -39,6 +39,21 @@ evidence:
     -A6 bn6f/data/ChipDataArr.s | grep param; sed -n ''/^battle_initChipSelectState:/,/thumb_func_end/p'' bn6f/asm/asm00_2.s
     | head -14'
   result: 8 chips 0x119-0x11C, 0x121, 0x131, 0x135, 0x136; Param2 0x21-0x26; NaviStats 0x44 = 0x4B
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Closure proof (raw-offset scan, supersedes the ''not excluded'' note above). In single-player Falzar
+    the five index fields only hold R = 0, 1, 3, 8, 0xA, 0xC, 0xF, 0x10, 0x16, 0x17, 0x19, 0x1B, 0x1D, 0x1E, 0x21-0x26,
+    0x28, 0x2A-0x2C, 0x3B, 0x3D, 0x41, 0x42, 0x45, 0x46, 0x49-0x4C, 0x8B. tools/navistats_writes.py lists every
+    store that can reach NaviStats 4/5/7/0x39/0x44 (68): constants of R, byte_80210DD rows of navi 0/6-0xA, the
+    t4 0x84 chip Param2 0x21-0x26, copies, and the InflictedBugs path, whose stat byte (collision +0x12 low byte:
+    battle_collisionSetPackedParam callers, object_spawnCollisionRegion r7 byte 2, 175 calls and their tables) is
+    never 4, 5, 7, 0x39 or 0x44. BLeft 0x30/0x34 and BPwrAtk 0x32 are navi 0xB only (pt_8121200[0xB] effects 0x18/0x28;
+    CurPETNavi 0xB needs a live link in pet_confirmNaviSelect). Every index whose handler the routes ran is in R.
+    Killing the other slots: 58 gregar (Gregar TF and navi indexes, with AIAttackJumptable actions 0x35/0x3C/0x41/0x46/0x4F/0x56),
+    3 link (navi 0xB), 66 unreachable (0x52-0x93 and the other indexes nothing stores).'
+  reproduce: python3 tools/navistats_writes.py; python3 tools/never_run_kill.py SPEC.json NEVER.tsv (spec in docs/reviews/never-run-roots.md,
+    Proofs 2026-12-05, groups 2 and 3)
+  result: closure G 58, G+L 61, all 127 never-run target functions; none in the battlesweep or chips profiles
 related:
 - battle_dispatchBPwrAtkHandler
 - battle_dispatchBusterAtkHandler
