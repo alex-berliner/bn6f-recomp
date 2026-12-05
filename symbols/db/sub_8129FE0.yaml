@@ -60,6 +60,15 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^08129fe0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: Connect-screen handler of Comm state 0xC for the wireless adapter (eStruct200BC30 modes 1, 2), sub-state
+    table off_8129FF4 {0 menu_subMenu_dispatchByIndex_812A008, 4 object_timerDialogueUpdate, 8 rfu_initLinkSessionState,
+    0xC sub_812A14C, 0x10 sub_812A0CC}. Sub-state 8 is written only by object_timerDialogueUpdate when rfu_checkIdMatch
+    (rfu_REQBN_softReset_and_checkID == 0x8001, the adapter id) matches; 0xC and 0x10 only by rfu_initLinkSessionState.
+    Without an adapter only sub-states 0 and 4 run (both are on the route maps).
+  reproduce: grep -n -A70 '^menu_subMenu_dispatchByIndex_812A008:' bn6f/asm/asm33.s
+  result: sub-states 8, 0xC, 0x10 need the wireless adapter
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

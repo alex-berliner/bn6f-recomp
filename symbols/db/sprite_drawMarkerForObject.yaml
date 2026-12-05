@@ -36,6 +36,23 @@ evidence:
     Also ''dword_811B094'' byte is 0x05, not 0x06.; run wf investigate investigate-20261019-030611; proposed
     by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under GUI sprite entity type 0x21 (off_804646C+0x84):
+    every entity spawn goes through battle_initEmotionTableEntry_8046670 (r0 = type) or battle_spawnEStructRecordsFromTable_80465A0
+    (0xFF-terminated {type, slot, u16} records), called only by bl (no word points at either); of the 83 call sites
+    (constant r0, a literal table, or a computed table resolved to its callers'' literal tables: types 5, 7, 8,
+    0x16, 0x1C, 0x20, 0x27 only), type 0x21 comes only from initAreaScene (byte_81326C8), called only by sub_812A168
+    = sub-state 0xC of the comm connect-screen handler sub_8129FE0 (off_8129FF4), a wireless-adapter-only state
+    (below); no entity handler writes a record''s type byte (+1); sub-state 0xC is the wireless-adapter session
+    of the comm connect screen: sub-states 8, 0xC, 0x10 of sub_8129FE0 (off_8129FF4); sub-state 8 is set only by
+    object_timerDialogueUpdate (asm33.s) when rfu_checkIdMatch reads the RFU adapter id 0x8001 (rfu_REQBN_softReset_and_checkID),
+    0xC and 0x10 only by rfu_initLinkSessionState (sub-state 8) after rfu_initLinkSession succeeds; without an adapter
+    a single player stays in sub-states 0 and 4 (both ran) (python3 tools/never_run_roots.py --why sprite_drawMarkerForObject;
+    docs/reviews/never-run-roots.md, Proofs (2026-12-05) group 4). A single player of the Falzar version cannot
+    run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why sprite_drawMarkerForObject
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - sub_8132A50 is unnamed, so the exact render action (OAM queue vs other) and meaning of r2/r3 are inferred
 - contents of byte_2023BC0/byte_2023BC8 targets and what sprite_getCoordinates' nibble args select are

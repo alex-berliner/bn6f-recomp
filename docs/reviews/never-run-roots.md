@@ -347,7 +347,7 @@ Falzar game, then kill the dead slot words and take the closure of never-run cod
 (`tools/never_run_kill.py`, the referrer graph of never_run_roots.py plus a fixpoint like `--unreachable`).
 
 Before this section: 1,936 never run, goal at most 1,818 (that count includes the scn_dc_5 scenario committed in the
-meantime). After it: **1,864 never run, goal at most 1,782** (72 `gregar`). `python3 tools/coverage.py target --spare`.
+meantime). After it: **1,784 never run, goal at most 1,742** (72 `gregar`, 80 `link`). `python3 tools/coverage.py target --spare`.
 
 ### 1. PlayerObjectAIAttackJumptables rows 1-5 (HeatMan..ChargeMan): proven, 72 `gregar`
 
@@ -425,4 +425,42 @@ Action 0x4C: its second setter loc_801AFE4 was not traced in this pass.
     grep -n 'attack_family: 0x15, attack_subfamily: 0x26' -A6 bn6f/data/ChipDataArr.s | grep param
     sed -n '/^initBattleNaviData_8013554:/,/thumb_func_end/p;/^battle_initChipSelectState:/,/thumb_func_end/p' bn6f/asm/asm00_2.s | grep -B1 'strb r0, \[r4,#[457]\]'
 
-Last updated: 2026-12-05 14:59 EST
+### 4. GUI sprite types 0x1E, 0x1F, 0x21, 0x26 (off_804646C): proven link; 0x06 open
+
+- **Every spawn is a bl.** An entity of eStructArr2008450 gets its type only in battle_initEmotionTableEntry_8046670
+  (r0 = type, stored at record +1). battle_spawnEStructRecordsFromTable_80465A0 feeds it from 0xFF-terminated
+  {type, slot, u16} tables. No ROM word points at either function, and no entity handler writes the type byte.
+- **All 83 call sites resolved.** Most load r0 with mov #imm or a literal table. The computed ones get their tables from
+  their callers' literals: battle_spawnEStructGroup (0x16), battle_spawnEStructRecordsAtPosition (0x20),
+  e_spawnFromTableAndPlaceByAltY (0x27), loadEntryPairTable_812B1DC (0x1C), battle_setupPETNavis_8135314,
+  battleObject_handleMoveAlignment_81352A0, battleObject_applyAIDataToAttackTable_8123C20 and sub_8133D64 (type 5),
+  battle_stepEventScript and sub_803993A (16-byte event scripts byte_80393A4 and dword_80394CC: types 7, 8).
+  sub_81353B8 has no referrer.
+- **Where the five types come from:**
+  - 0x1E: battle_spawnEStructsFromTablePair, sub_812EDE4, e_spawnStructsFromTable; 0x1F: sub_81301DC (mov r0, #0x1F);
+    0x26: submenu_spawnEStructRecordsFromTable. All under the Comm submenu states 0x10-0x48 (connected session,
+    section "Remaining groups" 1).
+  - 0x21: initAreaScene, called only by sub_812A168 = sub-state 0xC of sub_8129FE0 (off_8129FF4), the connect-screen
+    handler for the wireless adapter (eStruct200BC30 modes 1, 2). Sub-state 8 is written only by
+    object_timerDialogueUpdate, and only when rfu_checkIdMatch reads the adapter id 0x8001
+    (rfu_REQBN_softReset_and_checkID). Sub-states 0xC and 0x10 are written only by rfu_initLinkSessionState (sub-state 8).
+    Without an adapter the state stays in sub-states 0 and 4 (both ran in the routes).
+  - 0x06: battle_initScene, sub-state 0 of state 0xC of main subsystem 0x18 (cb_80395A4). **Open.** The title-screen
+    entry (load_game_802F756, menu choice 2, which calls sub_8039570) is dead: startScreen_TstZero always returns 0, so
+    startScreen_initGfx_802F574 sets at most 2 choices. Other entries remain: sprite_loadTilesDuringFadeOrRun
+    (asm03_2.s, a cb_8048FD4 state, never ran) and sub_803A086 / t1_deferToState1c (inside subsystem 0x18 itself).
+    Proving link needs the state-0x58 path of cb_8048FD4.
+- **Excluded: 80 `link`.** 44 hang only off the four type slots (0x1E 7 + 1 shared with 0x1F, 0x1F 7, 0x21 11,
+  0x26 19). 35 more are the wireless connect-screen sub-states 8, 0xC, 0x10 and the session states below them
+  (rfu_initLinkSessionState, initLinkSceneState, ow_pollWirelessLinkState, rfu_tryInitSessionStateStep ...).
+
+Reproduce:
+
+    arm-none-eabi-objdump -d -M force-thumb --stop-address=0x8150000 bn6f/bn6f.elf \
+      | grep -B6 -E 'bl.*<(battle_initEmotionTableEntry_8046670|battle_spawnEStructRecordsFromTable_80465A0)>'
+    echo '{"g4": [{"kill_words": [["off_804646C", 120, 128], ["off_804646C", 132, 136], ["off_804646C", 152, 156], ["CommMenuJumpTable81291FC", 16, 76], ["off_8129FF4", 8, 20]]}]}' > /tmp/g4.json
+    python3 tools/never_run_kill.py /tmp/g4.json /tmp/never.tsv   # before the exclusions: 80
+    grep -n -A12 '^object_timerDialogueUpdate:' bn6f/asm/asm33.s; grep -n -A6 '^rfu_checkIdMatch:' bn6f/asm/asm37_0.s
+    grep -n -A4 '^startScreen_TstZero:' bn6f/asm/asm03_1_1.s
+
+Last updated: 2026-12-05 15:01 EST

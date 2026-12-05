@@ -35,6 +35,20 @@ evidence:
     calls sub_811A940 before palette setup, not after) and the init prefix naming is fine. The name could better
     reflect the object type 0x23 being initialized.; run wf investigate investigate-20261018-223614; proposed by
     Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under GUI sprite entity type 0x1E (off_804646C+0x78):
+    every entity spawn goes through battle_initEmotionTableEntry_8046670 (r0 = type) or battle_spawnEStructRecordsFromTable_80465A0
+    (0xFF-terminated {type, slot, u16} records), called only by bl (no word points at either); of the 83 call sites
+    (constant r0, a literal table, or a computed table resolved to its callers'' literal tables: types 5, 7, 8,
+    0x16, 0x1C, 0x20, 0x27 only), type 0x1E comes only from battle_spawnEStructsFromTablePair (byte_812C280), sub_812EDE4
+    (byte_812DADC) and e_spawnStructsFromTable (byte_812F064), all under the PET Network (Comm) submenu states 0x10-0x48
+    (CommMenuJumpTable81291FC 0x20-0x30), which follow a made connection (submenu_waitCancelButton); no entity handler
+    writes a record''s type byte (+1) (python3 tools/never_run_roots.py --why initSpriteObj23; docs/reviews/never-run-roots.md,
+    Proofs (2026-12-05) group 4). A single player of the Falzar version cannot run it, so it is left out of the
+    coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why initSpriteObj23
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - Which on-screen GUI element (menu, gauge, cursor) this object represents — callers of sub_811A878 and the meaning
   of states 0x23/4 and sub_811A8D0 would confirm

@@ -66,6 +66,14 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, menus2, story1, story2, story3, wander.'
   reproduce: grep -l '^0803e930 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: Always returns Z set (mov r0,#0; tst r0,r0), so startScreen_initGfx_802F574 sets NumChoices to 1 (no save)
+    or 2 (save), never 3; the title menu choice 2 of load_game_802F756 (sub_8039570, main subsystem 0x18) cannot
+    be picked.
+  reproduce: grep -n -A4 '^startScreen_TstZero:' bn6f/asm/asm03_1_1.s; grep -n -B4 -A14 'bl startScreen_TstZero'
+    bn6f/asm/asm03_0.s
+  result: title choice 2 is unreachable
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_10.c

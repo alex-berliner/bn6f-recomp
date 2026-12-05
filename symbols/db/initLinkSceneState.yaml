@@ -31,6 +31,18 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0812A240
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-230610'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the wireless-adapter session of the
+    comm connect screen: sub-states 8, 0xC, 0x10 of sub_8129FE0 (off_8129FF4); sub-state 8 is set only by object_timerDialogueUpdate
+    (asm33.s) when rfu_checkIdMatch reads the RFU adapter id 0x8001 (rfu_REQBN_softReset_and_checkID), 0xC and 0x10
+    only by rfu_initLinkSessionState (sub-state 8) after rfu_initLinkSession succeeds; without an adapter a single
+    player stays in sub-states 0 and 4 (both ran); the other referrers are Comm submenu states 0x10-0x48 functions
+    (excluded link) (python3 tools/never_run_roots.py --why initLinkSceneState; docs/reviews/never-run-roots.md,
+    Proofs (2026-12-05) group 4). A single player of the Falzar version cannot run it, so it is left out of the
+    coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why initLinkSceneState
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What sub_813D90C(1) and sub_8147350 do — they gate whether this is a link-battle, scenario, or cutscene
   bootstrap

@@ -37,6 +37,19 @@ evidence:
     passed as the second arg, which is plausible. Name is accurate.; run wf investigate investigate-20261019-030611;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under GUI sprite entity type 0x1F (off_804646C+0x7C):
+    every entity spawn goes through battle_initEmotionTableEntry_8046670 (r0 = type) or battle_spawnEStructRecordsFromTable_80465A0
+    (0xFF-terminated {type, slot, u16} records), called only by bl (no word points at either); of the 83 call sites
+    (constant r0, a literal table, or a computed table resolved to its callers'' literal tables: types 5, 7, 8,
+    0x16, 0x1C, 0x20, 0x27 only), type 0x1F comes only from sub_81301DC (mov r0, #0x1F at 0x081301F6), under Comm
+    submenu state 0x30 (sub_812F094), which follows a made connection (submenu_waitCancelButton); no entity handler
+    writes a record''s type byte (+1) (python3 tools/never_run_roots.py --why sprite_setSubEntryPaletteBankFromTable;
+    docs/reviews/never-run-roots.md, Proofs (2026-12-05) group 4). A single player of the Falzar version cannot
+    run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why sprite_setSubEntryPaletteBankFromTable
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - Full contents of the table at off_811AB28 and what entity states the r5+4 byte indexes
 - Whether 0x100 is a pointer, a flag set, or a packed argument for the callee, and what the callers at

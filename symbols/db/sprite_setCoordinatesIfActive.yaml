@@ -31,6 +31,22 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0811AE5C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under GUI sprite entity types 0x1E and
+    0x1F (off_804646C+0x78/0x7C) and functions of the Comm submenu states 0x10-0x48 (all link): every entity spawn
+    goes through battle_initEmotionTableEntry_8046670 (r0 = type) or battle_spawnEStructRecordsFromTable_80465A0
+    (0xFF-terminated {type, slot, u16} records), called only by bl (no word points at either); of the 83 call sites
+    (constant r0, a literal table, or a computed table resolved to its callers'' literal tables: types 5, 7, 8,
+    0x16, 0x1C, 0x20, 0x27 only), type 0x1E comes only from battle_spawnEStructsFromTablePair (byte_812C280), sub_812EDE4
+    (byte_812DADC) and e_spawnStructsFromTable (byte_812F064); type 0x1F comes only from sub_81301DC (mov r0, #0x1F
+    at 0x081301F6); all under the PET Network (Comm) submenu states 0x10-0x48 (CommMenuJumpTable81291FC 0x20-0x30),
+    which follow a made connection (submenu_waitCancelButton); no entity handler writes a record''s type byte (+1)
+    (python3 tools/never_run_roots.py --why sprite_setCoordinatesIfActive; docs/reviews/never-run-roots.md, Proofs
+    (2026-12-05) group 4). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why sprite_setCoordinatesIfActive
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - exact meaning of r0/r1 forwarded to sprite_setCoordinates (object pointer vs coordinate values)
 - what the 0x58-byte entries at 0x2008450 represent beyond their first status byte

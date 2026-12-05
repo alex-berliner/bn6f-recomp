@@ -30,6 +30,18 @@ evidence:
   reproduce: arm-none-eabi-objdump -d -M force-thumb --stop-address=0x8150000 bn6f/bn6f.elf | grep -B6 -E 'bl.*<(battle_initEmotionTableEntry_8046670|battle_spawnEStructRecordsFromTable_80465A0)>'
   result: types 0x1E, 0x1F, 0x21, 0x26 (45 functions) only from link screens; 0x06 and 0x3A (57) from main subsystems
     0x18/0x0C no route enters; 11 types unresolved
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Entity types 0x1E, 0x1F, 0x21, 0x26 (+0x78, +0x7C, +0x84, +0x98) are spawned only in link code. Types
+    are set only by battle_initEmotionTableEntry_8046670 (r0) and battle_spawnEStructRecordsFromTable_80465A0 (tables),
+    both reached only by bl; of the 83 call sites 0x1E comes only from battle_spawnEStructsFromTablePair, sub_812EDE4,
+    e_spawnStructsFromTable, 0x1F from sub_81301DC, 0x26 from submenu_spawnEStructRecordsFromTable (Comm submenu
+    states 0x10-0x48), 0x21 from initAreaScene (wireless connect sub-state 0xC of sub_8129FE0, needs the RFU adapter
+    id). Type 0x06 (battle_initScene, main subsystem 0x18) stays open: the title entry is dead (startScreen_TstZero),
+    the cb_8048FD4 state-0x58 entry is not proven.'
+  reproduce: python3 tools/never_run_roots.py --table off_804646C; grep -n -B6 -E 'bl (battle_initEmotionTableEntry_8046670|battle_spawnEStructRecordsFromTable_80465A0)'
+    bn6f/asm/*.s
+  result: 80 functions excluded as link (44 under the four slots, 35 wireless connect sub-states, 1 shared)
 related:
 - entity_runAllUpdateHandlers_80465BC
 open_questions: []

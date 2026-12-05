@@ -43,6 +43,19 @@ evidence:
     of sprite_zeroColorShader used by sprite_setColorShader, r5 is caller''s state pointer.; run wf investigate
     investigate-20261019-010606; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under GUI sprite entity type 0x26 (off_804646C+0x98):
+    every entity spawn goes through battle_initEmotionTableEntry_8046670 (r0 = type) or battle_spawnEStructRecordsFromTable_80465A0
+    (0xFF-terminated {type, slot, u16} records), called only by bl (no word points at either); of the 83 call sites
+    (constant r0, a literal table, or a computed table resolved to its callers'' literal tables: types 5, 7, 8,
+    0x16, 0x1C, 0x20, 0x27 only), type 0x26 comes only from submenu_spawnEStructRecordsFromTable (byte_812DA94),
+    under the Comm submenu states 0x10-0x48 (link-excluded), which follow a made connection (submenu_waitCancelButton);
+    no entity handler writes a record''s type byte (+1) (python3 tools/never_run_roots.py --why sprite_updateFlashShader;
+    docs/reviews/never-run-roots.md, Proofs (2026-12-05) group 4). A single player of the Falzar version cannot
+    run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why sprite_updateFlashShader
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - what object/state r5 points to and what byte +0x4 means (duration in 2-frame units?) is set only by
   the unknown caller sub_811B570
