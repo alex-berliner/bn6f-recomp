@@ -58,7 +58,28 @@ evidence:
     a navi fires once its HP is at most 25% (spawns object t1 0x4B and its chain). No route brought a boss navi
     that low without deleting it.'
   reproduce: python3 tools/never_run_roots.py --why t1_0x4b_80C3218
-  result: 'd11 battle_lowHPTileTrigger_8010660 --bl 0x080106A6 site never ran--> sub_80E90FE (and the two other sites)'
+  result: d11 battle_lowHPTileTrigger_8010660 --bl 0x080106A6 site never ran--> sub_80E90FE (and the two other sites)
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Gate 1 (GetBattleEffects bit 3, mask 8 = BattleSettings.UnkOptSettings at +8 of the record) is set in
+    all 192 records of battleSettingsList1 (0x080B0D88.., +8 = 0x88C) and in none of the 269 of list 0 (0x080AEE70..).
+    The only writer of the field is battleSettings_setFlags_unkSettings, called only from battle_startBattle (asm33.s,
+    the comm/link menu), and the only reader is GetBattleEffectsFromBattleSettings. A virus scenario that pokes
+    a list-1 record (0x080B0D88, 0x080B0D98, 0x080B1000 on beastsp_r11) starts a battle (subsystem 8) but never
+    reaches the custom screen (0 turns, 154 target functions): the records hold two player-side entries with enemy
+    id 0 (the link opponent). So the low-HP trigger fires only in link battles; it is called from the Navi AI at
+    0x080F043D (lr) 2,000+ times per fight and returns 0 at gate 1. The 54 functions grouped under it in never_run_roots
+    are its nearest-root label: each also has other run referrers (battleObject_stealChipFromEnemyNavi_8010740,
+    battle_applyInvisibleClear_80106C0, ...), so they are not excluded.'
+  reproduce: 'python3 - <<EOF
+
+    import struct; rom=open(''bn6f/bn6f.gba'',''rb'').read()
+
+    print(sum(struct.unpack(''<I'',rom[0x80AEE70-0x8000000+16*k+8:][:4])[0]&8!=0 for k in range(269)), sum(struct.unpack(''<I'',rom[0x80B0D88-0x8000000+16*k+8:][:4])[0]&8!=0
+    for k in range(192)))
+
+    EOF'
+  result: 0 269 / 192 192 (list 0 none, list 1 all)
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm00_2.c

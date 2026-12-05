@@ -171,3 +171,14 @@ What the sweeps showed (all measured with `coverage.py target --by-route`, greed
   PET menu: entries are ChipFolder, Library, NaviCust, E-Mail, KeyItem, Save, Exit) and the GUI sprite table off_804646C (188).
 - Left, by group (2,232): CommMenuJumpTable81291FC 200, off_804646C 188, AIAttackJumptable 128 (enemy-action families of Navi AIs),
   PlayerObjectAIAttackJumptables 113, off_80117D4 105, off_8007B50 72, off_80F23AC 71, battle_lowHPTileTrigger_8010660 54, off_80EB6F8 42.
+
+## Low HP, Beast Out, Full Synchro (2026-12-05): what scripted input cannot reach
+
+- battle_lowHPTileTrigger_8010660 (54 functions grouped under it) needs battle effect bit 8, which only the 192 records of battleSettingsList1
+  (the comm/link menu's battle_startBattle) carry; a virus scenario poking one (beastsp_r11, records 0x080B0D88, 0x080B0D98, 0x080B1000)
+  starts a battle that never reaches the custom screen (two player-side entries, enemy id 0 = the link opponent). The 54 are only grouped
+  under it as the nearest root: each has other run referrers, so none was added to symbols/coverage-exclude.tsv.
+- Beast Out: the custom screen's cross window lists the five crosses and B.EXIT; Beast Out is a hand entry of kind 2 that exists in Full
+  Synchro (emotion code 1 of possiblyGetBattleEmotion_8015B64: AIData.CounterHitChainFlag != 0, Mood != 0). In the beastsp_r11 fight the
+  player's Mood reads 0 and BeastOutCounter 3 from the start (emotion 5), so it never appears. Not scripted; the off_80117D4 entries stay
+  unresolved (the names slashcross... suggest Gregar crosses, but no gate was proven).

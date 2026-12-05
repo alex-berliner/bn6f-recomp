@@ -50,6 +50,20 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9.'
   reproduce: grep -l '^08015b64 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-05'
+  detail: 'Emotion codes read from the code: 5 when AIData.PoisonDamagePerTick != 0 or NaviStats.Mood (+0xE) ==
+    0; else 3 when AIData.Anger != 0; else 1 when AIData.CounterHitChainFlag (+0x32) != 0 (Full Synchro); else 2
+    when Mood == 0xFF; else 0. In the beastsp_r11 boss battle of scn_x_r11_2 the player''s NaviStats (eNaviStats0
+    0x020047CC) read Mood 0x020047DA = 0, BeastOutCounter 0x020047ED = 3 and Transformation 0x020047F8 = 0 from
+    the battle''s start, so emotion 1 (and with it the Beast Out slot, hand entry kind 2 for sub_8029344) does not
+    come up in that fight; the cross window (five entries, B.EXIT) lists crosses only. The flag is set to 0xFFFF
+    at player init only when BeastOutCounter == 0 (sub_8013892, canBattleObjectBeastOut_80159C6) and cleared by
+    ai_clearCounterHitChain; counter hits (collision type 0x18) add to the AIData CounterHitChain byte (battle_aiAddCounterFromCollision_8013B20,
+    cap 7).'
+  reproduce: ./wf scenario build scn_x_r11_2 && for a in 0x020047DA 0x020047ED 0x020047F8; do tools/wf/.venv/bin/python
+    -P tools/chip_probe.py watch scn_x_r11_2 $a 1 | head -3; done
+  result: 66820 00 / 66820 03 / 66820 00 and no later change
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_2_8012BA2.c
