@@ -1882,7 +1882,7 @@ static inline void call_object_setFlag1_ai_attackGuardStrike(u32 r0, u32 r5) {
     GUEST_CALL(object_setFlag1);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_ai_attackGuardStrike;
+typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; } call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_ai_attackGuardStrike;
 /* register form: generated wrapper: FindBattleActorsWithNonzeroParam_ReturnCountAndSum has no typed C interface yet */
 static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_ai_attackGuardStrike call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_ai_attackGuardStrike(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
@@ -1890,7 +1890,7 @@ static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_ai_
     R2 = r2;
     R5 = r5;
     GUEST_CALL(FindBattleActorsWithNonzeroParam_ReturnCountAndSum);
-    return (call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_ai_attackGuardStrike){ R0, R1, R2, R3, R4, R5, R6, R7 };
+    return (call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_ai_attackGuardStrike){ R0, R1, R3, R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r1, r2; bool c, v; } call_object_setAttack0_result_ai_attackGuardStrike;
@@ -3316,7 +3316,7 @@ static inline call_ai_beginAttackB_result call_ai_beginAttackB(u32 r5, u32 r7) {
     return (call_ai_beginAttackB_result){ R1 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_battleObject_aiSetupCombatInit_81122A0;
+typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; } call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_battleObject_aiSetupCombatInit_81122A0;
 /* register form: generated wrapper: FindBattleActorsWithNonzeroParam_ReturnCountAndSum has no typed C interface yet */
 static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_battleObject_aiSetupCombatInit_81122A0 call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_battleObject_aiSetupCombatInit_81122A0(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
@@ -3324,7 +3324,7 @@ static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_bat
     R2 = r2;
     R5 = r5;
     GUEST_CALL(FindBattleActorsWithNonzeroParam_ReturnCountAndSum);
-    return (call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_battleObject_aiSetupCombatInit_81122A0){ R0, R1, R2, R3, R4, R5, R6, R7 };
+    return (call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_battleObject_aiSetupCombatInit_81122A0){ R0, R1, R3, R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_battleObject_findClosestEnemyBattleObject_80103F8_result_battleObject_aiSetupCombatInit_81122A0;
@@ -4526,7 +4526,7 @@ static inline call_object_setAttack0_result_battle_aiSnakeArmTickStep_8112A78 ca
     return (call_object_setAttack0_result_battle_aiSnakeArmTickStep_8112A78){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_battle_aiSnakeArmTickStep_8112A78;
+typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; } call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_battle_aiSnakeArmTickStep_8112A78;
 /* register form: generated wrapper: FindBattleActorsWithNonzeroParam_ReturnCountAndSum has no typed C interface yet */
 static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_battle_aiSnakeArmTickStep_8112A78 call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_battle_aiSnakeArmTickStep_8112A78(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
@@ -4534,7 +4534,7 @@ static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_bat
     R2 = r2;
     R5 = r5;
     GUEST_CALL(FindBattleActorsWithNonzeroParam_ReturnCountAndSum);
-    return (call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_battle_aiSnakeArmTickStep_8112A78){ R0, R1, R2, R3, R4, R5, R6, R7 };
+    return (call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_battle_aiSnakeArmTickStep_8112A78){ R0, R1, R3, R4, R5, R6, R7 };
 }
 
 /* register form: generated wrapper: object_getFlag has no typed C interface yet */
