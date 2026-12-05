@@ -1932,7 +1932,7 @@ Next setupNaviDisplay_802C34E(void) {
  * along an axis). If they are equal there is nothing to do. Otherwise it
  * computes the distance between them and a start position (the smaller
  * value, offset by 0x18 when the byte at offset 6 is the smaller one) and
- * asks sub_802C490(start, 2, distance, 0x12) to scan between them. If that
+ * asks battle_chipSelectClampRowSpan_802C490(start, 2, distance, 0x12) to scan between them. If that
  * scan reports a hit in r2, it calls call_sub_3005EBA(scan_result, 3, 0).
  *
  * r4/r5 are preserved around the calls; r1 ends up holding the byte at
@@ -1967,7 +1967,7 @@ Next battle_chipSelect_handleUpDownInput_802C460(void) {
         R1 = 2;
         R4 = distance;
         R5 = 0x12;
-        GUEST_CALL(sub_802C490); /* r2 = nonzero if something was found */
+        GUEST_CALL(battle_chipSelectClampRowSpan_802C490); /* r2 = nonzero if something was found */
 
         if (R2 != 0) {
             R2 = 3;

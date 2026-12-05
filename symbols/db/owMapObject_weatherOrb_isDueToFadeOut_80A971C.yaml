@@ -1,0 +1,55 @@
+name: owMapObject_weatherOrb_isDueToFadeOut_80A971C
+address: '0x080A971C'
+kind: function
+status: confirmed
+summary: 'Returns nonzero when the Mr. Weather comp orb should fade out: event flag BE5 is clear, or BE8 is set,
+  or the orb is the ring''s oldest one (orb count - 25 equals its index).'
+interface: (r5 = orb map object, r6 = eWeatherCompState) -> r0 = 1 (NZ) or 0 (Z); r1 clobbered, r4 preserved
+details: 'r4 = 0. TestEventFlagFromImmediate(EVENT_BE5): zero -> result 1. TestEventFlagFromImmediate(EVENT_BE8):
+  nonzero -> result 1. Otherwise [r6+6] (the orb count, see owMapObject_weatherOrb_checkRingClosed_80A979C) must
+  be >= 0x19 and [r6+6] - 0x19 must equal the orb index byte [r5+4] for result 1. Only caller: sub_80A96C8.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'mov r4,#0; movflag EVENT_BE5; bl TestEventFlagFromImmediate; beq set; movflag EVENT_BE8; bl TestEventFlagFromImmediate;
+    bne set; ldrb r0,[r6,#6]; mov r1,#0x19; cmp r0,r1; blt out; sub r0,r0,r1; ldrb r1,[r5,#4]; cmp r0,r1; bne out.
+    set: mov r4,#1. out: mov r0,r4; tst r0,r0. Caller asm29.s:9293.'
+  refs:
+  - bn6f/asm/asm29.s:9332
+  - bn6f/asm/asm29.s:9293
+  reproduce: python3 tools/asmcat.py 0x080A971C
+  result: BE5 clear or BE8 set or (count - 0x19 == orb index) -> 1
+- method: coverage
+  date: '2026-12-05'
+  detail: called 14772 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*80a971c ' tools/traces/coverage/beastsp.prof
+  result: 080a971c 14772
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on beastsp_r2 (first executed at game frame 170510; null deterministic): skip: oam@170517
+    x109, palette@170512 x118, vram_bg@170585 x45, vram_obj@170585 x45, display_io@170512 x876, sound_io@170512
+    x307, screen@542 x53; return:0: oam@170584 x46, palette@170584 x46, vram_bg@170614 x12, vram_obj@170614 x12,
+    display_io@170512 x924, sound_io@170512 x154, screen@614 x24; return:1: oam@170517 x109, palette@170512 x118,
+    vram_bg@170585 x45, vram_obj@170585 x45, display_io@170511 x996, sound_io@170511 x327, screen@542 x53. Screenshots:
+    with return:0 (never due to fade out) the ring of rainbow orbs around the player differs from the baseline at
+    frame 614 (every orb is in the diff), with skip and return:1 one orb next to the player differs from frame 542
+    on; the baseline fades the orbs out. Verdict confirmed: The result decides whether the orbs fade out: 0 keeps
+    them, 1 fades them, as the summary says (nonzero when the orb should fade out).'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x080A971C --intervention return:0 --route beastsp_r2 --frames 120
+  result: 'return:0: oam@170584 x46, palette@170584 x46, vram_bg@170614 x12, vram_obj@170614 x12, display_io@170512
+    x924, sound_io@170512 x154'
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_80A971C
+changes:
+- date: '2026-12-05'
+  what: rename sub_80A971C -> owMapObject_weatherOrb_isDueToFadeOut_80A971C
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

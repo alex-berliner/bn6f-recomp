@@ -1,0 +1,59 @@
+name: menu_queueScrollKnob_804AA58
+address: '0x0804AA58'
+kind: function
+status: confirmed
+summary: Queues the scroll bar knob sprite of a list menu (one fixed OAM entry packed 0x92 and 0x1C, positioned
+  from the halfwords at +0x28 and +0x2E of the object) through object_queueOamEntryPacked; called once per frame
+  by pack and folder menu loops.
+interface: (r5 = menu object) -> void; calls object_queueOamEntryPacked(0x92, 0x1C, 0x28, 0x2E); r0-r3 clobbered
+details: r0 = 0x182 - (0x1E << 3) = 0x92, r1 = 0x1C, r2 = 0x28 and r3 = 0x2E; object_queueOamEntryPacked loads the
+  halfwords at those offsets of r5 and forwards to object_computeAndQueueOamEntry_811FA98, which turns a ratio of
+  the two numbers into an OAM tile index. The two fields are the scroll position and the list length (a ratio of
+  them places the knob); the runtime test shows the knob at the top of the list's scroll bar in the Chip Trader
+  screen disappears when the function is skipped. Called from menu_processFrameInput, e_giveChipStep, submenu_updateCursorLoop
+  and object_dispatchAnimState.
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: ldr r0,=0x182; mov r1,#0x1e; lsl r1,r1,#3; sub r0,r0,r1; mov r1,#0x1c; mov r2,#0x28; mov r3,#0x2e; bl
+    object_queueOamEntryPacked. Callers asm03_2.s:7664, 7680, 7750, 7778, 7797.
+  refs:
+  - bn6f/asm/asm03_2.s:8471
+  - bn6f/asm/asm03_2.s:7664
+  - bn6f/asm/asm03_2.s:7680
+  - bn6f/asm/asm03_2.s:7750
+  reproduce: python3 tools/asmcat.py 0x0804AA58
+  result: fixed OAM entry queued every frame; purpose unclear
+- method: coverage
+  date: '2026-12-05'
+  detail: called 11556 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*804aa58 ' tools/traces/coverage/beastsp.prof
+  result: 0804aa58 11556
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on beastsp_r9 (first executed at game frame 259512; null deterministic): skip: oam@259514
+    x91, display_io@259514 x948, sound_io@259514 x158, screen@460 x44; return:0: oam@259514 x91, display_io@259514
+    x792, sound_io@259514 x132, screen@460 x44; return:1: oam@259514 x91, display_io@259514 x792, sound_io@259514
+    x132, screen@460 x44. Screenshots: in the Chip Trader screen the small scroll knob at the top of the list''s
+    scroll bar (right of the first chip row) is missing in the patched run; the diff is a single sprite at that
+    spot (enlarged crop checked). Verdict confirmed: The queued OAM entry is the scroll bar knob of the list: it
+    is positioned by the ratio of two menu fields, as the details say, and with skip no knob is drawn.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x0804AA58 --intervention skip --route beastsp_r9 --frames 120
+  result: 'skip: oam@259514 x91, display_io@259514 x948, sound_io@259514 x158, screen@460 x44'
+open_questions:
+- Which exact menu fields +0x28 and +0x2E hold (scroll position and list length are inferred from the ratio).
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_804AA58
+changes:
+- date: '2026-12-05'
+  what: rename sub_804AA58 -> menu_queueScrollKnob_804AA58
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

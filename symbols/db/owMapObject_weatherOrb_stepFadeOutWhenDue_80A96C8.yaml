@@ -1,0 +1,55 @@
+name: owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8
+address: '0x080A96C8'
+kind: function
+status: probable
+summary: 'State 4 of the Mr. Weather comp orb: checks whether the ring just closed and, when this orb is due to
+  go, switches to state 8 with animation 7 and starts the white fade; always updates the sprite.'
+interface: (r5 = orb map object, r6 = eWeatherCompState) -> void; r0 clobbered, r4-r7 preserved
+details: 'Calls owMapObject_weatherOrb_checkRingClosed_80A979C, then sub_80A971C (owMapObject_weatherOrb_isDueToFadeOut).
+  If that returns nonzero: [r5+8] = 8, sprite_setAnimation(7), sprite_loadAnimationData, sprite_noShadow and object_fadeWhiteUpdate.
+  Then sprite_update. Entry 1 of off_80A966C in sub_80A9658; sub_80A9680 (init) also calls it once.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'bl owMapObject_weatherOrb_checkRingClosed_80A979C; bl sub_80A971C; beq upd; mov r0,#8; strb r0,[r5,#8];
+    mov r0,#7; bl sprite_setAnimation; bl sprite_loadAnimationData; bl sprite_noShadow; bl object_fadeWhiteUpdate.
+    upd: bl sprite_update. Callers asm29.s:9251 (table), 9282 (init).'
+  refs:
+  - bn6f/asm/asm29.s:9290
+  - bn6f/asm/asm29.s:9251
+  - bn6f/asm/asm29.s:9282
+  reproduce: python3 tools/asmcat.py 0x080A96C8
+  result: state 4 -> state 8 with fade when sub_80A971C says due
+- method: coverage
+  date: '2026-12-05'
+  detail: called 14772 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*80a96c8 ' tools/traces/coverage/beastsp.prof
+  result: 080a96c8 14772
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on beastsp_r2 (first executed at game frame 170510; null deterministic): skip: oam@170520
+    x109, palette@170520 x110, vram_bg@170585 x45, vram_obj@170585 x45, display_io@170512 x900, sound_io@170512
+    x311, screen@550 x49; return:0: oam@170520 x109, palette@170520 x110, vram_bg@170585 x45, vram_obj@170585 x45,
+    display_io@170511 x900, sound_io@170511 x311, screen@550 x49; return:1: oam@170520 x109, palette@170520 x110,
+    vram_bg@170585 x45, vram_obj@170585 x45, display_io@170511 x900, sound_io@170511 x311, screen@550 x49. Screenshots:
+    on the Mr. Weather comp field one of the small rainbow orbs next to the player is missing or moved in the patched
+    run (red dot at the orb); the ring of orbs is not shown yet in the baseline at this frame. Verdict probable:
+    The effect is on an orb sprite, which fits the orb step, but the fade-out branch is not reached at this frame.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x080A96C8 --intervention skip --route beastsp_r2 --frames 120
+  result: 'skip: oam@170520 x109, palette@170520 x110, vram_bg@170585 x45, vram_obj@170585 x45, display_io@170512
+    x900, sound_io@170512 x311'
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_80A96C8
+changes:
+- date: '2026-12-05'
+  what: rename sub_80A96C8 -> owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

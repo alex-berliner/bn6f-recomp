@@ -1,0 +1,62 @@
+name: battle_beastOutStepSlotEvery20Frames_813691C
+address: '0x0813691C'
+kind: function
+status: probable
+summary: 'Beast-out cutscene steps 0 to 6: every 20 frames moves on to the next step slot, spawns that slot''s record
+  table when a slot flag allows it, and reapplies the cross levels each frame.'
+interface: '(r5 = cutscene state struct: +3 step offset, +0xF row, +0x12 frame counter, +0x13 flag, +0x1C halfword)
+  -> void; r0-r3 clobbered'
+details: Entries 0 to 6 of the table off_81368E8 of e_beastSpStepDispatch. [r5+0x12] counts to 0x14; then the step
+  offset [r5+3] grows by 4 and the counter resets. The byte at byte_81369A0[[r5+0xF]*7 + old step/4] nonzero ends
+  the work; otherwise battle_checkItemFlagFor_813B9B4(old step/4, 3) and, when nonzero, the first halfword of toolkit_getUnk2004190EntryPtr_813B9FC(result
+  - 1) (zero ends the work) go into [r5+0x1C] (>> 2); sub_8046696(0xB) and battle_spawnEStructRecordsFromTable_80465A0(byte_8136834)
+  run, and when the new step offset reaches byte_81369B5[[r5+0xF]] copy_loadBackgroundChunk(1) is called. Every
+  call ends with [r5+0x13] = 0 and battle_beastOutReapplyCrossLevels(1).
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'ldrb r0,[r5,#0x12]; add r0,#1; strb; cmp r0,#0x14; blt end; ldrb r0,[r5,#3]; mov r2,r0; add r0,#4; strb
+    r0,[r5,#3]; mov r0,#0; strb r0,[r5,#0x12]; ldr r3,=byte_81369A0; ldrb r0,[r5,#0xf]; mov r1,#7; mul; ... bl battle_checkItemFlagFor_813B9B4;
+    bl toolkit_getUnk2004190EntryPtr_813B9FC; ldrh r4,[r0]; strh r0,[r5,#0x1c]; bl sub_8046696; bl battle_spawnEStructRecordsFromTable_80465A0;
+    end: mov r0,#0; strb r0,[r5,#0x13]; mov r0,#1; bl battle_beastOutReapplyCrossLevels. Table asm36.s:14099-14105.'
+  refs:
+  - bn6f/asm/asm36.s:14115
+  - bn6f/asm/asm36.s:14099
+  - bn6f/asm/asm36.s:14100
+  - bn6f/asm/asm36.s:14101
+  reproduce: python3 tools/asmcat.py 0x0813691C
+  result: 20-frame step timer, per-slot record spawn, cross levels reapplied every call
+- method: coverage
+  date: '2026-12-05'
+  detail: called 14256 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*813691c ' tools/traces/coverage/beastsp.prof
+  result: 0813691c 14256
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on beastsp_r8 (first executed at game frame 29510; null deterministic): skip: palette@29512
+    x118, vram_bg@29523 x107, vram_obj@29523 x107, display_io@29513 x816, sound_io@29513 x136, screen@72 x60; return:0:
+    palette@29512 x118, vram_bg@29523 x107, vram_obj@29523 x107, display_io@29511 x828, sound_io@29511 x138, screen@72
+    x60; return:1: palette@29512 x118, vram_bg@29523 x107, vram_obj@29523 x107, display_io@29511 x828, sound_io@29511
+    x138, screen@72 x60. Screenshots: the NaviCustomizer screen is dimmed in the patched run (palette differs, diff
+    is a faint mask over the board) and the left cursor arrow sprite differs; the board and the text are in place.
+    Verdict probable: The screen is the NaviCustomizer-like beast-SP sequence, so the step matters; the fade and
+    the arrow change fit a fade-in that depends on the step counter, but the 20-frame slot stepping and the record
+    spawn are not observed.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x0813691C --intervention skip --route beastsp_r8 --frames 120
+  result: 'skip: palette@29512 x118, vram_bg@29523 x107, vram_obj@29523 x107, display_io@29513 x816, sound_io@29513
+    x136, screen@72 x60'
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_813691C
+changes:
+- date: '2026-12-05'
+  what: rename sub_813691C -> battle_beastOutStepSlotEvery20Frames_813691C
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

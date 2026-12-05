@@ -1,0 +1,54 @@
+name: battleObject_updateSpriteIfRelatedActive_80C02F8
+address: '0x080C02F8'
+kind: function
+status: probable
+summary: Advances the battle object's sprite for this frame only when the battle is not paused, its related object
+  still has HP and that object's collision flags carry none of the bits in 0x80110C00; returns 1 when it did.
+interface: (r5 = battle object) -> r0 = 1 if UpdateBattleObjectSprite ran, else 0; r3, r4 clobbered (r4 saved)
+details: Calls battle_isPaused (skips on NZ), loads RelatedObject1Ptr, skips when its HP halfword is 0, loads its
+  CollisionDataPtr and ObjectFlags1 and skips when any bit of 0x80110C00 is set; otherwise calls UpdateBattleObjectSprite
+  and returns 1. Callers object_clearDisplayAndAnim and battle_playOneShotAnimState call it right after battle_checkRelatedObjectAlive.
+  The meaning of the individual mask bits is not read from the flag definitions here.
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'bl battle_isPaused; bne skip; ldr r3,[r5,#oBattleObject_RelatedObject1Ptr]; ldrh r0,[r3,#oBattleObject_HP];
+    cmp r0,#0; beq skip; ldr r0,[r3,#oBattleObject_CollisionDataPtr]; ldr r0,[r0,#oCollisionData_ObjectFlags1];
+    ldr r1,=0x80110c00; tst r0,r1; bne skip; bl UpdateBattleObjectSprite; mov r4,#1. skip: mov r0,r4. Callers asm31.s:18751
+    and 18784.'
+  refs:
+  - bn6f/asm/asm31.s:18866
+  - bn6f/asm/asm31.s:18751
+  - bn6f/asm/asm31.s:18784
+  reproduce: python3 tools/asmcat.py 0x080C02F8
+  result: UpdateBattleObjectSprite gated on not paused, related HP != 0 and ObjectFlags1 & 0x80110C00 == 0; returns
+    the 0/1 verdict
+- method: coverage
+  date: '2026-12-05'
+  detail: called 22774 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*80c02f8 ' tools/traces/coverage/beastsp.prof
+  result: 080c02f8 22774
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on beastsp_r2 (first executed at game frame 474091; null deterministic): skip: display_io@474092
+    x552, sound_io@474092 x92; return:0: display_io@474092 x852, sound_io@474092 x142; return:1: display_io@474092
+    x852, sound_io@474092 x142. Screenshots: no anchor changed besides display_io and sound_io timing; no screenshots.
+    Verdict probable: No visible effect in 120 frames: a sprite advance that does not show at this point of the
+    route.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x080C02F8 --intervention skip --route beastsp_r2 --frames 120
+  result: 'skip: display_io@474092 x552, sound_io@474092 x92'
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_80C02F8
+changes:
+- date: '2026-12-05'
+  what: rename sub_80C02F8 -> battleObject_updateSpriteIfRelatedActive_80C02F8
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

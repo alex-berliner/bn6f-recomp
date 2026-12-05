@@ -1,0 +1,49 @@
+name: battleObject_dispatchCurActionNoop_80E8F5C
+address: '0x080E8F5C'
+kind: function
+status: probable
+summary: 'State 1 of the type-4 battle object 0x78: dispatches on CurAction through a one-entry table whose only
+  handler returns immediately.'
+interface: (r5 = battle object) -> void; r1 clobbered
+details: 'Entry 1 of the state table off_80E8EF4 of t4_0x78_80E8EE0 (entries: battle_spawnStaggeredChildren, this,
+  object_freeMemory). Table off_80E8F70 holds one pointer, sub_80E8F74, whose body is push {lr}; pop {pc}. Only
+  action 0 is ever valid; nothing else happens in the state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'ldr r1,=off_80E8F70; ldrb r0,[r5,#oBattleObject_CurAction]; ldr r1,[r1,r0]; mov lr,pc; bx r1. off_80E8F70
+    = sub_80E8F74+1; sub_80E8F74: push {lr}; pop {pc}. Table entry asm31.s:111597.'
+  refs:
+  - bn6f/asm/asm31.s:111653
+  - bn6f/asm/asm31.s:111597
+  reproduce: python3 tools/asmcat.py 0x080E8F5C
+  result: one-entry CurAction dispatch to an empty handler
+- method: coverage
+  date: '2026-12-05'
+  detail: called 16072 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*80e8f5c ' tools/traces/coverage/beastsp.prof
+  result: 080e8f5c 16072
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on beastsp_r11 (first executed at game frame 66848; null deterministic): skip: display_io@66850
+    x828, sound_io@66850 x138; return:0: display_io@66849 x588, sound_io@66849 x98; return:1: display_io@66849 x588,
+    sound_io@66849 x98. Screenshots: no anchor changed besides display_io and sound_io timing; no screenshots. Verdict
+    probable: A dispatcher through a one-entry no-op table has no visible effect, as its name says; the evidence
+    cannot tell it from an unrelated no-op.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x080E8F5C --intervention skip --route beastsp_r11 --frames 120
+  result: 'skip: display_io@66850 x828, sound_io@66850 x138'
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_80E8F5C
+changes:
+- date: '2026-12-05'
+  what: rename sub_80E8F5C -> battleObject_dispatchCurActionNoop_80E8F5C
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

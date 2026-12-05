@@ -1,0 +1,60 @@
+name: battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA
+address: '0x080BC1DA'
+kind: function
+status: confirmed
+summary: 'State 1 of battle object type 0x19: copies the related object''s visibility flag, color shader, palette,
+  flip and alpha onto its own sprite each frame, then runs the handler for its CurAction.'
+interface: (r5 = battle object, RelatedObject1Ptr = the mirrored object) -> void; r0-r4 clobbered
+details: 'In battle mode 6 with header flag bit 2 set and BattleState index 0xC it clears that flag bit. It then
+  copies header flag bit 1 from the related object, applies sprite_getColorShader, sprite_getFinalPalette, obj_getSpriteFlag10AndRenderInfoHigh_8002F3E,
+  DirectionFlip (and sprite_setFlip with object_getFlip) and sprite_getMosaicScalingParameters (to sprite_setAlpha)
+  from it, and calls the handler of table off_80BC258 selected by CurAction: sub_80BC268, sub_80BC284, battle_objectDispatchPhaseAfterSpriteUpdate
+  or battle_objectTimerExpire. Called by battle_initObjectSprite at the end of its init and as entry 1 of off_80BC190
+  of t1_0x19_80BC17C.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: bl GetBattleMode; cmp r0,#6; ...; ldr r4,[r5,#oBattleObject_RelatedObject1Ptr]; (flags &~2) | (related
+    flags & 2); bl sprite_getColorShader / bl sprite_setColorShader; bl sprite_getFinalPalette / bl sprite_setFinalPalette;
+    bl obj_getSpriteFlag10AndRenderInfoHigh_8002F3E / bl loc_8002F02; ldrb r1,[r0,#oBattleObject_DirectionFlip];
+    strb r1,[r5,#oBattleObject_DirectionFlip]; bl sprite_setFlip; bl sprite_getMosaicScalingParameters / bl sprite_setAlpha;
+    ldr r1,=off_80BC258; ldrb r0,[r5,#oBattleObject_CurAction]; bx. Callers asm31.s:9369 (table), 9398.
+  refs:
+  - bn6f/asm/asm31.s:9403
+  - bn6f/asm/asm31.s:9369
+  - bn6f/asm/asm31.s:9398
+  reproduce: python3 tools/asmcat.py 0x080BC1DA
+  result: mirrors the related object's sprite state, then CurAction dispatch (4 entries)
+- method: coverage
+  date: '2026-12-05'
+  detail: called 11760 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*80bc1da ' tools/traces/coverage/beastsp.prof
+  result: 080bc1da 11760
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on beastsp_r4 (first executed at game frame 51291; null deterministic): skip: oam@51310
+    x101, vram_bg@51310 x101, vram_obj@51310 x101, display_io@51292 x864, sound_io@51292 x144, screen@116 x51; return:0:
+    oam@51310 x101, vram_bg@51310 x101, vram_obj@51310 x101, display_io@51292 x888, sound_io@51292 x148, screen@116
+    x51; return:1: oam@51310 x101, vram_bg@51310 x101, vram_obj@51310 x101, display_io@51292 x888, sound_io@51292
+    x148, screen@116 x51. Screenshots: the ring-shaped related object in the upper middle of the battle field has
+    a different shape in the patched run (the hole in the ring is bigger, red area in the diff); the rest of the
+    field is identical. Verdict confirmed: The patch changes the sprite of the object that mirrors its related object
+    (visibility, shader, palette are copied from the related one), which is what the summary says.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x080BC1DA --intervention skip --route beastsp_r4 --frames 120
+  result: 'skip: oam@51310 x101, vram_bg@51310 x101, vram_obj@51310 x101, display_io@51292 x864, sound_io@51292
+    x144, screen@116 x51'
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_80BC1DA
+changes:
+- date: '2026-12-05'
+  what: rename sub_80BC1DA -> battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

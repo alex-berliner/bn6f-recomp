@@ -1,0 +1,60 @@
+name: game_stepBgScrollYWithTimer_81385BC
+address: '0x081385BC'
+kind: function
+status: probable
+summary: Mode step that counts a halfword timer down, scrolls the background one pixel every 4 frames (BG scroll
+  Y) and redraws a tile strip every 64 frames, ending the step at zero.
+interface: '(r5 = mode work struct: +2 step byte, +4 halfword timer, +8 byte flag, +0xC byte scroll counter, r10
+  = Toolkit) -> void; r0-r2 clobbered'
+details: Entry 1 of the step table off_8138410 used by game_dispatchStepThenSubstep_81383F4 (the table at asm36.s:17863);
+  sub_81384E0 also calls it once when it starts the step. [r5+4] is decremented; when it reaches 0 the step byte
+  [r5+2] is set to 0. When the timer is a multiple of 4 the byte counter [r5+0xC] is incremented and stored into
+  RenderInfo+0x12 (BGScrollY). When [r5+8] is 0 and the timer is a multiple of 64 it calls sub_81388EE, which copies
+  a tilemap strip positioned by [r5+0xC]. loc_81385F0 right after it is the plain timer-only variant (table entry
+  2).
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'ldrh r0,[r5,#4]; sub r0,#1; strh r0,[r5,#4]; bne skip; mov r0,#0; strb r0,[r5,#2]. skip: tst r0,#3 ->
+    ldrb r1,[r5,#0xc]; add r1,#1; strb r1,[r5,#0xc]; ldr r2,[r10,#oToolkit_RenderInfoPtr]; strh r1,[r2,#0x12]. Then
+    ldrb r2,[r5,#8]; cmp r2,#0; bne ret; and r0,#0x3f; bne ret; bl sub_81388EE (which loads [r5+0xc]+0xa0 >> 3 as
+    a row and calls call_sub_3005EBA).'
+  refs:
+  - bn6f/asm/asm36.s:18123
+  - bn6f/asm/asm36.s:17863
+  - bn6f/asm/asm36.s:17977
+  reproduce: python3 tools/asmcat.py 0x081385BC
+  result: timer in [r5+4]; BGScrollY (RenderInfo+0x12) = byte counter [r5+0xC] incremented every 4th frame; strip
+    redraw every 64th
+- method: coverage
+  date: '2026-12-05'
+  detail: called 39954 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*81385bc ' tools/traces/coverage/beastsp.prof
+  result: 081385bc 39954
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on beastsp_r11 (first executed at game frame 73067; null deterministic): skip: vram_bg@73132
+    x55, vram_obj@73132 x55, display_io@73068 x900, sound_io@73068 x150, screen@112 x58; return:0: vram_bg@73132
+    x55, vram_obj@73132 x55, display_io@73068 x804, sound_io@73068 x134, screen@112 x58; return:1: vram_bg@73132
+    x55, vram_obj@73132 x55, display_io@73068 x804, sound_io@73068 x134, screen@112 x58. Screenshots: the screen
+    is black in baseline and patched alike at the sampled frames (fade-in or black phase), so the background scroll
+    cannot be seen; skip, return:0 and return:1 give the same BG and OBJ VRAM differences from frame 73132 on. Verdict
+    probable: The VRAM differences show the step matters but the screenshots are black, so the scroll-every-4-frames
+    behaviour and the timer are not observed.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x081385BC --intervention skip --route beastsp_r11 --frames 120
+  result: 'skip: vram_bg@73132 x55, vram_obj@73132 x55, display_io@73068 x900, sound_io@73068 x150, screen@112 x58'
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_81385BC
+changes:
+- date: '2026-12-05'
+  what: rename sub_81385BC -> game_stepBgScrollYWithTimer_81385BC
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

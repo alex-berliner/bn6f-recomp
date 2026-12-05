@@ -7913,7 +7913,7 @@ Next battle_objectUpdateByKind_8116F34(void) {
  * halfword at +0xC to the "after" update routine. All register results
  * (r0-r3, flags) are simply whatever sub_81170C0 leaves behind. */
 Next battle_objectUpdateWithFieldC_8116F8C(void) {
-    GUEST_CALL(sub_81170AC);
+    GUEST_CALL(sprite_setPaletteUnlessFieldsEqual_81170AC);
 
     R0 = LD16(R5 + 0xC);
     GUEST_CALL(sub_81170C0);

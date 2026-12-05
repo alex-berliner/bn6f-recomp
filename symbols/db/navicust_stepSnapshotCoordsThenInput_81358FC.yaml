@@ -1,0 +1,54 @@
+name: navicust_stepSnapshotCoordsThenInput_81358FC
+address: '0x081358FC'
+kind: function
+status: probable
+summary: 'State 2 of the beastsp NaviCust-style screen sequence: copies the two coordinate pairs to their previous-frame
+  fields, runs the board input handler unless a lock byte is set, and clears a flag.'
+interface: (r5 = screen state struct) -> void; r0 clobbered; calls sub_8135FDC when [r5+0xD] == 0
+details: 'Copies halfword [r5+0x28] to [r5+0x2A] and [r5+0x2C] to [r5+0x2E] (the same snapshot navicust_handleBoardInput
+  makes of +0x20 -> +0x22 and +0x24 -> +0x26), calls sub_8135FDC (reads the joypad pressed bits: Start/Select handling
+  with navicust_boardCursorUp and navicust_exitBoardScreen, among others) only when [r5+0xD] is 0, then stores 0
+  in [r5+0x13]. Entry 2 of off_81357E0 in beastsp_dispatchHandler_81357C4.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'ldrh r0,[r5,#0x28]; strh r0,[r5,#0x2a]; ldrh r0,[r5,#0x2c]; strh r0,[r5,#0x2e]; ldrb r0,[r5,#0xd]; tst
+    r0,r0; bne skip; bl sub_8135FDC; skip: mov r0,#0; strb r0,[r5,#0x13]. Table asm36.s:11743.'
+  refs:
+  - bn6f/asm/asm36.s:11872
+  - bn6f/asm/asm36.s:11743
+  reproduce: python3 tools/asmcat.py 0x081358FC
+  result: coordinate snapshot, optional input handler, flag [r5+0x13] cleared
+- method: coverage
+  date: '2026-12-05'
+  detail: called 11728 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*81358fc ' tools/traces/coverage/beastsp.prof
+  result: 081358fc 11728
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on beastsp_r8 (first executed at game frame 28989; null deterministic): skip: oam@28999
+    x110, palette@29023 x86, vram_bg@28994 x115, vram_obj@28994 x115, display_io@28990 x940, sound_io@28990 x303,
+    screen@70 x58; return:0: oam@28999 x110, palette@29023 x86, vram_bg@28994 x115, vram_obj@28994 x115, display_io@28993
+    x820, sound_io@28993 x283, screen@70 x58; return:1: oam@28999 x110, palette@29023 x86, vram_bg@28994 x115, vram_obj@28994
+    x115, display_io@28993 x820, sound_io@28993 x283, screen@70 x58. Screenshots: on the NaviCustomizer screen the
+    information panel text (MegaBstr, Attck +1) is empty in the patched run; the board is the same. Verdict probable:
+    The step that copies the coordinates and runs the input handler matters for the panel, but the missing text
+    is an indirect effect (input is not processed) and the coordinate snapshot is not shown.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x081358FC --intervention skip --route beastsp_r8 --frames 120
+  result: 'skip: oam@28999 x110, palette@29023 x86, vram_bg@28994 x115, vram_obj@28994 x115, display_io@28990 x940,
+    sound_io@28990 x303, screen@70 x58'
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_81358FC
+changes:
+- date: '2026-12-05'
+  what: rename sub_81358FC -> navicust_stepSnapshotCoordsThenInput_81358FC
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

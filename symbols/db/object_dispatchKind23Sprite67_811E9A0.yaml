@@ -1,0 +1,54 @@
+name: object_dispatchKind23Sprite67_811E9A0
+address: '0x0811E9A0'
+kind: function
+status: confirmed
+summary: 'State dispatcher of a kind-0x23 object that uses sprite id 0x67: runs the init, the digit-mask update
+  or the scale-clear handler chosen by the state byte at +8.'
+interface: (r5 = object, [r5+8] = state offset 0, 4 or 8, r6 set to eStruct2001010) -> void
+details: 'Table off_811E9B4: object_initType23 (sets kind 0x23, loads sprite id 0x67, state 4, then calls sub_811EA0C),
+  sub_811EA0C (per-frame digit mask and position) and sub_811EA20. Sibling of sub_811E858 (sprite id 0x65) and object_initKind23Variant
+  (sprite id 0x66); all three load the same 0x23 object skeleton.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: ldr r6,=eStruct2001010; ldr r0,=off_811E9B4; ldrb r1,[r5,#8]; ldr r0,[r0,r1]; mov lr,pc; bx r0. off_811E9B4
+    = object_initType23+1, sub_811EA0C+1, sub_811EA20+1; object_initType23 does mov r0,#0x23; strb r0,[r5]; mov
+    r0,#0x67; bl loc_8002774. Table entry asm03_2.s:1128.
+  refs:
+  - bn6f/asm/asm32.s:35145
+  - bn6f/asm/asm03_2.s:1128
+  reproduce: python3 tools/asmcat.py 0x0811E9A0
+  result: state dispatch on [r5+8]; init loads sprite 0x67
+- method: coverage
+  date: '2026-12-05'
+  detail: called 20196 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*811e9a0 ' tools/traces/coverage/beastsp.prof
+  result: 0811e9a0 20196
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on beastsp_r2 (first executed at game frame 376457; null deterministic): skip: oam@376458
+    x119, vram_bg@376458 x119, vram_obj@376458 x119, display_io@376459 x864, sound_io@376459 x144, screen@1772 x29;
+    return:0: oam@376458 x119, vram_bg@376458 x119, vram_obj@376458 x119, display_io@376460 x876, sound_io@376460
+    x146, screen@1772 x29; return:1: oam@376458 x119, vram_bg@376458 x119, vram_obj@376458 x119, display_io@376460
+    x876, sound_io@376460 x146, screen@1772 x29. Screenshots: the countdown timer digits in the top right corner
+    of the Groundman minigame screen (the clock icon with 0:55) are missing in the patched run; the diff is a red
+    box exactly over the timer. Verdict confirmed: The effect is the digit mask update the summary names (timer
+    digits at the top right); with skip the digits are not drawn.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x0811E9A0 --intervention skip --route beastsp_r2 --frames 120
+  result: 'skip: oam@376458 x119, vram_bg@376458 x119, vram_obj@376458 x119, display_io@376459 x864, sound_io@376459
+    x144, screen@1772 x29'
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_811E9A0
+changes:
+- date: '2026-12-05'
+  what: rename sub_811E9A0 -> object_dispatchKind23Sprite67_811E9A0
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

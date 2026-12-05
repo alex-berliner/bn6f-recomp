@@ -1,0 +1,62 @@
+name: ow_crowLessonGetAreaIndex_8143088
+address: '0x08143088'
+kind: function
+status: confirmed
+summary: Returns which of the two crow-lesson map groups (0x92 -> 0, 0x192 -> 1) the player is in, or 0xFF when
+  the current map group is in neither.
+interface: () -> r0 = index (0 or 1) or 0xFF; Z set when the index is 0; r10 = Toolkit; r4-r7 preserved, no side
+  effects
+details: 'Reads oGameState_MapGroup (halfword) through oToolkit_GameStatePtr and walks the halfword list byte_81430B0
+  (0x0092, 0x0192, 0 terminator) comparing each entry with it; on a match returns the entry offset >> 1, at the
+  terminator returns 0xFF. Its callers use the result to pick a per-area table: ow_getEventFlagIds (lsl #2, ldr
+  from byte_81430D4), the crow spawn table lists off_8142E14 / off_8142E1C, and the cutscene pair off_8143078 passed
+  to StartCutscene.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'ldr r7,[r7,#oToolkit_GameStatePtr]; ldrh r7,[r7,#oGameState_MapGroup]; ldr r4,=byte_81430B0; loop: ldrh
+    r0,[r4,r6]; tst r0,r0; beq not_found; cmp r0,r7; beq found; add r6,#2. found: lsr r0,r6,#1 (tst r0,r0); not_found:
+    mov r0,#0xff. byte_81430B0 = 0x92,0x0,0x92,0x1,0x0,0x0. Callers (asm37_1.s:2609, 2640, 2759, 2823, 2846) shift
+    the result left by 2 and index a pointer table (off_8142E14, off_8142E1C, byte_81430D4, off_8143078 for StartCutscene).'
+  refs:
+  - bn6f/asm/asm37_1.s:2786
+  - bn6f/asm/asm29.s:7988
+  - bn6f/asm/asm37_1.s:2609
+  - bn6f/asm/asm37_1.s:2640
+  reproduce: python3 tools/asmcat.py 0x08143088
+  result: index of the map group in {0x92, 0x192}, else 0xFF; used as a table selector by the crow-lesson code
+- method: coverage
+  date: '2026-12-05'
+  detail: called 51762 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*8143088 ' tools/traces/coverage/beastsp.prof
+  result: 08143088 51762
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on beastsp_r2 (first executed at game frame 690046; null deterministic): skip: display_io@690047
+    x12, sound_io@690047 x2, screen@2000 x29 HUNG; return:0: display_io@690047 x1032, sound_io@690047 x172; return:1:
+    oam@690048 x118, palette@690109 x57, vram_bg@690048 x118, vram_obj@690048 x118, display_io@690047 x852, sound_io@690047
+    x142, screen@2000 x25. Screenshots: skip hangs the game (screen frozen from frame 2000 on); return:0 changes
+    nothing on screen; return:1 spawns a small red sprite at the bottom of the dark field scene and changes OAM,
+    VRAM and palette. The area index is a table selector: a different index loads a different per-area table, and
+    an index that is not returned (skip leaves r0 unset) breaks the caller loop. Verdict confirmed: The return:K
+    results fit the interface (index 0 or 1 selects a table; 0 equals the usual case and shows no difference, 1
+    selects the other table and changes sprites); the skip hang fits a caller that indexes a pointer table with
+    the result.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x08143088 --intervention return:1 --route beastsp_r2 --frames 120
+  result: 'return:1: oam@690048 x118, palette@690109 x57, vram_bg@690048 x118, vram_obj@690048 x118, display_io@690047
+    x852, sound_io@690047 x142'
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_8143088
+changes:
+- date: '2026-12-05'
+  what: rename sub_8143088 -> ow_crowLessonGetAreaIndex_8143088
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

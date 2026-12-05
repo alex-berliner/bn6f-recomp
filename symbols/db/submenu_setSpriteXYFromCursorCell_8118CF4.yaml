@@ -1,0 +1,55 @@
+name: submenu_setSpriteXYFromCursorCell_8118CF4
+address: '0x08118CF4'
+kind: function
+status: confirmed
+summary: Positions the object's sprite by a two-number cell (+0x28 column clamped to 1..4, +0x2C row, cap 6) of
+  its context struct, adding a base pair chosen by byte +0xF and half the unused width.
+interface: (r5 = object, r6 = context struct with halfwords +0x28 and +0x2C and byte +0xF) -> writes halfwords +0xC
+  and +0xE of the object's sprite struct; r0-r4, r7 clobbered
+details: 'r7 = sub_8118D54 (object + (byte [r5+2] >> 4) * 16, the sprite struct). Base pair = byte_8118D4C[[r6+0xF]*2]
+  (0x16,0x26 / 0xE,0x26 / 0xE,0x1E). x = clamp([r6+0x28], 1, 4) * 0x14 + base0 + (((8 - [r5+0xE]) >> 1) << 3); y
+  = (if [r6+0x2C] >= 6: 4 * 0x14 + base1 + 0x10, else [r6+0x2C] * 0x14 + base1 + 6). Called as the tail of t3_refreshTextScriptOnChange,
+  which passes the same two halfwords to battle_checkItemFlagFor_813B9B4.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: bl sub_8118D54; mov r7,r0; ldr r4,=byte_8118D4C; ldrb r0,[r6,#0xf]; lsl r0,r0,#1; add r4,r4,r0; ldrh r0,[r6,#0x28];
+    (clamp 1..4); mov r1,#0x14; mul r0,r1; ldrb r1,[r4]; add; ldrb r2,[r5,#0xe]; mov r1,#8; sub r1,r1,r2; lsr r1,r1,#1;
+    lsl r1,r1,#3; add r0,r0,r1; strh r0,[r7,#0xc]; ldrh r0,[r6,#0x2c]; cmp r0,#6; ...; strh r0,[r7,#0xe]. Caller
+    asm32.s:23050.
+  refs:
+  - bn6f/asm/asm32.s:23071
+  - bn6f/asm/asm32.s:23050
+  reproduce: python3 tools/asmcat.py 0x08118CF4
+  result: x and y halfwords of the sprite struct from the cell numbers and the base table
+- method: coverage
+  date: '2026-12-05'
+  detail: called 11728 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*8118cf4 ' tools/traces/coverage/beastsp.prof
+  result: 08118cf4 11728
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on beastsp_r8 (first executed at game frame 28988; null deterministic): skip: oam@28990
+    x40, display_io@28989 x840, sound_io@28989 x140, screen@66 x20; return:0: oam@28990 x40, display_io@28989 x876,
+    sound_io@28989 x146, screen@66 x20; return:1: oam@28990 x40, display_io@28989 x876, sound_io@28989 x146, screen@66
+    x20. Screenshots: on the NaviCustomizer screen the white Attack+1 label sprites are at a different place in
+    the patched run (one label next to the board, another at the top of the list); the diff shows both positions.
+    Verdict confirmed: The sprite is positioned from the cursor cell as the summary says; with skip it stays at
+    its old coordinates.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x08118CF4 --intervention skip --route beastsp_r8 --frames 120
+  result: 'skip: oam@28990 x40, display_io@28989 x840, sound_io@28989 x140, screen@66 x20'
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_8118CF4
+changes:
+- date: '2026-12-05'
+  what: rename sub_8118CF4 -> submenu_setSpriteXYFromCursorCell_8118CF4
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

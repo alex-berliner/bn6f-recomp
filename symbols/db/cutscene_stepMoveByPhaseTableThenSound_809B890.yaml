@@ -1,0 +1,57 @@
+name: cutscene_stepMoveByPhaseTableThenSound_809B890
+address: '0x0809B890'
+kind: function
+status: probable
+summary: 'Cutscene native step: counts frames, moves the mover record by the phase step table while below the last
+  of three thresholds, and plays sound 0x18C once when the mover''s sprite becomes hidden; returns 0 after the last
+  threshold.'
+interface: (r5 = cutscene process, record pointer at [r5+0x34], mover at r5+0x70) -> r0 = 1 while moving, 0 after
+  the last threshold; r1-r4, r7 clobbered
+details: '[r5+0x14] is incremented; [r6+0x14] is decremented while non-negative. Compares the counter with the halfwords
+  at +0x18, +0x1A and +0x1C of the record: phase r4 = 0, 1 or 2; at or past +0x1C it returns 0 with nothing moved.
+  Otherwise cutscene_addPhaseTableStepToXY_809B9EC runs with byte_809B8F0. Then, while [r6+0x1C] is still 0, it
+  points r5 at the sprite object in [r6+0x10], calls checkSubEntryHiddenFlag_8002E04 and, when bit 3 is set, stores
+  1 in [r6+0x1C] and plays sound 0x18C (0x8D + 0xFF). Called from the script byte_809B70A right before a 0x5A frame
+  pause.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: ldr r7,[r5,#0x34]; add r6,r5,#0x70; ldrh r0,[r7,#0x18]/[r7,#0x1a]/[r7,#0x1c] ladder; ldr r3,=byte_809B8F0;
+    bl cutscene_addPhaseTableStepToXY_809B9EC; ldr r0,[r6,#0x1c]; tst; bne ret; ldr r5,[r6,#0x10]; bl checkSubEntryHiddenFlag_8002E04;
+    beq ret; mov r0,#1; str r0,[r6,#0x1c]; mov r0,#0x8d; add r0,#0xff; bl PlaySoundEffect. Script asm28_0.s:3378.
+  refs:
+  - bn6f/asm/asm28_0.s:3559
+  - bn6f/asm/asm28_0.s:3378
+  reproduce: python3 tools/asmcat.py 0x0809B890
+  result: step table move, one-shot sound 0x18C when the sprite's hidden bit is set
+- method: coverage
+  date: '2026-12-05'
+  detail: called 13540 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*809b890 ' tools/traces/coverage/beastsp.prof
+  result: 0809b890 13540
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on beastsp_r11 (first executed at game frame 59879; null deterministic): skip: oam@59881
+    x118, display_io@59880 x804, sound_io@59880 x134, screen@242 x55; return:0: oam@59881 x118, vram_bg@59978 x21,
+    vram_obj@59978 x21, display_io@59883 x876, sound_io@59883 x146, screen@242 x55; return:1: oam@59881 x118, display_io@59880
+    x888, sound_io@59880 x148, screen@242 x55. Screenshots: in the sunny tower scene the whole frame is dimmed by
+    a small amount in the patched run and a yellow sprite at the right edge is missing; OAM differs. Verdict probable:
+    Movement by the phase table is consistent with the missing sprite, but the sound part and the difference from
+    sub_809BEC0 are not observable in the screenshots.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x0809B890 --intervention skip --route beastsp_r11 --frames 120
+  result: 'skip: oam@59881 x118, display_io@59880 x804, sound_io@59880 x134, screen@242 x55'
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_809B890
+changes:
+- date: '2026-12-05'
+  what: rename sub_809B890 -> cutscene_stepMoveByPhaseTableThenSound_809B890
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

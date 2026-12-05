@@ -1,0 +1,51 @@
+name: groundmanMinigame_placeCountdownMarker_811E980
+address: '0x0811E980'
+kind: function
+status: confirmed
+summary: Puts the countdown marker sprite at x = 0xE0 and y = 0x42 minus the Groundman minigame countdown share
+  of 40 pixels, then updates the sprite.
+interface: (r5 = object) -> void; r0-r2 clobbered
+details: Calls groundmanMinigame_getCountdownScaled40_8143F90 (16.16 share of 40), uses the upper half as pixels,
+  sprite_setCoordinates(0xE0, 0x42 - pixels) and sprite_update. State 4 of object_initKind23Variant (and called
+  once at the end of object_initKind23Entity, sprite id 0x66).
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'bl groundmanMinigame_getCountdownScaled40_8143F90; lsr r2,r0,#0x10; mov r0,#0xe0; mov r1,#0x42; sub r1,r1,r2;
+    bl sprite_setCoordinates; bl sprite_update. Callers: asm32.s:35084 (table), 35117 (object_initKind23Entity).'
+  refs:
+  - bn6f/asm/asm32.s:35125
+  - bn6f/asm/asm32.s:35084
+  - bn6f/asm/asm32.s:35117
+  reproduce: python3 tools/asmcat.py 0x0811E980
+  result: x = 0xE0, y = 0x42 - (countdown*40/start)
+- method: coverage
+  date: '2026-12-05'
+  detail: called 20178 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*811e980 ' tools/traces/coverage/beastsp.prof
+  result: 0811e980 20178
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on beastsp_r2 (first executed at game frame 376457; null deterministic): skip: oam@376458
+    x119, display_io@376459 x840, sound_io@376459 x140, screen@1772 x29; return:0: oam@376458 x119, display_io@376458
+    x828, sound_io@376458 x138, screen@1772 x29; return:1: oam@376458 x119, display_io@376458 x828, sound_io@376458
+    x138, screen@1772 x29. Screenshots: the countdown marker sprite at the right edge (x about 224) is missing in
+    the patched run (red dot at the right edge of the diff), plus a small change at the top left corner. Verdict
+    confirmed: The sprite sits at x = 0xE0 as the summary states; with skip the marker is not placed.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x0811E980 --intervention skip --route beastsp_r2 --frames 120
+  result: 'skip: oam@376458 x119, display_io@376459 x840, sound_io@376459 x140, screen@1772 x29'
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_811E980
+changes:
+- date: '2026-12-05'
+  what: rename sub_811E980 -> groundmanMinigame_placeCountdownMarker_811E980
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

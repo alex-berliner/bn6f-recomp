@@ -1,0 +1,57 @@
+name: cutscene_stepMoveByPhaseTableUntilEnd_809BEC0
+address: '0x0809BEC0'
+kind: function
+status: confirmed
+summary: 'Cutscene native step: counts frames, moves the mover record by the phase step table while the counter
+  is below the last of three thresholds, and returns 0 once it is past them.'
+interface: (r5 = cutscene process, mover at r5+0x70, record pointer at [r6+0x1C]) -> r0 = 1 while moving, 0 after
+  the last threshold; r1-r4 clobbered
+details: '[r5+0x14] is incremented; [r6+0x14] is decremented while it stays non-negative. Compares the counter with
+  the halfwords at +8, +0xA and +0xC of the record in [r6+0x1C]: phase r4 = 0, 1 or 2; at or past +0xC it returns
+  0 with nothing moved. Otherwise it calls cutscene_addPhaseTableStepToXY_809B9EC with byte_809BF04 and returns
+  1. Used by the script at byte_809BD73 (play sound 0x18C, then this native call, then end).'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'add r6,r5,#0x70; ldr r7,[r6,#0x1c]; [r5+0x14]++; ldr r0,[r6,#0x14]; sub r0,#1; blt skip; str; ldrh r0,[r7,#8];
+    cmp r3,r0; blt go (r4=0); ldrh [r7,#0xa] (r4=1); ldrh [r7,#0xc] (r4=2); mov r0,#0; pop. go: ldr r3,=byte_809BF04;
+    bl cutscene_addPhaseTableStepToXY_809B9EC; mov r0,#1. Script asm28_0.s:3913.'
+  refs:
+  - bn6f/asm/asm28_0.s:4044
+  - bn6f/asm/asm28_0.s:3913
+  reproduce: python3 tools/asmcat.py 0x0809BEC0
+  result: same phase ladder as cutscene_stepMoveByPhaseTable_809B974 but ending with 0 and no sound
+- method: coverage
+  date: '2026-12-05'
+  detail: called 13960 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*809bec0 ' tools/traces/coverage/beastsp.prof
+  result: 0809bec0 13960
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on beastsp_r11 (first executed at game frame 60375; null deterministic): skip: oam@60377
+    x118, vram_bg@60380 x115, vram_obj@60380 x115, display_io@60376 x840, sound_io@60376 x140, screen@234 x59; return:0:
+    oam@60377 x118, palette@60466 x29, vram_bg@60380 x115, vram_obj@60380 x115, display_io@60376 x840, sound_io@60376
+    x140, screen@234 x59; return:1: oam@60377 x118, vram_bg@60380 x115, vram_obj@60380 x115, display_io@60376 x960,
+    sound_io@60376 x160, screen@234 x59. Screenshots: in the dark cutscene scene the two figure sprites at the bottom
+    left are shifted in the patched run (their outlines are in the diff, also a sprite at the right edge); OAM and
+    BG/OBJ VRAM differ. Verdict confirmed: The figures that the cutscene moves stop moving, which is what a step
+    that moves the mover by the phase table does; return:0 and return:1 differ from skip (palette x29 for return:0,
+    I/O only for return:1), so the return value matters as well.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x0809BEC0 --intervention skip --route beastsp_r11 --frames 120
+  result: 'skip: oam@60377 x118, vram_bg@60380 x115, vram_obj@60380 x115, display_io@60376 x840, sound_io@60376
+    x140, screen@234 x59'
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_809BEC0
+changes:
+- date: '2026-12-05'
+  what: rename sub_809BEC0 -> cutscene_stepMoveByPhaseTableUntilEnd_809BEC0
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

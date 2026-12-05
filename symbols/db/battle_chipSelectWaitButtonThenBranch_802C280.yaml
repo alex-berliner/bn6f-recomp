@@ -1,0 +1,64 @@
+name: battle_chipSelectWaitButtonThenBranch_802C280
+address: '0x0802C280'
+kind: function
+status: probable
+summary: 'Chip-select step 2: waits for button bits 0 or 3 on either player''s input entry, runs a 0x14-frame delay,
+  then switches the chip-select state to 0xC or 0x10 depending on byte 0xA of row 0 of the 16-byte table at 0x203EAE0.'
+interface: '(r5 = chip select struct eS20364C0: +1 state, +2/+3 steps, +0xB delay byte) -> void; r0, r1, r7 clobbered.
+  One path leaves through loc_802C4B2 (see open questions)'
+details: 'Table entry 2 of off_802BDDC in battle_chipSelectStep_802BDC0. If [r5+3] is 0: ORs halfword +4 of the
+  two 8-byte entries at dword_2036820 and dword_2036828 (the table of battle_getStateTableEntryPtr_802C8EA), tests
+  the mask 9, and when set stores 0x14 in [r5+0xB] and 4 in [r5+3]. Otherwise it decrements [r5+0xB]; at 0 it calls
+  table_GetByte16Row_203EAE0_800AB3A(0, 0xA): nonzero -> [r5+1] = 0xC, [r5+2..3] = 0 and a branch to loc_802C4B2;
+  zero -> [r5+1] = 0x10, [r5+2..3] = 0 and a normal return.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'ldrb r0,[r5,#3]; tst; bne wait; ldrh r0,[r7,#4] (dword_2036820), ldrh r1,[r7+8,#4]; orr r0,r1; mov r1,#9;
+    tst r0,r1; beq ret; mov r0,#0x14; strb r0,[r5,#0xb]; mov r0,#4; strb r0,[r5,#3]. wait: ldrb [r5,#0xb]; sub 1;
+    strb; bne ret; mov r0,#0; mov r1,#0xa; bl table_GetByte16Row_203EAE0_800AB3A; cmp r0,#0; beq s10; mov r0,#0xc;
+    strb r0,[r5,#1]; ...; b loc_802C4B2. s10: mov r0,#0x10; strb r0,[r5,#1]. Table asm03_0.s:12519.'
+  refs:
+  - bn6f/asm/asm03_0.s:13237
+  - bn6f/asm/asm03_0.s:12519
+  reproduce: python3 tools/asmcat.py 0x0802C280
+  result: waits for buttons (mask 9) then 0x14 frames, then state 0xC or 0x10
+- method: coverage
+  date: '2026-12-05'
+  detail: called 18616 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*802c280 ' tools/traces/coverage/beastsp.prof
+  result: 0802c280 18616
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on story7 (first executed at game frame 6561; null deterministic): skip: oam@6613 x68,
+    palette@6596 x85, vram_bg@6629 x52, vram_obj@6629 x52, display_io@6562 x1081, sound_io@6562 x490, screen@68
+    x43; return:0: oam@6613 x68, palette@6596 x85, vram_bg@6629 x52, vram_obj@6629 x52, display_io@6563 x973, sound_io@6563
+    x472, screen@68 x43; return:1: oam@6613 x68, palette@6596 x85, vram_bg@6629 x52, vram_obj@6629 x52, display_io@6563
+    x973, sound_io@6563 x472, screen@68 x43. Screenshots: the Result window (DeleteTime 0:49:50, Busting LV. 9,
+    GET DATA 1000 z) looks the same in baseline and patched; the diff mask covers the whole window because the palette
+    differs by at most 9 levels, i.e. one fade step off, and OAM differs from frame 6613. Verdict probable: Skip
+    delays the step that waits for a button and changes the later fade by a step, which fits a wait-then-branch
+    step, but the screen is the Result screen, so the chip-select prefix inherited from battle_chipSelectStep_802BDC0
+    is doubtful (that dispatcher''s table drives this screen). The branch itself is not reached.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x0802C280 --intervention skip --route story7 --frames 120
+  result: 'skip: oam@6613 x68, palette@6596 x85, vram_bg@6629 x52, vram_obj@6629 x52, display_io@6562 x1081, sound_io@6562
+    x490, screen@68 x43'
+open_questions:
+- loc_802C4B2 is the tail of sub_802C490 (mov r2,r6; pop {r6,pc}); reached from this function it pops the saved
+  lr and the next stack word, so it returns past battle_chipSelectStep_802BDC0's own drawing calls. Not run on the
+  recorded route to confirm.
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_802C280
+changes:
+- date: '2026-12-05'
+  what: rename sub_802C280 -> battle_chipSelectWaitButtonThenBranch_802C280
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

@@ -1,0 +1,55 @@
+name: battle_chipSelectClampRowSpan_802C490
+address: '0x0802C490'
+kind: function
+status: probable
+summary: Clamps a span of rows (start r0, length r4) to rows 0 to 0x1D and reports in r2 whether any rows are left
+  (1) or none (0).
+interface: (r0 = first row, r4 = row count) -> r0 = clamped first row (0 when negative), r4 = clamped count, r2
+  = 1 if the clamped span is not empty else 0; r6 preserved
+details: 'r2 = r0 + r4. If r0 > 0x1D the result is 0. Otherwise a negative r0 becomes 0, a negative end gives 0,
+  an end above 0x1D becomes 0x1D, r4 = end - r0 and r2 = 1 when r4 is nonzero. Only caller: battle_chipSelect_handleUpDownInput_802C460,
+  which passes the cursor row and the distance moved and then uses r2 to decide whether to run call_sub_3005EBA
+  for the rows (r1 = 2, r5 = 0x12). Also the shared exit loc_802C4B2 of sub_802C280.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'add r2,r0,r4; cmp r0,#0x1d; bgt out; cmp r0,#0; bge ok; mov r0,#0; ok: cmp r2,#0; blt out; cmp r2,#0x1d;
+    ble ok2; mov r2,#0x1d; ok2: sub r4,r2,r0; tst r4,r4; beq out; mov r6,#1. out: mov r2,r6. Caller asm03_0.s:13509.'
+  refs:
+  - bn6f/asm/asm03_0.s:13520
+  - bn6f/asm/asm03_0.s:13509
+  reproduce: python3 tools/asmcat.py 0x0802C490
+  result: end clamped to 0x1D, count = end - start, flag in r2
+- method: coverage
+  date: '2026-12-05'
+  detail: called 12342 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*802c490 ' tools/traces/coverage/beastsp.prof
+  result: 0802c490 12342
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on story7 (first executed at game frame 6448; null deterministic): skip: display_io@6449
+    x1212, sound_io@6449 x202; return:0: vram_bg@6453 x114, vram_obj@6453 x114, display_io@6449 x1188, sound_io@6449
+    x198, screen@22 x58; return:1: vram_bg@6453 x115, vram_obj@6453 x115, display_io@6449 x1188, sound_io@6449 x198,
+    screen@22 x58. Screenshots: in the battle Result window slide-in (frame 6470) the window''s left edge differs:
+    with return:0 (and return:1) the white window frame is a narrower strip at the left edge; with skip nothing
+    visible changes. Verdict probable: The BG VRAM rows differ with return:0/1, which fits a row-span clamp feeding
+    a tilemap row copy, but the window is the Result window, so the chip-select prefix of the parent is doubtful
+    and which rows are copied is not shown.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x0802C490 --intervention return:0 --route story7 --frames 120
+  result: 'return:0: vram_bg@6453 x114, vram_obj@6453 x114, display_io@6449 x1188, sound_io@6449 x198, screen@22
+    x58'
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_802C490
+changes:
+- date: '2026-12-05'
+  what: rename sub_802C490 -> battle_chipSelectClampRowSpan_802C490
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

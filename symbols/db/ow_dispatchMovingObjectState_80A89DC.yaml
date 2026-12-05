@@ -1,0 +1,57 @@
+name: ow_dispatchMovingObjectState_80A89DC
+address: '0x080A89DC'
+kind: function
+status: probable
+summary: 'Update handler of an overworld map object that flies along a fixed angle: calls the init, move or free
+  state handler chosen by the state byte at +8.'
+interface: (r5 = overworld map object, [r5+8] = state offset 0, 4 or 8) -> void; all registers may be clobbered
+  by the handler
+details: 'Table off_80A89F0: state 0 sub_80A89FC (init: sets type byte 3, loads sprite (0x80, 0x1C, 0x6A), picks
+  the animation from the angle byte [r5+4] through byte_80A8A48, sets state 4, moves 4 steps, then runs sub_80A8A50),
+  state 4 sub_80A8A50 (move, see ow_stepMovingObjectAndFreeAtEnd_80A8A50) and state 8 sub_80A8A74 (FreeOverworldMapObject).
+  Entry of OverworldMapObjectUpdateJumptable (asm00_1.s:3174). Neighbour ow_removeObject sets state 8 for the disappearing
+  variant.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: push {r4-r7,lr}; ldr r0,=off_80A89F0; ldrb r1,[r5,#8]; ldr r0,[r0,r1]; mov lr,pc; bx r0; pop. off_80A89F0
+    = sub_80A89FC+1, sub_80A8A50+1, sub_80A8A74+1 (sub_80A8A74 = bl FreeOverworldMapObject).
+  refs:
+  - bn6f/asm/asm29.s:7428
+  - bn6f/asm/asm00_1.s:3174
+  reproduce: python3 tools/asmcat.py 0x080A89DC
+  result: 'three-entry state dispatch on [r5+8]: init, move, free'
+- method: coverage
+  date: '2026-12-05'
+  detail: called 22060 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*80a89dc ' tools/traces/coverage/beastsp.prof
+  result: 080a89dc 22060
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on beastsp_r2 (first executed at game frame 691468; null deterministic): skip: oam@691470
+    x86, palette@691470 x118, vram_bg@691470 x118, vram_obj@691470 x118, display_io@691469 x888, sound_io@691469
+    x148, screen@1294 x43; return:0: oam@691470 x86, palette@691470 x118, vram_bg@691470 x118, vram_obj@691470 x118,
+    display_io@691470 x888, sound_io@691470 x148, screen@1294 x43; return:1: oam@691470 x86, palette@691470 x118,
+    vram_bg@691470 x118, vram_obj@691470 x118, display_io@691470 x888, sound_io@691470 x148, screen@1294 x43. Screenshots:
+    on the Green Area overworld the small flying object next to the player''s sword (red patch left of the player)
+    differs between baseline and patched; the rest of the screen is identical. Verdict probable: The patch changes
+    the sprite of a moving object, which fits a handler of such an object, but skip, return:0 and return:1 are indistinguishable
+    and the init, move and free states are not told apart.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x080A89DC --intervention skip --route beastsp_r2 --frames 120
+  result: 'skip: oam@691470 x86, palette@691470 x118, vram_bg@691470 x118, vram_obj@691470 x118, display_io@691469
+    x888, sound_io@691469 x148'
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_80A89DC
+changes:
+- date: '2026-12-05'
+  what: rename sub_80A89DC -> ow_dispatchMovingObjectState_80A89DC
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

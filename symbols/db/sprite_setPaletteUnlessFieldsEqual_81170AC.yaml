@@ -1,0 +1,51 @@
+name: sprite_setPaletteUnlessFieldsEqual_81170AC
+address: '0x081170AC'
+kind: function
+status: probable
+summary: Sets the object's sprite palette to 0 when its halfwords at +0xC and +0xE are equal, otherwise to 1.
+interface: (r5 = object) -> void; r0-r2 clobbered by the call; calls sprite_setPalette(r0)
+details: r0 = 1; if halfword [r5+0xC] == halfword [r5+0xE] then r0 = 0; sprite_setPalette(r0). Called by object_refreshSpriteAnim
+  (only when [r5+4] != 3 and [r5+5] == 0), by battle_objectUpdateWithFieldC_8116F8C and by sprite_randVisibilityUpdate;
+  in the latter two [r5+0xC]/[r5+0xE] are the same fields that choose the animation, so the palette marks the state
+  where the two differ.
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'mov r0,#1; ldrh r1,[r5,#0xc]; ldrh r2,[r5,#0xe]; cmp r1,r2; bne skip; mov r0,#0; skip: bl sprite_setPalette.
+    Callers asm32.s:18782 (object_refreshSpriteAnim), 18795 (battle_objectUpdateWithFieldC_8116F8C), 18816 (sprite_randVisibilityUpdate).'
+  refs:
+  - bn6f/asm/asm32.s:18968
+  - bn6f/asm/asm32.s:18782
+  - bn6f/asm/asm32.s:18795
+  - bn6f/asm/asm32.s:18816
+  reproduce: python3 tools/asmcat.py 0x081170AC
+  result: palette 0 when +0xC == +0xE, else 1
+- method: coverage
+  date: '2026-12-05'
+  detail: called 24682 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*81170ac ' tools/traces/coverage/beastsp.prof
+  result: 081170ac 24682
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on beastsp_r9 (first executed at game frame 78429; null deterministic): skip: display_io@78430
+    x192, sound_io@78430 x32; return:0: display_io@78430 x1020, sound_io@78430 x170; return:1: display_io@78430
+    x1020, sound_io@78430 x170. Screenshots: no anchor changed besides display_io and sound_io timing; the screenshots
+    are not produced. Verdict probable: No visible effect in 120 frames: the palette index of one sprite is below
+    what the anchors resolve, or the sprite is off screen.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x081170AC --intervention skip --route beastsp_r9 --frames 120
+  result: 'skip: display_io@78430 x192, sound_io@78430 x32'
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_81170AC
+changes:
+- date: '2026-12-05'
+  what: rename sub_81170AC -> sprite_setPaletteUnlessFieldsEqual_81170AC
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py

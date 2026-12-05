@@ -1826,7 +1826,7 @@ static void init_cgb_sound(u32 sound_buf) {
     ST32(fp + 0x20, (A_t3_condScriptVmStep | 1));
     ST32(fp + 0x44, (A_battle_aiData_processStreamByte_814E7CC | 1));
     ST32(fp + 0x4C, (A_battle_aiData_readNextByteIntoVersion_814E7E0 | 1));
-    ST32(fp + 0x70, (A_sub_814FD54 | 1));
+    ST32(fp + 0x70, (A_m4a_plyXcmdDispatch_814FD54 | 1));
     ST32(fp + 0x74, (A_sub_814E758 | 1));
     ST32(fp + 0x78, (A_SampleFreqSet_814EDC0 | 1));
     ST32(fp + 0x7C, (A_sound_stopAllChannelsInBank_814E4DC | 1));

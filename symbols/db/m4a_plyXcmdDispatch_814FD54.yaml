@@ -1,0 +1,54 @@
+name: m4a_plyXcmdDispatch_814FD54
+address: '0x0814FD54'
+kind: function
+status: probable
+summary: 'Sound driver track command: reads the next command byte from the track''s command pointer and calls the
+  handler from the 4-byte table off_81C06C0 with r0 and r1 unchanged.'
+interface: (r0 = music player info, r1 = track pointer with command pointer at +0x40) -> returns what the handler
+  leaves; r2, r3 clobbered; handler called through rfu_callFuncByPtr_814DA68 (bx r2)
+details: 'Loads the byte at [[r1+0x40]], advances the pointer by 1 and stores it back, indexes off_81C06C0 by that
+  byte (lsl #2) and calls the handler through the shared bx-r2 thunk, then returns to its caller. It is installed
+  into offset 0x70 of iSoundDriverFunctionTable (libs.s:23602). The extended-command meaning follows the standard
+  m4a ply_xcmd layout (cmdPtr at +0x40); the individual handlers were not read here.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: ldr r2,[r1,#0x40]; ldrb r3,[r2]; add r2,#1; str r2,[r1,#0x40]; ldr r2,=off_81C06C0; lsl r3,r3,#2; add
+    r3,r3,r2; ldr r2,[r3]; bl rfu_callFuncByPtr_814DA68 (= bx r2); pop {r0}; bx r0. Installed at libs.s:23602 (str
+    r0,[r1,#0x70]).
+  refs:
+  - bn6f/asm/libs.s:26208
+  - bn6f/asm/libs.s:23602
+  - bn6f/asm/libs.s:23680
+  reproduce: python3 tools/asmcat.py 0x0814FD54
+  result: command byte indexes off_81C06C0, pointer at +0x40 advanced
+- method: coverage
+  date: '2026-12-05'
+  detail: called 14228 times in the beastsp route (tools/traces/coverage/beastsp.prof)
+  reproduce: grep -i '^0*814fd54 ' tools/traces/coverage/beastsp.prof
+  result: 0814fd54 14228
+- method: runtime
+  date: '2026-12-05'
+  detail: 'interventions on title_mash_a (first executed at game frame 245; null deterministic): skip: display_io@246
+    x12, sound_io@246 x2, screen@32 x60 HUNG; return:0: display_io@246 x12, sound_io@246 x2, screen@32 x60 HUNG;
+    return:1: display_io@246 x12, sound_io@246 x2, screen@32 x60 HUNG. Screenshots: the title screen (Megaman 6
+    logo) hangs: the game freezes at frame 246 in skip, return:0 and return:1 alike; the screen content differs
+    from baseline from then on (diff over the whole logo). Verdict probable: A hang with every intervention shows
+    the sound driver''s command dispatch is on the path of the main loop timing, not which command it dispatches.'
+  refs:
+  - build-wf-runs/discover-20261205-063746/intervene
+  reproduce: ./wf intervene --function 0x0814FD54 --intervention skip --route title_mash_a --frames 120
+  result: 'skip: display_io@246 x12, sound_io@246 x2, screen@32 x60 HUNG'
+sources:
+- discovery batch 46, static draft (run discover-20261205-061911)
+previous_names:
+- sub_814FD54
+changes:
+- date: '2026-12-05'
+  what: rename sub_814FD54 -> m4a_plyXcmdDispatch_814FD54
+  where: bn6f 2d2ed711
+  tool: tools/rename_symbol.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py
