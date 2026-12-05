@@ -195,3 +195,18 @@ What the sweeps showed (all measured with `coverage.py target --by-route`, greed
 
 Both: suite 722 checkpoints, 0 mismatches. The input map is in symbols/db battlePickTwoGridItems. Not reached: the win path and the full-gauge path
 (the save owns one virus, a Mettaur, which always loses; a run to game frame 30000 added nothing), sub_802AD84 and sound_playSfx66.
+
+### Long Navi-virus fights, link-navi battles, mode-9 records (2026-12-05)
+
+`chip_use` gained `bmix` (30% of battle presses are a 60-160 frame B hold) and `bleft` (20% are B+LEFT held); kind `battle` needs no poke.
+Measured with `coverage.py target --spare` (12,000-frame fights on beastsp_r11 at the 54900 encounter, calibrated turns):
+
+| scenario | record | new target functions |
+|---|---|---|
+| scn_l_r11_f13_2 (kept, suite 601 checkpoints, 0 mismatches) | 0x080AF6F0 Bass | 7 |
+| f13_1, f15_1/2 (0x080AF6B0), f17_1/2 (0x080AF600), f18_1/2 (0x080AF730) | | 0-1 each (dropped) |
+| scn_r2_t1..t3 (TomahawkMan), scn_r2_d1/d2 (DustMan), bmix + bleft, no poke | | 0-1 (dropped) |
+| scn_m9_a/b/c (battle mode 9 records 0x080AF650/660/670 as virus pokes) | | 1, 0, 0 (dropped): no NaviBonusIndex path |
+
+The 12,000-frame Falzar fight reaches 7 turns but its HP never drops below half with the owned chips. In beastsp_r2 CurPETNavi is 7 only from
+game frame 74781 to 91460 and 0xA from 470598 to 489904.

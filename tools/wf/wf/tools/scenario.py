@@ -63,6 +63,8 @@ class Inputs(BaseModel):
     tail: str = "A"                   # key_script: then this key every `tail_every` frames to the end of the input (0 = none)
     tail_every: int = 40
     items: tuple[int, ...] = ()       # menu_tour: the PET main menu entries to visit in order (0 = top)
+    bmix: bool = False                # chip_use: 30% of the presses in battle are a B hold (a charged shot or a charged form attack)
+    bleft: bool = False               # chip_use: 20% are B and LEFT held together (the B+LEFT ability of a cross or a link navi)
     wiggle: bool = True               # chip_use: a chip without a recipe gets UP/DOWN steps after its A press (steering the chip may use)
     turns: tuple[int, ...] = ()       # chip_use: the game frames at which the custom screen is ready for input (calibrate)
     start: FrameCount | None = None   # the first frame of scripted input; default `from`. Later than `from` where the base's own input
@@ -232,6 +234,18 @@ def _chip_use(inputs: Inputs, start: int) -> list[tuple[int, int]]:
                 hold = rng.randint(70, 170)
                 if t + hold + 12 < limit - 8:
                     events += [(t, _keys("B")), (t + hold, KEYS_RELEASED)]
+                    t += hold + 12
+                    continue
+            if inputs.bmix and not form and roll < 0.3:
+                hold = rng.randint(60, 160)
+                if t + hold + 12 < limit - 8:
+                    events += [(t, _keys("B")), (t + hold, KEYS_RELEASED)]
+                    t += hold + 12
+                    continue
+            if inputs.bleft and 0.3 <= roll < 0.5:
+                hold = rng.randint(30, 100)
+                if t + hold + 12 < limit - 8:
+                    events += [(t, _keys("B", "LEFT")), (t + hold, KEYS_RELEASED)]
                     t += hold + 12
                     continue
             if roll < 0.15:
