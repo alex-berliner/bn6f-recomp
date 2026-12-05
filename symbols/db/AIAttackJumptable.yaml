@@ -1,0 +1,23 @@
+name: AIAttackJumptable
+address: '0x080EAC60'
+kind: data
+previous_names: []
+status: probable
+summary: Attack action handlers for actions 0x10..0x5E (word 0 = action 0x10); a chip's action is its attack_family,
+  the other actions are enemy and navi attacks.
+evidence:
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Root of 352 never-run coverage-target functions: 203 under actions that are some chip''s attack_family
+    (e.g. 0x51 the Dragon chips 30, 0x39 RiskyHoney 21, 0x2A CornShot 15, 0x19 BatCan 12, 0x30 WideShot 12) and
+    149 under actions no chip has (0x47 16, 0x4C 15, 0x4B 12, ...). The bn6f comment on word 0 (// 0x10) fixes the
+    numbering. Neither sweep profile has any of the 352.'
+  reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
+    --never build/repro/never.tsv --table AIAttackJumptable
+  result: 352 functions; battlesweep.prof 0, chips.prof 0
+related:
+- RunAIAttack
+- object_endPwrAtkAction_80EAF36
+open_questions: []
+sources:
+- Claude Code session 2026-12-05 (never-run roots, docs/reviews/never-run-roots.md)

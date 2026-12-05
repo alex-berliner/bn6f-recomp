@@ -1,0 +1,23 @@
+name: off_80117D4
+address: '0x080117D4'
+kind: data
+previous_names: []
+status: probable
+summary: Init handlers of the B-button and power attacks (charged shots, cross/beast specials, navi bonus attacks),
+  indexed by attack id.
+evidence:
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: Root of 105 never-run coverage-target functions, one per attack id (each entry a small init function).
+    Five run dispatchers index it; none of the 105 is in a sweep profile.
+  reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
+    --never build/repro/never.tsv --table off_80117D4
+  result: 105 functions, 105 ids
+related:
+- battle_dispatchBPwrAtkHandler
+- battle_dispatchBusterAtkHandler
+- ai_dispatchBLeftAbility
+- battle_dispatchNaviBonusHandler
+open_questions: []
+sources:
+- Claude Code session 2026-12-05 (never-run roots, docs/reviews/never-run-roots.md)

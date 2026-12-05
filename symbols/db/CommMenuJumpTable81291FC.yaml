@@ -1,0 +1,21 @@
+name: CommMenuJumpTable81291FC
+address: '0x081291FC'
+kind: data
+previous_names: []
+status: probable
+summary: State handlers of the PET Network (comm) submenu (JumpTable811F7A0 slot 6), indexed by the state byte [r5+1].
+evidence:
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Root of 200 never-run coverage-target functions: states 0x00-0x0C and 0x40/0x44 ran in the routes, 0x10-0x3C
+    and 0x48 never did (0x28: 62 functions, 0x2C: 56, 0x30: 26, 0x20: 24). Which of these states need a link partner
+    is not settled.'
+  reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
+    --never build/repro/never.tsv --table CommMenuJumpTable81291FC
+  result: 200 functions under 11 never-run states
+related:
+- HandleCommMenu81291E8
+- SubMenuControl
+open_questions: []
+sources:
+- Claude Code session 2026-12-05 (never-run roots, docs/reviews/never-run-roots.md)

@@ -1,0 +1,21 @@
+name: off_804646C
+address: '0x0804646C'
+kind: data
+previous_names: []
+status: hypothesis
+summary: Update handlers of the 0x58-byte menu/GUI sprite entities (entity_runAllUpdateHandlers_80465BC), indexed
+  by the entity's type byte.
+evidence:
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Root of 188 never-run coverage-target functions (handlers at 0x8117xxx-0x811Dxxx, asm33): the GUI entity
+    types that only menus the routes never opened create (largest: type 0x3A (+0xE8) 53 functions, 0x26 (+0x98)
+    19).'
+  reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
+    --never build/repro/never.tsv --table off_804646C
+  result: 188 functions under 20 entity types
+related:
+- entity_runAllUpdateHandlers_80465BC
+open_questions: []
+sources:
+- Claude Code session 2026-12-05 (never-run roots, docs/reviews/never-run-roots.md)

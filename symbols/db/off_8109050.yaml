@@ -15,6 +15,13 @@ evidence:
   reproduce: grep -n -A12 '^off_8109050:' bn6f/asm/asm31.s
   result: 'off_8109050 (asm31.s:170592): slot 0 = off_8109B74, slot 1 (comment 0x04 Mettaur) = ForMettaur_8109EF4,
     slot 2 = off_810A550, slot 3 = off_810A9EC, slot 4 = off_810B2D0, ...'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: Root of 30 never-run coverage-target functions (Swordy 9, Kettle 4, KillrEye 4, slot 0 4, ErthDrgn 3,
+    Gunner 3); battlesweep.prof reached 10.
+  reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
+    --never build/repro/never.tsv --table off_8109050
+  result: 30 functions
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

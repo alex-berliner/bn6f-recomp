@@ -1,0 +1,20 @@
+name: off_80EC3F0
+address: '0x080EC3F0'
+kind: data
+previous_names: []
+status: probable
+summary: 'Per-subfamily attacks of chip action 0x1C (MegaBstr, SandWrm, FireHit, ...: AIAttackJumptable 0x1C = sub_80EC39C),
+  indexed by attack_subfamily.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: sub_80EC39C loads off_80EC3F0[AIAttackVars_AiDifficultyTier * 4] (the chip's attack_subfamily); it is
+    AIAttackJumptable's entry for action 0x1C. Root of 101 never-run coverage-target functions.
+  reproduce: grep -n -A14 '^sub_80EC39C:' bn6f/asm/asm31.s
+  result: 'ldrb r1, [r7,#oAIAttackVars_AiDifficultyTier]; lsl r1, #2; ldr r2, =off_80EC3F0; ldr r2, [r1,r2]'
+related:
+- sub_80EC39C
+- AIAttackJumptable
+open_questions: []
+sources:
+- Claude Code session 2026-12-05 (never-run roots, docs/reviews/never-run-roots.md)

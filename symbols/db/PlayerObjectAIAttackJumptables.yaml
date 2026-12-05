@@ -1,0 +1,23 @@
+name: PlayerObjectAIAttackJumptables
+address: '0x080EA4C8'
+kind: data
+previous_names: []
+status: probable
+summary: 'MegaMan''s (player object) attack-action tables, indexed by NaviStats.NaviIndex (byte 0x29, copied to
+  AIData.AIIndex): 0 MegaMan, then one table per form.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'playerObject_update_80EA484 indexes it by AIData.AIIndex, which battle_initNaviFromStats sets from NaviStats
+    byte 0x29. Never-run functions per index: 1: 6, 2: 31, 3: 28, 4: 15, 5: 32, 8: 15, 9: 22, 0xA: 9 (164). Indexes
+    6-0xA had form-specific entries run in the beastsp routes (Falzar crosses Spout..Dust), 1-5 never: probably
+    the Gregar crosses (Heat..Charge), not proven (the code that writes byte 0x29 on a cross was not found).'
+  reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
+    --never build/repro/never.tsv --table PlayerObjectAIAttackJumptables
+  result: 164 functions; battlesweep.prof 14
+related:
+- playerObject_update_80EA484
+- battle_initNaviFromStats
+open_questions: []
+sources:
+- Claude Code session 2026-12-05 (never-run roots, docs/reviews/never-run-roots.md)

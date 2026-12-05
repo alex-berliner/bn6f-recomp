@@ -1,0 +1,20 @@
+name: off_8007B50
+address: '0x08007B50'
+kind: data
+previous_names: []
+status: probable
+summary: 'Per-battle-mode frame handlers of battle_update_8007A44, indexed by GetBattleMode (mode 6: sub_800961C,
+  7, 9 have their own).'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'battle_update_8007A44: bl GetBattleMode; lsl r0, #2; ldr r1, =off_8007B50; ldr r0, [r1,r0]; bx. All 72
+    never-run functions rooted here are under mode 6 (sub_800961C); battlesweep.prof reached 25 of them, so some
+    battle-settings record selects mode 6.'
+  reproduce: grep -n -B2 -A4 'ldr r1, off_8007B4C' bn6f/asm/asm00_1.s
+  result: GetBattleMode indexes off_8007B50
+related:
+- battle_update_8007A44
+open_questions: []
+sources:
+- Claude Code session 2026-12-05 (never-run roots, docs/reviews/never-run-roots.md)

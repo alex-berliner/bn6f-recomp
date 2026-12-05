@@ -1,0 +1,22 @@
+name: T1BattleObjectJumptable
+address: '0x08003C9C'
+kind: data
+previous_names: []
+status: probable
+summary: Per-index update functions of type-1 battle objects (RunBattleObjectLogic); an index is created only by
+  a bl object_spawnType1/sub_800333C with that constant in r0.
+evidence:
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Every bl to the eight spawners (object_spawnType1, sub_800333C, object_spawnType3, sub_8003374, spawnBattleObjectType3, object_spawnType4, spawnBattleObject4, spawnBattleObjectTypeFour) has a mov r0, #imm before it, 394 distinct (type, index) pairs (no computed index; SpawnObjectsFromList, the only data-driven spawner,
+    is used with overworld lists). So a T1/T3/T4 object index runs exactly when one of its spawners runs, and tools/never_run_roots.py
+    replaces the table words by spawner -> object edges. Objects whose every spawner is unused code are in symbols/coverage-exclude.tsv
+    (class unreachable).'
+  reproduce: python3 tools/never_run_roots.py --unreachable 2>&1 | grep -c "t[134]_0x"
+  result: object entry functions among the 317 unreachable ones
+related:
+- RunBattleObjectLogic
+- object_spawnType1
+open_questions: []
+sources:
+- Claude Code session 2026-12-05 (never-run roots, docs/reviews/never-run-roots.md)

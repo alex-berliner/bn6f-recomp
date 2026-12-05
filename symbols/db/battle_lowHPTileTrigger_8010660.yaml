@@ -52,6 +52,13 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9.'
   reproduce: grep -l '^08010660 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Root (call site 0x080106A6, never executed) of 54 never-run coverage-target functions: the panel effect
+    a navi fires once its HP is at most 25% (spawns object t1 0x4B and its chain). No route brought a boss navi
+    that low without deleting it.'
+  reproduce: python3 tools/never_run_roots.py --why t1_0x4b_80C3218
+  result: 'd11 battle_lowHPTileTrigger_8010660 --bl 0x080106A6 site never ran--> sub_80E90FE (and the two other sites)'
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm00_2.c

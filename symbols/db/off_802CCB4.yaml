@@ -1,0 +1,33 @@
+name: off_802CCB4
+address: '0x0802CCB4'
+kind: data
+previous_names: []
+status: probable
+summary: 'Launch handlers of the special chips (attack_family 0x15: support, obstacle, trap and PA chips), indexed
+  by the chip''s attack_subfamily.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'battle_aiPlayerUseChipAction_8017AB4 calls useChipRelated_80127C0, which returns ChipData byte 0xB (attack_family,
+    somethingWriteChipParams_80126E4) and stores byte 0xC (attack_subfamily) in AIAttackVars+3 (AiDifficultyTier);
+    when the family is 0x15 it loads off_802CCB4[AIAttackVars+3 * 4] and calls it. Root of 490 never-run target
+    functions (one subfamily each: e.g. 0x25 DblBeast 47, 0x1E DblHero 26, 0xC Snake 25, 0x1C Sensor 25, 0x17 BurnSqr
+    22, 0x9 Fanfare/Discord/Timpani/Silence 22).'
+  reproduce: grep -n -A40 '^battle_aiPlayerUseChipAction_8017AB4:' bn6f/asm/asm00_2.s | grep -n 'useChipRelated_80127C0\|0x15\|off_8017BB8\|r7,#3'
+  result: 'cmp r0, #0x15 after useChipRelated_80127C0; ldrb r1, [r7,#3]; lsl r1, #2; ldr r3, =off_802CCB4; ldr r3,
+    [r3,r1]; bx r3'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: Root of 490 never-run coverage-target functions (2026-12-05, 38 route maps); the October chip sweep (chips.prof)
+    reached only 33 of them although every chip was in its folders, so random input rarely launches these chips.
+    A boss scenario with eBattleFolder poked to hold the chip and scripted input that selects and uses it should
+    run each subfamily.
+  reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
+    --never build/repro/never.tsv --table off_802CCB4
+  result: 490 functions in 31 subfamilies; chips.prof 33, battlesweep.prof 0
+related:
+- battle_aiPlayerUseChipAction_8017AB4
+- ai_runChipAttackState
+open_questions: []
+sources:
+- Claude Code session 2026-12-05 (never-run roots, docs/reviews/never-run-roots.md)

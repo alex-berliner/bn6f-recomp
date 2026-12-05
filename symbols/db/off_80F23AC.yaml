@@ -27,6 +27,17 @@ evidence:
   reproduce: python3 -c "d=open('bn6f/bn6f.gba','rb').read(); import struct; b=struct.pack('<I',0x08103C74); print([hex(0x08000000+i)
     for i in range(len(d)) if d.startswith(b,i)])"
   result: '[''0x80f23fc'']'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Root of 463 never-run coverage-target functions (2026-12-05, after the new exclusions): by navi AI index
+    1 HeatMan 65, 2 ElecMan 61, 3 SlashMan 55, 4 EraseMan 53, 5 ChargeMan 79, 0x17 (enemy id 0x185, unnamed) 79,
+    0x15 Cybeast Falzar 20, 0x13 Bass 15, 0xB ProtoMan 11, 0x8 TenguMan 10, 0x18 8, 0xE CircusMan 5. battlesweep.prof
+    (every battle-settings record poked) reached 235 of them. AIs 1-5 have one battle-settings record each (enemy
+    ids 0x101, 0x107, 0x10D, 0x113, 0x119) and no route fights them. The 32 functions whose only roots are slot
+    0x14 (Cybeast Gregar: off_8103C74 and off_80F2668[0x14]) are now in symbols/coverage-exclude.tsv (class gregar).'
+  reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
+    --never build/repro/never.tsv --table off_80F23AC
+  result: 463 functions; +0x4..+0x14 (AIs 1-5) 313
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
