@@ -886,17 +886,12 @@ def ensure_route_states(route: Route, *, mgba_run: Path, bios: Path,
     head = not _state_is_usable(state_path_at(route, 1))
     if missing or head:
         prefix = str(out_dir / str(route.name))
-        import gamepaths  # noqa: PLC0415
-        sav = Path(gamepaths.TRACES) / f"{route.name}.sav"
         cmd = [str(mgba_run), str(_origin_rom()), "--quiet",
                "--frames", str(last * 3 + 1000), "--bios", str(bios),
                "--input", str(route.trace),
                "--game-frame-addr", _game_frame_addr(),
                "--until-game-frame", str(last),
-               "--save-state-every", str(stride), prefix]
-        if sav.exists():
-            cmd.append("--save")
-            cmd.append(str(sav))
+               "--save-state-every", str(stride), prefix] + replay_flags(route)
         subprocess.run(cmd, capture_output=True, text=True, check=False,
                        timeout=STATE_RUN_TIMEOUT)
         if head or not _state_is_usable(state_path_at(route, 1)):
@@ -1009,8 +1004,6 @@ def _profile_pcs(route: Route, start: int, until: int, *, mgba_run: Path, bios: 
     addresses the route actually executes there. `mgba_run` writes profile.txt into the
     working directory, so each worker gets its own."""
     import tempfile                                                     # noqa: PLC0415
-    import gamepaths                                                    # noqa: PLC0415
-    sav = Path(gamepaths.TRACES) / f"{route.name}.sav"
     with tempfile.TemporaryDirectory(dir=str(workdir)) as here:
         cmd = [str(mgba_run), str(_origin_rom()),
                "--quiet", "--frames", str((until - start) * 4 + 64),
@@ -1019,9 +1012,7 @@ def _profile_pcs(route: Route, start: int, until: int, *, mgba_run: Path, bios: 
                "--load-state", str(state_path_at(route, start)),
                "--resume-game-frame", str(start),
                "--until-game-frame", str(until + 8),
-               "--profile-game", "0", str(until)]
-        if sav.exists():
-            cmd.extend(["--save", str(sav)])
+               "--profile-game", "0", str(until)] + replay_flags(route)
         try:
             subprocess.run(cmd, capture_output=True, text=True, check=False,
                            timeout=STATE_RUN_TIMEOUT, cwd=here)
@@ -1145,8 +1136,6 @@ def _count_entry(address: GuestAddress, route: Route, start: int, until: int, *,
         # frame (see first_game_frame). Answering 0 rather than running the route from
         # the beginning keeps a mis-anchored probe from costing a whole route pass.
         return 0
-    import gamepaths  # noqa: PLC0415
-    sav = Path(gamepaths.TRACES) / f"{route.name}.sav"
     cmd = [str(mgba_run), str(_origin_rom()),
            "--quiet", "--frames", str((until - start) * 4 + 64),
            "--bios", str(bios),
@@ -1156,9 +1145,7 @@ def _count_entry(address: GuestAddress, route: Route, start: int, until: int, *,
            "--resume-game-frame", str(start),
            "--until-game-frame", str(until + 8),
            "--profile-game", "0", str(until),
-           "--count-entry", str(int(address))]
-    if sav.exists():
-        cmd.extend(["--save", str(sav)])
+           "--count-entry", str(int(address))] + replay_flags(route)
     try:
         # cwd: --profile-game writes its profile.txt into the working directory, and the
         # count histogram is printed with it. Keep that out of the checkout.
@@ -1196,13 +1183,62 @@ def _game_frame_addr() -> str:
     return f"0x{value}"
 
 
-def _poke_arg(route: Route) -> str:
-    """The mgba_run --poke-at lines a route needs (its NAME.poke, copied from tools/traces).
-    mgba_run wants the file in the loop that runs --frames (the trace loop reads inputs
-    on each game frame; the pokes are replayed by --poke-at at fixed points). The wf approach
-    here is to leverage --poke once at boot via --save (NAME.sav), so the per-frame input
-    file is the .trace alone. See tools/lockstep.sh for the same trick."""
-    return ""                                              # NAME.sav replays via --save below
+class ReplayFlagsError(RuntimeError):
+    """The route's save or poke file cannot be turned into mgba_run flags (a missing .sav
+    that the .poke says it needs, or no main_awaitFrame in the ELF). Replaying without
+    them would silently diverge from the recording, so the run stops instead."""
+
+
+def _main_await_frame_pc(elf: Path) -> str:
+    """main_awaitFrame's address in `elf`, as 8 hex digits ('' if absent)."""
+    nm = shutil.which("arm-none-eabi-nm") or "nm"
+    out = subprocess.run([nm, str(elf)], capture_output=True, text=True, check=False,
+                         timeout=60).stdout
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) == 3 and parts[2] == "main_awaitFrame":
+            return parts[0]
+    return ""
+
+
+def replay_flags(route: Route) -> list[str]:
+    """The mgba_run flags that replay `route` as tools/common.sh `poke_args` does for the
+    ORIGINAL ROM: `--save ROUTE.sav`; for a ROUTE.poke, `--poke-live` when it has a
+    `# poke-live` line, then one `--poke-at 0xPC FRAME SPEC` per non-comment line, FRAME being
+    the part before ':' (after ':' when live) and PC main_awaitFrame in bn6f.elf.
+
+    Every run of a route uses these flags, the patched trials too: a patched ROM is the
+    original with a few bytes changed at one function, so it gets exactly the baseline's
+    flags (poke_args' "non-original ROM with N:M pairs -> live" rule is not applied to it:
+    that would move the patched run's writes off the baseline's). Pokes are applied by
+    mgba_run from a --load-state start too: those before --resume-game-frame are already in
+    the state and skipped, the rest land as in a cold run."""
+    import gamepaths  # noqa: PLC0415
+    traces = Path(gamepaths.TRACES)
+    sav = traces / f"{route.name}.sav"
+    poke = traces / f"{route.name}.poke"
+    flags: list[str] = ["--save", str(sav)] if sav.exists() else []
+    if not poke.exists():
+        return flags
+    lines = poke.read_text().splitlines()
+    need = next((ln[len("# needs-sav: "):] for ln in lines if ln.startswith("# needs-sav: ")), "")
+    if need and not sav.exists():
+        raise ReplayFlagsError(f"{sav} is missing; make it with: {need}")
+    elf = Path(gamepaths.ORIG_ELF)
+    pc = _main_await_frame_pc(elf)
+    if not pc:
+        raise ReplayFlagsError(f"main_awaitFrame not found in {elf} (needed for {poke}); "
+                               f"the ELF must sit next to the ROM")
+    live = any(ln.startswith("# poke-live") for ln in lines)
+    if live:
+        flags.append("--poke-live")
+    for ln in lines:
+        if not ln.strip() or ln.lstrip().startswith("#"):
+            continue
+        g, _, spec = ln.strip().partition(" ")
+        g = g.split(":", 1)[-1] if live else g.split(":", 1)[0]
+        flags += ["--poke-at", f"0x{pc}", g, spec]
+    return flags
 
 
 # ── state save / load ──────────────────────────────────────────
@@ -1217,9 +1253,7 @@ def save_state_at(route: Route, *, at_frame: int, mgba_run: Path, bios: Path,
     if at_frame < 1:
         raise ValueError(f"at_frame must be >= 1 (mgba_run --until-game-frame 0 exits immediately); "
                           f"got {at_frame}")
-    import gamepaths  # noqa: PLC0415
-    sav = Path(gamepaths.TRACES) / f"{route.name}.sav"
-    save_arg = ["--save", str(sav)] if sav.exists() else []
+    save_arg = replay_flags(route)
     cmd = [str(mgba_run), str(_origin_rom()), "--quiet",
            "--frames", "200000", "--bios", str(bios),
            "--input", str(route.trace),
@@ -1422,9 +1456,7 @@ def _observe_one(*, rom: Path, route: Route, state_path: Path, start_frame: int,
     has_watch = any(a.is_register_set for a in anchors)
     has_screen = any(a.is_screen for a in anchors)
     hw_budget = max(frames * 4, 500)
-    import gamepaths  # noqa: PLC0415
-    sav = Path(gamepaths.TRACES) / f"{route.name}.sav"
-    save_arg = ["--save", str(sav)] if sav.exists() else []
+    save_arg = replay_flags(route)
     cmd = [str(mgba_run), str(rom), "--quiet",
            "--frames", str(hw_budget),
            "--bios", str(bios),
@@ -1888,6 +1920,7 @@ def run_intervene_one(*, function: FunctionInfo, intervention: str, k: int | Non
     state_path = state_path_at(route, start)
     if not state_path.exists() or state_path.stat().st_size == 0:
         save_state_at(route, at_frame=start, mgba_run=mgba_run, bios=bios, out=state_path)
+    PATCHED_DIR.mkdir(parents=True, exist_ok=True)   # a fresh checkout has no build/intervene yet
     rom_dir = Path(tempfile.mkdtemp(prefix=f"{label[:60]}-", dir=str(PATCHED_DIR)))
     try:
         patched = patch_rom(_origin_rom(), function, intervention, k, rom_dir)

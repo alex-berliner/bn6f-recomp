@@ -17,8 +17,11 @@ Runs are tracked in the Burr UI under project `recomp-intervene` (and
 python -m wf intervene --function NAME_OR_ADDR --intervention skip|null|return:K \
                        [--route R | --route auto] [--frames N]
 python -m wf intervene-pilot [--route R | auto] [--frames N] [--random N] \
-                             [--only NAME]... [--jobs J]
+                             [--only NAME[@ROUTE]]... [--jobs J]
 ```
+
+`--only NAME@ROUTE` runs that function on its own recorded route (any function, not only
+the 24 named ones), so one table can mix routes (`--random 0`).
 
 `--route auto` (the default) picks the shortest recorded route that *enters* the
 function (facts first, execution map to confirm — §2). `--intervention` is one
@@ -408,6 +411,39 @@ build/intervene/exec-maps/        ROUTE.json: which addresses each segment execu
 workflow code can run from any worktree, but the ROMs, the recordings and the cached
 states are shared. `patched-roms/` is only ever a scratch parent for
 `tempfile.mkdtemp`, and the 945 MB of ROM copies an earlier pilot left there are gone.
+
+## Pokes and saves (the soft-reset sections of beastsp)
+
+A route is a `.trace` plus, when it has them, a `.sav` and a `.poke`. Until 2026-12-04 intervene
+passed only `--save`: a route whose `.poke` forces state mid-run (the RNG words and other values
+that the `beastsp_r1..r11` sections must be given, at hundreds of frames) replayed without it and
+drifted off the recording. Every `mgba_run` of intervene (the state grid pass, the execution
+map, the first-frame probes, `save_state_at`, the baseline and the patched trial) now takes its
+flags from `replay_flags(route)` in `tools/wf/wf/tools/intervene.py`, which mirrors
+`poke_args` in `tools/common.sh` for the original ROM:
+
+- `--save ROUTE.sav` when the file exists; a `# needs-sav:` line in the `.poke` with no `.sav`
+  stops the run with that command (`ReplayFlagsError`).
+- `main_awaitFrame` is read from `bn6f/bn6f.elf` (`arm-none-eabi-nm`, else `nm`); not found is
+  an error, since the pokes would land nowhere.
+- `--poke-live` when the `.poke` has a `# poke-live` line, then one `--poke-at 0xPC FRAME SPEC`
+  per non-comment line; FRAME is the part before `:` (after it when live).
+- A patched ROM is the original with a few bytes changed, so it gets exactly the baseline's
+  flags: `poke_args`' rule "a non-original ROM with `N:M` pairs replays live" is not applied.
+
+`mgba_run --load-state` keeps the pokes right: with `--resume-game-frame G` it skips the pokes
+before G (already in the state) and applies the rest as in a cold run. The state cache key
+(`route_fingerprint`) already hashes `ROUTE.poke` and `ROUTE.sav` with the trace, so a changed
+`.poke` makes new states. `--route auto` reads `build/facts`, which predate the split; for the
+sections name the route (`--route beastsp_r4` or `--only NAME@beastsp_r4`).
+
+Checked on the spare box (2026-12-04, `beastsp_r4`, 91 pokes after frame 18000 of 103): a state
+saved at game frame 18000 and resumed, against a cold replay from frame 0 of the same flags,
+dumped at game frames 18700, 22000, 28000 and 33000: the game frame counter (u16 0x0200A210) and
+the RNG word (0x020013F0) are equal, and all of EWRAM, IWRAM, VRAM, palette and OAM are
+byte-identical, at every one (e.g. 18700: counter 0x490c, RNG 0xc22e187c; 33000: 0x80e8,
+0xbb22237d). `tools/wf/tests/test_intervene.py` checks `replay_flags` against `poke_args` for
+every `.poke` in tools/traces.
 
 ## Pilot
 

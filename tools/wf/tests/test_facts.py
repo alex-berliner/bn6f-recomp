@@ -214,8 +214,8 @@ def test_route_lengths_come_from_wf_routes_at_run_time() -> None:
     """`beastsp` keeps growing as the vidsync recording is imported, so the length is read
     from wf/routes.py when the run starts, never written down here."""
     from wf.routes import LONG_ROUTES
-    beastsp = next(route for route in LONG_ROUTES if route.name == "beastsp")
-    assert route_lengths()["beastsp"] == int(beastsp.length)
+    beastsp = next(route for route in LONG_ROUTES if route.name == "beastsp_r1")
+    assert route_lengths()["beastsp_r1"] == int(beastsp.length)
     assert route_lengths()["wander"] > 0
 
 

@@ -369,6 +369,7 @@ class PilotState(BaseModel):
     random_pool: tuple[FunctionName, ...] = ()    # candidates in draw order, more than `random`
     random_want: int = 24                        # how many of the pool a route really enters
     route: RouteName = "auto"
+    routes_by_name: dict[str, RouteName] = {}    # `--only NAME@ROUTE`: that function runs on that route
     frames: int = DEFAULT_FRAMES
     jobs: int = 8
     selected_named: tuple[FunctionName, ...] = ()
@@ -418,6 +419,7 @@ class PilotRunInput(Result):
     random_pool: tuple[FunctionName, ...]
     random_want: int
     route: RouteName
+    routes_by_name: dict[str, RouteName] = {}
     frames: int
     jobs: int
 
@@ -480,7 +482,8 @@ def run_pilot_trials(given: PilotRunInput) -> PilotRunOutput:
         except ValueError as err:
             notes.append(ToolMessage(f"{name}: {err}"))
             continue
-        candidates = [fixed_route] if fixed_route is not None else list(it.routes_executing(finfo))
+        own_route = route_named(given.routes_by_name[name]) if name in given.routes_by_name else fixed_route
+        candidates = [own_route] if own_route is not None else list(it.routes_executing(finfo))
         if not candidates:
             notes.append(ToolMessage(f"{name}: no recorded route lists it; skipped"))
             continue

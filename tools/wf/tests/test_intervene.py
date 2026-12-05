@@ -656,10 +656,10 @@ def test_pick_route_uses_the_facts_layer() -> None:
 
 
 def test_state_stride_keeps_the_state_count_bounded() -> None:
-    """A route's cached states must stay bounded whatever its length: `beastsp` is
-    432,312 frames and one state every 32 frames would be 13,500 x 380 KB."""
+    """A route's cached states must stay bounded whatever its length: `beastsp_r2` is
+    732,811 frames and one state every 32 frames would be 22,900 x 380 KB."""
     from wf.routes import route_named
-    for name in ("battles1", "beastsp"):
+    for name in ("battles1", "beastsp_r2"):
         route = route_named(RouteName(name))
         stride = it.state_stride(route)
         assert stride >= it.STATE_STRIDE_MIN
@@ -959,7 +959,7 @@ def test_state_paths_line_up_with_the_bulk_pass() -> None:
     `ensure_route_states` reported one cached state, every probe fell back to a
     full-route run and a one-function pilot took minutes instead of seconds."""
     from wf.routes import route_named
-    for route_name, frames in (("wander", 8000), ("battles1", 20111), ("beastsp", 432312)):
+    for route_name, frames in (("wander", 8000), ("battles1", 20111), ("beastsp_r2", 732811)):
         route = route_named(RouteName(route_name))
         stride = it.state_stride(route)
         assert it.state_path_at(route, stride).name == f"{route_name}_{stride:07d}.state"
@@ -1053,3 +1053,71 @@ def test_first_frame_search_finds_a_function_past_the_old_window() -> None:
     frame = it.first_game_frame(finfo, route, mgba_run=_mgba_run(), bios=BIOS,
                                 frames_window=min(400, int(route.length)))
     assert frame is None or 1 <= frame <= min(400, int(route.length))
+
+# ── replay flags (ROUTE.sav / ROUTE.poke -> mgba_run flags, as tools/common.sh poke_args) ──
+
+def _poke_route(tmp_path, monkeypatch, name, poke=None, sav=False):
+    import gamepaths
+    monkeypatch.setattr(gamepaths, "TRACES", str(tmp_path))
+    monkeypatch.setattr(it, "_main_await_frame_pc", lambda elf: "08001234")
+    if poke is not None:
+        (tmp_path / f"{name}.poke").write_text(poke)
+    if sav:
+        (tmp_path / f"{name}.sav").write_bytes(b"x")
+    return Route(name=RouteName(name), trace=tmp_path / f"{name}.trace", length=FrameCount(10))
+
+
+def test_replay_flags_without_files_is_empty(tmp_path, monkeypatch):
+    assert it.replay_flags(_poke_route(tmp_path, monkeypatch, "r")) == []
+
+
+def test_replay_flags_not_live_uses_frame_before_colon(tmp_path, monkeypatch):
+    route = _poke_route(tmp_path, monkeypatch, "r", sav=True,
+                        poke="# comment\n\n5:7 0x200a210=0x4348/2\n9 0x1=2/1,0x3=4/4\n")
+    assert it.replay_flags(route) == [
+        "--save", str(tmp_path / "r.sav"),
+        "--poke-at", "0x08001234", "5", "0x200a210=0x4348/2",
+        "--poke-at", "0x08001234", "9", "0x1=2/1,0x3=4/4"]
+
+
+def test_replay_flags_live_uses_frame_after_colon(tmp_path, monkeypatch):
+    route = _poke_route(tmp_path, monkeypatch, "r",
+                        poke="# poke-live: why\n5:7 0x1=2/1\n9 0x3=4/1\n")
+    assert it.replay_flags(route) == [
+        "--poke-live",
+        "--poke-at", "0x08001234", "7", "0x1=2/1",
+        "--poke-at", "0x08001234", "9", "0x3=4/1"]
+
+
+def test_replay_flags_needs_sav_stops_with_the_command(tmp_path, monkeypatch):
+    route = _poke_route(tmp_path, monkeypatch, "r",
+                        poke="# needs-sav: python3 tools/traces/split_route.py sav X\n0 0x1=2/1\n")
+    with pytest.raises(it.ReplayFlagsError, match="split_route.py sav X"):
+        it.replay_flags(route)
+
+
+def test_replay_flags_missing_main_awaitframe_stops(tmp_path, monkeypatch):
+    route = _poke_route(tmp_path, monkeypatch, "r", poke="0 0x1=2/1\n")
+    monkeypatch.setattr(it, "_main_await_frame_pc", lambda elf: "")
+    with pytest.raises(it.ReplayFlagsError, match="main_awaitFrame"):
+        it.replay_flags(route)
+
+
+def test_replay_flags_match_common_sh_for_every_route():
+    """For the real routes: replay_flags equals what tools/common.sh poke_args prints for the
+    original ROM (skipped without bash, arm-none-eabi-nm, or the ELF)."""
+    import gamepaths, shutil, subprocess
+    if not (shutil.which("arm-none-eabi-nm") and Path(gamepaths.ORIG_ELF).exists()):
+        pytest.skip("no arm-none-eabi-nm / bn6f.elf")
+    root = Path(gamepaths.TRACES).parent.parent
+    for poke in sorted(Path(gamepaths.TRACES).glob("*.poke")):
+        name = poke.stem
+        trace = Path(gamepaths.TRACES) / f"{name}.trace"
+        sav = Path(gamepaths.TRACES) / f"{name}.sav"
+        if "needs-sav" in poke.read_text() and not sav.exists():
+            continue
+        out = subprocess.run(
+            ["bash", "-c", f'export ROOT={root}; source tools/common.sh; poke_args "$ORIG_ROM" {trace}'],
+            cwd=root, capture_output=True, text=True, timeout=60)
+        route = Route(name=RouteName(name), trace=trace, length=FrameCount(1))
+        assert it.replay_flags(route) == out.stdout.split(), name

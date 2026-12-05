@@ -587,8 +587,17 @@ def start_intervene_pilot(command: IntervenePilotCommand) -> None:
     run_id, run_dir = new_run("intervene-pilot")
     selected_named = tuple(PILOT_NAMED)
     selected_random: tuple[FunctionName, ...] = tuple()
+    routes_by_name: dict[str, str] = {}
     if command.only:
-        selected_named = tuple(name for name in command.only if name in PILOT_NAMED)
+        # NAME runs on the pilot's route; NAME@ROUTE on its own (a recorded route's name). Any
+        # function is allowed, not only the 24 named ones.
+        names: list[str] = []
+        for item in command.only:
+            name, _, own = item.partition("@")
+            names.append(name)
+            if own:
+                routes_by_name[name] = own
+        selected_named = tuple(names)
     random_pool: tuple[FunctionName, ...] = ()
     seed = command.seed
     if seed is None:
@@ -608,7 +617,8 @@ def start_intervene_pilot(command: IntervenePilotCommand) -> None:
         random_pool = tuple(chosen[len(selected_named):])
     start = PilotState(run_dir=run_dir, named=selected_named, random=random_pool,
                        random_pool=random_pool, random_want=command.random,
-                       route=command.route, frames=command.frames, jobs=command.jobs)
+                       route=command.route, routes_by_name=routes_by_name,
+                       frames=command.frames, jobs=command.jobs)
     state = intervene_pilot_graph().start(start, run_id, tracked=False)
     if isinstance(state, Finished):
         state = state.state
@@ -897,7 +907,8 @@ def build_intervene_pilot_parser(commands: argparse._SubParsersAction) -> argpar
     intpilot.add_argument("--random", type=int, default=24,
                            help="how many random reached functions to add (default 24)")
     intpilot.add_argument("--only", action="append", default=[],
-                           help="run only these named functions (repeatable)")
+                           help="run only these functions (repeatable): NAME, or NAME@ROUTE for a "
+                                "function with its own recorded route")
     intpilot.add_argument("--jobs", type=int, default=8,
                            help="how many functions to run at a time (default 8)")
     intpilot.add_argument("--seed", type=int, default=None,
