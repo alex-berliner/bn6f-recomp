@@ -603,6 +603,31 @@ bn6f source on 2026-10-10 (`tools/layout.py`, §2 Layout).
   (toolchain from `tools/build_toolchain.sh`; bn6f's default path
   `bn6f/tools/binutils` is not built here). Prints `bn6f.gba: OK` when identical.
 
+### Discovery batches
+
+Naming route-run placeholders goes in batches of about 25, and every batch runs
+the same seven stages in order (the tally and per-batch notes are in
+`symbols/discovery-progress.md`):
+
+1. **pick**: placeholders the routes run (coverage `.prof` hits) with no symbols/db entry.
+2. **draft (static)**: entries written from the assembly, callers and callees; at most
+   probable, because nothing has run yet.
+3. **intervene**: `./wf intervene-pilot --only NAME@ROUTE ...` (or `./wf intervene` for one)
+   on the spare box: null (the determinism control), skip, return:0 and return:1, on the
+   shortest route whose execution map enters the function; how it works and what it can
+   miss: [intervene-notes](workflows/intervene-notes.md).
+4. **judge**: each result against the name. The effect matches -> `confirmed`; no anchor
+   changed -> stays `probable` (the anchors are hardware state, so a RAM-only effect is
+   invisible); the effect contradicts the name -> a new name or `hypothesis`. Every entry
+   gets a `runtime` evidence item whose `reproduce` is the exact `./wf intervene` command.
+5. **record**: `tools/symdb.py check`, then `./wf record` (§6 above).
+6. **golden/export**: `tools/lifter/golden.py update` and
+   `tools/sym/export_imported_symbols.py`, since the renames moved bn6f.
+7. **suite**: the full `tools/suite.sh` (27 routes) on the spare box on the port ROM.
+
+A batch is landed only when all seven are done; a stage that fails stops the batch
+where it is.
+
 ## 7. Lessons and pitfalls
 
 - A background `&` on a chain that sets a shell variable backgrounds the

@@ -2,12 +2,27 @@
 
 Goal: name the sub_XXXXXXX placeholders that the recorded routes actually run
 (beastsp route priority: battle, chips, encounters, map objects, text/chatbox,
-menus), in batches of ~25. Method per batch: pick route-run placeholders,
-build context (assembly, named callers/callees, db summaries, contracts,
-captured calls, structs), ask the outside model (tools/llm.py chain:
-hyper/glm-5.3-flash, then hyper/qwen3.8-flash, then minimax/MiniMax-M3),
-verify every claim against the real assembly/coverage, write symbols/db
-entries, rename probable ones via ./wf record, gate per batch, commit.
+menus), in batches of ~25.
+
+Every batch, from batch 46 on, runs these seven stages in order (docs/PROCESS.md section 6,
+"Discovery batches"; no stage is skipped):
+
+1. **pick**: route-run placeholders without a symbols/db entry (coverage .prof hits, 16-200 bytes).
+2. **draft (static)**: a Claude subagent reads the assembly, callers and callees and writes
+   symbols/db entries (status probable at most), each claim checked against the assembly.
+3. **intervene**: `./wf intervene-pilot --only NAME@ROUTE ...` on the spare box, interventions
+   null, skip, return:0, return:1 on the shortest route that runs the function.
+4. **judge**: one Claude pass per result against the name: effect matches -> confirmed; no
+   visible effect -> stays probable; effect contradicts -> rename or downgrade to hypothesis.
+   Every entry gets a `runtime` evidence item with the exact `./wf intervene` command.
+5. **record**: `tools/symdb.py check`, then `./wf record` (bn6f comments and renames, port
+   rebuilt, commit).
+6. **golden/export**: `tools/lifter/golden.py update` and
+   `tools/sym/export_imported_symbols.py` for the moved bn6f.
+7. **suite**: the full 27-route `tools/suite.sh` on the spare box on the port ROM.
+
+Batches 1 to 44 used outside models for stage 2 and had no stage 3 or 4; batch 45 got
+stages 3 and 4 afterwards (2026-12-04).
 
 Scratch helpers (gitignored): build/repro/discover/{pick,ctx,driver,check,family,write_entries}.py
 
