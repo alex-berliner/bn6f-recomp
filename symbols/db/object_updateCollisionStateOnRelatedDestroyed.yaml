@@ -32,6 +32,14 @@ evidence:
     run wf investigate investigate-20261018-223614; the run''s proposed name object_updateCollisionState
     was contested; tools/investigate_land.py dedupe gave this distinct name (hyper/glm-5.3-flash proposed,
     minimax/MiniMax-M3 agreed)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: every static root is a Cybeast Gregar slot
+    (navi AI 0x14: off_8103C74+0x2C; off_80F23AC[0x14] = off_8103C74, off_80F2668[0x14]), which no Falzar battle
+    uses (see off_80F23AC''s symbols/db evidence) (tools/never_run_roots.py --why object_updateCollisionStateOnRelatedDestroyed).
+    A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why object_updateCollisionStateOnRelatedDestroyed
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - Which object types use this update (no callers known) and what CurAction 0xB means exactly for the related
   object

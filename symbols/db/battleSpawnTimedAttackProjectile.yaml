@@ -25,6 +25,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E6924
   result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-024706'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred
+    to by unreachable or unused code: off_80E68F0; battle objects of types 1/3/4 are created only by bl object_spawnType1/3/4
+    (and their list-linking variants) with a constant r0, so an object whose spawners are unused never exists (tools/never_run_roots.py
+    --unreachable). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battleSpawnTimedAttackProjectile
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The precise identity and semantics of sub_80E698E and sub_80E6A7C are unknown.
 - The incoming packed r2 value and the exact meaning of the type-0x77 spawned object remain undocumented.

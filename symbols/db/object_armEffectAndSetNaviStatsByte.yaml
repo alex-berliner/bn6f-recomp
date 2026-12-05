@@ -41,6 +41,14 @@ evidence:
     prefix-aligned name would be ''object_armEffectAndSetNaviStatsByte''.; run wf investigate investigate-20261018-230610;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'The value it writes to NaviStats byte 5 (BPwrAtk) and the related object''s AIData BPwrAtk is the object''s
+    Param2, i.e. attack_param_2 of the chip that spawned the t4 0x84 object through off_802CCB4[0x26] (sub_80E979C,
+    r4 = the chip''s attack params): PunchArm 0x23, NeedlArm 0x24, PuzzlArm 0x25, BoomrArm 0x26 (Param1 2). battle_updateNaviForm
+    (Param1 1) does the same for BugRSwrd 0x21 and BgDthThd 0x22.'
+  reproduce: 'grep -n ''attack_family: 0x15, attack_subfamily: 0x26'' -A6 bn6f/data/ChipDataArr.s | grep param'
+  result: 'Param1/Param2 per chip: 2/0x23..0x26 (arms), 1/0x21, 1/0x22, 0/0 (HubBatc), 3/0 (DarkInvs)'
 open_questions:
 - what game event this action represents (effect id 0x5C and stats byte 5 semantics unknown; no caller
   known)

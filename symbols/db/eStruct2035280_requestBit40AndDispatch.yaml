@@ -23,6 +23,14 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; no referrer
+    but words inside libs.s asset blobs (>= 0x08150000); battle objects of types 1/3/4 are created only by bl object_spawnType1/3/4
+    (and their list-linking variants) with a constant r0, so an object whose spawners are unused never exists (tools/never_run_roots.py
+    --unreachable). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why eStruct2035280_requestBit40AndDispatch
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - no known callers, so the game meaning of request bit 0x40 (which event/state it triggers) is unknown
 - what dispatch_801DA48 does with the request dword would confirm the dispatch semantics

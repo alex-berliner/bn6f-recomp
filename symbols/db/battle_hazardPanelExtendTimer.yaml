@@ -38,6 +38,15 @@ evidence:
   - docs/reviews/chip-inputs.md
   reproduce: python3 tools/chip_inputs.py --sites | grep -w battle_hazardPanelExtendTimer; sed -n '56528,56570p'
     bn6f/asm/asm31.s
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred
+    to by unreachable or unused code: battle_timedHazardPanelUpdate; battle objects of types 1/3/4 are created only
+    by bl object_spawnType1/3/4 (and their list-linking variants) with a constant r0, so an object whose spawners
+    are unused never exists (tools/never_run_roots.py --unreachable). A single player of the Falzar version cannot
+    run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_hazardPanelExtendTimer
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - what structure ExtraVars+8 points to (panel/terrain data vs the spawned hitbox object) and what the
   bits 0x10-0x80 of the +0x24 halfword mean exactly

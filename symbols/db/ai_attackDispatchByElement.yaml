@@ -24,6 +24,20 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F0778
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-052112'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: reached only through PlayerObjectAIAttackJumptables
+    rows 1-5 (player NaviStats.NaviIndex 1-5 = HeatMan..ChargeMan, the Gregar link navis; also link: a Gregar partner''s
+    navi); a single Falzar player''s NaviIndex is only 0 or 6-0xB: its writers are init_8013B4E/init_8013B64 (navi
+    = CurPETNavi or byte_801341B {0,6-0xB}, the build loads off_801340C+4), constants 7 and 0xA (initBattleNaviData_8013554,
+    battle_initChipSelectState) and battle_getLoadedNaviId (byte_203CED4 via the loopback packet, only 0xFF: its
+    other writer sub_802DCD8 is unused); CurPETNavi gets 0, a saved value, cutscene command 0x6A (args 0, 6-0xA
+    in all scripts), start_resetProgressAndPetNavi records {6,8,7,9,0xA}, pet_confirmNaviSelect byte_809CD18 {0,6-0xB},
+    and text command FC 0F only in CompText873C5A4, which no ROM word points at (debug text) (docs/reviews/never-run-roots.md,
+    Proofs 2026-12-05); referrers: off_80EA550. A single player of the Falzar version cannot run it, so it is left
+    out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why ai_attackDispatchByElement
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - No callers known, so which attack routine invokes this and how HitElement is set beforehand is unknown
 - The mapping of which element values (0-2) select which of the three handlers is not established

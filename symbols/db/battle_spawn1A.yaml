@@ -34,6 +34,14 @@ evidence:
     Naming/prefix ''battle'' is appropriate but ''spawn'' prefix also fits the spawn-pref list.; run wf
     investigate investigate-20261019-022109; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
     by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: every static root is a Cybeast Gregar slot
+    (navi AI 0x14: off_80F2668+0x50; off_80F23AC[0x14] = off_8103C74, off_80F2668[0x14]), which no Falzar battle
+    uses (see off_80F23AC''s symbols/db evidence) (tools/never_run_roots.py --why battle_spawn1A). A single player
+    of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_spawn1A
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - what battle object 0x1A actually is (name/behaviour) — needs the type-1 initialiser or caller sub_80E7CEC
   context

@@ -27,6 +27,17 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F678E
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-230610'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: only under ChargeMan (navi AI 5) action
+    9 (off_80F6454+0x24); the navi''s action byte (BattleObject +9) takes 9 only from object_setAttack4/0(9) in
+    ai_startDifficultyAttack9 (0x080F65A4), which is unused (no bl/b or pointer, tools/coverage_exclude.py --why),
+    and battle_aiTurnHandler only requests 0xA, 0xB, 0xC; actions below 0x10 of a navi object come only from constant
+    setters in its own AI (flinch/paralyze/bubble/freeze 3-7 from the collision code, chip use 0x10 and up) (docs/reviews/never-run-roots.md,
+    Attack tables (2026-12-05)). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why ai_attackArriveAtTargetPanel
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - No callers found, so which AI attack uses this step and what element value 8 denotes is unknown
 sources:

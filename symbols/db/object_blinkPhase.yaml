@@ -35,6 +35,15 @@ evidence:
     a known blink/flash color shader in this game, not a generic fade-out.; run wf investigate investigate-20261019-010606;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred
+    to by unreachable or unused code: off_80E1BD0,sub_80E1BBE; battle objects of types 1/3/4 are created only by
+    bl object_spawnType1/3/4 (and their list-linking variants) with a constant r0, so an object whose spawners are
+    unused never exists (tools/never_run_roots.py --unreachable). A single player of the Falzar version cannot run
+    it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why object_blinkPhase
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - sub_80E1CB0 is unknown — it likely computes the blend/dither amount from the two ramp arguments; reading
   it would confirm the exact visual effect

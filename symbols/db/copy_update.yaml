@@ -35,6 +35,14 @@ evidence:
     fine as-is; summary should drop the misleading ''unreachable filler'' wording.; run wf investigate
     investigate-20261019-015108; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: every static root is a Cybeast Gregar slot
+    (navi AI 0x14: off_80F2668+0x50; off_80F23AC[0x14] = off_8103C74, off_80F2668[0x14]), which no Falzar battle
+    uses (see off_80F23AC''s symbols/db evidence) (tools/never_run_roots.py --why copy_update). A single player
+    of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why copy_update
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - what sub_80BC58C actually does (the mirror effect's per-frame behavior)
 - whether the unreachable store to object field 8 was meant for another action case

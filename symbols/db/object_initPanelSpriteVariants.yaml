@@ -31,6 +31,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DA494
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: every static root is a Cybeast Gregar slot
+    (navi AI 0x14: off_8103C74+0x2C; off_80F23AC[0x14] = off_8103C74, off_80F2668[0x14]), which no Falzar battle
+    uses (see off_80F23AC''s symbols/db evidence) (tools/never_run_roots.py --why object_initPanelSpriteVariants).
+    A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why object_initPanelSpriteVariants
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - Which in-game entity this is (sprite resource 0x10/0x12/0x80 is not identified here); no callers known,
   so the owning chip/object is unknown

@@ -18,6 +18,27 @@ evidence:
   detail: 'Index sources (2026-12-05). The five dispatchers read AIData BButton, BPwrAtk, BLeftAbility, NaviBonusIndex, and APwrAtk/BeastOutAPwrAtk (playerAI_tryExecuteAttackChip_800FB54; 5, 0xD, 0x18, 0x1F, 0x20, 0x29, 0x2D are handled inline, not dispatched). battleObject_initAIData_800FEEC takes them from NaviStats (bytes 4, 5, 7, 0x39; 0x44 in battle mode 9) when Transformation (0x2C) is 0, else from byte_8020354[TF] (6 bytes: bonus, A, B, BPwr, BLeft, BeastOutA). Falzar TFs (6-0xA, 0xC, 0x12-0x16, 0x18, see the gregar exclusions) give 0x0C, 0x16, 0x0F, 0x10, 0x19, 0x2B, 0x28, 0x2A, 0x03, 0x1E, 0x08, 0x1B, 0x0A, 0x17, 0x2C, 0x1D; the Gregar TFs give 0x06, 0x0B, 0x11, 0x12, 0x14, 0x27 (crosses) and 0x04, 0x07, 0x09, 0x15, 0x1A, 0x1C (beasts). byte_80210DD per navi: BPwrAtk 0x40, 0x44, 0x43, 0x47, 0x48 (Gregar navis 1-5), 0x41, 0x45, 0x42, 0x4A, 0x49 (Falzar 6-0xA), 0x32 (0xB); BLeft 0x10 (TenguMan), 0x34 (0xB). NaviCust: Shield BLeft 0x3B, Reflect 0x8B, AntiDmg 0x3D. Most handlers return the action (CurAction): e.g. 7 -> 0x35, 9 -> 0x3C, 0xA -> 0x3D, 0x12 -> 0x41, 0x15 -> 0x46, 0x1A -> 0x4C, 0x1B -> 0x4E, 0x1C -> 0x4F, 0x1D -> 0x50, 0x27 -> 0x56, 0x2A -> 0x58, 0x39 -> 0x5D, 0x3D -> 0x5A, 0x6D -> 0x5E, 0x40-0x4A -> 9. Not excluded: battle_updateNaviForm and object_armEffectAndSetNaviStatsByte (t4 0x84) write NaviStats byte 5 from the object''s param, whose values were not resolved, so a BPwrAtk index is not proven Gregar-only.'
   reproduce: 'python3 tools/asmcat.py battleObject_initAIData_800FEEC; python3 -c "r=open(''bn6f/bn6f.gba'',''rb'').read(); b=r[0x20354:0x203EA]; print([b[i:i+6].hex() for i in range(0,len(b),6)])"'
   result: '105 never run: 12 Gregar TF values, 5 Gregar link navis (BPwrAtk 0x40, 0x43, 0x44, 0x47, 0x48), 6 Falzar cross-beast or B+LEFT (0x0A, 0x10, 0x1B, 0x1D, 0x2A, 0x2C), 6 Beast Out BPwrAtk 0x21-0x26, 4 Falzar link navis (0x42, 0x45, 0x49, 0x4A), 2 navi 0xB (link accessory), 3 NaviCust (0x3B, 0x3D, 0x8B), 67 other (0x05 nullsub_44 only inline; 0x30-0x3A; 0x52-0x93, likely NaviBonusIndex = NaviStats 0x44 in battle mode 9, records 0x080AF650-0x080AF670)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Index sources, traced 2026-12-05. Five dispatchers read it: calledOnBAtkProbInit_8011764 (AIData BButton),
+    battle_dispatchNaviBonusHandler (NaviBonusIndex), ai_dispatchBLeftAbility (BLeftAbility), battle_dispatchBusterAtkHandler
+    (BPwrAtk), battle_dispatchBPwrAtkHandler (r0 = APwrAtk or BeastOutAPwrAtk, its one caller at 0x0800FBA0 skips
+    0x18, 0xFF, 0xD, 0x1F, 0x20, 0x29, 0x2D and 5). The AIData fields are written only from NaviStats bytes 4, 5,
+    7, 0x39, 0x44, byte_8020354[TF] (TF != 0), ai_setBeastOutPwrAtk_800FFAA (BButton 0 or 0x2B), battle_resetNaviBattleState
+    / sub_80140EE (BLeft 0xFF) and battle_setRelatedObject1AttackPower (the t4 0x84 object). The t4 0x84 spawner
+    is resolved: sub_80E979C is off_802CCB4[0x26], family 0x15 subfamily 0x26 chips, r4 = the chip''s attack params;
+    Param1 1 / 2 write Param2 to NaviStats 5 and AIData BPwrAtk: BugRSwrd 0x21, BgDthThd 0x22, PunchArm 0x23, NeedlArm
+    0x24, PuzzlArm 0x25, BoomrArm 0x26 (HubBatc Param1 0, DarkInvs 3 write none). So the t4 object only gives 0x21-0x26
+    (the Beast Out BPwrAtk handlers), never a Gregar TF index. NaviStats 0x44 (NaviBonusIndex in battle mode 9)
+    has one constant writer, battle_initChipSelectState (0x4B, the DustMan block); nothing writes 0x52-0x93 there,
+    which refutes the mode-9 NaviBonusIndex hypothesis for 0x52-0x93. Not excluded: NaviStats bytes 4/5/7 also have
+    raw-offset writers (initBattleNaviData_8013554 writes BButton 0x46, which the routes ran) and a complete raw-offset
+    scan was not done.'
+  reproduce: 'python3 -c "import sys; sys.path[:0]=[''tools'',''tools/lifter'']; import never_run_roots as n; [print(hex(c[0]),c[1])
+    for c in n.chip_table() if c[2]==0x15 and c[3]==0x26]"; grep -n ''attack_family: 0x15, attack_subfamily: 0x26''
+    -A6 bn6f/data/ChipDataArr.s | grep param; sed -n ''/^battle_initChipSelectState:/,/thumb_func_end/p'' bn6f/asm/asm00_2.s
+    | head -14'
+  result: 8 chips 0x119-0x11C, 0x121, 0x131, 0x135, 0x136; Param2 0x21-0x26; NaviStats 0x44 = 0x4B
 related:
 - battle_dispatchBPwrAtkHandler
 - battle_dispatchBusterAtkHandler

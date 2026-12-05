@@ -34,6 +34,14 @@ evidence:
     is unverified. The name prefix battle_ is fine but ChipConvertPanel... is verbose; ''ConvertPanelIfFormMatches''
     is clearer.; run wf investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; no referrer
+    but words inside libs.s asset blobs (>= 0x08150000); battle objects of types 1/3/4 are created only by bl object_spawnType1/3/4
+    (and their list-linking variants) with a constant r0, so an object whose spawners are unused never exists (tools/never_run_roots.py
+    --unreachable). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battleConvertPanelIfFormMatches
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - Which panel types 6 and 2 are (grass/ice/holy/etc.) per the panel-type table
 - What NaviStats byte 0x2C encodes and which forms 7 and 0x13 are

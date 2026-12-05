@@ -25,6 +25,16 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0802DCCC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-045129'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Its byte is the loopback copy of byte_203CED4: unk_203A980 (+0x10 per alliance) is filled by sub_80147E4
+    from the received packet bytes byte_203F558 / byte_203F658 (packet +0xB8), which in single player are the loopback
+    of byte_203CC98, which battle_backupStateForRestart_800B3A2 copies from byte_203CED0. byte_203CED0+4 is written
+    only by sub_8015940 (0xFF) and sub_802DCD8 (no caller, unused). So in single player it returns 0xFF, never a
+    navi 1-5; its only caller battle_initNaviFromStats never ran.'
+  reproduce: grep -n 'byte_203CED0\|dword_203CED4\|sub_802DCD8' bn6f/asm/*.s | grep -v '//'; python3 tools/coverage_exclude.py
+    --why sub_802DCD8
+  result: 'stores to byte_203CED0+4: sub_8015940 (mov r1,#0xff) and sub_802DCD8 (UNUSED)'
 open_questions:
 - What the 16-byte records at unk_203A980 represent (which subsystem owns them) and what exactly byte
   +4 means

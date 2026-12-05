@@ -25,6 +25,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0802EFD8
   result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-015108'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred
+    to by unreachable or unused code: sub_802EEC4; battle objects of types 1/3/4 are created only by bl object_spawnType1/3/4
+    (and their list-linking variants) with a constant r0, so an object whose spawners are unused never exists (tools/never_run_roots.py
+    --unreachable). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_checkPanelTypeMatch
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - the caller sub_802EEC4 is also unnamed, so nothing confirms what r5 is or why field 0x16 is compared
 - the meaning of panel-data byte +3 and object field 0x16 needs a known panel/object struct to be named

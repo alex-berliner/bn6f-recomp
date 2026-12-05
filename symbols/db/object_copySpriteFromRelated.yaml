@@ -40,6 +40,14 @@ evidence:
     sprite fields rather than an OO-style inheritance.; run wf investigate investigate-20261018-223614;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: every static root is a Cybeast Gregar slot
+    (navi AI 0x14: off_8103C74+0x2C; off_80F23AC[0x14] = off_8103C74, off_80F2668[0x14]), which no Falzar battle
+    uses (see off_80F23AC''s symbols/db evidence) (tools/never_run_roots.py --why object_copySpriteFromRelated).
+    A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why object_copySpriteFromRelated
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - No caller is known, so the object type and gameplay context (e.g. clone/illusion spawn) are unconfirmed
 - The meaning of sprite_load's arguments (0x80, 8, 0x14) and of the three words copied from RelatedObject1+0x34

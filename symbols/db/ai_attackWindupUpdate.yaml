@@ -23,6 +23,17 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080FEDCC
   result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-055111'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: only under CircusMan (navi AI 0xE) action
+    9 (off_80FE890+0x24); the navi''s action byte (BattleObject +9) takes 9 only from object_setAttack4/0(9) in
+    sub_80FEAFC (0x080FEAFC), which is unused (no bl/b or pointer, tools/coverage_exclude.py --why), and its turn
+    code requests other actions; actions below 0x10 of a navi object come only from constant setters in its own
+    AI (flinch/paralyze/bubble/freeze 3-7 from the collision code, chip use 0x10 and up) (docs/reviews/never-run-roots.md,
+    Attack tables (2026-12-05)). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why ai_attackWindupUpdate
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - no callers known — which enemy AI selects this attack and what element 4 / anim 5 / hit element 0xC
   mean in game terms

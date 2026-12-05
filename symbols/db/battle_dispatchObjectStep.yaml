@@ -31,6 +31,15 @@ evidence:
     switch-like table, with no bounds check, so naming it ''dispatch'' is more accurate than ''runObjectParamStep''.;
     run wf investigate investigate-20261019-055111; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred
+    to by unreachable or unused code: battle_objectRunPhase; battle objects of types 1/3/4 are created only by bl
+    object_spawnType1/3/4 (and their list-linking variants) with a constant r0, so an object whose spawners are
+    unused never exists (tools/never_run_roots.py --unreachable). A single player of the Falzar version cannot run
+    it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_dispatchObjectStep
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - what the three handlers (sub_80E6338, sub_80E63D0) do individually and what structure fields they touch
 - whether Param1 is a script/action id from a spawner or a hardcoded object variety

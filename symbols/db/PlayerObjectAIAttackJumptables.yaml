@@ -34,6 +34,25 @@ evidence:
   detail: 'Correction to the runtime entry above: a single-player Falzar run does have player objects with NaviIndex 6-0xA. NaviStats.NaviIndex is written by init_8013B64 / init_8013B4E (asm00_2.s, r1 = navi). battle_initSlotsOrderPhaseB_80133EC fills the PET slots from byte_801341B {0,6,7,8,9,0xA,0xB} (the build loads offset 4; byte_8013414 {0,1..5,0xB} is the other version''s list). The player''s stats come from slot CurPETNaviToNaviStatsIndexTable[CurPETNavi] (0 for MegaMan, 1 for every other navi) and asm32.s loc_8120E56 runs init_8013B4E(slot, CurPETNavi). SetCurPETNavi gets: 0, a saved CurPETNavi, the cutscene command 0x6A (CutsceneCmd_change_navi_maybe_80382fe; the Falzar scripts use 6, 7, 8, 9, 0xA and 0: byte_8088D73, byte_808F1D7, byte_808BF43, byte_80928F7, byte_80925AB), pet_confirmNaviSelect (a link-accessory chip id mapped through byte_809CD18 {0,6..0xB}) and the debug text CompText873C5A4 (ElecMan 2, SlashMan 3, EraseMan 4: debug only). Rows 6-0xA are the Falzar link navis (SpoutMan, TomahawkMan, TenguMan, GroundMan, DustMan) in the story segments where the player controls them; rows 1-5 (HeatMan..ChargeMan) are the Gregar ones; row 0xB only via the link accessory. The exec maps agree: CutsceneCmd_change_navi_maybe_80382fe runs in beastsp_r1 and beastsp_r2 only, row 6 actions 9/0xA (ai_dispatchAttackStep_80F153C, _80F15CE) in r1, row 7 action 9 (battleObject_aiDispatchAttack_80F17C4) and row 0xA action 0xB (sub_80F20F8) in r2; rows 8 and 9 never run. Action 9 of a link navi is its charged shot: off_80117D4[BPwrAtk] returns 9 for 0x40-0x4A, and byte_80210DD gives BPwrAtk 0x41 Spout, 0x45 Tomahawk, 0x42 Tengu, 0x4A Ground, 0x49 Dust (0x40, 0x44, 0x43, 0x47, 0x48 for 1-5).'
   reproduce: 'python3 tools/asmcat.py battle_initSlotsOrderPhaseB_80133EC; grep -rn cs_change_navi_maybe_80382fe bn6f/asm bn6f/data'
   result: 'rows 6-0xA: Falzar link-navi story segments (beastsp_r1/r2); rows 1-5: Gregar, not excluded (one BPwrAtk writer, the t4 0x84 object, takes its value from the spawner and was not resolved)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Rows 1-5 (NaviIndex 1-5, HeatMan..ChargeMan) cannot be selected in a single-player Falzar game. Every
+    writer of NaviStats.NaviIndex (byte 0x29): init_8013B4E/init_8013B64 (r1 = navi), initNaviStatsFromNaviId (unused),
+    the constants 7 (initBattleNaviData_8013554) and 0xA (battle_initChipSelectState), and whole-struct copies of
+    NaviStats. init_8013B4E''s navi is CurPETNavi (reloadCurNaviBaseStats_8120df0) or byte_801341B {0,6-0xB} (battle_initSlotsOrderPhaseB_80133EC
+    loads off_801340C+4, a constant) or 0 (asm36.s). init_8013B64''s navi is battle_getLoadedNaviId: unk_203A980+4
+    <- byte_203F558+4 (sub_80147E4) <- loopback of byte_203CC98 <- byte_203CED0 (battle_backupStateForRestart_800B3A2);
+    byte_203CED4 is written only by sub_8015940 (0xFF) and sub_802DCD8 (unused). CurPETNavi writers: SetCurPETNavi
+    with 0, a value saved from CurPETNavi, the cutscene command 0x6A (all 7 uses in bn6f: 0, 0, 6, 7, 8, 9, 0xA),
+    start_resetProgressAndPetNavi (byte_809BF24 records 0-4: 6, 8, 7, 9, 0xA; the 5 map scripts pass 0-4), pet_confirmNaviSelect
+    (byte_809CD18 over 7 entries: 0, 6-0xB); direct stores: 0 (asm00_1.s) and the text command FC 0F (chatbox_sprite_8042770),
+    which only CompText873C5A4 uses and no ROM word points at that archive. The closure of rows 1-5 with these words
+    killed is 72 never-run target functions, now `gregar` in symbols/coverage-exclude.tsv.'
+  reproduce: grep -rn 'cs_change_navi_maybe_80382fe \|ts_call_change_navi' bn6f --include=*.s | grep -v include/;
+    python3 -c "r=open('bn6f/bn6f.gba','rb').read(); import struct; print([hex(x) for x in struct.unpack_from('<7I',r,0x9CD18)],
+    [r[0x9BF24+0x1c*i+0x14] for i in range(5)])"
+  result: 0x6A args 0x00 x2, 0x06, 0x07, 0x08, 0x09, 0x0A; FC 0F only in data/textscript/compressed/CompText873C5A4.s;
+    byte_809CD18 0,6,7,8,9,0xA,0xB; records 6,8,7,9,10
 related:
 - playerObject_update_80EA484
 - battle_initNaviFromStats

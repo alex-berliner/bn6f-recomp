@@ -38,6 +38,14 @@ evidence:
     a more fitting name is ''object_panelHighlightUpdate''.; run wf investigate investigate-20261019-010606;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: every static root is a Cybeast Gregar slot
+    (navi AI 0x14: off_8103C74+0x2C; off_80F23AC[0x14] = off_8103C74, off_80F2668[0x14]), which no Falzar battle
+    uses (see off_80F23AC''s symbols/db evidence) (tools/never_run_roots.py --why object_panelHighlightUpdate).
+    A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why object_panelHighlightUpdate
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - No callers known, so which chip/object spawns this and what Param1 values 0/1 correspond to (two highlight
   styles) is unconfirmed

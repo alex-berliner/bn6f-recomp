@@ -339,4 +339,90 @@ Reproduce (static parts):
     python3 -c "r=open('bn6f/bn6f.gba','rb').read(); b=r[0x20354:0x203EA]; print([b[i:i+6].hex() for i in range(0,len(b),6)])"   # byte_8020354 per TF
     python3 -c "r=open('bn6f/bn6f.gba','rb').read(); print([r[0x210DD+16*n+8:0x210DD+16*n+11].hex() for n in range(12)])"  # byte_80210DD: BButton, BPwrAtk, BLeft per navi
 
-Last updated: 2026-12-05 14:25 EST
+## Proofs (2026-12-05)
+
+The "B likely" verdicts of the two sections above, turned into proofs or left open with the reason. Method: find
+every writer of the value that selects the table slot, list the values each writer can store in a single-player
+Falzar game, then kill the dead slot words and take the closure of never-run code that only those words reach
+(`tools/never_run_kill.py`, the referrer graph of never_run_roots.py plus a fixpoint like `--unreachable`).
+
+Before this section: 1,936 never run, goal at most 1,818 (that count includes the scn_dc_5 scenario committed in the
+meantime). After it: **1,864 never run, goal at most 1,782** (72 `gregar`). `python3 tools/coverage.py target --spare`.
+
+### 1. PlayerObjectAIAttackJumptables rows 1-5 (HeatMan..ChargeMan): proven, 72 `gregar`
+
+The row is NaviStats.NaviIndex (byte 0x29). Its writers:
+
+| writer | value in single-player Falzar |
+|---|---|
+| init_8013B4E (slot, navi) from reloadCurNaviBaseStats_8120df0 | CurPETNavi |
+| init_8013B4E from battle_initSlotsOrderPhaseB_80133EC | byte_801341B {0, 6-0xB} (the build loads off_801340C+4) |
+| init_8013B4E from asm36.s battle_refreshPETNaviStats | 0 |
+| init_8013B64 from battle_initNaviFromStats | battle_getLoadedNaviId: 0xFF (below) |
+| initBattleNaviData_8013554, battle_initChipSelectState | 7, 0xA |
+| initNaviStatsFromNaviId | unused |
+| whole NaviStats copies (save, battle snapshots, loopback packet) | copies of the above |
+
+- **battle_getLoadedNaviId** reads unk_203A980+4. sub_80147E4 fills it from the received packet (byte_203F558, packet
+  +0xB8). In single player that is the loopback of byte_203CC98, a copy of byte_203CED0. Byte +4 of byte_203CED0 is
+  written only by sub_8015940 (0xFF) and sub_802DCD8 (no caller, unused). The one caller, battle_initNaviFromStats,
+  never ran anyway.
+- **CurPETNavi** (GameState +1) writers:
+  - SetCurPETNavi(0) or a value read from CurPETNavi before (endOfSection_NaviSetup_80340F6, applyNaviStatsMaybe_813C458,
+    pet_updateDefaultNaviSceneStep and its restore);
+  - cutscene command 0x6A: all 7 uses in bn6f pass 0, 0, 6, 7, 8, 9, 0xA;
+  - start_resetProgressAndPetNavi: byte_809BF24 records 0-4 give 6, 8, 7, 9, 0xA; the five map scripts pass 0-4;
+  - pet_confirmNaviSelect: byte_809CD18 over its 7 entries, 0 and 6-0xB;
+  - the text command FC 0F (chatbox_sprite_8042770): only CompText873C5A4 uses it (navis 0-0xB). No ROM word points
+    at that archive or into it: debug text. All 914 compressed text archives have sources, so the grep is complete.
+
+So NaviIndex 1-5 needs a Gregar build or a Gregar link partner. Killing words PlayerObjectAIAttackJumptables
++4..+0x14 leaves 72 never-run target functions with no other referrer: the 61 of the row list plus 11 helpers that
+only those rows reach (battle_subCappedCounter, battle_chargeShotSetup, battle_addCounterAmount ...). One,
+battle_attackAdjacentPanels, also has three words pointing into its middle (0x080F083F at 0x0805630C, 0x08056420,
+0x0805647C): NPC script bytes of byte_80562FD, byte_8056411, byte_805646D (ns_set_animation 3, ns_wait_cutscene_var
+8 0xF), killed as noise.
+
+Reproduce:
+
+    grep -rn 'cs_change_navi_maybe_80382fe \|ts_call_change_navi' bn6f --include=*.s | grep -v include/
+    grep -n 'byte_203CED0\|dword_203CED4\|sub_802DCD8' bn6f/asm/*.s | grep -v '//'
+    python3 -c "import struct; r=open('bn6f/bn6f.gba','rb').read(); print(struct.unpack_from('<7I',r,0x9CD18), [r[0x9BF24+0x1c*i+0x14] for i in range(5)])"
+    python3 tools/coverage.py target --spare --list /tmp/never.tsv
+    echo '{"g1": [{"kill_words": [["PlayerObjectAIAttackJumptables", 4, 24], ["0x0805630C", 0, 4], ["0x08056420", 0, 4], ["0x0805647C", 0, 4]]}]}' > /tmp/g1.json
+    python3 tools/never_run_kill.py /tmp/g1.json /tmp/never.tsv   # before the exclusions: 72
+
+### 2 and 3. off_80117D4 indexes and the AIAttackJumptable actions they set: not excluded
+
+What is settled:
+
+- **Dispatchers.** Five read off_80117D4: calledOnBAtkProbInit_8011764 (AIData BButton), battle_dispatchNaviBonusHandler
+  (NaviBonusIndex), ai_dispatchBLeftAbility (BLeftAbility), battle_dispatchBusterAtkHandler (BPwrAtk) and
+  battle_dispatchBPwrAtkHandler (APwrAtk or BeastOutAPwrAtk; its caller skips 0x18, 0xFF, 0xD, 0x1F, 0x20, 0x29, 0x2D, 5).
+- **AIData writers.** Only NaviStats bytes 4, 5, 7, 0x39, 0x44, byte_8020354[TF], ai_setBeastOutPwrAtk_800FFAA
+  (BButton 0 or 0x2B), the BLeft resets (0xFF) and battle_setRelatedObject1AttackPower. A scan of every store through
+  a register loaded from oBattleObject_AIDataPtr finds no other.
+- **The t4 0x84 spawner is resolved.** sub_80E979C is off_802CCB4[0x26]: chips of family 0x15 subfamily 0x26, r4 = the
+  chip's attack params. Param2 goes to NaviStats 5 and AIData BPwrAtk: BugRSwrd 0x21, BgDthThd 0x22, PunchArm 0x23,
+  NeedlArm 0x24, PuzzlArm 0x25, BoomrArm 0x26. So that writer only gives the Beast Out handlers 0x21-0x26. It never
+  gives a Gregar TF index.
+- **New (A) lead:** off_80117D4 0x21-0x26 (6 functions, listed as Beast Out, C) also run after one of these six chips.
+  Recipe: chip_use with BugRSwrd, BgDthThd or an Arm chip, then a charged B shot in the same battle.
+- **Mode-9 hypothesis refuted.** NaviStats 0x44 has one constant writer, battle_initChipSelectState (0x4B, the DustMan
+  block). Nothing writes 0x52-0x93 there, which matches the scenario agent's poke of 0x080AF650-670. Where 0x52-0x93
+  come from is still open: maybe nowhere in single player.
+
+Why nothing is excluded: NaviStats bytes 4, 5 and 7 also have raw-offset writers that a scan of named stores misses.
+initBattleNaviData_8013554 writes BButton 0x46 with `strb r0, [r4,#4]`, and the routes did run ai_setupAttackVars
+(index 0x46). The value set is complete only after a full raw-offset scan of NaviStats stores (bases from
+GetBattleNaviStatsAddr, oToolkit_NaviStatsPtr and the battle NaviStats buffers). That scan is the next step. With it,
+the 12 Gregar-TF indexes, the 5 Gregar navi BPwrAtk indexes and the 41 + 15 AIAttackJumptable functions behind them can
+be checked with the same kill-and-closure step. Navi 0xB (0x32, 0x34) stays open: BLeft 0x34 is also written by
+pet_applyNaviStatUpdates when word_200DD04 is set (sub_8123200).
+
+Action 0x4C: its second setter loc_801AFE4 was not traced in this pass.
+
+    grep -n 'attack_family: 0x15, attack_subfamily: 0x26' -A6 bn6f/data/ChipDataArr.s | grep param
+    sed -n '/^initBattleNaviData_8013554:/,/thumb_func_end/p;/^battle_initChipSelectState:/,/thumb_func_end/p' bn6f/asm/asm00_2.s | grep -B1 'strb r0, \[r4,#[457]\]'
+
+Last updated: 2026-12-05 14:59 EST
