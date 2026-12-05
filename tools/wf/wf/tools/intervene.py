@@ -2031,6 +2031,14 @@ def summarise_run(record: RunRecord, *, deterministic: bool, hung: bool,
 
 # ── end-to-end one (function, intervention, route) ───────────────────
 
+def observed_frame_count(start: int, first_frame: int, window: int) -> int:
+    """How many game frames to replay from the state at `start` so that `window` frames
+    follow the function's first execution at `first_frame`."""
+    if first_frame < start:
+        raise ValueError(f"the state at {start} is after the first execution at {first_frame}")
+    return (first_frame - start) + window
+
+
 def run_intervene_one(*, function: FunctionInfo, intervention: str, k: int | None,
                       route: Route, frames: int, mgba_run: Path, bios: Path,
                       out_dir: Path, anchors: tuple[AnchorSpec, ...],
@@ -2072,11 +2080,15 @@ def run_intervene_one(*, function: FunctionInfo, intervention: str, k: int | Non
     start = max(1, first_frame - lead_in_frames)
     # Snap down to the cached grid: the state at `first_frame - lead_in` usually does
     # not exist, and saving it would mean replaying the route from its first frame. The
-    # cached state at or before it is at most one stride earlier, which is more
-    # head-room, not less.
+    # cached state at or before it can be up to one stride earlier (about 1000 frames
+    # on beastsp_r2), so the replay is lengthened by that gap: `frames` is the window
+    # after the function first executes, not after the state. (Until 2026-12-05 it was
+    # counted from the state, and every run whose state lay more than `frames` before
+    # the first execution watched a window in which the patch never ran.)
     snapped = nearest_cached_state(route, start)
     if snapped is not None:
         start = snapped
+    observed_frames = observed_frame_count(start, first_frame, frames)
     state_path = state_path_at(route, start)
     if not state_path.exists() or state_path.stat().st_size == 0:
         save_state_at(route, at_frame=start, mgba_run=mgba_run, bios=bios, out=state_path)
@@ -2086,7 +2098,7 @@ def run_intervene_one(*, function: FunctionInfo, intervention: str, k: int | Non
         patched = patch_rom(_origin_rom(), function, intervention, k, rom_dir)
         patch_hex = patched_bytes_hex(function, intervention, k, patched)
         observation = observe(function=function, intervention=intervention, k=k,
-                              route=route, state_path=state_path, frames=frames,
+                              route=route, state_path=state_path, frames=observed_frames,
                               baseline_rom=_origin_rom(), patched_rom=patched,
                               anchors=anchors, mgba_run=mgba_run, bios=bios,
                               out_dir=out_dir)
@@ -2119,7 +2131,7 @@ def run_intervene_one(*, function: FunctionInfo, intervention: str, k: int | Non
                     rom_hashes=(_short_hash(_origin_rom()), patched_hash),
                     patch_bytes=patch_hex,
                     start_frame=start, lead_in_frames=lead_in_frames,
-                    first_frame_executed=first_frame, frames_observed=frames,
+                    first_frame_executed=first_frame, frames_observed=observed_frames,
                     deterministic=deterministic, hung=hung,
                     hung_side=observation.hung_side,
                     illegal_opcodes=(observation.baseline.illegal_opcodes,

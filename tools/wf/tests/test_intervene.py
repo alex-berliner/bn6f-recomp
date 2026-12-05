@@ -1149,3 +1149,13 @@ def test_state_pass_is_not_repeated_for_a_section_that_starts_mid_count(tmp_path
     second = it.ensure_route_states(route, mgba_run=Path("m"), bios=Path("b"))
     assert first == second == (1, 200, 300)
     assert len(runs) == 1
+
+
+def test_observed_window_starts_at_the_first_execution() -> None:
+    # beastsp_r2, batch 46: the cached state was 1003 frames before the first call, and a
+    # 120-frame replay from the state never reached the patched function.
+    assert it.observed_frame_count(473088, 474091, 120) == 1123
+    assert it.observed_frame_count(28928, 28956, 120) == 148
+    assert it.observed_frame_count(500, 500, 120) == 120
+    with pytest.raises(ValueError):
+        it.observed_frame_count(600, 500, 120)
