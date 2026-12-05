@@ -4,8 +4,10 @@
 # beastsp itself (1855000 frames, 43.5 min) is replayed as its 11 soft-reset sections, beastsp_r1..r11
 # (tools/traces/beastsp.resets.toml, docs/PROCESS.md "Soft-reset split"), which run side by side;
 # frames is the section's own end frame.
+# from (4th column, empty for the other routes) marks a scenario (tools/traces/scenarios/NAME.toml, `wf scenario
+# build`, docs/workflows/scenario.md): a route that lockstep replays from game frame `from` (RAM handoff) to frames.
 # A new route is a line here (tools/import_route.py sets the frame count for a long one).
-name	frames	long
+name	frames	long	from
 battles1	20111	0
 battles2	20609	0
 battle	20000	0
@@ -33,3 +35,4 @@ beastsp_r8	63710	1
 beastsp_r9	303709	1
 beastsp_r10	46803	1
 beastsp_r11	85528	1
+scn_battles1_virus	13000	0	11000

@@ -1,0 +1,16 @@
+# battles1's first encounter (the battle-settings pointer 0x02001B9C is written in game frame 11005), with another
+# virus formation: record 0x080AEF30 instead of the one the route met. docs/workflows/scenario.md
+base = "battles1"
+kind = "virus"
+from = 11000
+to = 13000
+note = "battles1 frame 11005 encounter with the battle-settings record 0x080AEF30, then 2000 frames of biased random battle input"
+
+[inputs]
+generator = "battle_random"
+seed = 1
+length = 2000
+
+[[pokes]]
+frame = 11005
+writes = "0x2001b9c=0x080AEF30/4"

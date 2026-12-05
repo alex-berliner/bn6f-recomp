@@ -7,6 +7,9 @@ launcher at the root) is `python -m wf ARGS` with this folder's venv.
                        # one whole symbol-discovery batch: pick, draft (pause), intervene on the spare box, judge
                        # (pause), stage bn6f, stage recomp, suite on the spare box, land. Answer each pause with
                        # `wf answer RUN_ID ANSWER.json`; docs/workflows/discover.md
+  python -m wf scenario build|map NAME... | --all [--spare [USER@HOST]]
+                       # scripted test routes (tools/traces/scenarios/NAME.toml): build = the route files and its
+                       # routes.tsv line; map = its execution map for [from, to]; docs/workflows/scenario.md
   python -m wf intervene-routes FUNCTION...      # the shortest recorded route whose execution map enters each one (TSV)
   python -m wf verify  [--function NAME]... [--all-readable] [--snapshots DIR] [--route NAME]... [--battle-code]
                        [--trials N]   # it says first what it will compare: no functions, no difftest or oracle
@@ -387,13 +390,21 @@ class DocsCommand(BaseModel):
     out_dir: Path
 
 
+class ScenarioCommand(BaseModel):
+    command: Literal["scenario"]
+    action: Literal["build", "map"]
+    names: tuple[str, ...]
+    all: bool
+    spare: str | None = None      # map: on the spare box ("" = the default one)
+
+
 Command = (VerifyCommand | CaptureCommand | FarmCommand | QueueCommand | DraftsCommand
            | InvestigateCommand | InvestigateDataCommand | RuntimeEvidenceCommand | FactsCommand
            | CheckNamesCommand
            | InterveneCommand | IntervenePilotCommand | InterveneRoutesCommand | DiscoverCommand
            | ConvertCommand | RecordCommand
            | VidsyncRunCommand | VidsyncRepairCommand | VidsyncReadyCommand | VidsyncTickCommand | VidsyncStatusCommand | WaitingCommand | AnswerCommand | RetryCommand | StatusCommand | FreezeCommand | ThawCommand
-           | ArchiveCommand | DocsCommand)
+           | ArchiveCommand | DocsCommand | ScenarioCommand)
 
 
 def main() -> None:
@@ -462,6 +473,8 @@ def main() -> None:
         case DocsCommand():
             for path in write_docs(command.out_dir):
                 print(f"wrote {path}")
+        case ScenarioCommand():
+            start_scenario(command)
 
 
 # ── starting runs ──────────────────────────────────────────────────────
@@ -894,6 +907,19 @@ def show_status() -> None:
               f"{status.phase.value}{where}{detail}")
 
 
+def start_scenario(command: ScenarioCommand) -> None:
+    """`wf scenario build|map`: docs/workflows/scenario.md."""
+    from wf.tools import scenario
+    scenarios = scenario.chosen_scenarios(command.names, command.all)
+    if command.action == "build":
+        lines = scenario.run_build(scenarios)
+    elif command.spare is not None:
+        lines = scenario.run_map_on_spare(scenarios, command.spare)
+    else:
+        lines = scenario.run_map(scenarios)
+    print("\n".join(lines))
+
+
 def show_archive(dry_run: bool) -> None:
     report = archive_cited_runs(dry_run)
     verb = "would copy" if dry_run else "copied"
@@ -1212,6 +1238,16 @@ def parse_command() -> Command:
 
     archive = commands.add_parser("archive", help="copy the text logs of the runs symbols/db cites to build-wf-archive")
     archive.add_argument("--dry-run", action="store_true", help="only say what would be copied")
+
+    scenario_parser = commands.add_parser("scenario", help="scripted test routes that start just before a battle: "
+                                                           "build their traces, build their execution maps")
+    scenario_parser.add_argument("action", choices=["build", "map"],
+                                 help="build: tools/traces/NAME.trace/.poke/.sav and the routes.tsv line; "
+                                      "map: the execution map of the frames [from, to]")
+    scenario_parser.add_argument("names", nargs="*", help="scenario names (tools/traces/scenarios/NAME.toml)")
+    scenario_parser.add_argument("--all", action="store_true", help="every scenario")
+    scenario_parser.add_argument("--spare", nargs="?", const="", default=None, metavar="USER@HOST",
+                                 help="map on the spare box (default: env WF_SPARE, else alex@10.67.1.167)")
 
     docs = commands.add_parser("docs", help="regenerate docs/workflows from the code")
     docs.add_argument("out_dir", type=Path, nargs="?", default=REPO / "docs/workflows")

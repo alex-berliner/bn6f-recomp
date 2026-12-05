@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict
 
 FunctionName = NewType("FunctionName", str)  # a bn6f symbol, e.g. "setBGTileIdsBlocks1And2_8030628"
 RouteName = NewType("RouteName", str)        # a recorded route in tools/traces, e.g. "wander"
+ScenarioName = NewType("ScenarioName", str)  # a scripted test route (tools/traces/scenarios/NAME.toml), "scn_" + a word
 CommitHash = NewType("CommitHash", str)      # a git commit of the main checkout
 RomPath = NewType("RomPath", Path)           # a built port ROM
 LogPath = NewType("LogPath", Path)           # a tool's full output, kept for reading later
@@ -76,6 +77,7 @@ class Route(Result):
     name: RouteName
     trace: Path
     length: FrameCount
+    from_frame: FrameCount | None = None   # a scenario route (docs/workflows/scenario.md): the game frame lockstep hands off at
 
 
 class LockstepFailure(Enum):

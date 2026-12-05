@@ -609,14 +609,14 @@ def _complete_exec_map(route: Route) -> dict[int, int] | None:
 def pick_routes_by_exec_map(names: Sequence[str], *, mgba_run: Path, bios: Path,
                             routes: Sequence[Route] | None = None) -> tuple[RoutePick, ...]:
     """For each function the shortest recorded route (short or long, any soft-reset section) whose execution
-    map enters it. Routes are tried shortest first, each one's states and map are made once (and cached for
+    map enters it (scenario routes only once `wf scenario map` has made theirs). Routes are tried shortest first, each one's states and map are made once (and cached for
     every later run), and the walk stops when every function has a route. The facts layer is not used: it
     predates the split of beastsp into sections. A function whose first execution is in segment 0 of a
     section that sets its frame counter in its .poke runs from the frame-1 state, which does not follow the
     recording (docs/workflows/intervene-notes.md): that route is passed over, and a function with no other
     gets no route."""
-    from wf.routes import ALL_ROUTES, LONG_ROUTES                          # noqa: PLC0415
-    candidates = sorted(routes if routes is not None else ALL_ROUTES + LONG_ROUTES,
+    from wf.routes import ALL_ROUTES, LONG_ROUTES, SCENARIO_ROUTES        # noqa: PLC0415
+    candidates = sorted(routes if routes is not None else ALL_ROUTES + LONG_ROUTES + SCENARIO_ROUTES,
                         key=lambda route: (int(route.length), str(route.name)))
     picks: dict[str, RoutePick] = {}
     waiting: dict[str, FunctionInfo] = {}
@@ -630,6 +630,8 @@ def pick_routes_by_exec_map(names: Sequence[str], *, mgba_run: Path, bios: Path,
         if not waiting:
             break
         mapping = _complete_exec_map(route)   # a cached map needs no states (it was built from them once)
+        if not mapping and route.from_frame is not None:
+            continue   # a scenario's map is made by `wf scenario map` (from its state at `from`), never by a pass over the route
         if not mapping:
             grid = ensure_route_states(route, mgba_run=mgba_run, bios=bios)
             mapping = ensure_route_exec_map(route, grid=grid, last=int(route.length), mgba_run=mgba_run, bios=bios)

@@ -36,9 +36,11 @@ import instrument  # noqa: E402
 import oracle  # noqa: E402
 
 def read_routes() -> list[str]:
-    """Every route name in tools/traces/routes.tsv (long ones too), the list wf/routes.py shares."""
+    """Every route name in tools/traces/routes.tsv (long ones too), the list wf/routes.py shares. Scenario routes
+    (a 4th column, from) have no whole-route coverage profile and are left out."""
     with open(os.path.join(bc.MAIN, "tools", "traces", "routes.tsv")) as f:
-        return [l.split("\t")[0] for l in f if l.strip() and not l.startswith("#") and not l.startswith("name\t")]
+        rows = [l.rstrip("\n").split("\t") for l in f if l.strip() and not l.startswith("#") and not l.startswith("name\t")]
+    return [r[0] for r in rows if not (len(r) > 3 and r[3].strip())]
 
 
 ROUTES = read_routes()

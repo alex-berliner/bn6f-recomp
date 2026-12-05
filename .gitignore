@@ -88,3 +88,5 @@ cport/src/game/*.o
 tools/traces/*_s[0-9]*.sav
 # soft-reset split sections: the unsplit original's save memory at each reset, and section 1's copy of the route's
 tools/traces/*_r[0-9]*.sav
+# scenario routes: links to their base route's save (`wf scenario build` makes them)
+tools/traces/scn_*.sav

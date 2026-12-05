@@ -33,6 +33,27 @@ def mask(*keys):
     return v
 
 
+def battle_input(rng, start, frames):
+    """Biased random battle input from game frame START for FRAMES frames: [(frame, keys)] with keys
+    active-low masks (A mostly, d-pad moves, L/R for the custom screen, charged B shots, pauses).
+    Deterministic for a seeded random.Random; tools/wf/wf/tools/scenario.py uses it too."""
+    ev, t = [], start
+    while t < start + frames:
+        r = rng.random()
+        if r < 0.55:                                   # A: select chips in the custom screen, use them
+            ev += [(t, mask("A")), (t + 4, 0x3FF)]; t += rng.randint(8, 30)
+        elif r < 0.70:                                 # move MegaMan / the custom cursor
+            ev += [(t, mask(rng.choice(["UP", "DOWN", "LEFT", "RIGHT"]))), (t + 6, 0x3FF)]; t += rng.randint(8, 20)
+        elif r < 0.82:                                 # L/R: open the custom screen, OK
+            ev += [(t, mask(rng.choice(["L", "R"]))), (t + 4, 0x3FF)]; t += rng.randint(10, 30)
+        elif r < 0.92:                                 # charge the buster
+            n = rng.randint(30, 90)
+            ev += [(t, mask("B")), (t + n, 0x3FF)]; t += n + 4
+        else:
+            t += rng.randint(20, 60)
+    return ev
+
+
 def chips():
     rom = open(gamepaths.ORIG_ROM, "rb").read()
     out = {0: [], 1: [], 2: []}
@@ -62,21 +83,7 @@ def main():
         name = os.path.join(outdir, f"chips{g:02d}")
         with open(name + ".poke", "w") as f:
             f.write("16100 " + ",".join(writes) + "\n")
-        rng = random.Random(g)
-        ev, t = [], 16100
-        while t < 16100 + battle_frames:
-            r = rng.random()
-            if r < 0.55:                                   # A: select chips in the custom screen, use them
-                ev += [(t, mask("A")), (t + 4, 0x3FF)]; t += rng.randint(8, 30)
-            elif r < 0.70:                                 # move MegaMan / the custom cursor
-                ev += [(t, mask(rng.choice(["UP", "DOWN", "LEFT", "RIGHT"]))), (t + 6, 0x3FF)]; t += rng.randint(8, 20)
-            elif r < 0.82:                                 # L/R: open the custom screen, OK
-                ev += [(t, mask(rng.choice(["L", "R"]))), (t + 4, 0x3FF)]; t += rng.randint(10, 30)
-            elif r < 0.92:                                 # charge the buster
-                n = rng.randint(30, 90)
-                ev += [(t, mask("B")), (t + n, 0x3FF)]; t += n + 4
-            else:
-                t += rng.randint(20, 60)
+        ev = battle_input(random.Random(g), 16100, battle_frames)
         with open(name + ".trace", "w") as f:
             f.write("# gbarecomp-keyinput-v1\n# battle.trace to its battle start, then random battle input (tools/chipsweep.py)\n")
             f.writelines(prefix)

@@ -90,7 +90,10 @@ def read_routes(include_long: bool) -> dict[str, int]:
         for line in f:
             if line.startswith("#") or line.startswith("name\t") or not line.strip():
                 continue
-            name, frames, long = line.rstrip("\n").split("\t")
+            fields = line.rstrip("\n").split("\t")
+            name, frames, long = fields[:3]
+            if len(fields) > 3 and fields[3].strip():
+                continue   # a scenario route (4th column: from): replayed from a handoff, and no whole-route coverage profile
             if long != "1" or include_long:
                 routes[name] = int(frames)
     return routes

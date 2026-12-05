@@ -1,0 +1,376 @@
+"""Scenarios: short test routes that start mid-route just before a battle, change one thing with a poke and play
+scripted input, so game code that no recorded route runs gets executed and compared (port against original).
+
+A scenario is tools/traces/scenarios/NAME.toml (docs/workflows/scenario.md). `build` materializes it as an
+ordinary route: tools/traces/NAME.trace (the base route's input before the `from` frame, then the scripted input),
+NAME.poke (the base's pokes before `from`, then the scenario's), NAME.sav (a symlink to the base route's save, never
+committed: the poke's `# needs-sav:` line makes it again on a checkout that lacks it) and a line in routes.tsv with
+`from` in the 4th column, which tools/suite.sh runs as `lockstep.sh --from FROM --to END`. `map` builds the route's
+execution map for the frames [from, to] only (from one cached state at `from`, never a replay-map of the whole base
+route), written where the intervene tool's maps go, so `pick_routes_by_exec_map` can use the scenario.
+
+The scripted input is deterministic: a generator name, a seed and a length (GENERATORS)."""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import tomllib
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from wf.repo import TRACES
+from wf.tools.errors import ToolOutputError
+from wf.types import FrameCount, ScenarioName
+
+SCENARIOS = TRACES / "scenarios"
+ROUTES_TSV = TRACES / "routes.tsv"
+KEYS_RELEASED = 0x3FF
+TRACE_HEADER = "# gbarecomp-keyinput-v1"
+NAME_PREFIX = "scn_"            # tools/traces/scn_*.sav is git-ignored (the symlinks to the base routes' saves)
+
+
+class Poke(BaseModel):
+    """A write at a game frame, in the .poke syntax (tools/common.sh poke_args): `writes` is
+    `ADDR=VALUE/SIZE,...`; `landed` is the LANDED part of a `G:LANDED` line, which a base route with a
+    `# poke-live` header needs."""
+    model_config = ConfigDict(frozen=True)
+    frame: FrameCount
+    landed: FrameCount | None = None
+    writes: str
+
+    def line(self) -> str:
+        return f"{self.frame}{'' if self.landed is None else f':{self.landed}'} {self.writes}"
+
+
+class Inputs(BaseModel):
+    """The scripted input: GENERATORS[generator](seed, from, length)."""
+    model_config = ConfigDict(frozen=True)
+    generator: Literal["battle_random"]
+    seed: int
+    length: FrameCount
+
+
+class Scenario(BaseModel):
+    model_config = ConfigDict(frozen=True, populate_by_name=True)
+    name: ScenarioName
+    base: str                                   # a route of routes.tsv (not itself a scenario)
+    kind: Literal["virus", "boss"]
+    from_frame: FrameCount = Field(alias="from")   # the handoff game frame, a few frames before the first poke
+    to: FrameCount                              # the last game frame
+    pokes: tuple[Poke, ...]
+    inputs: Inputs
+    note: str
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "Scenario":
+        if not re.fullmatch(NAME_PREFIX + r"[a-z0-9_]+", self.name):
+            raise ValueError(f"scenario name {self.name!r}: {NAME_PREFIX} and lower-case letters, digits, underscores")
+        if self.from_frame >= self.to:
+            raise ValueError(f"{self.name}: from ({self.from_frame}) must be before to ({self.to})")
+        if not self.pokes:
+            raise ValueError(f"{self.name}: a scenario changes one thing: it needs a poke")
+        for poke in self.pokes:
+            if not self.from_frame <= poke.frame <= self.to:
+                raise ValueError(f"{self.name}: poke at frame {poke.frame} is outside [{self.from_frame}, {self.to}]")
+        return self
+
+
+def load_scenario(path: Path) -> Scenario:
+    """NAME.toml; the name is the file's."""
+    data = tomllib.loads(path.read_text())
+    return Scenario.model_validate({"name": path.stem, **data})
+
+
+def scenario_paths() -> tuple[Path, ...]:
+    return tuple(sorted(SCENARIOS.glob("*.toml")))
+
+
+# ── the scripted input ─────────────────────────────────────────────────
+
+def _battle_random(seed: int, start: int, length: int) -> list[tuple[int, int]]:
+    """tools/chipsweep.py's biased random battle input (A mostly, moves, L/R, charged B shots)."""
+    import random                                  # noqa: PLC0415
+    import chipsweep                               # noqa: PLC0415  (tools/ is on sys.path: wf.repo)
+    return chipsweep.battle_input(random.Random(seed), start, length)
+
+
+GENERATORS: dict[str, Callable[[int, int, int], list[tuple[int, int]]]] = {"battle_random": _battle_random}
+
+
+def input_lines(scenario: Scenario) -> list[str]:
+    """`frame,0xKEYS` lines of the scripted input from `from` on; a line only where the keys change."""
+    events = GENERATORS[scenario.inputs.generator](scenario.inputs.seed, int(scenario.from_frame), int(scenario.inputs.length))
+    lines: list[str] = []
+    last: int | None = None
+    for frame, keys in events:
+        if keys != last:
+            lines.append(f"{frame},0x{keys:03X}")
+            last = keys
+    return lines
+
+
+# ── materializing ──────────────────────────────────────────────────────
+
+def trace_text(scenario: Scenario, base_trace: str) -> str:
+    """The base trace's lines before `from`, then the scripted input."""
+    head = [line for line in base_trace.splitlines()
+            if line[:1].isdigit() and int(line.split(",")[0]) < scenario.from_frame]
+    spec = scenario.inputs
+    return "\n".join([TRACE_HEADER,
+                      f"# scenario {scenario.name} ({scenario.name}.toml): {scenario.base}.trace before game frame "
+                      f"{scenario.from_frame}, then {spec.generator} input (seed {spec.seed}, {spec.length} frames); "
+                      "written by `wf scenario build`",
+                      *head, *input_lines(scenario)]) + "\n"
+
+
+def poke_text(scenario: Scenario, base_poke: str | None, base_has_sav: bool) -> str:
+    """The base poke's comment lines and its writes before `from`, then the scenario's writes. The save: a
+    `# needs-sav:` line that links the base route's, after the base's own (which makes the base's first)."""
+    base_lines = (base_poke or "").splitlines()
+    live = any(line.startswith("# poke-live") for line in base_lines)
+    out = [line for line in base_lines if line.startswith("#")]
+    if base_has_sav:
+        out.append(f"# needs-sav: ln -sfn {scenario.base}.sav tools/traces/{scenario.name}.sav")
+    for line in base_lines:
+        head = line.split(maxsplit=1)[0] if line.strip() and not line.startswith("#") else ""
+        if head and int(head.split(":")[0]) < scenario.from_frame:
+            out.append(line)
+    for poke in sorted(scenario.pokes, key=lambda poke: int(poke.frame)):
+        if live and poke.landed is None:
+            raise ValueError(f"{scenario.name}: the base route {scenario.base} is `# poke-live`: "
+                             f"the poke at {poke.frame} needs `landed`")
+        out.append(poke.line())
+    return "\n".join(out) + "\n"
+
+
+def routes_tsv_text(text: str, scenario: Scenario) -> str:
+    """routes.tsv with the scenario's line (name, to, 0, from) added or replaced; every other line as it was."""
+    line = f"{scenario.name}\t{scenario.to}\t0\t{scenario.from_frame}"
+    lines = text.splitlines()
+    for index, existing in enumerate(lines):
+        if existing.split("\t")[0] == scenario.name:
+            lines[index] = line
+            break
+    else:
+        lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
+def base_route_names(text: str) -> tuple[str, ...]:
+    """The routes of a routes.tsv text that are not scenarios."""
+    names: list[str] = []
+    for line in text.splitlines():
+        fields = line.split("\t")
+        if line.strip() and not line.startswith("#") and fields[0] != "name" and not (len(fields) > 3 and fields[3].strip()):
+            names.append(fields[0])
+    return tuple(names)
+
+
+class Built(BaseModel):
+    scenario: ScenarioName
+    trace: Path
+    poke: Path
+    sav: Path | None
+    routes_line: str
+
+
+def build_scenario(scenario: Scenario, traces: Path = TRACES) -> Built:
+    """Write NAME.trace, NAME.poke, the NAME.sav link and the routes.tsv line. Writing the same bytes again is
+    harmless (an unchanged file keeps its time stamp, so nothing downstream sees a change)."""
+    tsv = traces / "routes.tsv"
+    if scenario.base not in base_route_names(tsv.read_text()):
+        raise ToolOutputError(f"{scenario.name}: base route {scenario.base!r} is not a route of {tsv}")
+    base_trace = traces / f"{scenario.base}.trace"
+    base_poke = traces / f"{scenario.base}.poke"
+    base_sav = traces / f"{scenario.base}.sav"
+    poke_in = base_poke.read_text() if base_poke.exists() else None
+    base_has_sav = base_sav.exists() or base_sav.is_symlink() or "# needs-sav:" in (poke_in or "")
+    trace = traces / f"{scenario.name}.trace"
+    poke = traces / f"{scenario.name}.poke"
+    _write_if_changed(trace, trace_text(scenario, base_trace.read_text()))
+    _write_if_changed(poke, poke_text(scenario, poke_in, base_has_sav))
+    sav: Path | None = None
+    if base_has_sav:
+        sav = traces / f"{scenario.name}.sav"
+        if sav.is_symlink() or sav.exists():
+            if not (sav.is_symlink() and sav.readlink() == Path(f"{scenario.base}.sav")):
+                sav.unlink()
+        if not sav.is_symlink():
+            sav.symlink_to(f"{scenario.base}.sav")
+    _write_if_changed(tsv, routes_tsv_text(tsv.read_text(), scenario))
+    return Built(scenario=scenario.name, trace=trace, poke=poke, sav=sav,
+                 routes_line=f"{scenario.name}\t{scenario.to}\t0\t{scenario.from_frame}")
+
+
+def _write_if_changed(path: Path, text: str) -> None:
+    if not path.exists() or path.read_text() != text:
+        path.write_text(text)
+
+
+# ── the execution map ──────────────────────────────────────────────────
+
+def segment_windows(frames: Sequence[int], first: int, last: int) -> list[tuple[int, int] | None]:
+    """One window per segment of the grid `frames` (the route's cached states, as intervene lists them: frame 1 and
+    the multiples of the stride) plus the end: the game frames [start, until) to profile, or None where the
+    segment lies before `first`. Segment i of an intervene execution map is [frames[i], frames[i+1]); here the
+    first one starts at `first` (the cached state at the handoff frame) rather than at frame 1, so the base route's
+    own prefix is never replayed for the map. `last` is the scenario's last frame (inclusive)."""
+    edges = [*frames, last + 1]
+    windows: list[tuple[int, int] | None] = []
+    for index in range(len(edges) - 1):
+        start, until = max(edges[index], first), edges[index + 1]
+        windows.append((start, until) if start < until else None)
+    return windows
+
+
+class MapResult(BaseModel):
+    scenario: ScenarioName
+    path: Path
+    pcs: int                          # addresses the window executes
+    functions: int                    # lifted-ROM function entries among them
+    new_pcs: int                      # addresses no other route's execution map has
+    new_functions: int                # function entries no other route's execution map has
+
+
+def build_map(scenario: Scenario) -> MapResult:
+    """Cache the states of [from, to] and write the scenario route's execution map (see the module comment)."""
+    from concurrent.futures import ThreadPoolExecutor                       # noqa: PLC0415
+    from wf.routes import route_named                                       # noqa: PLC0415
+    from wf.tools import intervene as it                                    # noqa: PLC0415
+    from wf.types import RouteName                                          # noqa: PLC0415
+    route = route_named(RouteName(scenario.name))
+    if route.from_frame != scenario.from_frame or int(route.length) != int(scenario.to):
+        raise ToolOutputError(f"{scenario.name}: routes.tsv is out of date: run `wf scenario build {scenario.name}`")
+    mgba_run, bios = it._resolve_mgba_run(), it._resolve_game_bios()
+    first, last = int(scenario.from_frame), int(scenario.to)
+    out_dir = it.route_states_dir(route)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for frame in (1, first):
+        _save_state(route, frame, mgba_run, bios)
+    stride = it.state_stride(route)
+    marker = out_dir / ".grid-pass"
+    if not (marker.exists() and marker.read_text() == f"{stride} {last}"):
+        prefix = str(out_dir / str(route.name))
+        cmd = [str(mgba_run), str(it._origin_rom()), "--quiet", "--frames", str((last - first) * 3 + 1000),
+               "--bios", str(bios), "--input", str(route.trace), "--game-frame-addr", it._game_frame_addr(),
+               "--load-state", str(it.state_path_at(route, first)), "--resume-game-frame", str(first),
+               "--until-game-frame", str(last), "--save-state-every", str(stride), prefix] + it.replay_flags(route)
+        done = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=it.STATE_RUN_TIMEOUT)
+        if done.returncode != 0:
+            raise ToolOutputError(f"{scenario.name}: the state pass failed ({done.returncode}): {done.stderr[-400:]}")
+        # intervene's ensure_route_states finds the grid done (and does not replay the route from its start for the
+        # states below `from`, which this pass never has) by this marker, as for the soft-reset sections of beastsp
+        marker.write_text(f"{stride} {last}")
+    frames = it.ensure_route_states(route, mgba_run=mgba_run, bios=bios, until=last)
+    windows = segment_windows(frames, first, last)
+    workdir = it.EXEC_MAP_DIR / str(route.name)
+    workdir.mkdir(parents=True, exist_ok=True)
+    pcs_of: dict[int, int] = {}
+    try:
+        def profile(index: int) -> list[int]:
+            window = windows[index]
+            if window is None:
+                return []
+            return it._profile_pcs(route, window[0], window[1], mgba_run=mgba_run, bios=bios, workdir=workdir)
+        with ThreadPoolExecutor(max_workers=it.EXEC_MAP_THREADS) as pool:
+            for index, pcs in enumerate(pool.map(profile, range(len(windows)))):
+                for pc in pcs:
+                    pcs_of.setdefault(pc, index)
+    finally:
+        import shutil                                                       # noqa: PLC0415
+        shutil.rmtree(workdir, ignore_errors=True)
+    if not pcs_of:
+        raise ToolOutputError(f"{scenario.name}: profiling [{first}, {last}] found no executed address")
+    it._write_exec_map(route, pcs_of, len(windows), (*frames, last + 1))
+    return _compare_with_other_maps(scenario, pcs_of, it)
+
+
+def _save_state(route, frame: int, mgba_run: Path, bios: Path) -> None:      # noqa: ANN001
+    """The route's state at the start of game frame `frame` (a cold replay of the base's prefix, once; the
+    intervene helper's 30 s limit is too short for a long base)."""
+    from wf.tools import intervene as it                                    # noqa: PLC0415
+    out = it.state_path_at(route, frame)
+    if it._state_is_usable(out):
+        return
+    cmd = [str(mgba_run), str(it._origin_rom()), "--quiet", "--frames", str(frame * 3 + 1000), "--bios", str(bios),
+           "--input", str(route.trace), "--game-frame-addr", it._game_frame_addr(), "--until-game-frame", str(frame),
+           "--save-state", str(out)] + it.replay_flags(route)
+    done = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=it.STATE_RUN_TIMEOUT)
+    if done.returncode != 0 or not it._state_is_usable(out):
+        raise ToolOutputError(f"{route.name}: no state at game frame {frame} ({done.returncode}): {done.stderr[-400:]}")
+
+
+def _compare_with_other_maps(scenario: Scenario, pcs_of: dict[int, int], it) -> MapResult:   # noqa: ANN001
+    """How much of the scenario's map no other route's map has (maps of the routes in exec-maps/, the
+    scenario's own left out), counted in addresses and in function entries of bn6f.elf."""
+    others: set[int] = set()
+    for path in it.EXEC_MAP_DIR.glob("*.json"):
+        if path.stem == scenario.name:
+            continue
+        try:
+            others.update(int(pc) for pc in json.loads(path.read_text()).get("first", {}))
+        except (OSError, ValueError):
+            continue
+    entries = {address & ~1 for address in it._load_b6f_info().funcs}
+    mine = set(pcs_of)
+    return MapResult(scenario=scenario.name, path=it.EXEC_MAP_DIR / f"{scenario.name}.json", pcs=len(mine),
+                     functions=len(mine & entries), new_pcs=len(mine - others),
+                     new_functions=len((mine - others) & entries))
+
+
+# ── the commands ───────────────────────────────────────────────────────
+
+def chosen_scenarios(names: Sequence[str], every: bool) -> tuple[Scenario, ...]:
+    if every == bool(names):
+        raise ToolOutputError("give scenario names, or --all (not both)")
+    paths = scenario_paths() if every else tuple(SCENARIOS / f"{name}.toml" for name in names)
+    missing = [str(path) for path in paths if not path.exists()]
+    if missing:
+        raise ToolOutputError(f"no scenario file: {', '.join(missing)}")
+    return tuple(load_scenario(path) for path in paths)
+
+
+def run_build(scenarios: Sequence[Scenario]) -> list[str]:
+    lines: list[str] = []
+    for scenario in scenarios:
+        built = build_scenario(scenario)
+        lines.append(f"{scenario.name}: {built.trace.name}, {built.poke.name}"
+                     f"{', ' + built.sav.name + ' -> ' + str(built.sav.readlink()) if built.sav else ''}; "
+                     f"routes.tsv: {built.routes_line.replace(chr(9), ' ')}")
+    return lines
+
+
+def run_map(scenarios: Sequence[Scenario]) -> list[str]:
+    lines: list[str] = []
+    for scenario in scenarios:
+        result = build_map(scenario)
+        lines.append(f"{scenario.name}: map {result.path}: {result.pcs} addresses, {result.functions} function entries; "
+                     f"no other map has {result.new_pcs} addresses, {result.new_functions} function entries")
+    return lines
+
+
+def run_map_on_spare(scenarios: Sequence[Scenario], spare_host: str | None) -> list[str]:
+    """`map` on the spare box (heavy: it replays the base to `from` and profiles the window): tools/ copied over,
+    `wf scenario build` then `map` there (the spare has no .sav links until build makes them), detached and waited
+    on by process id; the maps come back to build/intervene/exec-maps and the log is printed."""
+    from wf.repo import REPO                                                  # noqa: PLC0415
+    from wf.tools import discover_remote as remote                            # noqa: PLC0415
+    spare = remote.spare_named(spare_host or None)
+    remote.sync_tools(spare, REPO)
+    remote.sync_exec_maps(spare, REPO)      # the other routes' maps: the comparison counts what only this one reaches
+    names = " ".join(scenario.name for scenario in scenarios)
+    work = "build-wf-runs/scenario-map"
+    log = f"{work}/{scenarios[0].name if len(scenarios) == 1 else 'all'}.log"
+    pid = remote.start_detached(spare, f"set -e; ./wf scenario build {names}; ./wf scenario map {names}", log)
+    print(f"{spare.host}: pid {pid}, log {log}", flush=True)
+    remote.wait_for_success(spare, pid, log)
+    text = remote.run_ok(spare, f"cat {log}")
+    local = REPO / "build/intervene/exec-maps"
+    local.mkdir(parents=True, exist_ok=True)
+    for scenario in scenarios:
+        remote.fetch(spare, f"build/intervene/exec-maps/{scenario.name}.json", local / f"{scenario.name}.json")
+    return [line for line in text.splitlines() if line.startswith("scn_")]

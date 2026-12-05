@@ -3,7 +3,9 @@
 #
 # The whole regression grid: tools/lockstep.sh on every recorded route (the list is
 # tools/traces/routes.tsv: the 16 normal routes and the long ones, beastsp's 11 soft-reset
-# sections beastsp_r1..r11), N replays at a time. Sections of a split route replay from saves
+# sections beastsp_r1..r11, and the scenarios), N replays at a time. A route with a `from` (4th column: a
+# scenario, `wf scenario build`) runs as lockstep.sh --from FROM --to END, from the original's state at FROM.
+# Sections of a split route replay from saves
 # that tools/traces/split_route.py sav makes (git-ignored): the first run on a checkout makes the
 # missing ones before the replays (beastsp: about 36 min, the original replayed to each reset).
 #
@@ -47,8 +49,9 @@ ROM=$(realpath -m "$ROM")
 [ -n "$OUT_DIR" ] || OUT_DIR="$ROOT/check/$TAG"
 OUT_DIR=$(realpath -m "$OUT_DIR")
 
-# the route list: "name frames long" from routes.tsv, longest first; filtered
-LIST=$(awk -F'\t' '!/^#/ && NF >= 3 && $1 != "name" { print $2, $1, $3 }' "$TRACES/routes.tsv" | sort -rn | awk '{ print $2, $1, $3 }')
+# the route list: "name frames long from" from routes.tsv (from: - for a whole route), longest first (a scenario
+# by the frames it replays); filtered
+LIST=$(awk -F'\t' '!/^#/ && NF >= 3 && $1 != "name" { f = ($4 == "" ? "-" : $4); print $2 - ($4 == "" ? 0 : $4), $1, $2, $3, f }' "$TRACES/routes.tsv" | sort -rn | awk '{ print $2, $3, $4, $5 }')
 if [ -n "$SELECT" ]; then
   for r in ${SELECT//,/ }; do
     echo "$LIST" | awk -v r="$r" '$1 == r { f = 1 } END { exit !f }' || { echo "suite.sh: no route $r in routes.tsv" >&2; exit 2; }
@@ -57,6 +60,10 @@ if [ -n "$SELECT" ]; then
 fi
 [ "$SHORT" = 1 ] && LIST=$(echo "$LIST" | awk '$3 != 1 { print }')
 [ -n "$LIST" ] || { echo "suite.sh: no routes selected" >&2; exit 2; }
+
+section_args() {   # FROM FRAMES: lockstep's section arguments for a scenario route (nothing for a whole route)
+  [ "$1" = - ] || echo " --from $1 --to $2"
+}
 
 # the commands that make missing split-route saves (a "# needs-sav:" line in the section's .poke)
 MAKE_SAV=$(while read -r name _; do
@@ -67,8 +74,8 @@ done <<< "$LIST" | sort -u)
 if [ "$DRY" = 1 ]; then
   echo "# $(echo "$LIST" | wc -l) routes, $JOBS at a time, output $OUT_DIR"
   [ -z "$MAKE_SAV" ] || echo "$MAKE_SAV" | sed "s|^|(cd $ROOT \&\& |; s|\$|)|"
-  while read -r name frames _; do
-    echo "OUT=$OUT_DIR/work/$name $ROOT/tools/lockstep.sh $ROM $TRACES/$name.trace $frames > $OUT_DIR/$name.log 2>&1"
+  while read -r name frames _ from; do
+    echo "OUT=$OUT_DIR/work/$name $ROOT/tools/lockstep.sh$(section_args "$from" "$frames") $ROM $TRACES/$name.trace $frames > $OUT_DIR/$name.log 2>&1"
   done <<< "$LIST"
   exit 0
 fi
@@ -82,15 +89,16 @@ while read -r cmd; do
   (cd "$ROOT" && "${args[@]}") >> "$OUT_DIR/make_sav.log" 2>&1 || { echo "suite: $cmd failed, see $OUT_DIR/make_sav.log" >&2; exit 1; }
 done <<< "$MAKE_SAV"
 echo "suite: $(echo "$LIST" | wc -l) routes, $JOBS at a time, output $OUT_DIR"
-run_route() {   # NAME FRAMES: one lockstep replay; its exit status goes to NAME.exit
-  local name=$1 frames=$2 st=0
-  OUT="$OUT_DIR/work/$name" "$ROOT/tools/lockstep.sh" "$ROM" "$TRACES/$name.trace" "$frames" > "$OUT_DIR/$name.log" 2>&1 || st=$?
+run_route() {   # NAME FRAMES FROM: one lockstep replay; its exit status goes to NAME.exit
+  local name=$1 frames=$2 from=$3 st=0
+  # shellcheck disable=SC2046  (the section arguments are words)
+  OUT="$OUT_DIR/work/$name" "$ROOT/tools/lockstep.sh" $(section_args "$from" "$frames") "$ROM" "$TRACES/$name.trace" "$frames" > "$OUT_DIR/$name.log" 2>&1 || st=$?
   echo "$st" > "$OUT_DIR/$name.exit"
   echo "suite: $name exit $st"
 }
-while read -r name frames _; do
+while read -r name frames _ from; do
   while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n || true; done
-  run_route "$name" "$frames" &
+  run_route "$name" "$frames" "$from" &
 done <<< "$LIST"
 wait
 
@@ -99,7 +107,7 @@ FAILED=0
   while read -r name _; do
     st=$(cat "$OUT_DIR/$name.exit" 2>/dev/null || echo missing)
     [ "$st" = 0 ] || FAILED=$((FAILED + 1))
-    res=$(grep -E '^(OK|FAIL)' "$OUT_DIR/$name.log" | tail -n 1 || true)
+    res=$(grep -E '^(OK|FAIL|section result)' "$OUT_DIR/$name.log" | tail -n 1 || true)
     printf '%s\t%s\t%s\n' "$name" "$st" "${res:-no result line}"
   done <<< "$LIST"
 } > "$OUT_DIR/summary.tsv"
