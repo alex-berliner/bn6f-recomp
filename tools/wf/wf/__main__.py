@@ -2,6 +2,12 @@
 run is, and regenerate the docs. From anywhere in the repo, `./wf ARGS` (the
 launcher at the root) is `python -m wf ARGS` with this folder's venv.
 
+  python -m wf discover [--count N] [--exclude NAME]... [--names NAME]... [--message-file FILE] [--spare USER@HOST]
+                        [--frames N] [--jobs N] [--suite-jobs N]
+                       # one whole symbol-discovery batch: pick, draft (pause), intervene on the spare box, judge
+                       # (pause), stage bn6f, stage recomp, suite on the spare box, land. Answer each pause with
+                       # `wf answer RUN_ID ANSWER.json`; docs/workflows/discover.md
+  python -m wf intervene-routes FUNCTION...      # the shortest recorded route whose execution map enters each one (TSV)
   python -m wf verify  [--function NAME]... [--all-readable] [--snapshots DIR] [--route NAME]... [--battle-code]
                        [--trials N]   # it says first what it will compare: no functions, no difftest or oracle
   python -m wf capture --function NAME... [--route NAME]... [--calls N]   # into build-snapshots/NAME
@@ -220,6 +226,23 @@ class InterveneCommand(BaseModel):
     frames: int = 120
 
 
+class InterveneRoutesCommand(BaseModel):
+    command: Literal["intervene-routes"]
+    functions: tuple[str, ...]
+
+
+class DiscoverCommand(BaseModel):
+    command: Literal["discover"]
+    count: int
+    exclude: tuple[SymbolName, ...]
+    names: tuple[SymbolName, ...]
+    message_file: Path | None = None
+    spare: str | None = None
+    frames: int
+    jobs: int
+    suite_jobs: int
+
+
 class IntervenePilotCommand(BaseModel):
     command: Literal["intervene-pilot"]
     route: str = "auto"
@@ -367,7 +390,7 @@ class DocsCommand(BaseModel):
 Command = (VerifyCommand | CaptureCommand | FarmCommand | QueueCommand | DraftsCommand
            | InvestigateCommand | InvestigateDataCommand | RuntimeEvidenceCommand | FactsCommand
            | CheckNamesCommand
-           | InterveneCommand | IntervenePilotCommand
+           | InterveneCommand | IntervenePilotCommand | InterveneRoutesCommand | DiscoverCommand
            | ConvertCommand | RecordCommand
            | VidsyncRunCommand | VidsyncRepairCommand | VidsyncReadyCommand | VidsyncTickCommand | VidsyncStatusCommand | WaitingCommand | AnswerCommand | RetryCommand | StatusCommand | FreezeCommand | ThawCommand
            | ArchiveCommand | DocsCommand)
@@ -394,6 +417,10 @@ def main() -> None:
             start_intervene(command)
         case IntervenePilotCommand():
             start_intervene_pilot(command)
+        case InterveneRoutesCommand():
+            start_intervene_routes(command)
+        case DiscoverCommand():
+            start_discover(command)
         case RuntimeEvidenceCommand():
             start_runtime_evidence(command)
         case FactsCommand():
@@ -569,6 +596,29 @@ def start_intervene(command: InterveneCommand) -> None:
             print(f"  {note}")
     print(f"artifacts: {run_dir / 'report.tsv'}")
     print(f"per-run json: {run_dir / command.function / 'result.json'}")
+
+
+def start_intervene_routes(command: InterveneRoutesCommand) -> None:
+    """`wf intervene-routes`: for each function (name or hex address) the shortest recorded route whose
+    execution map enters it, as TSV: FUNCTION, ROUTE (- for none), SEGMENT, NOTE. Builds the cached states and
+    execution maps of the routes it has to look at (once; later runs reuse them)."""
+    import gamepaths
+    from wf.tools.intervene import pick_routes_by_exec_map
+    picks = pick_routes_by_exec_map(command.functions, mgba_run=Path(gamepaths.MGBA_RUN), bios=Path(gamepaths.GBA_BIOS))
+    for given, pick in zip(command.functions, picks):
+        segment = "-" if pick.segment is None else str(pick.segment)
+        print(f"{given}\t{pick.route or '-'}\t{segment}\t{pick.note}")
+
+
+def start_discover(command: DiscoverCommand) -> None:
+    """`wf discover`: one symbol-discovery batch as one graph; stops at the draft pause point."""
+    from wf.graphs.discover import DiscoverState, discover_graph
+    run_id, run_dir = new_run("discover")
+    start = DiscoverState(run_dir=run_dir, count=command.count, exclude=command.exclude, names=command.names,
+                          message=command.message_file.read_text() if command.message_file else "",
+                          spare=command.spare or "", frames=command.frames, jobs=command.jobs,
+                          suite_jobs=command.suite_jobs)
+    print_outcome(discover_graph().start(start, run_id))
 
 
 # How many candidates the random half is drawn from per function wanted. The facts'
@@ -793,6 +843,9 @@ def print_outcome(outcome: Finished[BaseModel] | Paused) -> None:
         return
     if isinstance(outcome, Paused):
         print(f"{outcome.run_id} is waiting at {outcome.step} for a {outcome.answer_type.__name__}.")
+        describe = getattr(outcome.request, "describe", None)
+        if callable(describe):
+            print(f"\n{describe()}\n")
         print("It was given:")
         print(outcome.request.model_dump_json(indent=2))
         print(f"Answer with `python -m wf answer {outcome.run_id} ANSWER.json`, where ANSWER.json matches:")
@@ -896,6 +949,9 @@ def build_intervene_parser(commands: argparse._SubParsersAction) -> argparse.Arg
 
 def build_intervene_pilot_parser(commands: argparse._SubParsersAction) -> argparse.ArgumentParser:
     """`wf intervene-pilot`: 24 named + N random reached functions, four interventions each."""
+    introutes = commands.add_parser("intervene-routes",
+                                    help="the shortest recorded route whose execution map enters each function (TSV)")
+    introutes.add_argument("functions", nargs="+", help="names or hex addresses")
     intpilot = commands.add_parser("intervene-pilot",
                                     help="24 named + N random reached functions, null+skip+return:0+"
                                          "return:1 each, each on the shortest route that reaches it")
@@ -1065,6 +1121,18 @@ def parse_command() -> Command:
     check_names.add_argument("--seed", type=int, default=None,
                              help="the batch's random seed (default: from the run id; pass one "
                                   "to repeat a batch)")
+
+    discover = commands.add_parser("discover", help="one whole symbol-discovery batch, start to landed commit")
+    discover.add_argument("--count", type=int, default=25, help="how many placeholders (default 25)")
+    discover.add_argument("--exclude", action="append", default=[], help="leave this placeholder out (repeatable)")
+    discover.add_argument("--names", action="append", default=[],
+                          help="use exactly these placeholders instead of picking (repeatable)")
+    discover.add_argument("--message-file", type=Path,
+                          help="the recomp commit's message in full (default: a generated one)")
+    discover.add_argument("--spare", help="user@host of the spare box (default: env WF_SPARE, else alex@10.67.1.167)")
+    discover.add_argument("--frames", type=int, default=120, help="game frames per intervention trial (default 120)")
+    discover.add_argument("--jobs", type=int, default=16, help="intervention trials at once on the spare (default 16)")
+    discover.add_argument("--suite-jobs", type=int, default=16, help="suite routes at once on the spare (default 16)")
 
     convert = commands.add_parser("convert", help="a strong model converts a subsystem; stops for review")
     convert.add_argument("functions", nargs="+")

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The symbol database (symbols/db/*.yaml, format in symbols/db/README.md).
 
-  tools/symdb.py check [--staged] [-v]   validate every entry against the disassembly; check stamps
+  tools/symdb.py check [--staged] [-v] [--pending-renames FILE]
+                                         validate every entry against the disassembly; check stamps
   tools/symdb.py render                  write symbols/SYMBOLS.md (index) and symbols/symdb.sqlite
   tools/symdb.py show NAME               print one entry (current or previous name)
   tools/symdb.py stamps [--json] [NAME...]                     what each stamp check found, per function
@@ -16,7 +17,11 @@ names exists and none is under /tmp. Problems go to stdout ("FILE: problem", the
 problems") and fail the check. Warnings go to stderr and do not: such paths in entries the commit
 leaves alone, and the stamp report (tools/stamps.py: what changed since each readable function was
 stamped and what to do about it). --staged checks the index (what a commit would contain, against
-HEAD) instead of the working tree.
+HEAD) instead of the working tree. --pending-renames FILE ("OLD NEW" per line, as in
+symbols/pending_renames.txt): renames not made in bn6f yet (tools/rename_symbol.py makes them
+next): an entry named NEW that bn6f.elf does not have yet is checked against OLD (a symbol of the
+ELF at the entry's address), and OLD may still exist as a previous name. The discover workflow
+checks its draft entries this way.
 
 Parsed entries, the ELF's symbols and the stamp inputs are cached in build/symdb/ by content
 (git blob ids) or file stamp, so a check takes about a second.
@@ -221,7 +226,19 @@ class Problem:
     elf: bool = False         # depends on bn6f.elf (renames in flight make these temporary)
 
 
-def problems(es: list[dict[str, Any]], syms: dict[str, int], tree: Tree) -> list[Problem]:
+def read_pending_renames(path: str) -> dict[str, str]:
+    """{NEW: OLD} from a file of "OLD NEW" lines (blank lines and # comments skipped)."""
+    pending: dict[str, str] = {}
+    for line in open(path):
+        fields = line.split("#")[0].split()
+        if len(fields) == 2:
+            pending[fields[1]] = fields[0]
+    return pending
+
+
+def problems(es: list[dict[str, Any]], syms: dict[str, int], tree: Tree,
+             pending: dict[str, str] | None = None) -> list[Problem]:
+    pending = pending or {}
     out: list[Problem] = []
     names: dict[str, str] = {}
     for e in es:
@@ -251,12 +268,19 @@ def problems(es: list[dict[str, Any]], syms: dict[str, int], tree: Tree) -> list
             err(f"address {addr!r} is not a number")
             addr = None
         if e.get("kind") != "struct-field":
-            if e.get("name") not in syms:
+            if e.get("name") in pending and e.get("name") not in syms:   # renamed in bn6f next
+                old = pending[e["name"]]
+                if old not in syms:
+                    err(f"pending rename {old} -> {e['name']}: {old} is not a symbol of bn6f.elf", elf=True)
+                elif addr is not None and syms[old] != (addr & ~1):
+                    err(f"address {addr:#x} but bn6f.elf has {syms[old]:#x} for {old}, which becomes "
+                        f"{e['name']}", elf=True)
+            elif e.get("name") not in syms:
                 err(f"{e.get('name')} is not a symbol of bn6f.elf", elf=True)
             elif addr is not None and syms[e["name"]] != (addr & ~1):
                 err(f"address {addr:#x} but bn6f.elf has {syms[e['name']]:#x}", elf=True)
         for old in e.get("previous_names") or []:
-            if old in syms:
+            if old in syms and old not in pending.values():
                 err(f"previous name {old} still exists in bn6f.elf", elf=True)
         for ev in e["_evidence"]:
             if ev is None:
@@ -320,14 +344,15 @@ class Report:
     notes: list[str]
 
 
-def run_check(tree: Tree | None = None, with_stamps: bool = True) -> Report:
+def run_check(tree: Tree | None = None, with_stamps: bool = True,
+              pending: dict[str, str] | None = None) -> Report:
     cache = (tree.cache if tree else None) or Cache()
     tree = tree or Tree(cache=cache)
     tree.cache = cache
     es = load(tree, cache)
     syms = elf_symbols(cache, {n for e in es for n in [e.get("name"), *(e.get("previous_names") or [])]
-                               if isinstance(n, str)})
-    found = problems(es, syms, tree)
+                               if isinstance(n, str)} | set((pending or {}).values()))
+    found = problems(es, syms, tree, pending)
     missing = missing_paths(es)
     mine = touched(tree)
     found += path_problems(missing, mine)
@@ -346,7 +371,8 @@ def run_check(tree: Tree | None = None, with_stamps: bool = True) -> Report:
 def check(argv: list[str] | None = None) -> bool:
     argv = argv or []
     verbose = "-v" in argv or "--verbose" in argv
-    rep = run_check(Tree(staged="--staged" in argv, cache=Cache()))
+    pending = read_pending_renames(argv[argv.index("--pending-renames") + 1]) if "--pending-renames" in argv else None
+    rep = run_check(Tree(staged="--staged" in argv, cache=Cache()), pending=pending)
     for p in rep.problems:
         print(f"{p.file}: {p.message}")
     print_warnings(rep, verbose)

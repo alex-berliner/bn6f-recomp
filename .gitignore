@@ -75,6 +75,7 @@ symbols/symdb.sqlite
 # toolchain/, build-*/, /gbarecomp/) end in '/', and a symlink is a file to git, so a
 # worktree that links them in shows every one of them as untracked.
 /build-checkpoints
+/build-abi
 /build-tools
 /gbarecomp
 /roms

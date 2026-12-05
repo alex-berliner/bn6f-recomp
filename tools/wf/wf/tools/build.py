@@ -77,22 +77,27 @@ def _rebuild_bn6f(bn6f_dir: Path, out: TextIO) -> bool:
     return done.returncode == 0
 
 
-def lift_and_build(log_dir: Path, tree: Path = REPO) -> BuiltRom | BuildFailure:
-    """Lift and build the tree (the main checkout, or a run's worktree; bn6f is the main one's)."""
+def lift_and_build(log_dir: Path, tree: Path = REPO, bn6f: Path | None = None,
+                   difftest: bool = True) -> BuiltRom | BuildFailure:
+    """Lift and build the tree (the main checkout, or a run's worktree; bn6f is the main one's unless given:
+    the discover workflow builds a branch's tree against its own bn6f worktree). Without DIFFTEST the host
+    difftest is not built (BuiltRom.difftest then names a file that is not there)."""
+    bn6f = bn6f if bn6f is not None else REPO / "bn6f"
     log = LogPath(log_dir / "build.log")
     started = time.monotonic()
     jobs = f"-j{os.cpu_count()}"
     link_shared(tree)
     cport = tree / "cport"
-    lift = _lift_command(tree)
-    builds = [["make", "-C", str(cport), f"BUILD={ROM_BUILD_DIR}", jobs],
-              ["make", "-C", str(cport / "host"), f"BUILD={HOST_BUILD_DIR}", jobs]]
+    lift = _lift_command(tree, bn6f)
+    builds = [["make", "-C", str(cport), f"BUILD={ROM_BUILD_DIR}", jobs]]
+    if difftest:
+        builds.append(["make", "-C", str(cport / "host"), f"BUILD={HOST_BUILD_DIR}", jobs])
     stats = log_dir / "ccache.stats"
     env = {**os.environ, "PATH": f"{TOOLCHAIN_BIN}:{os.environ['PATH']}", "CCACHE_STATSLOG": str(stats)}
     with open(log, "w") as out:
-        if _bn6f_needs_rebuild(REPO / "bn6f"):
+        if _bn6f_needs_rebuild(bn6f):
             with held(BN6F, exclusive=True):
-                if not _rebuild_bn6f(REPO / "bn6f", out):
+                if not _rebuild_bn6f(bn6f, out):
                     return BuildFailure(log=log, last_lines=_last_lines(log, 12))
         for command in (lift, *builds):
             out.write(f"$ {' '.join(command)}\n")
@@ -162,9 +167,10 @@ def build_host_difftest(log_dir: Path, build_dir: str = "build-wf-host", tree: P
     return cport / build_dir / "difftest"
 
 
-def _lift_command(tree: Path) -> list[str]:
+def _lift_command(tree: Path, bn6f: Path | None = None) -> list[str]:
     cport = tree / "cport"
-    return ["python3", str(tree / "tools/lifter/lift.py"), "--bn6f", str(REPO / "bn6f"), "--out", str(cport / "src/lifted"),
+    return ["python3", str(tree / "tools/lifter/lift.py"), "--bn6f", str(bn6f if bn6f is not None else REPO / "bn6f"),
+            "--out", str(cport / "src/lifted"),
             "--inc", str(cport / "include"), "--overrides", str(cport / "src/game")]
 
 

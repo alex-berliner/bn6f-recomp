@@ -727,3 +727,10 @@ VRAM" is not supported by anything.
   window after it is empty, so `differing_frames` under-reports. Read
   `first_anchor_diff` on a hung row, and follow a hang with a `return:K` run (see
   above) to recover the magnitude.
+## PNG screenshots and `intervene-routes` (discover)
+
+Shots at the first differing frame and +0/+10/+30/+60 are written as PNGs (no PIL; baseline_N.png in
+baseline/shots, patched_N.png and compare_N.png in patched/shots; compare is baseline | patched | diff mask, red
+where they differ). PPMs are deleted; nothing is kept when the screen never differs. `./wf intervene-routes ADDR...`
+prints `ADDR<TAB>ROUTE<TAB>FIRST_FRAME` (route `-` when none runs it), the shortest route whose execution map
+enters each function; `wf discover` feeds it to `intervene-pilot --only ADDR@ROUTE`.

@@ -21,6 +21,9 @@ Every batch, from batch 46 on, runs these seven stages in order (docs/PROCESS.md
    `tools/sym/export_imported_symbols.py` for the moved bn6f.
 7. **suite**: the full 27-route `tools/suite.sh` on the spare box on the port ROM.
 
+`./wf discover` runs all seven stages as one graph (docs/workflows/discover.md; the scratch pick
+helper below is replaced by its first step).
+
 Batches 1 to 44 used outside models for stage 2 and had no stage 3 or 4; batch 45 got
 stages 3 and 4 afterwards (2026-12-04).
 

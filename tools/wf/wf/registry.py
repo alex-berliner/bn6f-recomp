@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from types import ModuleType
 
 from wf.burr_typed import GraphView
-from wf.graphs import (capture, check_names, convert, drafts, farm, facts, intervene, investigate, investigate_data, queue,
+from wf.graphs import (capture, check_names, convert, discover, drafts, farm, facts, intervene, investigate, investigate_data, queue,
                        record, runtime_evidence, verify, vidsync_ready, vidsync_repair, vidsync_run,
                        vidsync_tick)
 
@@ -35,6 +35,7 @@ WORKFLOWS: tuple[WorkflowEntry, ...] = (
     WorkflowEntry("check-names", check_names.PROJECT, check_names.check_names_graph, check_names),
     WorkflowEntry("convert", convert.PROJECT, convert.convert_graph, convert),
     WorkflowEntry("record", record.PROJECT, record.record_graph, record),
+    WorkflowEntry("discover", discover.PROJECT, discover.discover_graph, discover),
     WorkflowEntry("vidsync-run", vidsync_run.PROJECT, vidsync_run.vidsync_run_graph, vidsync_run),
     WorkflowEntry("vidsync-repair", vidsync_repair.PROJECT, vidsync_repair.vidsync_repair_graph, vidsync_repair),
     WorkflowEntry("vidsync-ready", vidsync_ready.PROJECT, vidsync_ready.vidsync_ready_graph, vidsync_ready),

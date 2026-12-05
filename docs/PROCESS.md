@@ -16,6 +16,7 @@ port 7241). `./wf status` says where every run is.
 | [drafts](workflows/drafts.md) | symbol entries for accepted farm candidates that have none |
 | [convert](workflows/convert.md) | strong models write a subsystem's file (or farm candidates go in as a group); quick test, full verify, review, commit (§4) |
 | [record](workflows/record.md) | symbols/db, renames and comments into bn6f, re-verify, commit (§6) |
+| [discover](workflows/discover.md) | one whole symbol-discovery batch (§6, "Discovery batches"): pick, draft (Claude), intervene on the spare box, judge (Claude), stage bn6f and the recomp commit on branches, suite on the spare box, land by fast-forward; nothing moves master or bn6f's recomp-fixes before the last step ([notes](workflows/discover-notes.md)) |
 | [vidsync-run](workflows/vidsync-run.md) | the `beastsp` route rebuilt from a speedrun video ([vidsync](vidsync/README.md)): deploy to the two compute PCs, restart the sync driver, watch it (stuck: no progress for 30 min), hourly pathcheck, a repair when stuck |
 | [vidsync-repair](workflows/vidsync-repair.md) | a new repair handler for a loss: rendered, classified by Claude, written by an outside model from a brief with the symbols/db entries and assembly, reviewed, tested from the loss; findings go through record |
 | [vidsync-ready](workflows/vidsync-ready.md) | the sync exported and cut into segments on the driver PC, checked, copied here; with `--import`, the `beastsp` route grows |
@@ -626,7 +627,12 @@ the same seven stages in order (the tally and per-batch notes are in
 7. **suite**: the full `tools/suite.sh` (27 routes) on the spare box on the port ROM.
 
 A batch is landed only when all seven are done; a stage that fails stops the batch
-where it is.
+where it is. `./wf discover` ([discover](workflows/discover.md)) runs the whole batch as one graph:
+pick, draft (a pause point, answered by Claude), intervene on the spare box, judge (a pause point), the
+record stages in worktrees on branches `discover/RUN_ID` (bn6f's from `recomp-fixes`, recomp's from
+`master`), golden/export, suite on the spare box, and a last step that fast-forwards `recomp-fixes` and
+`master`. A run that stops earlier leaves both refs where they were; details, answer formats and timings:
+[discover-notes](workflows/discover-notes.md).
 
 ## 7. Lessons and pitfalls
 

@@ -97,7 +97,6 @@ STATE_RUN_TIMEOUT = 1800                                 # one whole-route --sav
 LEAD_IN_FRAMES = 8                                       # how many frames before f0 the state is taken at
 STATE_STRIDE_MIN = 32                                    # finest cached-state spacing, game frames
 STATE_STRIDE_TARGET = 400                                # a route keeps at most ~this many states
-SHOT_KEEP_PAIRS = 1                                      # screenshot pairs kept per run (inputs, not results)
 
 # Bytes
 # # Thumb patch encodings
@@ -572,6 +571,82 @@ def pick_route(function: FunctionInfo, *, routes: Sequence[Route] | None = None)
         picked, _rejected = confirm_route(function, executing, mgba_run=mgba_run, bios=bios)
         return picked or executing[0]
     return _pick_route_by_search(function)
+
+
+@dataclass(frozen=True)
+class RoutePick:
+    """The route one function's interventions run on (None: no route can honestly run them, `note` says why)."""
+    name: str
+    route: str | None
+    segment: int | None           # the route's first segment that enters the function
+    note: str
+
+
+def _poke_sets_frame_zero(route: Route) -> bool:
+    """The route's .poke has a line at game frame 0 (a soft-reset section sets its frame counter there)."""
+    poke = route.trace.with_suffix(".poke")
+    if not poke.exists():
+        return False
+    for line in poke.read_text().splitlines():
+        head = line.split(maxsplit=1)[0] if line.strip() and not line.startswith("#") else ""
+        if head.split(":")[0] == "0":
+            return True
+    return False
+
+
+def _complete_exec_map(route: Route) -> dict[int, int] | None:
+    """The route's cached execution map when it covers every segment (an interrupted pass leaves a part of one)."""
+    mapping = _load_exec_map(route)
+    if mapping is None:
+        return None
+    try:
+        data = json.loads(exec_map_path(route).read_text())
+        return mapping if int(data["covered"]) >= len(data["segments"]) - 1 else None
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def pick_routes_by_exec_map(names: Sequence[str], *, mgba_run: Path, bios: Path,
+                            routes: Sequence[Route] | None = None) -> tuple[RoutePick, ...]:
+    """For each function the shortest recorded route (short or long, any soft-reset section) whose execution
+    map enters it. Routes are tried shortest first, each one's states and map are made once (and cached for
+    every later run), and the walk stops when every function has a route. The facts layer is not used: it
+    predates the split of beastsp into sections. A function whose first execution is in segment 0 of a
+    section that sets its frame counter in its .poke runs from the frame-1 state, which does not follow the
+    recording (docs/workflows/intervene-notes.md): that route is passed over, and a function with no other
+    gets no route."""
+    from wf.routes import ALL_ROUTES, LONG_ROUTES                          # noqa: PLC0415
+    candidates = sorted(routes if routes is not None else ALL_ROUTES + LONG_ROUTES,
+                        key=lambda route: (int(route.length), str(route.name)))
+    picks: dict[str, RoutePick] = {}
+    waiting: dict[str, FunctionInfo] = {}
+    for name in names:
+        try:
+            waiting[name] = find_function(name)
+        except ValueError as error:
+            picks[name] = RoutePick(name, None, None, str(error))
+    passed_over: dict[str, str] = {}
+    for route in candidates:
+        if not waiting:
+            break
+        mapping = _complete_exec_map(route)   # a cached map needs no states (it was built from them once)
+        if not mapping:
+            grid = ensure_route_states(route, mgba_run=mgba_run, bios=bios)
+            mapping = ensure_route_exec_map(route, grid=grid, last=int(route.length), mgba_run=mgba_run, bios=bios)
+        if not mapping:
+            continue
+        for name, info in list(waiting.items()):
+            segment = mapping.get(int(info.address))
+            if segment is None:
+                continue
+            if segment == 0 and _poke_sets_frame_zero(route):
+                passed_over[name] = f"first runs in segment 0 of {route.name}, whose .poke sets the frame counter"
+                continue
+            picks[name] = RoutePick(name, str(route.name), segment, "")
+            del waiting[name]
+    for name in waiting:
+        picks[name] = RoutePick(name, None, None, passed_over.get(name, "no recorded route enters it"))
+    return tuple(picks[name] for name in names)
 
 
 def _pick_route_by_search(function: FunctionInfo, *, max_window: int = 400,
@@ -1520,24 +1595,100 @@ def _last_reached(log_text: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+SHOT_OFFSETS = (0, 10, 30, 60)       # screenshots kept after the first differing frame (hardware frames)
+
+
 def _prune_shots(base_shots: Path, pat_shots: Path,
                  diffs: tuple[AnchorDiff, ...]) -> None:
-    """Keep only the screenshot pair at the first differing frame.
+    """Keep what a reader needs to see the difference, as PNG, and nothing else.
 
     The per-frame PPMs are inputs to the diff, not results: 60 frames x 240x160x3 is
     7 MB a side, so a pilot of 48 functions x 4 interventions would leave 2.6 GB of
-    identical images behind. The pair the JSON points at is copied out first."""
+    identical images behind. When the screen differs, the baseline and patched frames at the first
+    differing frame and SHOT_OFFSETS frames after it are written as PNG (the reader, a model's Read
+    tool among them, cannot open a PPM) next to a compare image per frame (baseline | patched |
+    the differing pixels in red); every PPM is deleted. A run whose screen never differs keeps
+    nothing."""
     screen = next((d for d in diffs if d.kind == "screen" and d.first_frame is not None), None)
-    if screen is None:
-        for shots in (base_shots, pat_shots):
-            for ppm in shots.glob("frame_*.ppm"):
-                ppm.unlink()
-        return
-    keep = f"frame_{int(screen.first_frame):06d}.ppm"
+    if screen is not None and screen.first_frame is not None:
+        write_shot_pngs(base_shots, pat_shots, int(screen.first_frame))
     for shots in (base_shots, pat_shots):
-        for ppm in sorted(shots.glob("frame_*.ppm")):
-            if ppm.name != keep:
-                ppm.unlink()
+        for ppm in shots.glob("frame_*.ppm"):
+            ppm.unlink()
+
+
+def write_shot_pngs(base_shots: Path, pat_shots: Path, first_frame: int,
+                    offsets: Sequence[int] = SHOT_OFFSETS) -> tuple[Path, ...]:
+    """PNGs of the frames at FIRST_FRAME + each offset (the first frame that exists at or after it, once
+    each), written to the shot directories: `baseline_FRAME.png` and `patched_FRAME.png` in their own,
+    `compare_FRAME.png` in the patched one. Returns the compare images, in frame order."""
+    frames = sorted(int(path.stem.split("_")[-1]) for path in base_shots.glob("frame_*.ppm")
+                    if (pat_shots / path.name).exists())
+    chosen: list[int] = []
+    for offset in offsets:
+        later = [frame for frame in frames if frame >= first_frame + offset]
+        if later and later[0] not in chosen:
+            chosen.append(later[0])
+    compares: list[Path] = []
+    for frame in chosen:
+        name = f"frame_{frame:06d}.ppm"
+        width, height, base = read_ppm(base_shots / name)
+        _, _, pat = read_ppm(pat_shots / name)
+        write_png(base_shots / f"baseline_{frame:06d}.png", width, height, base)
+        write_png(pat_shots / f"patched_{frame:06d}.png", width, height, pat)
+        compare = pat_shots / f"compare_{frame:06d}.png"
+        write_png(compare, width * 3, height, side_by_side(width, height, base, pat))
+        compares.append(compare)
+    return tuple(compares)
+
+
+def read_ppm(path: Path) -> tuple[int, int, bytes]:
+    """(width, height, RGB bytes) of a binary P6 PPM (mgba_run --shots)."""
+    data = path.read_bytes()
+    fields: list[bytes] = []
+    at = 0
+    while len(fields) < 4:             # P6, width, height, maxval: whitespace separated, # comments allowed
+        while data[at:at + 1].isspace():
+            at += 1
+        if data[at:at + 1] == b"#":
+            at = data.index(b"\n", at) + 1
+            continue
+        end = at
+        while not data[end:end + 1].isspace():
+            end += 1
+        fields.append(data[at:end])
+        at = end
+    pixels = data[at + 1:]
+    width, height = int(fields[1]), int(fields[2])
+    if fields[0] != b"P6" or len(pixels) < width * height * 3:
+        raise ValueError(f"{path}: not a complete P6 PPM")
+    return width, height, pixels[:width * height * 3]
+
+
+def side_by_side(width: int, height: int, base: bytes, pat: bytes) -> bytes:
+    """Each row as baseline, patched, difference (a differing pixel red on the dimmed baseline)."""
+    rows: list[bytes] = []
+    stride = width * 3
+    for y in range(height):
+        left, right = base[y * stride:(y + 1) * stride], pat[y * stride:(y + 1) * stride]
+        mask = bytearray()
+        for x in range(width):
+            a, b = left[x * 3:x * 3 + 3], right[x * 3:x * 3 + 3]
+            mask += b"\xff\x00\x00" if a != b else bytes(c // 3 for c in a)
+        rows.append(left + right + bytes(mask))
+    return b"".join(rows)
+
+
+def write_png(path: Path, width: int, height: int, rgb: bytes) -> None:
+    """An 8-bit RGB PNG (no library: zlib and struct are enough for a screenshot)."""
+    import zlib
+    raw = b"".join(b"\x00" + rgb[y * width * 3:(y + 1) * width * 3] for y in range(height))
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+                     + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b""))
 
 
 _DIGEST_RE = re.compile(r"^digest game=(\d+) hw=\d+ (?:ewram=\S+\s+)?pal=(\S+) vram=(\S+) oam=(\S+)")
@@ -2011,14 +2162,14 @@ def patched_bytes_hex(function: FunctionInfo, intervention: str, k: int | None,
 
 
 def _best_shot_pair(artefacts: Path, first_diff: AnchorDiff | None) -> tuple[str | None, str | None, str | None]:
-    """Pick a baseline/patched pair (and a diff image) to report. v1 emits the file names
-    only; the actuals live next to result.json. We don't generate an explicit visual
-    diff in v1 (mgba_run's --shots per-frame is enough; the JSON records which frames)."""
-    sb = artefacts / "baseline" / "shots"
-    sp = artefacts / "patched" / "shots"
-    return (str(sb) if sb.exists() else None,
-            str(sp) if sp.exists() else None,
-            None)
+    """The first kept baseline PNG, its patched one and its compare image (None: the screen never
+    differed, so nothing was kept); the others (SHOT_OFFSETS later) sit next to them."""
+    baselines = sorted((artefacts / "baseline" / "shots").glob("baseline_*.png"))
+    patched = sorted((artefacts / "patched" / "shots").glob("patched_*.png"))
+    compares = sorted((artefacts / "patched" / "shots").glob("compare_*.png"))
+    if not baselines or not patched or not compares:
+        return None, None, None
+    return str(baselines[0]), str(patched[0]), str(compares[0])
 
 
 def _any_diffs(diffs: Sequence[AnchorDiff]) -> bool:

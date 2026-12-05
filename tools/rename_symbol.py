@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rename disassembly symbols everywhere, keeping the ROM byte-identical.
 
-  tools/rename_symbol.py OLD NEW [OLD NEW ...] [--no-regen] [--run RUNID]
+  tools/rename_symbol.py OLD NEW [OLD NEW ...] [--no-regen] [--no-snapshot-links] [--run RUNID]
 
 For each pair:
   - the symbol database must have an entry for it (symbols/db/OLD.yaml or
@@ -17,7 +17,8 @@ Then bn6f is rebuilt (its Makefile checks bn6f.sha1: the ROM must be
 identical; on any failure every change is undone), committed on its current
 branch, and the lifted C is regenerated (tools/build_lifted.sh) unless
 --no-regen; the captured calls in build-snapshots get a link under each new
-name (tools/snapshot_names.py). The recomp repo is left for you to commit.
+name (tools/snapshot_names.py; --no-snapshot-links leaves that to the caller: the
+discover workflow renames in a worktree and makes the links when it lands). The recomp repo is left for you to commit.
 
 The bn6f commit's subject is "Rename OLD -> NEW" for one pair, else "Rename N
 symbols", followed by the record run (--run) as in "(record-20261010-120000)";
@@ -161,7 +162,7 @@ def main():
         r = run([os.path.join(ROOT, "tools", "build_lifted.sh")])
         print(r.stdout[-500:], r.stderr[-1000:])
     # the captured calls of a renamed function stay in build-snapshots/OLD: link them under the new name
-    made = snapshot_names.link()
+    made = [] if "--no-snapshot-links" in argv else snapshot_names.link()
     if made:
         print(f"build-snapshots: {len(made)} renamed functions' captured calls linked under their new names")
 
