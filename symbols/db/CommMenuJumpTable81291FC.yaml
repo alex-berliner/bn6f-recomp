@@ -3,7 +3,9 @@ address: '0x081291FC'
 kind: data
 previous_names: []
 status: probable
-summary: State handlers of the PET Network (comm) submenu (JumpTable811F7A0 slot 6), indexed by the state byte [r5+1].
+summary: 'State handlers of the PET Network (comm) submenu (JumpTable811F7A0 slot 6), indexed by the state byte [r5+1]:
+  0-0xC are offline (cable/wireless choice, NetBattle/Compare/Trade menu, save prompt, connect screen), 0x10-0x48 the
+  connected session (link only).'
 evidence:
 - method: caller-analysis
   date: '2026-12-05'
@@ -13,6 +15,34 @@ evidence:
   reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
     --never build/repro/never.tsv --table CommMenuJumpTable81291FC
   result: 200 functions under 11 never-run states
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Every store of the state byte [r5+1] (sSubmenu+1, 0x02009A31) in run code writes 4, 8, 0xC (battle_selectTarget_812B414:
+    the connect screen), 0x44, or 0x10 at submenu_waitCancelButton loc_8129FCE, taken only when sub_803EAE4 returns 2
+    (link session established). All other stores of 0x10-0x48 (rfu_initLinkSessionState, sub_812A1D4, chatbox_runLinkPairSceneStep,
+    sub_812AD04, link_setStateFields ...) sit in functions of states 0x10-0x48 themselves. So states 0x10-0x3C and 0x48
+    are the connected session (NetBattle, Compare, Trade) and need a partner on the cable or the wireless adapter. The
+    menu before it is offline: Comm is in the PET menu of beastsp_r11 at game frame 60928 (ChipFolder, SubChip, Library,
+    MegaMan, E-Mail, KeyItem, Comm, Save), then LINK CBL / WRLS ADPT, NetBattle / Compare / Trade, "I''ll save first" (states
+    0-8).'
+  reproduce: 'arm-none-eabi-objdump -d -M force-thumb --start-address=0x81291e8 --stop-address=0x8130000 bn6f/bn6f.elf
+    | grep -B3 ''strb.*\[r5, #1\]'''
+  result: 198 of the 200 functions excluded as link (symbols/coverage-exclude.tsv); battle_tutorialStepCheckChipSelection
+    and ow_checkJackInFlag also have other roots and stay
+- method: runtime
+  date: '2026-12-05'
+  detail: 'Cable connect without a partner: the state byte goes 0 -> 4 -> 8 (menu) -> 0xC (connect screen) at game frame
+    64860, stays 0xC for 3,000 frames, B returns it to 8 (67880); the same again for the second entry (68120 -> 71220).
+    It never reads 0x10.'
+  reproduce: '# beastsp_r11 (save from tools/traces/split_route.py sav tools/traces/beastsp.resets.toml) to game frame
+    60928, then
+
+    # START, DOWN x6 (Comm), A, A (LINK CBL), A (NetBattle), A (Yes, save), 3000 frames, B (keys 4 frames, 20 apart;
+    waits 60/120/120/60)
+
+    . tools/common.sh; $MGBA_RUN $ORIG_ROM --bios $GBA_BIOS --input build/repro/comm.trace --game-frame-addr $GAME_FRAME_ADDR
+    --until-game-frame 72000 --watch-writes 0x2009a31 1 60928 72000 $(poke_args $ORIG_ROM build/repro/comm.trace)'
+  result: writes 08->00, 00->04, 04->08, 08->0c, 0c->08, 08->0c, 0c->08; no 0x10
 related:
 - HandleCommMenu81291E8
 - SubMenuControl

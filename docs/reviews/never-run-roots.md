@@ -136,4 +136,107 @@ Caveats:
 One boss scenario per chip family: poke eBattleFolder so pile[0] is the chip, then script the input: open the custom
 screen, take the first chip, OK, press A, and repeat each turn. Groups 1, 2, 4, 9 and 11 hold 1,466 functions.
 
-Last updated: 2026-12-05 11:29 EST
+## Remaining groups (2026-12-05)
+
+Three groups the scenarios left (2,232 never run, goal at most 1,922). Verdicts: (A) a scenario under the rules of
+docs/workflows/scenario.md reaches it, (B) link-only or unreachable, (C) needs a new poke kind or a recording.
+
+After this section: **2,034 never run, goal at most 1,823** (198 `link` exclusions; the goal is half of the target
+minus the exclusions, so it drops too). `python3 tools/coverage.py target --spare`.
+
+### 1. CommMenu, PET Network submenu states 0x10-0x48 (200): B, link
+
+- **The Network entry is there offline.** On beastsp_r11 at game frame 60928 the PET menu reads ChipFolder, SubChip,
+  Library, MegaMan, E-Mail, KeyItem, **Comm**, Save. Comm opens LINK CBL / WRLS ADPT, then NetBattle / Compare / Trade,
+  then "I'll save first, okay?". These screens are states 0x00-0x0C, which the routes already run. (The earlier
+  scenario note that Comm is missing came from a different point of the route.)
+- **States 0x10-0x48 are the connected session.** Every store of the state byte `sSubmenu+1` (0x02009A31) in run
+  code writes 4, 8, 0xC, 0x44, or 0x10. The 0x10 store is at `submenu_waitCancelButton` loc_8129FCE (asm33.s), state
+  0xC = the connect screen, taken only when `sub_803EAE4` returns 2:
+  - cable (eStruct200BC30 mode 0): `battle_updateLinkState_803DEB4`, status from the SIO multi-player library;
+  - wireless adapter (modes 1, 2): the RFU library.
+
+  All other stores of 0x10-0x48 sit in functions of those states (rfu_initLinkSessionState, chatbox_runLinkPairSceneStep,
+  link_setStateFields ...).
+- **Runtime:** cable, NetBattle, save, then 3,000 frames on the connect screen, twice. The state byte goes
+  0 -> 4 -> 8 -> 0xC, B returns it to 8, and it never reads 0x10 (`mgba_run --watch-writes 0x2009a31 1`). The wireless
+  path first asks for a name (name entry), then Host/Client.
+- No offline error or timeout screen sits in 0x10-0x48: B on the connect screen goes back to 8, and the other
+  exit the routes ran (0x44, object_timerDialogueUpdate) is outside the range.
+- **Excluded:** 198 of the 200 (`link`). `battle_tutorialStepCheckChipSelection` (also in off_8048FF8) and
+  `ow_checkJackInFlag` (also under FindOpponentPanelXYForThunderObject) have other roots and stay.
+
+Reproduce (build/repro/comm.trace is beastsp_r11.trace before game frame 60928, then START, DOWN x6, A, A, A, A,
+3,000 frames, B; comm.poke is beastsp_r11.poke before 60928; comm.sav is the beastsp_r11 section save):
+
+    . tools/common.sh; $MGBA_RUN $ORIG_ROM --bios $GBA_BIOS --input build/repro/comm.trace --game-frame-addr $GAME_FRAME_ADDR \
+      --until-game-frame 72000 --watch-writes 0x2009a31 1 60928 72000 $(poke_args $ORIG_ROM build/repro/comm.trace)
+
+### 2. off_804646C GUI sprite types (188): mixed, nothing excluded
+
+Index = entity type (offset / 4). Entities come from `battle_initEmotionTableEntry_8046670(type, slot, flags)` or
+`battle_spawnEStructRecordsFromTable_80465A0` (tables of type, slot, flags). Spawn sites per never-run type:
+
+| types (table offset) | fns | spawned by | screen | verdict |
+|---|---|---|---|---|
+| 0x1E (+0x78), 0x1F (+0x7C), 0x26 (+0x98) | 33 | battle_spawnEStructsFromTablePair, sub_812EDE4, e_spawnStructsFromTable, sub_81301DC, submenu_spawnEStructRecordsFromTable | comm submenu states 0x28/0x2C/0x30 (connected session) | B likely: link (the spawn chain is outside the referrer graph, not excluded) |
+| 0x21 (+0x84) | 12 | initAreaScene | under off_8129FF4 (comm sub-objects, group 14) | B likely: link |
+| 0x3A (+0xE8) | 53 | sub_8038FB4, sub_8039024, battle_setupEmotionWindowEntries ... (asm03_1_1.s); battle_recordEmotionChange runs only under type 0x3A | main subsystem 0x0C (cb_8038AD0, entered via sub_8005D88 -> sub_80385F0), never entered by any route | open: which game mode this is not identified |
+| 0x06 (+0x18) | 4 | battle_initScene (table 0x08039390) | main subsystem 0x18 (cb_80395A4), whose state table holds rfu_linkSessionStep and rfu_tryStartLinkSession and the comm-error text | B likely: wireless |
+| 0x37 (+0xDC), 0x41 (+0x104) | 8 | init_eventSceneState | pause submenu 0xC (sub_8128CBC, group 21) | A or C: open that pause screen |
+| 0x0B (+0x2C) | 8 | ow_runEventStepFromStateTable (table 0x08046B84; the function runs, this branch never did) | an overworld event step | A: find the event |
+| 0x07, 0x08, 0x09, 0x19, 0x1B, 0x1D, 0x20, 0x24, 0x27, 0x29, 0x38 | 70 | no constant spawn site: computed tables (sub_81353B8, battle_spawnEStructGroup, e_spawnFromTableAndPlaceByAltY, battle_spawnEStructRecordsAtPosition, sub_8133D64, battle_stepEventScript) | not resolved | open |
+
+Every other type either ran in a route or holds no target function. The single-player screens with constant spawn
+sites (shops 0x0C, chip trader 0x04/0x16, folder 0x15/0x23, sub chips 0x0A, NaviCust 0x0F-0x13, title and PET select
+0x01-0x03, request BBS 0x00/0x35) are not in the never-run list. Next step: name main subsystems 0x0C and 0x18, and resolve the computed spawn tables. Then the
+45 link-likely functions can be excluded with a spawn-edge proof.
+
+    arm-none-eabi-objdump -d -M force-thumb --stop-address=0x8150000 bn6f/bn6f.elf \
+      | grep -B6 -E 'bl.*<(battle_initEmotionTableEntry_8046670|battle_spawnEStructRecordsFromTable_80465A0)>'
+
+### 3. off_8007B50 battle mode 6 (72): A for 52, C or link for the rest
+
+- **What it is: the Virus Battle machine.** Text CompText8784908 #50 reads "I'M THE VIRUS BATTLE MACHINE V5 ... ENTER 10
+  CONSECUTIVE VIRUS BATTLES?". The player fights with viruses whose data they own, bought with a virus breeder.
+- **Records:** 33 records of battleSettingsList0 have BattleType (+3) = 6: indexes 0x1A-0x3A, 0x080AF010-0x080AF210.
+  BattleNumber (+5) runs 1-3, 1-5, 1-5, 1-10, 1-10 (machines V1-V5); effects are 0x80A0. No other record has mode 6.
+- **States of sub_800961C:**
+  - intro, then "BATTLE n START";
+  - state 8 `battle_stateWaitFinishPhase`: the **VIRUS LIST** screen (`battlePickTwoGridItems`). Pick up to two owned
+    viruses within 50 MB, OK, place them on the panels (sub_802ABF4);
+  - the viruses fight on their own, then the result (0xC) and the end (0x14).
+- **How a battle enters it:** a map script starts the record; a virus scenario can do the same by poking the pointer.
+
+Recipe (measured, original ROM):
+
+1. Base battles1, poke `1583 0x2001b9c=0x080af010/4` (V1, battle 1). Keep the base input to 1583, `inputs.start = 1584`.
+2. From game frame 2000, one 4-frame press every 60 frames: R, B, L, B, B, A, B, A, A, RIGHT, A. This covers inspect,
+   back, the run-away dialog, add/remove, OK.
+3. Then A every 40 frames to 16000 (panel placement, result).
+
+This runs **52 of the 72** plus 11 other never-run target functions. 0x080AF020, 0x080AF030, 0x080AF040 and 0x080AF180
+give the same 52. What is left:
+- **The win path (C):** e_dispatchUpdateByState, battle_winnerAnnounceState, sub_80086F8, sub_8008716,
+  e_battleEndWaitCountdown. The save owns one virus (Mettaur) and it always loses. Winning needs more virus data: a
+  poke of the virus-data event flags (getEventFlagList's flags), or a recording of the side quest.
+- **The full-gauge path:** battle_introStepDispatch, battle_crossNetIntroStep, sub_8008894,
+  battle_introWaitCrossNetReady, battle_battleEndCountdownTick, battle_effectWaitDispatch. Not reached in these battles,
+  which end before the gauge fills.
+- **The run-away yes branch (A, more input):** object_renderSpritePair, battle_advancePhase14Wipe, sub_802AD84,
+  sound_playSfx66.
+- **Link only, not excluded (proof incomplete):**
+  - sub_80098BC, battle_waitForResultScreenSync, battle_stepNaviDisplayThenChipSelect: the result sync needs effects
+    bit 2, which no mode-6 record has;
+  - sub_8009966: the comm-error text, needs EVENT_1735, which battle_finishBattle_8007850 sets on a comm failure.
+
+Reproduce (build/repro/vbattle.trace = the recipe; vbattle.poke = the poke; vbattle.sav = battles1.sav):
+
+    . tools/common.sh; $MGBA_RUN $ORIG_ROM --bios $GBA_BIOS --input build/repro/vbattle.trace --game-frame-addr $GAME_FRAME_ADDR \
+      --until-game-frame 16000 --count-entries build/repro/never.addr build/repro/vbattle.cnt 1584 16000 \
+      $(poke_args $ORIG_ROM build/repro/vbattle.trace)
+
+Note for `--count-entries`: give the TO frame. Without it the parser skips the next argument (here `--save`), and
+mgba_run fails with "cannot create core".
+
+Last updated: 2026-12-05 14:05 EST

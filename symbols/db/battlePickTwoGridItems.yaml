@@ -44,6 +44,22 @@ evidence:
     is fine but ''battlesweep'' execution hints at a battle sweep selection screen; a battle-prefixed
     name fits the prefix list better.; run wf investigate investigate-20261018-182231; proposed by Hyper
     glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-05'
+  detail: 'This is the VIRUS LIST screen of a Virus Battle (battle mode 6, off_8007B50): the grid lists the viruses whose
+    data the player owns (getEventFlagList), the budget is 50 MB, the weight is the virus''s MB (Mettaur 10). A adds the
+    virus under the cursor, RIGHT moves to OK, A on OK starts (state 8, then panel placement in sub_802ABF4), B removes
+    the last pick, R shows the virus''s data (state 0x18), L asks to run away (state 0x1C, RunTextScriptBattleRunDialog).'
+  reproduce: '# build/repro/vbattle.trace: tools/traces/battles1.trace before game frame 1584, then keys from 2000 (4-frame
+    presses, 60 apart):
+
+    # R B L B B A B A A RIGHT A, then A every 40 frames to 16000; vbattle.poke: 1583 0x2001b9c=0x080af010/4; vbattle.sav
+    = battles1.sav
+
+    . tools/common.sh; $MGBA_RUN $ORIG_ROM --bios $GBA_BIOS --input build/repro/vbattle.trace --game-frame-addr $GAME_FRAME_ADDR
+    --until-game-frame 16000 --count-entries build/repro/never.addr build/repro/vbattle.cnt 1584 16000 $(poke_args $ORIG_ROM
+    build/repro/vbattle.trace)'
+  result: every branch of the list entered with R B L B B A B A A RIGHT A
 coverage:
 - battlesweep
 open_questions:

@@ -30,6 +30,13 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08129F88
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'The comm submenu''s connect-screen state (CommMenuJumpTable81291FC 0xC): sub_803EAE4 == 2 (session up) is the
+    only run-code path into comm states 0x10-0x48 (loc_8129FCE writes 0x10); == 4 resets the sub-state; B goes back to
+    state 8. Without a partner sub_803EAE4 never returns 2 (runtime evidence on CommMenuJumpTable81291FC).'
+  reproduce: grep -n -A40 '^submenu_waitCancelButton:' bn6f/asm/asm33.s
+  result: state 0x10 only after a made connection
 coverage:
 - menus3
 open_questions:

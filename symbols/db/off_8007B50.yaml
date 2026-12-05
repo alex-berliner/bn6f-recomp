@@ -3,8 +3,8 @@ address: '0x08007B50'
 kind: data
 previous_names: []
 status: probable
-summary: 'Per-battle-mode frame handlers of battle_update_8007A44, indexed by GetBattleMode (mode 6: sub_800961C,
-  7, 9 have their own).'
+summary: 'Per-battle-mode frame handlers of battle_update_8007A44, indexed by GetBattleMode (mode 6: sub_800961C, the
+  Virus Battle machine; 7, 9 have their own).'
 evidence:
 - method: assembly-reading
   date: '2026-12-05'
@@ -13,6 +13,36 @@ evidence:
     battle-settings record selects mode 6.'
   reproduce: grep -n -B2 -A4 'ldr r1, off_8007B4C' bn6f/asm/asm00_1.s
   result: GetBattleMode indexes off_8007B50
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Mode 6 is the Virus Battle machine (text CompText8784908 #50: "I''M THE VIRUS BATTLE MACHINE V5 ... ENTER 10
+    CONSECUTIVE VIRUS BATTLES?"). 33 records of battleSettingsList0 (indexes 0x1A-0x3A, 0x080AF010-0x080AF210) have BattleType
+    (+3) 6, in runs with BattleNumber (+5) 1-3, 1-5, 1-5, 1-10, 1-10 (machines V1-V5) and effects 0x80A0; no other record
+    has mode 6. sub_800961C runs off_8009630[Index_01]: intro (battle_startBattleIntro), state 4 (BATTLE n START), 8
+    battle_stateWaitFinishPhase = the VIRUS LIST screen (sub_802A87C: pick up to two owned viruses, 50 MB budget, then
+    place them on panels), 0xC result, 0x10 link result sync (only with effects bit 2, which no mode-6 record has), 0x14
+    end, 0x24 sub_8009966 comm-error text (EVENT_1735, set by battle_finishBattle_8007850 on a comm failure).'
+  reproduce: python3 -c "d=open('bn6f/bn6f.gba','rb').read(); [print(hex(0x080AEE70+16*i), d[0xAEE70+16*i:0xAEE80+16*i].hex())
+    for i in range(269) if d[0xAEE73+16*i]==6]"
+  result: 33 mode-6 records, 0x080AF010-0x080AF210
+- method: runtime
+  date: '2026-12-05'
+  detail: 'A virus encounter with the record pointer poked to 0x080AF010 (V1 battle 1) runs mode 6 from the overworld:
+    the VIRUS LIST shows the save''s one virus (Mettaur, 10 MB), the input picks it, places it and the virus battle plays.
+    52 of the 72 never-run functions under off_8007B50+0x18 run (plus 11 other never-run target functions); the same
+    input on 0x080AF020, 0x080AF030, 0x080AF040 and 0x080AF180 runs the same 52. Left: the win path of the virus battle
+    (e_dispatchUpdateByState, battle_winnerAnnounceState, ...: the lone Mettaur always loses), the full-gauge path (battle_introStepDispatch
+    ...), the run-away dialog''s yes branch, the link-only result sync (sub_80098BC chain) and sub_8009966.'
+  reproduce: '# build/repro/vbattle.trace: tools/traces/battles1.trace before game frame 1584, then keys from 2000 (4-frame
+    presses, 60 apart):
+
+    # R B L B B A B A A RIGHT A, then A every 40 frames to 16000; vbattle.poke: 1583 0x2001b9c=0x080af010/4; vbattle.sav
+    = battles1.sav
+
+    . tools/common.sh; $MGBA_RUN $ORIG_ROM --bios $GBA_BIOS --input build/repro/vbattle.trace --game-frame-addr $GAME_FRAME_ADDR
+    --until-game-frame 16000 --count-entries build/repro/never.addr build/repro/vbattle.cnt 1584 16000 $(poke_args $ORIG_ROM
+    build/repro/vbattle.trace)'
+  result: 52 of 72
 related:
 - battle_update_8007A44
 open_questions: []
