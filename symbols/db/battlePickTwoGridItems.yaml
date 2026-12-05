@@ -2,80 +2,94 @@ name: battlePickTwoGridItems
 address: '0x0802A9D0'
 kind: function
 status: probable
-summary: 'Battle submenu letting the player select up to two items from a grid under a 0x32 budget: A
-  picks a cell (id from unk_2031000, weight from byte_802B5FC, total tracked at [r5+0x12]) into slot [r5+0x10]
-  then [r5+0x11]; B clears the most recent slot; 0x100 inspects (state 0x18, sound 0x9c); 0x200 confirms
-  (state 0x1c, text script 0).'
+summary: 'Battle submenu letting the player select up to two items from a grid under a 0x32 budget: A picks a cell
+  (id from unk_2031000, weight from byte_802B5FC, total tracked at [r5+0x12]) into slot [r5+0x10] then [r5+0x11];
+  B clears the most recent slot; 0x100 inspects (state 0x18, sound 0x9c); 0x200 confirms (state 0x1c, text script
+  0).'
 interface: (r5 = menu state struct, r10 = toolkit) -> void; drives sounds, text script and screen rebuilds
-details: State machine on [r5+1] with a mode byte at [r5+2] (0 = grid mode). Cursor is a grid position
-  ([r5+0x24] = one axis, [r5+0x20] = other) whose index into the halfword grid unk_2031000 is (x+y)*2;
-  a 0xFFFF entry is an empty/invalid cell. A press on a valid cell loads its weight from byte_802B5FC[id*8+4]
-  and, if the running total [r5+0x12] stays <= 50 (0x32) and the item isn't already chosen, stores the
-  id into slot [r5+0x10] then [r5+0x11]; B clears the last-chosen slot back to 0xFF (via sub_802B5B0).
-  D-pad scroll goes through menu_adjustCursorOrValue_811F7F8, and after any change the display is rebuilt
-  by sub_802B358(unk_2031000, decomp_2032000) plus sub_802B438(unk_2030E60, unk_2031000). The 0x200 button
-  sets state 0x1c and runs battle-context text script 0 (RunTextScriptBattleRunDialog); 0x100 on a cell
-  sets state 0x18 with sound 0x9c (inspect?). Per-frame tail calls sub_802B15C for OAM slots 0x10/0x11,
+details: State machine on [r5+1] with a mode byte at [r5+2] (0 = grid mode). Cursor is a grid position ([r5+0x24]
+  = one axis, [r5+0x20] = other) whose index into the halfword grid unk_2031000 is (x+y)*2; a 0xFFFF entry is an
+  empty/invalid cell. A press on a valid cell loads its weight from byte_802B5FC[id*8+4] and, if the running total
+  [r5+0x12] stays <= 50 (0x32) and the item isn't already chosen, stores the id into slot [r5+0x10] then [r5+0x11];
+  B clears the last-chosen slot back to 0xFF (via sub_802B5B0). D-pad scroll goes through menu_adjustCursorOrValue_811F7F8,
+  and after any change the display is rebuilt by sub_802B358(unk_2031000, decomp_2032000) plus sub_802B438(unk_2030E60,
+  unk_2031000). The 0x200 button sets state 0x1c and runs battle-context text script 0 (RunTextScriptBattleRunDialog);
+  0x100 on a cell sets state 0x18 with sound 0x9c (inspect?). Per-frame tail calls sub_802B15C for OAM slots 0x10/0x11,
   then sub_802B1E4/sub_802B270.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'loc_802AB36-802AB6C: weight = ldrh [byte_802B5FC + id*8+4], total [r5+0x12] rejected if > 0x32,
-    id stored into [r5+0x10] then [r5+0x11]; loc_802AA0E: B button unmarks via sub_802B5B0 and writes
-    0xff to slot 0x10/0x11, then rebuilds display via sub_802B358/sub_802B438; loc_802AA9A/AB20: grid
-    index (x+y)<<1 into unk_2031000 with 0xFFFF empty-cell check dword_802ABBC; menu_adjustCursorOrValue_811F7F8
-    called with [r5+0x24]/[r5+0x20] and old values cached in 0x26/0x22, triggering display rebuild on
-    change; loc_802AA7C: button 0x200 sets state 0x1c and calls RunTextScriptBattleRunDialog(0); sounds
-    SOUND_MENU_CUR_MOVE/SELECT/CANT_JACK_IN on transitions'
+  detail: 'loc_802AB36-802AB6C: weight = ldrh [byte_802B5FC + id*8+4], total [r5+0x12] rejected if > 0x32, id stored
+    into [r5+0x10] then [r5+0x11]; loc_802AA0E: B button unmarks via sub_802B5B0 and writes 0xff to slot 0x10/0x11,
+    then rebuilds display via sub_802B358/sub_802B438; loc_802AA9A/AB20: grid index (x+y)<<1 into unk_2031000 with
+    0xFFFF empty-cell check dword_802ABBC; menu_adjustCursorOrValue_811F7F8 called with [r5+0x24]/[r5+0x20] and
+    old values cached in 0x26/0x22, triggering display rebuild on change; loc_802AA7C: button 0x200 sets state 0x1c
+    and calls RunTextScriptBattleRunDialog(0); sounds SOUND_MENU_CUR_MOVE/SELECT/CANT_JACK_IN on transitions'
   refs:
   - bn6f/asm/asm03_0.s:9753
   - 0x080005CC PlaySoundEffect
   - 0x0811F7F8 menu_adjustCursorOrValue_811F7F8
   - 0x0802B5EC RunTextScriptBattleRunDialog
   reproduce: python3 tools/asmcat.py 0x0802A9D0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code broadly matches the proposal: grid mode (mode byte 0), two slots at +0x10/+0x11 cleared
-    with 0xFF, weight table byte_802B5FC[id*8+4], running total at +0x12 budget 0x32, B clears slots,
-    D-pad via menu_adjustCursorOrValue, displays rebuilt via sub_802B358/sub_802B438. However, the summary
-    says ''each with a weight'' but the asm loads a byte (ldrh but compared/added as a small value stored
-    in a byte at +0x12) and the proposal misnames slot clearing — B clears whichever slot is occupied
-    (either +0x10 or +0x11), not just the last-chosen. Also sub_802B560 (callee not listed) is called,
-    so tail is sub_802B15C/sub_802B1E4/sub_802B270 plus sub_802B560. The name ''submenu_pickTwoGridItems''
-    is fine but ''battlesweep'' execution hints at a battle sweep selection screen; a battle-prefixed
-    name fits the prefix list better.; run wf investigate investigate-20261018-182231; proposed by Hyper
-    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    broadly matches the proposal: grid mode (mode byte 0), two slots at +0x10/+0x11 cleared with 0xFF, weight table
+    byte_802B5FC[id*8+4], running total at +0x12 budget 0x32, B clears slots, D-pad via menu_adjustCursorOrValue,
+    displays rebuilt via sub_802B358/sub_802B438. However, the summary says ''each with a weight'' but the asm loads
+    a byte (ldrh but compared/added as a small value stored in a byte at +0x12) and the proposal misnames slot clearing
+    — B clears whichever slot is occupied (either +0x10 or +0x11), not just the last-chosen. Also sub_802B560 (callee
+    not listed) is called, so tail is sub_802B15C/sub_802B1E4/sub_802B270 plus sub_802B560. The name ''submenu_pickTwoGridItems''
+    is fine but ''battlesweep'' execution hints at a battle sweep selection screen; a battle-prefixed name fits
+    the prefix list better.; run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised
+    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-05'
-  detail: 'This is the VIRUS LIST screen of a Virus Battle (battle mode 6, off_8007B50): the grid lists the viruses whose
-    data the player owns (getEventFlagList), the budget is 50 MB, the weight is the virus''s MB (Mettaur 10). A adds the
-    virus under the cursor, RIGHT moves to OK, A on OK starts (state 8, then panel placement in sub_802ABF4), B removes
-    the last pick, R shows the virus''s data (state 0x18), L asks to run away (state 0x1C, RunTextScriptBattleRunDialog).'
-  reproduce: '# build/repro/vbattle.trace: tools/traces/battles1.trace before game frame 1584, then keys from 2000 (4-frame
-    presses, 60 apart):
+  detail: 'This is the VIRUS LIST screen of a Virus Battle (battle mode 6, off_8007B50): the grid lists the viruses
+    whose data the player owns (getEventFlagList), the budget is 50 MB, the weight is the virus''s MB (Mettaur 10).
+    A adds the virus under the cursor, RIGHT moves to OK, A on OK starts (state 8, then panel placement in sub_802ABF4),
+    B removes the last pick, R shows the virus''s data (state 0x18), L asks to run away (state 0x1C, RunTextScriptBattleRunDialog).'
+  reproduce: '# build/repro/vbattle.trace: tools/traces/battles1.trace before game frame 1584, then keys from 2000
+    (4-frame presses, 60 apart):
 
     # R B L B B A B A A RIGHT A, then A every 40 frames to 16000; vbattle.poke: 1583 0x2001b9c=0x080af010/4; vbattle.sav
     = battles1.sav
 
-    . tools/common.sh; $MGBA_RUN $ORIG_ROM --bios $GBA_BIOS --input build/repro/vbattle.trace --game-frame-addr $GAME_FRAME_ADDR
-    --until-game-frame 16000 --count-entries build/repro/never.addr build/repro/vbattle.cnt 1584 16000 $(poke_args $ORIG_ROM
-    build/repro/vbattle.trace)'
+    . tools/common.sh; $MGBA_RUN $ORIG_ROM --bios $GBA_BIOS --input build/repro/vbattle.trace --game-frame-addr
+    $GAME_FRAME_ADDR --until-game-frame 16000 --count-entries build/repro/never.addr build/repro/vbattle.cnt 1584
+    16000 $(poke_args $ORIG_ROM build/repro/vbattle.trace)'
   result: every branch of the list entered with R B L B B A B A A RIGHT A
+- method: runtime
+  date: '2026-12-05'
+  detail: 'The Virus Battle machine''s VIRUS LIST (battle mode 6, record 0x080AF010 poked into battles1''s encounter
+    at game frame 1583). Input as read from the code and checked on screen: state byte [r5+2] != 0 (item selected
+    / OK box): A starts the fight (state 8), B deselects and sets [r5+2] = 0; [r5+2] == 0: L (0x200) opens the run-away
+    dialog (RunTextScriptBattleRunDialog(0), state 0x1C), R (0x100) inspects the virus under the cursor (state 0x18),
+    RIGHT moves to the OK box, A picks the virus (at most two within 50 MB), B on the list cancels. The dialog ''Lan:
+    should we run?'' has Yes first; object_drawNextArrowOam (state 0x1C) takes chatbox_GetState_8045F4C: nonzero
+    (No, B) returns to the list (state 4), zero (Yes) shows text script 1 and goes to state 0x20 (object_renderSpritePair)
+    then 0x24 (battle_advancePhase14Wipe). scn_vm_1 (R B L B B A B A A RIGHT A from game frame 2000, one 4-frame
+    press per 60 frames, then A every 40) enters 61 never-run target functions; scn_vm_2 (R B L A) takes the Yes
+    branch: object_renderSpritePair and battle_advancePhase14Wipe run. L before B does nothing (the first state
+    has [r5+2] != 0).'
+  reproduce: './wf scenario build scn_vm_2 && ./wf scenario map scn_vm_2   # then python3 tools/coverage.py target
+    --by-route'
+  result: 'scn_vm_1: 61 new target functions; scn_vm_2: 2 more (object_renderSpritePair 0x0802AEB8, battle_advancePhase14Wipe
+    0x0802AED8); sub_802AD84 and sound_playSfx66 still not reached'
 coverage:
 - battlesweep
 open_questions:
-- Which in-game menu/machine this is (two slots, 50-point budget could be chip trade, minigame setup,
-  or event counter) — the grid data unk_2031000's producer would identify it
+- Which in-game menu/machine this is (two slots, 50-point budget could be chip trade, minigame setup, or event counter)
+  — the grid data unk_2031000's producer would identify it
 - What sub_802B5DC and state 0x18 (sound 0x9c) do — likely inspecting/details of the cell under cursor
 - Semantics of the byte_802B5FC table's other fields (only +4 halfword used here)
 - Meaning of the text script id 0 shown on the 0x200 button
-- 'The code broadly matches the proposal: grid mode (mode byte 0), two slots at +0x10/+0x11 cleared with
-  0xFF, weight table byte_802B5FC[id*8+4], running total at +0x12 budget 0x32, B clears slots, D-pad via
-  menu_adjustCursorOrValue, displays rebuilt via sub_802B358/sub_802B438. However, the summary says ''each
-  with a weight'' but the asm loads a byte (ldrh but compared/added as a small value stored in a byte
-  at +0x12) and the proposal misnames slot clearing — B clears whichever slot is occupied (either +0x10
-  or +0x11), not just the last-chosen. Also sub_802B560 (callee not listed) is called, so tail is sub_802B15C/sub_802B1E4/sub_802B270
-  plus sub_802B560. The name ''submenu_pickTwoGridItems'' is fine but ''battlesweep'' execution hints
-  at a battle sweep selection screen; a battle-prefixed name fits the prefix list better.'
+- 'The code broadly matches the proposal: grid mode (mode byte 0), two slots at +0x10/+0x11 cleared with 0xFF, weight
+  table byte_802B5FC[id*8+4], running total at +0x12 budget 0x32, B clears slots, D-pad via menu_adjustCursorOrValue,
+  displays rebuilt via sub_802B358/sub_802B438. However, the summary says ''each with a weight'' but the asm loads
+  a byte (ldrh but compared/added as a small value stored in a byte at +0x12) and the proposal misnames slot clearing
+  — B clears whichever slot is occupied (either +0x10 or +0x11), not just the last-chosen. Also sub_802B560 (callee
+  not listed) is called, so tail is sub_802B15C/sub_802B1E4/sub_802B270 plus sub_802B560. The name ''submenu_pickTwoGridItems''
+  is fine but ''battlesweep'' execution hints at a battle sweep selection screen; a battle-prefixed name fits the
+  prefix list better.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:

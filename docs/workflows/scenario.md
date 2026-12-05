@@ -182,3 +182,16 @@ What the sweeps showed (all measured with `coverage.py target --by-route`, greed
   Synchro (emotion code 1 of possiblyGetBattleEmotion_8015B64: AIData.CounterHitChainFlag != 0, Mood != 0). In the beastsp_r11 fight the
   player's Mood reads 0 and BeastOutCounter 3 from the start (emotion 5), so it never appears. Not scripted; the off_80117D4 entries stay
   unresolved (the names slashcross... suggest Gregar crosses, but no gate was proven).
+
+## Virus Battle machine and key_script (2026-12-05)
+
+`generator = "key_script"` presses an exact key list (`script`, one 4-frame press per `step` frames from `script_from`) and then `tail` every
+`tail_every` frames; kinds `menu` and `battle` need no poke.
+
+| scenario | kind | base (from) | what | new |
+|---|---|---|---|---|
+| scn_vm_1 | virus | battles1 1580 | record 0x080AF010 (battle mode 6), R B L B B A B A A RIGHT A from frame 2000, then A every 40 | 61 |
+| scn_vm_2 | virus | battles1 1580 | same record, R B L A: the run-away dialog answered Yes | 2 |
+
+Both: suite 722 checkpoints, 0 mismatches. The input map is in symbols/db battlePickTwoGridItems. Not reached: the win path and the full-gauge path
+(the save owns one virus, a Mettaur, which always loses; a run to game frame 30000 added nothing), sub_802AD84 and sound_playSfx66.

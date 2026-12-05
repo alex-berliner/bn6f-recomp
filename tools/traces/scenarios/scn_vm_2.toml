@@ -1,0 +1,21 @@
+# battles1's encounter written in game frame 1583 with record 0x080af010 (Virus Battle machine): R, B (the list leaves inspect mode), L opens the run-away dialog ("Lan: should we run?", the cursor on Yes), A answers yes. docs/reviews/never-run-roots.md "Remaining groups"
+base = "battles1"
+kind = "virus"
+from = 1580
+to = 16000
+note = "battles1 frame 1583 encounter with the battle-settings record 0x080af010, then a key script: the measured recipe R B L B B A B A A RIGHT A, then A every 40 frames"
+
+[inputs]
+generator = "key_script"
+seed = 1
+length = 14416
+start = 1584
+script_from = 2000
+step = 60
+tail = "A"
+tail_every = 40
+script = ["R","B","L","A"]
+
+[[pokes]]
+frame = 1583
+writes = "0x2001b9c=0x080af010/4"

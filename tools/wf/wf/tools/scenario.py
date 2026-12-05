@@ -50,13 +50,18 @@ class Poke(BaseModel):
 class Inputs(BaseModel):
     """The scripted input: GENERATORS[generator](seed, from, length)."""
     model_config = ConfigDict(frozen=True)
-    generator: Literal["battle_random", "chip_use", "menu_random", "menu_tour"]
+    generator: Literal["battle_random", "chip_use", "menu_random", "menu_tour", "key_script"]
     seed: int
     length: FrameCount
     k: int = 5                        # chip_use: chips selected per turn (the custom screen skips the ones it refuses)
     chips: tuple[tuple[int, ...], ...] = ()   # chip_use: per turn, the ids of the chips its hand is expected to use, in order
                                               # (a Program Advance as its result id); each gets its recipe after its A press
     cross: tuple[int, ...] = ()       # chip_use: per turn, the cross window's option to pick (UP opens it; 0 = none)
+    script: tuple[str, ...] = ()      # key_script: the keys to press, one 4-frame press every `step` frames from `script_from`
+    script_from: int = 0
+    step: int = 60
+    tail: str = "A"                   # key_script: then this key every `tail_every` frames to the end of the input (0 = none)
+    tail_every: int = 40
     items: tuple[int, ...] = ()       # menu_tour: the PET main menu entries to visit in order (0 = top)
     wiggle: bool = True               # chip_use: a chip without a recipe gets UP/DOWN steps after its A press (steering the chip may use)
     turns: tuple[int, ...] = ()       # chip_use: the game frames at which the custom screen is ready for input (calibrate)
@@ -68,10 +73,10 @@ class Scenario(BaseModel):
     model_config = ConfigDict(frozen=True, populate_by_name=True)
     name: ScenarioName
     base: str                                   # a route of routes.tsv (not itself a scenario)
-    kind: Literal["virus", "boss", "menu"]
+    kind: Literal["virus", "boss", "menu", "battle"]
     from_frame: FrameCount = Field(alias="from")   # the handoff game frame, a few frames before the first poke
     to: FrameCount                              # the last game frame
-    pokes: tuple[Poke, ...] = ()                # a menu scenario has none
+    pokes: tuple[Poke, ...] = ()                # a menu or battle scenario has none
     inputs: Inputs
     note: str
 
@@ -88,7 +93,7 @@ class Scenario(BaseModel):
             raise ValueError(f"scenario name {self.name!r}: {NAME_PREFIX} and lower-case letters, digits, underscores")
         if self.from_frame >= self.to:
             raise ValueError(f"{self.name}: from ({self.from_frame}) must be before to ({self.to})")
-        if not self.pokes and self.kind != "menu":
+        if not self.pokes and self.kind not in ("menu", "battle"):
             raise ValueError(f"{self.name}: a scenario changes one thing: it needs a poke")
         for poke in self.pokes:
             if not self.from_frame <= poke.frame <= self.to:
@@ -294,10 +299,26 @@ def _menu_tour(inputs: Inputs, start: int) -> list[tuple[int, int]]:
     return [event for event in events if start <= event[0] < end]
 
 
+def _key_script(inputs: Inputs, start: int) -> list[tuple[int, int]]:
+    """An exact key list: `script` pressed one key per `step` frames from `script_from` (4 frames held), then `tail` every
+    `tail_every` frames up to start + length. For screens whose input is known (the Virus Battle machine)."""
+    end = start + int(inputs.length)
+    events: list[tuple[int, int]] = []
+    t = int(inputs.script_from) or start
+    for key in inputs.script:
+        events += [(t, _keys(key)), (t + 4, KEYS_RELEASED)]
+        t += int(inputs.step)
+    while inputs.tail and inputs.tail_every and t < end:
+        events += [(t, _keys(inputs.tail)), (t + 4, KEYS_RELEASED)]
+        t += int(inputs.tail_every)
+    return [event for event in events if start <= event[0] < end]
+
+
 GENERATORS: dict[str, Callable[[Inputs, int], list[tuple[int, int]]]] = {"battle_random": _battle_random,
                                                                          "chip_use": _chip_use,
                                                                          "menu_random": _menu_random,
-                                                                         "menu_tour": _menu_tour}
+                                                                         "menu_tour": _menu_tour,
+                                                                         "key_script": _key_script}
 
 
 def input_lines(scenario: Scenario) -> list[str]:
