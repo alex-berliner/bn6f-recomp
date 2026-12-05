@@ -1,0 +1,25 @@
+name: off_8103C74
+address: '0x08103C74'
+kind: data
+status: probable
+summary: Cybeast Gregar's AI attack table (navi AI index 0x14, off_80F23AC[0x14]); never used in the Falzar build.
+details: The Gregar boss AI functions from 0x08103C74 to Falzar's table off_810547C (sub_8103CD0, ai_initGregarAttack,
+  ai_gregarStartPanelAttack, ...) are reached only through this table and off_80F2668[0x14] (object_initBossHpAndReservePanels).
+evidence:
+- method: data-inspection
+  date: '2026-12-05'
+  detail: Its address occurs once in bn6f.gba, as off_80F23AC[0x14] at 0x080F23FC. Enemy ids with navi AI 0x14 (0x173-0x178)
+    appear in no EnemySetup array of the ROM (see EnemyVerActorTyAndAIIdxTable), so a Falzar game never spawns Cybeast
+    Gregar; 94 functions reached only from here are excluded (symbols/coverage-exclude.tsv, class gregar).
+  refs:
+  - bn6f/asm/asm31.s:132104
+  - bn6f/asm/asm31.s:169499
+  - off_80F23AC
+  - EnemyVerActorTyAndAIIdxTable
+  reproduce: grep -n 'off_8103C74' bn6f/asm/*.s bn6f/data/*.s
+  result: asm31.s:132104 (.word in off_80F23AC) and the label itself
+related:
+- off_80F23AC
+- EnemyVerActorTyAndAIIdxTable
+sources:
+- coverage exclusion analysis 2026-12-05 (symbols/coverage-exclude.tsv)

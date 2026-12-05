@@ -26,6 +26,17 @@ evidence:
     run wf investigate investigate-20261019-015108; the run''s proposed name battle_recoverToPanelSetAnim
     was contested; tools/investigate_land.py dedupe gave this distinct name (hyper/glm-5.3-flash proposed,
     minimax/MiniMax-M3 agreed)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: Cybeast Gregar boss AI (navi AI index 0x14:
+    off_80F23AC[0x14] = off_8103C74 at 0x080F23FC, off_80F2668[0x14] at 0x080F26B8, asm31.s:132104,132336); the
+    only enemy ids with navi AI 0x14 are 0x173-0x178 (EnemyVerActorTyAndAIIdxTable), which no EnemySetup array reachable
+    by any ROM pointer contains and no code loads as a spawn id (the 0x173 literals are range checks); reached only
+    via: off_8103C74[6] (Gregar attack table, only via off_80F23AC[0x14]) (python3 tools/coverage_exclude.py --why
+    battle_postRecoverSetAnim). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_postRecoverSetAnim
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - no callers known, so which battle object or enemy behavior invokes this is unknown
 - what sprite/animation 0x41 represents is unconfirmed

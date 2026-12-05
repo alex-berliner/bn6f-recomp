@@ -17,6 +17,16 @@ evidence:
   reproduce: awk 'index($0,"sub_80F2354:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: 'sub_80F2354 (asm31.s:124253-124292): r4 = AIIndex*4, four table loads (off_80F2410, off_80F23AC via ai_eventuallyRunsAIAttack_801AF44
     at 124269-124271, off_80F2474, off_80F25A0)'
+- method: data-inspection
+  date: '2026-12-05'
+  detail: 'Slot 0x14 (Cybeast Gregar, off_8103C74) is never used in Falzar: the only enemy ids with navi AI index
+    0x14 are 0x173-0x178 (EnemyVerActorTyAndAIIdxTable), and no EnemySetup array pointed to from anywhere in the
+    ROM contains them, while Falzar''s 0x179 and 0x17B are in the settings at 0x080AF6B0 and 0x080AF6C0. The word
+    0x08103C74 occurs once in bn6f.gba, here at 0x080F23FC. The Gregar AI under off_8103C74 is excluded from the
+    coverage target (symbols/coverage-exclude.tsv, class gregar).'
+  reproduce: python3 -c "d=open('bn6f/bn6f.gba','rb').read(); import struct; b=struct.pack('<I',0x08103C74); print([hex(0x08000000+i)
+    for i in range(len(d)) if d.startswith(b,i)])"
+  result: '[''0x80f23fc'']'
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

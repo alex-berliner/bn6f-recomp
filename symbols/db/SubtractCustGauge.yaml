@@ -32,6 +32,13 @@ evidence:
   - bn6f/asm/asm00_2.s:32189
   reproduce: python3 tools/asmcat.py 0x0801DFD0
   result: same field and struct as ClearCustGauge / SetCustGauge
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    SubtractCustGauge). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why SubtractCustGauge
+  result: 'UNUSED: no live referrer'
 changes:
 - date: '2026-10-19'
   what: doc comment (symdb block) at the definition

@@ -1,0 +1,37 @@
+name: sub_8014754
+address: '0x08014754'
+kind: function
+status: probable
+summary: Per-transformation battle handler of off_80146B8 for TF 0xB (Gregar beast) and 0xD-0x11 (Heat..Charge beast);
+  Gregar-version only, never selected in Falzar.
+interface: (r5 = player battle object, r6 = its AIData) -> handler result; called through the table with bx
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: Its only references are the TF 0xB (Gregar beast) and 0xD-0x11 (Heat..Charge beast) slots of off_80146B8,
+    which is indexed by NaviStats.Transformation. sub_8029344 (beast out) requests TF dword_80293E0 = 0xC (Falzar
+    beast), dword_80293E4 = 0x18 (Falzar beast over) or dword_80293EC + cross - 6 = 0x12..0x16; sub_802937A (cross)
+    requests dword_80293E8 + slot = 6..0xA (Spout..Dust cross) or 0x12 + slot when already in beast; sub_80293B0
+    requests dword_80293F0 + cross - 1 = 0x12..0x16 (bn6f/asm/asm03_0.s:6870-6925). TF 1-5 (Heat..Charge cross),
+    0xB (Gregar beast), 0xD-0x11 (their beast forms) and 0x17 (Gregar beast over) are never requested in this build.
+    So it runs only in the Gregar build or for a Gregar link opponent (symbols/coverage-exclude.tsv, class gregar).
+  refs:
+  - off_80146B8
+  - dword_80293E0
+  reproduce: python3 tools/coverage_exclude.py --why sub_8014754
+  result: only words inside off_80146B8
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: only in Gregar-transformation slots of a table
+    indexed by NaviStats.Transformation (off_80146B8[TF 0x10]; off_80146B8[TF 0x11]; off_80146B8[TF 0xB]; off_80146B8[TF
+    0xD]; off_80146B8[TF 0xE]; off_80146B8[TF 0xF]); a Falzar player''s custom screen only requests TF 6-0xA (Spout..Dust
+    cross, sub_802937A: 6 + slot), 0xC/0x18 (Falzar beast/beast over, sub_8029344) and 0x12-0x16 (cross beasts,
+    sub_8029344/sub_80293B0: 0x12 + cross - 6), asm03_0.s:6870-6925, so TF 1-5, 0xB, 0xD-0x11, 0x17 only occur in
+    the Gregar build or for a Gregar link opponent (also link) (python3 tools/coverage_exclude.py --why sub_8014754).
+    A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why sub_8014754
+  result: the referrers listed are the gates named in the detail
+related:
+- off_80146B8
+sources:
+- coverage exclusion analysis 2026-12-05 (symbols/coverage-exclude.tsv)

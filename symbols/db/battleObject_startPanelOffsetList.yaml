@@ -27,6 +27,13 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
     investigate-20261019-052112; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
     proposal broke the naming style)'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: sub_8113FC0
+    (tools/coverage_exclude.py --why battleObject_startPanelOffsetList). A single player of the Falzar version cannot
+    run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battleObject_startPanelOffsetList
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What sub_8114088 does with the list pointer and r6 (apply offsets to panels, queue an animation, spawn tiles?)
 - What list entry 0x2c of PanelOffsetListsPointerTable contains

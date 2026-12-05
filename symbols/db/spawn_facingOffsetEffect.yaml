@@ -34,6 +34,14 @@ evidence:
     r5 is caller-saved battle object, r0=spawned pointer, r4/r6 clobbered.; run wf investigate investigate-20261019-003606;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    spawn_facingOffsetEffect). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why spawn_facingOffsetEffect
+  result: 'UNUSED: no live referrer'
 open_questions:
 - Which visual effects IDs 0x12/0x13 are (needs effect-resource data)
 - Exact meaning of the r0 selector (0/1 variant vs something else) and why it is also passed to object_getFrontDirection

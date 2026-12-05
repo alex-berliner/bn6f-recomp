@@ -38,6 +38,16 @@ evidence:
     spawn (likely 0 since object_spawnType3 returns 0 on failure, but the code doesn''t explicitly zero
     it).; run wf investigate investigate-20261019-022109; proposed by Hyper glm-5.3-flash, revised by
     MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: Cybeast Gregar boss AI (navi AI index 0x14:
+    off_80F23AC[0x14] = off_8103C74 at 0x080F23FC, off_80F2668[0x14] at 0x080F26B8, asm31.s:132104,132336); the
+    only enemy ids with navi AI 0x14 are 0x173-0x178 (EnemyVerActorTyAndAIIdxTable), which no EnemySetup array reachable
+    by any ROM pointer contains and no code loads as a spawn id (the 0x173 literals are range checks); reached only
+    via: ai_startAttackAtTargetPanel (python3 tools/coverage_exclude.py --why object_spawnType3WithFields). A single
+    player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why object_spawnType3WithFields
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - Exact meaning of header flag 0x10 set on the spawned object
 - What r3 and r4 mean to object_spawnType3 (its arg layout beyond the size in r0)

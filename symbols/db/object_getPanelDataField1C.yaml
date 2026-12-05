@@ -22,6 +22,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0801BB6A
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-015108'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    object_getPanelDataField1C). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why object_getPanelDataField1C
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No known callers, so the meaning of r0/r1 (panel x/y vs other key) is inferred from the callee's name
 - What structure object_getPanelDataOffset returns and what field +0x1C contains; a caller or the struct's

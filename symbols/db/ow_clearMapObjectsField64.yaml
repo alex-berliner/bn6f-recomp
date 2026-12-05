@@ -23,6 +23,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080049BA
   result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-055111'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    ow_clearMapObjectsField64). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why ow_clearMapObjectsField64
+  result: 'UNUSED: no live referrer'
 open_questions:
 - no known callers, so the meaning of offset 0x64 (timer, counter, flag) is unknown
 - needs a caller or the object-structure layout to name the field semantically

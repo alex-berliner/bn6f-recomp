@@ -2,8 +2,9 @@ name: battle_state4WaitLinkReady
 address: '0x08009784'
 kind: function
 status: probable
-summary: 'Battle main-state phase handler: kicks off the battle intro effect once, then waits for the
-  linked/cross-net battle to be ready before advancing the phase to 8.'
+summary: 'Battle state 4 phase handler for a battle with State4EventCount != 0 (a numbered battle of a series):
+  starts the battle-number effect once, then advances to phase 8; it waits only while a link partner is
+  busy, so in single player it passes at once (not link-only code).'
 interface: (r5 = battle state struct) -> void; advances oBattleState_StatePhaseAndInitFlag to 8 when link
   battle is ready
 details: On first run (SubPhaseInitFlag == 0) it calls battle_dispatchKindEffect_801E792 with kind 0 and
@@ -26,6 +27,15 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08009784
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Not link-only (checked for symbols/coverage-exclude.tsv, class link): comm_checkCrossNetBattleReady_801E754
+    returns 0 at once unless bit 0x8000 of dword_20352C0 (eStruct2035280+0x40) is set, so without a partner the
+    poll never holds the phase. It is entered from battle_state4EventWaitHandler (off_8009748) whenever State4EventCount
+    is nonzero, which outside triple battles comes from the battle settings BattleNumber byte (asm00_1.s:13728,
+    :14410). So single-player series battles run it; it stays in the coverage target.'
+  reproduce: awk '/^comm_checkCrossNetBattleReady_801E754:/{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm00_2.s
+  result: ldr r1,[r2,#0x40]; mov r0,#1; lsl r0,#0xf; and r0,r1; beq locret (returns 0 when the bit is clear)
 coverage:
 - battlesweep
 open_questions:

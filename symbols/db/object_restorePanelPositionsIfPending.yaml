@@ -25,6 +25,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E8656
   result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-023329'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    object_restorePanelPositionsIfPending). A single player of the Falzar version cannot run it, so it is left out
+    of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why object_restorePanelPositionsIfPending
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The exact structure/type owning offsets 0x60, 0x64, and 0x68 and how the three candidates differ are
   not identified.

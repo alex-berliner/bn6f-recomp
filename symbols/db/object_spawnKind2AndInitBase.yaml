@@ -38,6 +38,14 @@ evidence:
     — this likely means object_spawnType3 internally interprets an argument as the spawn kind rather than
     being a generic ''type'' parameter.; run wf investigate investigate-20261018-235109; proposed by Hyper
     glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    object_spawnKind2AndInitBase). A single player of the Falzar version cannot run it, so it is left out of the
+    coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why object_spawnKind2AndInitBase
+  result: 'UNUSED: no live referrer'
 open_questions:
 - 'No callers known: the meaning of the argument passed in r5 (and thus BasicBattleObjectInitialize''s
   first parameter here) is unconfirmed'

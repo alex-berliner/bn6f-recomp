@@ -42,6 +42,14 @@ evidence:
   reproduce: 'python3 tools/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    ToggleEventFlagRangeFromImmediate). A single player of the Falzar version cannot run it, so it is left out of
+    the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why ToggleEventFlagRangeFromImmediate
+  result: 'UNUSED: no live referrer'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/event_flags.c (the lifted original stays as L_<name> for testing)

@@ -37,6 +37,18 @@ evidence:
     Also `spawn_t1_0x0_EffectObject` spawns type-4 with effect-type 0, not ''effect id 0x53''.; run wf
     investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
     by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: Cybeast Gregar boss AI (navi AI index 0x14:
+    off_80F23AC[0x14] = off_8103C74 at 0x080F23FC, off_80F2668[0x14] at 0x080F26B8, asm31.s:132104,132336); the
+    only enemy ids with navi AI 0x14 are 0x173-0x178 (EnemyVerActorTyAndAIIdxTable), which no EnemySetup array reachable
+    by any ROM pointer contains and no code loads as a spawn id (the 0x173 literals are range checks); reached only
+    via: ai_chargeDashAttackStep (bl at 0x0810496A); the other ROM words that hit its symbol range point at the
+    data tables byte_8105390, byte_8105398, byte_81053BC and Falzar''s off_810547C, which the assembler placed inside
+    its range (asm31.s:172697-172749), not at its code (python3 tools/coverage_exclude.py --why ai_dashAttackSpawnPanelEffect).
+    A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why ai_dashAttackSpawnPanelEffect
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - what visual effect id 0x53 renders (dust/wind trail?)
 - exact meaning of panel flag bits 0x4000000/0x8000000 in the panel-parameters word (likely panel-side

@@ -10,6 +10,16 @@ evidence:
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_8103CD0:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: strb [r6,#oAIState_Unk_06], bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#8
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: Cybeast Gregar boss AI (navi AI index 0x14:
+    off_80F23AC[0x14] = off_8103C74 at 0x080F23FC, off_80F2668[0x14] at 0x080F26B8, asm31.s:132104,132336); the
+    only enemy ids with navi AI 0x14 are 0x173-0x178 (EnemyVerActorTyAndAIIdxTable), which no EnemySetup array reachable
+    by any ROM pointer contains and no code loads as a spawn id (the 0x173 literals are range checks); reached only
+    via: table in sub_8103CB0 (python3 tools/coverage_exclude.py --why sub_8103CD0). A single player of the Falzar
+    version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why sub_8103CD0
+  result: the referrers listed are the gates named in the detail
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

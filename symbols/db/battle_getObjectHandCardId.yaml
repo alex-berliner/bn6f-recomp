@@ -27,6 +27,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0802DEAE
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    battle_getObjectHandCardId). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_getObjectHandCardId
+  result: 'UNUSED: no live referrer'
 open_questions:
 - exact meaning of the +0x58->+0x19 byte and the 0x1000 object flag
 - which halfword of the hand entry (+2) is definitively the chip ID — no caller is known to confirm use

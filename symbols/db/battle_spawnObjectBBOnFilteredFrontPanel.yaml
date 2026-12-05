@@ -30,6 +30,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DC99C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    battle_spawnObjectBBOnFilteredFrontPanel). A single player of the Falzar version cannot run it, so it is left
+    out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_spawnObjectBBOnFilteredFrontPanel
+  result: 'UNUSED: no live referrer'
 open_questions:
 - 'what object #0xBB actually is (needs its initializer or in-game use)'
 - meaning of the 0x20 filter values and the full table beyond the 16 bytes shown

@@ -20,6 +20,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E8F98
   result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-004802'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    object_markInactiveGroup). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why object_markInactiveGroup
+  result: 'UNUSED: no live referrer'
 sources:
 - wf investigate investigate-20261021-004802
 changes:

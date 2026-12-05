@@ -33,6 +33,14 @@ evidence:
     step, not ''probably a per-type initializer.'' The name `object_spawnTypeD0WithParams` is reasonable
     but could be more concise.; run wf investigate investigate-20261019-022109; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    object_spawnTypeD0). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why object_spawnTypeD0
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What game object kind 0xD0 is (needs callers or the type-3 spawn table)
 - What sub_80DF520 initializes on the object

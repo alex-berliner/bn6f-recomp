@@ -25,6 +25,13 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08005E86
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: ow_selectHandlerGuarded
+    (tools/coverage_exclude.py --why ow_startWarpTransition). A single player of the Falzar version cannot run it,
+    so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why ow_startWarpTransition
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What subsystem 0x28 (sub_800572C) actually does — its handler would confirm it is the warp/dungeon transition
   and not another fade-out state

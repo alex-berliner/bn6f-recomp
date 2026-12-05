@@ -30,6 +30,14 @@ evidence:
     so caller must provide it, which is correctly noted.; run wf investigate investigate-20261019-015108;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    object_blinkPanelHighlight). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why object_blinkPanelHighlight
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers known, so the object struct fields 0x12/0x16/0x17 semantics and when this runs (per-frame
   tick?) are inferred, not confirmed

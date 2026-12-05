@@ -2,8 +2,9 @@ name: chatbox_stepScriptEntry_80417A4
 address: '0x080417A4'
 kind: function
 status: confirmed
-summary: Processes one 4-byte chatbox script entry — dispatches the byte at offset 3 as a script ID to the chatbox
-  config handler, or advances the script cursor past a 0xFF end-of-entry marker.
+summary: 'Text script command EF 05 (ts_check_game_version): jumps to the script in byte 3, the Cybeast Falzar slot,
+  or skips the 4-byte command when it is 0xFF. The game version is built in: mov r0,#2 (the Gregar slot) is overwritten
+  by mov r0,#3, so byte 2 is never read in this ROM.'
 interface: 'Next chatbox_stepScriptEntry(void); /* in: r4 = pointer to current script entry; out: r0 = 1 always,
   flags set, r4 = advanced cursor on the 0xFF path, r2/r3 preserved */'
 details: 'Called with r4 pointing at the current chatbox script entry (4 bytes per entry).
@@ -18,7 +19,8 @@ details: 'Called with r4 pointing at the current chatbox script entry (4 bytes p
 
   chatbox interpreter run the script/dialog command the byte selects. The
 
-  "mov r0, #2" before "mov r0, #3" is dead code left in the original binary.
+  "mov r0, #2" before "mov r0, #3" is the build-time game version: the shared source picks the
+  slot (2 = Gregar, 3 = Falzar) and the Falzar build overwrites it, so there is no runtime version.
 
   Always returns r0 = 1 (truthy, "entry processed"). On the terminator path the
 
@@ -61,6 +63,22 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: battle, battlesweep, chips, fuzz, maps, wander.'
   reproduce: grep -l '^080417a4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'The game version is a build-time constant, not a RAM value: this handler of text script command EF 05
+    (ts_check_game_version jumpIfCybeastGregar, jumpIfCybeastFalzar; bn6f/include/bytecode/text_script_commands.inc:351,
+    the EF dispatch table jt_ctrl_8041580 entry 5) loads the slot with mov r0,#2 then mov r0,#3, so a Falzar ROM
+    always takes byte 3. The same overwritten-immediate pattern is at asm31.s:20100 (sub_80C0A90), asm32.s:32152
+    (sub_811D19C) and asm38.s:2942 (sub_3006F24). Version-specific battle behaviour therefore comes from data the
+    build selects (the transformation constants dword_80293E0.., battle settings), and Gregar-only code is reached
+    only through table slots a Falzar game never selects (symbols/coverage-exclude.tsv, class gregar).'
+  refs:
+  - bn6f/asm/chatbox.s:3900
+  - bn6f/include/bytecode/text_script_commands.inc:351
+  - dword_80293E0
+  - JumpTable8014550
+  reproduce: awk '/^chatbox_stepScriptEntry_80417A4:/{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/chatbox.s
+  result: 'push {lr}; mov r0, #2; mov r0, #3; ldrb r1, [r4,r0]'
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_10.c

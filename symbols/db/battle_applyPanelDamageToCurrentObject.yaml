@@ -37,6 +37,14 @@ evidence:
     about ''suppresses sound'' is close but inverted vs the code path. The name fits but summary misrepresents
     the flag.; run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    battle_applyPanelDamageToCurrentObject). A single player of the Falzar version cannot run it, so it is left
+    out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_applyPanelDamageToCurrentObject
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers are known, so the exact damage source (broken panel, poison, other periodic panel effects)
   and what sets r5 are unconfirmed

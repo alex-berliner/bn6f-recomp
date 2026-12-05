@@ -25,6 +25,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0802E4A0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    battle_resetAIAttackState). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_resetAIAttackState
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers are known, so the trigger condition (which AI state or event invokes this) is unknown
 - Meaning of the byte at [r5+0x58]+0x1e and of the 0x40000 flag in Unk_44 is not confirmed

@@ -35,6 +35,17 @@ evidence:
     which aren''t all Gregar-specific, and the function itself does nothing to identify Gregar — it''s
     a generic two-param loader.; run wf investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: Cybeast Gregar boss AI (navi AI index 0x14:
+    off_80F23AC[0x14] = off_8103C74 at 0x080F23FC, off_80F2668[0x14] at 0x080F26B8, asm31.s:132104,132336); the
+    only enemy ids with navi AI 0x14 are 0x173-0x178 (EnemyVerActorTyAndAIIdxTable), which no EnemySetup array reachable
+    by any ROM pointer contains and no code loads as a spawn id (the 0x173 literals are range checks); reached only
+    via: ai_gregarInitAttackVars; ai_gregarStartPanelAttack; ai_initGregarAttack; ai_initGregarAttackVars; sub_8103F80;
+    sub_810401C (python3 tools/coverage_exclude.py --why ai_loadAttackParamPair). A single player of the Falzar
+    version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why ai_loadAttackParamPair
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - Exact meaning of the two packed halfwords (damage vs. count/timer) — needs the table contents at byte_81040F0/byte_8104144
   and how oAIAttackVars_Damage is consumed by the attack routines

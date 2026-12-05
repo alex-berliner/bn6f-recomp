@@ -33,6 +33,14 @@ evidence:
     are `nullsub_28+1` (ARM mode), consistent with the bx r1 caller thunk. The interface and flag/handler
     analysis match the assembly exactly.; run wf investigate investigate-20261019-010606; proposed by
     Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    battle_runAllianceHook). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_runAllianceHook
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers are known, so the firing context (turn start, phase change, etc.) is unconfirmed
 - The semantic meaning of NaviStats byte 0x29 and its valid range (vs. the 13-entry table) is unverified

@@ -19,6 +19,13 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810AC8A
   result: 'proposed by hyper/glm-5.3-flash, self_score 5; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-033611'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    noOpStub). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why noOpStub
+  result: 'UNUSED: no live referrer'
 open_questions:
 - callers are unknown, so the subsystem prefix and the reason this stub exists (removed feature vs. unused
   hook) cannot be determined

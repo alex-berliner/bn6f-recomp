@@ -27,6 +27,13 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080CEAEE
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-045129'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: object_restorePanelPositionsIfPending
+    (tools/coverage_exclude.py --why get_nullSafeField70). A single player of the Falzar version cannot run it,
+    so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why get_nullSafeField70
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What structure the r0 pointer refers to and what field +0x70 semantically is (counter, pointer, active
   flag?)

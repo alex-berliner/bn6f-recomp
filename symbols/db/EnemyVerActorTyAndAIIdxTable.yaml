@@ -10,6 +10,21 @@ evidence:
   date: '2026-10-13'
   detail: The sync driver resolves enemies' actor types and AI indexes through it.
   reproduce: grep -n 'ENEMY_KIND' tools/vidsync/syms.py tools/vidsync/autosync.py
+- method: data-inspection
+  date: '2026-12-05'
+  detail: 'The first byte is the enemy level variant (V1..SP), not the game version. Ids 0x173-0x178 (navi AI 0x14,
+    Cybeast Gregar) are in no EnemySetup array of the Falzar ROM (each setup entry: type<<4|flags, panel, u16 enemy
+    id; type 1 = enemy; arrays end with 0xF0), while 0x179 and 0x17B (Cybeast Falzar, AI 0x15) are, in the battle
+    settings at 0x080AF6B0 and 0x080AF6C0 (setup arrays 0x080B050C, 0x080B0515). Gregar-version navis HeatMan..ChargeMan
+    (0x101, 0x107, 0x10D, 0x113, 0x119) do have settings (0x080AF2E0..0x080AF6E0), so they are not proven unreachable.'
+  refs:
+  - bn6f/asm/asm00_2.s:22094
+  - bn6f/data/BattleSettings.s
+  - SpawnBattleObjectUsingBattleEntityConfig_8007368
+  reproduce: python3 -c "d=open('bn6f/bn6f.gba','rb').read(); print(d[0x182C4+3*0x173:0x182C4+3*0x17C].hex(' ',3));
+    print([hex(0x08000000+i) for i in range(0xB0000,0xB9000) if d[i]>>4==1 and d[i+2]|d[i+3]<<8 in range(0x173,0x17C)])"
+  result: 'rows 0x173-0x17B: 000114 010114 020114 030114 040114 050114 000115 010115 020115; the only type-1 setup
+    entries with ids 0x173-0x17B in 0x080B0000-0x080B9000 are at 0x080B0510 (0x179) and 0x080B0519 (0x17B)'
 related:
 - GetVerActorTyAndAIIdx_80182B4
 open_questions: []

@@ -24,6 +24,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E5BDE
   result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-015108'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    battle_findRecordWordIndex). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_findRecordWordIndex
+  result: 'UNUSED: no live referrer'
 open_questions:
 - 'No callers known: what value r5 holds and which of the three record words matters'
 - What the 12-byte Param2 record represents (need the table's initializer or other readers)

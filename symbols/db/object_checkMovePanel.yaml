@@ -42,6 +42,14 @@ evidence:
     is closer. Also r5 in the strb is read without ever being written in the function, so it is caller-supplied,
     not a misread of r4.; run wf investigate investigate-20261018-235109; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    object_checkMovePanel). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why object_checkMovePanel
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No known callers, so the meaning of the 0xC0 gate on obj+0x4c, of obj+0x60, and of the byte at obj+5
   is unconfirmed

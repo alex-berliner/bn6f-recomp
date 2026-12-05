@@ -26,6 +26,16 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081041B0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-230610'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: Cybeast Gregar boss AI (navi AI index 0x14:
+    off_80F23AC[0x14] = off_8103C74 at 0x080F23FC, off_80F2668[0x14] at 0x080F26B8, asm31.s:132104,132336); the
+    only enemy ids with navi AI 0x14 are 0x173-0x178 (EnemyVerActorTyAndAIIdxTable), which no EnemySetup array reachable
+    by any ROM pointer contains and no code loads as a spawn id (the 0x173 literals are range checks); reached only
+    via: table in sub_8104188 (python3 tools/coverage_exclude.py --why ai_beginSlideAttack). A single player of
+    the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why ai_beginSlideAttack
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - exact meaning of flag OBJECT_FLAGS_CANNOT_SLIDE and whether anim 0x43 is the standard slide anim
 - which AI attack table dispatches to this (no callers known), and what element value 4 corresponds to

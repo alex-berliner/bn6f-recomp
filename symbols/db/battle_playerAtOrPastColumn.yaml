@@ -36,6 +36,14 @@ evidence:
     is from mov r2,#0xff before the beq. A name like battle_playerAtOrPastColumn fits better.; run wf
     investigate investigate-20261019-010606; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
     by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    battle_playerAtOrPastColumn). A single player of the Falzar version cannot run it, so it is left out of the
+    coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_playerAtOrPastColumn
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers known, so the meaning of r0 (world X vs panel column) and which entity type r5 points to
   are unconfirmed

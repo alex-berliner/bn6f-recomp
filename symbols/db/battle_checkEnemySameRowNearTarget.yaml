@@ -31,6 +31,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810AC38
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    battle_checkEnemySameRowNearTarget). A single player of the Falzar version cannot run it, so it is left out
+    of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_checkEnemySameRowNearTarget
+  result: 'UNUSED: no live referrer'
 open_questions:
 - Exact meaning of the 0xa000 flag bits and the (0x60,0xd,0x12) arguments to the actor-count callee
 - What field [r5,#0x16] is (panel x? facing?) and why it is XORed with 1 before the closest-enemy search

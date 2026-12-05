@@ -30,6 +30,16 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08103E2A
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: Cybeast Gregar boss AI (navi AI index 0x14:
+    off_80F23AC[0x14] = off_8103C74 at 0x080F23FC, off_80F2668[0x14] at 0x080F26B8, asm31.s:132104,132336); the
+    only enemy ids with navi AI 0x14 are 0x173-0x178 (EnemyVerActorTyAndAIIdxTable), which no EnemySetup array reachable
+    by any ROM pointer contains and no code loads as a spawn id (the 0x173 literals are range checks); reached only
+    via: ai_gregarStartPanelAttack (python3 tools/coverage_exclude.py --why ai_gregarRollPanelAttackParams). A single
+    player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why ai_gregarRollPanelAttackParams
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - semantics of sub_800FE28 (random pick from group vs. plain byte load) would confirm the 'random' part
 - how the caller consumes r0-r3 (which attack fields they fill) is not visible in the provided caller

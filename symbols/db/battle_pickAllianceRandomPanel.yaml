@@ -34,6 +34,13 @@ evidence:
     overstates what this function does. The caller is the one that would consume the params and the picked
     panel to apply an effect.; run wf investigate investigate-20261018-235109; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: object_probePanelReserve
+    (tools/coverage_exclude.py --why battle_pickAllianceRandomPanel). A single player of the Falzar version cannot
+    run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_pickAllianceRandomPanel
+  result: 'UNUSED: no live referrer'
 open_questions:
 - what the caller sub_8113F60 does with the returned panel/args (which panel state is written)
 - exact meaning of the param word and args pointer in the byte_8114160 entry

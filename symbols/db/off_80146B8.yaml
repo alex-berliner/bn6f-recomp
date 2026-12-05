@@ -1,0 +1,29 @@
+name: off_80146B8
+address: '0x080146B8'
+kind: data
+status: probable
+summary: Jump table of 25 handlers indexed by the player navi's NaviStats.Transformation (TF_NONE..TF_FALZARBEASTOVER),
+  dispatched by sub_801469C; it has slots for both game versions, and in Falzar the Gregar slots are never selected.
+details: 'Gregar-only slots (Heat..Charge cross, Gregar beast, their beast forms, Gregar beast over): nullsub_801471E..nullsub_8014726
+  (TF 1-5), sub_8014754 (TF 0xB, 0xD-0x11), battle_applySuperArmorInvulnerability (TF 0x17).'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: sub_801469C reads NaviStats+0x2C (Transformation) with GetBattleNaviStatsByte_AllianceFromBattleObject,
+    multiplies by 4 and calls the entry. sub_8029344 (beast out) requests TF dword_80293E0 = 0xC (Falzar beast),
+    dword_80293E4 = 0x18 (Falzar beast over) or dword_80293EC + cross - 6 = 0x12..0x16; sub_802937A (cross) requests
+    dword_80293E8 + slot = 6..0xA (Spout..Dust cross) or 0x12 + slot when already in beast; sub_80293B0 requests
+    dword_80293F0 + cross - 1 = 0x12..0x16 (bn6f/asm/asm03_0.s:6870-6925). TF 1-5 (Heat..Charge cross), 0xB (Gregar
+    beast), 0xD-0x11 (their beast forms) and 0x17 (Gregar beast over) are never requested in this build. So the
+    Gregar slots run only in the Gregar build or for a Gregar link opponent; their targets are excluded from the
+    coverage target (symbols/coverage-exclude.tsv, class gregar).
+  refs:
+  - bn6f/asm/asm00_2.s
+  - dword_80293E0
+  reproduce: awk '/^sub_801469C:/{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm00_2.s
+  result: ldr r1, off_ (=table); lsl r0,r0,#2; ldr r0,[r1,r0]; bx r0; 25 .word entries follow
+related:
+- sub_801469C
+- dword_80293E0
+sources:
+- coverage exclusion analysis 2026-12-05 (symbols/coverage-exclude.tsv)

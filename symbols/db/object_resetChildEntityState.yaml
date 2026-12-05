@@ -21,6 +21,13 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E4DA2
   result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-003336'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: sub_801012C
+    (tools/coverage_exclude.py --why object_resetChildEntityState). A single player of the Falzar version cannot
+    run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why object_resetChildEntityState
+  result: 'UNUSED: no live referrer'
 open_questions:
 - The semantic meaning of object state value 8 and whether another subsystem later reuses the structure
   cannot be determined from this snippet.

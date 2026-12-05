@@ -1,0 +1,34 @@
+name: dword_80293E0
+address: '0x080293E0'
+kind: data
+status: probable
+summary: 'The Falzar build''s transformation ids the custom screen requests: +0 0xC (Falzar beast), +4 0x18 (Falzar
+  beast over), +8 6 (first cross, SpoutCross), +0xC 0x12 (first cross beast), +0x10 0xD (base for cross beasts from
+  a cross).'
+details: 'Literal pool of sub_8029344, sub_802937A and sub_80293B0 (bn6f/asm/asm03_0.s). These constants are where
+  the build-time game version shows in battle: the Gregar build needs 0xB, 0x17, 1 and 0xD here (TF_GREGARBEAST,
+  TF_GREGARBEASTOVER, TF_HEATCROSS, TF_HEATBEAST in bn6f/constants/constants.inc). Tables indexed by NaviStats.Transformation
+  (JumpTable8014550, off_80146B8, off_80126B0) keep slots for both versions.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: sub_8029344 (beast out) requests TF dword_80293E0 = 0xC (Falzar beast), dword_80293E4 = 0x18 (Falzar beast
+    over) or dword_80293EC + cross - 6 = 0x12..0x16; sub_802937A (cross) requests dword_80293E8 + slot = 6..0xA
+    (Spout..Dust cross) or 0x12 + slot when already in beast; sub_80293B0 requests dword_80293F0 + cross - 1 = 0x12..0x16
+    (bn6f/asm/asm03_0.s:6870-6925). TF 1-5 (Heat..Charge cross), 0xB (Gregar beast), 0xD-0x11 (their beast forms)
+    and 0x17 (Gregar beast over) are never requested in this build
+  refs:
+  - bn6f/asm/asm03_0.s:6877
+  - bn6f/asm/asm03_0.s:6908
+  - bn6f/constants/constants.inc:89
+  reproduce: sed -n 6870,6975p bn6f/asm/asm03_0.s
+  result: dword_80293E0 .word 0xC; dword_80293E4 .word 0x18; dword_80293E8 .word 0x6; dword_80293EC .word 0x12;
+    dword_80293F0 .word 0xD
+related:
+- chatbox_stepScriptEntry_80417A4
+- JumpTable8014550
+- off_80146B8
+open_questions:
+- Every writer of NaviStats+0x17 (the saved form playerObject_init_80172F0 copies into Transformation) was not traced
+sources:
+- coverage exclusion analysis 2026-12-05 (symbols/coverage-exclude.tsv)

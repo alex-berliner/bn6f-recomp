@@ -27,6 +27,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0812835C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    get_latestSetFlagFromList). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why get_latestSetFlagFromList
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers known, so the identity of struct r5 and the game meaning of fields +0x20/+0x24 (page/item?
   selection index?) is unknown

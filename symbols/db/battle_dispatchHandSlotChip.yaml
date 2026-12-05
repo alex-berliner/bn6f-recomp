@@ -40,6 +40,14 @@ evidence:
     but a more descriptive `battle_dispatchHandSlotChip` better captures that it computes adjusted damage
     then calls the effect dispatcher.; run wf investigate investigate-20261018-230610; proposed by Hyper
     glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    battle_dispatchHandSlotChip). A single player of the Falzar version cannot run it, so it is left out of the
+    coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_dispatchHandSlotChip
+  result: 'UNUSED: no live referrer'
 open_questions:
 - No callers known, so the identity of the r5 struct and why r5 (not r0) carries it is unconfirmed
 - Exact meaning of ChipData byte 9 bits 0x2/0x4 and of the 0x1D0-record fields +0x36/+0x38 (bonus damage

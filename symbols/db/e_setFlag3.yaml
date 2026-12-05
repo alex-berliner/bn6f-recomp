@@ -17,6 +17,13 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08003ACA
   result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-003336'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    e_setFlag3). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why e_setFlag3
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What game logic reads byte_2001013 and what does its value represent?
 - Is this function called indirectly or by code not currently identified?

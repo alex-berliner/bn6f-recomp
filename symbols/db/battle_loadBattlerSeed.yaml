@@ -35,6 +35,14 @@ evidence:
     a link packet per se; ''battle_loadBattlerSeed'' is cleaner.; run wf investigate investigate-20261019-003606;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    battle_loadBattlerSeed). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_loadBattlerSeed
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What sub_800B548 does with the seed word (it returns the value stored at +0x44, possibly re-rolled or XORed)
 - Meaning of effect bit 0x8 that gates filling record 1 (likely a loopback/mirror-battle flag)

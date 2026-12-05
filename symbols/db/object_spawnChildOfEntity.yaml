@@ -36,6 +36,13 @@ evidence:
     reference ''type 4'' for the object type.; run wf investigate investigate-20261019-015108; proposed
     by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: sub_801012C
+    (tools/coverage_exclude.py --why object_spawnChildOfEntity). A single player of the Falzar version cannot run
+    it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why object_spawnChildOfEntity
+  result: 'UNUSED: no live referrer'
 open_questions:
 - what battle object type 0x3E actually is (its initializer and in-game role) — the caller sub_801012C's
   context or the type-4 initializer for 0x3E would show it

@@ -18,6 +18,13 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0800A0F4
   result: 'proposed by minimax/MiniMax-M3, self_score 1; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-003336'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    getT3Entry). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why getT3Entry
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What structure is stored at dword_2036820 and what does each 8-byte entry contain?
 - Which callers or game systems use this function and what index do they pass?

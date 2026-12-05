@@ -38,6 +38,13 @@ evidence:
     masks the low 3 bits for col, confirming the interface.; run wf investigate investigate-20261018-230610;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: object_probePanelReserve
+    (tools/coverage_exclude.py --why battle_pickRandomFilteredPanelAvoidingEnemyRow). A single player of the Falzar
+    version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_pickRandomFilteredPanelAvoidingEnemyRow
+  result: 'UNUSED: no live referrer'
 open_questions:
 - what panel type the table byte_8114160 entry actually filters (panel state vs. something else)
 - which caller script consumes the returned row/col and for what effect

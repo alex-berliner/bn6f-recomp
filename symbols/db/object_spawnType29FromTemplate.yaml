@@ -28,6 +28,13 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C0448
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: sub_80C047A
+    (tools/coverage_exclude.py --why object_spawnType29FromTemplate). A single player of the Falzar version cannot
+    run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why object_spawnType29FromTemplate
+  result: 'UNUSED: no live referrer'
 open_questions:
 - What object id 0x29 actually is in-game (needs the object-type table or a caller with known context)
 - Exact meaning of the copied fields +0x12/+0x16/+0x40/+0x44 and of [r7+0x10] -> +0x20

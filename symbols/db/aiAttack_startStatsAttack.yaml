@@ -33,6 +33,14 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    aiAttack_startStatsAttack). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why aiAttack_startStatsAttack
+  result: 'UNUSED: no live referrer'
 open_questions:
 - Why the NaviStats byte 0x29 is read at all — its result (r3) is dead; a caller or the callee's side
   effects would clarify (stat cache refresh? unlock check?)
