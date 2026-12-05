@@ -294,6 +294,25 @@ def test_a_judged_rename_moves_the_entry_and_a_hypothesis_goes_back_to_its_place
     assert (tmp_path / "discover-t4/pending_renames.txt").read_text() == "sub_8000200 screen_fadeIn_8000200\n"
 
 
+def test_a_rename_the_judge_already_moved_to_its_new_file_is_taken_as_it_is(repo: Path, stubs: Stubs,
+                                                                             tmp_path: Path) -> None:
+    # batch 46: the judge renamed sub_804AA58's entry file itself, and judge_results stopped with
+    # FileNotFoundError on the drafted file
+    paused = start(repo, tmp_path, "discover-t4b")
+    tree = tree_of(paused)
+    _ = answer_draft("discover-t4b", tree)
+    (tree / "symbols/db/screen_drawThing_8000200.yaml").unlink()
+    (tree / "symbols/db/screen_fadeIn_8000200.yaml").write_text(entry_text("screen_fadeIn_8000200", 0x08000200, "probable", runtime=True))
+    (tree / "symbols/db/sub_8000300.yaml").write_text(entry_text("sub_8000300", 0x08000300, "probable", runtime=True))
+    outcome = discover_graph().resume("discover-t4b", JudgeAnswer(symbols=(
+        JudgedSymbol(symbol=SymbolName("sub_8000200"), verdict="rename", new_name=SymbolName("screen_fadeIn_8000200")),
+        JudgedSymbol(symbol=SymbolName("sub_8000300"), verdict="probable")), runtime_evidence_added=True))
+    assert isinstance(outcome, Finished)
+    moved = d.read_entry(repo / "symbols/db/screen_fadeIn_8000200.yaml")
+    assert moved["name"] == "screen_fadeIn_8000200" and moved["status"] == "probable"
+    assert not (repo / "symbols/db/screen_drawThing_8000200.yaml").exists()
+
+
 def run_to_the_suite(repo: Path, tmp_path: Path, run_id: str) -> Path:
     paused = start(repo, tmp_path, run_id)
     tree = tree_of(paused)

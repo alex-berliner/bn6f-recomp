@@ -405,6 +405,9 @@ def apply_judgement(tree: Path, drafted: tuple[DraftedSymbol, ...], judged: tupl
                  else verdict.new_name if verdict.new_name else item.name)
         source = tree / item.file
         target = tree / "symbols/db" / f"{final}.yaml"
+        if not source.exists() and target.exists():
+            source = target      # the judge moved the entry to its final name already
+            item = item.model_copy(update={"file": f"symbols/db/{final}.yaml"})
         entry = read_entry(source)
         status = str(entry.get("status"))
         want = verdict.verdict
@@ -425,7 +428,7 @@ def apply_judgement(tree: Path, drafted: tuple[DraftedSymbol, ...], judged: tupl
     if problems:
         return tuple(settled), tuple(problems)
     for old, new in zip(drafted, settled):
-        if old.file != new.file:
+        if old.file != new.file and (tree / old.file).exists():
             move_entry(tree, old.file, new.file, old.symbol, new.name)
     return tuple(settled), ()
 
@@ -482,6 +485,15 @@ def stage_bn6f(tree: Path, bn6f: Path, repo: Path, run_id: str, renames: tuple[R
     `bn6f.gba: OK`. Each tool commits on the discover branch."""
     git(bn6f, "reset", "-q", "--hard", start)
     git(bn6f, "clean", "-fdq")
+    # The build outputs are ignored files that the reset leaves alone: after a stopped stage bn6f.elf still
+    # has the renamed symbols, and rename_symbol.py, which reads it, finds no placeholder to rename. Built
+    # again here, the ELF matches the sources at START.
+    rebuilt = subprocess.run(["make", "-C", str(bn6f), f"-j{os.cpu_count()}", *bn6f_toolchain(repo)],
+                             capture_output=True, text=True, check=False)
+    with open(log, "a") as out:
+        _ = out.write(f"$ make (at the start)\n{rebuilt.stdout}{rebuilt.stderr}\n")
+    if rebuilt.returncode != 0 or "bn6f.gba: OK" not in rebuilt.stdout:
+        raise ToolOutputError(f"bn6f does not build to an identical ROM at its start {start}, see {log}")
     renamed = None
     if renames:
         pairs = [name for rename in renames for name in (rename.old, rename.new)]

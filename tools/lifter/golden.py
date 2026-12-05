@@ -54,7 +54,7 @@ EDGES = ROOT / "tools" / "traces" / "coverage"     # *.edges: tools/abi/call_edg
 @dataclass(frozen=True)
 class Bn6f:
     commit: str     # git describe --dirty of the submodule
-    elf: str        # SHA-1 of bn6f.elf (names, line numbers and bytes the lifter reads)
+    elf: str        # SHA-1 of bn6f.elf without its debug sections (elf_digest)
 
 
 @dataclass(frozen=True)
@@ -230,7 +230,20 @@ def edges_state() -> str:
 def bn6f_state() -> Bn6f:
     commit = subprocess.run(["git", "-C", str(BN6F), "describe", "--always", "--dirty", "--abbrev=12"],
                             capture_output=True, text=True, check=True).stdout.strip()
-    return Bn6f(commit=commit, elf=hashlib.sha1((BN6F / "bn6f.elf").read_bytes()).hexdigest())
+    return Bn6f(commit=commit, elf=elf_digest(BN6F / "bn6f.elf"))
+
+
+def elf_digest(elf: Path) -> str:
+    """SHA-1 of the ELF without its debug sections (objcopy --strip-debug). The debug information names the
+    absolute directory bn6f was built in, and the path's length moves every offset after it, so the same bn6f
+    commit built in a workflow's worktree (build-wf-worktrees/RUN-bn6f, as ./wf discover does) and in the
+    checkout's bn6f/ hashed differently, and a manifest recorded in the worktree read as "moved" as soon as it
+    landed. The symbols and bytes stay in the digest; a change to the sources (line numbers) is in the commit."""
+    objcopy = ROOT / "toolchain" / "bin" / "arm-none-eabi-objcopy"
+    with tempfile.TemporaryDirectory() as tmp:
+        stripped = Path(tmp) / "bn6f.elf"
+        _ = subprocess.run([str(objcopy), "--strip-debug", str(elf), str(stripped)], check=True)
+        return hashlib.sha1(stripped.read_bytes()).hexdigest()
 
 
 def read_manifest() -> Manifest:
