@@ -1613,6 +1613,17 @@ evidence:
   reproduce: 'ROOT=$PWD; . tools/common.sh; T=$TRACES/battles1.trace; $MGBA_RUN $ORIG_ROM --frames 400000 --game-frame-addr $GAME_FRAME_ADDR --quiet --bios $GBA_BIOS --input $T --until-game-frame 1590 --watch-writes 0x02001B9C 4 1500 1590 $(poke_args $ORIG_ROM $T)'
   result: 'watch game=1583 hw=1662 pc=080aa59e lr=080aa6f9 addr=02001b9c 00->78 (and 9d 00->4b, 9e 00->0b, 9f 00->08: 0x080B4B78,
     the first random encounter of battles1; subsystem 0x0C at frame 1600). Forced battle, the same command on story7 (--until-game-frame 1048, window 1000 1048): pc=08005bd4 lr=080381c7 (CutsceneCmd_start_fixed_battle) game=1045, 0x080AF280, a Navi'
+- method: runtime
+  date: '2026-12-05'
+  detail: 'Correction to scn_battles1_virus: its input is scripted from the poke frame on, so the player stops walking and the
+    encounter roll that makes the game write CurBattleDataPtr never passes: the subsystem byte reads 0x04, 0x14, 0x18 and never
+    0x08 or 0x0C in game 11000-13000, no battle starts, and the poked pointer is not used. A formation poke needs the base
+    route''s own input to go on up to the roll: scenario inputs.start (the first scripted frame) set to the frame after the poke.
+    With it, five new virus scenarios (records 0x080AFC80, 0x080AF820, 0x080AF880, 0x080AF300, 0x080AF7E0 on battles1 and
+    battles2 encounters) change the pointer on the trigger frame, the subsystem byte reads 8 at trigger+1 and 0x0C at trigger+17
+    with the poked record, and the port matches the original over 4000 frames (202 checkpoints each, 0 mismatches).'
+  reproduce: 'ROOT=$PWD; . tools/common.sh; for S in scn_battles1_virus scn_battles1_virus2; do T=$TRACES/$S.trace; $MGBA_RUN $ORIG_ROM --frames 400000 --game-frame-addr $GAME_FRAME_ADDR --quiet --bios $GBA_BIOS --input $T --until-game-frame 12000 --watch 0x02001B80 1 $(poke_args $ORIG_ROM $T) | awk "/^watch game=(11[0-9]|1[0-9])[0-9][0-9] /{print \$4}" | sort | uniq -c; done'
+  result: 'scn_battles1_virus: only 04/14/18/00 after frame 11000, no 08 or 0c; scn_battles1_virus2 (from 1580, start 1584, record 0x080AFC80): 08 at 1584, 0c at 1600, ptr 0x080AFC80'
 related:
 - eOWPlayerObject
 open_questions: []

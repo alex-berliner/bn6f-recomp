@@ -1,0 +1,16 @@
+# battles2's encounter written in game frame 4368, with a virus formation no recorded route meets: record 0x080af300 (Mettaur, Kettle) instead of the one the route met. docs/workflows/scenario.md
+base = "battles2"
+kind = "virus"
+from = 4360
+to = 8380
+note = "battles2 frame 4368 encounter with the battle-settings record 0x080af300 (Mettaur, Kettle), then 4000 frames of biased random battle input"
+
+[inputs]
+generator = "battle_random"
+seed = 14
+length = 4000
+start = 4369                    # the base route's own input goes on to the frame after the encounter roll (the game writes the pointer in 4368)
+
+[[pokes]]
+frame = 4368
+writes = "0x2001b9c=0x080af300/4"

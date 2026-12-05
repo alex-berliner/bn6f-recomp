@@ -80,6 +80,14 @@ evidence:
     source=random). The subsystem byte reads 8 on the next frame.'
   reproduce: 'ROOT=$PWD; . tools/common.sh; T=$TRACES/battles1.trace; $MGBA_RUN $ORIG_ROM --frames 400000 --game-frame-addr $GAME_FRAME_ADDR --quiet --bios $GBA_BIOS --input $T --until-game-frame 1590 --watch-writes 0x02001B9C 4 1500 1590 $(poke_args $ORIG_ROM $T)'
   result: 'watch game=1583 hw=1662 pc=080aa59e lr=080aa6f9 cpsr=0000003f addr=02001b9c 00->78 (battles1, 0x080B4B78)'
+- method: runtime
+  date: '2026-12-05'
+  detail: 'The encounter roll needs the player walking: replacing the base route''s input by scripted battle input (A, no steps)
+    from a frame a few before the base''s own encounter makes the game never write CurBattleDataPtr (scn_battles1_virus2 first
+    build: from 1580, base trigger 1583, the subsystem byte stays 0x04 to 5580), whereas keeping the base input to 1584
+    (inputs.start) makes the game write it on 1583 as in the route.'
+  reproduce: 'ROOT=$PWD; . tools/common.sh; T=$TRACES/scn_battles1_virus2.trace; $MGBA_RUN $ORIG_ROM --frames 400000 --game-frame-addr $GAME_FRAME_ADDR --quiet --bios $GBA_BIOS --input $T --until-game-frame 1700 --watch-writes 0x02001B9C 4 1570 1700 $(poke_args $ORIG_ROM $T) | grep watch'
+  result: 'game=1583 pc=080aa59e (the game''s own write) before the scenario poke at 1583'
 changes:
 - date: '2026-10-10'
   what: readable C replacement in cport/src/game/asm29.c

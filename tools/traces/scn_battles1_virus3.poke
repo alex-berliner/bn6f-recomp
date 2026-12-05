@@ -1,0 +1,2 @@
+# needs-sav: ln -sfn battles1.sav tools/traces/scn_battles1_virus3.sav
+5082 0x2001b9c=0x080af820/4

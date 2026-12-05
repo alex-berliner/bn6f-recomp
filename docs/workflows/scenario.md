@@ -19,6 +19,7 @@ tools/traces/scenarios/NAME.toml (NAME starts with `scn_`; tools/traces/scn_*.sa
     generator = "battle_random"   # tools/chipsweep.py battle_input: biased random battle input
     seed = 1
     length = 2000                 # frames of input from `from`
+    start = 11006                 # optional: first scripted frame, default `from`; the base route's input goes on up to it
     [[pokes]]
     frame = 11005                 # the .poke syntax (tools/common.sh poke_args); `landed = N` for a `# poke-live` base
     writes = "0x2001b9c=0x080AEF30/4"
@@ -49,3 +50,36 @@ map has. Run it on the spare box (`--spare`): it copies tools/ and the other map
 Other readers of routes.tsv: `wf verify`, facts and capture keep to the whole routes (scenarios are
 `SCENARIO_ROUTES` in tools/wf/wf/routes.py); the mutation test and tools/blockcov/uncovered.py skip them (no
 whole-route coverage profile).
+
+## Pilot (2026-12-05): 10 scenarios
+
+Measured with `tools/coverage.py target --spare --by-route` on the spare's maps (baseline 4,193 never-run
+target functions, now 4,181). "new" = target functions no route and no earlier scenario enters.
+All ten: port build-wf-discover/discover-20261205-063746 against the original, `tools/suite.sh -j 16`, 0 mismatches.
+
+| scenario | kind | base (from) | record / folder | target fns | new | suite |
+|---|---|---|---|---|---|---|
+| scn_battles1_virus2 | virus | battles1 1580 | 0x080AFC80 HeadyA, KillrEye, Kettle | 894 | 4 | 202 checkpoints, 0 mismatches |
+| scn_battles1_virus3 | virus | battles1 5080 | 0x080AF820 Piranha, StarFish | 863 | 4 | 202, 0 |
+| scn_battles1_virus4 | virus | battles1 7180 | 0x080AF7E0 HonyBmbr, Shrubby | 909 | 5 | 202, 0 |
+| scn_battles2_virus1 | virus | battles2 720 | 0x080AF880 Catack, BigHat | 503 | 1 | 202, 0 |
+| scn_battles2_virus2 | virus | battles2 4360 | 0x080AF300 Mettaur, Kettle | 834 | 0 | 202, 0 |
+| scn_r3_boss1 | boss | beastsp_r3 12980 | folder group 8 (Navi 0x157) | 828 | 0 | 201, 0 |
+| scn_r4_boss1 | boss | beastsp_r4 25740 | folder group 1 (Navi 0x16D) | 924 | 9 | 201, 0 |
+| scn_r4_boss2 | boss | beastsp_r4 32620 | folder group 6 (Navi 0x150) | 720 | 3 | 201, 0 |
+| scn_r4_boss3 | boss | beastsp_r4 35220 | folder group 12 (Navi 0x144) | 717 | 2 | 201, 0 |
+| scn_r4_boss4 | boss | beastsp_r4 40160 | folder group 9 (Navi 0x168) | 427 | 2 | 201, 0 |
+
+Findings:
+- A virus poke on the encounter's trigger frame only works if the base route's input goes on to that frame: the
+  encounter roll needs the player walking. Scripted input from `from` (a few frames before) stops the walk, no battle
+  starts and the poke does nothing (the first build of the five: 96 target functions each). `inputs.start` (first
+  scripted frame, default `from`) keeps the base input to it; the virus scenarios set it to trigger + 1.
+  scn_battles1_virus (11000, no `start`) is such a no-battle scenario: its subsystem byte never reads 8 or 0x0C.
+- A boss folder poke lands one game frame after the fill (poke-live line `F+1:F+1`, F = folder_frame of
+  tools/traces/battles.tsv): the pile reads zero at F and the poked halfwords from F+1 on.
+- The 10 scenarios together reach 12 target functions no route reached; most of what a different formation or
+  folder runs is already run by the recorded routes.
+- The folder groups are chipsweep's (group g: 24 standard, 4 mega, 2 giga chips, shuffled); the groups with the
+  fewest chips present in the piles the routes fill (read from every route's eBattleFolder; beastsp_r2, r6 and r9
+  left out for time) were taken.

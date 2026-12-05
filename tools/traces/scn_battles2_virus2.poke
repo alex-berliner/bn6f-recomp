@@ -1,0 +1,2 @@
+# needs-sav: ln -sfn battles2.sav tools/traces/scn_battles2_virus2.sav
+4368 0x2001b9c=0x080af300/4

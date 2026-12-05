@@ -556,6 +556,17 @@ evidence:
   reproduce: 'ROOT=$PWD; . tools/common.sh; T=$TRACES/battles1.trace; $MGBA_RUN $ORIG_ROM --frames 400000 --game-frame-addr $GAME_FRAME_ADDR --quiet --bios $GBA_BIOS --input $T --until-game-frame 5200 --watch 0x0203CDB0 60 $(poke_args $ORIG_ROM $T)'
   result: 'watch of battles1: game=5100 all zero (battle started at 5099), game=5166 first non-zero bytes 36 02 36 16 59 34 ...
     (written in the work of frame 5165); same for the battles at 7199 (filled 7265) and 1600 (filled 1666)'
+- method: runtime
+  date: '2026-12-05'
+  detail: 'A write of all 30 halfwords landed one game frame after the game fills the pile (battles.tsv folder_frame F; the
+    poke line is "F+1:F+1" in a poke-live section) is what the battle draws from. scn_r4_boss2 (beastsp_r4, Navi battle of
+    frame 32556, fill at 32639): the watch shows the pile zero up to game 32639 and exactly the poked 60 bytes from 32640 on,
+    nothing else touches it; in scn_r4_boss3 slot 0 turns 0xFFFF at game 35441 (the first chip played, the rest unchanged),
+    so the first hand comes from the poked order. Five scenarios (scn_r3_boss1, scn_r4_boss1..4) poke a chipsweep group each
+    (groups 8, 1, 6, 12, 9: 8-11 of their 30 chips occur in any recorded route folder) and the port matches the original
+    over 4000 frames of scripted input in all five.'
+  reproduce: 'ROOT=$PWD; . tools/common.sh; T=$TRACES/scn_r4_boss2.trace; $MGBA_RUN $ORIG_ROM --frames 400000 --game-frame-addr $GAME_FRAME_ADDR --quiet --bios $GBA_BIOS --input $T --until-game-frame 32700 --watch 0x0203CDB0 60 $(poke_args $ORIG_ROM $T) | grep "game=3263[89]\|game=3264[01]"; tools/suite.sh --routes scn_r4_boss2 PORT.gba'
+  result: 'game=32639 all 00; game=32640 2d 0b a1 12 a4 02 9c 04 ... (= the 60 bytes of tools/traces/scenarios/scn_r4_boss2.toml); suite: 201 checkpoints, 0 mismatches'
 open_questions: []
 sources:
 - vidsync docs/vidsync/SYMBOL_DOSSIER.md (vidsync commit 80649ee)

@@ -1,0 +1,16 @@
+# battles1's encounter written in game frame 1583, with a virus formation no recorded route meets: record 0x080afc80 (HeadyA, KillrEye, Kettle (v3/v4)) instead of the one the route met. docs/workflows/scenario.md
+base = "battles1"
+kind = "virus"
+from = 1580
+to = 5600
+note = "battles1 frame 1583 encounter with the battle-settings record 0x080afc80 (HeadyA, KillrEye, Kettle (v3/v4)), then 4000 frames of biased random battle input"
+
+[inputs]
+generator = "battle_random"
+seed = 11
+length = 4000
+start = 1584                    # the base route's own input goes on to the frame after the encounter roll (the game writes the pointer in 1583)
+
+[[pokes]]
+frame = 1583
+writes = "0x2001b9c=0x080afc80/4"

@@ -52,6 +52,8 @@ class Inputs(BaseModel):
     generator: Literal["battle_random"]
     seed: int
     length: FrameCount
+    start: FrameCount | None = None   # the first frame of scripted input; default `from`. Later than `from` where the base's own input
+                                      # must go on up to a poke (an overworld encounter needs the steps that make the game write the pointer)
 
 
 class Scenario(BaseModel):
@@ -65,8 +67,15 @@ class Scenario(BaseModel):
     inputs: Inputs
     note: str
 
+    @property
+    def input_start(self) -> int:
+        """First game frame of scripted input; the base route's input is kept before it."""
+        return int(self.inputs.start if self.inputs.start is not None else self.from_frame)
+
     @model_validator(mode="after")
     def _consistent(self) -> "Scenario":
+        if self.inputs.start is not None and not self.from_frame <= self.inputs.start <= self.to:
+            raise ValueError(f"{self.name}: inputs.start ({self.inputs.start}) must lie in [from, to]")
         if not re.fullmatch(NAME_PREFIX + r"[a-z0-9_]+", self.name):
             raise ValueError(f"scenario name {self.name!r}: {NAME_PREFIX} and lower-case letters, digits, underscores")
         if self.from_frame >= self.to:
@@ -103,7 +112,7 @@ GENERATORS: dict[str, Callable[[int, int, int], list[tuple[int, int]]]] = {"batt
 
 def input_lines(scenario: Scenario) -> list[str]:
     """`frame,0xKEYS` lines of the scripted input from `from` on; a line only where the keys change."""
-    events = GENERATORS[scenario.inputs.generator](scenario.inputs.seed, int(scenario.from_frame), int(scenario.inputs.length))
+    events = GENERATORS[scenario.inputs.generator](scenario.inputs.seed, scenario.input_start, int(scenario.inputs.length))
     lines: list[str] = []
     last: int | None = None
     for frame, keys in events:
@@ -116,13 +125,13 @@ def input_lines(scenario: Scenario) -> list[str]:
 # ── materializing ──────────────────────────────────────────────────────
 
 def trace_text(scenario: Scenario, base_trace: str) -> str:
-    """The base trace's lines before `from`, then the scripted input."""
+    """The base trace's lines before the first scripted frame (`from`, or inputs.start), then the scripted input."""
     head = [line for line in base_trace.splitlines()
-            if line[:1].isdigit() and int(line.split(",")[0]) < scenario.from_frame]
+            if line[:1].isdigit() and int(line.split(",")[0]) < scenario.input_start]
     spec = scenario.inputs
     return "\n".join([TRACE_HEADER,
                       f"# scenario {scenario.name} ({scenario.name}.toml): {scenario.base}.trace before game frame "
-                      f"{scenario.from_frame}, then {spec.generator} input (seed {spec.seed}, {spec.length} frames); "
+                      f"{scenario.input_start}, then {spec.generator} input (seed {spec.seed}, {spec.length} frames); "
                       "written by `wf scenario build`",
                       *head, *input_lines(scenario)]) + "\n"
 
@@ -137,7 +146,7 @@ def poke_text(scenario: Scenario, base_poke: str | None, base_has_sav: bool) -> 
         out.append(f"# needs-sav: ln -sfn {scenario.base}.sav tools/traces/{scenario.name}.sav")
     for line in base_lines:
         head = line.split(maxsplit=1)[0] if line.strip() and not line.startswith("#") else ""
-        if head and int(head.split(":")[0]) < scenario.from_frame:
+        if head and int(head.split(":")[0]) < scenario.input_start:
             out.append(line)
     for poke in sorted(scenario.pokes, key=lambda poke: int(poke.frame)):
         if live and poke.landed is None:

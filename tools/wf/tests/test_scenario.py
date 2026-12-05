@@ -106,3 +106,12 @@ def test_suite_command_line_for_a_from_route(tmp_path: Path) -> None:
     scenario_line = lines["scn_battles1_virus"]
     assert "lockstep.sh --from 11000 --to 13000 /x/port.gba " in scenario_line
     assert " scn_battles1_virus.trace 13000 > " in scenario_line.replace("/tools/traces/", " ")
+
+
+def test_input_start_keeps_the_base_input_up_to_it() -> None:
+    scenario = make(inputs={"generator": "battle_random", "seed": 1, "length": 300, "start": 11006})
+    body = [line for line in sc.trace_text(scenario, BASE_TRACE).splitlines() if line[:1].isdigit()]
+    assert body[:3] == ["0,0x3FF", "1337,0x3F7", "1342,0x3FF"]
+    assert body[3].startswith("11006,")
+    with pytest.raises(ValueError, match="inputs.start"):
+        make(inputs={"generator": "battle_random", "seed": 1, "length": 300, "start": 10999})

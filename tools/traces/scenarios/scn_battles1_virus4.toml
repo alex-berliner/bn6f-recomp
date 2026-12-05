@@ -1,0 +1,16 @@
+# battles1's encounter written in game frame 7182, with a virus formation no recorded route meets: record 0x080af7e0 (HonyBmbr, Shrubby) instead of the one the route met. docs/workflows/scenario.md
+base = "battles1"
+kind = "virus"
+from = 7180
+to = 11200
+note = "battles1 frame 7182 encounter with the battle-settings record 0x080af7e0 (HonyBmbr, Shrubby), then 4000 frames of biased random battle input"
+
+[inputs]
+generator = "battle_random"
+seed = 15
+length = 4000
+start = 7183                    # the base route's own input goes on to the frame after the encounter roll (the game writes the pointer in 7182)
+
+[[pokes]]
+frame = 7182
+writes = "0x2001b9c=0x080af7e0/4"
