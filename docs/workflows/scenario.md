@@ -231,3 +231,15 @@ canBattleObjectBeastOut_80159C6: NaviStats.BeastOutCounter (0x020047ED, 3 from t
 Mood and the chain flag. Open: poke BeastOutCounter too, or find where the cross window list is built (the next question, not started). Enemy HP and
 NaviCust program bits: not started (the battle object table of the enemy was not located: eBattleObjectsLinkedListStart 0x02009380 holds the player only
 in a 1840-byte scan at game frame 55300 of scn_n_r11_ai17).
+
+### Charged-shot chips (BugRSwrd, BgDthThd, Arm chips) probe (2026-12-05, not kept)
+
+scn_cs_1..3 (scn_c11_1's boss base, piles of 0x131, 0x136, 0x119, 0x11a, 0x11b, 0x11c, `bmix` B holds): the chips were used (chip_probe used: BgDthThd x1,
+BugRSwrd x1) and sub_80E979C ran (the t4 0x84 spawner), but battle_dispatchBusterAtkHandler (0x080117A4, the B-press dispatch that reaches
+off_80117D4[BPwrAtk]) never ran and none of the handlers 0x21-0x26 did: 0 new functions, dropped. The B holds of 60-160 frames did not reach that dispatch
+outside a cross turn (scn_x_r11_2's 70-170 frame holds in a cross do). Longer holds (120+, 200+) were not measured: the spare box lost its
+/usr/bin/python3.12 (the wf venv is broken), and the coverage goal was met first.
+
+## Scenarios added this session (2026-12-05)
+
+scn_vm_1, scn_vm_2 (Virus Battle machine), scn_l_r11_f13_2 (Bass), scn_dc_5 (DustCross B+LEFT). Dropped probes are listed above.
