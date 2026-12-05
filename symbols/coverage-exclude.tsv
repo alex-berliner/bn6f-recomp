@@ -1,0 +1,3 @@
+# Functions in the coverage target (tools/coverage.py target) that a single Falzar player cannot run:
+# link cable or wireless adapter code, Gregar-version-only code, unused code. Tab separated:
+# address, name, reason (with the evidence or a command that shows it).
