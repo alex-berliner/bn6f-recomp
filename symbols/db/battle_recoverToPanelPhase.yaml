@@ -35,6 +35,13 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08017688
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: Any button newly pressed takes one frame off the CollisionData +0x1C counter (mash to recover sooner).
+    Status code, not a chip.
+  refs:
+  - docs/reviews/chip-inputs.md
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w battle_recoverToPanelPhase; sed -n '20100,20160p' bn6f/asm/asm00_2.s
 open_questions:
 - what callers 0x8103E12 and 0x8105630 are (which move/attack/effect sets this phase), to name the state
   precisely

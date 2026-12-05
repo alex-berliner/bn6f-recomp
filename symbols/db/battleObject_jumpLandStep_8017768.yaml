@@ -80,6 +80,14 @@ evidence:
 
     '
   result: battlesweep, beastsp
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: Any button newly pressed takes one frame off the CollisionData +0x1C counter (mash to recover sooner).
+    Status code, not a chip.
+  refs:
+  - docs/reviews/chip-inputs.md
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w battleObject_jumpLandStep_8017768; sed -n '20205,20265p'
+    bn6f/asm/asm00_2.s
 open_questions:
 - Whether the CurAction = 8 value is "landed/idle" or some animation phase number; only one CurAction
   constant set in BattleObject (no enum label for 8) — settle by grepping callers/curAction constants.

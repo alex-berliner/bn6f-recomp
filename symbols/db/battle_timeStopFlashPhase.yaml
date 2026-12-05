@@ -2,9 +2,8 @@ name: battle_timeStopFlashPhase
 address: '0x080BABAC'
 kind: function
 status: probable
-summary: Battle-object phase handler that cycles the object's sprite palette (a flashing effect) with
-  a sound each cycle while time stop is active, ending the action after a random palette selection or
-  when the mirror is released.
+summary: 'ElementMan chip phase: cycles the element palette every Param1 frames while time is stopped; an A press
+  picks the shown element, otherwise a random one after Param1*20 frames.'
 interface: (r5 = battle object) -> r0 = 0; sets oBattleObject_CurAction = 0xC and clears CurPhaseAndPhaseInitialized
   when the effect ends
 details: On first entry (PhaseInitialized==0) it marks phase init as 4, clears ExtraVars, loads a palette
@@ -32,6 +31,16 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080BABAC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: ElementMan chip phase (off_802CD5C[0x10], chips 0x10D-0x10F). The A test is on oAIData_TimeStopMirrorHeld
+    of the user (RelatedObject1Ptr -> AIData), the A pressed edge during a time stop (battle_updateNaviAIJoypad_8012DFC).
+    The palette (element) steps every Param1 frames; A picks the shown one (SOUND 0x182, action 0xC); with no A,
+    after Param1*20 frames a random one (action 0xC). Both branches lead to the same next action.
+  refs:
+  - bn6f/asm/asm31.s:6110
+  - docs/reviews/chip-inputs.md
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w battle_timeStopFlashPhase; sed -n '6110,6185p' bn6f/asm/asm31.s
 open_questions:
 - Exact gameplay context of oAIData_TimeStopMirrorHeld (which object sets it, whether 'mirror' refers
   to the BN6 time-stop mirror trap) — no callers known

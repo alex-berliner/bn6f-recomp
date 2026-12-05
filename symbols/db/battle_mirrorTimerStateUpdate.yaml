@@ -2,9 +2,8 @@ name: battle_mirrorTimerStateUpdate
 address: '0x080BB098'
 kind: function
 status: probable
-summary: 'Per-frame update for a battle object: counts down two timers, periodically performs an action
-  with a sound, and ends (phase 8 + SE 0xBD) when its lifetime expires or a related object''s TimeStopMirror
-  flag is set.'
+summary: 'BurnSqr cursor phase: moves the target cursor every 6 frames; the user''s A press (during the time stop)
+  or 300 frames locks it and ends the phase.'
 interface: (r5 = battle object) -> void; r0/r1 clobbered, flags destroyed
 details: Decrements oBattleObject_Timer2; when it reaches 0, plays sound effect 0xBD and writes 8 to oBattleObject_CurPhaseAndPhaseInitialized,
   the finished/next phase. Otherwise it decrements oBattleObject_Timer; on reaching 0 it reloads Timer
@@ -29,6 +28,16 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080BB098
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'BurnSqr phase (off_802CCB4[0x17], chips 0x6E-0x70; init sub_80BB048 sets Timer2 300, Timer 6): the target
+    cursor steps every 6 frames (ho_80BB170); A newly pressed during the time stop (oAIData_TimeStopMirrorHeld bit
+    0 of the user) or Timer2 reaching 0 ends the phase (phase 8). Input only chooses when; no code runs only on
+    the A branch.'
+  refs:
+  - bn6f/asm/asm31.s:6835
+  - docs/reviews/chip-inputs.md
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w battle_mirrorTimerStateUpdate; sed -n '6835,6870p' bn6f/asm/asm31.s
 open_questions:
 - What ho_80BB170 does (the periodic action, e.g. spawning a projectile) is not shown, so the object's
   identity/purpose beyond the timer-mirror logic is inferred from field names

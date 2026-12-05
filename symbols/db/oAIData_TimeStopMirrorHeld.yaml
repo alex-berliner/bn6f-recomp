@@ -2,9 +2,17 @@ name: oAIData_TimeStopMirrorHeld
 address: '0x2c'
 kind: struct-field
 status: probable
-summary: Time-stop mirror held (u16).
+summary: Buttons newly pressed this frame during a time stop (u16; ~previous & current held); 0 outside a time stop.
 details: ''
-evidence: []
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'battle_updateNaviAIJoypad_8012DFC at 0x08012E4E..0x08012E60 advances a second held/pressed/released chain
+    only while battle_isTimeStop: r2 = old +0x2A, +0x30 = r2, +0x2A = raw, +0x2C = ~r2 & raw, +0x2E = ~raw & r2;
+    the branch at 0x08012E3E zeroes +0x2A..+0x30 otherwise.'
+  refs:
+  - bn6f/asm/asm00_2.s:9846
+  reproduce: sed -n '9846,9875p' bn6f/asm/asm00_2.s
 previous_names:
 - oAIData_Unk_2c
 changes:

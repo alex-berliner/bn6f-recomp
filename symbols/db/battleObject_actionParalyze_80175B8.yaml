@@ -39,6 +39,14 @@ evidence:
 
     '
   result: battlesweep, beastsp, chips, story7
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Any button newly pressed (oAIData_JoypadPressed != 0) takes one frame off the paralysis counter (CollisionData
+    +0x1C): mashing shortens it. Status code for any navi, not a chip.'
+  refs:
+  - docs/reviews/chip-inputs.md
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w battleObject_actionParalyze_80175B8; sed -n '20001,20061p'
+    bn6f/asm/asm00_2.s
 related:
 - battleObject_actionFlinch_80174FE
 - battleObject_dispatchActionHandler_801B394

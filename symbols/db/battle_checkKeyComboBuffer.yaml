@@ -27,6 +27,15 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08012956
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Only caller with a key input is battle_chargeAttackStep (Z Saver), passing oAIData_JoypadPressed: mask
+    0x22 = B | LEFT pressed within the last 3 frames, window 12 frames from the first call after AttackVars+0x30
+    is cleared (sub_801299C). The bcc ''callers'' in battleConvertPanelIfFormMatches are decode noise of data words.'
+  refs:
+  - bn6f/asm/asm00_2.s:9108
+  - docs/reviews/chip-inputs.md
+  reproduce: python3 tools/chip_inputs.py --readers | grep -w battle_checkKeyComboBuffer; sed -n '9108,9147p' bn6f/asm/asm00_2.s
 open_questions:
 - exact meaning of mask 0x22 in the game's key mapping (B+Left vs custom remap) and what the charge-attack
   step does when this returns 1

@@ -2,8 +2,8 @@ name: battle_dpadHoldCountdownTick
 address: '0x080E9F1C'
 kind: function
 status: probable
-summary: Per-frame update for a battle object that shortens its countdown timer faster while a d-pad direction
-  is held.
+summary: 'CircusMan trap step: every 30 frames, if the trapped navi pressed a D-pad direction on 3 or more frames,
+  cuts the trap''s remaining time by 20 (mash to escape).'
 interface: (r5 = battle object) -> void; no return value, no flag effects documented
 details: Reads a halfword at +0x24 of the structure pointed to by ExtraVars+0x58 and tests it against
   0x40, 0x80, 0x20 and 0x10 — the GBA key bits for Up/Down/Left/Right, i.e. the d-pad. While any of those
@@ -25,6 +25,16 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E9F1C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: '+0x24 behind [ExtraVars]+0x58 is oAIData_JoypadPressed (new presses), not held: the count is of frames
+    with a new D-pad press, so holding a direction counts once; mashing is needed. Reached from CircusMan''s AI
+    (off_80F23AC[0xE] -> sub_80FF378 -> sub_80E9EFA spawns T4 0x8B): the player''s escape from his trap.'
+  refs:
+  - bn6f/asm/asm31.s:113964
+  - docs/reviews/chip-inputs.md
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w battle_dpadHoldCountdownTick; python3 tools/chip_inputs.py
+    --readers | grep -w battle_dpadHoldCountdownTick
 coverage:
 - battlesweep
 open_questions:

@@ -1,0 +1,22 @@
+name: sub_80D0A80
+address: '0x080D0A80'
+kind: function
+previous_names: []
+status: probable
+summary: 'SlashMan wave (T3 0x62) input check: when Param1 != 0 and Param2 is still 0, the user holding B sets Param2
+  = 1 and plays SOUND_OK.'
+interface: (r5 = battle object) -> void; writes oBattleObject_Param2
+details: 'Reads RelatedObject1Ptr -> AIDataPtr -> oAIData_JoypadHeld & 2. Called each frame of battle_delayPhaseWait.
+  No reader of the Param2 it sets was found in the object''s own code (it is 0 at init, sub_80D07FC). Roots: off_802CD5C[4]
+  (SlashMan chips 0xE9-0xEB) and PlayerObjectAIAttackJumptables[3].'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: Held read at 0x080D0A92; root edges from tools/chip_inputs.py --readers.
+  refs:
+  - bn6f/asm/asm31.s:56177
+  - docs/reviews/chip-inputs.md
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w sub_80D0A80; python3 tools/chip_inputs.py --readers
+    | grep -w sub_80D0A80
+sources:
+- Claude session_019re4QNxn4vzb3ZkL7vj4gs (chip input research, docs/reviews/chip-inputs.md)

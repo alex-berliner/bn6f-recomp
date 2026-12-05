@@ -31,6 +31,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F2142
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Reads the global joypad (oToolkit_JoypadPtr -> oJoypad_Held & JOYPAD_A): while A is held the charge state
+    continues; A released sets HitElement 0x10 (next step). Reached from PlayerObjectAIAttackJumptables[0xA] (a
+    MegaMan form attack), not from a chip.'
+  refs:
+  - docs/reviews/chip-inputs.md
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w ai_chargeAttackUpdate; sed -n '131713,131773p' bn6f/asm/asm31.s
 coverage:
 - battlesweep
 open_questions:

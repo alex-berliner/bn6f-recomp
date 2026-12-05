@@ -29,6 +29,13 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080EC556
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: oAIData_JoypadHeld & 2 (B held) repeats the shot (ScratchVar 4, HitElement 0) unless NaviStats 0x2C is
+    0x17 or AIFlags 0x10000 (enemy use). Reached from AIAttackJumptable[0x1D]; no chip has attack family 0x1D.
+  refs:
+  - docs/reviews/chip-inputs.md
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w ai_busterShotUpdate; sed -n '118567,118627p' bn6f/asm/asm31.s
 open_questions:
 - What sub_80EC490 actually fires (buster shot vs. other projectile) is not shown
 - Meaning of NaviStats byte 0x2C == 0x17 (0x17 = 23) — likely a transform/BeastOut state id that disables

@@ -1,0 +1,22 @@
+name: playerObject_checkDirectionButtons_800FA54
+address: '0x0800FA54'
+kind: function
+previous_names: []
+status: probable
+summary: Returns the D-pad direction the navi holds (1 up, 2 down, 4 right, 3 left; swapped through byte_800FAA4
+  when object flag bit 15 is set), or 0 when none is held or object flag bit 12 blocks input.
+interface: (r5 = battle object) -> r0 = direction 0..4; clobbers r1, r2
+details: 'Tests oAIData_JoypadHeld for 0x40, 0x80, 0x10, 0x20 in that order. Callers: the movement/attack steps
+  of AIAttackJumptable 0x10, 0x11, 0x16, 0x1D, 0x1E, 0x33 and playerAI_sub_80F0354 (MegaMan''s forms); no chip''s
+  attack family uses those, so no chip steers through it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: Held read at 0x0800FA64; callers from the referrer graph.
+  refs:
+  - bn6f/asm/asm00_2.s:2029
+  - docs/reviews/chip-inputs.md
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w playerObject_checkDirectionButtons_800FA54; python3
+    tools/chip_inputs.py --readers | grep -w playerObject_checkDirectionButtons_800FA54
+sources:
+- Claude session_019re4QNxn4vzb3ZkL7vj4gs (chip input research, docs/reviews/chip-inputs.md)

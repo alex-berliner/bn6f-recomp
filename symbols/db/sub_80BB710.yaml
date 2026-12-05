@@ -1,0 +1,21 @@
+name: sub_80BB710
+address: '0x080BB710'
+kind: function
+previous_names: []
+status: probable
+summary: 'EraseMan sweep phase: sweeps a line of panels every Param1 frames for up to 360 frames; the user''s A
+  press during the time stop ends it early.'
+interface: (r5 = battle object) -> void
+details: 'First call: phase 4, ExtraVars 3, battle_selectNextSweepPhase + battle_sweepLinePanels, Timer 0x168, Timer2
+  Param1. Then battle_isTimeStopMirrorActive or Timer reaching 0 -> CurAction 0xC; else a new sweep every Param1
+  frames. Reached from off_802CD5C[5] (EraseMan chips 0xEC-0xEE).'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: battle_isTimeStopMirrorActive call at 0x080BB73A.
+  refs:
+  - bn6f/asm/asm31.s:7798
+  - docs/reviews/chip-inputs.md
+  reproduce: sed -n '7798,7850p' bn6f/asm/asm31.s; python3 tools/chip_inputs.py --readers | grep -w battle_isTimeStopMirrorActive
+sources:
+- Claude session_019re4QNxn4vzb3ZkL7vj4gs (chip input research, docs/reviews/chip-inputs.md)

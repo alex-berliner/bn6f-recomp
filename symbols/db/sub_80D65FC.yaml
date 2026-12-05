@@ -1,0 +1,22 @@
+name: sub_80D65FC
+address: '0x080D65FC'
+kind: function
+previous_names: []
+status: probable
+summary: 'CircGun object step: while its angle is unset (0xFF), the user''s A press during the time stop or Timer2
+  running out sets the angle from Param2, then runs the current phase''s handler.'
+interface: (r5 = battle object) -> void
+details: 'DirectionAngle 0xFF: Timer2 counts down; when it goes negative, or when battle_findPlayer(Alliance)''s
+  AIData has oAIData_TimeStopMirrorHeld bit 0 (A pressed during a time stop), DirectionAngle = Param2. Then dispatches
+  off_80D668C[CurPhase] and reacts to a panel change. Reached from off_802CCB4[0x13] (CircGun, chip 0x8E).'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: TSPressed read at 0x080D6618 (ldrh r1, [r0,#oAIData_TimeStopMirrorHeld]); root off_802CCB4[0x13].
+  refs:
+  - bn6f/asm/asm31.s:69116
+  - docs/reviews/chip-inputs.md
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w sub_80D65FC; python3 tools/chip_inputs.py --readers
+    | grep -w sub_80D65FC
+sources:
+- Claude session_019re4QNxn4vzb3ZkL7vj4gs (chip input research, docs/reviews/chip-inputs.md)

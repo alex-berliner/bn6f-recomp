@@ -1,0 +1,26 @@
+name: pwrAtkRelated_readsFromJoypad_8012FC8
+address: '0x08012FC8'
+kind: function
+previous_names: []
+status: probable
+summary: 'The player navi''s battle input: turns the AIData joypad words into AIFlags requests (use chip, buster,
+  charge, B+back, L/R, time-stop A).'
+interface: (r4 = AIData, r5 = battle object) -> void; sets/clears oAIData_AIFlags bits
+details: 'AIFlags bits set: 4 = A pressed with a chip in hand (8 when PwrAtkButton is A and PwrAtkState 2), 1 or
+  2 = B (pressed, or released when a B power attack exists; held for buster forms), 0x10 = B held with back pressed
+  within 8 frames (BLeftAbility), 0x20000/0x40000 = A/B held when the form has an A/B power attack (release fires),
+  L or R pressed: 0x1000 (DirectionFlip set) or 0x2000 when AIFlags48 has 0x400, else battle flag 0x10 (the custom
+  screen) when battle flag 2 is set, 0x800 = A pressed during a time stop with a chip in hand, 0x10000000 = A in
+  battle mode 9; SELECT pressed (outside a time stop) with battle flag 0x40 sets AIFlags 0x2000000 or plays SOUND_CANT_JACK_IN.
+  Chips read these flags, not the joypad, for their use; while a chip''s attack action runs no chip-specific flag
+  is read.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: Read at bn6f/asm/asm00_2.s:10117-10420 (0x08012FC8-0x08013234).
+  refs:
+  - bn6f/asm/asm00_2.s:10117
+  - docs/reviews/chip-inputs.md
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w pwrAtkRelated_readsFromJoypad_8012FC8
+sources:
+- Claude session_019re4QNxn4vzb3ZkL7vj4gs (chip input research, docs/reviews/chip-inputs.md)

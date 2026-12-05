@@ -1,0 +1,21 @@
+name: sub_8012792
+address: '0x08012792'
+kind: function
+previous_names: []
+status: probable
+summary: 'Button-sequence matcher for VarSwrd/NeoVari: advances each candidate sequence whose next entry equals
+  the held buttons and returns the first completed sequence''s index (0xFF if none yet).'
+interface: (r0 = 4*count, r1 = held & 0x3FF, r2 = table of pointers to 0-terminated u16 sequences, r3 = progress
+  bytes end) -> r0 = index or 0xFF; progress bytes (byte offsets into each sequence) are updated in place
+details: 'Loops i from count-1 down to 0: if seq[i][progress[i]] == held, progress[i] += 2 and if the next entry
+  is 0 returns i. A mismatch does not reset progress, so other states may come between the steps. Callers: ai_pickAttackChip
+  (VarSwrd, 5 sequences) and ai_selectNaviChip (NeoVari, 3).'
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: Read at bn6f/asm/asm00_2.s:8866 (0x08012792-0x080127BE); the tables are off_80EF670 and off_80EF824.
+  refs:
+  - docs/reviews/chip-inputs.md
+  reproduce: sed -n '8866,8895p' bn6f/asm/asm00_2.s
+sources:
+- Claude session_019re4QNxn4vzb3ZkL7vj4gs (chip input research, docs/reviews/chip-inputs.md)

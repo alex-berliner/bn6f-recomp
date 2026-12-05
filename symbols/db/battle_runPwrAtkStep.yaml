@@ -56,6 +56,13 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: beastsp.'
   reproduce: grep -l '^080ead9c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: After the step's own delay (AttackVars +5) runs out, A newly pressed (oAIData_JoypadPressed & 1) ends
+    the power-attack step. Called from RunAIAttack for the power/charged attacks (off_80117D4), not a chip family.
+  refs:
+  - docs/reviews/chip-inputs.md
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w battle_runPwrAtkStep; sed -n '115376,115436p' bn6f/asm/asm31.s
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80E0F02.c

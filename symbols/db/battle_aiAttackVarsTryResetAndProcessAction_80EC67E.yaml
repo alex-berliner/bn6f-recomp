@@ -57,6 +57,14 @@ evidence:
 
     '
   result: beastsp
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: oAIData_JoypadHeld & 2 (B held) keeps the attack going, and playerObject_checkDirectionButtons_800FA54
+    reads the D-pad. AIAttackJumptable[0x1E]; no chip has attack family 0x1E.
+  refs:
+  - docs/reviews/chip-inputs.md
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w battle_aiAttackVarsTryResetAndProcessAction_80EC67E;
+    sed -n '118737,118797p' bn6f/asm/asm31.s
 open_questions:
 - Exact semantics of the Unk_0d retry counter and what conditions (other than Transformation and AI busy-flag) clear
   it. The literal `4` written to Unk_30 hints at a "next phase = 4" jump table transition, but whether that drives
