@@ -50,12 +50,14 @@ class Poke(BaseModel):
 class Inputs(BaseModel):
     """The scripted input: GENERATORS[generator](seed, from, length)."""
     model_config = ConfigDict(frozen=True)
-    generator: Literal["battle_random", "chip_use"]
+    generator: Literal["battle_random", "chip_use", "menu_random", "menu_tour"]
     seed: int
     length: FrameCount
     k: int = 5                        # chip_use: chips selected per turn (the custom screen skips the ones it refuses)
     chips: tuple[tuple[int, ...], ...] = ()   # chip_use: per turn, the ids of the chips its hand is expected to use, in order
                                               # (a Program Advance as its result id); each gets its recipe after its A press
+    cross: tuple[int, ...] = ()       # chip_use: per turn, the cross window's option to pick (UP opens it; 0 = none)
+    items: tuple[int, ...] = ()       # menu_tour: the PET main menu entries to visit in order (0 = top)
     wiggle: bool = True               # chip_use: a chip without a recipe gets UP/DOWN steps after its A press (steering the chip may use)
     turns: tuple[int, ...] = ()       # chip_use: the game frames at which the custom screen is ready for input (calibrate)
     start: FrameCount | None = None   # the first frame of scripted input; default `from`. Later than `from` where the base's own input
@@ -66,10 +68,10 @@ class Scenario(BaseModel):
     model_config = ConfigDict(frozen=True, populate_by_name=True)
     name: ScenarioName
     base: str                                   # a route of routes.tsv (not itself a scenario)
-    kind: Literal["virus", "boss"]
+    kind: Literal["virus", "boss", "menu"]
     from_frame: FrameCount = Field(alias="from")   # the handoff game frame, a few frames before the first poke
     to: FrameCount                              # the last game frame
-    pokes: tuple[Poke, ...]
+    pokes: tuple[Poke, ...] = ()                # a menu scenario has none
     inputs: Inputs
     note: str
 
@@ -86,7 +88,7 @@ class Scenario(BaseModel):
             raise ValueError(f"scenario name {self.name!r}: {NAME_PREFIX} and lower-case letters, digits, underscores")
         if self.from_frame >= self.to:
             raise ValueError(f"{self.name}: from ({self.from_frame}) must be before to ({self.to})")
-        if not self.pokes:
+        if not self.pokes and self.kind != "menu":
             raise ValueError(f"{self.name}: a scenario changes one thing: it needs a poke")
         for poke in self.pokes:
             if not self.from_frame <= poke.frame <= self.to:
@@ -113,7 +115,7 @@ def _battle_random(inputs: Inputs, start: int) -> list[tuple[int, int]]:
     return chipsweep.battle_input(random.Random(inputs.seed), start, int(inputs.length))
 
 
-BIT = {"A": 0, "B": 1, "START": 3, "RIGHT": 4, "LEFT": 5, "UP": 6, "DOWN": 7, "L": 9}
+BIT = {"A": 0, "B": 1, "SELECT": 2, "START": 3, "RIGHT": 4, "LEFT": 5, "UP": 6, "DOWN": 7, "R": 8, "L": 9}
 CUSTOM_SETTLE = 4          # frames after the screen is ready before the first press
 SELECT_STEP = 24           # frames per chip of the select program: A, then RIGHT 12 frames later
 CONFIRM_FRAMES = 70        # after the OK press: the custom screen closes and the battle starts again
@@ -157,12 +159,21 @@ def load_recipes(path: Path = CHIP_INPUTS) -> dict[int, list[tuple[int, int, int
     return out
 
 
-def select_program(ready: int, k: int) -> tuple[list[tuple[int, int]], int]:
+CROSS_OPEN = 50                  # frames the cross window takes to open after UP, and to close after its A
+def select_program(ready: int, k: int, cross: int = 0) -> tuple[list[tuple[int, int]], int]:
     """The custom screen's input from the game frame `ready` (the first frame it accepts input): A and RIGHT
     along the hand k times (a chip the screen refuses stays unselected; the cursor moves on), START (the cursor
     goes to OK), A (confirm). Returns (events, the frame the battle's input may start: the screen has closed)."""
     events: list[tuple[int, int]] = []
     t = ready + CUSTOM_SETTLE
+    if cross:                                           # UP opens the cross window, DOWN to option `cross`, A picks it
+        events += [(t, _keys("UP")), (t + 4, KEYS_RELEASED)]
+        t += CROSS_OPEN
+        for _ in range(cross - 1):
+            events += [(t, _keys("DOWN")), (t + 4, KEYS_RELEASED)]
+            t += 12
+        events += [(t, _keys("A")), (t + 4, KEYS_RELEASED)]
+        t += CROSS_OPEN
     for _ in range(k):
         events += [(t, _keys("A")), (t + 4, KEYS_RELEASED), (t + 12, _keys("RIGHT")), (t + 16, KEYS_RELEASED)]
         t += SELECT_STEP
@@ -200,8 +211,8 @@ def _chip_use(inputs: Inputs, start: int) -> list[tuple[int, int]]:
             for step in range(2):                       # dodge in the gap: a step in a random direction
                 events += [(done + 8 + step * 18, _keys(rng.choice(["UP", "DOWN", "LEFT", "RIGHT"]))), (done + 12 + step * 18, KEYS_RELEASED)]
             t = done + RECIPE_GAP
-        if 0 < index <= len(inputs.chips) and t < limit - 100:     # the battle is on right after the chips: a charged buster shot
-            hold = rng.randint(40, 70)
+        if 0 < index <= max(len(inputs.chips), len(inputs.cross)) and t < limit - 100:     # the battle is on right after the chips: a charged buster shot
+            hold = rng.randint(40, 70) if not (index - 1 < len(inputs.cross) and inputs.cross[index - 1]) else rng.randint(60, 160)   # a cross's charge is longer
             events += [(t, _keys("B")), (t + hold, KEYS_RELEASED)]
             t += hold + 10
         while t < limit - 8:
@@ -211,6 +222,13 @@ def _chip_use(inputs: Inputs, start: int) -> list[tuple[int, int]]:
                 t += 5
                 continue
             roll = rng.random()
+            form = 0 < index <= len(inputs.cross) and inputs.cross[index - 1] > 0
+            if form and roll < 0.3:                     # in a cross: charge the buster (B held), never into the next custom screen
+                hold = rng.randint(70, 170)
+                if t + hold + 12 < limit - 8:
+                    events += [(t, _keys("B")), (t + hold, KEYS_RELEASED)]
+                    t += hold + 12
+                    continue
             if roll < 0.15:
                 events += [(t, _keys(rng.choice(["UP", "DOWN", "LEFT", "RIGHT"]))), (t + 4, KEYS_RELEASED)]
             else:
@@ -218,14 +236,68 @@ def _chip_use(inputs: Inputs, start: int) -> list[tuple[int, int]]:
             t += 13
         events[first_event:] = [event for event in events[first_event:] if event[0] < limit]
         if index < len(turns):
-            program, t = select_program(turns[index], int(inputs.k))
+            program, t = select_program(turns[index], int(inputs.k), int(inputs.cross[index]) if index < len(inputs.cross) else 0)
             events += program
     events = sorted(((frame, keys) for frame, keys in events if start <= frame < end), key=lambda event: event[0])
     return events
 
 
+MENU_KEYS = [("A", 34), ("B", 14), ("UP", 12), ("DOWN", 12), ("LEFT", 8), ("RIGHT", 8), ("START", 4), ("SELECT", 3), ("L", 4), ("R", 4)]
+
+
+def _menu_random(inputs: Inputs, start: int) -> list[tuple[int, int]]:
+    """Input for a menu crawl from an overworld frame: START opens the PET menu, then a seeded random press (A most often, B
+    to back out, the D-pad to move, START, L and R) every 14-40 frames, held 3 frames. Menus, folder and chip screens, the
+    PET network and whatever a press reaches get drawn and run; a walk into a random battle is part of it. `start` is the
+    first frame; no pokes."""
+    import random                                  # noqa: PLC0415
+    rng = random.Random(inputs.seed)
+    end = start + int(inputs.length)
+    names, weights = zip(*MENU_KEYS)
+    events: list[tuple[int, int]] = [(start + 10, _keys("START")), (start + 13, KEYS_RELEASED)]
+    t = start + 60
+    while t < end:
+        key = rng.choices(names, weights)[0]
+        events += [(t, _keys(key)), (t + 3, KEYS_RELEASED)]
+        t += rng.randint(14, 40)
+    return events
+
+
+def _menu_tour(inputs: Inputs, start: int) -> list[tuple[int, int]]:
+    """Visit the PET main menu entries `items` one by one from an overworld frame: START opens the menu (the cursor starts at the
+    top), DOWN to the entry, A enters it, a seeded run of presses in the screen (D-pad, A, L, R; never B or START), four B
+    to back out (the last closes the menu). Each press is held 3 frames."""
+    import random                                  # noqa: PLC0415
+    rng = random.Random(inputs.seed)
+    end = start + int(inputs.length)
+    events: list[tuple[int, int]] = []
+
+    def press(t: int, key: str) -> None:
+        events.extend([(t, _keys(key)), (t + 3, KEYS_RELEASED)])
+
+    t = start + 10
+    for item in inputs.items:
+        press(t, "START")
+        t += 55
+        for _ in range(item):
+            press(t, "DOWN")
+            t += 14
+        press(t, "A")
+        t += 50
+        for _ in range(int(inputs.k)):
+            press(t, rng.choice(["UP", "DOWN", "LEFT", "RIGHT", "A", "A", "R", "L"]))
+            t += rng.randint(14, 30)
+        for _ in range(4):
+            press(t, "B")
+            t += 25
+        t += 40
+    return [event for event in events if start <= event[0] < end]
+
+
 GENERATORS: dict[str, Callable[[Inputs, int], list[tuple[int, int]]]] = {"battle_random": _battle_random,
-                                                                         "chip_use": _chip_use}
+                                                                         "chip_use": _chip_use,
+                                                                         "menu_random": _menu_random,
+                                                                         "menu_tour": _menu_tour}
 
 
 def input_lines(scenario: Scenario) -> list[str]:

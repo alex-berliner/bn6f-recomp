@@ -136,3 +136,19 @@ def test_chip_use_selects_on_the_turn_frame_and_never_presses_b_on_the_custom_sc
 def test_chip_use_is_deterministic_and_wiggle_changes_it() -> None:
     assert sc.input_lines(chip_use()) == sc.input_lines(chip_use())
     assert sc.input_lines(chip_use()) != sc.input_lines(chip_use(wiggle=False))
+
+
+def test_chip_use_cross_turn_opens_the_cross_window_with_up_and_picks_with_a() -> None:
+    plain = sc.input_lines(chip_use())
+    crossed = sc.input_lines(chip_use(cross=[2, 0]))
+    assert plain != crossed
+    up = sc._keys("UP")
+    assert any(line.startswith("11104,") and int(line.split(",")[1], 16) == up for line in crossed)       # UP right after the turn frame + settle
+
+
+def test_menu_tour_is_pokeless_and_deterministic() -> None:
+    scenario = sc.Scenario.model_validate({
+        "name": "scn_m", "base": "battles1", "kind": "menu", "from": 11000, "to": 13000, "note": "n",
+        "inputs": {"generator": "menu_tour", "seed": 1, "length": 1500, "k": 4, "items": [0, 2]}})
+    assert sc.input_lines(scenario) == sc.input_lines(scenario) and sc.input_lines(scenario)
+    assert sc.input_lines(scenario)[0].startswith("11010,")                                              # START 10 frames after the start

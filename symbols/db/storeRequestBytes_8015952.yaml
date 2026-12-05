@@ -2,8 +2,8 @@ name: storeRequestBytes_8015952
 address: '0x08015952'
 kind: function
 status: confirmed
-summary: Writes three argument bytes into the work buffer at byte_203CED0 (offsets 0, 1 and 3) as some
-  kind of request/parameter record.
+summary: Writes three argument bytes into the work buffer at byte_203CED0 (offsets 0, 1 and 3) as some kind of request/parameter
+  record.
 interface: void storeRequestBytes_8015952(u8 a, u8 b, u8 c)  // r0, r1, r2 in; nothing returned
 details: 'Trivial setter: pushes r4/lr, loads the pointer byte_203CED0 (0x0203CED0) from off_8015B38,
 
@@ -29,16 +29,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c
-    sub_8015952
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c sub_8015952
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8015952
 
     ./wf verify --function sub_8015952 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    0 out of domain (verify run convert-20261020-133908-verify-1)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
+    domain (verify run convert-20261020-133908-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -57,6 +56,16 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: beastsp.'
   reproduce: grep -l '^08015952 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-05'
+  detail: 'Cross selection on the custom screen, scripted with no poke in beastsp_r11''s save: UP on the hand/OK
+    cursor opens the cross window (state byte [0x020364C1] 4 -> 0x4c -> 0x54, five entries at 0x02036510.. = cross
+    ids 0-4), DOWN moves, A picks (byte 0x19 = 1, state 0x5c); the confirm then calls sub_802937A, which calls this
+    function with r0 = 6 + cross id (TF 6-10) from lr 0x0802939b, one cross per turn, a used one drops out of the
+    list. Each cross is requested once.'
+  reproduce: ./wf scenario build scn_x_r11_2 && tools/wf/.venv/bin/python -P tools/chip_probe.py entries scn_x_r11_2
+    0x08015952
+  result: count 1 r0=00000006..0000000a lr=0802939b (one line each)
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm00_2_8012BA2.c

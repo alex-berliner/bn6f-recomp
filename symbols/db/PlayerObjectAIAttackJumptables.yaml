@@ -15,6 +15,20 @@ evidence:
   reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
     --never build/repro/never.tsv --table PlayerObjectAIAttackJumptables
   result: 164 functions; battlesweep.prof 14
+- method: runtime
+  date: '2026-12-05'
+  detail: 'The row of the table is the player object''s AIData AIIndex (playerObject_update_80EA484 passes PlayerObjectAIAttackJumptables[AIIndex]
+    to ai_eventuallyRunsAIAttack_801AF44). In scn_x_r11_2 the player takes a Falzar cross every turn (custom screen:
+    UP opens the cross window, DOWN to an entry, A picks it; battle_getNaviStat... requests TF 6-10 through storeRequestBytes_8015952
+    from 0x0802939b, MegaMan''s sprite palette changes) and fights 9000 frames, yet ai_eventuallyRunsAIAttack_801AF44
+    is entered with row off_80EA52C (AIIndex 0) 8,972 times and never with another row of this table. A cross therefore
+    does not select rows 1-11: those rows are for a player object whose NaviStats NaviIndex (byte 0x29, copied into
+    AIIndex by playerObject_init_80172F0) is not 0, which a single-player Falzar run does not have; the earlier
+    guess that rows 1-5 and 8-0xA are the Gregar and Falzar crosses is not supported.'
+  reproduce: ./wf scenario build scn_x_r11_2 && tools/wf/.venv/bin/python -P tools/chip_probe.py entries scn_x_r11_2
+    0x0801AF44
+  result: count 8972 r0=080ea52c lr=080ea4a1 (and the enemy's table 0810547c); no entry with r0 = off_80EA550 ..
+    off_80EA710
 related:
 - playerObject_update_80EA484
 - battle_initNaviFromStats

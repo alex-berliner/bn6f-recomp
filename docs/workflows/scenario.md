@@ -143,3 +143,31 @@ The poke-live base needs the pointer write one frame after the game's own (`land
 scn_n_r11_ai1 fought the route's own battle). scn_n_r11_ai13 and ai15 gained 0 and were dropped; scn_battles1_virus now has
 `start` (it gains 0 but fights). Without the ownership pokes scn_c11_2 used the error chip 0x185 8 times, with them 5 (the rest
 are mega/giga limits, about 10 megas and 2 gigas per battle).
+
+## Crosses, menus and Navi sweeps (2026-12-05, after the first 19)
+
+New input features: `cross = [3, 3, ...]` (chip_use: per turn, UP opens the cross window on the custom screen, DOWN to that entry, A picks
+it; no poke, the beastsp_r11 save has five crosses, a used one drops out of the list; in a cross turn the charged shot is held 60-160 frames
+and 30% of the later presses are B holds), kind `menu` with no poke and the generators `menu_random` and `menu_tour` (START, DOWN to a PET
+main menu entry, A, seeded presses, B x4; tried on beastsp_r11 at game frame 60928).
+
+| scenario | kind | base (from) | what | new |
+|---|---|---|---|---|
+| scn_x_r11_2 | boss | beastsp_r11 66820 | scn_c11_2's pile, a Falzar cross each turn (TF 6-10 all requested), B-held shots | 14 |
+| scn_n_r4_ai18 | virus | beastsp_r4 18520 | record 0x080AF610 (Navi 0x18b), 8 custom screens | 16 |
+
+Both pass the suite, 0 mismatches (451 and 351 checkpoints). Never-run target functions 2,262 -> 2,232.
+
+What the sweeps showed (all measured with `coverage.py target --by-route`, greedy cover over the new maps):
+- Crosses: all five Falzar crosses are requested and fought in, but PlayerObjectAIAttackJumptables (113 never run) is indexed by the player
+  object's AIIndex, which stays 0 in a cross: `ai_eventuallyRunsAIAttack_801AF44` is entered 8,972 times with row off_80EA52C and with no other
+  row of the table (symbols/db PlayerObjectAIAttackJumptables). Those rows need a NaviIndex other than 0, so they are not a cross feature. The
+  off_80117D4 B/power attacks (105) are the beast and Gregar cross ones; the beast needs the Full Synchro emotion, not scripted here.
+- Chip chains: a pile planned from the 2,262 left has one chip (RockCube) on beastsp_r10; the chain list is exhausted for one chip per chain.
+- Navi sweeps: 10 formations x 2 more bases/seeds (20 scenarios) gave 25 new functions in all, 16 of them from one scenario; 14 of the 20
+  gave 0. Dropped.
+- Menus: three PET menu tours on beastsp_r11 gave 4, 1 and 1 new functions (the routes menus2, menus3 and the boss routes already open
+  folder, library, NaviCust, mail and key items); the 399 menu functions are CommMenu (200, the PET Network submenu is not in the offline
+  PET menu: entries are ChipFolder, Library, NaviCust, E-Mail, KeyItem, Save, Exit) and the GUI sprite table off_804646C (188).
+- Left, by group (2,232): CommMenuJumpTable81291FC 200, off_804646C 188, AIAttackJumptable 128 (enemy-action families of Navi AIs),
+  PlayerObjectAIAttackJumptables 113, off_80117D4 105, off_8007B50 72, off_80F23AC 71, battle_lowHPTileTrigger_8010660 54, off_80EB6F8 42.

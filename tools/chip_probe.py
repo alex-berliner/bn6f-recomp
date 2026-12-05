@@ -4,6 +4,7 @@
   chip_probe.py used NAME              the chips the battle really used: (chip id word, count) at the entries of
                                        battle_chipEffectDispatcher_80109A4 called from somethingWriteChipParams_80126E4 (lr 0x0801270B);
                                        0x185 is the error chip the custom screen puts in place of a chip the save does not own
+  chip_probe.py entries NAME ADDR      the entries of the function at ADDR: count, r0 and lr of each distinct call
   chip_probe.py watch NAME ADDR LEN    ADDR..ADDR+LEN as it changes, per game frame (e.g. 0x020364C0 12: the custom screen's state block,
                                        byte 0 and 1 = 4 4 while it takes input, byte 8 = chips selected; 0x0203CDB0 60: the draw pile;
                                        0x020367E0 4: the per-battle count of standard, mega and giga chips taken)
@@ -59,6 +60,10 @@ def main() -> None:
             if match:
                 chip = int(match.group(2), 16) & 0x1FF
                 print(f"{int(match.group(2), 16):#06x} {names.get(chip, '?'):12s} x{match.group(1)}")
+    elif len(sys.argv) == 4 and sys.argv[1] == "entries":
+        scenario = sc.load_scenario(sc.SCENARIOS / f"{sys.argv[2]}.toml")
+        with tempfile.TemporaryDirectory() as tmp:
+            print(run(sys.argv[2], ["--profile-game", "0", str(scenario.to), "--count-entry", sys.argv[3]], cwd=tmp))
     elif len(sys.argv) == 5 and sys.argv[1] == "watch":
         for frame, data in watch(sys.argv[2], sys.argv[3], sys.argv[4]):
             print(frame, " ".join(f"{b:02x}" for b in data))

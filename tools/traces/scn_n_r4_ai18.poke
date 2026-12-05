@@ -1,0 +1,12 @@
+# needs-sav: python3 tools/traces/split_route.py sav tools/traces/beastsp.resets.toml
+# poke-live: every ROM, the original too, lands each write on its LANDED frame: this section starts from a save, so the original's lag frames are not where they were in the unsplit run
+# needs-sav: ln -sfn beastsp_r4.sav tools/traces/scn_n_r4_ai18.sav
+0:0 0x200a210=0x4348/2
+0:0 0x20013f0=0x7cc4824/4
+0:0 0x2001120=0x776a20b/4
+0:0 0x2001064=0x5aa55b07/4
+0:0 0x203cbe4=0x4/4
+0:0 0x203f4a4=0x1a90600/4
+0:0 0x200a484=0xa/4
+0:0 0x200a270=0xcfc0f/4,0x200a274=0xfc03fc03/4,0x200a278=0x101/4,0x200a27c=0x0/4,0x200a280=0x4000000/4
+18550:18550 0x2001b9c=0x080af610/4

@@ -1,0 +1,18 @@
+# beastsp_r4's encounter written in game frame 18549, with the Navi formation Navi 0x18b: record 0x080af610 instead of the one the route met; chip_use input (the player's own folder). docs/workflows/scenario.md
+base = "beastsp_r4"
+kind = "virus"
+from = 18520
+to = 25520
+note = "beastsp_r4 frame 18549 encounter with the battle-settings record 0x080af610 (Navi 0x18b), then 7000 frames of chip_use input"
+
+[inputs]
+generator = "chip_use"
+seed = 64
+length = 7000
+turns = [18698, 19511, 20563, 21376, 22338, 23449, 24262]
+start = 18550                    # the base route's own input goes on to the frame after the encounter roll
+
+[[pokes]]
+frame = 18550
+landed = 18550
+writes = "0x2001b9c=0x080af610/4"

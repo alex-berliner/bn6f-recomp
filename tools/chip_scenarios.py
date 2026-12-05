@@ -320,6 +320,8 @@ def main() -> None:
     navi.add_argument("trigger", type=int)
     navi.add_argument("--length", type=int, default=6000)
     navi.add_argument("--prefix", default="scn_n_")
+    navi.add_argument("--seed-base", type=int, default=40)
+    navi.add_argument("--only", default="", help="comma separated AI indexes (hex) to write; default all")
     write = sub.add_parser("write")
     write.add_argument("name")
     write.add_argument("route")
@@ -336,10 +338,13 @@ def main() -> None:
         for start in range(0, len(chips), args.per):
             print(" ".join(f"{c[0]:#x}:{c[1]}" for c in chips[start:start + args.per]))
     elif args.cmd == "navi":
+        only = {int(x, 16) for x in args.only.split(",") if x}
         for ai, (record, label) in NAVI_RECORDS.items():
+            if only and ai not in only:
+                continue
             name = f"{args.prefix}{args.base.replace('battles', 'b').replace('beastsp_', '')}_ai{ai:x}"
             open(os.path.join(SCENARIOS, name + ".toml"), "w").write(
-                virus_toml(name, args.base, args.trigger, record, label, args.length, 40 + ai))
+                virus_toml(name, args.base, args.trigger, record, label, args.length, args.seed_base + ai))
             print(name)
     elif args.cmd == "batch":
         global NEVER_FILE
