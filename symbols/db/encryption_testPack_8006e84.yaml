@@ -49,6 +49,18 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3.'
   reproduce: grep -l '^08006e84 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-05'
+  detail: Ownership gate of the custom screen confirm, measured on the original with scenario scn_c11_2 (beastsp_r11
+    boss battle, pile written into eBattleFolder). The chip_use input selects hands of five and confirms; each selected
+    chip goes through tooManyGigasMegasAntiCheatHappensHere_800B022 -> validateChipCode_8006EE8 -> encryption_testPack_8006E84,
+    which accepts chip id when byte_20008A0[id] ^ 0x81 == byte [0x02004C20+id]. A chip the save does not own becomes
+    the error chip 0x185. Without the poke of 0x02004C20+id = *(0x020008A0+id)^0x81 (/1) the same scenario uses
+    8 error chips (scn_tmp_noown), with it 5 (the rest are mega/giga limits).
+  reproduce: 'tools/wf/.venv/bin/python -P tools/chip_probe.py used scn_c11_2   # the scenario''s TOML pokes; strip
+    the `=*0x2000...^0x81/1` pokes for the without case'
+  result: 'used chips: error chip 0x185 x8 without the ownership pokes, x5 with them; the other chips of the piles
+    fire (TenguMn[EX], ElecMan[EX], NeoVari ...)'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c
@@ -59,7 +71,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_8005C04.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_8005C04.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 readable_c: cport/src/game/asm00_1_8005C04.c

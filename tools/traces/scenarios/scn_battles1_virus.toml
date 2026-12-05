@@ -10,6 +10,7 @@ note = "battles1 frame 11005 encounter with the battle-settings record 0x080AEF3
 generator = "battle_random"
 seed = 1
 length = 2000
+start = 11006                    # the base route's own input goes on to the frame after the encounter roll (the pointer is written in 11005)
 
 [[pokes]]
 frame = 11005

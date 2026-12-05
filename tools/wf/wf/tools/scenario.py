@@ -9,7 +9,8 @@ committed: the poke's `# needs-sav:` line makes it again on a checkout that lack
 execution map for the frames [from, to] only (from one cached state at `from`, never a replay-map of the whole base
 route), written where the intervene tool's maps go, so `pick_routes_by_exec_map` can use the scenario.
 
-The scripted input is deterministic: a generator name, a seed and a length (GENERATORS)."""
+The scripted input is deterministic: a generator name, a seed and a length (GENERATORS). `chip_use` also takes
+`turns`, the game frames at which the custom screen accepts input (`wf scenario calibrate` finds them on the original)."""
 from __future__ import annotations
 
 import json
@@ -49,9 +50,14 @@ class Poke(BaseModel):
 class Inputs(BaseModel):
     """The scripted input: GENERATORS[generator](seed, from, length)."""
     model_config = ConfigDict(frozen=True)
-    generator: Literal["battle_random"]
+    generator: Literal["battle_random", "chip_use"]
     seed: int
     length: FrameCount
+    k: int = 5                        # chip_use: chips selected per turn (the custom screen skips the ones it refuses)
+    chips: tuple[tuple[int, ...], ...] = ()   # chip_use: per turn, the ids of the chips its hand is expected to use, in order
+                                              # (a Program Advance as its result id); each gets its recipe after its A press
+    wiggle: bool = True               # chip_use: a chip without a recipe gets UP/DOWN steps after its A press (steering the chip may use)
+    turns: tuple[int, ...] = ()       # chip_use: the game frames at which the custom screen is ready for input (calibrate)
     start: FrameCount | None = None   # the first frame of scripted input; default `from`. Later than `from` where the base's own input
                                       # must go on up to a poke (an overworld encounter needs the steps that make the game write the pointer)
 
@@ -100,19 +106,131 @@ def scenario_paths() -> tuple[Path, ...]:
 
 # ── the scripted input ─────────────────────────────────────────────────
 
-def _battle_random(seed: int, start: int, length: int) -> list[tuple[int, int]]:
+def _battle_random(inputs: Inputs, start: int) -> list[tuple[int, int]]:
     """tools/chipsweep.py's biased random battle input (A mostly, moves, L/R, charged B shots)."""
     import random                                  # noqa: PLC0415
     import chipsweep                               # noqa: PLC0415  (tools/ is on sys.path: wf.repo)
-    return chipsweep.battle_input(random.Random(seed), start, length)
+    return chipsweep.battle_input(random.Random(inputs.seed), start, int(inputs.length))
 
 
-GENERATORS: dict[str, Callable[[int, int, int], list[tuple[int, int]]]] = {"battle_random": _battle_random}
+BIT = {"A": 0, "B": 1, "START": 3, "RIGHT": 4, "LEFT": 5, "UP": 6, "DOWN": 7, "L": 9}
+CUSTOM_SETTLE = 4          # frames after the screen is ready before the first press
+SELECT_STEP = 24           # frames per chip of the select program: A, then RIGHT 12 frames later
+CONFIRM_FRAMES = 70        # after the OK press: the custom screen closes and the battle starts again
+
+
+def _keys(*names: str) -> int:
+    value = KEYS_RELEASED
+    for name in names:
+        value &= ~(1 << BIT[name])
+    return value
+
+
+CHIP_INPUTS = TRACES / "chip_inputs.tsv"
+WIGGLE = ((10, "UP", 4), (30, "DOWN", 4), (50, "UP", 4), (70, "DOWN", 4))     # default recipe of a chip with none
+RECIPE_GAP = 45            # frames after a chip's A press (and its recipe) before the next chip's A
+
+
+def load_recipes(path: Path = CHIP_INPUTS) -> dict[int, list[tuple[int, int, int]]]:
+    """chip id -> [(offset, keys, duration)] from tools/traces/chip_inputs.tsv (written by the chip-input research; none if the file
+    is missing). A line: chip id (decimal or 0x), a tab, steps `offset:KEY+KEY:duration` separated by spaces or `;`: the keys are held for
+    `duration` frames starting `offset` frames after the A press that uses the chip. `#` lines and unreadable lines are skipped."""
+    out: dict[int, list[tuple[int, int, int]]] = {}
+    if not path.exists():
+        return out
+    names = {"A": "A", "B": "B", "START": "START", "R": "R", "L": "L", "RIGHT": "RIGHT", "LEFT": "LEFT", "UP": "UP", "DOWN": "DOWN"}
+    for line in path.read_text().splitlines():
+        fields = line.split("\t")
+        if line.startswith("#") or len(fields) < 2:
+            continue
+        try:
+            chip = int(fields[0].strip(), 0)
+            steps = []
+            for step in re.split(r"[ ;]+", fields[1].strip()):
+                if not step:
+                    continue
+                offset, keys, duration = step.split(":")
+                steps.append((int(offset), _keys(*(names[k.upper()] for k in keys.split("+") if k)), int(duration)))
+        except (ValueError, KeyError):
+            continue
+        out[chip] = steps
+    return out
+
+
+def select_program(ready: int, k: int) -> tuple[list[tuple[int, int]], int]:
+    """The custom screen's input from the game frame `ready` (the first frame it accepts input): A and RIGHT
+    along the hand k times (a chip the screen refuses stays unselected; the cursor moves on), START (the cursor
+    goes to OK), A (confirm). Returns (events, the frame the battle's input may start: the screen has closed)."""
+    events: list[tuple[int, int]] = []
+    t = ready + CUSTOM_SETTLE
+    for _ in range(k):
+        events += [(t, _keys("A")), (t + 4, KEYS_RELEASED), (t + 12, _keys("RIGHT")), (t + 16, KEYS_RELEASED)]
+        t += SELECT_STEP
+    events += [(t, _keys("START")), (t + 4, KEYS_RELEASED),     # the cursor to OK
+               (t + 14, _keys("A")), (t + 18, KEYS_RELEASED)]
+    return events, t + 14 + CONFIRM_FRAMES
+
+
+def _chip_use(inputs: Inputs, start: int) -> list[tuple[int, int]]:
+    """Each turn: the select program at every frame of `turns` (the custom screen is ready), then battle input until
+    the next one: A (uses the next selected chip; selects in the custom screen if it is open), a step UP, DOWN, LEFT
+    or RIGHT now and then to line up with the enemy, one charged B shot after the chips (B on the custom screen asks to run away, so never later), and L every 17 frames (it opens
+    the custom screen once the gauge is full). Seeded for the choice of the steps."""
+    import random                                  # noqa: PLC0415
+    rng = random.Random(inputs.seed)
+    end = start + int(inputs.length)
+    turns = sorted(int(t) for t in inputs.turns)
+    recipes = load_recipes()
+    events: list[tuple[int, int]] = []
+    t = start
+    for index in range(len(turns) + 1):
+        limit = turns[index] if index < len(turns) else end
+        # battle input from t to the next ready frame (L is what opens it)
+        next_l = t
+        first_event = len(events)
+        for chip in (inputs.chips[index - 1] if 0 < index <= len(inputs.chips) else ()):   # after turn index-1's select: each chip: A, then its recipe
+            if t >= limit - 8:
+                break
+            events += [(t, _keys("A")), (t + 3, KEYS_RELEASED)]
+            done = t + 3
+            steps = recipes.get(int(chip)) or ([(o, _keys(k), d) for o, k, d in WIGGLE] if inputs.wiggle else [])
+            for offset, keys, duration in steps:
+                events += [(t + offset, keys), (t + offset + duration, KEYS_RELEASED)]
+                done = max(done, t + offset + duration)
+            for step in range(2):                       # dodge in the gap: a step in a random direction
+                events += [(done + 8 + step * 18, _keys(rng.choice(["UP", "DOWN", "LEFT", "RIGHT"]))), (done + 12 + step * 18, KEYS_RELEASED)]
+            t = done + RECIPE_GAP
+        if 0 < index <= len(inputs.chips) and t < limit - 100:     # the battle is on right after the chips: a charged buster shot
+            hold = rng.randint(40, 70)
+            events += [(t, _keys("B")), (t + hold, KEYS_RELEASED)]
+            t += hold + 10
+        while t < limit - 8:
+            if t >= next_l:
+                events += [(t, _keys("L")), (t + 3, KEYS_RELEASED)]
+                next_l += 17
+                t += 5
+                continue
+            roll = rng.random()
+            if roll < 0.15:
+                events += [(t, _keys(rng.choice(["UP", "DOWN", "LEFT", "RIGHT"]))), (t + 4, KEYS_RELEASED)]
+            else:
+                events += [(t, _keys("A")), (t + 3, KEYS_RELEASED)]
+            t += 13
+        events[first_event:] = [event for event in events[first_event:] if event[0] < limit]
+        if index < len(turns):
+            program, t = select_program(turns[index], int(inputs.k))
+            events += program
+    events = sorted(((frame, keys) for frame, keys in events if start <= frame < end), key=lambda event: event[0])
+    return events
+
+
+GENERATORS: dict[str, Callable[[Inputs, int], list[tuple[int, int]]]] = {"battle_random": _battle_random,
+                                                                         "chip_use": _chip_use}
 
 
 def input_lines(scenario: Scenario) -> list[str]:
     """`frame,0xKEYS` lines of the scripted input from `from` on; a line only where the keys change."""
-    events = GENERATORS[scenario.inputs.generator](scenario.inputs.seed, scenario.input_start, int(scenario.inputs.length))
+    events = GENERATORS[scenario.inputs.generator](scenario.inputs, scenario.input_start)
     lines: list[str] = []
     last: int | None = None
     for frame, keys in events:
@@ -305,12 +423,39 @@ def _save_state(route, frame: int, mgba_run: Path, bios: Path) -> None:      # n
     out = it.state_path_at(route, frame)
     if it._state_is_usable(out):
         return
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if _copy_sibling_state(route, frame, out):
+        return
     cmd = [str(mgba_run), str(it._origin_rom()), "--quiet", "--frames", str(frame * 3 + 1000), "--bios", str(bios),
            "--input", str(route.trace), "--game-frame-addr", it._game_frame_addr(), "--until-game-frame", str(frame),
            "--save-state", str(out)] + it.replay_flags(route)
     done = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=it.STATE_RUN_TIMEOUT)
     if done.returncode != 0 or not it._state_is_usable(out):
         raise ToolOutputError(f"{route.name}: no state at game frame {frame} ({done.returncode}): {done.stderr[-400:]}")
+
+
+def _copy_sibling_state(route, frame: int, out: Path) -> bool:             # noqa: ANN001
+    """The state at `frame` of another scenario with the same base and `from` (same input and pokes before `from`, so
+    the same state): copied, so a second scenario on a boss battle does not replay the base's prefix again."""
+    import shutil                                                           # noqa: PLC0415
+    from wf.routes import route_named                                       # noqa: PLC0415
+    from wf.tools import intervene as it                                    # noqa: PLC0415
+    from wf.types import RouteName                                          # noqa: PLC0415
+    mine = next((sc for sc in map(load_scenario, scenario_paths()) if sc.name == str(route.name)), None)
+    if mine is None or int(mine.from_frame) != frame:
+        return False
+    for path in scenario_paths():
+        other = load_scenario(path)
+        if other.name == mine.name or other.base != mine.base or other.from_frame != mine.from_frame:
+            continue
+        try:
+            candidate = it.state_path_at(route_named(RouteName(other.name)), frame)
+        except Exception:                                                   # noqa: BLE001  (not built here)
+            continue
+        if it._state_is_usable(candidate):
+            shutil.copyfile(candidate, out)
+            return True
+    return False
 
 
 def _compare_with_other_maps(scenario: Scenario, pcs_of: dict[int, int], it) -> MapResult:   # noqa: ANN001
@@ -329,6 +474,86 @@ def _compare_with_other_maps(scenario: Scenario, pcs_of: dict[int, int], it) -> 
     return MapResult(scenario=scenario.name, path=it.EXEC_MAP_DIR / f"{scenario.name}.json", pcs=len(mine),
                      functions=len(mine & entries), new_pcs=len(mine - others),
                      new_functions=len((mine - others) & entries))
+
+
+# ── the custom screen's turns ──────────────────────────────────────────
+
+CUSTOM_STATE = 0x020364C0          # the custom screen's state block: byte 0 = 4 and byte 1 = 4 while it accepts input
+MAX_TURNS = 40
+
+
+def custom_ready_frames(watch_lines: Sequence[str]) -> list[int]:
+    """The game frames at which the custom screen becomes ready for input, from `--watch 0x020364C0 2` lines
+    (`watch game=G hw=H b0 b1`): the first frame of each run in which both bytes read 4."""
+    ready: list[int] = []
+    before = False
+    for line in watch_lines:
+        match = re.match(r"watch game=(\d+) hw=\d+ ([0-9a-f]{2}) ([0-9a-f]{2})", line)
+        if not match:
+            continue
+        now = match.group(2) == "04" and match.group(3) == "04"
+        if now and not before:
+            ready.append(int(match.group(1)))
+        before = now
+    return ready
+
+
+def calibrate_turns(scenario: Scenario) -> tuple[int, ...]:
+    """The `turns` of a chip_use scenario: replay the original from `from` with the input so far (battle input
+    with L taps, plus the select program at each turn found so far), read the first frame after the last turn at
+    which the custom screen is ready, add it, and go on until no new turn appears (the battle ended, or the
+    scripted length ran out). Writes nothing: the caller puts the result in the TOML."""
+    import tempfile                                                         # noqa: PLC0415
+    from wf.routes import route_named                                       # noqa: PLC0415
+    from wf.tools import intervene as it                                    # noqa: PLC0415
+    from wf.types import RouteName                                          # noqa: PLC0415
+    if scenario.inputs.generator != "chip_use":
+        raise ToolOutputError(f"{scenario.name}: only chip_use scenarios have turns")
+    route = route_named(RouteName(scenario.name))
+    mgba_run, bios = it._resolve_mgba_run(), it._resolve_game_bios()
+    first, last = int(scenario.from_frame), int(scenario.to)
+    _save_state(route, first, mgba_run, bios)
+    base_trace = (TRACES / f"{scenario.base}.trace").read_text()
+    turns: list[int] = []
+    with tempfile.TemporaryDirectory() as tmp:
+        trace = Path(tmp) / "calibrate.trace"
+        while len(turns) < MAX_TURNS:
+            probe = scenario.model_copy(update={"inputs": scenario.inputs.model_copy(update={"turns": tuple(turns)})})
+            trace.write_text(trace_text(probe, base_trace))
+            cmd = [str(mgba_run), str(it._origin_rom()), "--quiet", "--frames", str((last - first) * 3 + 1000),
+                   "--bios", str(bios), "--input", str(trace), "--game-frame-addr", it._game_frame_addr(),
+                   "--load-state", str(it.state_path_at(route, first)), "--resume-game-frame", str(first),
+                   "--until-game-frame", str(last), "--watch", hex(CUSTOM_STATE), "2"] + it.replay_flags(route)
+            done = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=it.STATE_RUN_TIMEOUT)
+            if done.returncode != 0:
+                raise ToolOutputError(f"{scenario.name}: calibration run failed ({done.returncode}): {done.stderr[-400:]}")
+            later = [frame for frame in custom_ready_frames(done.stdout.splitlines())
+                     if frame > (turns[-1] + 400 if turns else first)]
+            if not later:
+                break
+            turns.append(later[0])
+    return tuple(turns)
+
+
+def write_turns(path: Path, turns: Sequence[int]) -> None:
+    """Put `turns = [...]` into the [inputs] table of the scenario file (replacing a line that is there)."""
+    text = path.read_text()
+    line = f"turns = [{', '.join(str(int(turn)) for turn in turns)}]"
+    if re.search(r"^turns = .*$", text, re.M):
+        text = re.sub(r"^turns = .*$", line, text, flags=re.M)
+    else:
+        text = re.sub(r"^(length = .*)$", lambda m: m.group(1) + "\n" + line, text, count=1, flags=re.M)
+    path.write_text(text)
+
+
+def run_calibrate(scenarios: Sequence[Scenario]) -> list[str]:
+    lines: list[str] = []
+    for scenario in scenarios:
+        build_scenario(scenario)
+        turns = calibrate_turns(scenario)
+        write_turns(SCENARIOS / f"{scenario.name}.toml", turns)
+        lines.append(f"{scenario.name}: {len(turns)} turns {list(turns)}")
+    return lines
 
 
 # ── the commands ───────────────────────────────────────────────────────

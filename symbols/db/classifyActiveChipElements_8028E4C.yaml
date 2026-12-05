@@ -53,6 +53,14 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9.'
   reproduce: grep -l '^08028e4c ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-05'
+  detail: 'Selection rule on the custom screen: a chip is selectable with the already selected ones when its code
+    equals theirs or is ''*'' (26); a chip that lists ''*'' among its codes is entered with ''*'' and fits every
+    hand. Only 2 chips of a hand were selected until the pile was built from hands sharing a code (tools/chip_scenarios.py
+    pack_hands).'
+  reproduce: tools/wf/.venv/bin/python -P tools/chip_probe.py watch scn_c11_2 0x020364C0 12
+  result: hands of five sharing a code select whole (byte 8 of 0x020364C0 reaches 5)
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0.c

@@ -7,7 +7,7 @@ launcher at the root) is `python -m wf ARGS` with this folder's venv.
                        # one whole symbol-discovery batch: pick, draft (pause), intervene on the spare box, judge
                        # (pause), stage bn6f, stage recomp, suite on the spare box, land. Answer each pause with
                        # `wf answer RUN_ID ANSWER.json`; docs/workflows/discover.md
-  python -m wf scenario build|map NAME... | --all [--spare [USER@HOST]]
+  python -m wf scenario build|map|calibrate NAME... | --all [--spare [USER@HOST]]
                        # scripted test routes (tools/traces/scenarios/NAME.toml): build = the route files and its
                        # routes.tsv line; map = its execution map for [from, to]; docs/workflows/scenario.md
   python -m wf intervene-routes FUNCTION...      # the shortest recorded route whose execution map enters each one (TSV)
@@ -392,7 +392,7 @@ class DocsCommand(BaseModel):
 
 class ScenarioCommand(BaseModel):
     command: Literal["scenario"]
-    action: Literal["build", "map"]
+    action: Literal["build", "map", "calibrate"]
     names: tuple[str, ...]
     all: bool
     spare: str | None = None      # map: on the spare box ("" = the default one)
@@ -913,6 +913,8 @@ def start_scenario(command: ScenarioCommand) -> None:
     scenarios = scenario.chosen_scenarios(command.names, command.all)
     if command.action == "build":
         lines = scenario.run_build(scenarios)
+    elif command.action == "calibrate":
+        lines = scenario.run_calibrate(scenarios)
     elif command.spare is not None:
         lines = scenario.run_map_on_spare(scenarios, command.spare)
     else:
@@ -1241,9 +1243,10 @@ def parse_command() -> Command:
 
     scenario_parser = commands.add_parser("scenario", help="scripted test routes that start just before a battle: "
                                                            "build their traces, build their execution maps")
-    scenario_parser.add_argument("action", choices=["build", "map"],
+    scenario_parser.add_argument("action", choices=["build", "map", "calibrate"],
                                  help="build: tools/traces/NAME.trace/.poke/.sav and the routes.tsv line; "
-                                      "map: the execution map of the frames [from, to]")
+                                      "map: the execution map of the frames [from, to]; "
+                                      "calibrate: the custom-screen turns of a chip_use scenario (writes them into its TOML)")
     scenario_parser.add_argument("names", nargs="*", help="scenario names (tools/traces/scenarios/NAME.toml)")
     scenario_parser.add_argument("--all", action="store_true", help="every scenario")
     scenario_parser.add_argument("--spare", nargs="?", const="", default=None, metavar="USER@HOST",

@@ -1,0 +1,18 @@
+# beastsp_r11's encounter written in game frame 54927, with the Navi formation ProtoMan-class 0x13d: record 0x080aefe0 instead of the one the route met; chip_use input (the player's own folder). docs/workflows/scenario.md
+base = "beastsp_r11"
+kind = "virus"
+from = 54900
+to = 60900
+note = "beastsp_r11 frame 54927 encounter with the battle-settings record 0x080aefe0 (ProtoMan-class 0x13d), then 6000 frames of chip_use input"
+
+[inputs]
+generator = "chip_use"
+seed = 51
+length = 6000
+turns = [55076, 56426, 57514, 58476, 59862]
+start = 54928                    # the base route's own input goes on to the frame after the encounter roll
+
+[[pokes]]
+frame = 54928
+landed = 54928
+writes = "0x2001b9c=0x080aefe0/4"

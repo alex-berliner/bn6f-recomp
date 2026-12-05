@@ -115,3 +115,24 @@ def test_input_start_keeps_the_base_input_up_to_it() -> None:
     assert body[3].startswith("11006,")
     with pytest.raises(ValueError, match="inputs.start"):
         make(inputs={"generator": "battle_random", "seed": 1, "length": 300, "start": 10999})
+
+
+def chip_use(**over: object) -> sc.Scenario:
+    inputs: dict[str, object] = {"generator": "chip_use", "seed": 3, "length": 3000, "chips": [[1, 2]], "turns": [11100, 12000]}
+    inputs.update(over)
+    return make(inputs=inputs)
+
+
+def test_chip_use_selects_on_the_turn_frame_and_never_presses_b_on_the_custom_screen() -> None:
+    rows = [line.split(",") for line in sc.input_lines(chip_use())]
+    frames = [int(frame) for frame, _ in rows]
+    assert frames == sorted(frames) and frames[0] >= 11000
+    assert any(11100 <= frame < 11200 for frame in frames)                       # the select program starts at the turn frame
+    # B (bit 1) is held only between a turn's chips and the next turn frame, never within 10 frames before one
+    b_frames = [int(frame) for frame, mask in rows if not int(mask, 16) & sc.BIT["B"]]
+    assert all(not 11990 <= frame < 12000 for frame in b_frames)
+
+
+def test_chip_use_is_deterministic_and_wiggle_changes_it() -> None:
+    assert sc.input_lines(chip_use()) == sc.input_lines(chip_use())
+    assert sc.input_lines(chip_use()) != sc.input_lines(chip_use(wiggle=False))
