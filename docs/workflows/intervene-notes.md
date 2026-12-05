@@ -445,6 +445,14 @@ byte-identical, at every one (e.g. 18700: counter 0x490c, RNG 0xc22e187c; 33000:
 0xbb22237d). `tools/wf/tests/test_intervene.py` checks `replay_flags` against `poke_args` for
 every `.poke` in tools/traces.
 
+A section's game frame counter does not start at 0: its `.poke` sets it at frame 0 (beastsp_r2 at
+50478, r3 at 11914), so the grid has no state below that and its first segment is the boot from
+the frame-1 state, which is replayed without the frame-0 pokes. A function whose first execution
+is in segment 0 of such a section therefore runs from a state that does not follow the recording;
+the 25 functions of the 2026-12-04 run are all in later segments (or on `wander`). The missing
+grid frames also made `ensure_route_states` repeat the whole pass on every call; `.grid-pass` in
+the state directory now records that the pass was made for this stride and length.
+
 ## Pilot
 
 `wf intervene-pilot` runs 24 named functions (drawing/OAM/palette/fade/sound/text/menu

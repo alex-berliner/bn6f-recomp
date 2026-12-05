@@ -884,7 +884,14 @@ def ensure_route_states(route: Route, *, mgba_run: Path, bios: Path,
     grid = [f for f in range(stride, last + 1, stride)]
     missing = [f for f in grid if not _state_is_usable(state_path_at(route, f))]
     head = not _state_is_usable(state_path_at(route, 1))
-    if missing or head:
+    # A section that starts mid-count (its .poke sets the game frame counter at frame 0, e.g.
+    # beastsp_r2 at 50478) never has the grid frames below that start, so `missing` never
+    # empties; the marker says a whole pass at this stride and length has been made, and a
+    # second one would only rewrite the same states.
+    done_marker = out_dir / ".grid-pass"
+    done_text = f"{stride} {last}"
+    passed = done_marker.exists() and done_marker.read_text() == done_text
+    if (missing and not passed) or head:
         prefix = str(out_dir / str(route.name))
         cmd = [str(mgba_run), str(_origin_rom()), "--quiet",
                "--frames", str(last * 3 + 1000), "--bios", str(bios),
@@ -892,8 +899,10 @@ def ensure_route_states(route: Route, *, mgba_run: Path, bios: Path,
                "--game-frame-addr", _game_frame_addr(),
                "--until-game-frame", str(last),
                "--save-state-every", str(stride), prefix] + replay_flags(route)
-        subprocess.run(cmd, capture_output=True, text=True, check=False,
-                       timeout=STATE_RUN_TIMEOUT)
+        proc = subprocess.run(cmd, capture_output=True, text=True, check=False,
+                              timeout=STATE_RUN_TIMEOUT)
+        if proc.returncode == 0 and any(_state_is_usable(state_path_at(route, f)) for f in grid):
+            done_marker.write_text(done_text)
         if head or not _state_is_usable(state_path_at(route, 1)):
             save_state_at(route, at_frame=1, mgba_run=mgba_run, bios=bios,
                           out=state_path_at(route, 1))

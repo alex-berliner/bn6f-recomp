@@ -1121,3 +1121,31 @@ def test_replay_flags_match_common_sh_for_every_route():
             cwd=root, capture_output=True, text=True, timeout=60)
         route = Route(name=RouteName(name), trace=trace, length=FrameCount(1))
         assert it.replay_flags(route) == out.stdout.split(), name
+
+
+def test_state_pass_is_not_repeated_for_a_section_that_starts_mid_count(tmp_path, monkeypatch):
+    """beastsp_r2's .poke sets the game frame counter to 50478 at frame 0, so the grid frames
+    below that never get a state and `missing` never empties; the whole pass must run once, not
+    on every call."""
+    route = _poke_route(tmp_path, monkeypatch, "r")
+    route = Route(name=route.name, trace=route.trace, length=FrameCount(300))
+    monkeypatch.setattr(it, "STATES_DIR", tmp_path / "states")
+    monkeypatch.setattr(it, "state_stride", lambda r: 100)
+    monkeypatch.setattr(it, "_origin_rom", lambda: tmp_path / "rom.gba")
+    runs = []
+
+    def fake_run(cmd, **_kw):
+        runs.append(cmd)
+        for frame in (200, 300):                       # frame 100 is below the section's start
+            it.state_path_at(route, frame).write_bytes(b"x")
+        class Done:                                    # noqa: D106
+            returncode = 0
+        return Done()
+
+    monkeypatch.setattr(it.subprocess, "run", fake_run)
+    monkeypatch.setattr(it, "save_state_at",
+                        lambda r, at_frame, out, **_kw: out.write_bytes(b"x") or out)
+    first = it.ensure_route_states(route, mgba_run=Path("m"), bios=Path("b"))
+    second = it.ensure_route_states(route, mgba_run=Path("m"), bios=Path("b"))
+    assert first == second == (1, 200, 300)
+    assert len(runs) == 1
