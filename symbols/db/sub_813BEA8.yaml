@@ -2,9 +2,8 @@ name: sub_813BEA8
 address: '0x0813BEA8'
 kind: function
 status: confirmed
-summary: Scans the toolkit's unknown-entry table, collects up to 0x31 unique info-table IDs into a scratch buffer,
-  and bumps one of two tally bytes on the counter (oToolkit_Unk200431c_Ptr) by 1 or 2 when 5 or more distinct IDs
-  are found.
+summary: 'NaviCust colour count: the distinct colours (entry byte 3) of the placed programs; 5 colours add 1 to bug
+  counter 0xB, more add 2 to counter 0xC.'
 interface: void sub_813BEA8(void /* r10 = toolkit ptr */); /* r7 preserved; clobbers r0/r2, NZCV */
 details: 'Zero-fills the 0x31-byte scratch buffer at byte_2006D30 with 0xFF (the
 
@@ -32,6 +31,15 @@ details: 'Zero-fills the 0x31-byte scratch buffer at byte_2006D30 with 0xFF (the
 
   '
 evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Read as part of the NaviCust reload (applyNaviStatsMaybe_813C458 -> battle_initState_813BBD4 ->
+    applyNavicustPrograms_813C684, sub_813CBCC); the earlier summary called these structures battle objects and items.
+    The data: board unk_200414C, slots unk_2004190, entries StructArr_813944C, counters unk_200431C. tools/navicust_scenarios.py
+    predict reimplements the rebuild and matches the game''s counters for four layouts (scn_nc_1..4 at game frame 65917).'
+  reproduce: python3 tools/navicust_scenarios.py show && ./wf scenario build scn_nc_1 && tools/wf/.venv/bin/python -P
+    tools/chip_probe.py watch scn_nc_1 0x0200431C 16
+  result: 'plan 1 counters 00 02 01 01 06 00 01 00 00 01 00 00 02, as predicted'
 - method: readable-c
   date: '2026-10-12'
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);

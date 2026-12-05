@@ -1,0 +1,19 @@
+# enemy_hp pilot: beastsp_r11 boss battle of game frame 50914 (0x16e Bass, AI 0x13). docs/workflows/scenario.md
+base = "beastsp_r11"
+kind = "enemy_hp"
+from = 50900
+to = 56900
+note = "beastsp_r11 boss battle of game frame 50914 (0x16e Bass, AI 0x13): HP (T1 object 1, 0x0203AAAC) set to 1699 of 3400 at game frame 51100, then 6000 frames of chip_use input (2 chips a turn, the player's own folder: with a Recov300 pile MegaMan, 1040 HP, is deleted 300 frames after the poke all the same)"
+
+[inputs]
+generator = "chip_use"
+seed = 1
+length = 6000
+k = 2
+turns = [51063]
+
+
+[[pokes]]
+frame = 51100
+landed = 51100
+writes = "0x203aaac=0x6a3/2"     # T1 object 1 (the boss) HP = MaxHP/2 - 1

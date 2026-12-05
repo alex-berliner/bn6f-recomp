@@ -36,6 +36,14 @@ evidence:
     The proposed name and summary are plausible but the summary misattributes StepTimer/HitElement location.;
     run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: only under AIAttackJumptable actions 0x1D/0x45,
+    whose only setters are off_80117D4 handlers 4 and 0x14 (Gregar transformation rows) and 0x5B (no single-player
+    AIData value); no chip has these attack families (docs/reviews/never-run-roots.md, Proofs: enemy actions and
+    GUI types). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why ai_beginTelegraphedAttack
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - purpose/signature of sub_80D8F98 (likely the AI attack-spawn helper) is unknown, so the exact attack
   spawned and the meaning of the -4*difficulty argument are not confirmed

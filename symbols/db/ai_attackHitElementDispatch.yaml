@@ -27,6 +27,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080EC45E
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: only under AIAttackJumptable actions 0x1D/0x45,
+    whose only setters are off_80117D4 handlers 4 and 0x14 (Gregar transformation rows) and 0x5B (no single-player
+    AIData value); no chip has these attack families (docs/reviews/never-run-roots.md, Proofs: enemy actions and
+    GUI types). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why ai_attackHitElementDispatch
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - No callers known, so this step's role in the AI state machine (when it runs) is unconfirmed
 - The two element handlers sub_80EC490 and sub_80EC556 are unanalyzed; they would show what the per-element

@@ -34,6 +34,15 @@ evidence:
     for a function that itself only picks and tail-calls. A tighter name reflecting the dispatch is appropriate.;
     run wf investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: only under AIAttackJumptable actions
+    0x5C/0x5D/0x5E, whose only setters are off_80117D4 handlers 0x52, 0x39, 0x6D, indexes no AIData field holds
+    in a single-player Falzar game; no chip has these attack families (docs/reviews/never-run-roots.md, Proofs:
+    enemy actions and GUI types). A single player of the Falzar version cannot run it, so it is left out of the
+    coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why ai_selectRapidBusterPattern
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - Meaning of the 3 bytes per table entry (element/target flags?) is inferred only from ai_attackRapidBuster's
   use of ScratchVar

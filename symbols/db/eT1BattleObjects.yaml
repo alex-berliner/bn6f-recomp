@@ -11,6 +11,17 @@ evidence:
   detail: Setting an enemy's HP to 0 ends the battle when the video's does; setting object 0's HP to 0 deleted MegaMan
     (the run's game over at 375361).
   reproduce: grep -n 'def try_kill' tools/vidsync/autosync.py
+- method: runtime
+  date: '2026-12-05'
+  detail: 'In every boss battle read (beastsp_r4 25669 Navi 0x16D; beastsp_r11 47412 0x18D, 50914 0x16E, 66763 0x179; beastsp_r2
+    270133 0x18B, 355731 0x179; beastsp_r11 54927 encounters poked to records 0x080AF600 (0x185) and 0x080AF6C0 (0x17B)) the boss
+    is T1 object 1, HP at 0x0203AAAC, MaxHP at 0x0203AAAE, live (bit 30 of eActiveT1BattleObjectsBitfield, Alliance 1) with HP =
+    MaxHP from about 100 frames after the battle start (not yet at the pile fill, 66846 in the Falzar battle; live at 66900).
+    One halfword write of HP sticks: nothing rewrites it, the boss then loses HP only to hits. This is the poke of the enemy_hp
+    scenarios (docs/workflows/scenario.md).'
+  reproduce: ./wf scenario build scn_hp_r11_falzar && ./wf scenario enemies scn_hp_r11_falzar --at 66846,66899,66901,72500
+  result: '66846 no live enemy; 66899 T1 object 1 NameID 0x179 HP 2000/2000; 66901 HP 999/2000 (the poke at 66900); 72500 HP
+    659/2000'
 related:
 - eActiveT1BattleObjectsBitfield
 - eBattleState

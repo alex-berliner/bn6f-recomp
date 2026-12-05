@@ -4,8 +4,9 @@ kind: function
 previous_names:
 - sub_813BD24
 status: probable
-summary: Iterates all 0x31 battle rows and, for each entry with the enabled bit set, collects target panels in the
-  four cardinal neighbours of the entry's panel and runs a finalize helper.
+summary: 'NaviCust same-colour neighbours: per placed program, the slots its shape touches when moved one cell left,
+  right, up and down (border cells excluded), each neighbour of its colour counting a bug of the neighbour''s
+  category.'
 interface: '() -> ; side effects: zero-fills a 0x31-byte scratch buffer and writes per-entry panels via battleObject_collectTargetsInRegion
   + sub_813BE38'
 details: "Loop counter r6 sweeps 0..0x30 (cmp r6,#0x31; blt). Per iteration:\n    - ZeroFillByByte(byte_2006C50,\
@@ -22,6 +23,15 @@ details: "Loop counter r6 sweeps 0..0x30 (cmp r6,#0x31; blt). Per iteration:\n  
   \ is exactly one byte per panel column-area).\n  Caller battle_initState_813BBD4 invokes it as part of the layout/sprite/cell\
   \ sub-init sequence after three 0x31-byte I/O scratch buffers are pulled from the toolkit.\n"
 evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Read as part of the NaviCust reload (applyNaviStatsMaybe_813C458 -> battle_initState_813BBD4 ->
+    applyNavicustPrograms_813C684, sub_813CBCC); the earlier summary called these structures battle objects and items.
+    The data: board unk_200414C, slots unk_2004190, entries StructArr_813944C, counters unk_200431C. tools/navicust_scenarios.py
+    predict reimplements the rebuild and matches the game''s counters for four layouts (scn_nc_1..4 at game frame 65917).'
+  reproduce: python3 tools/navicust_scenarios.py show && ./wf scenario build scn_nc_1 && tools/wf/.venv/bin/python -P
+    tools/chip_probe.py watch scn_nc_1 0x0200431C 16
+  result: 'plan 1 counters 00 02 01 01 06 00 01 00 00 01 00 00 02, as predicted'
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- The cmp/cmp pair `cmp r6,#0x31 / blt loc_813BD2C` shows iteration over exactly 0x31 (49) slots. - `ZeroFillByByte(byte_2006C50,

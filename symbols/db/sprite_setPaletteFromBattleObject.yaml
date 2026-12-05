@@ -35,6 +35,14 @@ evidence:
     versa, so a clearer name would emphasize reading the palette id from the battle-object descriptor.;
     run wf investigate investigate-20261018-235109; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under GUI sprite entity types 0x20/0x27
+    of off_804646C, spawned only from PET Network (Comm) submenu functions of the connected states (sub_812F2D0,
+    sub_812EB92, sub_812EBB8) (docs/reviews/never-run-roots.md, Proofs: enemy actions and GUI types). A single player
+    of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why sprite_setPaletteFromBattleObject
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What sub_811BAC4 does and when it invokes this (object spawn, color change, etc.)
 - Exact meaning of descriptor byte 3 (team color, palette variant id?) and whether the -1 maps to a documented

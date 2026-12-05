@@ -2,9 +2,8 @@ name: battle_categorizeRandomIds_813BC1C
 address: '0x0813BC1C'
 kind: function
 status: confirmed
-summary: Picks seven random IDs, classifies the corresponding toolkit objects by type, and writes them
-  into two global target arrays (unk_2006CC0 for type-1/2, unk_2006CF8 for other types), while incrementing
-  per-ID occurrence counters for type-1 objects in a caller-supplied byte array.
+summary: 'NaviCust command line: the distinct slots on board row 3 (x = 6..0); plus parts (type 1) there count a bug
+  of their category and go to unk_2006CC0 with type 2, programs (type 0) go to unk_2006CF8[x].'
 interface: void battle_categorizeRandomIds_813BC1C(void *byte_array_ptr /* r0 */) — preserves r4-r7; clobbers
   r0-r3, flags, lr
 details: 'Allocates a 24-byte stack frame holding seven sentinel bytes (0xFF) used as a "already-seen"
@@ -20,6 +19,15 @@ details: 'Allocates a 24-byte stack frame holding seven sentinel bytes (0xFF) us
 
   '
 evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Read as part of the NaviCust reload (applyNaviStatsMaybe_813C458 -> battle_initState_813BBD4 ->
+    applyNavicustPrograms_813C684, sub_813CBCC); the earlier summary called these structures battle objects and items.
+    The data: board unk_200414C, slots unk_2004190, entries StructArr_813944C, counters unk_200431C. tools/navicust_scenarios.py
+    predict reimplements the rebuild and matches the game''s counters for four layouts (scn_nc_1..4 at game frame 65917).'
+  reproduce: python3 tools/navicust_scenarios.py show && ./wf scenario build scn_nc_1 && tools/wf/.venv/bin/python -P
+    tools/chip_probe.py watch scn_nc_1 0x0200431C 16
+  result: 'plan 1 counters 00 02 01 01 06 00 01 00 00 01 00 00 02, as predicted'
 - method: readable-c
   date: '2026-10-10'
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);

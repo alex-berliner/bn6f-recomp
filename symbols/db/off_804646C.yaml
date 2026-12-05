@@ -42,6 +42,25 @@ evidence:
   reproduce: python3 tools/never_run_roots.py --table off_804646C; grep -n -B6 -E 'bl (battle_initEmotionTableEntry_8046670|battle_spawnEStructRecordsFromTable_80465A0)'
     bn6f/asm/*.s
   result: 80 functions excluded as link (44 under the four slots, 35 wireless connect sub-states, 1 shared)
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Spawn sites per type (tools/gui_spawn_types.py, the computed sites resolved by hand: battle_spawnEStructGroup
+    0x16, e_spawnFromTableAndPlaceByAltY 0x27, battle_spawnEStructRecordsAtPosition 0x20, loadEntryPairTable_812B1DC
+    and sub_812B218 0x1C, battleObject_applyAIDataToAttackTable_8123C20, sub_8133D64, battleObject_handleMoveAlignment_81352A0,
+    battle_setupPETNavis_8135314 type 5, battle_stepEventScript and sub_803993A event scripts types 7 and 8, sub_81353B8
+    no referrer). Types 0x09, 0x19, 0x1B, 0x1D, 0x24, 0x29, 0x38 have no spawn site at all: unreachable (35 functions).
+    Type 0x27 comes only from e_spawnFromTableAndPlaceByAltY via sub_812EB92 / sub_812EBB8 (link-excluded Comm submenu
+    functions), type 0x20 only from battle_spawnEStructIfSlotEmpty / battle_spawnEStruct1IfEmpty, called only by
+    battle_initBgAndLayers, called only by sub_812F2D0 (Comm state 0x30, link-excluded): link (19 functions). Type
+    0x3A: main subsystem 0x0C (cb_8038AD0), entered by sub_8038A9C only when GetTitleScreenIconCount has every star
+    bit of 0xF6 (EVENT_E00, chip library counts >= 200 / 0x27 / 5 / 0x1D, EVENT_370), from the ending cutscene''s
+    init_resetGameState (beastsp_r2 and r11 run it and take the other branch), or by sub_80385F0 from sub_8005D88,
+    whose callers sub_8088CA0, sub_808BEFC, sub_80924D0 nothing references (no ROM word, no bl). Types 7, 8 (and
+    0x06) belong to main subsystem 0x18, entered from cb_8048FD4 sub-state 0x58 (wireless lobby, after rfu_checkIdMatch)
+    or from inside itself.'
+  reproduce: python3 tools/gui_spawn_types.py; python3 tools/never_run_kill.py build/repro/gui_kill.json build/repro/never.tsv;
+    grep -n -A26 '^sub_8038A9C:' bn6f/asm/asm03_1_1.s
+  result: 'kill off_804646C words of types 0x09 0x19 0x1B 0x1D 0x24 0x29 0x38: 35 (unreachable); 0x20 0x27: 19 (link)'
 related:
 - entity_runAllUpdateHandlers_80465BC
 open_questions: []

@@ -53,6 +53,15 @@ evidence:
   detail: 'Executed by: battles1, battles2, fuzz, menus3, story1, story2, story3, story4, story5, story6, story7,
     story8, story9.'
   reproduce: grep -l '^08000ee4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Bit mask r1 of the result: 0x80 EVENT_E00, 0x40 countEventFlagChips(0) >= 200, 0x20 countEventFlagChips(1)
+    >= 0x27, 0x10 countEventFlagChips(2) >= 5, 0x08 countEventFlagChips(5) >= 0xF, 0x04 countEventFlagChips(4) >=
+    0x1D, 0x02 EVENT_370, 0x100 EVENT_340, 0x200 the five flags from EVENT_3BD. sub_8038A9C (from init_resetGameState,
+    the ending cutscene''s native call sub_8097654) enters main subsystem 0x0C (cb_8038AD0, the GUI entity type
+    0x3A screen) only when all bits of 0xF6 are set; else it runs call_803D1AC.'
+  reproduce: grep -n -A110 '^GetTitleScreenIconCount:' bn6f/asm/asm00_0.s; grep -n -A26 '^sub_8038A9C:' bn6f/asm/asm03_1_1.s
+  result: sub_8038A9C runs in beastsp_r2 and beastsp_r11; cb_8038AD0 runs in no route
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_0.c

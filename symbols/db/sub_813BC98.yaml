@@ -2,8 +2,8 @@ name: sub_813BC98
 address: '0x0813BC98'
 kind: function
 status: confirmed
-summary: Scans the 0x31 ally/battle entries, skipping the seven reserved partner IDs, and counts per-item-index
-  ranks for usable items while flagging unusable ones in a global marker array.
+summary: 'NaviCust slots off the command line: a program (type 0) there counts a bug of its category (unk_200431C), a
+  plus part (type 1 or 2) is listed in unk_2006C88 (slot + 1 at its index) and runs.'
 interface: void sub_813BC98(u32 r0 /* rank counter array base */); // clobbers r0,r1,r2,r3,lr and N/Z/C/V flags;
   preserves r4,r5,r6,r7; R5 (r7) is the "outputs" the contract notes but is just the saved scratch
 details: "Builds a 7-entry reserved-id table on the stack by calling sub_813B9B4(partner, 3) and subtracting 1.\n\
@@ -17,6 +17,15 @@ details: "Builds a 7-entry reserved-id table on the stack by calling sub_813B9B4
   \ outputs -- the function\nhas no return register, only side effects on the caller-supplied rank array and on\
   \ A_unk_2006C88.\n"
 evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Read as part of the NaviCust reload (applyNaviStatsMaybe_813C458 -> battle_initState_813BBD4 ->
+    applyNavicustPrograms_813C684, sub_813CBCC); the earlier summary called these structures battle objects and items.
+    The data: board unk_200414C, slots unk_2004190, entries StructArr_813944C, counters unk_200431C. tools/navicust_scenarios.py
+    predict reimplements the rebuild and matches the game''s counters for four layouts (scn_nc_1..4 at game frame 65917).'
+  reproduce: python3 tools/navicust_scenarios.py show && ./wf scenario build scn_nc_1 && tools/wf/.venv/bin/python -P
+    tools/chip_probe.py watch scn_nc_1 0x0200431C 16
+  result: 'plan 1 counters 00 02 01 01 06 00 01 00 00 01 00 00 02, as predicted'
 - method: readable-c
   date: '2026-10-12'
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);

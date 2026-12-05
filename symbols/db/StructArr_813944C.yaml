@@ -1,0 +1,25 @@
+name: StructArr_813944C
+address: '0x0813944C'
+kind: data
+previous_names: []
+status: confirmed
+summary: 'NaviCust program entries, 16 bytes per prog (= item id - 0x90 = 4 * program + variant): b0 family, b1 type
+  (0 program, 1 plus part), b2, b3 colour, b4 bug category, b5-7 0xFF, +8 shape (7x7 bytes), +12 compressed shape.'
+details: |
+  prog 0-3 are empty (zero; handler 0). Programs (type 0) have one variant with a colour; variants 1-3 are zero-colour
+  copies. Plus parts (prog 0x8C-0xBB, type 1) have three coloured variants. Family b0: 1 SuperArmor, 2 Shield/Reflect/
+  AntiDmg, 3 OilBody/Fish/Battery/Jungle, 4 Humor/Poem, 5 ChpShufl/NumbrOpn, 0 the rest: one program of a non-zero
+  family runs per command line. battleObject_getByIndex_813B780 indexes it; battleObject_runAIDispatchTable_813B7A0
+  returns the shape (+12 when event flag 0x2660 + prog is set) rotated by the slot's rot byte.
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: Read by applyNavicustPrograms_813C684 (b0), battle_categorizeRandomIds_813BC1C and sub_813BC98 (b1, b4),
+    sub_813BEA8 and battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38 (b3), battleObject_runAIDispatchTable_813B7A0
+    (+8/+12); dumped by tools/navicust_scenarios.py (Rom.entry, Rom.shape).
+  refs: [bn6f/data/dat36.s:379]
+  reproduce: python3 tools/navicust_scenarios.py show
+  result: the predictions built from these bytes match the game's counters (unk_200431C)
+related: [navicust_jt_NCPs, unk_2004190, unk_200414C, eKeyItems]
+open_questions: []
+sources: [Claude session 2026-12-05 (navicust scenario kind)]

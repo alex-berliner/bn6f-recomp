@@ -35,9 +35,20 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0801056A
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-223614'
+- method: runtime
+  date: '2026-12-05'
+  detail: 'The three behaviours are the counter attacks of the player''s Anti chips. hiveBlockHappensHere_802CEF4
+    (asm03_0.s, the hit handler) reads the trap chip the alliance set (getTable2036720EntryFields_802CE78): chip
+    0xBB AntiDmg (hit of 10+ damage, or any hit when AIData Flags 0x800 is set) sets AIFlags 0x200, chip 0x157 BodyGrd
+    (any hit) sets 0x8000, chip 0xBC AntiSwrd (a hit whose collision flags have 0x2000 and not 0x20000, a sword)
+    sets 0x400. playerAI_update_80EA734 then calls ai_useChipAttack with those flags: 0x200 -> action 0x47 (AntiDmg
+    shuriken), 0x400 -> 0x48 (AntiSwrd), else (0x8000) -> 0x4B (BodyGrd). Scenario scn_anti_r9_1 (beastsp_r9 ProtoMan
+    battle, draw pile AntiDmg, BodyGrd, AntiSwrd twice each, chip_use) runs all three: 39 never-run target functions,
+    among them ai_useChipAttack, object_lerpPos (0x47), ai_dispatchChipAttackByElement (0x48), t4_0x6e_80E8268 (0x4B).'
+  reproduce: grep -n -A60 '^hiveBlockHappensHere_802CEF4:' bn6f/asm/asm03_0.s; ./wf scenario map scn_anti_r9_1 --spare;
+    python3 tools/coverage.py target --spare --by-route
+  result: 'scn_anti_r9_1: 39 target functions no other route runs; actions 0x47, 0x48, 0x4B all entered'
 open_questions:
-- Exact meaning of the three behavior variants (0x47/0x48/0x4B attack ids and the sub_80EE90C/80EEA3C/80EED56
-  routines)
 - what sub_801EB18 does for the invert (dark-chip?) case
 - whether table 0x2036720 is the selected-chip table or a per-alliance chip queue
 sources:

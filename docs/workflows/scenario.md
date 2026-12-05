@@ -240,6 +240,90 @@ off_80117D4[BPwrAtk]) never ran and none of the handlers 0x21-0x26 did: 0 new fu
 outside a cross turn (scn_x_r11_2's 70-170 frame holds in a cross do). Longer holds (120+, 200+) were not measured: the spare box lost its
 /usr/bin/python3.12 (the wf venv is broken), and the coverage goal was met first.
 
+### Anti chips and thrown chips (2026-12-05)
+
+The AIAttackJumptable actions 0x47, 0x48, 0x4B are not enemy actions: they are the player's Anti chip counters (AntiDmg, AntiSwrd,
+BodyGrd; docs/reviews/never-run-roots.md, Proofs 5). The off_80EB6F8 tiers are thrown chips (action 0x12, tier = chip subfamily).
+
+| scenario | kind | base (from) | pile | new |
+|---|---|---|---|---|
+| scn_anti_r9_1 | boss | beastsp_r9 209080 (ProtoMan, record 0x080AEFE0) | AntiDmg, BodyGrd, AntiSwrd twice each, one per hand, Cannon * filler | 39 |
+| scn_tier_r11_1 | boss | beastsp_r11 66820 (Cybeast Falzar) | BlkBomb, VDoll, FlshBom1, RockCube, IceCube, BugBomb | 31 |
+
+Suite (port build-wf-discover/discover-20261205-063746): both 451 checkpoints, 0 mismatches. The Anti pile against Cybeast
+Falzar (beastsp_r11 66763) and Bass (50914) gave 35 and 16, all inside scn_anti_r9_1's 39 (dropped): AntiSwrd needs a sword hit.
+
 ## Scenarios added this session (2026-12-05)
 
-scn_vm_1, scn_vm_2 (Virus Battle machine), scn_l_r11_f13_2 (Bass), scn_dc_5 (DustCross B+LEFT). Dropped probes are listed above.
+scn_vm_1, scn_vm_2 (Virus Battle machine), scn_l_r11_f13_2 (Bass), scn_dc_5 (DustCross B+LEFT), scn_anti_r9_1 (Anti chips),
+scn_tier_r11_1 (thrown chips). Dropped probes are listed above.
+
+## enemy_hp: the boss at half HP (2026-12-05)
+
+Kind `enemy_hp` (user-approved poke): one halfword write of the boss's current HP, so the boss AI takes its below-half branches
+(Bass action 0xD, Cybeast Falzar action 0xE, AI 0x18 script 0x10) that the routes' fights never reach. The scenario check allows
+only enemy HP, eBattleFolder (0x0203CDB0..+60), chip ownership (0x02004C20+id) and eGameState.CurBattleDataPtr (0x02001B9C) writes,
+and needs at least one enemy HP write.
+
+The poke rule:
+- Address: T1 battle object n is at 0x0203A9B0 + n * 0xD8 (eT1BattleObjects + 0x10), HP at +0x24, MaxHP at +0x26; object 0 is
+  MegaMan. In every boss battle read (beastsp_r2, r4, r11 bosses and two encounter pokes) the boss is object 1: HP at 0x0203AAAC.
+- Frame: after the boss is live with HP = MaxHP (about 100 frames after the battle start; it is not yet live at the pile fill).
+  `./wf scenario enemies NAME --at F1,F2,...` (after `build`) replays the original from `from` and prints, per frame, MegaMan's HP,
+  the subsystem byte and each live enemy object (active bit, Alliance 1, MaxHP != 0) with its HP address and the poke line.
+- Value: MaxHP/2 - 1 (the gates are HP < MaxHP/2 or HP <= MaxHP/2), written once (`frame = landed =` that frame on a poke-live base).
+  Nothing rewrites it; the boss then loses HP only to hits.
+- MegaMan must outlive the half-HP phase: with the player's own folder and `chip_use` he is deleted within 2000-2500 frames (game
+  over, subsystem 0x18). A boss draw pile of 30 Recov300 (0xA1, code J: halfword 0x12A1, plus its ownership byte
+  `0x2004cc1=*0x2000941^0x81/1`) landed on the pile-fill frame keeps him alive through 16-21 custom screens (11000-14500 frames),
+  and the boss loses HP only to the buster. The pile-fill frame of a poked encounter (not in battles.tsv) is the first frame a `--watch 0x0203CDB0 4` reads
+  nonzero after the battle start (beastsp_r11 54927 encounter: 55011).
+
+Results (`coverage.py target --spare --by-route`; port build-wf-discover/discover-20261205-063746, `tools/suite.sh -j 3`):
+
+| scenario | base (from) | boss | HP poke | pile | length | new | suite |
+|---|---|---|---|---|---|---|---|
+| scn_hp_r11_falzar | beastsp_r11 66820 | 0x179 Cybeast Falzar (AI 0x15) | 999 of 2000 at 66900 | Recov300 at 66846 | 18000 | 18 | 901 checkpoints, 0 mismatches |
+| scn_hp_r11_bass | beastsp_r11 50900 | 0x16E Bass (AI 0x13) | 1699 of 3400 at 51100 | own folder | 6000 | 16 | 301, 0 |
+| scn_hp_r11_ai18 | beastsp_r11 47480 | 0x18D (AI 0x18) | 799 of 1600 at 47550 | Recov300 at 47496 | 12000 | 14 | 601, 0 |
+| scn_hp_r4_bass | beastsp_r4 25740 | 0x16D Bass (AI 0x13) | 899 of 1800 at 25800 | Recov300 at 25753 | 12000 | 7 | 601, 0 |
+
+The four together: 55 target functions (1,408 -> 1,353 with today's exclusions). Dropped (0 new): beastsp_r2 270133 (0x18B, AI 0x18),
+the Falzar version 2 record 0x080AF6C0 (0x17B) and AI 0x17 record 0x080AF600 (0x185) as beastsp_r11 encounter pokes with the Recov
+pile; a 6000-frame Falzar fight without the pile (8 custom screens) gave 0: action 0xE needs the three AIState counters to fill
+twice at half HP (21 custom screens did). Bass 0x16E deletes MegaMan (1040 HP, Recov pile or not) about 300 frames after the poke.
+Left under off_80F23AC: Falzar actions 3, 6, 7 (a hit with flinch, freeze or bubble status, 3 functions) and AI 0x17 actions 0xA
+and 0xE (17: script 8 is picked from the difficulty tier at init, not by HP). battle_lowHPTileTrigger_8010660 is not reachable by
+HP: its first gate is battle effect bit 8 (symbols/db has the closure of its 54 functions and what the proof still lacks).
+off_8109050 (virus actions) is mostly flinch/freeze/bubble handlers, not HP.
+
+## navicust: MegaMan's NaviCust programs (2026-12-05)
+
+Kind `navicust` (user-approved 2026-12-05) writes MegaMan's NaviCust layout; besides it only the boss and virus writes are allowed
+(`wf scenario` checks the addresses). The poke rule:
+- What: the board 0x0200414C (49 bytes, [y*7+x] = placed slot + 1; row 3 is the command line) and the slots 0x02004190 (49 x 8 bytes
+  `{u16 prog, u8 0, u8 x, u8 y, u8 rot, u8 compressed, u8 0}`, prog = item id - 0x90 = 4 * program + variant). Write the whole
+  board and all 49 slots (empty ones zero), so nothing of the save's layout is left.
+- When: before a reload and after the last time the route opens the NaviCust screen (the only other writer). The reload is
+  applyNaviStatsMaybe_813C458, called by reloadCurNaviStatBoosts_813c3ac (EnterMap and other map or PET resets; MegaMan only),
+  which rebuilds the bug counters 0x0200431C and the run lists 0x02006CF8/C88/CC0 and calls the handlers; the battle reads the
+  NaviStats they wrote at its start. On beastsp_r11 the last map change before the boss (settings at 66763) is at game frame
+  65915 (EnterMap reloads at 65915-65917), so `from = 65840` and the poke lands at 65845; the base input goes on to 66820
+  (`inputs.start`), then chip_use with `bleft` and `bmix`.
+- How: tools/navicust_scenarios.py gives each program one board cell (command line) or a border cell, or none (a slot centred at
+  x = y = 20: its shape misses the board). `show` predicts the counters with the game's rules (programs off the command line,
+  plus parts on it, border cells, same-colour neighbours, the colour count); the prediction equals 0x0200431C read at 65917 for
+  all four plans (`chip_probe.py watch scn_nc_1 0x0200431C 16`). The boss battle settings are still written at 66764.
+
+| scenario | command line (one program of each family runs) | bugs (category:count) | alone | only here | suite |
+|---|---|---|---|---|---|
+| scn_nc_1 | Custom1, Shield, Humor, GigFldr1, ChpShufl, SuperArmor, MegFldr1; 9 plus parts off the line | 1:2 2:1 3:1 4:3 6:1 9:1 C:2 | 50 | 37 | 350 checkpoints, 0 mismatches |
+| scn_nc_2 | NumbrOpn, Reflect, MegFldr2, Poem, FlotShoe, SneakRun, AirShoes | 3:3 4:3 5:2 7:1 9:2 B:1 | 17 | 8 | 350, 0 |
+| scn_nc_3 | AntiDmg, AutoHeal, BodyPack, FldrPak1, FldrPak2, Rush, Beat | 1:3 3:2 4:2 7:3 8:3 9:3 C:2 | 29 | 15 | 350, 0 |
+| scn_nc_4 | Tango, BugStop, prog 1 (handler 0, sub_813C808), Shield; no bugs (BugStop) | none | 6 | 5 | 350, 0 |
+
+"alone" = never-run target functions the scenario removes on its own, "only here" = no other map has them. Together: 1,433 -> 1,352
+never run (81). All 33 never-run navicust_jt_NCPs handlers and all reachable bug handlers of byte_813CC18 run; the B+LEFT actions
+of Reflect (off_80117D4 0x8B) and AntiDmg (0x3D, AIAttackJumptable 0x5A) run in scn_nc_2/3. Shield's (0x3B, sub_801216E) ran only
+in scn_nc_4, Shield without bugs. The 16 functions of byte_813CC18 at a level-0 word or in category 0xA can never be called (nothing
+counts category 0xA, sub_813CBCC skips level 0): `unreachable` in symbols/coverage-exclude.tsv (symbols/db/byte_813CC18.yaml).

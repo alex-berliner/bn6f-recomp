@@ -75,7 +75,7 @@ class Scenario(BaseModel):
     model_config = ConfigDict(frozen=True, populate_by_name=True)
     name: ScenarioName
     base: str                                   # a route of routes.tsv (not itself a scenario)
-    kind: Literal["virus", "boss", "menu", "battle"]
+    kind: Literal["virus", "boss", "menu", "battle", "enemy_hp", "navicust"]
     from_frame: FrameCount = Field(alias="from")   # the handoff game frame, a few frames before the first poke
     to: FrameCount                              # the last game frame
     pokes: tuple[Poke, ...] = ()                # a menu or battle scenario has none
@@ -100,7 +100,69 @@ class Scenario(BaseModel):
         for poke in self.pokes:
             if not self.from_frame <= poke.frame <= self.to:
                 raise ValueError(f"{self.name}: poke at frame {poke.frame} is outside [{self.from_frame}, {self.to}]")
+        if self.kind == "enemy_hp":
+            addresses = [address for poke in self.pokes for address in write_addresses(poke.writes)]
+            if not any(enemy_hp_slot(address) is not None for address in addresses):
+                raise ValueError(f"{self.name}: an enemy_hp scenario writes an enemy's HP (T1 object 1..{T1_SLOTS - 1}, +0x24)")
+            stray = [hex(address) for address in addresses if not approved_address(address)]
+            if stray:
+                raise ValueError(f"{self.name}: enemy_hp allows enemy HP, eBattleFolder, chip ownership and "
+                                 f"the encounter pointer writes only, not {', '.join(stray)}")
+        if self.kind == "navicust":
+            addresses = [address for poke in self.pokes for address in write_addresses(poke.writes)]
+            if not any(navicust_address(address) for address in addresses):
+                raise ValueError(f"{self.name}: a navicust scenario writes the NaviCust board or program slots")
+            stray = [hex(address) for address in addresses if not (navicust_address(address) or boss_or_virus_address(address))]
+            if stray:
+                raise ValueError(f"{self.name}: navicust allows the NaviCust board and slots, eBattleFolder, chip ownership and "
+                                 f"the encounter pointer writes only, not {', '.join(stray)}")
         return self
+
+
+# ── the approved pokes (docs/workflows/scenario.md, enemy_hp) ─────────
+
+T1_OBJECTS = 0x0203A9B0            # eT1BattleObjects + 0x10: T1 object n at T1_OBJECTS + n * T1_SIZE (object 0 is MegaMan)
+T1_SIZE = 0xD8
+T1_SLOTS = 28
+T1_ACTIVE = 0x02034000             # eActiveT1BattleObjectsBitfield: object n is bit 31 - n of the first word
+HP, MAX_HP, ALLIANCE, NAME_ID = 0x24, 0x26, 0x16, 0x28
+BATTLE_FOLDER = 0x0203CDB0         # eBattleFolder, 30 halfwords (the boss draw pile)
+CHIP_OWNED = 0x02004C20            # + chip id: the pack's ownership byte
+CHIP_IDS = 0x200                   # (chip ids are below 0x200)
+CUR_BATTLE_DATA = 0x02001B9C       # eGameState.CurBattleDataPtr (the encounter's battle-settings record)
+
+
+def write_addresses(writes: str) -> list[int]:
+    """The target addresses of a .poke write list `ADDR=VALUE/SIZE,...`."""
+    return [int(part.split("=", 1)[0].strip(), 0) for part in writes.split(",") if part.strip()]
+
+
+def enemy_hp_slot(address: int) -> int | None:
+    """The T1 object whose HP halfword is at `address` (1..T1_SLOTS-1), or None (object 0 is MegaMan: not an enemy)."""
+    offset = address - T1_OBJECTS - HP
+    if offset <= 0 or offset % T1_SIZE or offset // T1_SIZE >= T1_SLOTS:
+        return None
+    return offset // T1_SIZE
+
+
+def approved_address(address: int) -> bool:
+    return (enemy_hp_slot(address) is not None or BATTLE_FOLDER <= address < BATTLE_FOLDER + 60
+            or CHIP_OWNED <= address < CHIP_OWNED + CHIP_IDS or address == CUR_BATTLE_DATA)
+
+
+NAVICUST_BOARD = 0x0200414C        # u8[7][7] at [y*7+x]: the placed slot + 1 (row 3 is the command line); tools/navicust_scenarios.py
+NAVICUST_SLOTS = 0x02004190        # 49 slots x 8 bytes {u16 prog, u8 0, u8 x, u8 y, u8 rot, u8 compressed, u8 0}
+
+
+def navicust_address(address: int) -> bool:
+    """A byte of MegaMan's NaviCust programs: the board or the placed slots (applied by the next EnterMap)."""
+    return NAVICUST_BOARD <= address < NAVICUST_BOARD + 49 or NAVICUST_SLOTS <= address < NAVICUST_SLOTS + 49 * 8
+
+
+def boss_or_virus_address(address: int) -> bool:
+    """The writes the boss and virus kinds make: eBattleFolder, a chip ownership byte, the encounter pointer."""
+    return (BATTLE_FOLDER <= address < BATTLE_FOLDER + 60 or CHIP_OWNED <= address < CHIP_OWNED + CHIP_IDS
+            or address == CUR_BATTLE_DATA)
 
 
 def load_scenario(path: Path) -> Scenario:
@@ -438,7 +500,7 @@ def build_scenario(scenario: Scenario, traces: Path = TRACES) -> Built:
                 sav.unlink()
         if not sav.is_symlink():
             sav.symlink_to(f"{scenario.base}.sav")
-    _write_if_changed(tsv, routes_tsv_text(tsv.read_text(), scenario))
+    _update_routes_tsv(tsv, scenario)
     return Built(scenario=scenario.name, trace=trace, poke=poke, sav=sav,
                  routes_line=f"{scenario.name}\t{scenario.to}\t0\t{scenario.from_frame}")
 
@@ -446,6 +508,20 @@ def build_scenario(scenario: Scenario, traces: Path = TRACES) -> Built:
 def _write_if_changed(path: Path, text: str) -> None:
     if not path.exists() or path.read_text() != text:
         path.write_text(text)
+
+
+def _update_routes_tsv(tsv: Path, scenario: Scenario) -> None:
+    """Add or replace the scenario's line under an exclusive lock, written to a temporary file and renamed: builds run in
+    parallel (several `wf scenario` processes on the spare) must neither read a half-written file nor lose each other's lines."""
+    import fcntl                                                            # noqa: PLC0415
+    import os                                                               # noqa: PLC0415
+    with open(tsv.with_name(tsv.name + ".lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        text = routes_tsv_text(tsv.read_text(), scenario)
+        if tsv.read_text() != text:
+            tmp = tsv.with_name(f"{tsv.name}.{os.getpid()}.tmp")
+            tmp.write_text(text)
+            os.replace(tmp, tsv)
 
 
 # ── the execution map ──────────────────────────────────────────────────
@@ -551,11 +627,18 @@ def _copy_sibling_state(route, frame: int, out: Path) -> bool:             # noq
     from wf.routes import route_named                                       # noqa: PLC0415
     from wf.tools import intervene as it                                    # noqa: PLC0415
     from wf.types import RouteName                                          # noqa: PLC0415
-    mine = next((sc for sc in map(load_scenario, scenario_paths()) if sc.name == str(route.name)), None)
+    def loaded(path: Path) -> Scenario | None:
+        try:
+            return load_scenario(path)
+        except (ValueError, OSError):                                       # another scenario's file this code cannot read
+            return None
+    mine = next((sc for sc in map(loaded, scenario_paths()) if sc is not None and sc.name == str(route.name)), None)
     if mine is None or int(mine.from_frame) != frame:
         return False
     for path in scenario_paths():
-        other = load_scenario(path)
+        other = loaded(path)
+        if other is None:
+            continue
         if other.name == mine.name or other.base != mine.base or other.from_frame != mine.from_frame:
             continue
         try:
@@ -663,6 +746,85 @@ def run_calibrate(scenarios: Sequence[Scenario]) -> list[str]:
         turns = calibrate_turns(scenario)
         write_turns(SCENARIOS / f"{scenario.name}.toml", turns)
         lines.append(f"{scenario.name}: {len(turns)} turns {list(turns)}")
+    return lines
+
+
+# ── the enemies of a battle (enemy_hp) ─────────────────────────────────
+
+class EnemySlot(BaseModel):
+    """A live T1 battle object of the enemy side at the start of a game frame."""
+    model_config = ConfigDict(frozen=True)
+    frame: int
+    slot: int
+    hp: int
+    max_hp: int
+    name_id: int
+
+    @property
+    def hp_address(self) -> int:
+        return T1_OBJECTS + self.slot * T1_SIZE + HP
+
+    def line(self) -> str:
+        return (f"game {self.frame}: T1 object {self.slot} NameID {self.name_id:#x} HP {self.hp}/{self.max_hp} "
+                f"(HP at {self.hp_address:#010x}; half {self.max_hp // 2}: poke {self.hp_address:#x}={self.max_hp // 2 - 1:#x}/2)")
+
+
+def enemy_slots(ewram: bytes, frame: int) -> list[EnemySlot]:
+    """The live enemy-side T1 objects (active bit set, Alliance 1, MaxHP != 0) in an EWRAM image (0x02000000 on)."""
+    def u16(address: int) -> int:
+        return int.from_bytes(ewram[address - 0x02000000:address - 0x02000000 + 2], "little")
+    active = int.from_bytes(ewram[T1_ACTIVE - 0x02000000:T1_ACTIVE - 0x02000000 + 4], "little")
+    out: list[EnemySlot] = []
+    for slot in range(1, min(T1_SLOTS, 32)):
+        base = T1_OBJECTS + slot * T1_SIZE
+        if not active >> (31 - slot) & 1 or ewram[base + ALLIANCE - 0x02000000] != 1 or not u16(base + MAX_HP):
+            continue
+        out.append(EnemySlot(frame=frame, slot=slot, hp=u16(base + HP), max_hp=u16(base + MAX_HP), name_id=u16(base + NAME_ID)))
+    return out
+
+
+def read_enemies(scenario: Scenario, frames: Sequence[int]) -> list[EnemySlot]:
+    """Replay the original from the scenario's state at `from` (its own trace and pokes) and read the enemy objects at the
+    start of each game frame in `frames` (mgba_run --dump-mem-at-when; the dumps go to a temporary directory)."""
+    import tempfile                                                         # noqa: PLC0415
+    from wf.routes import route_named                                       # noqa: PLC0415
+    from wf.tools import intervene as it                                    # noqa: PLC0415
+    from wf.types import RouteName                                          # noqa: PLC0415
+    route = route_named(RouteName(scenario.name))
+    mgba_run, bios = it._resolve_mgba_run(), it._resolve_game_bios()
+    first = int(scenario.from_frame)
+    wanted = sorted(int(frame) for frame in frames)
+    if not wanted or wanted[0] < first:
+        raise ToolOutputError(f"{scenario.name}: frames must be at or after from ({first})")
+    _save_state(route, first, mgba_run, bios)
+    with tempfile.TemporaryDirectory() as tmp:
+        prefix = str(Path(tmp) / "mem")
+        cmd = [str(mgba_run), str(it._origin_rom()), "--quiet", "--frames", str((wanted[-1] - first) * 3 + 1000),
+               "--bios", str(bios), "--input", str(route.trace), "--game-frame-addr", it._game_frame_addr(),
+               "--load-state", str(it.state_path_at(route, first)), "--resume-game-frame", str(first),
+               "--until-game-frame", str(wanted[-1] + 1),
+               "--dump-mem-at-when", ",".join(str(frame) for frame in wanted), prefix] + it.replay_flags(route)
+        done = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=it.STATE_RUN_TIMEOUT)
+        if done.returncode != 0:
+            raise ToolOutputError(f"{scenario.name}: the dump run failed ({done.returncode}): {done.stderr[-400:]}")
+        out: list[EnemySlot] = []
+        for frame in wanted:
+            path = Path(f"{prefix}_{frame}.ewram.bin")
+            if not path.exists():
+                raise ToolOutputError(f"{scenario.name}: no dump at game frame {frame} (the run ended before it)")
+            ewram = path.read_bytes()
+            mega = T1_OBJECTS + HP - 0x02000000
+            print(f"{scenario.name}: game {frame}: MegaMan HP {int.from_bytes(ewram[mega:mega + 2], 'little')}, "
+                  f"game state subsystem {ewram[0x1B80]:#x}", flush=True)
+            out += enemy_slots(ewram, frame)
+        return out
+
+
+def run_enemies(scenarios: Sequence[Scenario], frames: Sequence[int]) -> list[str]:
+    lines: list[str] = []
+    for scenario in scenarios:                    # built before (`wf scenario build`): routes.tsv is read at import
+        found = read_enemies(scenario, frames)
+        lines += [f"{scenario.name}: {slot.line()}" for slot in found] or [f"{scenario.name}: no live enemy object"]
     return lines
 
 

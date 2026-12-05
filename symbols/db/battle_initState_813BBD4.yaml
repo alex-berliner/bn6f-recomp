@@ -2,8 +2,9 @@ name: battle_initState_813BBD4
 address: '0x0813BBD4'
 kind: function
 status: confirmed
-summary: Initializes a battle-related state buffer plus three 0x31-byte I/O scratch buffers pulled from the toolkit,
-  then runs the battle sub-init sequence (layout, sprite/cell setup, etc.) on the state buffer.
+summary: 'NaviCust rebuild: zeroes the bug counters unk_200431C and the run lists unk_2006CF8/C88/CC0, then fills them
+  from the board unk_200414C and the placed programs unk_2004190 (command line, off-line programs, same-colour
+  neighbours, colour count, border cells).'
 interface: 'void sub_813BBD4(u32 toolkit_ptr /* r10 */);
 
   // returns nothing; r4..r8 preserved, r9/r10 clobbered, NZCV clobbered, r0..r3 / lr clobbered
@@ -21,6 +22,15 @@ details: "Reads a 32-bit pointer from \"oToolkit_Unk200431c_Ptr\" at (r10) into 
   \ are kept\nacross the call, suggesting the callers rely on those locals being untouched.\nThe body is a pure\
   \ tail-call to sub_813C584 (mov r0,r7; bl ...; pop {r4-r7,pc}).\n"
 evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Read as part of the NaviCust reload (applyNaviStatsMaybe_813C458 -> battle_initState_813BBD4 ->
+    applyNavicustPrograms_813C684, sub_813CBCC); the earlier summary called these structures battle objects and items.
+    The data: board unk_200414C, slots unk_2004190, entries StructArr_813944C, counters unk_200431C. tools/navicust_scenarios.py
+    predict reimplements the rebuild and matches the game''s counters for four layouts (scn_nc_1..4 at game frame 65917).'
+  reproduce: python3 tools/navicust_scenarios.py show && ./wf scenario build scn_nc_1 && tools/wf/.venv/bin/python -P
+    tools/chip_probe.py watch scn_nc_1 0x0200431C 16
+  result: 'plan 1 counters 00 02 01 01 06 00 01 00 00 01 00 00 02, as predicted'
 - method: readable-c
   date: '2026-10-11'
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-101418);

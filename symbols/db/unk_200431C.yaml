@@ -1,0 +1,24 @@
+name: unk_200431C
+address: '0x0200431C'
+kind: ram
+previous_names: []
+status: confirmed
+summary: 'NaviCust bug counters u8[16] by bug category (StructArr_813944C byte 4; 0xB/0xC colour count), rebuilt by
+  battle_initState_813BBD4 on every reload; sub_813CBCC runs byte_813CC18[16 * c + 4 * min(n, 3)].'
+details: |
+  +1 per program of type 0 off the command line (sub_813BC98), per plus part on the command line
+  (battle_categorizeRandomIds_813BC1C), per program with a cell on a border cell of the board (battleItems_countByType_813C584,
+  cell type 3 of byte_813B1EC/2CD/3AE by key item 0x71), per same-colour neighbour (battle_updateTargetPanelsAllRows_813BD24:
+  the program's shape moved one cell left, right, up and down; border cells, byte_813C640, are never neighbours; the
+  neighbour's category counts); sub_813BEA8 adds 1 to [0xB] for 5 colours among the placed programs and 2 to [0xC] for
+  more.
+evidence:
+- method: runtime
+  date: '2026-12-05'
+  detail: Four layouts written at game frame 65845 of beastsp_r11 (tools/navicust_scenarios.py plans 1-4); after the
+    reload at 65915-65917 the 16 bytes equal the prediction of navicust_scenarios.py predict in every plan.
+  reproduce: ./wf scenario build scn_nc_3 && tools/wf/.venv/bin/python -P tools/chip_probe.py watch scn_nc_3 0x0200431C 16
+  result: 'plan 3: 00 03 00 02 02 00 00 04 03 03 00 00 02'
+related: [byte_813CC18, battle_initState_813BBD4, unk_2004190]
+open_questions: []
+sources: [Claude session 2026-12-05 (navicust scenario kind)]

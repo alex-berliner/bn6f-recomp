@@ -10,6 +10,14 @@ evidence:
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_81054D8:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
   result: strb [r6,#oAIState_Unk_05], bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#6
+- method: runtime
+  date: '2026-12-05'
+  detail: 'The attack branch (bl battle_aiStartAttack at 0x08105524, action 0xE) runs once the three counters at AIState +4, +5,
+    +6 have each reached 2 twice with HP < MaxHP/2 (the toggle at +7 flips each time): only scn_hp_r11_falzar reaches it
+    (Falzar''s HP poked to 999 of 2000 at game frame 66900, a Recov300 pile, 18000 frames, 21 custom screens); the routes'' own
+    Falzar fights and the 6000-frame first try (8 custom screens, HP 999 -> 659) do not.'
+  reproduce: 'python3 -c "import json,glob; print([p for p in glob.glob(''build/intervene/exec-maps-spare/*.json'') if str(0x08105524) in json.load(open(p))[''first'']])"'
+  result: '[''build/intervene/exec-maps-spare/scn_hp_r11_falzar.json'']'
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

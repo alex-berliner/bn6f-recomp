@@ -152,3 +152,54 @@ def test_menu_tour_is_pokeless_and_deterministic() -> None:
         "inputs": {"generator": "menu_tour", "seed": 1, "length": 1500, "k": 4, "items": [0, 2]}})
     assert sc.input_lines(scenario) == sc.input_lines(scenario) and sc.input_lines(scenario)
     assert sc.input_lines(scenario)[0].startswith("11010,")                                              # START 10 frames after the start
+
+
+def test_enemy_hp_kind_needs_an_enemy_hp_write_and_only_approved_writes() -> None:
+    hp = f"{sc.T1_OBJECTS + 2 * sc.T1_SIZE + sc.HP:#x}=0x3e7/2"               # T1 object 2's HP
+    assert sc.enemy_hp_slot(sc.T1_OBJECTS + 2 * sc.T1_SIZE + sc.HP) == 2
+    assert sc.enemy_hp_slot(sc.T1_OBJECTS + sc.HP) is None                     # object 0 is MegaMan
+    assert sc.enemy_hp_slot(sc.T1_OBJECTS + 2 * sc.T1_SIZE + sc.MAX_HP) is None
+    make(kind="enemy_hp", pokes=[{"frame": 11005, "writes": "0x2001b9c=0x080AEF30/4"},
+                                 {"frame": 11100, "writes": hp + ",0x203cdb0=0xf3/2,0x2004c32=*0x20008b2^0x81/1"}])
+    with pytest.raises(ValueError, match="writes an enemy's HP"):
+        make(kind="enemy_hp")                                                  # the encounter pointer alone
+    with pytest.raises(ValueError, match="not 0x20047da"):
+        make(kind="enemy_hp", pokes=[{"frame": 11100, "writes": hp + ",0x20047da=0x10/1"}])
+
+
+def test_navicust_kind_needs_a_navicust_write_and_only_approved_writes() -> None:
+    board = f"{sc.NAVICUST_BOARD + 21:#x}=0x1/1"                                # command-line cell (0, 3) holds slot 0
+    slot = f"{sc.NAVICUST_SLOTS:#x}=0x3000020/4,{sc.NAVICUST_SLOTS + 4:#x}=0x0/4"  # slot 0: Shield at x 0, y 3
+    make(kind="navicust", pokes=[{"frame": 11005, "writes": board + "," + slot + ",0x203cdb0=0xf3/2,0x2004c32=*0x20008b2^0x81/1"}])
+    assert sc.navicust_address(sc.NAVICUST_SLOTS + 49 * 8 - 1) and not sc.navicust_address(sc.NAVICUST_SLOTS + 49 * 8)
+    assert not sc.navicust_address(sc.NAVICUST_BOARD + 49)
+    with pytest.raises(ValueError, match="writes the NaviCust board"):
+        make(kind="navicust")                                                  # the encounter pointer alone
+    with pytest.raises(ValueError, match="not 0x20047da"):
+        make(kind="navicust", pokes=[{"frame": 11100, "writes": board + ",0x20047da=0x10/1"}])
+
+
+def test_enemy_slots_reads_live_enemy_objects_from_an_ewram_image() -> None:
+    ewram = bytearray(0x40000)
+
+    def put(address: int, value: int, size: int) -> None:
+        ewram[address - 0x02000000:address - 0x02000000 + size] = value.to_bytes(size, "little")
+    for slot, alliance, hp, max_hp in ((0, 0, 500, 500), (1, 1, 1200, 2000), (3, 1, 0, 0), (4, 1, 80, 80)):
+        base = sc.T1_OBJECTS + slot * sc.T1_SIZE
+        put(base + sc.ALLIANCE, alliance, 1)
+        put(base + sc.HP, hp, 2)
+        put(base + sc.MAX_HP, max_hp, 2)
+        put(base + sc.NAME_ID, 0x179, 2)
+    put(sc.T1_ACTIVE, (1 << 31) | (1 << 30) | (1 << 28), 4)                     # objects 0, 1, 3 live; 4 is not
+    found = sc.enemy_slots(bytes(ewram), 100)
+    assert [(slot.slot, slot.hp, slot.max_hp) for slot in found] == [(1, 1200, 2000)]
+    assert found[0].hp_address == 0x0203AA88 + 0x24
+    assert "poke 0x203aaac=0x3e7/2" in found[0].line()
+
+
+def test_routes_tsv_update_keeps_every_line(tmp_path: Path) -> None:
+    tsv = tmp_path / "routes.tsv"
+    tsv.write_text("battles1\t20000\t0\n")
+    sc._update_routes_tsv(tsv, make())
+    sc._update_routes_tsv(tsv, make(name="scn_u"))
+    assert tsv.read_text() == "battles1\t20000\t0\nscn_t\t13000\t0\t11000\nscn_u\t13000\t0\t11000\n"

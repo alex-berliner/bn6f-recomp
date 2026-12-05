@@ -1,0 +1,42 @@
+name: applyNavicustPrograms_813C684
+address: '0x0813C684'
+kind: function
+previous_names: []
+status: confirmed
+summary: 'Runs the handler navicust_jt_NCPs[prog >> 2] of every active NaviCust program: the command-line programs
+  (unk_2006CF8, x = 6..0, one per family), the plus parts off the command line (unk_2006C88), the plus parts on it
+  (unk_2006CC0).'
+interface: '() -> void; r10 = toolkit; called only from applyNaviStatsMaybe_813C458 after battle_initState_813BBD4
+  filled the three run lists'
+details: |
+  The three lists are bytes "slot + 1" (0 = none) into the placed programs unk_2004190; prog is the slot's u16, the
+  index of the 16-byte entry StructArr_813944C[prog] and of the handler navicust_jt_NCPs[prog >> 2] (47 handlers:
+  0 sub_813C808, an empty return for prog 1-3, then SuperArmor ... HPPlus500 in item order).
+  1. unk_2006CF8[6..0] (command-line programs of type 0, by board column): byte_2006DD8[x] = the entry's family byte
+     b0; a non-zero family already seen at a higher column skips the handler (Shield/Reflect/AntiDmg family 2,
+     Humor/Poem 4, ChpShufl/NumbrOpn 5, the four drop programs 3, SuperArmor 1: one of each runs).
+  2. unk_2006C88[0..48] (slots off the command line whose type is not 0: plus parts).
+  3. unk_2006CC0[0..48] (command-line slots of type 1 or 2: plus parts there run too, and are bugs).
+  Then petnavi_setStat42ToStat3EPlusCounter_803CED4 and battle_clearIncompatibleChipSlot_813CEA0.
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Read with battle_initState_813BBD4, battle_categorizeRandomIds_813BC1C (command line: row 3 of the board,
+    battle_checkItemFlagFor_813B9B4(x, 3) for x = 6..0) and sub_813BC98 (the rest). tools/navicust_scenarios.py predict
+    reimplements the lists and the order the handlers run in.'
+  refs: [bn6f/asm/asm37_0.s:2202, bn6f/asm/asm37_0.s:787]
+  reproduce: python3 tools/asmcat.py applyNavicustPrograms_813C684 && python3 tools/navicust_scenarios.py show
+  result: plan 1 runs MegFldr1, SuperArmor, ChpShufl, GigFldr1, Humor, Shield, Custom1, then the plus parts
+- method: runtime
+  date: '2026-12-05'
+  detail: 'beastsp_r11 with the board and slots of tools/navicust_scenarios.py plans 1-4 written at game frame 65845:
+    the EnterMap of the map change at 65915 runs the reload (reloadCurNaviStatBoosts_813c3ac); the bug counters
+    unk_200431C read at 65917 equal the prediction for all four plans, and the boss battle settings are still written
+    at 66764. The scenarios scn_nc_1..4 (kind navicust) run the handlers in their execution maps.'
+  reproduce: ./wf scenario build scn_nc_1 && tools/wf/.venv/bin/python -P tools/chip_probe.py watch scn_nc_1 0x0200431C 16
+  result: 'plan 1: 00 02 01 01 06 00 01 00 00 01 00 00 02 (prediction 0 2 1 1 6 0 1 0 0 1 0 0 2); plans 2, 3 and 4 equal
+    their predictions too'
+coverage: []
+related: [navicust_jt_NCPs, applyNaviStatsMaybe_813C458, battle_initState_813BBD4, unk_2004190, unk_200414C, StructArr_813944C]
+open_questions: []
+sources: [Claude session 2026-12-05 (navicust scenario kind)]

@@ -90,3 +90,5 @@ tools/traces/*_s[0-9]*.sav
 tools/traces/*_r[0-9]*.sav
 # scenario routes: links to their base route's save (`wf scenario build` makes them)
 tools/traces/scn_*.sav
+# wf scenario build: the lock around routes.tsv updates (parallel builds)
+tools/traces/routes.tsv.lock

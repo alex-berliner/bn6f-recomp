@@ -7,7 +7,7 @@ launcher at the root) is `python -m wf ARGS` with this folder's venv.
                        # one whole symbol-discovery batch: pick, draft (pause), intervene on the spare box, judge
                        # (pause), stage bn6f, stage recomp, suite on the spare box, land. Answer each pause with
                        # `wf answer RUN_ID ANSWER.json`; docs/workflows/discover.md
-  python -m wf scenario build|map|calibrate NAME... | --all [--spare [USER@HOST]]
+  python -m wf scenario build|map|calibrate|enemies NAME... | --all [--spare [USER@HOST]]
                        # scripted test routes (tools/traces/scenarios/NAME.toml): build = the route files and its
                        # routes.tsv line; map = its execution map for [from, to]; docs/workflows/scenario.md
   python -m wf intervene-routes FUNCTION...      # the shortest recorded route whose execution map enters each one (TSV)
@@ -392,10 +392,11 @@ class DocsCommand(BaseModel):
 
 class ScenarioCommand(BaseModel):
     command: Literal["scenario"]
-    action: Literal["build", "map", "calibrate"]
+    action: Literal["build", "map", "calibrate", "enemies"]
     names: tuple[str, ...]
     all: bool
     spare: str | None = None      # map: on the spare box ("" = the default one)
+    at: str | None = None         # enemies: the game frames to read, comma separated
 
 
 Command = (VerifyCommand | CaptureCommand | FarmCommand | QueueCommand | DraftsCommand
@@ -915,6 +916,10 @@ def start_scenario(command: ScenarioCommand) -> None:
         lines = scenario.run_build(scenarios)
     elif command.action == "calibrate":
         lines = scenario.run_calibrate(scenarios)
+    elif command.action == "enemies":
+        if not command.at:
+            raise SystemExit("wf scenario enemies NAME --at FRAME[,FRAME...]")
+        lines = scenario.run_enemies(scenarios, [int(frame, 0) for frame in command.at.split(",")])
     elif command.spare is not None:
         lines = scenario.run_map_on_spare(scenarios, command.spare)
     else:
@@ -1243,14 +1248,16 @@ def parse_command() -> Command:
 
     scenario_parser = commands.add_parser("scenario", help="scripted test routes that start just before a battle: "
                                                            "build their traces, build their execution maps")
-    scenario_parser.add_argument("action", choices=["build", "map", "calibrate"],
+    scenario_parser.add_argument("action", choices=["build", "map", "calibrate", "enemies"],
                                  help="build: tools/traces/NAME.trace/.poke/.sav and the routes.tsv line; "
                                       "map: the execution map of the frames [from, to]; "
-                                      "calibrate: the custom-screen turns of a chip_use scenario (writes them into its TOML)")
+                                      "calibrate: the custom-screen turns of a chip_use scenario (writes them into its TOML); "
+                                      "enemies: the live enemy T1 objects (slot, HP address, HP/MaxHP) at the --at frames, on the original")
     scenario_parser.add_argument("names", nargs="*", help="scenario names (tools/traces/scenarios/NAME.toml)")
     scenario_parser.add_argument("--all", action="store_true", help="every scenario")
     scenario_parser.add_argument("--spare", nargs="?", const="", default=None, metavar="USER@HOST",
                                  help="map on the spare box (default: env WF_SPARE, else alex@10.67.1.167)")
+    scenario_parser.add_argument("--at", default=None, metavar="FRAMES", help="enemies: game frames, comma separated")
 
     docs = commands.add_parser("docs", help="regenerate docs/workflows from the code")
     docs.add_argument("out_dir", type=Path, nargs="?", default=REPO / "docs/workflows")

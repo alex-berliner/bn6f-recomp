@@ -40,6 +40,14 @@ evidence:
     +4 flag driving both branches. Name and intent fit; summary is slightly imprecise on the flag field
     but overall agrees.; run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under GUI sprite entity types 0x20/0x27
+    of off_804646C, spawned only from PET Network (Comm) submenu functions of the connected states (sub_812F2D0,
+    sub_812EB92, sub_812EBB8) (docs/reviews/never-run-roots.md, Proofs: enemy actions and GUI types). A single player
+    of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why object_initGuiSprite
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What sprite resource 0x12 depicts (need callers or the GUI resource table)
 - Meaning of the halfwords 0x300/0x260 stored into the slot list

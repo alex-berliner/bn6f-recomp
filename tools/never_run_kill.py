@@ -47,12 +47,18 @@ def addr_of(nm):
     return int(nm, 16)
 
 
-def clean(a, D):
+# the address a source line assembles to: a mention on the line of a killed site (a `bl` proven never taken) does not count
+line_addr = {(os.path.relpath(path, ROOT), r.info.lines[addr][1]): addr for addr, path in r.info.line_paths.items()}
+
+
+def clean(a, D, ks=frozenset()):
     if a not in r.meta:
         return True
     nm = r.meta[a][3]
     for p, no, text in mentions.get(nm, ()):
         if re.match(r"^\s*\.word\s+" + re.escape(nm) + r"(\+1)?\s*(//.*)?$", text):
+            continue
+        if line_addr.get((p, no)) in ks:
             continue
         if p.endswith("asm00_1.s") and any(lo <= no <= hi for lo, hi in nrr.OBJ_TABLE_LINES):
             continue
@@ -101,7 +107,7 @@ for gname, groups in spec.items():
                 else:
                     ok = False
                     break
-            if ok and (n in dlabels or clean(n, D)):
+            if ok and (n in dlabels or clean(n, D, ks)):
                 D.add(n)
                 via[n] = sorted(v)
                 changed = True

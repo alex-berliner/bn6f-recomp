@@ -501,4 +501,102 @@ Reproduce:
     grep -n -A12 '^object_timerDialogueUpdate:' bn6f/asm/asm33.s; grep -n -A6 '^rfu_checkIdMatch:' bn6f/asm/asm37_0.s
     grep -n -A4 '^startScreen_TstZero:' bn6f/asm/asm03_1_1.s
 
-Last updated: 2026-12-05 15:09 EST
+### 5. AIAttackJumptable actions no chip has, and the open GUI types (2026-12-05)
+
+Before this section: 1,657 never run (that count was taken before the scenarios and maps other agents added since).
+After it: **1,480 never run, goal at most 1,637** (83 exclusions: 24 `gregar`, 40 `unreachable`, 19 `link`; plus
+scenario scn_anti_r9_1). `python3 tools/coverage.py target --spare`.
+
+**The Anti chip counters (0x47 16, 0x48 4, 0x4B 12): reachable, scenario scn_anti_r9_1.** These are not enemy
+actions. hiveBlockHappensHere_802CEF4 (the hit handler) reads the trap chip the hit object's alliance set
+(getTable2036720EntryFields_802CE78):
+
+| trap chip | trigger | AIFlags | action |
+|---|---|---|---|
+| 0xBB AntiDmg | a hit of 10+ damage (any hit when AIData Flags 0x800) | 0x200 | 0x47 |
+| 0xBC AntiSwrd | a hit with collision flag 0x2000 (sword) and not 0x20000 | 0x400 | 0x48 |
+| 0x157 BodyGrd | any hit | 0x8000 | 0x4B |
+
+playerAI_update_80EA734 passes the flags to ai_useChipAttack, which sets the action. No route and no chip pile
+held these chips. scn_anti_r9_1 is the beastsp_r9 ProtoMan battle (record 0x080AEFE0, a sword navi) with a pile of
+AntiDmg, BodyGrd, AntiSwrd twice each (one per hand, Cannon * filler) and chip_use: **39 new target functions**, all three
+actions. The same pile against Cybeast Falzar (beastsp_r11 66763) and Bass (50914) gave 35 and 16, all inside the 39
+(dropped). Suite: 451 checkpoints, 0 mismatches. Related: off_80EB6F8 tiers +0x18/+0x1C/+0x20/+0x38 are thrown chips (action 0x12,
+tier = subfamily: BlkBomb, BugBomb, VDoll, FlshBom); scn_tier_r11_1 runs 31 new functions (scenario.md).
+
+**Actions 0x1D, 0x45, 0x5C, 0x5D, 0x5E (14): proven, 5 `gregar`, 9 `unreachable`.** An AI object's CurAction is
+written by object_setAttack0..5 and a few strb sites. Every constant store of these values is the return of an
+off_80117D4 handler: 0x1D idx 4, 0x45 idx 0x14 and 0x5B, 0x5C idx 0x52, 0x5D idx 0x39, 0x5E idx 0x6D. The computed
+setters store a chip's attack_family (`ldrb [chip,#0xB]` in ai_pickAttackChip, ai_selectNaviChip, sub_802D4F0,
+sub_802DF34, sub_802DF8C; `mov r0, r4` in the virus and navi chip users; useChipRelated_80127C0) or an off_80117D4
+return (playerAI_tryExecuteAttackChip_800FB54). No chip has these families, and none of the handlers in R (section 2
+and 3) returns these values. Idx 4 and 0x14 are Gregar TF rows; 0x39, 0x52, 0x5B, 0x6D are not in R.
+
+**Action 0x4C (15): proven, `gregar`.** Setters: off_80117D4 idx 0x1A (Gregar beast), and loc_801AFE4 when AIFlags
+0x8000000 is set. That flag comes from:
+- sub_802DD10, called only from sub_802D6C4 after sub_802DD1E, which always returns 0 (dead);
+- applyDamageToPlayer_801ba12 at HP 0, if battle_isAllianceActiveAndAiFlag0x4000_802DD2A: NaviStats 0x29 != 0 and
+  AIData Flags 0x4000. Flags 0x4000 is set only by sub_802D8F0 (battle_applyHitElementEffect slot 8), which runs
+  only under Flags 0x1000. Flags 0x1000 is set only at loc_8017C56, from AIFlags 0x4000000. That is set only by
+  sub_802DCDE, called only by sub_801486C when byte +4 of a received packet copy (dword_20367F0+0xC or +0x1C,
+  copied from byte_203F558 / byte_203F658 by sub_80147E4) is not 0xFF.
+- In single player both packets are the loopback of dword_203CBE0 (sub_801FF18, one word per frame). Its +0xBC is
+  byte_203CED0+4 (battle_backupStateForRestart_800B3A2), which only sub_8015940 (0xFF) and the unused sub_802DCD8
+  write. Runtime on battles1: 0x0203F55C and 0x0203F65C read 0xFF from game frame 1618.
+- Named stores to AIData AIFlags (0x44) and Flags (0x48) exist only in the four Set/Clear helpers.
+
+So 0x4C needs Gregar or a link partner's navi change. Still open in the family list: 0x3D, 0x4E, 0x50 (Full Synchro
+Beast Out over a cross) and 0x5A (NaviCust AntiDmg BLeft), as in section 3.
+
+**GUI types (off_804646C).** `tools/gui_spawn_types.py` lists every spawn site per type; the computed ones are
+resolved as in section 4.
+
+| type (offset) | fns | spawned by | verdict |
+|---|---|---|---|
+| 0x09 (+0x24), 0x19 (+0x64), 0x1B (+0x6C), 0x1D (+0x74), 0x24 (+0x90), 0x29 (+0xA4), 0x38 (+0xE0) | 35 | nothing | **excluded** `unreachable` |
+| 0x27 (+0x9C) | 12 | e_spawnFromTableAndPlaceByAltY from sub_812EB92 / sub_812EBB8 (link-excluded Comm functions) | **excluded** `link` |
+| 0x20 (+0x80) | 7 | battle_spawnEStructIfSlotEmpty / battle_spawnEStruct1IfEmpty, only from battle_initBgAndLayers, only from sub_812F2D0 (Comm state 0x30, link-excluded) | **excluded** `link` |
+| 0x3A (+0xE8) | 53 | main subsystem 0x0C (cb_8038AD0) | open (C): see below |
+| 0x06 (+0x18), 0x07 (+0x1C), 0x08 (+0x20) | 20 | main subsystem 0x18 (battle_initScene table; event scripts byte_80393A4, dword_80394CC) | open: see below |
+| 0x37 (+0xDC), 0x41 (+0x104) | 8 | init_eventSceneState (pause submenu 0xC) | open, as in scenario.md |
+| 0x0B (+0x2C) | 8 | ow_runEventStepFromStateTable | open, as in section 2 |
+
+- **Subsystem 0x0C is the all-stars screen.** sub_8038A9C enters it only when GetTitleScreenIconCount has every bit of
+  0xF6: EVENT_E00, chip library counts of at least 200 standard, 0x27 mega, 5 giga, 0x1D of category 4, and EVENT_370.
+  It runs from the ending cutscene (init_resetGameState via sub_8097654); beastsp_r2 and r11 run it and take the other
+  branch (call_803D1AC). The other entry, sub_80385F0, is called only by sub_8005D88, whose three callers sub_8088CA0,
+  sub_808BEFC and sub_80924D0 have no referrer (no bl, no ROM word). So it needs a save with those stars: not reachable
+  by input from a beastsp state, and not proven out of reach for a single player, so not excluded.
+- **Subsystem 0x18** is entered by sub_8039570 from sprite_loadTilesDuringFadeOrRun (sub-state 0x58 of cb_8048FD4's
+  state 8, the wireless lobby) and from its own sub_8039ECC table. In cb_8048FD4 the sub-states past 8 need
+  rfu_checkIdMatch (the adapter id) to reach 0xC; 0x58 is written only by sub_80495B4 (sub-state 0x54), and no
+  constant writer of 0x54 was found (written by a script or a computed store, not traced). Left open.
+
+Reproduce:
+
+    grep -n -A60 '^hiveBlockHappensHere_802CEF4:' bn6f/asm/asm03_0.s
+    python3 tools/coverage.py target --spare --list build/repro/never.tsv
+    python3 tools/never_run_kill.py build/repro/aiact_kill.json build/repro/never.tsv   # 5 + 9 + 15 = 29
+    python3 tools/never_run_kill.py build/repro/gui_kill.json build/repro/never.tsv     # 35 + 19 = 54
+    python3 tools/gui_spawn_types.py
+    grep -n -A14 '^loc_801AFE4:' bn6f/asm/asm00_2.s; grep -n -A8 '^sub_802DD1E:' bn6f/asm/asm03_0.s
+    . tools/common.sh; $MGBA_RUN $ORIG_ROM --bios $GBA_BIOS --input tools/traces/battles1.trace --frames 200000 \
+      --game-frame-addr $GAME_FRAME_ADDR --until-game-frame 4000 --watch-writes 0x0203F558 16 0 4000 --quiet \
+      $(poke_args $ORIG_ROM tools/traces/battles1.trace)
+
+Kill specs (build/repro/aiact_kill.json, gui_kill.json): AIAttackJumptable words (action - 0x10) * 4 for 0x1D, 0x45
+(gregar), 0x5C-0x5E (unreachable), 0x4C (gregar); off_804646C words type * 4.
+
+
+### Row 12 (T4 0x79 chain, 54): one gate, not proven yet (2026-12-05)
+
+sub_80E90FE (spawns T4 0x79) has three callers, the bl sites 0x080106A6 (battle_lowHPTileTrigger_8010660), 0x08010724
+(battle_applyInvisibleClear_80106C0) and 0x080107A2 (battleObject_stealChipFromEnemyNavi_8010740); each function returns at its
+first test, GetBattleEffects & 8, before the bl. With the three sites killed, `tools/never_run_kill.py` marks all 54 dead (the tool
+now lets a mention on a killed site's own line go; before, the bl lines kept sub_80E90FE alive): `echo '{"lowhp": [{"kill_sites":
+["0x080106A6", "0x08010724", "0x080107A2"]}]}' > build/repro/lowhp_kill.json && python3 tools/never_run_kill.py
+build/repro/lowhp_kill.json build/repro/never.tsv`. Enemy HP does not help (the effect bit is tested before HP; enemy_hp
+scenarios, docs/workflows/scenario.md). Not excluded: bit 8 is in all of battleSettingsList1 and in no list-0 record, but the
+settings that StartBattle's other callers can pass are not all listed yet (symbols/db battle_lowHPTileTrigger_8010660).
+
+Last updated: 2026-12-05 18:37 EST

@@ -1,0 +1,39 @@
+name: byte_813CC18
+address: '0x0813CC18'
+kind: data
+previous_names: []
+status: confirmed
+summary: 'NaviCust bug handlers: word [16 * category + 4 * level], level = min(unk_200431C[category], 3); sub_813CBCC
+  calls the ones with level 1-3 for categories 1-15; the level-0 words and category 0xA are never called.'
+details: |
+  13 rows of 4 words (categories 0-12; 0 is all zero). The category of a bug is byte 4 of the program entry
+  (StructArr_813944C): 1 SuperArmor/FstBarr/Shield/Reflect/AntiDmg/UnderSht/BodyPack, 2 Humor/Poem, 3 FlotShoe/AirShoes/
+  SlipRunr/AutoHeal, 4 Custom/MegFldr/GigFldr/ChpShufl/NumbrOpn/FldrPak, 5 SneakRun and the drop programs, 6 Collect/
+  Millions, 7 Attack/Speed/Charge plus parts and BustPack, 8 Rush/Beat/Tango, 9 HPPlus; 0xB and 0xC are the colour
+  count (sub_813BEA8: 5 colours -> 0xB + 1, more -> 0xC + 2). Nothing increments category 0xA (no entry has byte 4 =
+  0xA), so its words sub_813CE48, sub_813CE4C, sub_813CE56, sub_813CE60 (and sub_813CE6A, which only they call) cannot
+  run from here; neither can the level-0 words (sub_813CCE8, sub_813CCFC, sub_813CD10, sub_813CD58, sub_813CD88,
+  sub_813CD9C, sub_813CDB0, sub_813CDF0, sub_813CE04, sub_813CE48, sub_813CE78, sub_813CE8C): the dispatch skips a
+  zero level. Categories 0xD-0xF would read past the table into code but nothing increments them.
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'sub_813CBCC: r6 = 1..15, r0 = getUnk200431cTableByteCapped3_813BF0C(r6), `tst r0, r0; beq` skips level 0,
+    else bl to [byte_813CC18 + 16 * r6 + 4 * r0]. Writers of unk_200431C: zero fills (toolkit_resetToolState_813B768,
+    battle_initState_813BBD4, pet_zeroStatSlotBuffer), counter[entry byte 4] += 1 (battle_categorizeRandomIds_813BC1C,
+    sub_813BC98, battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38, battleItems_countByType_813C584)
+    and sub_813BEA8 (indexes 0xB, 0xC). Entry byte 4 over StructArr_813944C[0..0xBB] takes the values 0-9 only.'
+  refs: [bn6f/asm/asm37_0.s:2985]
+  reproduce: python3 tools/asmcat.py sub_813CBCC && grep -n "oToolkit_Unk200431c_Ptr" bn6f/asm/asm37_0.s && python3
+    tools/navicust_scenarios.py show
+  result: categories 1-9, 0xB, 0xC reachable; levels 1-3 only
+- method: runtime
+  date: '2026-12-05'
+  detail: 'scn_nc_1..3 set the counters (read back at game frame 65917 of each): plan 1 1:2 2:1 3:1 4:3 6:1 9:1 C:2,
+    plan 2 3:3 4:3 5:2 7:1 9:2 B:1, plan 3 1:3 3:2 4:2 7:3 8:3 9:3 C:2 (category:count), as tools/navicust_scenarios.py
+    predicts.'
+  reproduce: ./wf scenario build scn_nc_2 && tools/wf/.venv/bin/python -P tools/chip_probe.py watch scn_nc_2 0x0200431C 16
+  result: 'plan 2: 00 00 00 03 04 02 00 01 00 02 00 01'
+related: [sub_813CBCC, unk_200431C, StructArr_813944C, navicust_jt_NCPs]
+open_questions: []
+sources: [Claude session 2026-12-05 (navicust scenario kind)]

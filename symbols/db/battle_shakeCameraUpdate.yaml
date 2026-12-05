@@ -32,6 +32,15 @@ evidence:
     down then 12 frames''. The proposed name is also overly long and speculative.; run wf investigate
     investigate-20261019-015108; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: only under AIAttackJumptable action 0x4C,
+    set by off_80117D4 handler 0x1A (Gregar beast) or at loc_801AFE4 from AIFlags 0x8000000, which needs a link
+    partner''s navi change (packet byte +4 != 0xFF, sub_801486C) or the dead sub_802DD1E path (docs/reviews/never-run-roots.md,
+    Proofs: enemy actions and GUI types). A single player of the Falzar version cannot run it, so it is left out
+    of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_shakeCameraUpdate
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - which battle event/attack installs this as a state handler (no callers known)
 - what the CUR_STATE_UPDATE successor handler does, to confirm the intended sequence

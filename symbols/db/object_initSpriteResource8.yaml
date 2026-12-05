@@ -30,6 +30,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0811AB7C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-223614'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under GUI sprite entity types 0x20/0x27
+    of off_804646C, spawned only from PET Network (Comm) submenu functions of the connected states (sub_812F2D0,
+    sub_812EB92, sub_812EBB8) (docs/reviews/never-run-roots.md, Proofs: enemy actions and GUI types). A single player
+    of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why object_initSpriteResource8
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - what sub_811ABC8 does (final setup step?)
 - what the 0x23 state byte and the [r5,#8]=4 field mean for this object

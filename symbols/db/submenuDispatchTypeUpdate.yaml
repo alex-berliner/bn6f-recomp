@@ -32,6 +32,14 @@ evidence:
     is fine, but the summary could note that r6 being set is for callee use rather than argument passing.;
     run wf investigate investigate-20261019-055111; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: only under GUI sprite entity types 0x09/0x19/0x1B/0x1D/0x24/0x29/0x38
+    of off_804646C, which no code spawns (every entity type comes from battle_initEmotionTableEntry_8046670; tools/gui_spawn_types.py)
+    (docs/reviews/never-run-roots.md, Proofs: enemy actions and GUI types). A single player of the Falzar version
+    cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why submenuDispatchTypeUpdate
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - no callers known, so which object kind uses r5 and when this runs is unconfirmed
 - what sSubmenu is passed for inside each handler is only implied by the store into r6

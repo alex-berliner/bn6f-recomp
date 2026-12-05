@@ -29,6 +29,38 @@ evidence:
     the HP-zero path at 0x0801BA7E).'
   reproduce: grep -n -A14 '^loc_801AFE4:' bn6f/asm/asm00_2.s
   result: 6 Gregar-only actions excluded with their handlers; 0x4C open
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Actions 0x47, 0x48, 0x4B are the player''s Anti chip counters (ai_useChipAttack: AntiDmg 0xBB, AntiSwrd
+    0xBC, BodyGrd 0x157), run by scenario scn_anti_r9_1. Actions 0x1D, 0x45, 0x5C, 0x5D, 0x5E: CurAction of an AI
+    object is written only by object_setAttack0..5 and a few strb sites; a scan of every constant store (mov rX,#V
+    then object_setAttackN, strb CurAction or a handler return) finds V only as the return of off_80117D4 handlers:
+    0x1D idx 4 (sub_8011B4A), 0x45 idx 0x14 and 0x5B, 0x5C idx 0x52, 0x5D idx 0x39, 0x5E idx 0x6D. The computed
+    setters write a chip''s attack_family (ldrb [chip,#0xB]: ai_pickAttackChip, ai_selectNaviChip, sub_802D4F0,
+    sub_802DF34, sub_802DF8C, the virus/navi chip users with mov r0,r4, useChipRelated_80127C0) or an off_80117D4
+    handler''s return (playerAI_tryExecuteAttackChip_800FB54); no chip has these families. Idx 4 and 0x14 are Gregar
+    TF rows, 0x39, 0x52, 0x5B, 0x6D are outside R (off_80117D4 evidence), and no handler in R returns them. So 0x1D
+    and 0x45 are Gregar-only (5 functions), 0x5C, 0x5D, 0x5E unreachable (9).'
+  reproduce: 'grep -n -B2 ''pop {pc}'' bn6f/asm/asm00_2.s | grep -E ''mov r0, #0x(1d|45|5c|5d|5e)$''; python3 tools/never_run_kill.py
+    build/repro/aiact_kill.json build/repro/never.tsv'
+  result: 'kill AIAttackJumptable +0x34 and +0xD4: 5 functions (gregar); +0x130..+0x13C: 9 (unreachable)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Action 0x4C is set by off_80117D4 idx 0x1A (Gregar beast) and at loc_801AFE4 when AIFlags 0x8000000 is
+    set. Its setters: sub_802DD10, called only from sub_802D6C4 behind sub_802DD1E, which always returns 0 (dead);
+    and applyDamageToPlayer_801ba12 at HP 0 when battle_isAllianceActiveAndAiFlag0x4000_802DD2A (NaviStats 0x29
+    != 0 and AIData Flags 0x4000). Flags 0x4000 is set only by sub_802D8F0 (battle_applyHitElementEffect slot 8),
+    which runs only under Flags 0x1000; Flags 0x1000 is set only at loc_8017C56 from AIFlags 0x4000000; that is
+    set only by sub_802DCDE, called only by sub_801486C when byte +4 of the received packet copy (dword_20367F0+0xC
+    / +0x1C, from byte_203F558 / byte_203F658) is not 0xFF. In single player both packets are the loopback of dword_203CBE0,
+    whose +0xBC is byte_203CED0+4 (battle_backupStateForRestart_800B3A2), written only 0xFF (sub_8015940) or by
+    the unused sub_802DCD8; runtime on battles1: 0x0203F55C and 0x0203F65C read 0xFF from game frame 1618 on (writer
+    sub_801FF18, the link word transfer). Named stores to AIData AIFlags/Flags exist only in the Set/Clear helpers.
+    So 0x4C needs Gregar (idx 0x1A) or a link partner''s navi change: 15 functions, class gregar.'
+  reproduce: grep -n -A14 '^loc_801AFE4:' bn6f/asm/asm00_2.s; grep -n -A8 '^sub_802DD1E:' bn6f/asm/asm03_0.s; grep
+    -n -B4 'bl SetAIDataUnk0x48Flag' bn6f/asm/*.s | grep -E '=0x(1000|4000) *$'; python3 tools/never_run_kill.py
+    build/repro/aiact_kill.json build/repro/never.tsv
+  result: 'kill AIAttackJumptable +0xF0: 15 functions (gregar)'
 related:
 - RunAIAttack
 - object_endPwrAtkAction_80EAF36

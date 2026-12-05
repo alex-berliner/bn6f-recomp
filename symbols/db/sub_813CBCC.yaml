@@ -2,8 +2,8 @@ name: sub_813CBCC
 address: '0x0813CBCC'
 kind: function
 status: confirmed
-summary: Dispatches per-slot handlers for the PET Navigator's stat-category table (slots 1-0xF, four stat types),
-  with a special early-exit path when stat 0x1F is set.
+summary: 'NaviCust bug dispatch: for bug categories 1-15 with a count in unk_200431C, calls byte_813CC18[16 * category
+  + 4 * min(count, 3)]; with BugStop (NaviStats byte 0x1F = 1) it zeroes them instead.'
 interface: void processPETNaviStatSlots(void); /* preserves r4-r7; clobbers r0,r1,r2,r3; handlers may write r8-r12;
   flags clobbered */
 details: 'Clears event flag EVENT_1720 (page 0x17, bit 0x20) then calls checkCurPETNaviStats1FIsOne_813C490. If
@@ -18,6 +18,15 @@ details: 'Clears event flag EVENT_1720 (page 0x17, bit 0x20) then calls checkCur
 
   Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Read as part of the NaviCust reload (applyNaviStatsMaybe_813C458 -> battle_initState_813BBD4 ->
+    applyNavicustPrograms_813C684, sub_813CBCC); the earlier summary called these structures battle objects and items.
+    The data: board unk_200414C, slots unk_2004190, entries StructArr_813944C, counters unk_200431C. tools/navicust_scenarios.py
+    predict reimplements the rebuild and matches the game''s counters for four layouts (scn_nc_1..4 at game frame 65917).'
+  reproduce: python3 tools/navicust_scenarios.py show && ./wf scenario build scn_nc_1 && tools/wf/.venv/bin/python -P
+    tools/chip_probe.py watch scn_nc_1 0x0200431C 16
+  result: 'plan 1 counters 00 02 01 01 06 00 01 00 00 01 00 00 02, as predicted'
 - method: readable-c
   date: '2026-10-12'
   detail: Written by hyper/qwen3.8-flash+old through the convert workflow (3 attempt(s), run convert-20261012-122106);

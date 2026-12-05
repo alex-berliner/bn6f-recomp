@@ -80,6 +80,23 @@ evidence:
 
     EOF'
   result: 0 269 / 192 192 (list 0 none, list 1 all)
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Enemy HP does not open it: gate 1 (battle effect bit 8) is read before HP, so a boss at 25% in an enemy_hp scenario
+    still returns 0 there. The 54 never-run functions grouped under it hang on nothing else: sub_80E90FE (spawns T4 0x79) has
+    exactly three callers, the bl sites 0x080106A6 (here), 0x08010724 (battle_applyInvisibleClear_80106C0) and 0x080107A2
+    (battleObject_stealChipFromEnemyNavi_8010740), and each of the three functions returns at its first test of
+    GetBattleEffects & 8 before the bl; with those three sites killed, tools/never_run_kill.py (which now also lets a mention on a
+    killed site''s own line go) marks all 54 dead, T1 0x4B-0x4D, T3 0xC7 and T4 0x79 included (the earlier note that each has
+    other run referrers was wrong). Not excluded yet: the proof that no single-player battle has bit 8 must cover every
+    BattleSettings a battle can read. Known: list 0 none, list 1 all (only getBattleSettingsFromList1, called from
+    battle_startBattle and battleSettings_802D2B2, the link series path behind battle effect 0x400); the RAM copy
+    BattleSettings_200AF60 is filled only by copyBattleSettingsTo_200AF60 from those two; a scan of 0x080AE000-0x080C0000 for
+    16-byte records with an enemy-setup pointer finds bit 8 only in list 1 (96 records with the pointer in that range). Open: the
+    records StartBattle''s callers (scripts, battle_startBattle, encounter rolls) can pass from elsewhere in the ROM.'
+  reproduce: 'echo ''{"lowhp": [{"kill_sites": ["0x080106A6", "0x08010724", "0x080107A2"]}]}'' > build/repro/lowhp_kill.json &&
+    python3 tools/never_run_kill.py build/repro/lowhp_kill.json build/repro/never.tsv'
+  result: '== lowhp: 54 (t1_0x4b_80C3218 .. sub_80E90FE)'
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm00_2.c

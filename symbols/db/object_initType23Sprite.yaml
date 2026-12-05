@@ -36,6 +36,14 @@ evidence:
     r0 is the resource/data word, not ''(32,80)'' directly — coordinates are passed after sprite init. Minor inaccuracies
     warrant a revise, not a full disagree.; run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: only under GUI sprite entity types 0x09/0x19/0x1B/0x1D/0x24/0x29/0x38
+    of off_804646C, which no code spawns (every entity type comes from battle_initEmotionTableEntry_8046670; tools/gui_spawn_types.py)
+    (docs/reviews/never-run-roots.md, Proofs: enemy actions and GUI types). A single player of the Falzar version
+    cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why object_initType23Sprite
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - which game object/caller uses type 0x23 (r5 producer) and what sub_811B3B0 does after the sprite setup
 - what sprite resource 0x14 in unk_2026A00 depicts, to name it after its on-screen role

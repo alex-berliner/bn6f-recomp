@@ -33,6 +33,15 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F014C
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-223614'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: only under AIAttackJumptable actions
+    0x5C/0x5D/0x5E, whose only setters are off_80117D4 handlers 0x52, 0x39, 0x6D, indexes no AIData field holds
+    in a single-player Falzar game; no chip has these attack families (docs/reviews/never-run-roots.md, Proofs:
+    enemy actions and GUI types). A single player of the Falzar version cannot run it, so it is left out of the
+    coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why ai_attackRapidBuster
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - exact enemy/move this belongs to (which enemies use this AI block) and the meaning of HitElement=8 /
   AttackElement=4 in the surrounding state machine

@@ -1,0 +1,33 @@
+name: navicust_jt_NCPs
+address: '0x0813C74C'
+kind: data
+previous_names: []
+status: confirmed
+summary: 'NaviCust program handlers, indexed by prog >> 2 (prog = placed slot u16 = item id - 0x90): 0 sub_813C808 (empty),
+  1 SuperArmor .. 46 HPPlus500 in item order; called by applyNavicustPrograms_813C684 for active programs only.'
+details: |
+  Handler order (index: program): 1 SuperArmor, 2 Custom1, 3 Custom2, 4 MegFldr1, 5 MegFldr2, 6 GigFldr1, 7 FstBarr,
+  8 Shield, 9 Reflect, 10 AntiDmg, 11 FlotShoe, 12 AirShoes, 13 UnderSht, 14 ChpShufl, 15 NumbrOpn, 16 SneakRun,
+  17 OilBody, 18 Fish, 19 Battery, 20 Jungle, 21 Collect, 22 Millions, 23 Humor, 24 Poem, 25 SlipRunr, 26 AutoHeal,
+  27 BustPack, 28 BodyPack, 29 FldrPak1, 30 FldrPak2, 31 BugStop, 32 Rush, 33 Beat, 34 Tango, 35 AttackPlus1,
+  36 SpeedPlus1, 37 ChargePlus1, 38 AttckMAX, 39 SpeedMAX, 40 ChargMAX, 41-46 HPPlus50..HPPlus500. Each handler writes
+  the current PET navi's stats (SetCurPETNaviStatsByte etc.); the battle reads them at its start, so a program change
+  counts from the next reload (applyNaviStatsMaybe_813C458, from reloadCurNaviStatBoosts_813c3ac in EnterMap).
+  BugStop sets NaviStats byte 0x1F = 1, which makes sub_813CBCC skip every bug handler.
+evidence:
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 47 words after applyNavicustPrograms_813C684's literal pool; the names of handlers 1-46 match the program
+    entries StructArr_813944C[4 * index] (type, colour and shape) and the item order of the NaviCust program list.
+  refs: [bn6f/asm/asm37_0.s:2301]
+  reproduce: python3 tools/asmcat.py applyNavicustPrograms_813C684 && python3 tools/navicust_scenarios.py show
+  result: 47 handlers
+- method: runtime
+  date: '2026-12-05'
+  detail: The scenarios scn_nc_1..4 (beastsp_r11, kind navicust) install the programs no route installed; their
+    execution maps (spare box) enter the handlers listed in each TOML's note.
+  reproduce: ./wf scenario map scn_nc_1 scn_nc_2 scn_nc_3 scn_nc_4 --spare && python3 tools/coverage.py target --spare --by-route
+  result: see docs/workflows/scenario.md, "NaviCust programs"
+related: [applyNavicustPrograms_813C684, StructArr_813944C, byte_813CC18]
+open_questions: []
+sources: [Claude session 2026-12-05 (navicust scenario kind)]
