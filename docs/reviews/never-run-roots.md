@@ -239,4 +239,104 @@ Reproduce (build/repro/vbattle.trace = the recipe; vbattle.poke = the poke; vbat
 Note for `--count-entries`: give the TO frame. Without it the parser skips the next argument (here `--save`), and
 mgba_run fails with "cannot create core".
 
-Last updated: 2026-12-05 14:05 EST
+## Attack tables (2026-12-05)
+
+Four attack tables (417 never-run functions before this section). Verdicts as above: (A) a scenario under the current
+rules, (B) link, Gregar or unreachable, (C) a new poke kind or a recording.
+
+After this section: **2,024 never run, goal at most 1,818** (10 `unreachable` exclusions).
+`python3 tools/coverage.py target --spare`.
+
+### 1. PlayerObjectAIAttackJumptables rows 1-11 (113): the link navis, mostly A or C
+
+- **What selects a row.** playerObject_update_80EA484 indexes the table by the player object's AIData.AIIndex, which
+  battle_initNaviFromStats copies from NaviStats.NaviIndex (byte 0x29). A cross does not change it (scn_x_r11_2).
+- **Who has NaviIndex != 0: the player, as a link navi.** init_8013B4E / init_8013B64 write byte 0x29.
+  battle_initSlotsOrderPhaseB_80133EC fills the PET slots from byte_801341B {0, 6, 7, 8, 9, 0xA, 0xB} (offset 4 is
+  hard-coded; byte_8013414 {0, 1-5, 0xB} is the Gregar list). The player's battle stats come from slot
+  CurPETNaviToNaviStatsIndexTable[CurPETNavi] (1 for every navi but MegaMan). CurPETNavi is set by:
+  - the cutscene command 0x6A (CutsceneCmd_change_navi_maybe_80382fe). The Falzar scripts use 6, 7, 8, 9, 0xA
+    (byte_8088D73, byte_808F1D7, byte_808BF43, byte_80928F7, byte_80925AB) and 0 to switch back;
+  - pet_confirmNaviSelect: a chip id from the link accessory, mapped through byte_809CD18 {0, 6-0xB};
+  - the debug text CompText873C5A4 (2, 3, 4: debug only).
+- **Rows** (enemy id = 0x1A0 + row): 6 SpoutMan, 7 TomahawkMan, 8 TenguMan, 9 GroundMan, 0xA DustMan are the story
+  segments where the player controls that navi. 1-5 HeatMan..ChargeMan are Gregar's. 0xB only comes from the link
+  accessory. No battle record lists a player-type enemy (actor type 2). Each navi's action 9 is its charged shot:
+  off_80117D4[BPwrAtk 0x40-0x4A] returns 9.
+- **Runtime:** CutsceneCmd_change_navi_maybe_80382fe runs only in beastsp_r1 and beastsp_r2. Row 6 actions 9/0xA run
+  in r1. Row 7 action 9 and row 0xA action 0xB run in r2. Rows 8 and 9 never run.
+
+| rows | fns | verdict | how |
+|---|---|---|---|
+| 1-5 (Heat..Charge) | 61 | B likely, Gregar (not excluded) | needs NaviIndex 1-5. Every Falzar source gives 0, 6-0xB. Left open: init_8013B64's navi from battle_getLoadedNaviId (unk_203A980+4) |
+| 7 (TomahawkMan) | 5 | A | ai_dispatchHitElementAttack, action 0xA. Base beastsp_r2 at its TomahawkMan battle; script charged B, B+LEFT, A |
+| 0xA (DustMan) | 9 | A | actions 9, 0xA, 0xC. Base beastsp_r2 at its DustMan battle; same input |
+| 8 (TenguMan), 9 (GroundMan) | 37 | A if the segment has an encounter, else C | no route battles as them. Find the segment's map in r2 (frame of cutscene byte_808BF43 / byte_80928F7) and walk there for an encounter; or a recording of those segments with battles |
+| 0 | 1 | open | battle_recoverToPanelPhase (freeze recovery) |
+
+### 2. off_80117D4 B-button and power attacks (105): split, nothing excluded
+
+Five dispatchers read AIData BButton, BPwrAtk, BLeftAbility, NaviBonusIndex and APwrAtk/BeastOutAPwrAtk.
+battleObject_initAIData_800FEEC fills them from NaviStats bytes 4, 5, 7, 0x39, and from 0x44 in battle mode 9. When
+Transformation (0x2C) is not 0 it uses byte_8020354[TF] instead. Most handlers return the action they start.
+
+| source | indexes | fns | verdict |
+|---|---|---|---|
+| Gregar TF (1-5, 0xB, 0xD-0x11, 0x17; the TF proof of the gregar exclusions) | 0x04 0x06 0x07 0x09 0x0B 0x11 0x12 0x14 0x15 0x1A 0x1C 0x27 | 12 | B likely: not excluded, because NaviStats byte 5 is also written by battle_updateNaviForm / object_armEffectAndSetNaviStatsByte (t4 0x84, the time-freeze object) from a spawner value not resolved |
+| Gregar link navis 1-5 (BPwrAtk) | 0x40 0x43 0x44 0x47 0x48 | 5 | B likely (as group 1) |
+| Falzar cross beasts (TF 0x13/0x14/0x16) and B+LEFT (TenguCross 0x10, DustCross 0x2A) | 0x0A 0x10 0x1B 0x1D 0x2A 0x2C | 6 | 0x10 and 0x2A: A (cross + B+LEFT). The rest: C (Beast Out over a cross needs Full Synchro: poke Mood/CounterHitChainFlag, or a recording) |
+| Beast Out BPwrAtk | 0x21-0x26 | 6 | C (Full Synchro, see "Low HP, Beast Out" in scenario.md) |
+| Falzar link navis 7-0xA (BPwrAtk) | 0x42 0x45 0x49 0x4A | 4 | A for 0x45 and 0x49 (r2 segments, hold B); 0x42 and 0x4A as group 1 rows 8/9 |
+| navi 0xB (BPwrAtk 0x32, BLeft 0x34) | 0x32 0x34 | 2 | B likely: link accessory only (not excluded) |
+| NaviCust BLeft: Shield 0x3B, AntiDmg 0x3D, Reflect 0x8B | 0x3B 0x3D 0x8B | 3 | C: NaviCust program bits, or a menu recording that installs them, then B+LEFT |
+| other: 0x05 (nullsub_44, the inline APwrAtk 5 path never dispatches it), 0x30-0x3A, 0x52-0x93 | ... | 67 | open. 0x52-0x93 look like NaviBonusIndex values, used only in battle mode 9 (NaviStats 0x44). Mode-9 records exist: 0x080AF650, 0x080AF660, 0x080AF670 (enemies 0xAF-0xB1). A virus scenario that pokes one is the cheapest test; who writes NaviStats 0x44 was not found |
+
+### 3. AIAttackJumptable actions no chip has (128)
+
+The action is BattleObject+9 (CurAction). Setters were found by scanning every constant object_setAttackN or
+CurAction store, plus the off_80117D4 handler returns.
+
+| actions | fns | set by | verdict |
+|---|---|---|---|
+| 0x35, 0x3C, 0x41, 0x46, 0x4F, 0x56 | 41 | off_80117D4 idx 7, 9, 0x12, 0x15, 0x1C, 0x27: Gregar TF values only | B likely (as group 2, not excluded) |
+| 0x4C | 15 | idx 0x1A (Gregar beast) and loc_801AFE4 | open |
+| 0x3D, 0x4E, 0x50 | 17 | idx 0x0A, 0x1B, 0x1D: Falzar Beast Out over Tengu, Tomahawk and Dust cross | C (Full Synchro) |
+| 0x58 | 6 | idx 0x2A: B+LEFT in DustCross (TF 0xA) | A: chip_use with `cross` = DustCross; in the cross turn hold B and LEFT together (AIFlags 0x10 path, ai_dispatchBLeftAbility) |
+| 0x5A | 3 | idx 0x3D: NaviCust AntiDmg | C (NaviCust) |
+| 0x47, 0x48, 0x4B | 32 | the ai_beginAttack family (asm00_2.s loc_80105BE, loc_80105D2, loc_80105E4, loc_8010646), picked by AIData flags: navi chip use | open: which navi requests these flags not traced |
+| 0x5D, 0x5E, 0x1D, 0x45, 0x5C | 14 | idx 0x39, 0x6D; no constant setter for the others | open |
+
+### 4. off_80F23AC boss navi AI (71): 10 excluded, the rest need long fights
+
+| navi (AI) | fns | missing | trigger | verdict |
+|---|---|---|---|---|
+| ChargeMan (5) | 5 | action 9 (sub_80F6724) | the only setter, ai_startDifficultyAttack9, is unused. battle_aiTurnHandler requests 0xB, 0xC, then 0xA after 5 turns | B: **excluded** (`unreachable`) |
+| CircusMan (0xE) | 5 | action 9 (sub_80FEC90) | the only setter, sub_80FEAFC, is unused | B: **excluded** (`unreachable`) |
+| Cybeast Falzar (0x15) | 19 | action 0xE (battle_aiStartAttack); actions 3, 6, 7 | 0xE: the call at 0x08105524 in sub_81054D8 runs when the counters AIState +4, +5, +6 have each reached 2, HP < MaxHP/2 and the toggle +7 is set. 3/6/7: a flinch, freeze or bubble hit | A: virus scenario on record 0x080AF6B0 with chip_use attack chips until below half HP; add an aqua/freeze chip for 6/7 |
+| AI 0x17 (enemies 0x185-0x18A) | 17 | actions 0xA, 0xE | 0xE: sub_8106CAC = script 8 of off_8106940 (turn and attack counters, RNG) | A: record 0x080AF600 (scn_n_r11_ai17 ran 6,000 frames); a longer fight |
+| Bass (0x13) | 15 | action 0xD | battle_aiInitAttack0D / battle_aiInitAttackVarsD, script states 5 and 6 of off_8101A84. The state selector picks by Param1 and HP < MaxHP/2 | A: record 0x080AF6F0 (or 0x080AF740, 0x080AF700), fight below half HP |
+| AI 0x18 (0x18B-0x190) | 8 | action 0xE | sub_81080E6 = script 0x10 of off_8107C68 (battle_setAiScriptIdByDifficultyTier: the script depends on the difficulty tier) | A: record 0x080AF730 (v2) instead of 0x080AF610 |
+| AI 0 | 2 | action 8 script attack | ai_runScriptStepAttack | open |
+
+Ranked (A) recipes by yield:
+
+1. Falzar 0x080AF6B0, Bass 0x080AF6F0, AI 0x17 0x080AF600 and AI 0x18 0x080AF730: Navi-virus scenarios on the
+   beastsp_r11 54900 base, chip_use with the strongest chips the save owns, 9,000+ frames. Up to 59 functions.
+2. beastsp_r2 link-navi segments (TomahawkMan, DustMan): base before the segment's battle, scripted charged B, B+LEFT
+   and A. Up to 14 functions + off_80117D4 0x45, 0x49.
+3. DustCross B+LEFT in a chip_use cross turn: 6 + 1 functions.
+4. Battle mode 9 record 0x080AF650 as a virus poke: unknown yield, up to 64 if NaviBonusIndex is set there.
+
+(C) options:
+- Full Synchro (CounterHitChainFlag, Mood at the custom screen): Beast Out and the cross beasts, 6 + 6 + 17 functions.
+- NaviCust program bits for Shield, AntiDmg and Reflect: 3 + 3 functions plus their NCP functions.
+- A recording of the TenguMan and GroundMan story segments with random battles: 37 + 2 functions.
+
+Reproduce (static parts):
+
+    python3 tools/never_run_roots.py --never build/repro/never.tsv --table PlayerObjectAIAttackJumptables   # and off_80117D4, AIAttackJumptable, off_80F23AC
+    python3 tools/coverage_exclude.py --why ai_startDifficultyAttack9; python3 tools/coverage_exclude.py --why sub_80FEAFC
+    python3 -c "r=open('bn6f/bn6f.gba','rb').read(); b=r[0x20354:0x203EA]; print([b[i:i+6].hex() for i in range(0,len(b),6)])"   # byte_8020354 per TF
+    python3 -c "r=open('bn6f/bn6f.gba','rb').read(); print([r[0x210DD+16*n+8:0x210DD+16*n+11].hex() for n in range(12)])"  # byte_80210DD: BButton, BPwrAtk, BLeft per navi
+
+Last updated: 2026-12-05 14:25 EST

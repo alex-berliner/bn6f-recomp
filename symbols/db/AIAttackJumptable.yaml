@@ -15,6 +15,11 @@ evidence:
   reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
     --never build/repro/never.tsv --table AIAttackJumptable
   result: 352 functions; battlesweep.prof 0, chips.prof 0
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Actions no chip has, by setter (2026-12-05): from off_80117D4 handler returns (player B/power attacks): 0x35 (idx 7, Gregar beast), 0x3C (idx 9, Gregar beast), 0x41 (idx 0x12 SlashCross), 0x46 (0x15), 0x4C (0x1A), 0x4F (0x1C), 0x56 (0x27 ChargeCross): Gregar TF values; 0x3D (idx 0xA, TF 0x14 Tengu cross beast), 0x4E (0x1B, TF 0x13 Tomahawk cross beast), 0x50 (0x1D, TF 0x16 Dust cross beast): Falzar Beast Out over a cross, needs Full Synchro; 0x58 (idx 0x2A: BLeftAbility of DustCross TF 0xA and TF 0x16): B+LEFT in DustCross; 0x5A (idx 0x3D: NaviCust AntiDmg BLeft); 0x5D (idx 0x39), 0x5E (idx 0x6D): no Falzar source found. Enemy-navi chip use: 0x47, 0x48, 0x4B are set by the ai_beginAttack family (asm00_2.s loc_80105BE..loc_8010656, by AIData flags) and 0x4C also by loc_801AFE4. 0x1D, 0x45, 0x5C: no constant setter found (computed).'
+  reproduce: 'python3 tools/never_run_roots.py --never build/repro/never.tsv --table AIAttackJumptable'
+  result: '128 never run: 41 under Gregar-TF-only actions (0x35, 0x3C, 0x41, 0x46, 0x4F, 0x56; not excluded, see off_80117D4), 15 under 0x4C (Gregar TF and loc_801AFE4), 23 Falzar cross-beast or DustCross B+LEFT (0x3D, 0x4E, 0x50, 0x58), 3 NaviCust AntiDmg (0x5A), 46 enemy-navi chip use or unresolved (0x47 16, 0x4B 12, 0x48 4, 0x5D 4, 0x5E 3, 0x1D 3, 0x45 2, 0x5C 2)'
 related:
 - RunAIAttack
 - object_endPwrAtkAction_80EAF36

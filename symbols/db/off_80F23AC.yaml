@@ -38,6 +38,11 @@ evidence:
   reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
     --never build/repro/never.tsv --table off_80F23AC
   result: 463 functions; +0x4..+0x14 (AIs 1-5) 313
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Missing navi actions and their setters (2026-12-05; constant object_setAttackN/CurAction stores per AI range): ChargeMan (AI 5) action 9 is set only by ai_startDifficultyAttack9 and CircusMan (AI 0xE) action 9 only by sub_80FEAFC, both unused: their 10 functions are excluded. Bass (0x13) action 0xD: battle_aiInitAttack0D / battle_aiInitAttackVarsD, script states 5/6 of off_8101A84 (ai_battleObjectStateDispatch; the selector picks by Param1 and HP < MaxHP/2). Cybeast Falzar (0x15) action 0xE: battle_aiStartAttack, called at 0x08105524 in sub_81054D8 when its three turn counters (AIState +4, +5, +6) have each reached 2, HP < MaxHP/2 and the toggle at +7 was set; actions 3, 6, 7 (flinch, freeze, bubble) need a hit with that status. AI 0x17 action 0xE: sub_8106CAC (off_8106940 script 8); AI 0x18 action 0xE: sub_81080E6 (off_8107C68 script 0x10, battle_setAiScriptIdByDifficultyTier). Records: Falzar 0x080AF6B0 (v0), 0x080AF6C0 (v2); Bass 0x080AF6F0, 0x080AF740, 0x080AF700; AI 0x17 0x080AF600; AI 0x18 0x080AF610, 0x080AF730.'
+  reproduce: 'python3 tools/never_run_roots.py --never build/repro/never.tsv --table off_80F23AC; python3 tools/coverage_exclude.py --why ai_startDifficultyAttack9'
+  result: '71 never run: 10 excluded (unreachable), 61 need a long boss fight (HP below half, several turns; A with chip_use) or difficulty-tier records'
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

@@ -29,6 +29,11 @@ evidence:
     0x0801AF44
   result: count 8972 r0=080ea52c lr=080ea4a1 (and the enemy's table 0810547c); no entry with r0 = off_80EA550 ..
     off_80EA710
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Correction to the runtime entry above: a single-player Falzar run does have player objects with NaviIndex 6-0xA. NaviStats.NaviIndex is written by init_8013B64 / init_8013B4E (asm00_2.s, r1 = navi). battle_initSlotsOrderPhaseB_80133EC fills the PET slots from byte_801341B {0,6,7,8,9,0xA,0xB} (the build loads offset 4; byte_8013414 {0,1..5,0xB} is the other version''s list). The player''s stats come from slot CurPETNaviToNaviStatsIndexTable[CurPETNavi] (0 for MegaMan, 1 for every other navi) and asm32.s loc_8120E56 runs init_8013B4E(slot, CurPETNavi). SetCurPETNavi gets: 0, a saved CurPETNavi, the cutscene command 0x6A (CutsceneCmd_change_navi_maybe_80382fe; the Falzar scripts use 6, 7, 8, 9, 0xA and 0: byte_8088D73, byte_808F1D7, byte_808BF43, byte_80928F7, byte_80925AB), pet_confirmNaviSelect (a link-accessory chip id mapped through byte_809CD18 {0,6..0xB}) and the debug text CompText873C5A4 (ElecMan 2, SlashMan 3, EraseMan 4: debug only). Rows 6-0xA are the Falzar link navis (SpoutMan, TomahawkMan, TenguMan, GroundMan, DustMan) in the story segments where the player controls them; rows 1-5 (HeatMan..ChargeMan) are the Gregar ones; row 0xB only via the link accessory. The exec maps agree: CutsceneCmd_change_navi_maybe_80382fe runs in beastsp_r1 and beastsp_r2 only, row 6 actions 9/0xA (ai_dispatchAttackStep_80F153C, _80F15CE) in r1, row 7 action 9 (battleObject_aiDispatchAttack_80F17C4) and row 0xA action 0xB (sub_80F20F8) in r2; rows 8 and 9 never run. Action 9 of a link navi is its charged shot: off_80117D4[BPwrAtk] returns 9 for 0x40-0x4A, and byte_80210DD gives BPwrAtk 0x41 Spout, 0x45 Tomahawk, 0x42 Tengu, 0x4A Ground, 0x49 Dust (0x40, 0x44, 0x43, 0x47, 0x48 for 1-5).'
+  reproduce: 'python3 tools/asmcat.py battle_initSlotsOrderPhaseB_80133EC; grep -rn cs_change_navi_maybe_80382fe bn6f/asm bn6f/data'
+  result: 'rows 6-0xA: Falzar link-navi story segments (beastsp_r1/r2); rows 1-5: Gregar, not excluded (one BPwrAtk writer, the t4 0x84 object, takes its value from the spawner and was not resolved)'
 related:
 - playerObject_update_80EA484
 - battle_initNaviFromStats
