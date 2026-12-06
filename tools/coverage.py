@@ -146,6 +146,7 @@ def target(args: list[str]) -> None:
     baseline = 4579 - excl_never
     print(f"goal: at most {math.floor(baseline / 2)} (half of 4,579 minus the exclusions)")
     print(f"goal 2: at most {math.floor(baseline / 3)} (a third of 4,579 minus the exclusions)")
+    print(f"goal 3: at most {math.floor(baseline / 4)} (a quarter of 4,579 minus the exclusions)")
     if opt.by_route:
         for route, pcs in sorted(maps.items()):
             others = set().union(*(m for r, m in maps.items() if r != route))
