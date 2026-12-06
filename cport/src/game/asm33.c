@@ -911,12 +911,10 @@ static inline void call_ZeroFillGFX30025c0(void) {
     GUEST_CALL(ZeroFillGFX30025c0);
 }
 
-typedef struct { u32 r2; } call_toolkit_applyOverlayPalette_80015FC_result;
 /* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
-static inline call_toolkit_applyOverlayPalette_80015FC_result call_toolkit_applyOverlayPalette_80015FC(u32 r0) {
+static inline void call_toolkit_applyOverlayPalette_80015FC(u32 r0) {
     R0 = r0;
     GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
-    return (call_toolkit_applyOverlayPalette_80015FC_result){ R2 };
 }
 
 typedef struct { u32 r5; } call_SetScreenFade_result;
@@ -3629,7 +3627,7 @@ static inline call_sub_8125820_result_sub_81255F8 call_sub_8125820_sub_81255F8(u
 #define oMenuState_Kind        0x02
 #define oMenuState_Cursor      0x1C
 #define oMenuState_PendingOp   0x5C
-#define oMenuState_LastJoypad  0x70
+#define oMenuState_CursorMoved 0x70   /* submenu_moveListCursor's r7: 0xFF if it moved, else 0 */
 
 /* Menu exit confirmation kind value. */
 #define CONFIRM_KIND_START_B  0x38
@@ -3675,16 +3673,21 @@ static u32 tick_menu_input(u32 r0_in, u32 r2_in, u32 state, u32 toolkit) {
     u32 held_now    = LD16(joypad + 4);
     u32 pressed_now = LD16(joypad);
 
+    /* The original stores r7 after the call (`str r7, [r5,#0x70]`): by then r7
+       is submenu_moveListCursor's result (0xFF if the cursor moved, 0 if not),
+       no longer the joypad pointer it loaded in the prologue. */
     if (held_now & BTN_LR_MASK) {
         /* L or R is held: strip the SELECT/START bits and switch layout. */
-        call_sub_8125820_sub_81255F8(held_now & ~BTN_SELECT_START_MASK, 7, 0, state, r0_in);
-        ST32(state + oMenuState_LastJoypad, joypad);
+        call_sub_8125820_result_sub_81255F8 m =
+            call_sub_8125820_sub_81255F8(held_now & ~BTN_SELECT_START_MASK, 7, 0, state, r0_in);
+        ST32(state + oMenuState_CursorMoved, m.r7);
     } else {
         /* No fresh L/R press and at least one SELECT/START bit held
            → same layout switch but with the full held value. */
         if ((pressed_now & BTN_LR_MASK) == 0 && (held_now & BTN_SELECT_START_MASK)) {
-            call_sub_8125820_sub_81255F8(held_now, 7, 0, state, r0_in);
-            ST32(state + oMenuState_LastJoypad, joypad);
+            call_sub_8125820_result_sub_81255F8 m =
+                call_sub_8125820_sub_81255F8(held_now, 7, 0, state, r0_in);
+            ST32(state + oMenuState_CursorMoved, m.r7);
         }
     }
 
@@ -3694,11 +3697,14 @@ static u32 tick_menu_input(u32 r0_in, u32 r2_in, u32 state, u32 toolkit) {
 }
 
 /* menu_tickInput_81255F8(r0=?, r2=?, r5=menu-state, r10=toolkit, lr=return)
- *   outputs: r8, r9, r12   (r5, r10 preserved)
+ *   outputs: r8, r9, r12   (r4-r7 and r10 preserved: the original pushes and
+ *   pops r4-r7, and submenu_moveListCursor writes r4, r6 and r7)
  *   clobbers: r0-r3, flags, lr
  */
 Next menu_tickInput_81255F8(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;   /* register form: original's push {r4-r7,lr} */
     R8 = tick_menu_input(R0, R2, R5, R10);
+    R4 = saved_r4; R6 = saved_r6; R7 = saved_r7;       /* register form: original's pop {r4-r7,pc} */
     RETURN_TO_CALLER();
 }
 

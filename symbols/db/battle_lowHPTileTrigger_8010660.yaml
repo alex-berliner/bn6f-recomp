@@ -111,6 +111,34 @@ evidence:
     0x400 is set only by battle_startBattle. So bit 8 needs a link session.'
   reproduce: python3 tools/battle_effect8_sources.py --grep
   result: list0 269 records bit 8 in 0; list1 192 in 192; encounter 779 in 0; script indexes at most 0x10C
+- method: readable-c
+  date: '2026-12-06'
+  detail: 'Register preservation (tools/abi/preserves.py, kind preserved, r4 r6 r7): The original pushes and pops
+    r4, r6, r7 (push {r4,r6,r7,lr} ... pop {r4,r6,r7,pc}), but the readable version loaded the arguments of sub_80E90FE
+    into R4/R6/R7 (2, 0, 0x17B) and returned with them. The adapter now saves r4/r6/r7 on entry and restores them
+    before returning.'
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: 'python3 tools/abi/preserves.py --function battle_lowHPTileTrigger_8010660   # reports nothing; before
+    the fix it reported r4 r6 r7'
+- method: difftest
+  date: '2026-12-06'
+  detail: Readable vs lifted after the register-preservation fix, on random inputs and on the original's captured
+    calls.
+  reproduce: make -C cport/host BUILD=../build-pv-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-pv-host/difftest
+    -n 2000 battle_lowHPTileTrigger_8010660 && BN6F_ROM=../bn6f/bn6f.gba build-pv-host/difftest -S ../build-snapshots/battle_lowHPTileTrigger_8010660
+    battle_lowHPTileTrigger_8010660
+  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (40 snapshots, 40 runs, 0 failures,
+    0 out-of-domain)'
+- method: lockstep
+  date: '2026-12-06'
+  detail: Port built after the register-preservation fixes (HEAD + the uncommitted leftovers batch + these fixes;
+    on the spare, ~/pb/cport/build-pb, copied to ~/recomp/build-pv/port-preserves, sha1 9449d0a02c31564fefa6b55fe4aa431eadaadc46)
+    run against the original on every route in tools/traces/routes.tsv.
+  reproduce: 'make -C cport BUILD=build-pb && tools/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
+    comma separated> --tag preserves-pv2 --out check/preserves-pv2 build-pv/port-preserves/bn6f_lifted.gba   # from
+    ~/recomp with ROOT=$HOME/recomp, the ROM inside the checkout'
+  result: 0 of 118 routes failed (suite tag preserves-pv2)
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm00_2.c
@@ -120,6 +148,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f aee2128b
   tool: tools/symdoc.py
+- date: '2026-12-06'
+  what: readable C fixed to leave r4 r6 r7 as the original does (tools/abi/preserves.py)
+  where: cport/src/game/asm00_2.c (uncommitted)
+  tool: by hand (Claude)
 readable_c: cport/src/game/asm00_2.c
 coverage:
 - battle

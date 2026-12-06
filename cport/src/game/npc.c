@@ -61,16 +61,15 @@ static void call_npc_updateDiagonalLeapMovement(u32 flag, u32 handler) {
 }
 
 /* register form: calls npc_runSecondaryScriptMaybe_809ebf8 outside this file, which has no typed C interface yet */
-static u32 run_secondary_script_maybe_npc_doHopMovement_809e8cc(void) {
+static void run_secondary_script_maybe_npc_doHopMovement_809e8cc(void) {
     /* r0 still holds whatever the movement handler left; the original passes it on unchanged */
     GUEST_CALL(npc_runSecondaryScriptMaybe_809ebf8);
-    return R0;
 }
 
 /* Run the movement handler selected by the NPC's movement flag, then its secondary
- * script. Returns the secondary script's r0; the condition flags the caller sees are
- * the ones npc_runSecondaryScriptMaybe_809ebf8 left behind, matching the original. */
-static u32 npc_doHopMovement(u32 npcObj) {
+ * script. Returns nothing: no caller of npc_doHopMovement_809e8cc reads its r0 or
+ * flags (its contract), which stay as npc_runSecondaryScriptMaybe_809ebf8 left them. */
+static void npc_doHopMovement(u32 npcObj) {
     u32 flag = LD8(npcObj + oOverworldNPCObject_MovementFlag_0a);
 
     /* The original indexes the jump table with the raw byte and jumps to the entry;
@@ -88,12 +87,12 @@ static u32 npc_doHopMovement(u32 npcObj) {
     default: break;
     }
 
-    return run_secondary_script_maybe_npc_doHopMovement_809e8cc();
+    run_secondary_script_maybe_npc_doHopMovement_809e8cc();
 }
 
-/* npc_doHopMovement_809e8cc(r5 = overworld NPC object) -> r0, nz/c/v from the callee */
+/* npc_doHopMovement_809e8cc(r5 = overworld NPC object) -> nothing callers read */
 Next npc_doHopMovement_809e8cc(void) {
-    R0 = npc_doHopMovement(R5);
+    npc_doHopMovement(R5);
     RETURN_TO_CALLER();
 }
 
@@ -204,16 +203,17 @@ static void npc_disable_script19(void) {
     GUEST_CALL(npc_disableScript0x19_809f51e);
 }
 
-/* Holds register outputs from npc_runSecondaryScriptMaybe_809ebf8 */
+/* Holds register outputs from npc_runSecondaryScriptMaybe_809ebf8 (its r0-r2 are
+ * leftovers no caller of npc_waitMysteryDataTaken_809eaa0 reads) */
 typedef struct {
-    u32 r0, r1, r2, r5, lr;
+    u32 r5, lr;
 } ScriptResult;
 
 /* register form: calls npc_runSecondaryScriptMaybe_809ebf8 outside this file, which has no typed C interface yet */
 static ScriptResult run_secondary_script_maybe(void) {
     ScriptResult res;
     GUEST_CALL(npc_runSecondaryScriptMaybe_809ebf8);
-    res.r0 = R0; res.r1 = R1; res.r2 = R2; res.r5 = R5; res.lr = LR;
+    res.r5 = R5; res.lr = LR;
     return res;
 }
 
@@ -248,14 +248,16 @@ static ScriptResult mystery_data_taken_logic(u32 npc) {
     return run_secondary_script_maybe();
 }
 
-/* npc_waitMysteryDataTaken_809eaa0(r5 = NPC object ptr) -> r0 r1 r2 r5 lr, flags */
+/* npc_waitMysteryDataTaken_809eaa0(r5 = NPC object ptr) -> r5 lr; r4/r7 end as they
+ * started (the original pushes and pops them; npc_runSecondaryScriptMaybe_809ebf8
+ * enters each script command's handler with it in r7) */
 Next npc_waitMysteryDataTaken_809eaa0(void) {
+    u32 saved_r4 = R4, saved_r7 = R7;   /* register form: original's push {r4,r7,lr} */
     ScriptResult res = mystery_data_taken_logic(R5);
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
     R5 = res.r5;
     LR = res.lr;
+    R4 = saved_r4;                      /* register form: original's pop {r4,r7,pc} */
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

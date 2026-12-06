@@ -3796,13 +3796,13 @@ static inline call_ClearEventFlagFromImmediate_result_ow_startJackOutMapEnterCut
     return (call_ClearEventFlagFromImmediate_result_ow_startJackOutMapEnterCutscene){ R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_StartCutscene_result;
+typedef struct { u32 r1, r2, r3, r5; bool z, n; } call_StartCutscene_result;
 /* register form: generated wrapper: StartCutscene has no typed C interface yet */
 static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_StartCutscene_result){ R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 /* Play the "jack-out finished" map-enter cutscene: first clear event flag 0x1703

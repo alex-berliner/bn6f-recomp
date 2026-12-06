@@ -95,11 +95,10 @@ Next flags_clearFlagWordBit_802FE6A(void) {
     ST32(R3, R1);
 
     /* C comes from the `lsr r2, r0` barrel shift: for a count of exactly 32
-     * the shifted-out bit 31 of 0x80000000 is set, otherwise C = 0. */
-    if (shift == 32)
-        SET_FLAGS_CMP(32, 32); /* C = 1 */
-    else
-        SET_FLAGS_CMP(0, 1);   /* C = 0 */
+     * the shifted-out bit 31 of 0x80000000 is set, otherwise C = 0 (a count
+     * of 0 leaves C alone, but bit 31 of 0x80000000 shifted by 0 is the
+     * `lsl r2, r2, #0x18` carry, also 0). V stays as the caller had it. */
+    cpu.c = (shift == 32);   /* register form: C without touching V; no flag macro sets only C */
 
     /* NZ come from the `bic` that produced the stored word */
     SET_FLAGS_NZ(R1);

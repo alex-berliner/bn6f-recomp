@@ -67,6 +67,34 @@ evidence:
     cd cport && BN6F_ROM=../bn6f/bn6f.gba ORACLE_CONTRACT=../build-wf-runs/verify-20261010-195836/oracle/contract.txt
     build-host/difftest -G ../build/repro/battle_spawnAndInitObject0x33_80CA686'
   result: 8 compared, 0 differed, 16 out of domain, of which 1 explained as free stack (state 14; verify run verify-20261010-195836)
+- method: readable-c
+  date: '2026-12-06'
+  detail: 'Register preservation (tools/abi/preserves.py, kind preserved): the original saves and restores r5 (push
+    {r0-r2,r5} ... pop {r1-r3,r5} around object_spawnType3), but the readable version could return with r5 changed:
+    object_spawnType3 returns the new object in r5; the C put the caller''s r5 back only on the spawned path, so
+    the null path returned with r5 = 0. Fix: R5 = the caller''s r5 now comes before the null test, so both paths
+    restore it. preserves.py now reports nothing for it; tools/abi/leftovers.py --deep --check still passes on the
+    file.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: python3 tools/abi/preserves.py --function battle_spawnAndInitObject0x33_80CA686
+- method: difftest
+  date: '2026-12-06'
+  detail: Readable vs lifted after the register-preservation fix, on random inputs and on the original's captured
+    calls.
+  reproduce: make -C cport/host BUILD=../build-pa-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-pa-host/difftest
+    -n 2000 battle_spawnAndInitObject0x33_80CA686 && BN6F_ROM=../bn6f/bn6f.gba build-pa-host/difftest -S ../build-snapshots/battle_spawnAndInitObject0x33_80CA686
+    battle_spawnAndInitObject0x33_80CA686
+  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (3 snapshots, 3 runs, 0 failures, 0
+    out-of-domain)'
+- method: lockstep
+  date: '2026-12-06'
+  detail: Port built after the register-preservation fixes (build-wf-pa/port-20261206-preserves on the spare, sha1
+    7da3acb3) run against the original on every route in tools/traces/routes.tsv.
+  reproduce: make -C cport BUILD=build-pa && mkdir -p build-wf-pa/port-20261206-preserves && cp cport/build-pa/bn6f_lifted.gba
+    cport/build-pa/bn6f_lifted.elf build-wf-pa/port-20261206-preserves/ && tools/suite.sh -j 7 --routes <every route
+    in tools/traces/routes.tsv, comma separated> --tag pa-preserves --out check/pa-preserves build-wf-pa/port-20261206-preserves/bn6f_lifted.gba
+  result: 0 of 118 routes failed (suite tag pa-preserves)
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c

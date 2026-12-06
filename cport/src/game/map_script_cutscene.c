@@ -4638,13 +4638,10 @@ Next ClearCutsceneFlag(void) {
          LD32(R5 + oCutsceneState_CutsceneFlags) & ~mask);
 
     /* Carry out of the shift: bit 32-n of the value 1.
-     * A shift count of 0 leaves the carry flag untouched. */
-    if (bitIndex != 0) {
-        if (bitIndex == 32)
-            SET_FLAGS_ADD(0xFFFFFFFFu, 1); /* carry out = 1 */
-        else
-            SET_FLAGS_ADD(0xFFFFFFFFu, 0); /* carry out = 0 */
-    }
+     * A shift count of 0 leaves the carry flag untouched; V is never touched
+     * (the original's lsl and bic leave it alone). */
+    if (bitIndex != 0)
+        cpu.c = (bitIndex == 32);   /* register form: C without touching V; no flag macro sets only C */
 
     RETURN_TO_CALLER();
 }

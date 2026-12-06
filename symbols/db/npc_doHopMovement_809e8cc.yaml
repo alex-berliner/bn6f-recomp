@@ -61,6 +61,29 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battle, maps, menus2, story3, story4, story5, story6, story9, wander.'
   reproduce: grep -l '^0809e8cc ' tools/traces/coverage/*.prof
+- method: readable-c
+  date: '2026-12-06'
+  detail: 'Leftover reads removed (tools/abi/leftovers.py --deep, kind contract): npc_doHopMovement returned npc_runSecondaryScriptMaybe_809ebf8''s
+    r0 and the adapter set R0 from it; neither function''s contract has r0 as an output (no original caller reads
+    it), so both now return nothing. Host object code (gcc -O1, the difftest''s flags) is identical before and after.'
+  refs:
+  - cport/src/game/npc.c
+  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/npc.c
+- method: difftest
+  date: '2026-12-06'
+  detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.
+  reproduce: make -C cport/host BUILD=../build-lo-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest
+    -n 2000 npc_doHopMovement_809e8cc && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest -S ../build-snapshots/npc_doHopMovement_809e8cc
+    npc_doHopMovement_809e8cc
+  result: 'random: (2000 trials, 0 failures, 1018 out-of-domain); captured: (18 snapshots, 18 runs, 0 failures,
+    0 out-of-domain)'
+- method: lockstep
+  date: '2026-12-06'
+  detail: Port built after the leftover fix (build-wf-leftovers/port-20261206-leftovers on the spare, sha1 7eaf5194)
+    run against the original on every route in tools/traces/routes.tsv.
+  reproduce: make -C cport BUILD=build-lo && tools/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
+    comma separated> --tag leftovers --out check/leftovers cport/build-lo/bn6f_lifted.gba
+  result: 0 of 118 routes failed (suite tag leftovers)
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/npc.c

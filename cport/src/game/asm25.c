@@ -109,11 +109,11 @@ static inline void call_SetOWPlayerFacingDirection(u32 r0) {
     GUEST_CALL(SetOWPlayerFacingDirection);
 }
 
-typedef struct { u32 r1, r3; bool v; } call_reqBBS_clearFlag_8140A0C_result;
+typedef struct { u32 r1, r3; } call_reqBBS_clearFlag_8140A0C_result;
 /* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
 static inline call_reqBBS_clearFlag_8140A0C_result call_reqBBS_clearFlag_8140A0C(void) {
     GUEST_CALL(reqBBS_clearFlag_8140A0C);
-    return (call_reqBBS_clearFlag_8140A0C_result){ R1, R3, OVERFLOW_FLAG() };
+    return (call_reqBBS_clearFlag_8140A0C_result){ R1, R3 };
 }
 
 /* Offsets into the bus-ride state block (the struct pointed at by off_808F5D4). */
@@ -556,11 +556,11 @@ static inline call_battle_callAIDispatch_8046818_result call_battle_callAIDispat
     return (call_battle_callAIDispatch_8046818_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_battleObject_updateSpriteGfxForAll_8046854_result;
+typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; } call_battleObject_updateSpriteGfxForAll_8046854_result;
 /* register form: generated wrapper: battleObject_updateSpriteGfxForAll_8046854 has no typed C interface yet */
 static inline call_battleObject_updateSpriteGfxForAll_8046854_result call_battleObject_updateSpriteGfxForAll_8046854(void) {
     GUEST_CALL(battleObject_updateSpriteGfxForAll_8046854);
-    return (call_battleObject_updateSpriteGfxForAll_8046854_result){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battleObject_updateSpriteGfxForAll_8046854_result){ R2, R3, R8, R9, R10, R11, R12 };
 }
 
 /* One battle frame of the Cyber World overlay.
@@ -853,10 +853,10 @@ static inline call_reqBBS_81409E4_result_weatherComp_checkTrigger60_8090020 call
  *
  * Queries reqBBS_81409E4 for a result code. When the code falls in the
  * 0x60..0x69 range, it is a trigger hit: store code - 0x60 as the component's
- * new state byte at [r5 + 0x0E] and return 1. Otherwise leave the incoming
- * r4 untouched as the result ("not triggered"). r4 and r5 are preserved for
- * the caller (the callee keeps r5 intact; r4 is saved around the call).
- * The caller branches on the Z/N flags of the returned value (tst r4, r4). */
+ * new state byte at [r5 + 0x0E] and return 1. Otherwise the incoming r4 is
+ * the result ("not triggered"). The original works on its own copy of r4 and
+ * pops the caller's back, so the result goes out in r0 (`mov r0, r4`) and the
+ * caller branches on its Z/N flags (`tst r0, r0`); r4 and r5 are preserved. */
 static u32 weatherComp_checkTrigger60_impl(u32 flag, u32 state_obj) {
     u32 code = call_reqBBS_81409E4_weatherComp_checkTrigger60_8090020().r0;
 
@@ -867,11 +867,11 @@ static u32 weatherComp_checkTrigger60_impl(u32 flag, u32 state_obj) {
     return flag;
 }
 
-/* r4 = result flag seed, r5 = component state object -> nz, r4
+/* r4 = result flag seed, r5 = component state object -> r0 and nz = result, r4 preserved
  * (r1/r2/r3/r9/r10/r11/r12 pass through from reqBBS_81409E4's call) */
 Next weatherComp_checkTrigger60_8090020(void) {
-    R4 = weatherComp_checkTrigger60_impl(R4, R5);
-    SET_FLAGS_NZ(R4);
+    R0 = weatherComp_checkTrigger60_impl(R4, R5);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

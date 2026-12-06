@@ -1464,13 +1464,11 @@ Next battle_object_SelectHandlerByMode_80273CC(void) {
 
     R1 = A_off_8027C84;
 
-    /* lsl r0, r0, #2 — index = mode * 4, and C is the bit shifted out
-     * (bit 30 of the byte).  Emulate that carry exactly with a doubling
-     * add: x + x carries out bit 31 of x, so doubling (mode << 1) carries
-     * out bit 30 of mode, just like the shift.  N/Z here are overwritten
-     * by the MOV below, same as in the original. */
-    SET_FLAGS_ADD(mode << 1, mode << 1);
+    /* lsl r0, r0, #2: index = mode * 4, and C is the bit shifted out
+     * (bit 30 of the mode byte, so always 0). The LSL leaves V alone; its
+     * N/Z are overwritten by the MOV below, same as in the original. */
     u32 index = mode << 2;
+    cpu.c = (mode >> 30) & 1;   /* register form: C without touching V; no flag macro sets only C */
 
     R0 = LD32(R1 + index);
     ST32(R5 + 0x40, R0);
@@ -2133,13 +2131,13 @@ static inline call_dispatch_801DACC_result_battle_customGauge_EndTurn_8027D78 ca
     return (call_dispatch_801DACC_result_battle_customGauge_EndTurn_8027D78){ R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_sub_801E0A0_result;
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_801E0A0_result;
 /* register form: generated wrapper: battle_eStruct2035280_postEvent_801E0A0 has no typed C interface yet */
 static inline call_sub_801E0A0_result call_sub_801E0A0(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(battle_eStruct2035280_postEvent_801E0A0);
-    return (call_sub_801E0A0_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+    return (call_sub_801E0A0_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_battle_customGauge_EndTurn_8027D78;

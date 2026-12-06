@@ -14,7 +14,7 @@ details: 'Loads the joypad pointer from the toolkit via off oToolkit_JoypadPtr, 
   If none of those fire and state+0x5C (PendingOp) is non-zero, the routine saves the u16 cursor at state+0x1C,
   overwrites it with PendingOp so that submenu_moveListCursor interprets it as the target layout index,
   checks whether L/R (mask 0x300) are held or whether Select/Start (mask 0xC0) are held with no fresh
-  L/R press, calls submenu_moveListCursor with arg1=7 arg2=0, stores the joypad pointer at state+0x70,
+  L/R press, calls submenu_moveListCursor with arg1=7 arg2=0, stores its r7 result (0xFF if the cursor moved, else 0) at state+0x70,
   then restores the original cursor. The u16 cursor save/restore is done via a push/pop of the stack.
   r0_in is copied to r8 in the prologue and preserved as the only "output" the caller reads back; r5 and
   r10 are callee-saved and returned unchanged.
@@ -55,6 +55,47 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: story2.'
   reproduce: grep -l '^081255f8 ' tools/traces/coverage/*.prof
+- method: readable-c
+  date: '2026-12-06'
+  detail: 'Register preservation (tools/abi/preserves.py, kind preserved, r4 r6 r7): The original pushes and pops
+    r4-r7, but submenu_moveListCursor writes r4, r6 and r7 and the readable version returned with them; the adapter
+    now saves r4/r6/r7 on entry and restores them. Same function, second bug found while reading the asm: after
+    each submenu_moveListCursor call the original does `str r7, [r5,#0x70]`, and r7 is then the callee''s result
+    (0xFF if the cursor moved, 0 if not; it is set on every path), not the joypad pointer loaded in the prologue;
+    the readable version stored the joypad pointer. It now stores the callee''s r7 (field renamed oMenuState_CursorMoved).
+    The captured calls never take this path (state+0x5C was 0 in all 40), which is why the old difftest passed.'
+  refs:
+  - cport/src/game/asm33.c
+  reproduce: 'python3 tools/abi/preserves.py --function menu_tickInput_81255F8   # reports nothing; before the fix
+    it reported r4 r6 r7'
+- method: difftest
+  date: '2026-12-06'
+  detail: Readable vs lifted after the register-preservation fix, on random inputs and on the original's captured
+    calls.
+  reproduce: make -C cport/host BUILD=../build-pv-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-pv-host/difftest
+    -n 2000 menu_tickInput_81255F8 && BN6F_ROM=../bn6f/bn6f.gba build-pv-host/difftest -S ../build-snapshots/menu_tickInput_81255F8
+    menu_tickInput_81255F8
+  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (40 snapshots, 40 runs, 0 failures,
+    0 out-of-domain)'
+- method: difftest
+  date: '2026-12-06'
+  detail: 'Captured calls varied to take the pending-operation path: each of the 40 snapshots with joypad+2 &= ~(START|B),
+    (joypad+4, joypad+0) set to one of (0x340,0), (0x380,0x100), (0x240,0), (0xC0,0), (0x40,0), (0x80,0xC0) and
+    state+0x5C = 1..6 (240 snapshots). The old readable version (storing the joypad pointer at +0x70) fails all
+    240; the fixed one passes all 240.'
+  reproduce: 'write the varied snapshots (python, layout as in cport/host/difftest.c load_snapshot: 76-byte header
+    r0-r15/cpsr, then ewram/iwram/io/pal/vram/oam/sram) to DIR, then (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-pv-host/difftest
+    -S DIR menu_tickInput_81255F8)'
+  result: '240 snapshots, 240 runs, 0 failures, 0 out-of-domain (old version: 240 failures)'
+- method: lockstep
+  date: '2026-12-06'
+  detail: Port built after the register-preservation fixes (HEAD + the uncommitted leftovers batch + these fixes;
+    on the spare, ~/pb/cport/build-pb, copied to ~/recomp/build-pv/port-preserves, sha1 9449d0a02c31564fefa6b55fe4aa431eadaadc46)
+    run against the original on every route in tools/traces/routes.tsv.
+  reproduce: 'make -C cport BUILD=build-pb && tools/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
+    comma separated> --tag preserves-pv2 --out check/preserves-pv2 build-pv/port-preserves/bn6f_lifted.gba   # from
+    ~/recomp with ROOT=$HOME/recomp, the ROM inside the checkout'
+  result: 0 of 118 routes failed (suite tag preserves-pv2)
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm33.c
@@ -68,6 +109,11 @@ changes:
   what: rename sub_81255F8 -> menu_tickInput_81255F8
   where: bn6f 74910594
   tool: tools/rename_symbol.py
+- date: '2026-12-06'
+  what: readable C fixed to leave r4 r6 r7 as the original does (tools/abi/preserves.py); +0x70 now gets submenu_moveListCursor's
+    r7 instead of the joypad pointer
+  where: cport/src/game/asm33.c (uncommitted)
+  tool: by hand (Claude)
 readable_c: cport/src/game/asm33.c
 coverage:
 - story2

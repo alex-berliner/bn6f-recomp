@@ -1617,9 +1617,18 @@ battleObject_initSprite(u32 obj)
     };
 }
 
+/* register form: the original saves and restores r7 around its whole body (push {r7,lr} ...
+ * pop {r7,pc}), and battleObject_updateMysteryData_80E336E, its last call, may change r7 */
+static struct battleObject_initSprite_result battleObject_initSprite_keeping_r7(u32 obj) {
+    u32 saved_r7 = R7;
+    struct battleObject_initSprite_result res = battleObject_initSprite(obj);
+    R7 = saved_r7;
+    return res;
+}
+
 /* battleObject_initSpriteFromRelatedOrParam2_80E32D8(r5 = battle object, r10) */
 Next battleObject_initSpriteFromRelatedOrParam2_80E32D8(void) {
-    struct battleObject_initSprite_result res = battleObject_initSprite(R5);
+    struct battleObject_initSprite_result res = battleObject_initSprite_keeping_r7(R5);
     R5  = res.r5;
     R8  = res.r8;
     R9  = res.r9;
@@ -2275,12 +2284,12 @@ static inline call_sprite_getFrameParameters_result_sub_80E4A4C call_sprite_getF
     return (call_sprite_getFrameParameters_result_sub_80E4A4C){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sub_8016C9C_result;
+typedef struct { u32 r5; } call_sub_8016C9C_result;
 /* register form: generated wrapper: object_freeMemoryWrapper_8016C9C has no typed C interface yet */
 static inline call_sub_8016C9C_result call_sub_8016C9C(u32 r5) {
     R5 = r5;
     GUEST_CALL(object_freeMemoryWrapper_8016C9C);
-    return (call_sub_8016C9C_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sub_8016C9C_result){ R5 };
 }
 
 /* Tick a battle object's current action.
@@ -2482,7 +2491,7 @@ static inline call_battle_isBattleOver_result_object_scriptedEffectTick call_bat
     return (call_battle_isBattleOver_result_object_scriptedEffectTick){ R0, R1, R3 };
 }
 
-typedef struct { u32 r1, r2, r3, r5, r7; } call_sub_80CE6E6_result;
+typedef struct { u32 r1, r3, r5, r7; } call_sub_80CE6E6_result;
 /* register form: generated wrapper: sub_80CE6E6 has no typed C interface yet */
 static inline call_sub_80CE6E6_result call_sub_80CE6E6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -2493,7 +2502,7 @@ static inline call_sub_80CE6E6_result call_sub_80CE6E6(u32 r0, u32 r1, u32 r2, u
     R5 = r5;
     R6 = r6;
     GUEST_CALL(sub_80CE6E6);
-    return (call_sub_80CE6E6_result){ R1, R2, R3, R5, R7 };
+    return (call_sub_80CE6E6_result){ R1, R3, R5, R7 };
 }
 
 /* Per-frame tick for a scripted-effect battle object.

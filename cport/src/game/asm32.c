@@ -1462,9 +1462,15 @@ static u32 ai_attack_front_panel(u32 self, u32 vars) {
     return self;
 }
 
-/* ai_attackFrontPanel(r5 = enemy object, r7 = AI attack vars) -> r5 */
+/* ai_attackFrontPanel(r5 = enemy object, r7 = AI attack vars) -> r5; r4, r6 and r7
+ * come back as they were (the original pushes and pops r4-r7: they only carry
+ * battle_spawnLinkedType3Object's arguments) */
 Next ai_attackFrontPanel(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     R5 = ai_attack_front_panel(R5, R7);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -1867,9 +1873,13 @@ static u32 run_ai_script(u32 r5, u32 r6) {
     return dispatch_ai_script(target, script_id);
 }
 
-/* ai_scriptDispatch(r5 = object, r6 = AI state) -> r1 */
+/* ai_scriptDispatch(r5 = object, r6 = AI state) -> r1; r4 and r6 come back as
+ * they were (the original pushes and pops them around the script it calls) */
 Next ai_scriptDispatch(void) {
+    u32 saved_r4 = R4, saved_r6 = R6;
     R1 = run_ai_script(R5, R6);
+    R4 = saved_r4;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -2271,11 +2281,15 @@ static AiCommitResult commit_move_attack(u32 obj, u32 aux, u32 atk) {
 }
 
 /* ai_commitMoveAttack(r5 = object, r6 = aux state, r7 = AI attack vars)
- * -> r1, r5 */
+ * -> r1, r5; r6 and r7 come back as they were (the original pushes and pops
+ * r4, r6, r7; object_exitAttackState on the give-up path changes them) */
 Next ai_commitMoveAttack(void) {
+    u32 saved_r6 = R6, saved_r7 = R7;
     AiCommitResult out = commit_move_attack(R5, R6, R7);
     R1 = out.r1;
     R5 = out.r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -3192,9 +3206,16 @@ static u32 falzar_attack_spawn_step(u32 battle_obj, u32 attack_vars) {
     return 0x80;
 }
 
-/* ai_falzarAttackSpawnStep(r5=battle_obj, r7=attack_vars, r10) -> r1 */
+/* ai_falzarAttackSpawnStep(r5=battle_obj, r7=attack_vars, r10) -> r1; r4, r6
+ * and r7 come back as they were (the original pushes and pops r4 and r6 for the
+ * whole function and r7 around battle_spawnObject66Linked, the call they carry
+ * arguments to) */
 Next ai_falzarAttackSpawnStep(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     R1 = falzar_attack_spawn_step(R5, R7);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -4338,9 +4359,13 @@ static u32 ai_teleport_step(u32 battleObj, u32 aiVars, u32 r1_in)
     return outR1;
 }
 
-/* ai_teleportToPanelStep(r5 = battleObj, r7 = aiAttackVars, lr) -> r1 */
+/* ai_teleportToPanelStep(r5 = battleObj, r7 = aiAttackVars, lr) -> r1; r4 comes
+ * back as it was (the original pushes and pops it; spawn_t1_0x0_EffectObject
+ * gets its argument in r4) */
 Next ai_teleportToPanelStep(void) {
+    u32 saved_r4 = R4;
     R1 = ai_teleport_step(R5, R7, R1);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -9198,10 +9223,14 @@ static inline call_sprite_setCoordinates_result_sub_8117D4C call_sprite_setCoord
 }
 
 typedef struct { u32 r2, r3, r5, r10, r11; } call_sub_8117DC8_result;
-/* register form: generated wrapper: sub_8117DC8 has no typed C interface yet */
+/* register form: generated wrapper: sub_8117DC8 has no typed C interface yet.
+ * r4 comes back as it was: battleObject_initDmgNumberCounter_8117D4C, whose last
+ * call this is, pushes and pops r4 around it (push {r4,lr} ... pop {r4,pc}) */
 static inline call_sub_8117DC8_result call_sub_8117DC8(u32 r5) {
+    u32 saved_r4 = R4;
     R5 = r5;
     GUEST_CALL(sub_8117DC8);
+    R4 = saved_r4;
     return (call_sub_8117DC8_result){ R2, R3, R5, R10, R11 };
 }
 

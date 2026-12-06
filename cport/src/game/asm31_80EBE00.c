@@ -2246,7 +2246,12 @@ static u32 ai_attack_tick_down(u32 r1_in, u32 object, u32 obj_state, u32 vars)
 /* battle_aiAttackTickDown_80EF608
  * inputs: r5 r6 r7 lr   outputs: r1 r4 r6 r7   (r4/r6/r7 pass through) */
 Next battle_aiAttackTickDown_80EF608(void) {
+    /* r6 and r7 come back as they were: the original pushes and pops r4, r6 and r7, and
+     * object_exitAttackState changes r6 and r7 */
+    u32 saved_r6 = R6, saved_r7 = R7;
     R1 = ai_attack_tick_down(R1, R5, R6, R7);
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2355,7 +2360,11 @@ static void run_ai_attack_sub_80F15CE(u32 attackVars) {
  * The outputs are exactly what the dispatched handler leaves behind, so the
  * adapter computes nothing itself. */
 Next ai_dispatchAttackStep_80F15CE(void) {
+    /* r7 comes back as it was: the original pushes and pops it around the handler it calls
+     * through the table, and the handlers may change it */
+    u32 saved_r7 = R7;
     run_ai_attack_sub_80F15CE(R7);
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2888,7 +2897,11 @@ static void run_ai_attack_sub_80F79F0(u32 vars) {
  * The handler's results are already in the guest registers when it returns,
  * so the adapter reads only the vars pointer and writes nothing itself. */
 Next ai_attackStepDispatch_80F79F0(void) {
+    /* r7 comes back as it was: the original pushes and pops it around the handler it calls
+     * through the table, and the handlers may change it */
+    u32 saved_r7 = R7;
     run_ai_attack_sub_80F79F0(R7);
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -4110,7 +4123,11 @@ static void dispatch_ai_attack_step(u32 attackVars) {
 
 /* ai_dispatchAttackStep_80F8996(r5 r6 r7 r10 lr; r7 = attack variable block) */
 Next ai_dispatchAttackStep_80F8996(void) {
+    /* r7 comes back as it was: the original pushes and pops it around the handler it calls
+     * through the table, and the handlers may change it */
+    u32 saved_r7 = R7;
     dispatch_ai_attack_step(R7);
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -4926,7 +4943,11 @@ static void run_ai_attack(u32 state) {
  * already in the registers when the handler returns, so the adapter writes
  * none of them. */
 Next sub_80FD4C8(void) {
+    /* r7 comes back as it was: the original pushes and pops it around the handler it calls
+     * through the table, and the handlers may change it */
+    u32 saved_r7 = R7;
     run_ai_attack(R7);
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -6706,6 +6727,7 @@ Next ai_chargeShakeUpdate(void) {
  * (push/pop {r7} in the original). Everything else, including the flags,
  * passes through the handler untouched. */
 Next aiAttackDispatchHandler_80FE452(void) {
+    u32 saved_r7 = R7;                   /* push {r7,lr}: the tick-timer handler changes r7 */
     u32 selector = LD8(R7);              /* byte at oAIAttackVars_HitElement (offset 0) */
 
     R0 = selector;
@@ -6717,6 +6739,7 @@ Next aiAttackDispatchHandler_80FE452(void) {
         GUEST_CALL(aiAttackState_tickTimer_sub_80FE4AC);
     }
 
+    R7 = saved_r7;                       /* pop {r7,pc} */
     RETURN_TO_CALLER();
 }
 
@@ -7120,7 +7143,11 @@ static void ai_attack_step_dispatch(u32 attackVars) {
 }
 
 Next battle_aiAttackStepDispatch_80FEE14(void) {
+    /* r7 comes back as it was: the original pushes and pops it around the handler it calls
+     * through the table, and the handlers may change it */
+    u32 saved_r7 = R7;
     ai_attack_step_dispatch(R7);
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -7474,7 +7501,11 @@ static void run_attack_state_handler(u32 attackVars, u32 r3)
 /* ai_dispatchAttackHandler_80FF042(r7 = AI attack vars, r3/r5/r10/lr pass through) ->
  * handler results in r1 r5 r8 r9 r10 r11 r12 */
 Next ai_dispatchAttackHandler_80FF042(void) {
+    /* r7 comes back as it was: the original pushes and pops it around the handler it calls
+     * through the table, and the handlers may change it */
+    u32 saved_r7 = R7;
     run_attack_state_handler(R7, R3);
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -8486,7 +8517,11 @@ static void dispatch_hit_element_handler_sub_80FFB88(u32 attackVars) {
 
 /* ai_attackDispatchByHitElement_80FFB88(r4, r5, r6, r7 = AI attack vars, lr) -> r1 r5 r8 r9 r10 r11 r12 */
 Next ai_attackDispatchByHitElement_80FFB88(void) {
+    /* r7 comes back as it was: the original pushes and pops it around the handler it calls
+     * through the table, and the handlers may change it */
+    u32 saved_r7 = R7;
     dispatch_hit_element_handler_sub_80FFB88(R7);
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -10342,7 +10377,7 @@ Next npc_aiAdvanceSubstate_810A204(void) {
 
 /* ── battle_countActorsWithParamAt0x68_810A534 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result;
+typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; } call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result;
 /* register form: generated wrapper: FindBattleActorsWithNonzeroParam_ReturnCountAndSum has no typed C interface yet */
 static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
@@ -10350,7 +10385,7 @@ static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result cal
     R2 = r2;
     R5 = r5;
     GUEST_CALL(FindBattleActorsWithNonzeroParam_ReturnCountAndSum);
-    return (call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+    return (call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result){ R0, R1, R3, R4, R5, R6, R7 };
 }
 
 /* battle_countActorsWithParamAt0x68_810A534: scan the battle for actors whose per-actor parameter at offset

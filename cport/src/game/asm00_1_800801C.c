@@ -10,11 +10,11 @@
 
 /* ── battle_runMainStep_800801C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_802DE5C_result;
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_802DE5C_result;
 /* register form: generated wrapper: battleObject_runAIScript_802DE5C has no typed C interface yet */
 static inline call_sub_802DE5C_result call_sub_802DE5C(void) {
     GUEST_CALL(battleObject_runAIScript_802DE5C);
-    return (call_sub_802DE5C_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_sub_802DE5C_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
 /* Battle-object state dispatcher: reads the current state byte from the object's
@@ -895,13 +895,13 @@ static inline call_battle_sceneFrameSetup_801DA24_result call_battle_sceneFrameS
     return (call_battle_sceneFrameSetup_801DA24_result){ R5 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_battle_eStruct2035280_postEvent_801E0A0_result;
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_eStruct2035280_postEvent_801E0A0_result;
 /* register form: generated wrapper: battle_eStruct2035280_postEvent_801E0A0 has no typed C interface yet */
 static inline call_battle_eStruct2035280_postEvent_801E0A0_result call_battle_eStruct2035280_postEvent_801E0A0(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(battle_eStruct2035280_postEvent_801E0A0);
-    return (call_battle_eStruct2035280_postEvent_801E0A0_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+    return (call_battle_eStruct2035280_postEvent_801E0A0_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
 /* Resume step of the battle-intro pause sequence: ask the battle event system to

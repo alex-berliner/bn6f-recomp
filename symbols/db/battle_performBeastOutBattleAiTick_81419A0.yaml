@@ -69,6 +69,33 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: beastsp.'
   reproduce: grep -l '^081419a0 ' tools/traces/coverage/*.prof
+- method: readable-c
+  date: '2026-12-06'
+  detail: 'Register preservation (tools/abi/preserves.py, kind preserved): the original saves and restores r4, r6,
+    r7 (push {r4-r7,lr}), but the readable version could return with r4, r6, r7 changed: battle_beastSpEvolveStep_8141A10
+    gets r4, r6, r7 from its generated wrapper and may change them. Fix: the Next adapter, which already saved r5,
+    now saves r4-r7 on entry and puts them back before returning. preserves.py now reports nothing for it; tools/abi/leftovers.py
+    --deep --check still passes on the file.'
+  refs:
+  - cport/src/game/asm37_1.c
+  reproduce: python3 tools/abi/preserves.py --function battle_performBeastOutBattleAiTick_81419A0
+- method: difftest
+  date: '2026-12-06'
+  detail: Readable vs lifted after the register-preservation fix, on random inputs and on the original's captured
+    calls.
+  reproduce: make -C cport/host BUILD=../build-pa-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-pa-host/difftest
+    -n 2000 battle_performBeastOutBattleAiTick_81419A0 && BN6F_ROM=../bn6f/bn6f.gba build-pa-host/difftest -S ../build-snapshots/battle_performBeastOutBattleAiTick_81419A0
+    battle_performBeastOutBattleAiTick_81419A0
+  result: 'random: (2000 trials, 0 failures, 1033 out-of-domain); captured: (40 snapshots, 40 runs, 0 failures,
+    0 out-of-domain)'
+- method: lockstep
+  date: '2026-12-06'
+  detail: Port built after the register-preservation fixes (build-wf-pa/port-20261206-preserves on the spare, sha1
+    7da3acb3) run against the original on every route in tools/traces/routes.tsv.
+  reproduce: make -C cport BUILD=build-pa && mkdir -p build-wf-pa/port-20261206-preserves && cp cport/build-pa/bn6f_lifted.gba
+    cport/build-pa/bn6f_lifted.elf build-wf-pa/port-20261206-preserves/ && tools/suite.sh -j 7 --routes <every route
+    in tools/traces/routes.tsv, comma separated> --tag pa-preserves --out check/pa-preserves build-wf-pa/port-20261206-preserves/bn6f_lifted.gba
+  result: 0 of 118 routes failed (suite tag pa-preserves)
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm37_1.c

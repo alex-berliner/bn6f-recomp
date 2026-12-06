@@ -92,6 +92,7 @@ Next toolkit_getUnk2004190EntryPtr_813B9FC(void) {
 typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_sub_813B790_result;
 /* register form: generated wrapper: ai_dispatchFromGlobalByte has no typed C interface yet */
 static inline call_sub_813B790_result call_sub_813B790(u32 r0, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u32 saved_r5 = R5;   /* battle_checkPanelPlacement_813BB00 pushes and pops r5 (push {r4-r7,lr}) */
     R0 = r0;
     R5 = r5;
     R8 = r8;
@@ -99,6 +100,7 @@ static inline call_sub_813B790_result call_sub_813B790(u32 r0, u32 r5, u32 r8, u
     R11 = r11;
     R12 = r12;
     GUEST_CALL(ai_dispatchFromGlobalByte);
+    R5 = saved_r5;
     return (call_sub_813B790_result){ R0, R8, R9, R10, R11, R12 };
 }
 
@@ -174,8 +176,10 @@ Next battle_checkPanelPlacement_813BB00(void) {
 typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_ai_dispatchFromGlobalByte_result_navicust_checkPieceOverlap;
 /* register form: generated wrapper: ai_dispatchFromGlobalByte has no typed C interface yet */
 static inline call_ai_dispatchFromGlobalByte_result_navicust_checkPieceOverlap call_ai_dispatchFromGlobalByte_navicust_checkPieceOverlap(u32 r0) {
+    u32 saved_r5 = R5;   /* navicust_checkPieceOverlap pushes and pops r5 (push {r4-r7,lr}) */
     R0 = r0;
     GUEST_CALL(ai_dispatchFromGlobalByte);
+    R5 = saved_r5;
     return (call_ai_dispatchFromGlobalByte_result_navicust_checkPieceOverlap){ R0, R8, R9, R10, R11, R12 };
 }
 
@@ -397,13 +401,13 @@ Next battle_categorizeRandomIds_813BC1C(void) {
 
 /* ── sub_813BC98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_sub_813B9B4_result;
+typedef struct { u32 r0; } call_sub_813B9B4_result;
 /* register form: generated wrapper: battle_checkItemFlagFor_813B9B4 has no typed C interface yet */
 static inline call_sub_813B9B4_result call_sub_813B9B4(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(battle_checkItemFlagFor_813B9B4);
-    return (call_sub_813B9B4_result){ R0, R3 };
+    return (call_sub_813B9B4_result){ R0 };
 }
 
 typedef struct { u32 r0, r2; } call_toolkit_getUnk2004190EntryPtr_813B9FC_result_sub_813BC98;
@@ -701,8 +705,10 @@ Next eventFlag1720IsSet_813BF1C(void) {
 typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_ai_dispatchFromGlobalByte_result_navicust_checkRowOccupied;
 /* register form: generated wrapper: ai_dispatchFromGlobalByte has no typed C interface yet */
 static inline call_ai_dispatchFromGlobalByte_result_navicust_checkRowOccupied call_ai_dispatchFromGlobalByte_navicust_checkRowOccupied(u32 r0) {
+    u32 saved_r5 = R5;   /* navicust_checkRowOccupied pushes and pops r5 (push {r4-r7,lr}) */
     R0 = r0;
     GUEST_CALL(ai_dispatchFromGlobalByte);
+    R5 = saved_r5;
     return (call_ai_dispatchFromGlobalByte_result_navicust_checkRowOccupied){ R0, R8, R9, R10, R11, R12 };
 }
 
@@ -854,7 +860,12 @@ static void reload_cur_navi_stat_boosts(u32 toolkit) {
 
 /* reloadCurNaviStatBoosts_813c3ac(r10 = toolkit ptr) -> all registers + flags */
 Next reloadCurNaviStatBoosts_813c3ac(void) {
+    /* r6 and r7 come back as they were: the original pushes and pops r4-r7, and
+     * applyNaviStatsMaybe_813C458 changes r6 and r7 */
+    u32 saved_r6 = R6, saved_r7 = R7;
     reload_cur_navi_stat_boosts(R10);
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

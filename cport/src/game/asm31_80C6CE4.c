@@ -1807,6 +1807,7 @@ Next battleObject_initSnakeArmMover_80C9024(void) {
  * (or the gate is closed) clear bit-1, set state=0xC, and let battleObject_DetachFromAllianceSlot_802CDE6
  * clean up. */
 Next sub_80C90DC(void) {
+    u32 saved_r4 = R4;   /* push {r4,r6,r7,lr}: enemy_getArmPosition_800F26C may change r4 */
     u32 other = LD32(R5 + oBattleObject_RelatedObject1Ptr);
 
     /* Copy bit 1 of the related object's flags into our own flags. */
@@ -1859,6 +1860,7 @@ Next sub_80C90DC(void) {
         SET_FLAGS_NZ(t);
     }
     if (!ZERO_FLAG()) {
+        R4 = saved_r4;   /* pop {r4,r6,r7,pc} */
         RETURN_TO_CALLER();
     }
 
@@ -1872,6 +1874,7 @@ expire:
     }
     ST32(R5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, 0xC);
 
+    R4 = saved_r4;   /* pop {r4,r6,r7,pc} */
     RETURN_TO_CALLER();
 }
 
@@ -3435,11 +3438,11 @@ Next battle_spawnAndInitObject0x33_80CA686(void) {
 
     u32 object = R5;
     R0 = object;
+    R5 = arg5;                     /* pop {r1-r3,r5}: the caller's r5 on both paths */
     if (object != 0) {
         R1 = arg0;
         R2 = arg1;
         R3 = arg2;
-        R5 = arg5;
         GUEST_CALL(BasicBattleObjectInitialize);
     }
 
@@ -5242,12 +5245,12 @@ Next snakearm_headStateHandler(void) {
 
 /* ── object_stepXAndDestroyIfBlocked ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; } call_convertBattleObjectXYToPanelXY_800E24C_result_object_stepXAndDestroyIfBlocked;
+typedef struct { u32 r0, r1, r5; } call_convertBattleObjectXYToPanelXY_800E24C_result_object_stepXAndDestroyIfBlocked;
 /* register form: generated wrapper: convertBattleObjectXYToPanelXY_800E24C has no typed C interface yet */
 static inline call_convertBattleObjectXYToPanelXY_800E24C_result_object_stepXAndDestroyIfBlocked call_convertBattleObjectXYToPanelXY_800E24C_object_stepXAndDestroyIfBlocked(u32 r5) {
     R5 = r5;
     GUEST_CALL(convertBattleObjectXYToPanelXY_800E24C);
-    return (call_convertBattleObjectXYToPanelXY_800E24C_result_object_stepXAndDestroyIfBlocked){ R0, R1, R2, R3, R5 };
+    return (call_convertBattleObjectXYToPanelXY_800E24C_result_object_stepXAndDestroyIfBlocked){ R0, R1, R5 };
 }
 
 typedef struct { u32 r0; bool c, v; } call_object_isValidPanel_result_object_stepXAndDestroyIfBlocked;
@@ -5919,9 +5922,13 @@ static initSnakeArm_result initSnakeArm(u32 r5, u32 r6, u32 r7, u32 r8) {
 }
 
 Next battleObject_initSnakeArm_80CE730(void) {
+    /* r4 comes back as it was: the original pushes and pops it, and spawn_t1_0x0_EffectObject
+     * gets its argument in r4 */
+    u32 saved_r4 = R4;
     initSnakeArm_result res = initSnakeArm(R5, R6, R7, R8);
     R5 = res.r5;
     R8 = res.r8;
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -7403,9 +7410,13 @@ static struct BattleInitSpawnStateResult battle_initSpawnState_impl(u32 obj, u32
 
 /* battle_initSpawnState(r5 = object, r6, r7 = init data, r8 = collision data) -> r5, r8 */
 Next battle_initSpawnState(void) {
+    /* r4 comes back as it was: the original pushes and pops it, and spawn_t1_0x0_EffectObject
+     * gets its argument in r4 */
+    u32 saved_r4 = R4;
     struct BattleInitSpawnStateResult res = battle_initSpawnState_impl(R5, R6, R7, R8);
     R5 = res.r5;
     R8 = res.r8;
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -7960,7 +7971,12 @@ destroy:
 
 /* object_runCollisionState_80D1D14(r4 r5 r7 r8 r10) -> r5 r8 r9 r10 r11 r12 */
 Next object_runCollisionState_80D1D14(void) {
+    /* r4 and r7 come back as they were: the original pushes and pops them around the action
+     * handler it calls through the table, and the handlers may change them */
+    u32 saved_r4 = R4, saved_r7 = R7;
     collision_state_logic(R4, R5, R7, R8);
+    R4 = saved_r4;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -9946,7 +9962,11 @@ static void initActorStateT4(u32 obj, u32 panelX, u32 panelY, u32 r8) {
 
 /* battleObject_initActorStateT4_80D4472(r5=obj, r6=panelX, r7=panelY, r8, r10) */
 Next battleObject_initActorStateT4_80D4472(void) {
+    /* r4 comes back as it was: the original pushes and pops it, and spawn_t1_0x0_EffectObject
+     * gets its argument in r4 */
+    u32 saved_r4 = R4;
     initActorStateT4(R5, R6, R7, R8);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -10196,7 +10216,7 @@ static inline call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_
     return (call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_80D4604){ R0, R5, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r5, r7; bool c, v; } call_spawnThunderboltObject_80C7D50_result;
+typedef struct { u32 r1, r2, r3, r5, r7; } call_spawnThunderboltObject_80C7D50_result;
 /* register form: generated wrapper: spawnThunderboltObject_80C7D50 has no typed C interface yet */
 static inline call_spawnThunderboltObject_80C7D50_result call_spawnThunderboltObject_80C7D50(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -10207,7 +10227,7 @@ static inline call_spawnThunderboltObject_80C7D50_result call_spawnThunderboltOb
     R5 = r5;
     R6 = r6;
     GUEST_CALL(spawnThunderboltObject_80C7D50);
-    return (call_spawnThunderboltObject_80C7D50_result){ R1, R2, R3, R5, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_spawnThunderboltObject_80C7D50_result){ R1, R2, R3, R5, R7 };
 }
 
 /* Thunderbolt phase handler.
@@ -10663,15 +10683,21 @@ Next object_projectileAdvanceXTick(void) {
 /* ── battle_spawnObject7BAndInit_80D4B44 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_sub_80D4B44;
-/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet.
+ * The new object comes back in the result's r5 and the guest r5 is put back:
+ * battle_spawnObject7BAndInit_80D4B44 saves r5 around this call
+ * (push {r0-r2,r5} ... pop {r1-r3,r5}), on the null path too */
 static inline call_object_spawnType3_result_sub_80D4B44 call_object_spawnType3_sub_80D4B44(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    u32 saved_r5 = R5;
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
     GUEST_CALL(object_spawnType3);
-    return (call_object_spawnType3_result_sub_80D4B44){ R4, R5, R6, R7 };
+    call_object_spawnType3_result_sub_80D4B44 out = { R4, R5, R6, R7 };
+    R5 = saved_r5;
+    return out;
 }
 
 /* register form: generated wrapper: BasicBattleObjectInitialize has no typed C interface yet */
@@ -11608,25 +11634,26 @@ Next object_canSlideOntoPanel(void) {
 }
 
 /* ── battle_releaseObject_80D9532 ── */
-/* Reset a battle object that was handed to us in r0:
- *   - clear the pointer the object keeps at offset 0x60 (its attached record),
- *   - store state 0xC at offset 9 (marks the object as finished/released).
- * If r0 is NULL there is nothing to do. Either way r5 comes back as the
- * object pointer (the original copies r0 into r5 before using it), and the
- * flags left behind are those of `cmp r0, #0`: carry set, overflow clear. */
-static u32 release_object(u32 saved_r5, u32 object) {
+/* Release a sub-object that was handed to us in r0:
+ *   - clear the pointer the object keeps at offset 0x60 (its owner's slot for it),
+ *   - set CurAction (offset 9) to 0xC, the action that destroys it on its next update.
+ * If r0 is NULL there is nothing to do. The caller's r5 is left alone: the
+ * original works on the object in r5 but saves and restores the caller's
+ * (push {r5,lr} ... pop {r5,pc}), and both callers (ai_attackCleanSubObjects,
+ * ai_attackFreeAuxObjects) go on using their own r5. The flags left behind are those of
+ * `cmp r0, #0`: carry set, overflow clear. */
+static void release_object(u32 object) {
     if (object == 0)
-        return saved_r5;
+        return;
 
     ST32(LD32(object + 0x60), 0);   /* *object->field60 = NULL */
-    ST8(object + 9, 0xC);           /* object->state = 12 */
-    return object;
+    ST8(object + 9, 0xC);           /* object->CurAction = 12 */
 }
 
-/* battle_releaseObject_80D9532(r0 = object) -> r5 = object (or incoming r5 when r0 is NULL),
- * flags C/V from the initial comparison */
+/* battle_releaseObject_80D9532(r0 = object) -> void; r5 preserved, flags C/V from the
+ * initial comparison */
 Next battle_releaseObject_80D9532(void) {
-    R5 = release_object(R5, R0);
+    release_object(R0);
     SET_FLAGS_CMP(R0, 0);
     RETURN_TO_CALLER();
 }

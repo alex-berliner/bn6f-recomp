@@ -225,9 +225,14 @@ static void performBeastOutBattleAiTick(u32 r4, u32 r6, u32 r7, u32 r10) {
 
 /* battle_performBeastOutBattleAiTick_81419A0(r4, r6, r7, r10, lr) */
 Next battle_performBeastOutBattleAiTick_81419A0(void) {
-    u32 saved_r5 = R5; /* register form: original saves/restores r5 via push {r4-r7,lr}/pop; wrappers modify it */
+    /* register form: the original saves/restores r4-r7 via push {r4-r7,lr}/pop; the wrappers
+     * set r5 and battle_beastSpEvolveStep_8141A10 may change r4, r6 and r7 */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     performBeastOutBattleAiTick(R4, R6, R7, R10);
+    R4 = saved_r4;
     R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

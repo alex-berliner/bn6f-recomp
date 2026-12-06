@@ -266,13 +266,13 @@ static inline call_battle_pickBattleStateInitPtr_808CC34_result call_battle_pick
     return (call_battle_pickBattleStateInitPtr_808CC34_result){ R0, R1, R2, R3, R10 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_StartCutscene_result_pet_tryStartRandomEncounterStep_808CB0C;
+typedef struct { u32 r1, r2, r3; bool z, n; } call_StartCutscene_result_pet_tryStartRandomEncounterStep_808CB0C;
 /* register form: generated wrapper: StartCutscene has no typed C interface yet */
 static inline call_StartCutscene_result_pet_tryStartRandomEncounterStep_808CB0C call_StartCutscene_pet_tryStartRandomEncounterStep_808CB0C(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result_pet_tryStartRandomEncounterStep_808CB0C){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_StartCutscene_result_pet_tryStartRandomEncounterStep_808CB0C){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 /* pet_tryStartRandomEncounterStep_808CB0C: 0808CB0C-0808CBA0 THUMB */

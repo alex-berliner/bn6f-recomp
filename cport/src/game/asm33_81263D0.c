@@ -1566,9 +1566,13 @@ static void process_pet_navi_table(u32 toolkit) {
     }
 }
 
-/* battle_buildPetNaviList_8127638(toolkit = r5) — builds PET navi list, preserves r4-r7 via stack */
+/* battle_buildPetNaviList_8127638(toolkit = r5): builds the PET navi list; r4-r7 end as
+ * they started (the original pushes and pops them; battle_getCurNaviTableEntry is
+ * entered with the start index in r4, so r4 is restored here). */
 Next battle_buildPetNaviList_8127638(void) {
+    u32 saved_r4 = R4;   /* register form: original's push {r4-r7,lr} */
     process_pet_navi_table(R5);
+    R4 = saved_r4;       /* register form: original's pop {r4-r7,pc} */
     RETURN_TO_CALLER();
 }
 

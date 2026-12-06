@@ -51,6 +51,59 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: beastsp.'
   reproduce: grep -l '^08135830 ' tools/traces/coverage/*.prof
+- method: readable-c
+  date: '2026-12-06'
+  detail: 'Leftover reads removed (tools/abi/leftovers.py --deep, kind contract): the generated register-form wrappers
+    it calls copied back registers/flags their callee''s contract never returns to any original caller, though no
+    readable code read them: call_object_setState30IfAnyUnk2004190EntryActive (object_setState30IfAnyUnk2004190EntryActive:
+    c r2 r3 v); call_sub_8135F5C (sub_8135F5C: r3); call_navicust_drawBoardTilemap_navicust_handleBoardInput (navicust_drawBoardTilemap:
+    c r3 v). The fields are dropped from the wrappers'' result structs (a field still read would fail to compile).
+    Host object code (gcc -O1, the difftest''s flags) is identical before and after.'
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/asm36.c
+- method: difftest
+  date: '2026-12-06'
+  detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.
+  reproduce: make -C cport/host BUILD=../build-lo-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest
+    -n 2000 navicust_handleBoardInput && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest -S ../build-snapshots/navicust_handleBoardInput
+    navicust_handleBoardInput
+  result: 'random: (2000 trials, 0 failures, 1184 out-of-domain); captured: (40 snapshots, 40 runs, 0 failures,
+    0 out-of-domain)'
+- method: lockstep
+  date: '2026-12-06'
+  detail: Port built after the leftover fix (build-wf-leftovers/port-20261206-leftovers on the spare, sha1 7eaf5194)
+    run against the original on every route in tools/traces/routes.tsv.
+  reproduce: make -C cport BUILD=build-lo && tools/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
+    comma separated> --tag leftovers --out check/leftovers cport/build-lo/bn6f_lifted.gba
+  result: 0 of 118 routes failed (suite tag leftovers)
+- method: readable-c
+  date: '2026-12-06'
+  detail: 'Register preservation (tools/abi/preserves.py, kind preserved): the original saves and restores r4 (push
+    {r4,lr}), but the readable version could return with r4 changed: object_setState30IfAnyUnk2004190EntryActive
+    may change r4, and navicust_boardInputCancelExit gets an argument in r4. Fix: the Next adapter saves r4 on entry
+    and puts it back before returning. preserves.py now reports nothing for it; tools/abi/leftovers.py --deep --check
+    still passes on the file.'
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: python3 tools/abi/preserves.py --function navicust_handleBoardInput
+- method: difftest
+  date: '2026-12-06'
+  detail: Readable vs lifted after the register-preservation fix, on random inputs and on the original's captured
+    calls.
+  reproduce: make -C cport/host BUILD=../build-pa-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-pa-host/difftest
+    -n 2000 navicust_handleBoardInput && BN6F_ROM=../bn6f/bn6f.gba build-pa-host/difftest -S ../build-snapshots/navicust_handleBoardInput
+    navicust_handleBoardInput
+  result: 'random: (2000 trials, 0 failures, 1184 out-of-domain); captured: (40 snapshots, 40 runs, 0 failures,
+    0 out-of-domain)'
+- method: lockstep
+  date: '2026-12-06'
+  detail: Port built after the register-preservation fixes (build-wf-pa/port-20261206-preserves on the spare, sha1
+    7da3acb3) run against the original on every route in tools/traces/routes.tsv.
+  reproduce: make -C cport BUILD=build-pa && mkdir -p build-wf-pa/port-20261206-preserves && cp cport/build-pa/bn6f_lifted.gba
+    cport/build-pa/bn6f_lifted.elf build-wf-pa/port-20261206-preserves/ && tools/suite.sh -j 7 --routes <every route
+    in tools/traces/routes.tsv, comma separated> --tag pa-preserves --out check/pa-preserves build-wf-pa/port-20261206-preserves/bn6f_lifted.gba
+  result: 0 of 118 routes failed (suite tag pa-preserves)
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm36.c

@@ -61,6 +61,32 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: beastsp, maps.'
   reproduce: grep -l '^0813f474 ' tools/traces/coverage/*.prof
+- method: readable-c
+  date: '2026-12-06'
+  detail: 'Leftover reads removed (tools/abi/leftovers.py --deep, kind contract): the generated register-form wrappers
+    it calls copied back registers/flags their callee''s contract never returns to any original caller, though no
+    readable code read them: call_reqBBS_813FEB0 (reqBBS_813FEB0: r2); call_reqBBS_renderRequestNames (reqBBS_renderRequestNames:
+    r12); call_toolkit_applyOverlayPalette_80015FC (toolkit_applyOverlayPalette_80015FC: r2). The fields are dropped
+    from the wrappers'' result structs (a field still read would fail to compile). Host object code (gcc -O1, the
+    difftest''s flags) is identical before and after.'
+  refs:
+  - cport/src/game/reqBBS.c
+  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/reqBBS.c
+- method: difftest
+  date: '2026-12-06'
+  detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.
+  reproduce: make -C cport/host BUILD=../build-lo-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest
+    -n 2000 OpenReqBBSMenu813F474 && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest -S ../build-snapshots/OpenReqBBSMenu813F474
+    OpenReqBBSMenu813F474
+  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (1 snapshots, 1 runs, 0 failures, 0
+    out-of-domain)'
+- method: lockstep
+  date: '2026-12-06'
+  detail: Port built after the leftover fix (build-wf-leftovers/port-20261206-leftovers on the spare, sha1 7eaf5194)
+    run against the original on every route in tools/traces/routes.tsv.
+  reproduce: make -C cport BUILD=build-lo && tools/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
+    comma separated> --tag leftovers --out check/leftovers cport/build-lo/bn6f_lifted.gba
+  result: 0 of 118 routes failed (suite tag leftovers)
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/reqBBS.c

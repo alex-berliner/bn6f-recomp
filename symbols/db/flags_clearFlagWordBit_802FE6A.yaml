@@ -61,6 +61,33 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2.'
   reproduce: grep -l '^0802fe6a ' tools/traces/coverage/*.prof
+- method: readable-c
+  date: '2026-12-06'
+  detail: 'Register preservation (tools/abi/preserves.py, kind unwritten, v): The original (lsl r2, r2, #0x18; lsr
+    r2, r0; bic r1, r2) never writes V, but the readable version produced the carry with SET_FLAGS_CMP, which also
+    writes V. It now sets C directly (1 only for a shift count of exactly 32, else 0, as before); N/Z still come
+    from the bic result.'
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
+  reproduce: 'python3 tools/abi/preserves.py --function flags_clearFlagWordBit_802FE6A   # reports nothing; before
+    the fix it reported v'
+- method: difftest
+  date: '2026-12-06'
+  detail: Readable vs lifted after the register-preservation fix, on random inputs and on the original's captured
+    calls.
+  reproduce: make -C cport/host BUILD=../build-pv-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-pv-host/difftest
+    -n 2000 flags_clearFlagWordBit_802FE6A && BN6F_ROM=../bn6f/bn6f.gba build-pv-host/difftest -S ../build-snapshots/flags_clearFlagWordBit_802FE6A
+    flags_clearFlagWordBit_802FE6A
+  result: 'random: (2000 trials, 0 failures, 0 out-of-domain); captured: (40 snapshots, 40 runs, 0 failures, 0 out-of-domain)'
+- method: lockstep
+  date: '2026-12-06'
+  detail: Port built after the register-preservation fixes (HEAD + the uncommitted leftovers batch + these fixes;
+    on the spare, ~/pb/cport/build-pb, copied to ~/recomp/build-pv/port-preserves, sha1 9449d0a02c31564fefa6b55fe4aa431eadaadc46)
+    run against the original on every route in tools/traces/routes.tsv.
+  reproduce: 'make -C cport BUILD=build-pb && tools/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
+    comma separated> --tag preserves-pv2 --out check/preserves-pv2 build-pv/port-preserves/bn6f_lifted.gba   # from
+    ~/recomp with ROOT=$HOME/recomp, the ROM inside the checkout'
+  result: 0 of 118 routes failed (suite tag preserves-pv2)
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -78,6 +105,10 @@ changes:
   what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-06'
+  what: readable C fixed to leave v as the original does (tools/abi/preserves.py)
+  where: cport/src/game/asm03_0_802F2C8.c (uncommitted)
+  tool: by hand (Claude)
 readable_c: cport/src/game/asm03_0_802F2C8.c
 coverage:
 - battle

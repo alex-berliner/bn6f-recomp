@@ -3505,12 +3505,12 @@ static inline void call_object_clearFlag_battleObject_stepMoveToFuturePanel_8016
     GUEST_CALL(object_clearFlag);
 }
 
-typedef struct { u32 r1, r2; } call_object_setCollisionPanelsToCurrent_result_battleObject_stepMoveToFuturePanel_8016730;
+typedef struct { u32 r1; } call_object_setCollisionPanelsToCurrent_result_battleObject_stepMoveToFuturePanel_8016730;
 /* register form: generated wrapper: object_setCollisionPanelsToCurrent has no typed C interface yet */
 static inline call_object_setCollisionPanelsToCurrent_result_battleObject_stepMoveToFuturePanel_8016730 call_object_setCollisionPanelsToCurrent_battleObject_stepMoveToFuturePanel_8016730(u32 r5) {
     R5 = r5;
     GUEST_CALL(object_setCollisionPanelsToCurrent);
-    return (call_object_setCollisionPanelsToCurrent_result_battleObject_stepMoveToFuturePanel_8016730){ R1, R2 };
+    return (call_object_setCollisionPanelsToCurrent_result_battleObject_stepMoveToFuturePanel_8016730){ R1 };
 }
 
 typedef struct { u32 r3, r5, r6; bool z, n, c, v; } call_object_setPanelsFromCoordinates_result_battleObject_stepMoveToFuturePanel_8016730;

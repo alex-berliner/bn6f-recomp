@@ -1344,7 +1344,12 @@ static void submenu_confirm_or_exit(u32 r5, u32 r10) {
 
 /* submenu_handleConfirmOrExitInput(r5 = submenu state ptr, r10 = toolkit) */
 Next submenu_handleConfirmOrExitInput(void) {
+    /* r4 comes back as it was: the original pushes and pops it, and
+     * chatbox_runScript_803FD9C_on_eTextScript2028A20 gets the script number in r4 as well as
+     * r0 */
+    u32 saved_r4 = R4;
     submenu_confirm_or_exit(R5, R10);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -1526,14 +1531,14 @@ static inline call_sub_81353DC_result call_sub_81353DC(u32 r5) {
     return (call_sub_81353DC_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_81353F0_result;
+typedef struct { u32 r2, r4, r5, r6, r7; } call_sub_81353F0_result;
 /* register form: generated wrapper: battle_aiRunTurnHandler_81353F0 has no typed C interface yet */
 static inline call_sub_81353F0_result call_sub_81353F0(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
     GUEST_CALL(battle_aiRunTurnHandler_81353F0);
-    return (call_sub_81353F0_result){ R2, R3, R4, R5, R6, R7 };
+    return (call_sub_81353F0_result){ R2, R4, R5, R6, R7 };
 }
 
 /* Per-frame update of the submenu scene object.
@@ -1811,14 +1816,14 @@ static inline call_battleObject_alignRowOffsetCheckSN3_81353DC_result call_battl
     return (call_battleObject_alignRowOffsetCheckSN3_81353DC_result){ R4, R5 };
 }
 
-typedef struct { u32 r2, r3, r5, r6; } call_battle_aiRunTurnHandler_81353F0_result;
+typedef struct { u32 r2, r5, r6; } call_battle_aiRunTurnHandler_81353F0_result;
 /* register form: generated wrapper: battle_aiRunTurnHandler_81353F0 has no typed C interface yet */
 static inline call_battle_aiRunTurnHandler_81353F0_result call_battle_aiRunTurnHandler_81353F0(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
     GUEST_CALL(battle_aiRunTurnHandler_81353F0);
-    return (call_battle_aiRunTurnHandler_81353F0_result){ R2, R3, R5, R6 };
+    return (call_battle_aiRunTurnHandler_81353F0_result){ R2, R5, R6 };
 }
 
 /* Per-frame tick of the folder-edit submenu object (r5 = battle object).
@@ -3018,15 +3023,24 @@ static inline call_PlaySoundEffect_result_battleObject_selectAIDataHandler_81347
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_battle_fieldLockDispatch_8120018_result;
-/* register form: generated wrapper: battle_fieldLockDispatch_8120018 has no typed C interface yet */
+/* register form: generated wrapper: battle_fieldLockDispatch_8120018 has no typed C interface yet.
+ * r4-r7 come back as they were (r5 as it comes out of the call stays in the result):
+ * battleObject_selectAIDataHandler_81347A4, its only caller, pushes and pops r4-r7, and
+ * this is the last call it makes; the routine the dispatch calls may change them */
 static inline call_battle_fieldLockDispatch_8120018_result call_battle_fieldLockDispatch_8120018(u32 r0, u32 r1, u32 r2, u32 r3, u32 r8) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R8 = r8;
     GUEST_CALL(battle_fieldLockDispatch_8120018);
-    return (call_battle_fieldLockDispatch_8120018_result){ R5, R8, R9, R10, R11, R12 };
+    call_battle_fieldLockDispatch_8120018_result out = { R5, R8, R9, R10, R11, R12 };
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    return out;
 }
 
 /* Select-A AI data handler for the battle object.
@@ -3545,7 +3559,11 @@ epilogue:
 
 /* folder_moveChipEntry(r5 = folder state ptr, r10 = context) -> r2 (r5/r6/r10 preserved) */
 Next folder_moveChipEntry(void) {
+    /* r5 comes back as it was: the original pushes and pops r4-r7, and folder_chipMoveError may
+     * change r5 */
+    u32 saved_r5 = R5;
     R2 = folder_moveChipEntry_impl(R5);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -4011,12 +4029,10 @@ static inline call_battle_resetEStructRecords_8046664_result call_battle_resetES
     return (call_battle_resetEStructRecords_8046664_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; } call_sub_813B920_result_battle_initNaviCustomizerScene_81356F4;
 /* register form: generated wrapper: storeWorkByte_813B920 has no typed C interface yet */
-static inline call_sub_813B920_result_battle_initNaviCustomizerScene_81356F4 call_sub_813B920_battle_initNaviCustomizerScene_81356F4(u32 r0) {
+static inline void call_sub_813B920_battle_initNaviCustomizerScene_81356F4(u32 r0) {
     R0 = r0;
     GUEST_CALL(storeWorkByte_813B920);
-    return (call_sub_813B920_result_battle_initNaviCustomizerScene_81356F4){ R1 };
 }
 
 typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_CheckKeyItem_result_battle_initNaviCustomizerScene_81356F4;
@@ -4060,12 +4076,12 @@ static inline call_sub_813660C_result_battle_initNaviCustomizerScene_81356F4 cal
     return (call_sub_813660C_result_battle_initNaviCustomizerScene_81356F4){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_navicust_drawBoardTilemap_result_battle_initNaviCustomizerScene_81356F4;
+typedef struct { u32 r2, r4, r5, r6, r7; } call_navicust_drawBoardTilemap_result_battle_initNaviCustomizerScene_81356F4;
 /* register form: generated wrapper: navicust_drawBoardTilemap has no typed C interface yet */
 static inline call_navicust_drawBoardTilemap_result_battle_initNaviCustomizerScene_81356F4 call_navicust_drawBoardTilemap_battle_initNaviCustomizerScene_81356F4(u32 r0) {
     R0 = r0;
     GUEST_CALL(navicust_drawBoardTilemap);
-    return (call_navicust_drawBoardTilemap_result_battle_initNaviCustomizerScene_81356F4){ R2, R3, R4, R5, R6, R7 };
+    return (call_navicust_drawBoardTilemap_result_battle_initNaviCustomizerScene_81356F4){ R2, R4, R5, R6, R7 };
 }
 
 /* register form: generated wrapper: sub_81362F8 has no typed C interface yet */
@@ -4232,12 +4248,12 @@ static inline call_IsButtonPressed_result_navicust_handleBoardInput call_IsButto
     return (call_IsButtonPressed_result_navicust_handleBoardInput){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r5, r10; bool c, v; } call_object_setState30IfAnyUnk2004190EntryActive_result;
+typedef struct { u32 r5, r10; } call_object_setState30IfAnyUnk2004190EntryActive_result;
 /* register form: generated wrapper: object_setState30IfAnyUnk2004190EntryActive has no typed C interface yet */
 static inline call_object_setState30IfAnyUnk2004190EntryActive_result call_object_setState30IfAnyUnk2004190EntryActive(u32 r5) {
     R5 = r5;
     GUEST_CALL(object_setState30IfAnyUnk2004190EntryActive);
-    return (call_object_setState30IfAnyUnk2004190EntryActive_result){ R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_object_setState30IfAnyUnk2004190EntryActive_result){ R5, R10 };
 }
 
 typedef struct { u32 r5, r10; } call_navicust_boardCursorUp_result;
@@ -4298,11 +4314,11 @@ static inline void call_navicust_loadSelectedCellParams(u32 r5) {
     GUEST_CALL(navicust_loadSelectedCellParams);
 }
 
-typedef struct { u32 r3, r5; } call_sub_8135F5C_result;
+typedef struct { u32 r5; } call_sub_8135F5C_result;
 /* register form: generated wrapper: sub_8135F5C has no typed C interface yet */
 static inline call_sub_8135F5C_result call_sub_8135F5C(void) {
     GUEST_CALL(sub_8135F5C);
-    return (call_sub_8135F5C_result){ R3, R5 };
+    return (call_sub_8135F5C_result){ R5 };
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_813660C_result_navicust_handleBoardInput;
@@ -4313,12 +4329,12 @@ static inline call_sub_813660C_result_navicust_handleBoardInput call_sub_813660C
     return (call_sub_813660C_result_navicust_handleBoardInput){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r5, r6, r7; bool c, v; } call_navicust_drawBoardTilemap_result_navicust_handleBoardInput;
+typedef struct { u32 r2, r5, r6, r7; } call_navicust_drawBoardTilemap_result_navicust_handleBoardInput;
 /* register form: generated wrapper: navicust_drawBoardTilemap has no typed C interface yet */
 static inline call_navicust_drawBoardTilemap_result_navicust_handleBoardInput call_navicust_drawBoardTilemap_navicust_handleBoardInput(u32 r0) {
     R0 = r0;
     GUEST_CALL(navicust_drawBoardTilemap);
-    return (call_navicust_drawBoardTilemap_result_navicust_handleBoardInput){ R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_navicust_drawBoardTilemap_result_navicust_handleBoardInput){ R2, R5, R6, R7 };
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r12; } call_menu_adjustCursorOrValue_811F7F8_result;
@@ -4426,7 +4442,12 @@ static void navicust_board_handle_input(u32 object, u32 toolkit, u32 initial_r2)
 /* navicust_handleBoardInput(r2 = initial cursor field, r5 = object, r10 = toolkit)
  * -> outputs r5 r8 r9 r10 r11 r12 (all set by callee wrappers) */
 Next navicust_handleBoardInput(void) {
+    /* r4 comes back as it was: the original pushes and pops it;
+     * object_setState30IfAnyUnk2004190EntryActive may change it and
+     * navicust_boardInputCancelExit gets an argument in it */
+    u32 saved_r4 = R4;
     navicust_board_handle_input(R5, R10, R2);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -4503,20 +4524,20 @@ static inline call_sub_813660C_result call_sub_813660C(u32 r0) {
     return (call_sub_813660C_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_navicust_drawBoardTilemap_result;
+typedef struct { u32 r2, r4, r5, r6, r7; } call_navicust_drawBoardTilemap_result;
 /* register form: generated wrapper: navicust_drawBoardTilemap has no typed C interface yet */
 static inline call_navicust_drawBoardTilemap_result call_navicust_drawBoardTilemap(u32 r0) {
     R0 = r0;
     GUEST_CALL(navicust_drawBoardTilemap);
-    return (call_navicust_drawBoardTilemap_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_navicust_drawBoardTilemap_result){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2; } call_sub_8135DF8_result;
+typedef struct { u32 r0; } call_sub_8135DF8_result;
 /* register form: generated wrapper: sub_8135DF8 has no typed C interface yet */
 static inline call_sub_8135DF8_result call_sub_8135DF8(u32 r0) {
     R0 = r0;
     GUEST_CALL(sub_8135DF8);
-    return (call_sub_8135DF8_result){ R0, R1, R2 };
+    return (call_sub_8135DF8_result){ R0 };
 }
 
 /* submenu_updateScroll: 0x08135A44
@@ -4820,12 +4841,10 @@ static inline call_navicust_installSelectedPart_result call_navicust_installSele
     return (call_navicust_installSelectedPart_result){ R5, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r1; } call_sub_813B920_result_navicust_confirmPartPlacement;
 /* register form: generated wrapper: storeWorkByte_813B920 has no typed C interface yet */
-static inline call_sub_813B920_result_navicust_confirmPartPlacement call_sub_813B920_navicust_confirmPartPlacement(u32 r0) {
+static inline void call_sub_813B920_navicust_confirmPartPlacement(u32 r0) {
     R0 = r0;
     GUEST_CALL(storeWorkByte_813B920);
-    return (call_sub_813B920_result_navicust_confirmPartPlacement){ R1 };
 }
 
 /* register form: generated wrapper: sub_81362F8 has no typed C interface yet */
@@ -4856,12 +4875,12 @@ static inline call_sub_813660C_result_navicust_confirmPartPlacement call_sub_813
     return (call_sub_813660C_result_navicust_confirmPartPlacement){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_navicust_drawBoardTilemap_result_navicust_confirmPartPlacement;
+typedef struct { u32 r2, r4, r5, r6, r7; } call_navicust_drawBoardTilemap_result_navicust_confirmPartPlacement;
 /* register form: generated wrapper: navicust_drawBoardTilemap has no typed C interface yet */
 static inline call_navicust_drawBoardTilemap_result_navicust_confirmPartPlacement call_navicust_drawBoardTilemap_navicust_confirmPartPlacement(u32 r0) {
     R0 = r0;
     GUEST_CALL(navicust_drawBoardTilemap);
-    return (call_navicust_drawBoardTilemap_result_navicust_confirmPartPlacement){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_navicust_drawBoardTilemap_result_navicust_confirmPartPlacement){ R2, R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r1, r2, r3, r10; bool c, v; } call_PlaySoundEffect_result_navicust_confirmPartPlacement;

@@ -1693,9 +1693,13 @@ static LowHPRet check_and_act_low_hp(u32 obj) {
     return ret;
 }
 
-/* battle_lowHPTileTrigger_8010660(r5 = battle-object ptr) -> r0 (1 = acted / 0 = not), r1, r2, flags c,v */
+/* battle_lowHPTileTrigger_8010660(r5 = battle-object ptr) -> r0 (1 = acted / 0 = not), r1, r2, flags c,v;
+ * r4/r6/r7 end as they started (the original pushes and pops them; it passes
+ * arguments to sub_80E90FE in them) */
 Next battle_lowHPTileTrigger_8010660(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;   /* register form: original's push {r4,r6,r7,lr} */
     LowHPRet ret = check_and_act_low_hp(R5);
+    R4 = saved_r4; R6 = saved_r6; R7 = saved_r7;       /* register form: original's pop {r4,r6,r7,pc} */
     R0 = ret.r0; R1 = ret.r1; R2 = ret.r2;
     SET_FLAGS_CMP(ret.cmp_a, ret.cmp_b);
     RETURN_TO_CALLER();
@@ -2353,9 +2357,8 @@ Next BasicBattleObjectInitialize(void) {
 
 /* ── calledOnBAtkProbInit_8011764 ── */
 /* register form: B-button attack handlers are reached via a computed-address bx from a jump
- * table. They have no typed C signature of their own; the caller pops r6/r7 from the stack on
- * return, so the adapter must leave the stack as it found it (no SP change here) and the typed
- * helper just performs the bx on our behalf. */
+ * table. They have no typed C signature of their own; they take r5/r6/r7/r10, so the
+ * helper sets those up and performs the call (the adapter restores r6/r7 afterwards). */
 static u32 bx_handler(u32 handler, u32 battle_obj, u32 ai_data, u32 attack_vars, u32 ctx) {
     R5 = battle_obj;
     R6 = ai_data;
@@ -2368,8 +2371,8 @@ static u32 bx_handler(u32 handler, u32 battle_obj, u32 ai_data, u32 attack_vars,
 /* B-button attack handler dispatch.
  *
  * Loads the battle object's AI data pointer and the B-button handler index, picks a handler
- * from a 4-entry jump table, and tail-calls it. r6/r7/r10 are set up for the callee; r6/r7
- * are caller-saved across this function (the caller pops them on return). */
+ * from a 4-entry jump table, and calls it. r6/r7/r10 are set up for the callee; r6/r7
+ * are restored by the adapter (the original's push {r6,r7,lr} ... pop {r6,r7,pc}). */
 static u32 dispatch_b_button_attack(u32 battle_obj, u32 ctx) {
     const u32 ai_data = LD32(battle_obj + oBattleObject_AIDataPtr);
     const u32 attack_vars = ai_data + oAIData_AttackVars;
@@ -2380,9 +2383,12 @@ static u32 dispatch_b_button_attack(u32 battle_obj, u32 ctx) {
     return bx_handler(handler, battle_obj, ai_data, attack_vars, ctx);
 }
 
-/* calledOnBAtkProbInit_8011764(r5 = battle object, r10 = attack proc ctx) -> r0 */
+/* calledOnBAtkProbInit_8011764(r5 = battle object, r10 = attack proc ctx) -> r0; r6/r7 preserved */
 Next calledOnBAtkProbInit_8011764(void) {
+    u32 saved_r6 = R6, saved_r7 = R7;   /* register form: original's push {r6,r7,lr} */
     R0 = dispatch_b_button_attack(R5, R10);
+    R6 = saved_r6;                      /* register form: original's pop {r6,r7,pc} */
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

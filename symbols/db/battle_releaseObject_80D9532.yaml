@@ -58,6 +58,43 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: battlesweep, beastsp.'
   reproduce: grep -l '^080d9532 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-06'
+  detail: |
+    Port divergence on scn_w4b_r9_c122 (ProtoMan boss battle from beastsp_r9; lockstep 137 of 451
+    checkpoints differ from game frame 215360 on port build-wf-discover/discover-20261205-063746).
+    Game RAM first differs in game frame 212401: the original's t3_0xa6_80DA050 destroy state
+    (sub_80DA070) runs ai_attackCleanSubObjects, which releases two kind-0xA0 sub-objects
+    (eT3BattleObject4 among them, CurAction 4 -> 0xC), then object_genericDestroy frees the 0xA6
+    object itself (r5); the 0xA0 objects then run action 0xC (sub_80D94E6, CurState -> 8) and are
+    freed in frame 212402. On the port the readable battle_releaseObject_80D9532 returned with
+    r5 = the released object (`R5 = release_object(R5, R0)`), so object_genericDestroy freed
+    eT3BattleObject4 (flags 0x17 -> 0 in frame 212401, CurState still 4) and the 0xA6 object stayed
+    alive; the screen differs from frame 215360. Watch-writes on 0x0203D340 (12 bytes), frames
+    212400-212404: original writes from 080D9542 (CurAction 0xC), 080D94EE (CurState 8, in
+    sub_80D94E6) and 0800345C (object_freeMemory, frame 212402); port from
+    battle_releaseObject_80D9532 then object_freeMemory in frame 212401. Branch traces of frame
+    212401 on both give the same call order (sub_80DA070, ai_attackCleanSubObjects, two releases,
+    object_genericDestroy, object_freeMemory), so only r5 differs. The asm pushes and pops r5
+    (push {r5,lr} ... pop {r5,pc}); the readable version now leaves R5 alone.
+  reproduce: |
+    # on the spare, with the old port (handoff at 212400 from the original, dumps of frames 212401-212404):
+    tools/dump_in_section.sh build-wf-discover/discover-20261205-063746/bn6f_lifted.gba tools/traces/scn_w4b_r9_c122.trace 212400 212406 212401 212402 212403 212404
+    # who writes the 0xA0 object's header and state (orig full replay, port --handoff DIR 212400):
+    mgba_run ... --watch-writes 0x203d340 12 212400 212404
+  result: first game-RAM difference at the end of game frame 212401 (eT3BattleObject4 freed on the port, set to
+    CUR_STATE_DESTROY on the original); fixed by preserving r5 in the readable function
+- method: lockstep
+  date: '2026-12-06'
+  detail: After the fix, port build-wf-c122/port-20261206-releaseobj/bn6f_lifted.gba (sha1
+    f4449ce35a96769d45e97e0dd81c1e6370e7aafb) on the spare box, every route of its tools/traces/routes.tsv (the
+    16 short routes, beastsp_r1..r11 and 97 scn_* scenarios). Host difftest on the rebuilt build-wf-host
+    difftest, same day; 5 captured calls (build-snapshots), 0 failures; 2000 random trials, 0 failures,
+    1992 out of domain.
+  reproduce: |
+    tools/suite.sh -j 8 --tag full-c122fix build-wf-c122/port-20261206-releaseobj/bn6f_lifted.gba
+    (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-wf-host/difftest -S ../build-snapshots/battle_releaseObject_80D9532 battle_releaseObject_80D9532)
+  result: scn_w4b_r9_c122 451 checkpoints, 0 mismatches (137 before); 0 of 124 routes failed
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -71,15 +108,18 @@ changes:
   what: rename sub_80D9532 -> battle_releaseObject_80D9532
   where: bn6f 5cdd5c2c
   tool: tools/rename_symbol.py
+- date: '2026-12-06'
+  what: readable C fixed to preserve r5 (it returned the released object in r5, so ai_attackCleanSubObjects'
+    caller freed the sub-object instead of itself); interface and details corrected
+  where: cport/src/game/asm31_80C6CE4.c (uncommitted)
+  tool: by hand (Claude), from the scn_w4b_r9_c122 lockstep divergence
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:
 - battlesweep
 - beastsp
 open_questions:
-- Exact meaning of state byte 0xC at +9 (assumed 'released/inactive'; confirm against the battle entity
-  state enum).
-- What structure the 0x60 field points into — the store only zeroes that target's first word, the object's
-  own field 0x60 keeps pointing there.
+- Whether every object released here uses action 0xC as its destroy action (true for kind 0xA0,
+  object_update's table entry 3; the callers' other sub-object kinds are not checked).
 - Which battle subsystem owns this object type (entity, custom block, attack handler?), so a more specific
   prefix can be chosen.
 sources:

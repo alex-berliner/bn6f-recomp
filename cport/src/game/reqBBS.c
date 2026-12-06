@@ -147,12 +147,12 @@ static inline call_reqBBS_813FE54_result call_reqBBS_813FE54(u32 r5) {
     return (call_reqBBS_813FE54_result){ R5 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_reqBBS_813FEB0_result;
+typedef struct { u32 r4, r5, r6, r7; } call_reqBBS_813FEB0_result;
 /* register form: generated wrapper: reqBBS_813FEB0 has no typed C interface yet */
 static inline call_reqBBS_813FEB0_result call_reqBBS_813FEB0(u32 r5) {
     R5 = r5;
     GUEST_CALL(reqBBS_813FEB0);
-    return (call_reqBBS_813FEB0_result){ R2, R4, R5, R6, R7 };
+    return (call_reqBBS_813FEB0_result){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r5; } call_reqBBS_copyTextDataToRAM_result;
@@ -163,13 +163,13 @@ static inline call_reqBBS_copyTextDataToRAM_result call_reqBBS_copyTextDataToRAM
     return (call_reqBBS_copyTextDataToRAM_result){ R5 };
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_reqBBS_renderRequestNames_result;
+typedef struct { u32 r5, r8, r9, r10, r11; } call_reqBBS_renderRequestNames_result;
 /* register form: generated wrapper: reqBBS_renderRequestNames has no typed C interface yet */
 static inline call_reqBBS_renderRequestNames_result call_reqBBS_renderRequestNames(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(reqBBS_renderRequestNames);
-    return (call_reqBBS_renderRequestNames_result){ R5, R8, R9, R10, R11, R12 };
+    return (call_reqBBS_renderRequestNames_result){ R5, R8, R9, R10, R11 };
 }
 
 typedef struct { u32 r5, r10, r11; } call_reqBBS_81405C0_result;
@@ -189,12 +189,10 @@ static inline void call_renderInfo_80017A0(void) {
     GUEST_CALL(renderInfo_80017A0);
 }
 
-typedef struct { u32 r2; } call_toolkit_applyOverlayPalette_80015FC_result;
 /* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
-static inline call_toolkit_applyOverlayPalette_80015FC_result call_toolkit_applyOverlayPalette_80015FC(u32 r0) {
+static inline void call_toolkit_applyOverlayPalette_80015FC(u32 r0) {
     R0 = r0;
     GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
-    return (call_toolkit_applyOverlayPalette_80015FC_result){ R2 };
 }
 
 typedef struct { u32 r1, r2, r3, r5; } call_SetScreenFade_result;
@@ -310,12 +308,12 @@ Next OpenReqBBSMenu813F474(void) {
 
 /* ── ExitReqBBSMenu813F590 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_reqBBS_813F8F0_result;
+typedef struct { u32 r5, r8, r9, r10, r11; } call_reqBBS_813F8F0_result;
 /* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
 static inline call_reqBBS_813F8F0_result call_reqBBS_813F8F0(u32 r5) {
     R5 = r5;
     GUEST_CALL(reqBBS_813F8F0);
-    return (call_reqBBS_813F8F0_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_reqBBS_813F8F0_result){ R5, R8, R9, R10, R11 };
 }
 
 typedef struct { u32 r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result;
@@ -332,11 +330,11 @@ static inline call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122_result call_
     return (call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122_result){ R3 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_resetGameStateToOpening_8005F84_result;
+typedef struct { u32 r4, r5, r6, r7; } call_resetGameStateToOpening_8005F84_result;
 /* register form: generated wrapper: resetGameStateToOpening_8005F84 has no typed C interface yet */
 static inline call_resetGameStateToOpening_8005F84_result call_resetGameStateToOpening_8005F84(void) {
     GUEST_CALL(resetGameStateToOpening_8005F84);
-    return (call_resetGameStateToOpening_8005F84_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_resetGameStateToOpening_8005F84_result){ R4, R5, R6, R7 };
 }
 
 /* ExitReqBBSMenu813F590: exit the BBS request screen after the menu closes.
@@ -409,20 +407,20 @@ Next ExitReqBBSMenu813F590(void) {
 
 /* ── reqBBS_813F6F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_reqBBS_813FEB0_result_reqBBS_813F6F8;
+typedef struct { u32 r4, r5, r6, r7; } call_reqBBS_813FEB0_result_reqBBS_813F6F8;
 /* register form: generated wrapper: reqBBS_813FEB0 has no typed C interface yet */
 static inline call_reqBBS_813FEB0_result_reqBBS_813F6F8 call_reqBBS_813FEB0_reqBBS_813F6F8(u32 r5) {
     R5 = r5;
     GUEST_CALL(reqBBS_813FEB0);
-    return (call_reqBBS_813FEB0_result_reqBBS_813F6F8){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+    return (call_reqBBS_813FEB0_result_reqBBS_813F6F8){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_reqBBS_813F8F0_result_reqBBS_813F6F8;
+typedef struct { u32 r5, r8, r9, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813F6F8;
 /* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
 static inline call_reqBBS_813F8F0_result_reqBBS_813F6F8 call_reqBBS_813F8F0_reqBBS_813F6F8(u32 r5) {
     R5 = r5;
     GUEST_CALL(reqBBS_813F8F0);
-    return (call_reqBBS_813F8F0_result_reqBBS_813F6F8){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_reqBBS_813F8F0_result_reqBBS_813F6F8){ R5, R8, R9, R10, R11 };
 }
 
 /* reqBBS_813F6F8
@@ -484,12 +482,12 @@ static inline call_IsScreenFadeActive_result_reqBBS_813F754 call_IsScreenFadeAct
     return (call_IsScreenFadeActive_result_reqBBS_813F754){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_reqBBS_813F8F0_result_reqBBS_813F754;
+typedef struct { u32 r5, r8, r9, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813F754;
 /* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
 static inline call_reqBBS_813F8F0_result_reqBBS_813F754 call_reqBBS_813F8F0_reqBBS_813F754(u32 r5) {
     R5 = r5;
     GUEST_CALL(reqBBS_813F8F0);
-    return (call_reqBBS_813F8F0_result_reqBBS_813F754){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_reqBBS_813F8F0_result_reqBBS_813F754){ R5, R8, R9, R10, R11 };
 }
 
 /* Configure the BBS fade/transition parameters stored in the toolkit block
@@ -544,12 +542,12 @@ static inline call_IsScreenFadeActive_result_reqBBS_813F7B0 call_IsScreenFadeAct
     return (call_IsScreenFadeActive_result_reqBBS_813F7B0){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_reqBBS_813F8F0_result_reqBBS_813F7B0;
+typedef struct { u32 r5, r8, r9, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813F7B0;
 /* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
 static inline call_reqBBS_813F8F0_result_reqBBS_813F7B0 call_reqBBS_813F8F0_reqBBS_813F7B0(u32 r5) {
     R5 = r5;
     GUEST_CALL(reqBBS_813F8F0);
-    return (call_reqBBS_813F8F0_result_reqBBS_813F7B0){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_reqBBS_813F8F0_result_reqBBS_813F7B0){ R5, R8, R9, R10, R11 };
 }
 
 /* Write the fixed byte sequence into the f3a0 toolkit buffer. */
@@ -620,12 +618,12 @@ static inline call_SetScreenFade_result_reqBBS_813F868 call_SetScreenFade_reqBBS
     return (call_SetScreenFade_result_reqBBS_813F868){ R2, R3, R5, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_reqBBS_813F8F0_result_reqBBS_813F868;
+typedef struct { u32 r5, r8, r9, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813F868;
 /* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
 static inline call_reqBBS_813F8F0_result_reqBBS_813F868 call_reqBBS_813F8F0_reqBBS_813F868(u32 r5) {
     R5 = r5;
     GUEST_CALL(reqBBS_813F8F0);
-    return (call_reqBBS_813F8F0_result_reqBBS_813F868){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_reqBBS_813F8F0_result_reqBBS_813F868){ R5, R8, R9, R10, R11 };
 }
 
 /* Some BBS / chip / map system message: bump a counter, then ask chatbox whether to start

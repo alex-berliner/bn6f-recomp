@@ -63,12 +63,12 @@ static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0,
     return (call_ZeroFillByEightWords_result){ R2 };
 }
 
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r8, r9, r10, r12; } call_sub_80461D0_result;
+typedef struct { u32 r0, r3, r4, r5, r6, r8, r10, r12; } call_sub_80461D0_result;
 /* register form: generated wrapper: sprite_blitTileEntryToBitBuffer has no typed C interface yet */
 static inline call_sub_80461D0_result call_sub_80461D0(u32 r1) {
     R1 = r1;
     GUEST_CALL(sprite_blitTileEntryToBitBuffer);
-    return (call_sub_80461D0_result){ R0, R2, R3, R4, R5, R6, R8, R9, R10, R12 };
+    return (call_sub_80461D0_result){ R0, R3, R4, R5, R6, R8, R10, R12 };
 }
 
 typedef struct { u32 r0, r1, r2, r3, r8, r9, r12; bool z, n, c, v; } call_sub_8046290_result;
@@ -818,16 +818,13 @@ Next reqBBS_initRequestWorkArea_8046CC8(void) {
  * r12 and lr across the call. The handler receives:
  *   r0 = its own function pointer, r1 = state offset, r2 = caller r9,
  *   r3 = caller r12, r5 = &byte_2011C10.
- * After the handler returns, r0 and flags pass through; r1/r2/r3 are set to the
+ * After the handler returns, r0 and flags are left as the handler leaves them (no caller
+ * of ShopControl reads them: its contract); r1/r2/r3 are set to the
  * caller's saved r8/r9/r12 (matching the original's push {r1-r3} / pop {r1-r3}). */
 
 /* register form: dispatches to the selected shop handler, saving and restoring
  * r4-r7, r8-r9, r12, lr exactly as the original's push/pop pairs do */
-/* The handlers' r0 is handed back to ShopControl's r0 unchanged, which no caller of ShopControl reads: */
-/* leftover unused: shop_initScreen_8046D4C's r0, battle_objectAdvanceCounterToState8_8046DDC's r0, sub_8046DF8's r0 */
-/* leftover unused: scramblePanel_tick_8046E06's r0, dialogueEnd_unlockPlayer_8046E48's r0, sub_8046E84's r0 */
-/* leftover unused: chatbox_confirmShopPurchase_8046ED2's r0, chatbox_stepContextScript_8047028's r0 */
-static u32 call_shop_handler(u32 handler_addr, u32 state_offset) {
+static void call_shop_handler(u32 handler_addr, u32 state_offset) {
     u32 s4 = R4, s5 = R5, s6 = R6, s7 = R7;
     u32 s8 = R8, s9 = R9, s12 = R12, slr = LR;
 
@@ -865,21 +862,19 @@ static u32 call_shop_handler(u32 handler_addr, u32 state_offset) {
     R9 = s9;
     R12 = s12;
     LR = slr;
-
-    return R0;
 }
 
 /* Read the state byte, look up the handler address, and dispatch. */
-static u32 shop_execute(void) {
+static void shop_execute(void) {
     u32 offset = LD8(A_byte_2011C10);
     u32 handler_addr = LD32(A_off_8046D1C + offset);
-    return call_shop_handler(handler_addr, offset);
+    call_shop_handler(handler_addr, offset);
 }
 
-/* ShopControl() -> r0 = handler result; r1/r2/r3 = caller's saved r8/r9/r12;
+/* ShopControl() -> r1/r2/r3 = caller's saved r8/r9/r12;
  * r4-r7, r8-r9, r12, lr preserved; flags from handler. */
 Next ShopControl(void) {
-    R0 = shop_execute();
+    shop_execute();
     RETURN_TO_CALLER();
 }
 

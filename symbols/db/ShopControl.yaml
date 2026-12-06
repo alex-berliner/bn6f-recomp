@@ -48,6 +48,30 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles1, battles2, story2.'
   reproduce: grep -l '^08046cf8 ' tools/traces/coverage/*.prof
+- method: readable-c
+  date: '2026-12-06'
+  detail: 'Leftover reads removed (tools/abi/leftovers.py --deep, kind contract): ShopControl''s own result: the
+    readable version set R0 to the dispatched handler''s r0 (and noted it as leftover unused); ShopControl''s contract
+    leaves r0 clobbered (no original caller reads it), so call_shop_handler and shop_execute now return nothing
+    and ShopControl no longer copies r0 (the handler''s r0 stays where the handler left it, as in the original).
+    The 8 leftover-unused notes went with it. Host object code differs only in register allocation.'
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/asm03_2.c
+- method: difftest
+  date: '2026-12-06'
+  detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.
+  reproduce: make -C cport/host BUILD=../build-lo-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest
+    -n 2000 ShopControl && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest -S ../build-snapshots/ShopControl ShopControl
+  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (40 snapshots, 40 runs, 0 failures,
+    0 out-of-domain)'
+- method: lockstep
+  date: '2026-12-06'
+  detail: Port built after the leftover fix (build-wf-leftovers/port-20261206-leftovers on the spare, sha1 7eaf5194)
+    run against the original on every route in tools/traces/routes.tsv.
+  reproduce: make -C cport BUILD=build-lo && tools/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
+    comma separated> --tag leftovers --out check/leftovers cport/build-lo/bn6f_lifted.gba
+  result: 0 of 118 routes failed (suite tag leftovers)
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c

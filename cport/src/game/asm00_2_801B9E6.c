@@ -2293,11 +2293,12 @@ Next sub_801DB6C(void) {
  * The value is built as "mov r0,#1; lsl r0,#1", and the LSL is a
  * flag-setting instruction: it loads the carry flag with the bit
  * shifted out of bit 31 (0 here). flagSetBits_eStruct2035280_801BEB8's reported flags depend
- * on the incoming carry, so this must be reproduced exactly. */
+ * on the incoming carry, so this must be reproduced exactly. The LSL leaves V
+ * alone, so V is not touched here either. */
 Next sub_801DB78(void) {
-    R0 = 1;
-    SET_FLAGS_ADD(R0, R0);   /* same flags as "lsl r0, r0, #1" on 1: N=0, Z=0, C=0 */
-    R0 = R0 + R0;            /* r0 = 2 */
+    R0 = 1u << 1;            /* r0 = 2 */
+    SET_FLAGS_NZ(R0);        /* "lsl r0, r0, #1" on 1: N=0, Z=0 */
+    cpu.c = 0;               /* register form: C=0 (bit 31 of 1 was clear) without touching V; no flag macro sets only N/Z/C */
     GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
     RETURN_TO_CALLER();
 }
@@ -2440,13 +2441,14 @@ Next releaseSlotByValue_801DC36(void) {
  * The LSL that builds the argument is the last flag-setting instruction
  * before the call, and flagSetBits_eStruct2035280_801BEB8 preserves the flags, so the state it
  * leaves must survive to our caller: shifting 1 left by 2 pushes no set
- * bit out, giving N=0, Z=0, C=0 (result 4, no bits shifted out).
- * SET_FLAGS_ADD(1, 3) reproduces exactly those flags (sum 4, no carry). */
+ * bit out, giving N=0, Z=0, C=0 (result 4, no bits shifted out); V is
+ * left as the caller had it. */
 Next battle_setFlag0x04_eStruct2035280_801DC6E(void) {
     R0 = 1u;
     R1 = 2u;
     R0 = R0 << R1;          /* r0 = 1 << 2 = 4 */
-    SET_FLAGS_ADD(1u, 3u);  /* N=0, Z=0, C=0 — same flags as the LSL */
+    SET_FLAGS_NZ(R0);       /* N=0, Z=0, as the LSL */
+    cpu.c = 0;              /* register form: C=0 (no bit shifted out) without touching V; no flag macro sets only N/Z/C */
 
     GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
     RETURN_TO_CALLER();
@@ -2940,11 +2942,11 @@ Next chatbox_openMessageWindow_801DFEA(void) {
  * The immediate LSL is the last flag-setting instruction of this function
  * that the callee leaves untouched, and callers branch on these flags right
  * after the call, so its flag effects must be reproduced:
- *   result 0x40 -> N=0, Z=0; shifted-out bit 26 of 1 -> C=0.
- * SET_FLAGS_ADD(R0, 0) yields exactly that carry/N/Z combination. */
+ *   result 0x40 -> N=0, Z=0; shifted-out bit 26 of 1 -> C=0; V unchanged. */
 Next battle_setUnkFlags44_0x40_801E006(void) {
     R0 = 1 << 6;              /* argument for flagSetBits_eStruct2035280_801BEB8 */
-    SET_FLAGS_ADD(R0, 0);     /* flags as left by `lsl r0, r0, #6` */
+    SET_FLAGS_NZ(R0);         /* flags as left by `lsl r0, r0, #6`: N=0, Z=0 */
+    cpu.c = 0;                /* register form: C=0 without touching V (the LSL leaves it alone); no flag macro sets only N/Z/C */
     GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
     RETURN_TO_CALLER();
 }
@@ -3681,7 +3683,8 @@ Next RetrieveAndRenderEnemyVirusNamesInBattle_801E574(void) {
  * preserves C. */
 Next sub_801E5E0(void) {
     R0 = 1 << 14;
-    SET_FLAGS_ADD(R0, 0);   /* N=0, Z=0, C=0, matching the LSL result */
+    SET_FLAGS_NZ(R0);       /* N=0, Z=0, matching the LSL result */
+    cpu.c = 0;              /* register form: C=0 without touching V (the LSL leaves it alone); no flag macro sets only N/Z/C */
     GUEST_CALL(flags_clearBits_20352C4_801BEC2);
     RETURN_TO_CALLER();
 }
@@ -3694,8 +3697,9 @@ Next sub_801E5E0(void) {
  * value 1 left by 14 shifts no 1-bits out of the register). */
 Next sub_801E5EC(void) {
     R0 = 1u << 14;
-    /* Same flag state the lsl leaves: N=0, Z=0, C=0. */
-    SET_FLAGS_ADD(R0, 0);
+    /* Same flag state the lsl leaves: N=0, Z=0, C=0, V unchanged. */
+    SET_FLAGS_NZ(R0);
+    cpu.c = 0;   /* register form: C without touching V; no flag macro sets only N/Z/C */
     GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
     RETURN_TO_CALLER();
 }

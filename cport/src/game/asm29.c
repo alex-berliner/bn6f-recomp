@@ -1619,7 +1619,7 @@ static inline call_battle_loadBeastSpEnemyStats_result call_battle_loadBeastSpEn
     return (call_battle_loadBeastSpEnemyStats_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r10; } call_battleObject_updateAnimation_80A6F2C_result;
+typedef struct { u32 r2, r4, r5, r10; } call_battleObject_updateAnimation_80A6F2C_result;
 /* register form: generated wrapper: battleObject_updateAnimation_80A6F2C has no typed C interface yet */
 static inline call_battleObject_updateAnimation_80A6F2C_result call_battleObject_updateAnimation_80A6F2C(u32 r4, u32 r5, u32 r6, u32 r7) {
     R4 = r4;
@@ -1627,7 +1627,7 @@ static inline call_battleObject_updateAnimation_80A6F2C_result call_battleObject
     R6 = r6;
     R7 = r7;
     GUEST_CALL(battleObject_updateAnimation_80A6F2C);
-    return (call_battleObject_updateAnimation_80A6F2C_result){ R2, R3, R4, R5, R10 };
+    return (call_battleObject_updateAnimation_80A6F2C_result){ R2, R4, R5, R10 };
 }
 
 /* Initialize a Beast-type overworld enemy sprite: load graphics/animation,
@@ -2398,12 +2398,12 @@ static inline u32 call_sub_80A82A4(u32 r5) {
     return R0;
 }
 
-typedef struct { u32 r2, r3; } call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C_result;
+typedef struct { u32 r2; } call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C_result;
 /* register form: generated wrapper: battleObject_updateSpriteAndMaybeReloadAnim_80A827C has no typed C interface yet */
 static inline call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C_result call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(u32 r5) {
     R5 = r5;
     GUEST_CALL(battleObject_updateSpriteAndMaybeReloadAnim_80A827C);
-    return (call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C_result){ R2, R3 };
+    return (call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C_result){ R2 };
 }
 
 /*
@@ -2413,8 +2413,8 @@ static inline call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C_result ca
  * priority from the current map-event flags, configures animation, shadow,
  * and priority, then packs three 16-bit attribute words into the object's
  * OAM-like upper halves.  Finally it updates the sprite (and possibly
- * reloads its animation) and returns the r2/r3 the update routine leaves
- * behind.
+ * reloads its animation) and returns the r2 the update routine leaves
+ * behind (no original caller reads its r3).
  */
 
 /* Sprite type constant for Beast Link / Full Metal / Regall. */
@@ -2472,18 +2472,17 @@ setup_beast_sprite(u32 object)
     /* Transition to "ready" state. */
     ST8(object + oBeast_State, 4);
 
-    /* Final sprite update; r2 and r3 are the outputs our caller expects. */
+    /* Final sprite update; r2 is the output our caller expects. */
     return call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(object);
 }
 
-/* battleObject_setupBeastSprite(r5 = object, r10 = game state) -> r2, r3 */
+/* battleObject_setupBeastSprite(r5 = object, r10 = game state) -> r2 */
 Next battleObject_setupBeastSprite(void)
 {
     call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C_result result
         = setup_beast_sprite(R5);
 
     R2 = result.r2;
-    R3 = result.r3;
 
     RETURN_TO_CALLER();
 }
@@ -2762,13 +2761,13 @@ static inline call_TestEventFlagFromImmediate_result_ow_initBeastEventActor call
     return (call_TestEventFlagFromImmediate_result_ow_initBeastEventActor){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2, r3; } call_npc_updateGuarded_result;
+typedef struct { u32 r2; } call_npc_updateGuarded_result;
 /* register form: generated wrapper: npc_updateGuarded has no typed C interface yet */
 static inline call_npc_updateGuarded_result call_npc_updateGuarded(u32 r5, u32 r6) {
     R5 = r5;
     R6 = r6;
     GUEST_CALL(npc_updateGuarded);
-    return (call_npc_updateGuarded_result){ R2, R3 };
+    return (call_npc_updateGuarded_result){ R2 };
 }
 
 /* Actor state: BEAST_EVENT = 3, ACTOR_ACTIVE = 4 */
@@ -3245,12 +3244,12 @@ static inline call_owMapObject_weatherTornado_isCaught_80A91D4_result call_owMap
     return (call_owMapObject_weatherTornado_isCaught_80A91D4_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2, r3; } call_sub_80A8FFC_result;
+typedef struct { u32 r2; } call_sub_80A8FFC_result;
 /* register form: generated wrapper: sub_80A8FFC has no typed C interface yet */
 static inline call_sub_80A8FFC_result call_sub_80A8FFC(u32 r5) {
     R5 = r5;
     GUEST_CALL(sub_80A8FFC);
-    return (call_sub_80A8FFC_result){ R2, R3 };
+    return (call_sub_80A8FFC_result){ R2 };
 }
 
 /* register form: generated wrapper: owMapObject_weatherTornado_restoreState_80A9268 has no typed C interface yet */
@@ -3266,13 +3265,13 @@ static inline void call_owMapObject_weatherTornado_loadParams_80A908C(u32 r5) {
     GUEST_CALL(owMapObject_weatherTornado_loadParams_80A908C);
 }
 
-typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; } call_owMapObject_weatherTornado_active_80A8F08_result;
+typedef struct { u32 r2, r8, r9, r10, r11, r12; } call_owMapObject_weatherTornado_active_80A8F08_result;
 /* register form: generated wrapper: owMapObject_weatherTornado_active_80A8F08 has no typed C interface yet */
 static inline call_owMapObject_weatherTornado_active_80A8F08_result call_owMapObject_weatherTornado_active_80A8F08(u32 r5, u32 r6) {
     R5 = r5;
     R6 = r6;
     GUEST_CALL(owMapObject_weatherTornado_active_80A8F08);
-    return (call_owMapObject_weatherTornado_active_80A8F08_result){ R2, R3, R8, R9, R10, R11, R12 };
+    return (call_owMapObject_weatherTornado_active_80A8F08_result){ R2, R8, R9, R10, R11, R12 };
 }
 
 /* Initialize the weather-tornado overworld map object: load its sprite and
@@ -3999,9 +3998,12 @@ static void tornado_check_hit_player(u32 object) {
         call_SetEventFlagFromImmediate_owMapObject_weatherTornado_checkHitPlayer_80A91A4(FLAG_BANK_EVENT_B, FLAG_IDX_BE6);
 }
 
-/* inputs: r5 r10 lr; outputs: none (flags clobbered, r4 preserved by construction) */
+/* inputs: r5 r10 lr; outputs: none (flags clobbered); r4 ends as it started (the
+ * original pushes and pops it; it passes the box half-extent in r4) */
 Next owMapObject_weatherTornado_checkHitPlayer_80A91A4(void) {
+    u32 saved_r4 = R4;   /* register form: original's push {r4,lr} */
     tornado_check_hit_player(R5);
+    R4 = saved_r4;       /* register form: original's pop {r4,pc} */
     RETURN_TO_CALLER();
 }
 
@@ -4178,12 +4180,12 @@ static inline void call_sprite_setPalette_sprite_initBeastSp(u32 r0, u32 r5) {
     GUEST_CALL(sprite_setPalette);
 }
 
-typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; } call_sub_80A931C_result;
+typedef struct { u32 r2, r8, r9, r10, r11, r12; } call_sub_80A931C_result;
 /* register form: generated wrapper: boss_updateStateByStoryFlags_80A931C has no typed C interface yet */
 static inline call_sub_80A931C_result call_sub_80A931C(u32 r5) {
     R5 = r5;
     GUEST_CALL(boss_updateStateByStoryFlags_80A931C);
-    return (call_sub_80A931C_result){ R2, R3, R8, R9, R10, R11, R12 };
+    return (call_sub_80A931C_result){ R2, R8, R9, R10, R11, R12 };
 }
 
 /* Initialise the Beast Out sprite state (r5) for its owning object (r6).
@@ -5248,13 +5250,13 @@ static inline call_sprite_setPriority_8002E14_result_ow_initSpriteObject call_sp
     return (call_sprite_setPriority_8002E14_result_ow_initSpriteObject){ R2, R3 };
 }
 
-typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; } call_ow_spriteObjectUpdate_result;
+typedef struct { u32 r2, r8, r10, r11; } call_ow_spriteObjectUpdate_result;
 /* register form: generated wrapper: ow_spriteObjectUpdate has no typed C interface yet */
 static inline call_ow_spriteObjectUpdate_result call_ow_spriteObjectUpdate(u32 r2, u32 r5) {
     R2 = r2;
     R5 = r5;
     GUEST_CALL(ow_spriteObjectUpdate);
-    return (call_ow_spriteObjectUpdate_result){ R2, R3, R8, R9, R10, R11, R12 };
+    return (call_ow_spriteObjectUpdate_result){ R2, R8, R10, R11 };
 }
 
 /* Initialize an overworld sprite object: mark active, set position, load
@@ -5762,12 +5764,12 @@ static inline call_PlaySoundEffect_result_ow_startLogoutEffect call_PlaySoundEff
     return (call_PlaySoundEffect_result_ow_startLogoutEffect){ R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r2, r3, r8; } call_sub_80A9F30_result;
+typedef struct { u32 r2, r8; } call_sub_80A9F30_result;
 /* register form: generated wrapper: sprite_frameTickMarkState8_80A9F30 has no typed C interface yet */
 static inline call_sub_80A9F30_result call_sub_80A9F30(u32 r5) {
     R5 = r5;
     GUEST_CALL(sprite_frameTickMarkState8_80A9F30);
-    return (call_sub_80A9F30_result){ R2, R3, R8 };
+    return (call_sub_80A9F30_result){ R2, R8 };
 }
 
 /* Start the internet "log out" overworld effect: positions the logout

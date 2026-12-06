@@ -63,6 +63,34 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: beastsp.'
   reproduce: grep -l '^08090020 ' tools/traces/coverage/*.prof
+- method: readable-c
+  date: '2026-12-06'
+  detail: 'Register preservation (tools/abi/preserves.py, kind preserved, r4): The original works on its own copy
+    of r4 (the seed, 1 on a trigger hit), returns it in r0 (`mov r0, r4; tst r0, r0`) and pops the caller''s r4
+    back; the readable version returned the result in R4. It now returns it in R0 with N/Z from it and leaves R4
+    alone (the only caller, weatherComp_pickScript_8090104, branches on the flags only).'
+  refs:
+  - cport/src/game/asm25.c
+  reproduce: 'python3 tools/abi/preserves.py --function weatherComp_checkTrigger60_8090020   # reports nothing;
+    before the fix it reported r4'
+- method: difftest
+  date: '2026-12-06'
+  detail: Readable vs lifted after the register-preservation fix, on random inputs and on the original's captured
+    calls.
+  reproduce: make -C cport/host BUILD=../build-pv-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-pv-host/difftest
+    -n 2000 weatherComp_checkTrigger60_8090020 && BN6F_ROM=../bn6f/bn6f.gba build-pv-host/difftest -S ../build-snapshots/weatherComp_checkTrigger60_8090020
+    weatherComp_checkTrigger60_8090020
+  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (40 snapshots, 40 runs, 0 failures,
+    0 out-of-domain)'
+- method: lockstep
+  date: '2026-12-06'
+  detail: Port built after the register-preservation fixes (HEAD + the uncommitted leftovers batch + these fixes;
+    on the spare, ~/pb/cport/build-pb, copied to ~/recomp/build-pv/port-preserves, sha1 9449d0a02c31564fefa6b55fe4aa431eadaadc46)
+    run against the original on every route in tools/traces/routes.tsv.
+  reproduce: 'make -C cport BUILD=build-pb && tools/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
+    comma separated> --tag preserves-pv2 --out check/preserves-pv2 build-pv/port-preserves/bn6f_lifted.gba   # from
+    ~/recomp with ROOT=$HOME/recomp, the ROM inside the checkout'
+  result: 0 of 118 routes failed (suite tag preserves-pv2)
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm25.c
@@ -72,6 +100,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d8f3bb10
   tool: tools/symdoc.py
+- date: '2026-12-06'
+  what: readable C fixed to leave r4 as the original does (tools/abi/preserves.py)
+  where: cport/src/game/asm25.c (uncommitted)
+  tool: by hand (Claude)
 readable_c: cport/src/game/asm25.c
 coverage:
 - beastsp

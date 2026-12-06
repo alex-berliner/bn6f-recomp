@@ -108,10 +108,14 @@ static inline call_sprite_update_result_battleObject_initVisualsFromRelatedObjec
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_battleObject_syncVisualStateFromRelatedObject_80B863A_result;
-/* register form: generated wrapper: battleObject_syncVisualStateFromRelatedObject_80B863A has no typed C interface yet */
+/* register form: generated wrapper: battleObject_syncVisualStateFromRelatedObject_80B863A has no typed C interface yet.
+ * r7 comes back as it was: battleObject_initVisualsFromRelatedObject, whose last call
+ * this is, pushes and pops r7 (push {r7,lr} ... pop {r7,pc}) */
 static inline call_battleObject_syncVisualStateFromRelatedObject_80B863A_result call_battleObject_syncVisualStateFromRelatedObject_80B863A(u32 r5) {
+    u32 saved_r7 = R7;
     R5 = r5;
     GUEST_CALL(battleObject_syncVisualStateFromRelatedObject_80B863A);
+    R7 = saved_r7;
     return (call_battleObject_syncVisualStateFromRelatedObject_80B863A_result){ R5, R8, R9, R10, R11, R12 };
 }
 
@@ -381,12 +385,12 @@ static inline void call_battleObject_clampCurAnim_80B8810_battleObject_stepSprit
     GUEST_CALL(battleObject_clampCurAnim_80B8810);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_battleObject_stepSpriteIfAliveAndUnfrozen_80B881E_result;
+typedef struct { u32 r0, r4, r5; } call_battleObject_stepSpriteIfAliveAndUnfrozen_80B881E_result;
 /* register form: generated wrapper: battleObject_stepSpriteIfAliveAndUnfrozen_80B881E has no typed C interface yet */
 static inline call_battleObject_stepSpriteIfAliveAndUnfrozen_80B881E_result call_battleObject_stepSpriteIfAliveAndUnfrozen_80B881E(u32 r5) {
     R5 = r5;
     GUEST_CALL(battleObject_stepSpriteIfAliveAndUnfrozen_80B881E);
-    return (call_battleObject_stepSpriteIfAliveAndUnfrozen_80B881E_result){ R0, R1, R2, R3, R4, R5 };
+    return (call_battleObject_stepSpriteIfAliveAndUnfrozen_80B881E_result){ R0, R4, R5 };
 }
 
 /* Advance one sprite step for a battle object: first sync its coordinates
@@ -2592,6 +2596,7 @@ Next sub_80C0EE2(void) {
     R0 = LD16(related + oBattleObject_NameID);
     GUEST_CALL(unpackVerActorTyAndAIIdx_800F29C);
     R2 = 1;
+    u32 saved_r4 = R4;   /* the original pushes and pops r4; the teardown handler may change it */
     GUEST_CALL(battle_runObjectTeardownByNameID);
 
     /* If Param4 == 0, also poke the teardown helper on RelatedObject1. */
@@ -2610,6 +2615,7 @@ Next sub_80C0EE2(void) {
     ST32(R5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
 
     GUEST_CALL(object_updateSpriteTimestop);
+    R4 = saved_r4;       /* pop {r4,pc} */
     RETURN_TO_CALLER();
 }
 
