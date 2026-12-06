@@ -30,6 +30,13 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E3290
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-015108'
+- method: runtime
+  date: '2026-12-05'
+  detail: 'TimeBom (0x90, 0xC8, 0xC9, 0x14F) reaches the spawn at 0x080E32A8 only when the panel ahead passes object_checkPanelParameters;
+    against Cybeast Falzar (beastsp_r11) it never did, against ProtoMan (beastsp_r9, scenario scn_pa_r9_2) it does:
+    13 of the 14 functions behind it run.'
+  reproduce: ./wf scenario map scn_pa_r9_2 --spare && python3 tools/coverage.py target --spare --by-route
+  result: scn_pa_r9_2 runs t3_0x4b_80CD8EC and its states
 open_questions:
 - Exact meaning of r1 (panel-parameter index) and how Z16Save/counter offset is interpreted by battle_spawnPairedVariantObject's
   8-byte record

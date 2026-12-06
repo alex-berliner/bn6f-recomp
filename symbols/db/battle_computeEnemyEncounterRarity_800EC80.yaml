@@ -43,6 +43,14 @@ evidence:
 
     '
   result: the body read as described above
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Only a virus (actor type 0) id changes: id + min(2 * max(getCurNaviStatTier_8014150, 0), 5 - version).
+    The actor-type-1 branch (cmp r1, #1 after b locret_800ECD4) has no label, so it is dead code: a Navi id from
+    a layout is spawned as written. spawnEnemy_80073E2 calls it unless battle effect 0x8000 is set.'
+  reproduce: grep -n -A40 '^battle_computeEnemyEncounterRarity_800EC80:' bn6f/asm/asm00_2.s
+  result: used for the AI 0x17 and virus AI 0 verdicts in docs/reviews/never-run-roots.md "Status effects and battle
+    HUD bits"
 open_questions:
 - Whether `stub_returnZero_8000E30` is a placeholder for a true baseline value (e.g. encounter-zone tier)
   in another build/region — would settle by checking its callers or its other live uses.

@@ -29,6 +29,18 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0801C368
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: battle HUD flag bit 0x3 of eStruct2035280
+    (+0x40 request word, +0x44 flag word) is never set: the only stores to those words are the four helpers, and
+    every caller of eStruct2035280_SetRequestBits_801BECC, flagSetBits_eStruct2035280_801BEB8 and dispatch_801DA48
+    (109 bl sites, constant masks) that has this bit is sprite_queueGfxBatchAndDispatch (unreachable, excluded)
+    and off_801DA6C[3] itself; so the bit-0x3 slot of off_801BF04/off_801BF88/off_801DA6C/off_801DAF0 is never called
+    (docs/reviews/never-run-roots.md, "Status effects and battle HUD bits"; python3 tools/never_run_kill.py build/repro/status_hud_kill.json
+    build/repro/never.tsv). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_drawSideCounters
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - what sub_802D1B4/sub_802D1BE return (HP, gauge percent, score?) and what oBattleState_PlayerSide selects
 - what sub_801C3EE does with the value/buffer/slot index — likely queues digit sprite entries at byte_3001670/word_3001684

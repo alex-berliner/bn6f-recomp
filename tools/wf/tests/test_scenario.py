@@ -203,3 +203,24 @@ def test_routes_tsv_update_keeps_every_line(tmp_path: Path) -> None:
     sc._update_routes_tsv(tsv, make())
     sc._update_routes_tsv(tsv, make(name="scn_u"))
     assert tsv.read_text() == "battles1\t20000\t0\nscn_t\t13000\t0\t11000\nscn_u\t13000\t0\t11000\n"
+
+
+def test_chip_use_approach_steps_before_the_turns_first_chip() -> None:
+    plain = sc.input_lines(chip_use())
+    assert sc.input_lines(chip_use(approach=[0])) == plain
+    for lead, key in ((2, "RIGHT"), (1, "LEFT")):
+        moved = sc.input_lines(chip_use(approach=[lead]))
+        first = next(index for index, (a, b) in enumerate(zip(plain, moved)) if a != b)
+        presses = [(int(f), int(m, 16)) for f, m in (line.split(",") for line in moved[first:first + 6])]
+        # two steps APPROACH_STEP apart, then the turn's first chip (A)
+        assert [mask for _, mask in presses[0:4:2]] == [sc._keys(key)] * 2
+        assert presses[2][0] - presses[0][0] == sc.APPROACH_STEP
+        assert presses[4] == (presses[0][0] + 2 * sc.APPROACH_STEP, sc._keys("A"))
+
+
+def test_chip_use_select_presses_select_on_the_custom_screen() -> None:
+    plain = sc.input_lines(chip_use())
+    pressed = sc.input_lines(chip_use(select=[1]))
+    assert plain != pressed
+    assert any(line.startswith(f"{11100 + sc.CUSTOM_SETTLE},") and int(line.split(",")[1], 16) == sc._keys("SELECT")
+               for line in pressed)

@@ -38,6 +38,20 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'The two bl battle_processSelectedChip (0x0802DE66, 0x0802DE6C) run only when battle flags bit 0x40 is
+    set (TestBattleFlag_0x40). battle_setFlags is called with 0x40 only at 0x0802E150 in battle_setBeastLinkFlag_0802E112;
+    battle_setStateFlags has no caller; the only other stores to BattleState+0x32 are battle_setFlags/battle_clearFlags.
+    battle_setBeastLinkFlag sets it when byte 0x0200AD04 is nonzero, or when battle effects bit 8 (link battleSettingsList1
+    only, proven) and EVENT_1722 are set. 0x0200AD04 is written only by setByte_200AD04_803F4EC (value 1 only when
+    battle_getLinkStateCode_803F560 returns 0, i.e. battle_updateLinkState_803DEB4 reports state 2, a connected
+    link: battle_waitLink 0x0809CC3E, 0x0809CD9E, 0x0803E9E6) and cleared by clear_e200AD04. battle_setBeastLinkFlag
+    ran in 89 route maps and the 0x40 branch never did. 14 never-run functions excluded as `link`.'
+  reproduce: grep -n -A40 '^battle_setBeastLinkFlag_0802E112:' bn6f/asm/asm03_0.s; grep -n 'setByte_200AD04_803F4EC\|word_200AD04'
+    bn6f/asm/*.s; grep -n -A30 '^battle_getLinkStateCode_803F560:' bn6f/asm/asm03_1_1.s; python3 tools/coverage.py
+    target --spare --list build/repro/never.tsv && python3 tools/never_run_kill.py build/repro/lt_kill.json build/repro/never.tsv
+  result: 'beastlink: 14 functions dead'
 open_questions:
 - What sub_802E2C4 does with r0=0 vs r0=1 and what the "0x40" battle flag semantically gates
 - (story-mode specific event? a turn-end hook?) would settle the why; that requires reading

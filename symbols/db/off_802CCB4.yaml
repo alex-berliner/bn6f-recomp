@@ -25,6 +25,20 @@ evidence:
   reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
     --never build/repro/never.tsv --table off_802CCB4
   result: 490 functions in 31 subfamilies; chips.prof 33, battlesweep.prof 0
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: Indexes 2, 0x1F, 0x21 and 0x29 (words +0x8, +0x7C, +0x84, +0xA4; 21 never-run functions) are unreachable.
+    The table is read by ai_runChipAttackState (AIAttackJumptable action 0x15, index AIAttackVars+3) and by battle_aiPlayerUseChipAction_8017AB4
+    (behind battle effects bit 8, link). No ChipDataArr entry has attack_family 0x15 with those subfamilies. Every
+    setter of CurAction from a chip's family (object_setAttack0..5 after somethingWriteChipParams_80126E4 in the
+    virus and navi chip users, useChipRelated_80127C0, sub_802DF34, sub_802DF8C, 0x080EF79A, 0x080EF91A, 0x0802D55C)
+    also stores that chip's byte 0xC into AIAttackVars+3, so the tier of action 0x15 is always the chip's subfamily;
+    no off_80117D4 handler and no constant setAttack call yields action 0x15. Excluded `unreachable`.
+  reproduce: python3 -c "import sys; sys.path[:0]=['tools']; import never_run_roots as n; print(sorted(hex(c[3])
+    for c in n.chip_table() if c[2]==0x15))"; grep -n -A30 '^somethingWriteChipParams_80126E4:' bn6f/asm/asm00_2.s;
+    python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_kill.py build/repro/lt_kill.json
+    build/repro/never.tsv
+  result: 'family 0x15 subfamilies 0, 1, 3-0x1E, 0x20, 0x22-0x26; chip15_tiers: 21 functions dead'
 related:
 - battle_aiPlayerUseChipAction_8017AB4
 - ai_runChipAttackState

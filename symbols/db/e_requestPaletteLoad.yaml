@@ -25,6 +25,17 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0801EC90
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: battle HUD flag bit 0x16 of eStruct2035280
+    (+0x40 request word, +0x44 flag word) is never set: the only stores to those words are the four helpers, and
+    every caller of eStruct2035280_SetRequestBits_801BECC, flagSetBits_eStruct2035280_801BEB8 and dispatch_801DA48
+    (109 bl sites, constant masks) that has this bit is off_801DA6C[0x16] itself (no mask in the ROM has bit 0x16);
+    so the bit-0x16 slot of off_801BF04/off_801BF88/off_801DA6C/off_801DAF0 is never called (docs/reviews/never-run-roots.md,
+    "Status effects and battle HUD bits"; python3 tools/never_run_kill.py build/repro/status_hud_kill.json build/repro/never.tsv).
+    A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why e_requestPaletteLoad
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - which code consumes the 0x400000 flag and copies byte_30016D0 to palette RAM (confirming it is a palette,
   not tile/GFX data)

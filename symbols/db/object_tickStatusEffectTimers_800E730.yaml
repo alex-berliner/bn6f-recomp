@@ -57,6 +57,16 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2, story4, story5,
     story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-05'
+  detail: Sets CurAction 4 when the pending status has OBJECT_FLAGS_PARALYZED (0x800), 6 for FROZEN (0x10000) and
+    7 for BUBBLED (0x80000000); the virus AI tables (off_8109050) put their paralyze, freeze and bubble reactions
+    in those slots. Scenarios scn_st_r11_ed/gs/ke and scn_st2_r11_ed/gn/sw (beastsp_r11 encounter records with Mettaur,
+    Gunner, ErthDrgn, KillrEye, Swordy and a pile of Thunder, ElcPuls1, DolThdr1, ElecSwrd, IceSeed, AquaNdl1, AquaSwrd,
+    BblStar1-3, BlzrdBal) ran those slots for Mettaur 6/7, Gunner 4/6/7, ErthDrgn 4/6/7, KillrEye 6/7; Cybeast Falzar
+    (scn_st_r11_fz, dropped) took none of them.
+  reproduce: ./wf scenario map scn_st2_r11_ed --spare; python3 tools/coverage.py target --spare --by-route
+  result: 30 target functions only these six scenarios run
 open_questions:
 - The exact gameplay meaning of offsets 0x1c/0x2a/0x2c/0x1e/0x22/0x28 in CollisionData is not named in the structs;
   the matching ObjectFlags1 bit names from CollisionData.inc are the working labels (paralysis/freeze/bubble/confuse/immobilize/blind/invuln)

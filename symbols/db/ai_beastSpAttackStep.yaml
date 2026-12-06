@@ -53,6 +53,16 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: beastsp.'
   reproduce: grep -l '^080edcdc ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: Indexes off_80EDD54 by AIAttackVars+3 (action 0x38, airspinAttack_80EDCC0). Tier 1 (off_80EDD54+4, t3_0xd4_80DFFB8
+    via sub_80E025E, 13 never-run functions) is stored only by battle_setupAiAttackVars (off_80117D4[0x3A] and sub_801263A,
+    both excluded `unreachable`); the AirSpin chips (0x7E-0x80) are family 0x38 subfamily 0, and every chip setter
+    writes the subfamily as the tier. Excluded `unreachable`.
+  reproduce: grep -n -B3 -A20 '^battle_setupAiAttackVars:' bn6f/asm/asm00_2.s; grep -n 'battle_setupAiAttackVars\|sub_801263A'
+    symbols/coverage-exclude.tsv; python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3
+    tools/never_run_kill.py build/repro/lt_kill.json build/repro/never.tsv
+  result: 'airspin_tier1: 13 functions dead'
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c

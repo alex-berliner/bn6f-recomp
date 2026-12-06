@@ -24,6 +24,15 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08106F84
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: CurAction 0xA of navi AI 0x17 (off_81068E8+0x28):
+    its only setter is label-less code at 0x08106BD8 after sub_8106BB8 with no bl and no ROM word pointing at it;
+    the AI''s other setters store 9, 0xB-0xE and the shared hit code 2-7 (docs/reviews/never-run-roots.md, "Status
+    effects and battle HUD bits"; python3 tools/never_run_kill.py build/repro/status_hud_kill.json build/repro/never.tsv).
+    A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why ai_stepTimerFinish
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - no callers are known, so the AI attack context (which enemy/attack uses this) is unconfirmed
 - meaning of flag bit 0x40 being cleared and element value 0xC is not shown here

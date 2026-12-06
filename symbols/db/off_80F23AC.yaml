@@ -56,6 +56,19 @@ evidence:
   reproduce: 'python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py --maps
     build/intervene/exec-maps-spare --never build/repro/never.tsv --table off_80F23AC'
   result: '+0x54 3 (Falzar), +0x5C 17 (AI 0x17), +0x0 2; the Bass (+0x4C) and AI 0x18 (+0x60) rows are gone'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Navi AI 0x17 (slot +0x5C, table off_81068E8): action 0xA (9 functions) has one setter, label-less code
+    at 0x08106BD8 right after sub_8106BB8 (push {r4,lr} ... mov r0, #0xa; bl object_setAttack0) with no bl and no
+    ROM word pointing at it: excluded unreachable. Action 0xE (8 functions) needs ScriptId 8 (battle_getAiDifficultyTier_800FE36:
+    version 2/3, or 4 with tier > 6); the layouts hold only 0x185 (version 0) and battle_computeEnemyEncounterRarity_800EC80
+    leaves Navi ids alone, but the Virus Battle machine spawns id (k - 1) * 6 + 1 (sub_802AC10), which is 0x187
+    for k = 66: left open until the bound of k is known. Cybeast Falzar actions 3, 6, 7: a pile of paralyze/freeze/bubble
+    chips (scn_st_r11_fz, 9000 frames) ran none.'
+  reproduce: python3 -c "r=open('bn6f/bn6f.gba','rb').read(); import struct; print([hex(a+0x08000000) for a in range(0,len(r)-3,2)
+    if struct.unpack_from('<I',r,a)[0] in (0x08106BD8,0x08106BD9)])"; python3 tools/coverage.py target --spare --list
+    build/repro/never.tsv && python3 tools/never_run_kill.py build/repro/status_hud_kill.json build/repro/never.tsv
+  result: no word; ai17_action_0xA 9 functions
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

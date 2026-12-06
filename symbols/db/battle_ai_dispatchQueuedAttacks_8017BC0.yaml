@@ -74,6 +74,20 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: Sites 0x08017BF2 (bl battle_applyHitElementEffect, AIData Unk48 flag 0x1000) and 0x08017C06 (bl sub_802D926,
+    flag 0x2000) are link-only. The literal at 0x08017CB0 (byte_8017CB0, shown as =0x0) is 0x08000000. SetAIDataUnk0x48Flag
+    is called with 0x1000 only at 0x08017C68 (from AIData Unk44 0x4000000) and with 0x2000 only at 0x08017C86 and
+    0x0801AFFA (both from Unk44 0x8000000); its only computed argument (0x080EB0E8) is calc8DirBitmaskTowardsPoint_801BE04,
+    at most 0xF. SetAIData_Unk_44_Flag gets 0x4000000 only in sub_802DCDE and 0x8000000 only in sub_802DD10 (its
+    computed arguments are 1/2, 4/8 and 0x200/0x8000); both are link-only (docs/reviews/never-run-roots.md, Proofs
+    5, action 0x4C). So 18 never-run functions are excluded as `link`.
+  reproduce: python3 -c "import struct;r=open('bn6f/bn6f.gba','rb').read();print(hex(struct.unpack_from('<I',r,0x17CB0)[0]))";
+    arm-none-eabi-objdump -d -M force-thumb --stop-address=0x8150000 bn6f/bn6f.elf | grep -B4 'bl.*<SetAIDataUnk0x48Flag>';
+    python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_kill.py build/repro/lt_kill.json
+    build/repro/never.tsv
+  result: '0x8000000; aiqueue_link: 18 functions dead'
 open_questions:
 - The semantic meaning of each Unk_44/Unk_48 bit (e.g. whether 0x4000 means "queue attack because target
   locked" vs "queue attack because confuse timer expired") and what each of sub_8014A38 / sub_8015614

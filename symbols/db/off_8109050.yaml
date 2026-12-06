@@ -22,6 +22,17 @@ evidence:
   reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
     --never build/repro/never.tsv --table off_8109050
   result: 30 functions
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Per slot: 0 (off_8109B74, actions 8/9, 4 functions): AI index 0 belongs only to enemy id 0, which no
+    layout entry, no rarity step and no Virus Battle machine id (6k+1) gives: excluded unreachable. 3 HeadyA action
+    0xC (sub_810AC34, empty): HeadyA sets only 0xA/0xB and uses no chip: excluded unreachable. 4 Swordy: script
+    per version off_810B3B4 (0/3: action 0xB, 1/4: 0xC, 2/5: 0xE); 0xE runs in scn_st2_r11_sw (Swordy_v2, record
+    0x080AFD30). Status slots 4/6/7 run in the scn_st scenarios. Open: Kettle action 0xA (battle_throwObjectByAiAttack;
+    Kettle uses a held chip, ai_tryUseSelectedChip) and KillrEye action 5.'
+  reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_kill.py
+    build/repro/status_hud_kill.json build/repro/never.tsv
+  result: virus_ai0 4, headya_action_0xC 1
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

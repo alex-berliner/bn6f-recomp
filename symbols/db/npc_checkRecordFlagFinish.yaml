@@ -28,6 +28,12 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08008900
   result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-230610'
+- method: runtime
+  date: '2026-12-05'
+  detail: 'off_8008508 index 6 (the Virus Battle machine, battle mode 6): START during the fight. scn_vm_pc (record
+    0x080AF010, the measured recipe, 12 A presses, START) runs it.'
+  reproduce: ./wf scenario map scn_vm_pc --spare && python3 tools/coverage.py target --spare --by-route
+  result: 'scn_vm_pc: 1 new function'
 open_questions:
 - No known callers, so the owner of the r5 struct and the meaning of its state field are unknown
 - dispatch_801DACC is undocumented, so what event 0x200 triggers cannot be determined

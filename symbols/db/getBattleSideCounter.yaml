@@ -22,6 +22,18 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0802D1BE
   result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-004112'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: battle HUD flag bit 0x3 of eStruct2035280
+    (+0x40 request word, +0x44 flag word) is never set: the only stores to those words are the four helpers, and
+    every caller of eStruct2035280_SetRequestBits_801BECC, flagSetBits_eStruct2035280_801BEB8 and dispatch_801DA48
+    (109 bl sites, constant masks) that has this bit is sprite_queueGfxBatchAndDispatch (unreachable, excluded)
+    and off_801DA6C[3] itself; so the bit-0x3 slot of off_801BF04/off_801BF88/off_801DA6C/off_801DAF0 is never called
+    (docs/reviews/never-run-roots.md, "Status effects and battle HUD bits"; python3 tools/never_run_kill.py build/repro/status_hud_kill.json
+    build/repro/never.tsv). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why getBattleSideCounter
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What is the identity and update rule of the 0x20-byte table entries?
 - Does the byte at offset 0x0F have a restricted numeric range despite being stored as a byte?

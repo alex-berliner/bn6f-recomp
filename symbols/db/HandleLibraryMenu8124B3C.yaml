@@ -62,6 +62,17 @@ evidence:
   date: '2026-10-10'
   detail: 'Executed by: maps, story2.'
   reproduce: grep -l '^08124b3c ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-05'
+  detail: 'Library page states (off_8124C44, indexed by [r5+2]): scenario scn_lib_r11 (beastsp_r11, input only: START,
+    Library, RIGHT/LEFT page turns, then the Giga page and B) runs +0x08, +0x14, +0x38, +0x3C, +0x4C and
+    submenu_moveListCursor (6 target functions). States 0x1C-0x2C are the fifth page, entered only when [r5+0x64]
+    (countEventFlagChips_81207F8(5), set in battle_init_8124B5C) is not 0: chips 0..0x13F with ChipData byte 9 bit
+    0x40 and byte 0x16 bit 1 (0xE3-0xF1) whose library flag 0x1E20+id, 0x2020+id or 0x2220+id is set. No route owns
+    one, so those states stay open (need a save with a secret chip; event flags are not an allowed poke).'
+  reproduce: python3 tools/coverage.py target --spare --by-route | grep scn_lib_r11; grep -n -A12 'sprite_stage2SubmenuHandleInput:'
+    bn6f/asm/asm33.s
+  result: 'scn_lib_r11: 6 functions only here; +0x1C..+0x2C open (secret chips 0xE3-0xF1)'
 changes:
 - date: '2026-10-10'
   what: readable C replacement in cport/src/game/asm33.c

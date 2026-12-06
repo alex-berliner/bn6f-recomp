@@ -47,6 +47,16 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battlesweep, chips.'
   reproduce: grep -l '^0800fe36 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Returns AIData.Version_16 for versions other than 4; for version 4, 0/1/2 by AIData.AiDifficultyTier
+    (<= 3, <= 6, more). AiDifficultyTier = the opponent NaviStats hword 0x3E / 100 clamped to 1..10 (asm00_2.s,
+    before battle_dispatchActorByTypeAndAIIdx_800F378). Navi AI 0x17 (sub_810694C) indexes the bytes of the word
+    off_8106960 itself (the pointer 0x08080404: bytes 04 04 08 08), so ScriptId is 4 for versions 0/1 and 8 (sub_81069B4,
+    the only caller of sub_8106CAC = action 0xE) for versions 2 and 3, or version 4 with a tier above 6. In the
+    ROM layouts AI 0x17 appears only as id 0x185 (version 0).'
+  reproduce: grep -n -A12 '^sub_810694C:' bn6f/asm/asm31.s; python3 -c "r=open('bn6f/bn6f.gba','rb').read(); print(r[0x182C4+0x185*3:0x182C4+0x18B*3].hex())"
+  result: 0x185-0x18A = versions 0-5, actor 1, AI 0x17
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c

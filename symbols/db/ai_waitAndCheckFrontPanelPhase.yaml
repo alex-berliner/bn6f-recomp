@@ -29,6 +29,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E5E44
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606'
+- method: runtime
+  date: '2026-12-05'
+  detail: 'Fanfare/Discord/Timpani/Silence (0x92-0x95) spawn T3 0x78 at 0x080E5E76 only when the panel ahead passes
+    object_checkPanelParameters (set 0x10, clear 0xF880080). chip_probe entries on 0x0800CC86 (lr 0x080E5E69) show
+    the check at x = 3 failing and at x = 4 passing with MegaMan on the left: the panel ahead must be the first
+    enemy column, so MegaMan must stand in his front column. scn_pa_r9_2 (beastsp_r9 ProtoMan) runs 16 of the 18.'
+  reproduce: tools/wf/.venv/bin/python tools/chip_probe.py entries scn_pa_r9_2 0x0800CC86
+  result: check at x 3 fails, x 4 passes
 open_questions:
 - What sub_80D4408 does (likely a damage/effect application given Element/Params/Damage args) to name
   the action taken on success

@@ -50,6 +50,15 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story2.'
   reproduce: grep -l '^0802a00c ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-05'
+  detail: 'True for chip 0x13F (BeastOut, family 0x1C): customScreen_confirmPlaceChip then sets the custom screen
+    state to 0x44 (off_8026AA4 index 0x11: battleObjectStep, sub_8027618, t4_waitThenFadeScreen, objectWaitFramesThenSetStateC,
+    sub_8027672, battle_runFirstTutorialChatboxStep). scn_bo_r9_1 puts 0x13F in the beastsp_r9 draw pile and selects
+    it: all 6 run. The selection did not make MegaMan beast out (Transformation 0x0203CE2C stays 0), so the lock-on
+    chips in the same pile (jt_8026584) still never ran.'
+  reproduce: ./wf scenario map scn_bo_r9_1 --spare && python3 tools/coverage.py target --spare --by-route
+  result: 'scn_bo_r9_1: 10 new functions'
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c

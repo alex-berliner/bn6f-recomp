@@ -62,6 +62,18 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9.'
   reproduce: grep -l '^080031ac ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'T3 objects 0x2C, 0x2D (T3BattleObjectJumptable+0xB0/+0xB4) and T4 objects 5, 0x4C, 0x8D, 0x8F (T4BattleObjectJumptable+0x14,
+    +0x130, +0x234, +0x23C) have no spawn site: every bl to the type-3/4 spawners takes a constant r0 and none of
+    them is one of these (tools/never_run_roots.py SPAWN_INFO); the T4 0x8D/0x8F spawn code at 0x080EA22C/0x080EA342
+    has no bl and no ROM word. 12 never-run functions excluded `unreachable`. T4 0x47 (sub_80E5B5E) does have a
+    spawner (battle_spawnType4Obj71) and stays.'
+  reproduce: python3 -c "import sys; sys.path[:0]=['tools','tools/lifter']; import coverage_exclude as ce, never_run_roots
+    as n; r,u,b,w,f,m,wo,lf=ce.analyse(); cr,lu=ce.decode_code_refs(r); n.build_graph(r,cr,lu,w,f); print([(k,len(n.SPAWN_INFO.get(k,[])))
+    for k in [(3,None),(4,None),(3,0x2c),(3,0x2d),(4,5),(4,0x4c),(4,0x8d),(4,0x8f)]])"; python3 tools/coverage.py
+    target --spare --list build/repro/never.tsv && python3 tools/never_run_kill.py build/repro/lt_kill.json build/repro/never.tsv
+  result: 'all counts 0; nospawn: 12 functions dead'
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm00_1.c

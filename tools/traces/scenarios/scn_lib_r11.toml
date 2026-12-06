@@ -1,0 +1,16 @@
+# beastsp_r11 at game frame 60928 (overworld, the PET menu opens): START, Library (third entry), then RIGHT and LEFT presses that page the library (Standard, Mega, Giga, PA); the page-turn states of HandleLibraryMenu8124B3C (off_8124C44 +0x08..+0x40: menu_tickInput_81255F8 RIGHT 0x10 / LEFT 8, sprite_stage2SubmenuHandleInput, submenu_handleEntryScreenInput, battle_input_tick_8125784) never ran. docs/workflows/scenario.md
+base = "beastsp_r11"
+kind = "menu"
+from = 60920
+to = 64920
+note = "beastsp_r11 game frame 60928: START, DOWN, DOWN, A (Library), then RIGHT x5, LEFT x5, RIGHT, DOWN, RIGHT, LEFT x2, DOWN x2, RIGHT x2, LEFT, B (back to the PET menu), A again, RIGHT x2 (the Giga page, sprite_stage2SubmenuHandleInput) and B (its exit, states 0x3C/0x40), B x2; input only"
+
+[inputs]
+generator = "key_script"
+seed = 1
+length = 4000
+script_from = 60940
+step = 70
+tail = ""
+tail_every = 0
+script = ["START","DOWN","DOWN","A","RIGHT","RIGHT","RIGHT","RIGHT","RIGHT","LEFT","LEFT","LEFT","LEFT","LEFT","RIGHT","DOWN","RIGHT","LEFT","LEFT","DOWN","DOWN","RIGHT","RIGHT","LEFT","B","A","RIGHT","RIGHT","B","B","B"]

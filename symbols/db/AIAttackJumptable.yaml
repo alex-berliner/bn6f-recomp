@@ -61,6 +61,14 @@ evidence:
     -n -B4 'bl SetAIDataUnk0x48Flag' bn6f/asm/*.s | grep -E '=0x(1000|4000) *$'; python3 tools/never_run_kill.py
     build/repro/aiact_kill.json build/repro/never.tsv
   result: 'kill AIAttackJumptable +0xF0: 15 functions (gregar)'
+- method: runtime
+  date: '2026-12-05'
+  detail: 'Beast Out over a cross (sub_8029344: Transformation 0x12 + cross - 6): scenarios scn_bx_tom, scn_bx_tengu,
+    scn_bx_dust are scn_nc_1 (beastsp_r11 Cybeast fight, NaviCust poke) with TomahawkCross, TenguCross or DustCross
+    picked on the custom screen before the beast icon. They run battle_spawnRelatedObject2Arg4, sub_801135A,
+    sub_8011362, sub_8011FCE and sub_801462A (5 target functions).'
+  reproduce: python3 tools/coverage.py target --spare --by-route | grep scn_bx_
+  result: 'scn_bx_tom 2, scn_bx_dust 2, scn_bx_tengu 1 functions only here'
 related:
 - RunAIAttack
 - object_endPwrAtkAction_80EAF36

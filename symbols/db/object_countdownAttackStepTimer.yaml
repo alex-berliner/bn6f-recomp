@@ -23,6 +23,15 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08109B64
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: virus AI index 0 (off_8109050[0] = off_8109B74,
+    actions 8/9) belongs only to enemy id 0 (enemy table at 0x080182C4), which nothing spawns: no type-1 entry of
+    any battle layout has id 0, battle_computeEnemyEncounterRarity_800EC80 only adds to a layout id, and the Virus
+    Battle machine spawns id 6k+1 (docs/reviews/never-run-roots.md, "Status effects and battle HUD bits"). A single
+    player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why object_countdownAttackStepTimer
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - No callers are known, so which AI state selects this handler and what sets oAIAttackVars_StepTimer's
   initial value is unconfirmed

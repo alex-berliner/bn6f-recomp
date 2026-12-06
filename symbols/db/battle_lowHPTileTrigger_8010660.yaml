@@ -97,6 +97,20 @@ evidence:
   reproduce: 'echo ''{"lowhp": [{"kill_sites": ["0x080106A6", "0x08010724", "0x080107A2"]}]}'' > build/repro/lowhp_kill.json &&
     python3 tools/never_run_kill.py build/repro/lowhp_kill.json build/repro/never.tsv'
   result: '== lowhp: 54 (t1_0x4b_80C3218 .. sub_80E90FE)'
+- method: caller-analysis
+  date: '2026-12-05'
+  detail: 'Proof completed, the 54 functions under it are excluded as `link`. Every BattleSettings a single-player battle
+    can run with: eBattleState.BattleSettings (0x020348BC) is stored only by initBattleStructsAndVram_80071D4, from
+    GameState.CurBattleDataPtr (endBattleAndEnterMap_800531C), battleSettingsList0[0] (battle_runBattleBootState), the same
+    field (loc_80071FE), battleSettings_802D2B2 (only when the current battle has effect 0x400) or BattleSettings_200AF60
+    (ow_postBattleResetState, link). CurBattleDataPtr holds 0, StartBattle''s r0 or an encounter record (OptCurBattleDataPtr
+    is a copy of StartBattle''s r0). StartBattle gets list0[index] (cs_start_fixed_battle 0x3B-0x8D, ts_start_fixed_battle
+    0xC0-0xC2, the cutscene parameter of byte_80990B8/byte_80990DC: 222 + 18 ms_start_cutscene with 0x08-0x10C, ghost navis
+    1-7) or an encounter record (779). No list-0 record (269) and no encounter record has bit 8 or 0x400; the first list-0
+    index with bit 8 at +8 is 0x111. List 1 (all bit 8) is read only by battle_startBattle (link) and battleSettings_802D2B2;
+    0x400 is set only by battle_startBattle. So bit 8 needs a link session.'
+  reproduce: python3 tools/battle_effect8_sources.py --grep
+  result: list0 269 records bit 8 in 0; list1 192 in 192; encounter 779 in 0; script indexes at most 0x10C
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm00_2.c

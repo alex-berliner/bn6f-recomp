@@ -32,6 +32,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E679C
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: runtime
+  date: '2026-12-05'
+  detail: Guardian (0x97) spawns its statue (site 0x080E67C8) only when the panel ahead passes object_checkPanelParameters
+    (set 0x10, clear 0xF880080); used from MegaMan's middle column (x = 2) it checks x = 3 and fails (chip_probe
+    entries, lr 0x080E67B9). scn_pa_r9_3 steps RIGHT twice before each Guardian (chip_use approach = 2) and runs
+    all 18 functions behind the site.
+  reproduce: tools/wf/.venv/bin/python tools/chip_probe.py entries scn_pa_r9_3 0x0800CC86
+  result: 'scn_pa_r9_3: 18 new functions'
 open_questions:
 - Exact meaning of the panel flag masks 0x10 (r2) and 0x0F880080 (r3) — which panel states are accepted/rejected
 - Which chip/enemy action dispatches CurAction value that leads here, to name the specific guardian variant

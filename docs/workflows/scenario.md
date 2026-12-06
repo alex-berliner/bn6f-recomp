@@ -327,3 +327,69 @@ never run (81). All 33 never-run navicust_jt_NCPs handlers and all reachable bug
 of Reflect (off_80117D4 0x8B) and AntiDmg (0x3D, AIAttackJumptable 0x5A) run in scn_nc_2/3. Shield's (0x3B, sub_801216E) ran only
 in scn_nc_4, Shield without bugs. The 16 functions of byte_813CC18 at a level-0 word or in category 0xA can never be called (nothing
 counts category 0xA, sub_813CBCC skips level 0): `unreachable` in symbols/coverage-exclude.tsv (symbols/db/byte_813CC18.yaml).
+
+## Status-effect chips against viruses (2026-12-05)
+
+Virus AI tables (off_8109050) keep the paralyze, freeze and bubble reactions in action slots 4, 6 and 7
+(object_tickStatusEffectTimers_800E730). Each scenario is beastsp_r11 with two allowed pokes: the encounter pointer
+0x02001B9C written at frame 54928 (a list of records whose layouts hold the wanted viruses) and the draw pile plus
+ownership bytes at 55011 (six hands of paralyze/freeze/bubble chips: Thunder, ElcPuls1, DolThdr1, ElecSwrd, IceSeed,
+AquaNdl1, AquaSwrd, BlzrdBal, BblStar1-3). Run 54900-60900, chip_use, seeds 11-26.
+
+| scenario | record (viruses) | pile | only here | suite |
+|---|---|---|---|---|
+| scn_st2_r11_ed | 0x080AFEC0 (SnakeArm v2, Mettaur v3, ErthDrgn v3) | bubble first | 12 | 301 checkpoints, 0 mismatches |
+| scn_st2_r11_sw | 0x080AFD30 (BombCorn v1 x2, Swordy v2: action 0xE) | bubble first | 9 | 301, 0 |
+| scn_st_r11_gs | 0x080AF8A0 (Gunner v3 x2, Swordy v3) | paralyze first | 4 | 301, 0 |
+| scn_st_r11_ed | 0x080AFA80 (ErthDrgn, Mettaur v3 x2) | paralyze first | 2 | 301, 0 |
+| scn_st_r11_ke | 0x080AF8C0 (KillrEye v3, Armadill v3 x2) | paralyze first | 2 | 301, 0 |
+| scn_st2_r11_gn | 0x080AF430 (Mettaur v3, Gunner v3) | bubble first | 1 | 301, 0 |
+
+"only here" counts greedily (each row adds what the rows above lack): 30 together. Dropped with 0 new: Kettle v2-v4
+(scn_st_r11_kt, scn_st2_r11_kt), HeadyA (scn_st_r11_ha, scn_st2_r11_hk), KillrEye v2 (scn_st2_r11_ke) and Cybeast
+Falzar with the same chips (scn_st_r11_fz, 66820-75820). Proofs and what stays open: docs/reviews/never-run-roots.md,
+"Status effects and battle HUD bits". Suite: `tools/suite.sh -j 3 --routes scn_st_r11_ed,... --tag st_status
+build-wf-discover/discover-20261205-063746/bn6f_lifted.gba` on the spare, 0 of 6 failed.
+
+## Panel-ahead chips, BeastOut chip, Virus Battle START (2026-12-05)
+
+Boss scenarios on beastsp_r9 (ProtoMan, encounter at 209025), run 209080-218080, one target chip per hand plus four
+Cannon '*' fillers (draw pile and ownership pokes at 209109). Against Cybeast Falzar these chips do nothing: the panel
+ahead never passes object_checkPanelParameters. New chip_use inputs: `approach` (per turn, 1 = LEFT twice, 2 = RIGHT
+twice before the first chip) and `select` (per turn, 1 = SELECT on the custom screen).
+
+| scenario | chips | only here | suite |
+|---|---|---|---|
+| scn_pa_r9_2 (seed 12) | SumnBlk2, Timpani, TimeBom2, Silence, SumnBlk3, TimeBom3 | 28 | 451 checkpoints, 0 mismatches |
+| scn_pa_r9_3 (seed 13) | Guardian x3, SumnBlk1-3, approach 2/1 alternating, select on turn 6 | 18 | 451, 0 |
+| scn_bo_r9_1 (seed 14) | BeastOut 0x13F, then TrnArrw1, MoonBld, GunDelS1, CrosSwrd, ElcPuls1, StepSwrd, BigBomb | 10 | 451, 0 |
+| scn_vm_pc | scn_vm_1 with record 0x080AF010, 12 A presses, then START | 1 | 722, 0 |
+
+Together 57 (greedy). Dropped: scn_pa_r9_1 (Guardian, Fanfare, SumnBlk1, TimeBom1, Discord, TimeBom+; 1 over r9_2),
+scn_vm_pa (record 0x080AF130, 0) and scn_vm_pb (0x080AF0A0, 0). Selecting BeastOut 0x13F does not beast MegaMan out
+(Transformation 0x0203CE2C stays 0), so the beast lock-on chips (jt_8026584) still never run. Proofs and what stays
+open: docs/reviews/never-run-roots.md, "Long-tail battle roots". Suite on the spare:
+`tools/suite.sh -j 3 --routes scn_pa_r9_2,scn_pa_r9_3,scn_bo_r9_1 build-wf-discover/discover-20261205-063746/bn6f_lifted.gba`,
+0 of 3 failed; scn_vm_pc 0 of 1 failed.
+
+## Beast Out over a cross, navi chips as the navi, Library pages (2026-12-05)
+
+| scenario | base, what changes | only here | suite |
+|---|---|---|---|
+| scn_lib_r11 | beastsp_r11 60920-64920, input only (key_script): START, Library, page turns, the Giga page and B | 6 | 201 checkpoints, 0 mismatches |
+| scn_bx_tom | scn_nc_1 (beastsp_r11 Cybeast fight, NaviCust poke) with `cross = [0, 0, 0, 2]` (TomahawkCross, then the beast icon) | 2 | 350, 0 |
+| scn_bx_dust | the same with `cross = [0, 0, 5]` (DustCross) | 2 | 350, 0 |
+| scn_bx_tengu | the same with `cross = [0, 0, 0, 3]` (TenguCross) | 1 | 350, 0 |
+| scn_nv_r2_dust2 | beastsp_r2 471680-478680 as DustMan: random battle of 471715, pile poke 30 DustBrk (0x199) + ownership byte at 471799 | 6 | 351, 0 |
+| scn_nv_r2_tom2 | beastsp_r2 77540-84540 as TomahawkMan: random battle of 77573, pile poke 30 ETomahwk (0x196) + ownership byte at 77657 | 5 | 351, 0 |
+
+Beast Out over a cross gives the cross beast (sub_8029344: Transformation 0x12 + cross - 6), whose AIAttackJumptable
+actions run battle_spawnRelatedObject2Arg4, sub_801135A, sub_8011362, sub_8011FCE and sub_801462A. The Library's fifth
+page (off_8124C44 states 0x1C-0x2C) needs a secret chip 0xE3-0xF1 in the library (countEventFlagChips_81207F8(5));
+no route has one. The navi chips (0x190-0x199, attack family 0xA) run PlayerObjectAIAttackJumptables row 7 or 0xA
+action 0xA when MegaMan is that navi (beastsp_r2 plays as TomahawkMan from 74780 and as DustMan later); rows 8 and 9
+(TenguMan, GroundMan) have no base. Dropped with 0 new: scn_nv_r2_tom1 and scn_nv_r2_dust1 (boss fights: chip_use
+found no turns), scn_nv_r2_dust9 (DustMan's battle-type-9 fight, battle_random) and a
+link-type prompt probe from menus3 (entry 0 of menu_yesNoPromptUpdate does not reach sub_803EB14 without a link).
+Suite: `tools/suite.sh -j 2 --routes scn_lib_r11,scn_bx_tom,scn_bx_tengu,scn_bx_dust --tag g2_lib_bx
+build-wf-discover/discover-20261205-063746/bn6f_lifted.gba` on the spare, 0 of 4 failed; `--routes scn_nv_r2_tom2,scn_nv_r2_dust2 --tag g2_nv`: 0 of 2 failed.

@@ -53,6 +53,18 @@ evidence:
     [r[0x9BF24+0x1c*i+0x14] for i in range(5)])"
   result: 0x6A args 0x00 x2, 0x06, 0x07, 0x08, 0x09, 0x0A; FC 0F only in data/textscript/compressed/CompText873C5A4.s;
     byte_809CD18 0,6,7,8,9,0xA,0xB; records 6,8,7,9,10
+- method: runtime
+  date: '2026-12-05'
+  detail: 'Rows 7 and 0xA, action 0xA (the navi chips 0x190-0x199 have attack family 0xA): beastsp_r2 is TomahawkMan
+    (CurPETNavi 7, set at game frame 74780 by start_resetProgressAndPetNavi) and DustMan (0xA) in two random battles.
+    scn_nv_r2_tom2 (battle of 77573) and scn_nv_r2_dust2 (battle of 471715) replace eBattleFolder after the fill with
+    30 ETomahwk (0x196) or 30 DustBrk (0x199) plus the ownership byte; chip_use with bmix. They run
+    ai_dispatchHitElementAttack, sub_80F18CC, sub_80F1902, ai_beginWoodAttack, ai_attackSweepFrontRow (row 7) and
+    sub_80F1FA0, battle_aiWoodChargeAttack, sub_80F2004, ai_attackTimedStep, ai_spawnFrontPanelCollision,
+    battle_spawnRowCollisionsByAlliance (row 0xA). Rows 8 and 9 (TenguMan, GroundMan): no beastsp route has those
+    navis (routes.tsv bases; a CurPETNavi write watch saw 7 on beastsp_r2 and 6 on beastsp_r6), so they stay open.'
+  reproduce: python3 tools/coverage.py target --spare --by-route | grep scn_nv_r2_
+  result: 'scn_nv_r2_dust2 6, scn_nv_r2_tom2 5 functions only here; rows 8 and 9 open'
 related:
 - playerObject_update_80EA484
 - battle_initNaviFromStats

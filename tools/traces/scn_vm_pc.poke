@@ -1,0 +1,2 @@
+# needs-sav: ln -sfn battles1.sav tools/traces/scn_vm_pc.sav
+1583 0x2001b9c=0x080af010/4

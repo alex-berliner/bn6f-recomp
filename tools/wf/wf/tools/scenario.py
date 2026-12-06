@@ -67,6 +67,9 @@ class Inputs(BaseModel):
     bleft: bool = False               # chip_use: 20% are B and LEFT held together (the B+LEFT ability of a cross or a link navi)
     wiggle: bool = True               # chip_use: a chip without a recipe gets UP/DOWN steps after its A press (steering the chip may use)
     turns: tuple[int, ...] = ()       # chip_use: the game frames at which the custom screen is ready for input (calibrate)
+    approach: tuple[int, ...] = ()    # chip_use: per turn, steps before its first chip: 1 = LEFT twice (MegaMan to the back column, the
+                                      # panel ahead is his own), 2 = RIGHT twice (to the front column, the panel ahead is the enemy's); 0 = none
+    select: tuple[int, ...] = ()      # chip_use: per turn, 1 = press SELECT on the custom screen before the picks (custMenuSomeHandler_8028B74)
     start: FrameCount | None = None   # the first frame of scripted input; default `from`. Later than `from` where the base's own input
                                       # must go on up to a poke (an overworld encounter needs the steps that make the game write the pointer)
 
@@ -229,12 +232,16 @@ def load_recipes(path: Path = CHIP_INPUTS) -> dict[int, list[tuple[int, int, int
 
 
 CROSS_OPEN = 50                  # frames the cross window takes to open after UP, and to close after its A
-def select_program(ready: int, k: int, cross: int = 0) -> tuple[list[tuple[int, int]], int]:
+APPROACH_STEP = 16              # frames per approach step: a 4-frame press, then the move finishes
+def select_program(ready: int, k: int, cross: int = 0, select: int = 0) -> tuple[list[tuple[int, int]], int]:
     """The custom screen's input from the game frame `ready` (the first frame it accepts input): A and RIGHT
     along the hand k times (a chip the screen refuses stays unselected; the cursor moves on), START (the cursor
     goes to OK), A (confirm). Returns (events, the frame the battle's input may start: the screen has closed)."""
     events: list[tuple[int, int]] = []
     t = ready + CUSTOM_SETTLE
+    if select:                                          # SELECT on the custom screen (state 1 -> 3), then on with the picks
+        events += [(t, _keys("SELECT")), (t + 4, KEYS_RELEASED)]
+        t += CROSS_OPEN
     if cross:                                           # UP opens the cross window, DOWN to option `cross`, A picks it
         events += [(t, _keys("UP")), (t + 4, KEYS_RELEASED)]
         t += CROSS_OPEN
@@ -268,6 +275,10 @@ def _chip_use(inputs: Inputs, start: int) -> list[tuple[int, int]]:
         # battle input from t to the next ready frame (L is what opens it)
         next_l = t
         first_event = len(events)
+        lead = int(inputs.approach[index - 1]) if 0 < index <= len(inputs.approach) else 0
+        for _ in range(2 if lead else 0):                # move to the back (1) or front (2) column before the turn's first chip
+            events += [(t, _keys("LEFT" if lead == 1 else "RIGHT")), (t + 4, KEYS_RELEASED)]
+            t += APPROACH_STEP
         for chip in (inputs.chips[index - 1] if 0 < index <= len(inputs.chips) else ()):   # after turn index-1's select: each chip: A, then its recipe
             if t >= limit - 8:
                 break
@@ -317,7 +328,8 @@ def _chip_use(inputs: Inputs, start: int) -> list[tuple[int, int]]:
             t += 13
         events[first_event:] = [event for event in events[first_event:] if event[0] < limit]
         if index < len(turns):
-            program, t = select_program(turns[index], int(inputs.k), int(inputs.cross[index]) if index < len(inputs.cross) else 0)
+            program, t = select_program(turns[index], int(inputs.k), int(inputs.cross[index]) if index < len(inputs.cross) else 0,
+                                        int(inputs.select[index]) if index < len(inputs.select) else 0)
             events += program
     events = sorted(((frame, keys) for frame, keys in events if start <= frame < end), key=lambda event: event[0])
     return events

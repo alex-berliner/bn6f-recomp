@@ -36,6 +36,17 @@ evidence:
     summary should drop the wrong ''requires nonzero'' clause.; run wf investigate investigate-20261018-230610;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: battle HUD flag bit 0x16 of eStruct2035280
+    (+0x40 request word, +0x44 flag word) is never set: the only stores to those words are the four helpers, and
+    every caller of eStruct2035280_SetRequestBits_801BECC, flagSetBits_eStruct2035280_801BEB8 and dispatch_801DA48
+    (109 bl sites, constant masks) that has this bit is off_801DA6C[0x16] itself (no mask in the ROM has bit 0x16);
+    so the bit-0x16 slot of off_801BF04/off_801BF88/off_801DA6C/off_801DAF0 is never called (docs/reviews/never-run-roots.md,
+    "Status effects and battle HUD bits"; python3 tools/never_run_kill.py build/repro/status_hud_kill.json build/repro/never.tsv).
+    A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_drawHandEmptySlotMarker
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - Identity of the struct behind r5 and the object at [r5+0x48], and what its byte +0x16 indexes
 - Meaning of fields +0x36/+0x38 in the 0x1D0-stride records at 0x2036120

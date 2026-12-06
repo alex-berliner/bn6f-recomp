@@ -599,4 +599,175 @@ build/repro/lowhp_kill.json build/repro/never.tsv`. Enemy HP does not help (the 
 scenarios, docs/workflows/scenario.md). Not excluded: bit 8 is in all of battleSettingsList1 and in no list-0 record, but the
 settings that StartBattle's other callers can pass are not all listed yet (symbols/db battle_lowHPTileTrigger_8010660).
 
-Last updated: 2026-12-05 18:37 EST
+### Battle effect bit 8 (the row 12 chain, 54): proven, `link` (2026-12-05)
+
+Completes "Row 12" above. The 54 hang only on the three bl sites behind `GetBattleEffects & 8`. GetBattleEffects reads
+eBattleState.BattleSettings (0x020348BC). Every value that field can hold in a single-player game, by writer:
+
+| writer | value | bit 8 |
+|---|---|---|
+| initBattleStructsAndVram_80071D4 (the only store; a raw-offset scan of functions that touch BattleState finds no other) | its r0, below | |
+| endBattleAndEnterMap_800531C (asm00_1.s:4765) | GameState.CurBattleDataPtr | below |
+| battle_runBattleBootState | battleSettingsList0[0] | no |
+| loc_80071FE (restart, EVENT_1733) | the same field again | as before |
+| battleSettings_802D2B2 (battle_state_tick_8007CA0) | a list-1 record with the opt word of BattleSettings_200AF60 | only runs when the current battle has effect 0x400 |
+| ow_postBattleResetState | BattleSettings_200AF60 | link (already excluded) |
+
+- **GameState.CurBattleDataPtr** (6 stores): 0 twice, StartBattle's r0, chooseRandomEncounterMaybe_80aa5e4 and
+  battle_tryEncounter_80AA4C0 (encounter records), and S2001c04.OptCurBattleDataPtr. That field is written only with 0
+  and, by submenu_subchip_812427C, from S2001c04+0x1C, which only StartBattle writes (its own r0).
+- **StartBattle's callers** (6): CutsceneCmd_start_fixed_battle and chatbox_804247C (text FB 03) pass
+  battleSettingsList0[script index]; start_battle_809913C passes list0[the cutscene parameter]; the other three pass
+  pickBattleSettingsEntry_80AA5F4 (encounter records).
+- **Indexes into list 0.** All 269 records lack bit 8 (and 0x400); the first index whose +8 word has bit 8 is 0x111.
+  Decoded uses: cs_start_fixed_battle 0x3B-0x8D (25 values), ts_start_fixed_battle 0xC0-0xC2, no raw FB 03 in the text
+  sources. The cutscene parameter: byte_80990B8 is started by 222 ms_start_cutscene (params 0x08-0x10C) and by
+  ghostNaviCheck_8035274 (1-7), byte_80990DC by 18 ms_start_cutscene (0x3E-0x86) (a scan of every byte offset of the ROM
+  for the script address). A byte scan of the ten files holding cutscene scripts finds 0x55 followed by a bit-8 index only
+  inside pointers (`4b 55 fd 03 08` = cs_call_native 0x0803FD55, and the like).
+- **Encounter records:** 779 (four roots, two halves, 21 or 23 groups, 16 maps each), none with bit 8 or 0x400.
+- **List 1** (192, all bit 8, none 0x400) is reached only by getBattleSettingsFromList1 (one literal, off_800A944; no
+  other aligned ROM word points at a list-1 record), called by battle_startBattle (link-excluded) and battleSettings_802D2B2.
+  0x400 is set only by battleSettings_setFlags_unkSettings, called only by battle_startBattle. BattleSettings_200AF60 is
+  written only through its seven literals (copy, set/clear flags, set opt, set background), by those two functions.
+
+So bit 8 needs battle_startBattle, the comm menu's connected session. **Excluded: 54 `link`** (T1 0x4B-0x4D, T3 0xC7,
+T4 0x79 and sub_80E90FE). Target: 1,352 -> 1,298 never run, goal 2 at most 1,068.
+
+Reproduce:
+
+    python3 tools/battle_effect8_sources.py --grep     # the tables, the scans and the source greps above
+    python3 tools/never_run_kill.py build/repro/lowhp_kill.json build/repro/never.tsv   # 54
+
+Last updated: 2026-12-05 18:58 EST
+
+## Status effects and battle HUD bits (2026-12-05)
+
+Groups off_8109050, off_80F23AC, off_801BF04/off_801BF88/off_801DA6C/off_801DAF0. Before: 1,239 never run (1,375 excluded).
+After: **1,201 never run, goal 2 at most 1,055** (38 more `unreachable`). Scenarios that ran the reachable part are in
+docs/workflows/scenario.md, "Status-effect chips against viruses".
+
+### HUD flag bits 3, 0x12, 0x16 of eStruct2035280: proven, 24 `unreachable`
+
+off_801BF04[k] runs each frame for bit k of the request word eStruct2035280+0x40, off_801BF88[k] for bit k of the flag
+word +0x44; dispatch_801DA48(mask) calls off_801DA6C[k] (which sets +0x44 bit k) and dispatch_801DACC calls off_801DAF0[k].
+
+- The only stores to +0x40 and +0x44 are the four helpers (asm00_2.s, the `str` at lines 27664, 27677, 27690, 27703):
+  eStruct2035280_SetRequestBits_801BECC, flagSetBits_eStruct2035280_801BEB8, their clear twins.
+- All 109 bl sites of the setters and of dispatch_801DA48 load a constant mask (one passes it in r1:
+  battle_runBeastOutIntro_801498E, 0x24080 or 0x4080). No ROM word points at the setters.
+- Bit 3 is in a mask only at sprite_queueGfxBatchAndDispatch (already `unreachable`) and inside off_801DA6C[3] itself;
+  bit 0x12 only at sub_801EB9C (`unused`) and off_801DA6C[0x12]; bit 0x16 in no mask.
+
+So the bit 3 (8 functions), 0x12 (10) and 0x16 (6) slots of the four tables never run.
+
+### Navi AI 0x17 action 0xA: proven, 9 `unreachable`
+
+off_80F23AC+0x5C = off_81068E8, the action table of AI 0x17. Its only `mov r0, #0xa; bl object_setAttack0` sits in
+label-less code at 0x08106BD8 after sub_8106BB8; no bl targets it and no ROM word equals 0x08106BD8/9 (byte scan).
+
+Action 0xE (8 functions) is **open**: it needs ScriptId 8 (sub_810694C reads the bytes 04 04 08 08 of the word
+0x08080404 by battle_getAiDifficultyTier_800FE36: version 2/3, or 4 above tier 6). Layouts hold only id 0x185 (version 0),
+and battle_computeEnemyEncounterRarity_800EC80 changes virus ids only (its actor-type-1 branch has no label). But the
+Virus Battle machine spawns (k - 1) * 6 + 1 (sub_802AC10), 0x187 for k = 66; the bound of k is not known yet.
+
+### Virus AI index 0: proven, 4 `unreachable`
+
+off_8109050[0] = off_8109B74 (actions 8, 9). The enemy table (0x080182C4, 3 bytes per id) gives AI 0 only to id 0. No
+type-1 layout entry has id 0, the rarity step only adds, and the Virus Battle machine's ids are 6k+1.
+
+### HeadyA action 0xC: proven, 1 `unreachable`
+
+off_810A9EC+0x30 = sub_810AC34 (push/pop only). HeadyA's code sets CurAction 0xA and 0xB only (ai_startChargeAttack,
+sub_810AB40), it uses no chip (object_setAttack0 with a chip), and the shared hit code sets 2-7.
+
+### Open
+
+- Kettle action 0xA (battle_throwObjectByAiAttack, sub_800AAE8 and others): Kettle uses a held chip
+  (ai_tryUseSelectedChip); Kettle v2-v4 under paralyze/freeze/bubble chips ran none of it.
+- KillrEye action 5 (battle_objectIsOffStoredPanel, ai_killrEyeAttackFinish).
+- Cybeast Falzar actions 3, 6, 7: a pile of Thunder, IceSeed, BblStar and BlzrdBal for 9,000 frames ran none.
+- HUD bits 5, 0xB, 0xC, 0x10, 0x13-0x15 (gates in symbols/db/battle_dispatchFlaggedUpdates_801BEE0.yaml);
+  battle_midRowFlagUpdate (T3 0x72/0x73 panel masks byte_80D2D30); battleObject_applyStatusEffectOnTurnEnd_80139F6
+  (a navi hit with an InflictedBugs collision parameter; sub_801469C never ran).
+
+Reproduce:
+
+    python3 tools/coverage.py target --spare --list build/repro/never.tsv
+    python3 tools/never_run_kill.py build/repro/status_hud_kill.json build/repro/never.tsv   # 24 + 9 + 4 + 1
+
+build/repro/status_hud_kill.json (git-ignored) is:
+
+    {"hud_bits_3_12_16": [{"kill_words": [["off_801BF04", 12, 16], ["off_801BF88", 12, 16], ["off_801DA6C", 12, 16], ["off_801DAF0", 12, 16], ["off_801BF04", 72, 76], ["off_801BF88", 72, 76], ["off_801DA6C", 72, 76], ["off_801DAF0", 72, 76], ["off_801BF04", 88, 92], ["off_801BF88", 88, 92], ["off_801DA6C", 88, 92], ["off_801DAF0", 88, 92]]}], "ai17_action_0xA": [{"kill_words": [["off_81068E8", 40, 44]]}], "virus_ai0": [{"kill_words": [["off_8109B74", 32, 40]]}], "headya_action_0xC": [{"kill_words": [["off_810A9EC", 48, 52]]}]}
+
+Last updated: 2026-12-05 19:15 EST
+
+## Long-tail battle roots (2026-12-05)
+
+Five proofs, 78 functions (32 `link`, 46 `unreachable`), then what scenarios reached and what is open.
+
+### battle_ai_dispatchQueuedAttacks_8017BC0 sites 0x08017BF2 and 0x08017C06: proven, 18 `link`
+
+The two sites run when AIData Unk48 has 0x1000 (battle_applyHitElementEffect) or 0x2000 (sub_802D926).
+SetAIDataUnk0x48Flag gets 0x1000 only at 0x08017C68 (from AIData Unk44 0x4000000; the pool word at 0x08017CB0
+shows as `=0x0` in the disassembly but is 0x08000000 in the ROM) and 0x2000 only at 0x08017C86 and 0x0801AFFA (both
+from Unk44 0x8000000). Its one computed argument (0x080EB0E8) is calc8DirBitmaskTowardsPoint, at most 0xF.
+SetAIData_Unk_44_Flag gets 0x4000000 only in sub_802DCDE and 0x8000000 only in sub_802DD10; its computed arguments
+are 1/2, 4/8 and 0x200/0x8000. Both setters are link-only (Proofs 5, action 0x4C).
+
+### battleObject_runAIScript_802DE5C sites 0x0802DE66 and 0x0802DE6C: proven, 14 `link`
+
+Both bl battle_processSelectedChip sit behind TestBattleFlag_0x40. Battle flag 0x40 is set only by battle_setFlags(0x40)
+at 0x0802E150 in battle_setBeastLinkFlag_0802E112 (battle_setStateFlags has no caller). That function sets it when byte
+0x0200AD04 is nonzero or when battle effect bit 8 (link, proven above) and EVENT_1722 are both set. 0x0200AD04 is
+written by clear_e200AD04 (0) and setByte_200AD04_803F4EC, which stores 1 only when battle_getLinkStateCode_803F560
+returns 0, i.e. battle_updateLinkState_803DEB4 reports a connected link (its callers: battle_waitLink and 0x0803E9E6).
+
+### off_802CCB4 indexes 2, 0x1F, 0x21, 0x29: proven, 21 `unreachable`
+
+The table is read with index AIAttackVars+3 for action 0x15 (ai_runChipAttackState, and the link-only
+battle_aiPlayerUseChipAction_8017AB4). Family 0x15 chips have subfamilies 0, 1, 3-0x1E, 0x20, 0x22-0x26 only. Every
+code path that sets action 0x15 from a chip (somethingWriteChipParams_80126E4 in the virus and navi chip users,
+useChipRelated_80127C0, sub_802DF34, sub_802DF8C, 0x080EF79A, 0x080EF91A, 0x0802D55C) writes that chip's byte 0xC
+to AIAttackVars+3 in the same step; no off_80117D4 handler and no constant setAttack call gives action 0x15.
+
+### off_80EDD54 index 1: proven, 13 `unreachable`
+
+Action 0x38 (airspinAttack_80EDCC0, ai_beastSpAttackStep). The AirSpin chips are family 0x38 subfamily 0. Tier 1 is
+stored only by battle_setupAiAttackVars (off_80117D4[0x3A]) and sub_801263A, both already `unreachable`.
+
+### Battle objects no one spawns: proven, 12 `unreachable`
+
+T3 0x2C, 0x2D (T3BattleObjectJumptable +0xB0, +0xB4) and T4 5, 0x4C, 0x8D, 0x8F (T4BattleObjectJumptable +0x14,
++0x130, +0x234, +0x23C). Every bl to object_spawnType1/3/4 has a constant r0 (no computed spawn), and none is one of
+these ids (tools/never_run_roots.py SPAWN_INFO). T4 0x47 (sub_80E5B5E) has a spawner (battle_spawnType4Obj71) and stays.
+
+### Reached by scenarios
+
+- scn_pa_r9_2 (ProtoMan, beastsp_r9): TimeBom and Fanfare/Timpani/Silence, 28. Against Cybeast Falzar the panel
+  ahead never passed object_checkPanelParameters.
+- scn_pa_r9_3: Guardian and SumnBlk with chip_use `approach` (MegaMan steps to his front or back column first), 18.
+- scn_bo_r9_1: BeastOut chip 0x13F selected, custom screen state 0x44 (off_8026AA4 index 0x11), 10. MegaMan does not
+  beast out from it (Transformation 0x0203CE2C stays 0), so jt_8026584 (beast lock-on chips) stays open.
+- scn_vm_pc: Virus Battle machine, START in the fight (off_8008508 index 6), 1.
+
+### Open
+
+- off_80EC3F0 (24): queued action 0x1C (sites 0x08017C24/50/6E/8C) sets the action without writing the tier, so a stale
+  tier can reach indexes 6, 9, 0xB, 0x10, 0x11.
+- battleObject_dispatchActionHandler_801B394 (19): Flag2 0xC00/0x3000 come from the status tables at 0x080209EC; not
+  proven unless every status low nibble stays at most 5.
+- off_8008038 (17): needs the off_80073A0 entity kinds 4-7 proof, including player-built entity lists.
+- jt_8026584 (11, beast form), off_80E2CFC (11) and off_80BA784 (15) (an enemy on a stolen player panel),
+  off_80BDD34 (CrosOver placement), off_80BE854, off_80C7284, the no-static-root group.
+
+Reproduce:
+
+    python3 tools/coverage.py target --spare --list build/repro/never.tsv
+    python3 tools/never_run_kill.py build/repro/lt_kill.json build/repro/never.tsv   # 18 + 14 + 21 + 13 + 12
+
+build/repro/lt_kill.json (git-ignored) is:
+
+    {"aiqueue_link": [{"kill_sites": ["0x08017BF2", "0x08017C06"]}], "beastlink": [{"kill_sites": ["0x0802DE66", "0x0802DE6C"]}], "chip15_tiers": [{"kill_words": [["off_802CCB4", 8, 12], ["off_802CCB4", 124, 128], ["off_802CCB4", 132, 136], ["off_802CCB4", 164, 168]]}], "airspin_tier1": [{"kill_words": [["off_80EDD54", 4, 8]]}], "nospawn": [{"kill_words": [["T3BattleObjectJumptable", 176, 184], ["T4BattleObjectJumptable", 20, 24], ["T4BattleObjectJumptable", 304, 308], ["T4BattleObjectJumptable", 564, 568], ["T4BattleObjectJumptable", 572, 576]]}]}
+
+Last updated: 2026-12-05 19:40 EST
