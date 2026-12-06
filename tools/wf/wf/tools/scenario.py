@@ -65,6 +65,8 @@ class Inputs(BaseModel):
     items: tuple[int, ...] = ()       # menu_tour: the PET main menu entries to visit in order (0 = top)
     bmix: bool = False                # chip_use: 30% of the presses in battle are a B hold (a charged shot or a charged form attack)
     bleft: bool = False               # chip_use: 20% are B and LEFT held together (the B+LEFT ability of a cross or a link navi)
+    ahold: bool = False               # chip_use: 20% are an A hold of 60-160 frames (with a chip in hand in beast form A charges it:
+                                      # pwrAtkRelated_readsFromJoypad_8012FC8, PwrAtkState 2 on the release)
     wiggle: bool = True               # chip_use: a chip without a recipe gets UP/DOWN steps after its A press (steering the chip may use)
     turns: tuple[int, ...] = ()       # chip_use: the game frames at which the custom screen is ready for input (calibrate)
     approach: tuple[int, ...] = ()    # chip_use: per turn, steps before its first chip: 1 = LEFT twice (MegaMan to the back column, the
@@ -319,6 +321,12 @@ def _chip_use(inputs: Inputs, start: int) -> list[tuple[int, int]]:
                 hold = rng.randint(30, 100)
                 if t + hold + 12 < limit - 8:
                     events += [(t, _keys("B", "LEFT")), (t + hold, KEYS_RELEASED)]
+                    t += hold + 12
+                    continue
+            if inputs.ahold and 0.5 <= roll < 0.7:
+                hold = rng.randint(60, 160)
+                if t + hold + 12 < limit - 8:
+                    events += [(t, _keys("A")), (t + hold, KEYS_RELEASED)]
                     t += hold + 12
                     continue
             if roll < 0.15:

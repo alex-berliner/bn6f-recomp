@@ -41,6 +41,19 @@ evidence:
     is acceptable but ''object'' prefix fits since it operates on a battle object via r5.; run wf investigate
     investigate-20261018-235109; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: coverage
+  date: '2026-12-05'
+  detail: 'CrosOver (Program Advance 0x15D: Django, Django2, Django3; off_802CD5C[0x15] = sub_80BE3E8, T1 0x21)
+    spawns its second object (Param1 1, table off_80BDD34) only when this finds a panel: the panel two beyond the
+    first enemy in MegaMan''s row, else column 6 (1) of that row, free (flag 0x10, none of 0xF800000). In the boss
+    fights of scn_c11_1/scn_c12_1 it found none. In beastsp_r11''s own random encounter (HonyBmbr, BombCorn) with a
+    pile of the CrosOver and MstrCros ingredients (scn_co_r11_own) it does: off_80BDD34 +0x0, +0x4, +0x8 run (13
+    target functions with battle_runBossAttackPhase, sub_80BE098, object_delayedAppearPhaseStep).'
+  refs:
+  - bn6f/asm/asm31.s:14345
+  - tools/traces/scenarios/scn_co_r11_own.toml
+  reproduce: python3 tools/coverage.py target --spare --by-route
+  result: 'CrosOver needs a virus fight with room behind an enemy in MegaMan''s row: scn_co_r11_own'
 open_questions:
 - Exact meaning of panel flag bits 0x4000000/0x8000000 (per-side occupancy vs. terrain) and of the 0xF800000
   / 0x10 check semantics in object_checkPanelParameters

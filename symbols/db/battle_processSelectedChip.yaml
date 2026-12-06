@@ -38,6 +38,15 @@ evidence:
     path, player-side denial path, tail copy +0x24->+0x26 then sub_802E790) matches the assembly.; run
     wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: hangs only on the bl battle_processSelectedChip
+    sites 0x0802DE66/0x0802DE6C of battleObject_runAIScript_802DE5C, behind battle flag 0x40, set only by battle_setBeastLinkFlag_0802E112
+    when byte 0x0200AD04 (written 1 only on a connected link) or battle effect bit 8 (link) is set (docs/reviews/never-run-roots.md,
+    "Long-tail battle roots"). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_processSelectedChip
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - exact meaning of entry+0x50 (player-only branch selector) and of sub_8029514's returned queued-chip
   value stored at +0x2A

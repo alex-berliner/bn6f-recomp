@@ -73,6 +73,16 @@ evidence:
     build/repro/status_hud_kill.json build/repro/never.tsv
   result: 'bits 3, 0x12, 0x16: 24 functions dead (8, 10, 6); docs/reviews/never-run-roots.md "Status effects and
     battle HUD bits"'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Bits 5, 0xB, 0xC, 0x13, 0x14, 0x15 proven link (27 functions of the four tables excluded): bit 5 needs
+    battle mode 1, only battleSettingsList0[0], loaded only by battle_runBattleBootState in the wireless-lobby
+    subsystem 0x18; 0xB and 0xC are requested only behind battle effect bit 8 (sub_800AB7C via
+    battle_IsBattleEnding_800A97A; battle_setHudVariant); 0x13-0x15 only by link-excluded functions, unreferenced code
+    at 0x0801EC00 and pwrAtkRelated_readsFromJoypad_8012FC8 behind battle flag 0x40. Bit 0x10
+    (submenu_refreshChipListLine) stays open.'
+  reproduce: python3 tools/never_run_gates.py hud 5 0xB 0xC 0x13 0x14 0x15
+  result: docs/reviews/never-run-roots.md "Wireless lobby, AI 0x17 action 0xE, HUD bits"
 open_questions:
 - Whether the bitmask is truly 32 bits or only the low 16 are usable (table is 24 entries; if it
 - were 16 bits the upper 8 would never trigger). Knowing the caller's writer of `Unk_40` would

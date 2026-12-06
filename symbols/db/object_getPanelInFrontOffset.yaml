@@ -30,6 +30,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E02F4
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: off_80EDD54 index 1 (action 0x38 tier
+    1); the AirSpin chips are subfamily 0, and tier 1 is stored only by the excluded battle_setupAiAttackVars (docs/reviews/never-run-roots.md,
+    "Long-tail battle roots"). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why object_getPanelInFrontOffset
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What sub_80E02AC actually tests (panel passability, bounds, occupancy) — its body is unknown
 - Which callers use the row offset r3 for (movement step vs sprite Y shift)

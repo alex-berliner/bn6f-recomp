@@ -27,6 +27,15 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: battle HUD bit 0xB (+0x2C): requested only by
+    req_sendTextScriptGfx800 from sub_800AB7C, whose four call sites run only when battle_IsBattleEnding_800A97A
+    sees battle effect bit 8 (link, proven in "Battle effect bit 8") (python3 tools/never_run_gates.py hud 0xB;
+    docs/reviews/never-run-roots.md, "Wireless lobby, AI 0x17 action 0xE, HUD bits"). A single player of the Falzar
+    version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why ow_drawBgTilesSetDrawnFlag
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - which caller guards this and tests bit 11 of eStruct2035280+0x44 (would confirm the draw-once behavior)
 - which game screen or area tile block 3 at (0xB,0) belongs to

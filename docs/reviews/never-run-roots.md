@@ -771,3 +771,124 @@ build/repro/lt_kill.json (git-ignored) is:
     {"aiqueue_link": [{"kill_sites": ["0x08017BF2", "0x08017C06"]}], "beastlink": [{"kill_sites": ["0x0802DE66", "0x0802DE6C"]}], "chip15_tiers": [{"kill_words": [["off_802CCB4", 8, 12], ["off_802CCB4", 124, 128], ["off_802CCB4", 132, 136], ["off_802CCB4", 164, 168]]}], "airspin_tier1": [{"kill_words": [["off_80EDD54", 4, 8]]}], "nospawn": [{"kill_words": [["T3BattleObjectJumptable", 176, 184], ["T4BattleObjectJumptable", 20, 24], ["T4BattleObjectJumptable", 304, 308], ["T4BattleObjectJumptable", 564, 568], ["T4BattleObjectJumptable", 572, 576]]}]}
 
 Last updated: 2026-12-05 19:40 EST
+
+## Wireless lobby, AI 0x17 action 0xE, HUD bits (2026-12-05)
+
+Before: 1,073 never run, goal 2 at most 1,029. These 55 exclusions (8 `unreachable`, 47 `link`) alone give 1,018; with the
+scenario maps added in the meantime: **992 never run, goal 2 at most 1,011 (met)**. `python3 tools/coverage.py target --spare`. Listings: `tools/never_run_gates.py` (ai17, lobby, hud).
+
+### AI 0x17 action 0xE: proven, 8 `unreachable`
+
+off_81068E8+0x38 (ai_dispatchAttackTickByHitElement and its table). The only `mov r0, #0xe; bl object_setAttack0` of
+AI 0x17's code is sub_8106CAC, called only from sub_81069B4 = script 8 (off_8106940). The only ScriptId store in AI
+0x17's code (0x08106924-0x08107C68) is sub_810694C: ScriptId = bytes 04 04 08 08 of the word off_8106960, indexed by
+battle_getAiDifficultyTier_800FE36 (the version, or 0/1/2 by tier for version 4). So it needs id 0x187 or 0x188
+(versions 2, 3) or 0x189 at tier 7+; 0x18A would read past the word (0x50, 0xB5). No chip has family 0xE (ChipDataArr).
+
+Every way an enemy id reaches battle_spawnEnemyObject_800768C / battle_spawnEnemyObject:
+- spawnEnemy_80073E2, from BattleSettings.EnemySetupArrPtr (battle_SpawnEnemyObjects_8007358). The settings a
+  single-player battle runs with are list-0 records and encounter records (section "Battle effect bit 8"). Their
+  type-1 entries hold 0x185 once (list0[0x79], version 0) and 0x186-0x18A never. battle_computeEnemyEncounterRarity_800EC80
+  changes virus ids only (its navi branch has no label).
+- battle_spawnEnemyDecompressSprite from sub_802AC10 (the Virus Battle machine): id (k - 1) * 6 + 1, k = byte +7 of
+  eS20364C0, written only by ow_bg2WipeTransitionStep and battle_panelTargetCursorUpdate from unk_2031000[pick]. That
+  list is filled only by getEventFlagList with flag - 0x196 for flags 0x197-0x1B4 (k = 1..0x1E) or 0xFFFF, and
+  battlePickTwoGridItems refuses 0xFFFF cells (cursor clamped to the 27 entries by menu_adjustCursorOrValue_811F7F8).
+  So ids 1..0xAF.
+
+### GUI sprite types 0x06, 0x07, 0x08 (off_804646C): proven, 20 `link`
+
+- Type 0x06 is spawned only by battle_initScene (off_80399E8, state 0xC of main subsystem 0x18); types 0x07, 0x08
+  only by the event scripts byte_80393A4 / dword_80394CC, run by battle_stepEventScript and sub_803993A, whose
+  referrers (object_selectFadeToState8, sub_80398B0, init_resetGfxAndBranchState) sit in the state tables of
+  cb_80395A4 (subsystem 0x18). `tools/gui_spawn_types.py`, section "Proofs" 4.
+- MainJumptableIndex gets 0x18 only in sub_8039570 / loc_8039578 (every constant store of the index listed by
+  `grep -n -A3 'oToolkit_MainJumptableIndexPtr\]' bn6f/asm/*.s`). Their callers: load_game_802F756 title choice 2
+  (dead, startScreen_TstZero), five functions inside subsystem 0x18 (sub_8039ECC's table, t1_deferToState1c,
+  sub_803A086), and sprite_loadTilesDuringFadeOrRun = sub-state 0x58 of cb_8048FD4 state 8 (off_8049098).
+- eS200A290+1 (that sub-state) is written with 0x58 only by sub_80495B4 (sub-state 0x54). 0x54 is written only by
+  rfu_dispatchRequest and sub_80496B4 (dword_80496EC: 0, 0x4C, 0x54), called from sub-states 0x34, 0x38, 0x54, 0x5C,
+  0x64, and by sub_804964C (no referrer). `tools/never_run_gates.py lobby` lists each sub-state's stores (bl and
+  table callees that keep r5 included): from sub-state 0 the lobby goes 4, 8, then 0xC only when rfu_checkIdMatch reads
+  the adapter id (rfu_idMatchAdvanceState), else 0x10, 0x14, which leaves state 8 (byte 0 = 4, byte 1 = 0).
+- Byte 0 = 8 is stored only with byte 1 = 0 (sub_804900C here, chatbox_initNewScreen_8049E28 in subsystem 0x4C).
+  The struct is shared with subsystems 0x18 and 0x4C, which zero it on entry (sub_8039570, sub_8049DDC); 0x4C writes
+  byte 1 only with 0..0x20 and leaves through state 4 (byte 1 = 0). cb_8048FD4 runs as subsystem 0x30 (entered only
+  by initSaveStateBlock_8048F9C, which zeroes the struct) or from sub_812A134 / object_tickChipCursorSprite
+  (link-excluded) and t4_tickSubsystemE290 (after e_setupE5rbSceneAfterFade, which zeroes it). The only other
+  literals of eS200A290 are helpers that store other fields, CopyBytes sources and unreferenced pool words.
+
+### Battle HUD bits 5, 0xB, 0xC, 0x13, 0x14, 0x15: proven, 27 `link`
+
+Slot k of off_801BF04 / off_801BF88 / off_801DA6C / off_801DAF0 runs only after a request of bit k (gate in section
+"Status effects and battle HUD bits"; dispatch_801DACC only calls slots whose +0x44 bit is set). The requesting call
+sites outside the four tables themselves (`tools/never_run_gates.py hud 5 0xB 0xC 0x13 0x14 0x15`):
+
+| bit | requester | why it never runs for a single player |
+|---|---|---|
+| 5 (6) | battle_customGauge_EndTurn_8027D78, battle_customGaugeResetGfxAndRequest | both need GetBattleMode = 1; the only mode-1 record is battleSettingsList0[0], loaded only by battle_runBattleBootState (subsystem 0x18, above); no encounter record has mode 1; list-0 indexes from scripts and start_battle_809913C are never 0 |
+| 0xB (4) | req_sendTextScriptGfx800 from sub_800AB7C | its four call sites (0x080080FA, 0x0800858A, 0x080089F4, 0x08008E04) need battle_IsBattleEnding_800A97A, which needs battle effect bit 8 |
+| 0xC (5) | battle_setHudVariant | its one call (0x08026DE8) is behind GetBattleEffects & 8 |
+| 0x13-0x15 (12) | sub_802E790, battle_hudDrawTextScript, battle_processSelectedChip (all link-excluded); code at 0x0801EC00 after sub_801EBDE's pool (no label, no ROM word, no branch); pwrAtkRelated_readsFromJoypad_8012FC8 at 0x08013036 | the last needs battle_testFlag0x40_800A8F8 = battle flag 0x40 (link, "Long-tail battle roots") |
+
+battle_runBeastOutIntro_801498E passes 0x24080 or 0x4080 (bits 7, 0xE, 0x11). Bit 0x10 stays open: its requester
+submenu_refreshChipListLine runs when a chip user's alliance differs from PlayerSide and the chip id is not 0
+(ai_useChipAttack, ai_beginAttack, playerAI_sub_80F0354), which an enemy using a chip could do.
+
+Reproduce:
+
+    python3 tools/never_run_gates.py ai17; python3 tools/never_run_gates.py lobby
+    python3 tools/never_run_gates.py hud 5 0xB 0xC 0x13 0x14 0x15
+    python3 tools/never_run_kill.py build/repro/gates_kill.json build/repro/never.tsv   # before the exclusions: 8 + 20 + 6 + 4 + 5 + 12
+
+build/repro/gates_kill.json (git-ignored) is:
+
+    {"ai17_action_0xE": [{"kill_words": [["off_81068E8", 56, 60]]}], "gui_types_6_7_8": [{"kill_words": [["off_804646C", 24, 36]]}], "hud_bit5": [{"kill_words": [["off_801BF04", 20, 24], ["off_801BF88", 20, 24], ["off_801DA6C", 20, 24], ["off_801DAF0", 20, 24]], "kill_sites": ["0x08027DC8"]}], "hud_bitB": [{"kill_words": [["off_801BF04", 44, 48], ["off_801BF88", 44, 48], ["off_801DA6C", 44, 48], ["off_801DAF0", 44, 48]], "kill_sites": ["0x080080FA", "0x0800858A", "0x080089F4", "0x08008E04"]}], "hud_bitC": [{"kill_words": [["off_801BF04", 48, 52], ["off_801BF88", 48, 52], ["off_801DA6C", 48, 52], ["off_801DAF0", 48, 52]], "kill_sites": ["0x08026DE8"]}], "hud_bits_13_14_15": [{"kill_words": [["off_801BF04", 76, 88], ["off_801BF88", 76, 88], ["off_801DA6C", 76, 88], ["off_801DAF0", 76, 88]], "kill_sites": ["0x08013036"]}]}
+
+### Open
+
+- GUI types 0x0B (shop list entries of kind 0 or 3+, ow_runEventStepFromStateTable), 0x37, 0x41 (pause submenu 0xC):
+  likely input; not tried.
+- off_803EAF8 +4 (11): eStruct200BC30 mode 1 is set by input (WRLS ADPT, first option), but sub_803EAE4 runs from
+  submenu_waitCancelButton only in mode 0 (sub_8129F04 dispatches modes 1, 2 to sub_8129FE0); its other 21 callers are
+  link-excluded, Comm states 0x10/0x1C, or submenu_linkResultHandler behind rfu_initOrRestartSession's RFU status 0x10.
+  That last flag is not traced yet.
+- off_80EC3F0 (24): the queued action 0x1C (Unk44 0x4000 / 0x40) runs sub_80EC39C with a stale tier if the pause ends
+  before battle_runBeastTransformationAction_8014A38 / ai_dispatchHitElementHandler clear the action; not settled.
+- battleObject_dispatchActionHandler_801B394 (19): Flag2 0x400/0x800 come only from the status tables (StatusEffectFinal
+  0x5E, 0x68, 0x6B give 0x32FFFF/0xC8FFFF; high nibble 7+ reads a non-ROM pointer) and sub_800F6AC (no referrer);
+  Flag1 0x04000000 only from sub_801802C inside the group. StatusEffectFinal comes from r7 byte 1 of every
+  object_spawnCollisionRegion call: not enumerated.
+- off_8008038 +0x14/+0x18 (17): phase mode 7 needs BattleOverConditionFlag, set by sub_800AB7C (link) and
+  battle_endBattleForAlliance (callers not traced).
+- reloadCurNaviBaseStats_8120df0 (13), battle_midRowFlagUpdate (12), battleObject_applyStatusEffectOnTurnEnd_80139F6
+  (13): not started.
+
+Last updated: 2026-12-05 23:24 EST
+
+## Single-player groups reached by scenarios, second pass (2026-12-05)
+
+- off_80E2CFC (11) and off_80BA784 (15): GrabBnsh/GrabRvng (T4 0x22) and JudgeMan (T1 0xF) act only on MegaMan's panels
+  the enemy holds. No fought enemy takes one; ColorPt/DblPoint (T4 0x50 -> T4 0x51, object_phaseStealPanels) give MegaMan's
+  front column to the enemy. scn_pg_r9_1: 26 (both groups whole).
+- battle_getScaledAbsYVelocity (18): the SumnBlk block (T1 0x32) spawns only over a panel with none of 0xF800010 set;
+  scn_sb_r11_1 (Cybeast Falzar, MegaMan in his front column, the panel ahead a hole): 19.
+- off_80BDD34 (10): CrosOver's second object needs a free panel behind an enemy in MegaMan's row (a virus fight);
+  scn_co_r11_own: 13.
+- jt_8026584 (11): lock-on jumps run only in a beast form (Transformation 0xB-0x18); scn_bl_tom: indexes 9, 0xD, 0x10, 0x12 (4).
+
+Leads not acted on (static reading, not verified):
+- "(no static root)" (15): every one is in a dead closure (tops sub_807A9FE, cutscenescript_808A78A, the label-less spawner of
+  t3_0xcd_80DF0A4, the code after sub_8106BB8, sub_809A520 -> sub_813D48C.., dead_813D690 -> off_813D6C0); a proof per top is
+  still needed before `unreachable` lines.
+- off_80073A0 kinds 4-7 appear in no battle record (list0, list1, the 779 encounter records); kind 9 (Guardian) only in list1
+  records 84, 85, 180, 181 (link).
+- off_8008508 (11, Virus Battle machine): +0x10 and +0x8's sub_80086F8/sub_8008716 have no writer of their state; +0x14 needs a
+  full custom gauge (about 1,260 active frames) and +0x8 a win.
+- off_8026AA4 state 0xC is overwritten by custMenuPressOK_8028D3A right after SELECT; state 0x40 needs sub_8120B54 (link table).
+- JumpTable811F7A0 0xC (19): submenu 0x30 is also set by chatbox_commitAndResetText (key item menu, an entry whose
+  eTextScript201BF00 byte is 0x40, checkTextScriptEnd_8128BF0); which key item that is was not found.
+- Falzar (AI 0x15) actions 3/6/7: action 3 needs a flinching hit without SUPERARMOR/ANGER (0x220000), 6 freeze, 7 bubble;
+  Falzar's ObjectFlags1 not read yet.
+
+Last updated: 2026-12-05 23:45 EST

@@ -22,6 +22,18 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0811734C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: GUI sprite type 0x06/0x07/0x08 (off_804646C+0x18..0x20),
+    spawned only inside main subsystem 0x18 (cb_80395A4: battle_initScene, event scripts byte_80393A4/dword_80394CC);
+    0x18 is entered only by sub_8039570 from the dead title choice 2 (load_game_802F756) or from sprite_loadTilesDuringFadeOrRun,
+    sub-state 0x58 of cb_8048FD4 state 8 (the wireless lobby), which needs sub-state 0x54, written only from sub-states
+    0x34/0x38/0x54/0x5C/0x64; without the RFU adapter (rfu_checkIdMatch in sub-state 8) the lobby only visits 0,
+    4, 8, 0x10, 0x14 (python3 tools/never_run_gates.py lobby; docs/reviews/never-run-roots.md, "Wireless lobby,
+    AI 0x17 action 0xE, HUD bits"). A single player of the Falzar version cannot run it, so it is left out of the
+    coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why sprite_updateWrapper
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - caller sub_81172D0 is unknown; reading it would show what kind of object/state this wrapper serves and
   might suggest a more specific name

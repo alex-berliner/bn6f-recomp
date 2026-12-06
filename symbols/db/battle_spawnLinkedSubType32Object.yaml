@@ -38,6 +38,18 @@ evidence:
     misreads 0x32 as ''Type50'', which is incorrect.; run wf investigate investigate-20261019-022109;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: coverage
+  date: '2026-12-05'
+  detail: 'Only caller: sub_80E9164, action 2 of T4 0x7C (sub_80E91B8 = off_802CCB4[0x24]: SumnBlk1-3, chip ids
+    0x87-0x89). It spawns this T1 0x32 block only when the panel in front of MegaMan passes object_getPanelParameters
+    & 0xF800010 == 0; a normal panel fails (sub_80E9164 ran in scn_c11_4/5, scn_c12_2, scn_pa_r9_2/3 without a
+    spawn). In the Cybeast Falzar fight the enemy columns are holes (panel Type 0): scn_sb_r11_1 steps MegaMan to his
+    front column (chip_use approach 2) before each SumnBlk, the panel ahead is a hole, and the block and its 18
+    functions (t1_0x32_80C1570 ... sub_80C18B0) run.'
+  refs:
+  - tools/traces/scenarios/scn_sb_r11_1.toml
+  reproduce: python3 tools/coverage.py target --spare --by-route
+  result: 'SumnBlk with a hole ahead: 19 target functions, scn_sb_r11_1'
 open_questions:
 - What battle entity object type 0x32 is (needs the type-1 initialiser or more type-0x32 spawn sites)
 - Meaning of the r6 value stored in DamageAndStaminaDamageCounterDisabler and of the extra-vars block

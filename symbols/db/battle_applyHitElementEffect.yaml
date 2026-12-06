@@ -28,6 +28,15 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0802D714
   result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: hangs only on the bl sites 0x08017BF2 and 0x08017C06
+    of battle_ai_dispatchQueuedAttacks_8017BC0, behind AIData Unk48 flags 0x1000/0x2000; SetAIDataUnk0x48Flag gets
+    those only at 0x08017C68/0x08017C86/0x0801AFFA, from AIData Unk44 0x4000000/0x8000000, which only the link-only
+    sub_802DCDE/sub_802DD10 set (docs/reviews/never-run-roots.md, "Long-tail battle roots"). A single player of
+    the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_applyHitElementEffect
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - The three handler bodies (sub_802D738, sub_802D7A0, sub_802D8F0) are unknown — they would confirm what
   each element does

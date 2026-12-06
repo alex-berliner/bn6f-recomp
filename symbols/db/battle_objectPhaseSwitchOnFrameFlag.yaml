@@ -35,6 +35,17 @@ evidence:
     a cleaner name would be `battle_phaseSwitchOnFrameFlag` or `battle_objectPhaseSwitchOnFrameFlag`.;
     run wf investigate investigate-20261019-015108; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: hangs only on the bl sites 0x080106A6 (battle_lowHPTileTrigger_8010660),
+    0x08010724 (battle_applyInvisibleClear_80106C0) and 0x080107A2 (battleObject_stealChipFromEnemyNavi_8010740),
+    each behind GetBattleEffects bit 8; a single player battle reads its BattleSettings from battleSettingsList0
+    (269, no bit 8), the encounter lists (779, none) or list0[0]; only BattleSettingsList1 (192, all bit 8) has
+    it, reached only by battle_startBattle (link, excluded) and battleSettings_802D2B2 (needs effect 0x400, which
+    only battle_startBattle sets) (python3 tools/battle_effect8_sources.py; docs/reviews/never-run-roots.md, Battle
+    effect bit 8). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_objectPhaseSwitchOnFrameFlag
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - no callers known, so the owning object and the meaning of phase 0x10 / anim 3 are unidentified
 - the semantic of attribute bit 0x80 in sprite frame data needs confirmation from other users of sprite_getFrameParameters

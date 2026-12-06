@@ -36,6 +36,25 @@ evidence:
     clear phase. However, the sound ID is wrong: 0x2b + 0xff = 0x12A, not 0x2C. The rest of the summary
     fits the code at 0x080E6600.; run wf investigate investigate-20261018-235109; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-05'
+  detail: 'The entity is T4 0x51 (t4_0x51_80E655C, action 0 of battle_objectDispatchByAction), spawned only by
+    battle_spawnType51Object from object_countValidPanelsAhead (T4 0x50, object_spawnType50Init = off_802CCB4[0x1B]:
+    the chips ColorPt 0xC2 and DblPoint 0xC4, attack family 0x15 subfamily 0x1B). For MegaMan (alliance 0) it gives
+    his own panels to the enemy: ePanelData (0x02039AE0, 32 bytes per panel, [y*8+x]) of x=3, y=1 and 2 reads
+    Alliance 1 with StatusOrVariant (the owner side) 0 from game frame 50035 of beastsp_r11 (the player''s chip in
+    the AI 0x18 fight; object_phaseStealPanels first runs in that route''s map at segment 49920) and from 209582,
+    211148, 212094, 214157 of scenario scn_pg_r9_1 (DblPoint/ColorPt each turn). These stolen player panels are what
+    GrabBnsh/GrabRvng (object_spawnChipObject, sub_80E2D98) and JudgeMan (object_collectOpenPanelOffsets) act on.'
+  refs:
+  - bn6f/asm/asm31.s:105442
+  - 0x080E6720 battle_spawnType51Object
+  - 0x080E650C object_countValidPanelsAhead
+  - tools/traces/scenarios/scn_pg_r9_1.toml
+  reproduce: 'on the spare: tools/wf/.venv/bin/python tools/chip_probe.py watch scn_pg_r9_1 0x02039BE0 768 (bytes +3
+    Alliance and +4 StatusOrVariant of each panel)'
+  result: 'ColorPt/DblPoint: MegaMan''s front column panels become enemy panels (owner 0, alliance 1) for the 0x708
+    timer'
 open_questions:
 - Which entity uses this phase (trap, boss, or attack object) — no callers are known, so the exact game
   identity of the panel-stealing behavior is unconfirmed

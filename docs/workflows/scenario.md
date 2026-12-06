@@ -393,3 +393,26 @@ found no turns), scn_nv_r2_dust9 (DustMan's battle-type-9 fight, battle_random) 
 link-type prompt probe from menus3 (entry 0 of menu_yesNoPromptUpdate does not reach sub_803EB14 without a link).
 Suite: `tools/suite.sh -j 2 --routes scn_lib_r11,scn_bx_tom,scn_bx_tengu,scn_bx_dust --tag g2_lib_bx
 build-wf-discover/discover-20261205-063746/bn6f_lifted.gba` on the spare, 0 of 4 failed; `--routes scn_nv_r2_tom2,scn_nv_r2_dust2 --tag g2_nv`: 0 of 2 failed.
+
+## Stolen panels, SumnBlk over a hole, CrosOver, beast lock-on (2026-12-05)
+
+New chip_use input: `ahold = true` (20% of the battle presses are an A hold of 60-160 frames; in a beast form A with a chip in hand
+charges it, pwrAtkRelated_readsFromJoypad_8012FC8).
+
+| scenario | base, what changes | only here | suite |
+|---|---|---|---|
+| scn_pg_r9_1 | beastsp_r9 ProtoMan (209080-218080), pile: DblPoint/ColorPt (they give MegaMan's front column to the enemy, object_phaseStealPanels), then GrabBnsh, JudgeMan, GrabRvng | 26 | 451 checkpoints, 0 mismatches |
+| scn_sb_r11_1 | beastsp_r11 Cybeast Falzar (66820-74820), pile: SumnBlk1-3 one per hand, `approach` 2 (the panel ahead is a Falzar hole) | 19 | 401, 0 |
+| scn_co_r11_own | beastsp_r11's own random battle (54900-60900, HonyBmbr, BombCorn), pile: Django 1-3 (CrosOver) and FireHit3, AquaNdl3, ElcPuls3, RskyHny3 (MstrCros) | 13 | 301, 0 |
+| scn_bl_tom | scn_bx_tom (NaviCust base, beast icon) to 75820, pile of lock-on chips, `ahold` | 4 | 500, 0 |
+
+GrabBnsh/GrabRvng (T4 0x22) and JudgeMan (T1 0xF) act only on MegaMan's panels the enemy holds; no enemy a route fights takes
+one, but ColorPt/DblPoint do it to MegaMan himself (ePanelData x=3, rows 1-2: owner 0, alliance 1). SumnBlk's block spawns only
+when object_getPanelParameters of the panel ahead & 0xF800010 is 0 (a normal panel blocks it, a hole does not); CrosOver's second object
+needs a free panel behind an enemy in MegaMan's row (boss fields have none). Dropped with 0 new: scn_pg_r9_2 (other hand order),
+scn_co_r11_sw and scn_co_r11_gs (records 0x080AFD30, 0x080AF8A0), scn_bl_tengu, scn_bl_dust. In the scn_bl_* runs the cross pick
+of turn 4 did not take (Transformation went 0 -> 0x0C, the plain Falzar beast, at 71330-71683, then 0x18), so the cross beasts' A
+charge (AIAttackJumptable actions of TF 0x13/0x14/0x16, off_80117D4 0xA/0x1B/0x1D) is still open; jt_8026584 indexes 9, 0xD, 0x10,
+0x12 ran, 0xA, 0xF, 0x11 did not (symbols/db battle_beastJumpLockOn_8026554).
+Suite on the spare: `tools/suite.sh -j 4 --routes scn_pg_r9_1,scn_sb_r11_1,scn_co_r11_own,scn_bl_tom --tag g2_b3
+build-wf-discover/discover-20261205-063746/bn6f_lifted.gba`, 0 of 4 failed.

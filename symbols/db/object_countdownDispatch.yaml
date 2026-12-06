@@ -27,6 +27,15 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0801D548
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: battle HUD bits 0x13-0x15 (+0x4C..0x54): requested
+    only by sub_802E790, battle_hudDrawTextScript, battle_processSelectedChip (link-excluded), label-less code at
+    0x0801EC00 (no referrer) and pwrAtkRelated_readsFromJoypad_8012FC8 behind battle flag 0x40 (link) (python3 tools/never_run_gates.py
+    hud 0x13 0x14 0x15; docs/reviews/never-run-roots.md, "Wireless lobby, AI 0x17 action 0xE, HUD bits"). A single
+    player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why object_countdownDispatch
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What structure r5 points to (offset 0x1B field's meaning beyond 'counter') is unknown
 - No callers are known, so the initial counter value and which game system uses flag bit 0x00200000 are

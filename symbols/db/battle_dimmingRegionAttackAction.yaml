@@ -38,6 +38,14 @@ evidence:
     is reasonable but the ''Update'' suffix is non-standard; a tighter name would fit the battle-action
     naming convention.; run wf investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: off_802CCB4 index 2/0x1F/0x21/0x29 (chip
+    family 0x15 subfamilies no chip has); every setter of action 0x15 stores the chip''s own subfamily as AIAttackVars+3
+    (docs/reviews/never-run-roots.md, "Long-tail battle roots"). A single player of the Falzar version cannot run
+    it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_dimmingRegionAttackAction
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - Which in-game attack/boss action this handler belongs to (no known caller)
 - Meaning of the ExtraVars value 0x13C00 and the per-alliance table bytes (0x82/0x81,0xFF,0x05,0x34)

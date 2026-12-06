@@ -33,6 +33,21 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080BA9A4
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606'
+- method: coverage
+  date: '2026-12-05'
+  detail: 'Caller: T1 0xF (spawn_battleObjectF = off_802CD5C[0xF], the JudgeMan navi chip 0x10A, family 0x1B
+    subfamily 0xF). A panel counts when object_checkPanelTypeMatchesValue_800D618 finds owner (StatusOrVariant) =
+    the object''s alliance and Alliance different, i.e. one of MegaMan''s panels the enemy holds. No recorded route
+    has one when JudgeMan is used, so the count was 0 and actions 0x10/0x14 (battle_objTimedWaitHandler, sub_80BA8D0,
+    battle_claimTypedPanelForAlliance, the T3 0x94 strike) never ran. Scenario scn_pg_r9_1 (ProtoMan, a pile of
+    ColorPt/DblPoint, which give MegaMan''s front column to the enemy (object_phaseStealPanels), then JudgeMan, GrabBnsh,
+    GrabRvng) runs them: 26 target functions no other map has (with the GrabBnsh/GrabRvng chain of
+    battle_panelEffectTickHandler).'
+  refs:
+  - bn6f/asm/asm31.s:5813
+  - tools/traces/scenarios/scn_pg_r9_1.toml
+  reproduce: python3 tools/coverage.py target --spare --by-route
+  result: 'JudgeMan needs a stolen player panel: reached with scn_pg_r9_1'
 open_questions:
 - What consumes the object+0x68 offset list — the sole caller sub_80BA84C is unknown, so the gameplay
   purpose (attack targeting, spawn placement, etc.) is unconfirmed

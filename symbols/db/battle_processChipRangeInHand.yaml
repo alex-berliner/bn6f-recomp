@@ -37,6 +37,15 @@ evidence:
     indicating it processes chips in a numeric range rather than just locating them.; run wf investigate
     investigate-20261019-030611; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: hangs only on the bl sites 0x08017BF2 and 0x08017C06
+    of battle_ai_dispatchQueuedAttacks_8017BC0, behind AIData Unk48 flags 0x1000/0x2000; SetAIDataUnk0x48Flag gets
+    those only at 0x08017C68/0x08017C86/0x0801AFFA, from AIData Unk44 0x4000000/0x8000000, which only the link-only
+    sub_802DCDE/sub_802DD10 set (docs/reviews/never-run-roots.md, "Long-tail battle roots"). A single player of
+    the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_processChipRangeInHand
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What sub_801092C does to the matched entry (delete, transform, compact?) and why the loop rechecks the
   same index

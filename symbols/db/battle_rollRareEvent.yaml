@@ -28,6 +28,16 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0801C4AE
   result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: battle HUD bit 5 (off_801BF04/off_801BF88/off_801DA6C/off_801DAF0
+    +0x14): its only requests are in battle_customGauge_EndTurn_8027D78 and battle_customGaugeResetGfxAndRequest
+    under battle mode 1; the only mode-1 record is battleSettingsList0[0], loaded only by battle_runBattleBootState
+    inside main subsystem 0x18 (wireless lobby) (python3 tools/never_run_gates.py hud 5; docs/reviews/never-run-roots.md,
+    "Wireless lobby, AI 0x17 action 0xE, HUD bits"). A single player of the Falzar version cannot run it, so it
+    is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_rollRareEvent
+  result: the referrers listed are the gates named in the detail
 coverage:
 - battlesweep
 open_questions:

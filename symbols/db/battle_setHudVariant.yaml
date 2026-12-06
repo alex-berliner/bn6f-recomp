@@ -33,6 +33,15 @@ evidence:
     like ''battle_setHudVariant'' fits the lowerCamel prefix rules better.; run wf investigate investigate-20261018-235109;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: battle HUD bit 0xC (+0x30): requested only by
+    battle_setHudVariant, called only behind GetBattleEffects & 8 in battle_endChipSelectionBeginTurn_8026DC4 (effect
+    bit 8 is link) (python3 tools/never_run_gates.py hud 0xC; docs/reviews/never-run-roots.md, "Wireless lobby,
+    AI 0x17 action 0xE, HUD bits"). A single player of the Falzar version cannot run it, so it is left out of the
+    coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_setHudVariant
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - No callers known, so the meaning of the 3 variants (HP box color scheme? HUD style setting?) is unconfirmed
 - Exact meaning of the 0x3F stored to +0x0 and what dispatch_801DA48 does with request 0x1000

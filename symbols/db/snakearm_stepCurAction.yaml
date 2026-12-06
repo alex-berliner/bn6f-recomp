@@ -24,6 +24,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E9204
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-055111'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: off_802CCB4 index 2/0x1F/0x21/0x29 (chip
+    family 0x15 subfamilies no chip has); every setter of action 0x15 stores the chip''s own subfamily as AIAttackVars+3
+    (docs/reviews/never-run-roots.md, "Long-tail battle roots"). A single player of the Falzar version cannot run
+    it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why snakearm_stepCurAction
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What sub_800BDB2 and sub_80E922C do (the other two action states)
 - Which battle object type uses this (snake-arm attack object?) and what the five CurAction values mean

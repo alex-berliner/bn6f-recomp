@@ -31,6 +31,17 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08107AB2
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: CurAction 0xE of navi AI 0x17 (off_81068E8+0x38),
+    set only by sub_8106CAC from script 8 (sub_81069B4); ScriptId 8 needs enemy id 0x187/0x188 or 0x189 at tier
+    7+ (sub_810694C reads the bytes 04 04 08 08); no single-player battle spawns them: the type-1 EnemySetup entries
+    of all 269 list-0 and 779 encounter records hold only 0x185 (version 0), battle_computeEnemyEncounterRarity_800EC80
+    changes virus ids only, and the Virus Battle machine spawns (k - 1) * 6 + 1 with k = 1..0x1E (getEventFlagList)
+    (python3 tools/never_run_gates.py ai17; docs/reviews/never-run-roots.md, "Wireless lobby, AI 0x17 action 0xE,
+    HUD bits"). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why ai_attackSpawnPanelPattern
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What sub_80D07A0 spawns exactly (attack entity vs. direct hit) and the meaning of the packed r4 fields
   (2, timer<<8, 4<<16)

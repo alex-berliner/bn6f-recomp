@@ -39,6 +39,14 @@ evidence:
     since ''object'' is already the conventional prefix.; run wf investigate investigate-20261019-022109;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: off_802CCB4 index 2/0x1F/0x21/0x29 (chip
+    family 0x15 subfamilies no chip has); every setter of action 0x15 stores the chip''s own subfamily as AIAttackVars+3
+    (docs/reviews/never-run-roots.md, "Long-tail battle roots"). A single player of the Falzar version cannot run
+    it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why spawn_objectKind7eFromSource
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - Which pointer the beq actually guards (spawn failure vs NULL source object), given the flags come from
   movs r0,r5 after the call

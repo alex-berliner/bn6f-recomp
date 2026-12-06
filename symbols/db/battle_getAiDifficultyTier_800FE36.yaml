@@ -57,6 +57,13 @@ evidence:
     ROM layouts AI 0x17 appears only as id 0x185 (version 0).'
   reproduce: grep -n -A12 '^sub_810694C:' bn6f/asm/asm31.s; python3 -c "r=open('bn6f/bn6f.gba','rb').read(); print(r[0x182C4+0x185*3:0x182C4+0x18B*3].hex())"
   result: 0x185-0x18A = versions 0-5, actor 1, AI 0x17
+- method: data-inspection
+  date: '2026-12-05'
+  detail: 'Navi AI 0x17 ScriptId 8 (action 0xE) is out of reach for a single player: the type-1 EnemySetup entries of
+    all 269 list-0 and 779 encounter records hold 0x185 once (list0[0x79]) and 0x186-0x18A never; the Virus Battle
+    machine spawns ids 1..0xAF only (k = 1..0x1E from getEventFlagList).'
+  reproduce: python3 tools/never_run_gates.py ai17
+  result: docs/reviews/never-run-roots.md "Wireless lobby, AI 0x17 action 0xE, HUD bits"; 8 functions excluded unreachable
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c

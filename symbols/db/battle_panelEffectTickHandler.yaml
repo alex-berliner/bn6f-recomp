@@ -34,6 +34,19 @@ evidence:
     and stored back as 32-bit, so it''s a word counter, not a halfword.; run wf investigate investigate-20261019-052112;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: coverage
+  date: '2026-12-05'
+  detail: 'The object is T4 0x22 (object_spawnChipObject = off_802CCB4[0xF]: GrabBnsh 0xA4, GrabRvng 0xA5). Its
+    phase 0 (sub_80E2D08 -> sub_80E2D98) counts MegaMan''s panels the enemy holds (owner = own alliance, Alliance
+    different: object_checkPanelTypeMatchesValue_800D618) and goes to this handler only when the count is not 0;
+    with none it ends the chip at once, as in every recorded route. scn_pg_r9_1 (ColorPt/DblPoint first, which give
+    MegaMan''s front column to the enemy, object_phaseStealPanels) runs this handler, battle_scanFieldPanelsEffect,
+    battle_objectPhaseWait60Frames and the falling T3 0x46 objects.'
+  refs:
+  - bn6f/asm/asm31.s:96966
+  - tools/traces/scenarios/scn_pg_r9_1.toml
+  reproduce: python3 tools/coverage.py target --spare --by-route
+  result: 'GrabBnsh/GrabRvng act only on stolen player panels: reached with scn_pg_r9_1'
 open_questions:
 - No callers known, so which in-game effect/attack spawns this object and what panel flag battle_scanFieldPanelsEffect
   tests here is unknown

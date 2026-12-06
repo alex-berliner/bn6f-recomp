@@ -30,6 +30,15 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0802E62A
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-223614'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: hangs only on the bl battle_processSelectedChip
+    sites 0x0802DE66/0x0802DE6C of battleObject_runAIScript_802DE5C, behind battle flag 0x40, set only by battle_setBeastLinkFlag_0802E112
+    when byte 0x0200AD04 (written 1 only on a connected link) or battle effect bit 8 (link) is set (docs/reviews/never-run-roots.md,
+    "Long-tail battle roots"). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_setEntryFieldAndAIDataFlag
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - what the 0x1D0-byte record array at unk_2036120 actually is (task/quest table? encounter table?), which
   would give the game-term meaning of field +0x34

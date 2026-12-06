@@ -54,6 +54,22 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: beastsp.'
   reproduce: grep -l '^08026554 ' tools/traces/coverage/*.prof
+- method: coverage
+  date: '2026-12-05'
+  detail: 'The index is the used chip''s ChipData lock_on_type (byte 0x17), reached from battleObject_slashBeastWaveUpdate_80EAE28
+    when playerAI_tryExecuteAttackChip_800FB54 set PwrAtkState from lock_on_enable (byte 0xF): only in a beast form
+    (NaviStats Transformation 0xB..0x18). The BeastOut chip 0x13F is not a Beast Out (scn_bo_r9_1). scn_bl_tom
+    (scn_bx_tom''s NaviCust base, whose custom screens offer the beast icon, with a pile of lock-on chips: TrnArrw1,
+    ElcPuls2, MoonBld, GunDelS1, CrosSwrd, BigBomb, StepSwrd, RlngLog1, TrplShot) went to Transformation 0x0C (plain
+    Falzar beast) at game frame 71683 and ran indexes 9 (sub_802669E), 0xD (sub_80266E8), 0x10 (sub_802670E) and 0x12
+    (battle_checkAnyAdjacentTile). Indexes 0xA (TrnArrw), 0xF (BigBomb) and 0x11 (ElcPuls) stay open: those chips were
+    used (chip_probe used: x2 each) but their index did not run, probably used before the beast form (not checked);
+    0xB and 0xE have no Falzar chip with lock_on_enable.'
+  refs:
+  - tools/traces/scenarios/scn_bl_tom.toml
+  reproduce: 'python3 tools/coverage.py target --spare --by-route; on the spare: tools/wf/.venv/bin/python tools/chip_probe.py
+    watch scn_bl_tom 0x0203CE2C 1'
+  result: 'lock-on jumps run only in beast form: 4 indexes reached with scn_bl_tom'
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm03_0.c

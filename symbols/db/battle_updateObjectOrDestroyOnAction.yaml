@@ -23,6 +23,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080EA288
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-052112'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: T3 object 0x2C/0x2D or T4 object 5/0x4C/0x8D/0x8F,
+    which no spawn site creates (every object_spawnType3/4 call has a constant id, none of these) (docs/reviews/never-run-roots.md,
+    "Long-tail battle roots"). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_updateObjectOrDestroyOnAction
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - Purpose of sub_80EA2A4 (the action-0 handler) is unknown, so the object type and the meaning of nonzero
   CurAction (despawn flag vs action id) are unconfirmed

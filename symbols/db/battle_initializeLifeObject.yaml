@@ -27,6 +27,14 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E817C
   result: 'proposed by minimax/MiniMax-M3, self_score 1; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-023329'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: off_802CCB4 index 2/0x1F/0x21/0x29 (chip
+    family 0x15 subfamilies no chip has); every setter of action 0x15 stores the chip''s own subfamily as AIAttackVars+3
+    (docs/reviews/never-run-roots.md, "Long-tail battle roots"). A single player of the Falzar version cannot run
+    it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_initializeLifeObject
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What object type and field layout correspond to the implicit r5 structure?
 - What does sub_80BE3E8 do with the assembled arguments, and what subsystem is it?

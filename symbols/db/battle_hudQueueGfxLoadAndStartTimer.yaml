@@ -33,6 +33,15 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0801EC44
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-230610'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: battle HUD bits 0x13-0x15 (+0x4C..0x54): requested
+    only by sub_802E790, battle_hudDrawTextScript, battle_processSelectedChip (link-excluded), label-less code at
+    0x0801EC00 (no referrer) and pwrAtkRelated_readsFromJoypad_8012FC8 behind battle flag 0x40 (link) (python3 tools/never_run_gates.py
+    hud 0x13 0x14 0x15; docs/reviews/never-run-roots.md, "Wireless lobby, AI 0x17 action 0xE, HUD bits"). A single
+    player of the Falzar version cannot run it, so it is left out of the coverage target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_hudQueueGfxLoadAndStartTimer
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What HUD element the loaded tiles depict (contents of dword_86E994C/dword_86E9A0C not shown)
 - Exact meaning of eStruct2035280+0x1B and of the IWRAM copy at byte_30016F0

@@ -39,6 +39,14 @@ evidence:
     reflects the flag-mask gating and effect spawning role.; run wf investigate investigate-20261019-010606;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: assembly-reading
+  date: '2026-12-05'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: T3 object 0x2C/0x2D or T4 object 5/0x4C/0x8D/0x8F,
+    which no spawn site creates (every object_spawnType3/4 call has a constant id, none of these) (docs/reviews/never-run-roots.md,
+    "Long-tail battle roots"). A single player of the Falzar version cannot run it, so it is left out of the coverage
+    target'
+  reproduce: python3 tools/coverage_exclude.py --why battle_spawnEffectOnFlagMatchedFoes
+  result: the referrers listed are the gates named in the detail
 open_questions:
 - What game effect type 0 renders/does, and what status flag bits 0x2 and 0x200 mean exactly in object_getFlag's
   word (which attack/status this object implements)

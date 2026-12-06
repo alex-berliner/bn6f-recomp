@@ -1,0 +1,19 @@
+# beastsp_r11's encounter written in game frame 54927 (HonyBmbr, BombCorn (the route's own encounter)) and a draw pile of the CrosOver and MstrCros Program Advance ingredients written one frame after the game fills it (55010); chip_use input. docs/workflows/scenario.md
+base = "beastsp_r11"
+kind = "boss"
+from = 54900
+to = 60900
+note = "beastsp_r11 frame 54927 encounter (HonyBmbr, BombCorn (the route's own encounter)); eBattleFolder replaced at 55011 by hands of Django, Django2, Django3 (CrosOver) and FireHit3, AquaNdl3, ElcPuls3, RskyHny3 (MstrCros) (ownership bytes poked), so CrosOver places its second object behind a virus in MegaMan's row (object_findPlacementPanelAhead) and MstrCros runs its panel script"
+
+[inputs]
+generator = "chip_use"
+seed = 41
+length = 6000
+turns = [55108, 56585, 57298]
+start = 54928
+chips = [[349], [346], [349], [346], [349], [346]]
+
+[[pokes]]
+frame = 55011
+landed = 55011
+writes = "0x203cdb0=0x716/2,0x203cdb2=0x717/2,0x203cdb4=0x718/2,0x203cdb6=0x1/2,0x203cdb8=0x1/2,0x203cdba=0x6d/2,0x203cdbc=0x3f/2,0x203cdbe=0x24/2,0x203cdc0=0x27/2,0x203cdc2=0x1/2,0x203cdc4=0x716/2,0x203cdc6=0x717/2,0x203cdc8=0x718/2,0x203cdca=0x1/2,0x203cdcc=0x1/2,0x203cdce=0x6d/2,0x203cdd0=0x3f/2,0x203cdd2=0x24/2,0x203cdd4=0x27/2,0x203cdd6=0x1/2,0x203cdd8=0x716/2,0x203cdda=0x717/2,0x203cddc=0x718/2,0x203cdde=0x1/2,0x203cde0=0x1/2,0x203cde2=0x6d/2,0x203cde4=0x3f/2,0x203cde6=0x24/2,0x203cde8=0x27/2,0x203cdea=0x1/2,0x2004c44=*0x20008c4^0x81/1,0x2004c47=*0x20008c7^0x81/1,0x2004c5f=*0x20008df^0x81/1,0x2004c8d=*0x200090d^0x81/1,0x2004d36=*0x20009b6^0x81/1,0x2004d37=*0x20009b7^0x81/1,0x2004d38=*0x20009b8^0x81/1"
