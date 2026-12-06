@@ -33,6 +33,12 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08129DC4
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606'
+- method: assembly-reading
+  date: '2026-12-06'
+  detail: All referrers are link-only (Comm screens3 sub-states 0x10 or more; RFU library state machines under main
+    subsystem 0x18, save callback state 8 and the wireless Comm session).
+  reproduce: python3 tools/rom_refs.py 0x08129DC4 0x0813D8D0
+  result: link; docs/reviews/never-run-roots.md "Menu pass w5m"
 open_questions:
 - No known callers, so the identity of the r5 struct (event controller vs object) and when this step runs
   is unconfirmed

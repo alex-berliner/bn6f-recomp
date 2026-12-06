@@ -1,0 +1,16 @@
+name: sub_8117818
+address: '0x08117818'
+kind: function
+status: probable
+summary: 'State 8 of GUI type 0x0B (object_dispatchHandler, off_8117794+8): calls sprite_clearScaleCounterAndMakeUnscalable_804668A.
+  Never set: no writer stores 8 into slot 3.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-06'
+  detail: 'Type 0x0B spawns only in slot 3 (byte_8046B84). Entity +8 writers: spawn (0), initSpawnedObject (4),
+    slot-indexed state-8 setters for slots 0, 4, 5, 6 only; the setter at 0x0811AB4C has no referrer.'
+  reproduce: python3 tools/gui_spawn_types.py; python3 tools/rom_refs.py 0x08119118 0x0811AB4C
+  result: unreachable; docs/reviews/never-run-roots.md "Menu pass w5m"
+open_questions: []
+sources:
+- Claude session 2026-12-06 (menu scenarios, scn_w4m_*, scn_w5m_*)

@@ -508,3 +508,17 @@ scn_w4p_cs4,scn_w4p_cs5,scn_w4p_cs6 --tag w4p_a`, 0 of 3 failed (451 checkpoints
 --tag w4p_b`, 0 of 1 failed.
 
 Last updated: 2026-12-06 11:29 EST
+
+## LifeSync in a virus battle, GreatYo (scn_w5b_, 2026-12-06)
+
+| scenario | kind | base (from) | what | new |
+|---|---|---|---|---|
+| scn_w5b_r11_life | virus | beastsp_r11 54900 | encounter pointer 0x080af8a0 (Gunner v3 x2, Swordy v3) at 54928, pile of 30 LifeSync (0xBF '*', ownership byte poked) at 55011: sub_80E72C8 spawns T4 0x60 only when GetBattleEffects & 9 is clear, which no boss battle has | 6 |
+| scn_w5b_r9_yoyo | boss | beastsp_r9 209080 | 30 GreatYo (0x154 '*'): AIAttackJumptable action 8 at tier 1 (subfamily 1), ai_enemyFrontStepStrike's T4 0x70 | 7 |
+
+Dropped with 0 new: scn_w5b_r9_dustsp (30 DustMan[SP]), scn_w5b_r11_bass0/3 (Bass 0x16D / 0x170 at half HP, encounter
+records 0x080af6f0 / 0x080af700 plus enemy_hp). Suite on the spare: `tools/suite.sh -j 2 --routes scn_w5b_r11_life,scn_w5b_r9_yoyo
+--tag w5b build-wf-discover/discover-20261205-063746/bn6f_lifted.gba`: 301 and 301 checkpoints, 0 mismatches.
+Open groups: docs/reviews/never-run-roots.md, "Single-player battle groups, fourth pass".
+
+Last updated: 2026-12-06 12:20 EST

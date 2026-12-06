@@ -14,6 +14,13 @@ details: Saves the incoming r5 (the 'self' battle object, passed in r5 rather th
   effects, held entities) in battle. The literal 0x31 selects which kind of child object is created; what
   entity that id corresponds to is not shown here.
 evidence:
+- method: caller-analysis
+  date: '2026-12-06'
+  detail: 'Five callers pass Param1 4 (sub_80C2FBC), 8 (battle_slideToTargetPanelTick), 7 (sub_80F09DC), 5 (sub_80F4008),
+    6 (sub_80F43DC), alliance in the second byte; off_80E3E10 indexes 0-3 are dead (2 functions excluded, docs/reviews/never-run-roots.md (Single-player battle groups, fourth pass)).'
+  refs:
+  - symbols/coverage-exclude.tsv
+  reproduce: grep -n 'bl battle_spawnLinkedObject31' bn6f/asm/*.s
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'mov r6, r5 before the call and pop {r5,r6,pc} without reloading r5 show r5 is both input and

@@ -20,6 +20,13 @@ evidence:
   detail: "Reached from the Bug Frag trader script: byte_8099EA0 jumps to cutscenescript_8099F44 when sub_809A284 gives kind 0x32 (only map 0x91/0x00, Seaside Area 1), which falls through byte_8099F75 into cutscenescript_8099F7A; its cs_call_native 0x0809A521 calls sub_809A520, which calls this. No route talks to that trader yet."
   reproduce: "python3 tools/rom_refs.py 0x0809A520"
   result: "docs/reviews/never-run-roots.md \"No static root, entity kinds\""
+- method: assembly-reading
+  date: '2026-12-06'
+  detail: 'Never runs: byte_8099EA0 (the only way into cutscenescript_8099F44/8099F7A) is started only by cutscene_runTriggeredOverworldCutscene_8034DB0,
+    and for map 0x91/0x00 (the only map with kind 0x32) story_checkEntryAlliance_8034E88 fails unconditionally (list
+    index 0xA).'
+  reproduce: python3 tools/rom_refs.py 0x0813D48C 0x0809A520 0x08099F7A 0x08099F75 0x08099F44 0x08099EA0
+  result: unreachable; docs/reviews/never-run-roots.md "Menu pass w5m"
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 11)
 related:

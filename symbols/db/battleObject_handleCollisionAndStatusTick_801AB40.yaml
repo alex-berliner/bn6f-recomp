@@ -35,6 +35,16 @@ details: '- `push {r4,r7,lr}` only (lr saved, so it is a leaf with no inlined ca
   '
 evidence:
 - method: assembly-reading
+  date: '2026-12-06'
+  detail: 'Collision handler of AI 0x14 and 0x15 (off_80F2410). It applies status effects only through
+    battle_applyStatusEffectFamily1 (StatusEffectFinal >> 4 == 1: paralysis, flag2 8, timer +0x1C), not
+    battleObject_applyStatusEffect_801A554, so the freeze (+0x2A) and bubble (+0x2C) timers of off_80209EC are never set
+    this way for Gregar or Cybeast Falzar. Falzar''s ObjectFlags1 also holds SUPERARMOR (0x00020010) all fight.'
+  refs:
+  - bn6f/asm/asm31.s (off_80F2410)
+  - data/dat01.s (off_80209EC)
+  reproduce: tools/wf/.venv/bin/python tools/chip_probe.py watch scn_hp_r11_falzar 0x020385D4 8 (on the spare)
+- method: assembly-reading
   date: '2026-10-14'
   detail: '- `bl sprite_clearFinalPalette` then `ldr r7, [r5,#oBattleObject_CollisionDataPtr]` — assembly
     pairs the palette clear with loading the collision pointer. - `bl battle_getFlags; mov r1,#1; tst

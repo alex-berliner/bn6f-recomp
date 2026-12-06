@@ -1203,3 +1203,139 @@ rfu_setFlag10h have other referrers and stay open.
   battle_initAIChipQueueList).
 
 Last updated: 2026-12-06 15:40 EST
+
+## Menu pass w5m (2026-12-06): Bug Frag trader, GUI 0x0B state 8, open link candidates
+
+11 excluded (3 `unreachable`, 8 `link`). Lines in symbols/coverage-exclude.tsv.
+
+### Bug Frag trader of Seaside Area 1: 2 `unreachable` (sub_813D48C, sub_813D510)
+
+Every path, from `python3 tools/rom_refs.py 0x0813D510 0x0813D48C 0x0809A520 0x08099F7A 0x08099F75 0x08099F44 0x08099EA0`:
+
+1. sub_813D510 is only off_813D4D4[0] (word at 0x0813D4D4), the roll table of sub_813D48C. sub_813D48C is called only by
+   sub_809A520 (bl at 0x0809A544). sub_809A520 has no bl; its only reference is the word at 0x08099F87, a cs_call_native
+   inside cutscenescript_8099F7A.
+2. cutscenescript_8099F7A is entered by fall-through from byte_8099F75 and by its own loop (0x08099F8E). byte_8099F75 is
+   referenced at 0x08099F5B (cutscenescript_8099F44) and 0x08099FCC/0x08099FE2 (inside cutscenescript_8099F7A).
+   cutscenescript_8099F44 is referenced only at 0x08099EC9: byte_8099EA0 jumps there when CutsceneScriptVars = 0x32.
+3. byte_8099EA0 is referenced only at 0x08034E2C, in cutscene_runTriggeredOverworldCutscene_8034DB0 (list 0). Its first
+   command (e_playPetEffectStoreBugFragsAndSetFlag) sets the kind from sub_809A284, table byte_809A2AC: 0x32 only for map
+   0x91/0x00. byte_8099EA0 starts only in the maps of byte_8034E74 ((1,4), (5,1), (0,0), (4,0), (0x93,1), (0x91,0)), all
+   in that table, so the kind is 0x32 only in 0x91/0x00.
+4. For 0x91/0x00, sub_8034E3C returns index 0xA, and story_checkEntryAlliance_8034E88 with r1 = 0 and r6 = 0xA returns
+   "fail" without reading anything (`cmp r6, #0xa; bne; mov r1, #1; tst r1, r1`). Lists 1 and 2 (dword_8034E80,
+   dword_8034E84) hold only 0x0401. So byte_8099EA0 never starts in 0x91/0x00.
+   Commands: `grep -n -A12 '^cutscene_runTriggeredOverworldCutscene_8034DB0\|^sub_8034E3C\|^story_checkEntryAlliance_8034E88' bn6f/asm/asm03_1_0.s`;
+   `grep -n -A4 '^byte_809A2AC' bn6f/asm/asm28_0.s`.
+   Runtime: the coordinate data of 0x91/0x00 (dword_2013920 at beastsp_r1 202752) holds no interaction value 0xF4 either.
+   Probes from beastsp_r1 78848 (four directions) and 150528 in 0x91/0x00, A every 40 frames: CoordInteractionValue stayed 0.
+
+### GUI type 0x0B state 8: 1 `unreachable` (sub_8117818)
+
+object_dispatchHandler (type 0x0B) runs off_8117794[byte +8]. Type 0x0B is spawned only in slot 3 (byte_8046B84, from
+ow_runEventStepFromStateTable; `python3 tools/gui_spawn_types.py`). Writers of an entity's byte +8:
+- battle_initEmotionTableEntry_8046670 (spawn): 0. initSpawnedObject (its own state 0): 4. object_updateSpriteAnimState and
+  its callees sub_8117820, sub_811788C: none.
+- Slot-indexed writers (every `bl getStructFrom2008450` followed by a +8 store, listed by the awk scan below): sub_8119118
+  (callers at 0x081236AA, 0x08123714, 0x0812372E pass r0 = 0), battle_confirmSpawnPanel and sub_8134F88 (slot 4),
+  sub_8134FE0 (byte_8135024: 5, 6), and the copy at 0x0811AB4C, which nothing references (`python3 tools/rom_refs.py 0x0811AB4C`).
+- No ROM word points into slot 3 (0x02008560): the only words in eStructArr2008450 are the base and two in code at
+  0x081424E8 (slot 0 +0x2E) and 0x08142474 (slot 9 +0x1C).
+Scan: `for f in bn6f/asm/*.s; do awk -v F=$f '/bl getStructFrom2008450/{n=NR; for(i=0;i<8;i++){getline l; if(l ~ /#8\]/) print F":"n": "l}}' $f; done`.
+
+### Open link candidates of w4m: 8 `link`
+
+- object_waitEntriesIdleThenFade is off_8129C40 +0x14 and +0x30 (13 entries; `grep -n -A14 '^off_8129C40' bn6f/asm/asm33.s`).
+  w4m point 4 covers every +3 store of 0x10 or more, so +0x30 too (the w4m kill range stopped at +0x2C).
+  object_setAnimationFromState is called only from it and object_allClearedRunScriptFade.
+  Check: `{"w5m_sub3": [{"kill_words": [["off_8129C40", 16, 52], ["off_8129930", 16, 24], ["off_8129AB0", 16, 24]]}]}`: 2 dead.
+- sub_813D5C8, sub_813D750, rfu_setFlag10h, sub_813D924, rfu_endConnection, init_tableEntry. Their referrers lead only
+  to main subsystem 0x18 (cb_80395A4, proof in "Wireless lobby, AI 0x17 action 0xE, HUD bits") or save callback state 8
+  (off_8049098, proof in "Menu pass w4m").
+  Other paths end in already link-excluded Comm session functions (sub_812A0CC, sub_812A14C, sub_812A224, sub_812A4DC,
+  sub_812A540, initLinkSceneState, t3_rfuCheckAndSpinUpdate), or in sub_8131F20, which nothing references, or in
+  sub_804964C, which has no referrer.
+  rfu_connectionStateUpdate and sub_8148234 each reference themselves through their switch tables
+  (jpt_814762C, jpt_814825A). Outside that, their callers are only:
+  - rfu_connectionStateUpdate: t3_rfuCheckAndSpinUpdate and sub_81475B8 (off_81473DC in sub_8147350, called only by
+    initLinkSceneState).
+  - sub_8148234: sub_8148214 (t3_runStateHandler, t4_dispatchWaitStep, sub_803A5DC, all subsystem 0x18) and sub_8148224
+    (rfu_dispatchRequest, sub_80496B4, sub_8049704: lobby; sub_812A540, t3_rfuCheckAndSpinUpdate: excluded; submenu_step:
+    under sub_8131F20).
+  Walk: `python3 tools/rom_refs.py ADDR` upward from each (0x0813D5C8, 0x0813D750, 0x0813D8D0, 0x081475D4, 0x08148234,
+  0x08148214, 0x08148224, 0x081465FC, 0x08147F98). Check:
+  `{"w5m_link": [{"kill_nodes": ["cb_80395A4", "rfu_connectionStateUpdate", "sub_8148234"], "kill_words": [["off_8048FF8", 8, 12]]}]}`
+  with `python3 tools/never_run_kill.py SPEC build/repro/never.tsv`: 6 dead.
+
+Last updated: 2026-12-06 17:05 EST
+
+## Single-player battle groups, fourth pass (scn_w5b_, 2026-12-06)
+
+Before: 764 never run, goal 3 at most 741. After 2 scenarios and 16 exclusions (with the other agents' work):
+**724 never run, goal 3 at most 734 (met)**. `python3 tools/coverage.py target --spare`. Every kill file below is
+git-ignored; its content is given. `build/repro/never.tsv` is `python3 tools/coverage.py target --spare --list build/repro/never.tsv`
+taken before these exclusions.
+
+### T1 0x5D Param1 1 and 2 (off_80C4930 +0x4, +0x8): proven, 5 `unreachable`
+
+T1 0x5D (t1_0x5d_80C4828, the BugFix copy of the navi) dispatches its update by Param1 through off_80C4930. Its only spawn
+is battle_spawnAlliedLinkedObject (`python3 tools/never_run_roots.py` SPAWN_INFO; `grep -n 'bl battle_spawnAlliedLinkedObject' bn6f/asm/*.s`:
+one call, in battle_phaseInitRelatedNaviAndWaitParam2, with `mov r4, #0`, so Param1 = 0). The object's own code
+(asm31.s t1_0x5d_80C4828 to battle_spawnAlliedLinkedObject) only reads Param1, and the caller drops the returned pointer.
+
+    {"t1_5d_param1": [{"kill_words": [["off_80C4930", 4, 12]]}]}     # build/repro/w5b_5d_kill.json, 5
+
+### T4 0x31 Param1 0-3 (off_80E3E10 +0x0 to +0xC): proven, 2 `unreachable`
+
+T4 0x31's only spawn is battle_spawnLinkedObject31; its five callers (sub_80C2FBC, battle_slideToTargetPanelTick,
+sub_80F09DC, sub_80F4008, sub_80F43DC: `grep -n 'bl battle_spawnLinkedObject31' bn6f/asm/*.s`) pass r4 = 4, 8, 7, 5, 6
+OR alliance << 8, so Param1 is 4-8; the object's code only reads it. sub_80E3E34 and sub_80E3E38 sit at indexes 0-3.
+
+    {"t4_31_param1": [{"kill_words": [["off_80E3E10", 0, 16]]}]}     # build/repro/w5b_31_kill.json, 2
+
+### Dead code after aiAttack_initVarsAndStart_80116AE's pop: proven, 5 `unreachable`
+
+aiAttack_initVarsAndStart_80116AE ends with `pop {r4,r7,pc}` at 0x080116CA; the three instructions after it (marked
+"never reached??" in the source) have no label, and `python3 tools/rom_refs.py 0x080116CC` finds no branch or word to
+them. The bl at 0x080116D2 is sub_80EB234's only call besides aiAttack_startStatsAttack (excluded `unused`).
+
+    {"dead_after_pop": [{"kill_sites": ["0x080116D2"]}]}             # build/repro/w5b_dead_kill.json, --reach, 5
+
+### battle_dispatchDestroyEvents_802EF5C: proven, 4 `link`
+
+Both bl sub_802EF74 sit behind battle_testFlag0x40_800A8F8; battle flag 0x40 is link (section "Long-tail battle roots",
+battleObject_runAIScript_802DE5C sites).
+
+    {"flag40": [{"kill_sites": ["0x0802EF68", "0x0802EF6E"]}]}       # build/repro/w5b_f40_kill.json, --reach, 4
+
+### Reached by scenarios
+
+- scn_w5b_r11_life, 6: LifeSync's T4 0x5C spawns T4 0x60 (sub_80E72C8) only when GetBattleEffects & 9 is clear,
+  which no boss battle has; a virus encounter (record 0x080af8a0) does.
+- scn_w5b_r9_yoyo, 7: GreatYo (0x154, family 0x18 subfamily 1) is AIAttackJumptable action 8 at tier 1
+  (ai_enemyFrontStepStrike's T4 0x70 branch).
+
+### Open
+
+- Cybeast Falzar (AI 0x15) actions 3, 6, 7 (off_810547C +0xC, +0x18, +0x1C). Falzar's ObjectFlags1 is 0x00020010
+  (SUPERARMOR, AIRSHOE) the whole fight (`chip_probe.py watch scn_hp_r11_falzar 0x020385D4 8`; CollisionData at
+  0x020385D4). SUPERARMOR comes from eBattleNaviStats1 SuperArmor (0x23), set from byte_80210DD by init_8013B64 and
+  copied into the flag every turn by sub_801393A, so a flinch is skipped (battle_applyHitModifierFlags, 0x220000).
+  Freeze and bubble (CurAction 6/7 in object_tickStatusEffectTimers_800E730) need HitInvulTimer / HitStunTimer, which the
+  status table off_80209EC sets through battleObject_applyStatusEffect_801A554; AI 0x14/0x15's collision handler
+  (off_80F2410: battleObject_handleCollisionAndStatusTick_801AB40) calls only battle_applyStatusEffectFamily1 (paralysis).
+  Likely unreachable, not excluded: the raw-offset writers of CollisionData +0x2A/+0x2C and of the FROZEN/BUBBLED
+  flags were not all checked.
+- off_80BE854 index 4 (MstrCros, 11): NaviStats byte 0x20 (unnamed) is 1 after initNaviStats_WithDefaultStatsMaybe_8013438;
+  the table-driven writers checked (reloadCurNaviBaseStats byte_81210C8, pet_copyNaviStatsFieldsToFirstNavi byte_809CE84,
+  petNavi_perFrameUpdate 0x2E+/0x56+) do not include 0x20. Open: applyChipAllianceEffect_8013AE4 writes NaviStats[CollisionData
+  byte 0xA4] = byte 0xA5 or 7 for index < 0x64, whose writers were not traced; the bulk copies (link and PET stats).
+  The two lists (Param1 5,1,2,3,4 vs 0xA,6,7,8,9) look like Gregar's and Falzar's navis, so 0x20 = 0 is likely Gregar.
+- Bass's script 6 (sub_8101EE2, battle_aiInitAttackVarsD, then ai_spawnFrontPanelAttack's tier-1 branch, 7): Bass 0x16D
+  and 0x170 at half HP via records 0x080af6f0 / 0x080af700 (scn_w5b_r11_bass0/3) added nothing; MegaMan is deleted within
+  three turns. The script is picked by off_8101AC4 on Param1 = 1 and HP < MaxHP/2.
+- DustMan[SP] (attack_param_1 4) as T1 0x18 (scn_w5b_r9_dustsp) did not reach battle_objectTickRepeatingEffect's repeat:
+  Param1 does not come from attack_param_1.
+- battleObject_applyHPAndHandleSpecial_800E2FC (4): needs the opponent's AntiRecv (0xBD) armed while an enemy recovers HP.
+
+Last updated: 2026-12-06 12:15 EST

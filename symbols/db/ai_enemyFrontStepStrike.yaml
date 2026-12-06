@@ -16,6 +16,14 @@ details: 'Guarded by oAIAttackVars_AttackElement == 0, so it runs once per attac
   to 4 (attack in progress). On later calls (AttackElement != 0), it only checks RelatedObject1Ptr and sets HitElement
   to 4 once the spawned object is gone, ending the step.'
 evidence:
+- method: coverage
+  date: '2026-12-06'
+  detail: 'AIAttackJumptable action 8 (chip family 0x18: YoYo subfamily 0, GreatYo 0x154 subfamily 1). AiDifficultyTier is
+    the subfamily, so only GreatYo takes the tier-1 branch (battle_spawnType1BStrike, T4 0x70). Reached with a pile of
+    30 GreatYo against ProtoMan.'
+  refs:
+  - tools/traces/scenarios/scn_w5b_r9_yoyo.toml
+  reproduce: python3 tools/coverage.py target --spare --by-route | grep scn_w5b_r9_yoyo
 - method: assembly-reading
   date: '2026-10-18'
   detail: tst on [r7,#oAIAttackVars_AttackElement] with bne skip makes the spawn block run only once per attack

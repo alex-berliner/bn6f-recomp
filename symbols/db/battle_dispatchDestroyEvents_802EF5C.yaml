@@ -23,6 +23,13 @@ details: "- Only reads inputs (r5/r10/lr) per the contract; r10 is the toolkit/b
   \ sub_802EF74` shows the two calls with r0=0 then r0=1, no other state is touched between them.\n  -\
   \ `pop {pc}` returns directly; no value placed in r0.\n"
 evidence:
+- method: caller-analysis
+  date: '2026-12-06'
+  detail: 'Both calls of sub_802EF74 sit behind battle_testFlag0x40_800A8F8 (battle flag 0x40, link); sub_802EF74 and the
+    3 helpers only it reaches are excluded `link` (docs/reviews/never-run-roots.md (Single-player battle groups, fourth pass)).'
+  refs:
+  - symbols/coverage-exclude.tsv
+  reproduce: python3 tools/never_run_kill.py --reach build/repro/w5b_f40_kill.json build/repro/never.tsv
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- All 19 captured calls show entry r0=0 and exit r0=0 with flags unchanged; never touches any

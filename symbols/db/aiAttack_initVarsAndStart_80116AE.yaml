@@ -22,6 +22,13 @@ details: "Resolves r4 = [r5 + oBattleObject_AIDataPtr] (the AIData block belongi
   \ to be an AI action enum, r1 a param, r2 an arg for Unk_03).\n"
 evidence:
 - method: assembly-reading
+  date: '2026-12-06'
+  detail: 'The three instructions after pop {r4,r7,pc} (mov r0, #0x3f; bl object_setAttack4; bl sub_80EB234) are dead:
+    no label, branch or ROM word reaches 0x080116CC. sub_80EB234 and its table off_80EB248 are excluded (5, docs/reviews/never-run-roots.md (Single-player battle groups, fourth pass)).'
+  refs:
+  - symbols/coverage-exclude.tsv
+  reproduce: python3 tools/rom_refs.py 0x080116CC
+- method: assembly-reading
   date: '2026-10-14'
   detail: '- `ldr r4, [r5,#oBattleObject_AIDataPtr]` at 0x80116B2 loads the AIData pointer stored on the
     battle object. - `mov r7, #0xa0` then `add r7, r7, r4` matches AIData''s AttackVars offset 0xa0 (struct

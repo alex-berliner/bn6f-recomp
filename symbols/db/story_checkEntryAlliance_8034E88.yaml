@@ -48,6 +48,13 @@ evidence:
   date: '2026-10-20'
   detail: 'Executed by: beastsp.'
   reproduce: grep -l '^08034e88 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-06'
+  detail: With r1 = 0 (list byte_8034E74) and r6 = 0xA (map 0x91/0x00, Seaside Area 1) it returns fail without reading
+    anything (cmp r6,#0xa; mov r1,#1; tst), so the Bug Frag trader script byte_8099EA0 never starts there; r6 =
+    6 needs EVENT_E00 set, r6 = 8 needs EVENT_84 set, the others compare CoordInteractionValue with byte_8034EE8[r6/2].
+  reproduce: grep -n -A40 "^story_checkEntryAlliance_8034E88" bn6f/asm/asm03_1_0.s
+  result: docs/reviews/never-run-roots.md "Menu pass w5m"
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm03_1_0.c
