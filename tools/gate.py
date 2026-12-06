@@ -18,6 +18,13 @@ Checks, each only when the commit touches what it checks:
            shown, not enforced
   leftovers tools/abi/leftovers.py --deep --check (a few seconds): no readable code reads a register or
            flag a callee leaves behind but does not return (R1-A21), unless the site carries a note
+  preserves tools/abi/preserves.py (about 10 s): no readable function may leave changed a register, flag
+           or sp its original leaves unchanged (pushes and pops, or never writes), counting what its
+           callees and helpers change (the bug of db481a6e: r5 returned where the original pops it).
+           In hook mode only the readable functions of the .c files the commit changes are checked
+           (`--files`); when the tool (with asm_sim.py) or its fixtures change, its tests
+           (`--test`) run too and every other hit is shown as a warning. No waivers: a real hit is
+           fixed in the C, a false one in the analysis
   golden   tools/lifter/golden.py check (about 40 s), when tools/lifter changes: the lifter still
            writes the recorded output, or the commit re-records it (`golden.py update`)
   layout   tools/layout.py: cport/src/game is laid out (each function converted on its own in the
@@ -54,6 +61,9 @@ BASELINE = "tools/abi/lint_baseline.json"
 RETYPE_QUEUE = "tools/abi/retype_queue.tsv"   # tools/wf/wf/tools/retype.py writes it
 LINT = "tools/abi/lint.py"
 LEFTOVERS = "tools/abi/leftovers.py"
+PRESERVES = "tools/abi/preserves.py"
+PRESERVES_TESTS = "tools/abi/tests/preserves/"
+ASM_SIM = "tools/abi/asm_sim.py"
 LIFTER = "tools/lifter/"
 GOLDEN = "tools/lifter/golden.py"
 WF = "tools/wf/"
@@ -231,6 +241,49 @@ def check_leftovers(hook: bool, changed: list[str]) -> Result:
     return res
 
 
+# ── preserves ──
+
+def check_preserves(hook: bool, changed: list[str]) -> Result:
+    res = Result("preserves")
+    tool_changed = not hook or any(p in (PRESERVES, ASM_SIM) or p.startswith(PRESERVES_TESTS) for p in changed)
+    if tool_changed:
+        done = subprocess.run([sys.executable, os.path.join(ROOT, PRESERVES), "--test"], capture_output=True,
+                              text=True)
+        last = ((done.stdout + done.stderr).strip().splitlines() or ["(no output)"])[-1]
+        if done.returncode != 0:
+            res.failures.append(f"{PRESERVES} --test: {last}\n" + (done.stdout + done.stderr)[-1500:])
+        else:
+            res.notes.append(f"{PRESERVES} --test: {last}")
+    mine = {os.path.basename(p) for p in changed if p.startswith(GAME) and p.endswith(".c")}
+    if hook and not mine and not tool_changed:
+        return res
+    work = tempfile.mkdtemp(prefix="gate-preserves-")
+    try:
+        if hook:
+            game = [p for p in git("ls-files", "-z", "--", GAME).split("\0") if p.endswith(".c")]
+            git("checkout-index", f"--prefix={work}/", "--", *game)
+            paths = [f"{work}/{GAME}"]
+        else:
+            paths = []
+        only = ["--files", *sorted(mine)] if hook and not tool_changed else []
+        done = subprocess.run([sys.executable, os.path.join(ROOT, PRESERVES), "--quiet", *paths, *only],
+                              capture_output=True, text=True)
+        try:
+            report = json.loads(done.stdout)
+        except json.JSONDecodeError:
+            res.warnings.append(f"preserves.py did not run: {(done.stderr or done.stdout).strip()[-400:]}")
+            return res
+        for v in report["violations"]:
+            name = os.path.basename(v["defined_in"] or v["file"])
+            where = f"{GAME}{os.path.basename(v['file'])}:{v['line']}"
+            text = (f"{where} {v['function']}: may leave {v['reg']} changed ({v['why']}). Restore it as the "
+                    f"original does (python3 {PRESERVES} --function {v['function']} shows how it changes)")
+            (res.failures if not hook or name in mine else res.warnings).append(text)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return res
+
+
 # ── golden ──
 
 def check_golden(hook: bool) -> Result:
@@ -397,6 +450,8 @@ def main() -> int:
         jobs.append(("lint", lambda: check_lint(hook, changed)))
     if touches(GAME, LEFTOVERS, "tools/abi/lint.py"):
         jobs.append(("leftovers", lambda: check_leftovers(hook, changed)))
+    if touches(GAME, PRESERVES, PRESERVES_TESTS, ASM_SIM, LEFTOVERS, "tools/abi/lint.py"):
+        jobs.append(("preserves", lambda: check_preserves(hook, changed)))
     if touches(LIFTER):
         jobs.append(("golden", lambda: check_golden(hook)))
     if touches("symbols/db/", GAME, "bn6f", "tools/lifter/", "tools/symdb.py", "tools/stamps.py"):
