@@ -2,8 +2,8 @@ name: chatbox_selectCompTextByMap_80407C8
 address: '0x080407C8'
 kind: function
 status: confirmed
-summary: Resolves the LZ77-compressed chat/dialogue script for the current (mapGroup, mapNumber) at story progress
-  stage 4, branching on real-world vs. internet maps.
+summary: Resolves the LZ77-compressed NPC text archive of the current (mapGroup, mapNumber) at fixed index 4 (the archive
+  NPC opcode 0x4C uses; not a story stage), branching on real-world vs. internet maps.
 interface: "/* chatbox_selectCompTextByMap (r10 = toolkit ptr) -> *const LZ77Compressed<TextScriptArchive> */\n\
   void chatbox_selectCompTextByMap(uint32_t toolkit);   /* in: r10=toolkit, out: r0=text, r2=16, r3=slotAddress\
   \ */\n                                                    /* clobbers: r1, N/Z/C/V (from final ldr addr calc)\
@@ -72,6 +72,14 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1, story2,
     story3, story4, story5, story6, story7, story8, story9, wander.'
   reproduce: grep -l '^080407c8 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-06'
+  detail: 'Index 4 is constant, not a story stage: GameState.ChatboxMessageSlot is only ever 0-3 (cs_write_gamestate_byte
+    0, 2, 3; sub_8098E6C 1), and this archive (decompressed to eDecompressedTextArchive202FA00 every map load) is
+    the one NPC opcode 0x4C (ns_set_text_script_index_and_ptr_to_decomp_buffer, text at byte_202FA04) selects: shops
+    3 and 7, the virus professor and other NPCs.'
+  reproduce: grep -rn "write_gamestate_byte byte1=0x08" bn6f/data bn6f/maps; grep -c decomp_buffer bn6f/maps/*/data.s
+  result: 3 cutscene writers (0, 2, 3); 345 NPC uses of opcode 0x4C
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/chatbox.c

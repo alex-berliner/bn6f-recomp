@@ -2,8 +2,8 @@ name: checkTextScriptEnd_8128BF0
 address: '0x08128BF0'
 kind: function
 status: confirmed
-summary: Polls a dialogue object's script byte and, when the "end of script" (0x40) sentinel is reached
-  while still drawing, advances the object to state 8 and starts a fast screen fade-out.
+summary: 'Key Item menu, on A: when the item under the cursor (eTextScript201BF00 holds key item id and count
+  pairs) is 0x40 (BtlrCard), sets state 8 and fades out; state 8 opens submenu 0x30 (the BtlrCard screen).'
 interface: void checkTextScriptEnd_8128BF0(void *dialogueObj /* r5 */)  // returns void; preserves r5;
   clobbers r0-r3, lr, N/Z/C/V
 details: "R5 points to a dialogue/script object. The function bails early if the\n\"still drawing\" flag\
@@ -48,6 +48,30 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^08128bf0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-06'
+  detail: 'The 0x40 it compares is a key item id, not a script sentinel: submenu_buildKeyItemList writes {item id,
+    count} pairs for key items 0..0x6F into eTextScript201BF00, and the index is the Key Item menu cursor. Item
+    0x40 is BtlrCard (TextScript873D9FC entry 0x40), sold for 2000 Z by the virus professor of CompText879F1B8 (scripts
+    10, 11, ts_item_give item 0x40). A on it sets state 8 = chatbox_commitAndResetText (off_81287D0 +8), which writes
+    0x30 to sSubmenu: SubMenuControl entry 0xC, sub_8128CBC / init_eventSceneState (GUI types 0x37, 0x41). No cached
+    state of beastsp_r1..r11 owns item 0x40 (0x02003174 reads 0 at all 1,304 map states).'
+  refs:
+  - bn6f/asm/asm33.s:11434
+  - bn6f/data/textscript/compressed/CompText879F1B8.s
+  reproduce: awk "/^submenu_buildKeyItemList:/,/thumb_func_end submenu_buildKeyItemList/" bn6f/asm/asm33.s; grep
+    -n -A3 "ts_item_give" bn6f/data/textscript/compressed/CompText879F1B8.s
+  result: strb r4,[r7] (item id) / strb r0,[r7,#1] (count) per owned key item; ts_item_give item 0x40 after ts_check_take_zenny
+    0x7D0
+- method: runtime
+  date: '2026-12-06'
+  detail: 'The professor is NPC byte_806F44C of the Class 1-2 comp (0x8C/05, progress 0x20 or more, text 0xA of
+    the always-loaded slot-4 archive). Scenario scn_w4m_bc (beastsp_r1, jacked in at 131736 with 7460 Z) walks to
+    him, buys the BtlrCard (0x02003174 0 -> 1 at 133246, Zenny 7460 -> 5460), then KeyItem > BtlrCard > A: this
+    function sets state 8, submenu 0x30 opens (the virus list).'
+  reproduce: ./wf scenario build scn_w4m_bc && ./wf scenario map scn_w4m_bc --spare && python3 tools/coverage.py
+    target --spare --by-route
+  result: 'scn_w4m_bc: 23 target functions only here (JumpTable811F7A0 +0x30 subtree, GUI types 0x37/0x41)'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

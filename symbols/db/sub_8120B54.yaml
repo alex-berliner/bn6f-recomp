@@ -55,6 +55,11 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus3, story2, story4, story5,
     story6, story7, story8, story9.'
   reproduce: grep -l '^08120b54 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-06'
+  detail: "With byte 0x0200AD04 zero (notZero_eByte200AD04, no live link) it skips to loc_8120BA2 and returns dword_8120BE0 = 0xFF; the chip-range lookup (byte_8120BB4 -> byte_8120BCC: 6-0xA) runs only behind a live link."
+  reproduce: "sed -n '/^sub_8120B54:/,/thumb_func_end sub_8120B54/p' bn6f/asm/asm32.s"
+  result: "docs/reviews/never-run-roots.md \"Custom screen state 0x40\""
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32_811CAEC.c

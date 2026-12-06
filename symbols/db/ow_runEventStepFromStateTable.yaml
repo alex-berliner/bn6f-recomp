@@ -31,6 +31,27 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08047834
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: data-inspection
+  date: '2026-12-06'
+  detail: 'The entry kind at byte_2019A00 + 8 * index is the shop stock kind: 1 item (text script), 2 chip (GUI
+    type 0x16), anything else NaviCust program (eTextScript202DA04 script id >> 2, GUI type 0x0B). In the ROM stock
+    table byte_8047DA0 (shop records dword_8046B98) only shops 3 and 7 list kind 3: ts_start_shop shop=0x3 in CompText878F364
+    and CompText879073C (maps 0x92/0, 0x92/1) and shop=0x7 in CompText8796AE4 (0x95/2), each the fifth text archive
+    of its map, chosen by GameState.ChatboxMessageSlot (chatbox_selectCompTextByMap_8040730). In the cached states
+    of beastsp_r1..r11 in those maps the slot reads 1 to 3, never 4, and the shops beastsp opens (0x02011C14 at
+    shop_initScreen) are 2, 4, 0x11, 0x12.'
+  reproduce: grep -rn "ts_start_shop" bn6f/data/textscript/compressed/ | grep -E "shop=0x(3|7)"
+  result: three scripts, all in the slot-4 archives of 0x92/0, 0x92/1, 0x95/2
+- method: runtime
+  date: '2026-12-06'
+  detail: 'Correction to the data-inspection item above: ChatboxMessageSlot 4 is never stored (writers: cs_write_gamestate_byte
+    0, 2, 3 and sub_8098E6C 1), but chatbox_uncompMapTextArchives_803FD08 always decompresses the slot-4 archive
+    (chatbox_selectCompTextByMap_80407C8, constant 4) and NPC opcode 0x4C points an NPC at it, so the shops are
+    ordinary NPCs. Shop 7 is NPC byte_807E301 of Undernet 2 (text 0x32); scenario scn_w4m_ncs (beastsp_r2 at 569125,
+    talk, R on a NaviCust program) shows GUI type 0x0B. Shop 3 is NPC byte_8078946 of Green Area 1 (text 0x1E).'
+  reproduce: ./wf scenario build scn_w4m_ncs && ./wf scenario map scn_w4m_ncs --spare && python3 tools/coverage.py
+    target --spare --by-route
+  result: 'scn_w4m_ncs: 7 target functions only here (GUI type 0x0B handlers)'
 coverage:
 - battles2
 - beastsp

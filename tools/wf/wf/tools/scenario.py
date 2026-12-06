@@ -57,16 +57,21 @@ class Inputs(BaseModel):
     chips: tuple[tuple[int, ...], ...] = ()   # chip_use: per turn, the ids of the chips its hand is expected to use, in order
                                               # (a Program Advance as its result id); each gets its recipe after its A press
     cross: tuple[int, ...] = ()       # chip_use: per turn, the cross window's option to pick (UP opens it; 0 = none)
-    script: tuple[str, ...] = ()      # key_script: the keys to press, one 4-frame press every `step` frames from `script_from`
+    script: tuple[str, ...] = ()      # key_script: the keys to press, one 4-frame press every `step` frames from `script_from` ("UP+LEFT*90": together, held 90)
     script_from: int = 0
     step: int = 60
     tail: str = "A"                   # key_script: then this key every `tail_every` frames to the end of the input (0 = none)
     tail_every: int = 40
     items: tuple[int, ...] = ()       # menu_tour: the PET main menu entries to visit in order (0 = top)
     bmix: bool = False                # chip_use: 30% of the presses in battle are a B hold (a charged shot or a charged form attack)
+    bmix_hold: tuple[int, int] = (60, 160)   # chip_use: the frames of a bmix B hold, drawn from [min, max] (a chip-set B power attack
+                                      # charges for up to 200 frames: powerAttackChargeTimes_8020404)
     bleft: bool = False               # chip_use: 20% are B and LEFT held together (the B+LEFT ability of a cross or a link navi)
     ahold: bool = False               # chip_use: 20% are an A hold of 60-160 frames (with a chip in hand in beast form A charges it:
                                       # pwrAtkRelated_readsFromJoypad_8012FC8, PwrAtkState 2 on the release)
+    ahold_from: int = 0               # chip_use: the A holds only from this turn on (turn n = the battle after the n-th custom screen),
+                                      # so the input before it, and with it the battle up to that custom screen, is that of `ahold = false`
+    ahold_first: bool = False         # chip_use: from `ahold_from` on, half of the battle presses are the A hold (checked before the B holds)
     wiggle: bool = True               # chip_use: a chip without a recipe gets UP/DOWN steps after its A press (steering the chip may use)
     turns: tuple[int, ...] = ()       # chip_use: the game frames at which the custom screen is ready for input (calibrate)
     approach: tuple[int, ...] = ()    # chip_use: per turn, steps before its first chip: 1 = LEFT twice (MegaMan to the back column, the
@@ -305,6 +310,12 @@ def _chip_use(inputs: Inputs, start: int) -> list[tuple[int, int]]:
                 continue
             roll = rng.random()
             form = 0 < index <= len(inputs.cross) and inputs.cross[index - 1] > 0
+            if inputs.ahold and inputs.ahold_first and index >= inputs.ahold_from and roll < 0.5:
+                hold = rng.randint(60, 160)
+                if t + hold + 12 < limit - 8:
+                    events += [(t, _keys("A")), (t + hold, KEYS_RELEASED)]
+                    t += hold + 12
+                    continue
             if form and roll < 0.3:                     # in a cross: charge the buster (B held), never into the next custom screen
                 hold = rng.randint(70, 170)
                 if t + hold + 12 < limit - 8:
@@ -312,7 +323,7 @@ def _chip_use(inputs: Inputs, start: int) -> list[tuple[int, int]]:
                     t += hold + 12
                     continue
             if inputs.bmix and not form and roll < 0.3:
-                hold = rng.randint(60, 160)
+                hold = rng.randint(*inputs.bmix_hold)
                 if t + hold + 12 < limit - 8:
                     events += [(t, _keys("B")), (t + hold, KEYS_RELEASED)]
                     t += hold + 12
@@ -323,7 +334,7 @@ def _chip_use(inputs: Inputs, start: int) -> list[tuple[int, int]]:
                     events += [(t, _keys("B", "LEFT")), (t + hold, KEYS_RELEASED)]
                     t += hold + 12
                     continue
-            if inputs.ahold and 0.5 <= roll < 0.7:
+            if inputs.ahold and index >= inputs.ahold_from and 0.5 <= roll < 0.7:
                 hold = rng.randint(60, 160)
                 if t + hold + 12 < limit - 8:
                     events += [(t, _keys("A")), (t + hold, KEYS_RELEASED)]
@@ -400,13 +411,17 @@ def _menu_tour(inputs: Inputs, start: int) -> list[tuple[int, int]]:
 
 def _key_script(inputs: Inputs, start: int) -> list[tuple[int, int]]:
     """An exact key list: `script` pressed one key per `step` frames from `script_from` (4 frames held), then `tail` every
-    `tail_every` frames up to start + length. For screens whose input is known (the Virus Battle machine)."""
+    `tail_every` frames up to start + length. For screens whose input is known (the Virus Battle machine).
+    A key may be `KEY+KEY` (pressed together) and end in `*N` (held N frames; the next key then comes at least N + 4
+    frames later), e.g. "UP+LEFT*90" to walk."""
     end = start + int(inputs.length)
     events: list[tuple[int, int]] = []
     t = int(inputs.script_from) or start
     for key in inputs.script:
-        events += [(t, _keys(key)), (t + 4, KEYS_RELEASED)]
-        t += int(inputs.step)
+        names, _, frames = key.partition("*")
+        held = int(frames) if frames else 4
+        events += [(t, _keys(*names.split("+"))), (t + held, KEYS_RELEASED)]
+        t += max(int(inputs.step), held + 4)
     while inputs.tail and inputs.tail_every and t < end:
         events += [(t, _keys(inputs.tail)), (t + 4, KEYS_RELEASED)]
         t += int(inputs.tail_every)

@@ -57,6 +57,11 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9.'
   reproduce: grep -l '^08007368 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-06'
+  detail: "Entity kinds 4-7 and 9 never spawn for a single player: the only caller passes eBattleState.BattleSettings->EnemySetupArrPtr, and no list-0 or encounter record's entity list (all in ROM) holds kind 4-7 or 9; kind 9 (Guardian) is only in list-1 records 84, 85, 180, 181 (link). 12 functions excluded unreachable, spawnGuardian_800751C link."
+  reproduce: "python3 tools/battle_entity_kinds.py"
+  result: "list0 kinds 0,1,3,0xA; encounter 0,1,2,3,8,0xA; list1 0,3,8,9; docs/reviews/never-run-roots.md \"No static root, entity kinds\""
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm00_1_8005C04.c

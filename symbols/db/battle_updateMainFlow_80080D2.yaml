@@ -39,6 +39,11 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9
+- method: assembly-reading
+  date: '2026-12-06'
+  detail: "Site 0x08008168 (sub_800A244) needs battle flag 0x40 (battle_testFlag0x40_800A8F8), set only for a live link; sub_800A244 and sub_800A29A excluded link."
+  reproduce: "python3 tools/rom_refs.py 0x0800A244"
+  result: "docs/reviews/never-run-roots.md \"Battle setting gates\""
 related:
 - battle_updatePhaseState_800AE0C
 - battle_checkFlowAdvanceFlags_800A046

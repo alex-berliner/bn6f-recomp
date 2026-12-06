@@ -41,6 +41,14 @@ evidence:
     three exits) matches the asm precisely.; run wf investigate investigate-20261018-145652; proposed
     by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-06'
+  detail: This is the WRLS ADPT screen (Host/Client on the top row, CHG NAME below). B sets sub-state 0x18 (battle_frameUpdateAndStopRfuAfterFade);
+    A on CHG NAME (index 2) sets 0x14, battle_endBattleSave, which calls initSaveStateBlock_8048F9C(1) (main subsystem
+    0x30, the name entry). Scenario scn_w4m_comm.
+  reproduce: ./wf scenario build scn_w4m_comm && ./wf scenario map scn_w4m_comm --spare && python3 tools/coverage.py
+    target --spare --by-route
+  result: 'both sub-states run in scn_w4m_comm (suite: 0 mismatches)'
 coverage:
 - menus3
 open_questions:

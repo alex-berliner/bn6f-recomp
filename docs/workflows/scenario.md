@@ -416,3 +416,95 @@ charge (AIAttackJumptable actions of TF 0x13/0x14/0x16, off_80117D4 0xA/0x1B/0x1
 0x12 ran, 0xA, 0xF, 0x11 did not (symbols/db battle_beastJumpLockOn_8026554).
 Suite on the spare: `tools/suite.sh -j 4 --routes scn_pg_r9_1,scn_sb_r11_1,scn_co_r11_own,scn_bl_tom --tag g2_b3
 build-wf-discover/discover-20261205-063746/bn6f_lifted.gba`, 0 of 4 failed.
+
+## Menus and a skipped cutscene, input only (2026-12-06)
+
+Input only (kind `menu`, generator `key_script`): each replays its base route's own input to `start - 1`, then presses the
+`script` keys every `step` frames, then the `tail` key every `tail_every` frames. No pokes.
+
+| scenario | base, what the input does | only here | suite |
+|---|---|---|---|
+| scn_w4m_unl | beastsp_r1 at 221002 (MegaMan next to a purple mystery data): START, SubChip, Unlocker, A instead of talking to it | 4 (npc_conditionalChat, submenu_subchip_81242AC/8124308/8124340) | 192 checkpoints, 0 mismatches |
+| scn_w4m_mail | beastsp_r11 at 60940 (PET menu): E-Mail, START opens the sort menu, each sort order, B out | 3 (sub_8127BE4, sub_812848C, battleObject_animateAndQueueOam) | 151, 0 |
+| scn_w4m_comm | beastsp_r11 at 60940: Comm, LINK CBL, No to the save prompt (sub_8129EE4), WRLS ADPT then B (sub-state 0x18), CHG NAME (battle_endBattleSave, name entry) | 3 | 251, 0 |
+| scn_w4m_cs_ug | beastsp_r11 at 50827: the Underground entry cutscene cutscenescript_8098284, which the route skips; here A only, so it plays | 6 (chatbox_initWindowReqAndEnqueue and the window-edge functions) | 201, 0 |
+| scn_w4m_bc | beastsp_r1 at 131800 (just jacked into the Class 1-2 comp, 7,460 Z): UP+LEFT*250, LEFT*30 to the virus professor, 47 A (Buy, 2,000 Z, BtlrCard at 133246), START, KeyItem, BtlrCard, A (submenu 0x30, the virus list), then keys there | 23 (JumpTable811F7A0 +0x30, GUI types 0x37/0x41) | 297 checkpoints, 0 mismatches |
+| scn_w4m_ncs | beastsp_r2 at 569126 (next to the Bug Frag trader of Undernet 2, shop 7): UP+RIGHT*3, talk, Look, buy, R (Description) on three NaviCust programs | 7 (GUI type 0x0B) | 216, 0 |
+
+`key_script` keys may now be held and combined: `"UP+LEFT*250"` presses UP and LEFT together for 250 frames, and the next key
+comes at least 254 frames later (tools/wf/wf/tools/scenario.py, `_key_script`). Walks are planned from the player position
+(`--watch 0x02009F5C 8`, x and y as 16.16) against the NPC's `ns_set_coords`: UP+LEFT moves -y by 1 per frame, LEFT moves -x and -y
+by 1/2 per frame.
+
+Dropped with 0 new: scn_w4m_fold (equip LanFldr), scn_w4m_comm2, and scn_w4m_cs_jt/pv1/pv2 (the JudgeTreeComp and
+PavilionComp cutscenes with the same sub_804CA90 step add nothing over scn_w4m_cs_ug). The slot-4 text archive is loaded on
+every map (chatbox_selectCompTextByMap_80407C8), so the professor and the NaviCust shops are plain NPCs (symbols/db
+ow_runEventStepFromStateTable, checkTextScriptEnd_8128BF0). Open: GUI 0x3A and off_804679C type 6 run only in main subsystem 0x0C
+(post-ending, full library; symbols/db battle_initAIChipQueueList).
+Suite on the spare: `tools/suite.sh -j 3 --routes scn_w4m_unl,scn_w4m_mail,scn_w4m_comm --tag w4m_a
+build-wf-discover/discover-20261205-063746/bn6f_lifted.gba`, 0 of 3 failed; `--routes scn_w4m_cs_ug --tag w4m_b`, 0 of 1 failed;
+`--routes scn_w4m_bc,scn_w4m_ncs --tag w4m_c`, 0 of 2 failed.
+
+Last updated: 2026-12-06 15:50 (America/New_York)
+
+## Single-player battle groups, third pass: ProtoMan piles, beast A charge, navi charged shots (2026-12-06)
+
+Prefix scn_w4b_. Cybeast Falzar (beastsp_r11) never passes the panel-ahead checks, so chips that act on what stands
+ahead (navi chips, MstrCros, DeltaRay, CircusMan, Sensor, bombs) were re-run against ProtoMan: beastsp_r9's boss battle
+(settings 209025, from 209080, pile written at 209109), piles from `tools/chip_scenarios.py write`. New `chip_use` inputs
+(tools/wf/wf/tools/scenario.py): `ahold_from = N` (A holds only from the N-th custom screen on, so the input before it is
+that of `ahold = false` and the same turns hold) and `ahold_first` (from there, half of the presses are A holds).
+
+| scenario | kind | base (from) | what | new |
+|---|---|---|---|---|
+| scn_w4b_r9_c122 | boss | beastsp_r9 209080 | scn_c12_2's pile (DeltaRay, Sensor1, LifeSync, BugFix, ...) against ProtoMan | 19 |
+| scn_w4b_r9_tier | boss | beastsp_r9 209080 | scn_tier_r11_1's thrown chips (BlkBomb, FlshBom1, RockCube, IceCube, BugBomb) | 14 |
+| scn_w4b_r9_c121 | boss | beastsp_r9 209080 | scn_c12_1's navi chips (CrcusMan, ElmntMan, JudgeMan, ...) | 10 |
+| scn_w4b_r9_c111, c113, c114 | boss | beastsp_r9 209080 | scn_c11_1, _3, _4's piles | 4, 2, 3 |
+| scn_w4b_r9_bomb | boss | beastsp_r9 209080 | 30 EnergBom/MegEnBom: a bomb that misses lands with Param1 2 (sub_80C5D84, T3 0x11) | 4 |
+| scn_w4b_bxa_tengu, tom | navicust | beastsp_r11 65840 | scn_bx_tengu/tom with A holds from the beast's custom screen: beast A charge, actions 0x3D / 0x4E | 4, 4 |
+| scn_w4b_bxa_dustf3 | navicust | beastsp_r11 65840 | scn_bx_dust, `ahold_first` from screen 3 | 1 |
+| scn_w4b_r2_dust_b | battle | beastsp_r2 471680 | as DustMan, empty custom screen, B held 300 frames x14: charged shot (row 0xA action 9) | 4 |
+| scn_w4b_r2_m7_idle | battle | beastsp_r2 75660 | mode-7 Tuby battle as TomahawkMan, no input: the lose sequence (off_800896C +0xC) | 1 |
+| scn_w4b_r11_erase | virus | beastsp_r11 54900 | encounter pointer 0x080af630 (EraseMan) at 54928, pile of AirShot/Wind/Fan/WindRack | 1 |
+
+"new" is each one's share in greedy order (the first adds the most). Dropped with 0 new: the same piles c112, c115-c117 and
+scn_w4b_r9_a/_b (covered by c121/c122), scn_w4b_bxa_dust, dustf5 and dustn (a pile of Cannon so the hand is null-element), scn_w4b_r11_elec (ElecMan pushed), scn_w4b_hp_r9_proto
+(ProtoMan at half HP), scn_w4b_r2_m9_idle (mode 9), scn_w4b_r11_vm_a/_idle (the Virus Battle machine record at beastsp_r11).
+Open groups and what they need: docs/reviews/never-run-roots.md, "Single-player battle groups, third pass".
+Suite on the spare: `tools/suite.sh -j 4 --routes scn_w4b_bxa_dustf3,...,scn_w4b_r9_tier --tag w4b build-wf-discover/discover-20261205-063746/bn6f_lifted.gba`
+(the 12 above without r9_bomb) and `--routes scn_w4b_r9_bomb --tag w4b2`: 12 of 13 pass with 0 mismatches. **scn_w4b_r9_c122 fails:
+137 of 451 checkpoints differ, the first at game frame 215360** (the 6th turn, from 214581). Code that first runs in that
+part of the map: T3 0xAD (t3_0xad_80DB0E4, battle_registerFieldObject, battle_trackSelectedChipHold), T4 0x5F
+(t4_0x5f_80E7624, object_chipNameScreenStep), object_resolveCollisionHit, object_updateAction, battle_objectDestroyBlinkStep.
+So the port is wrong somewhere there. Not localized yet; the scenario stays as the reproducer.
+
+Last updated: 2026-12-06 11:46 EST
+
+### Chip-set B power attacks: scn_w4p_cs2, cs4-cs6 (2026-12-06)
+
+BugRSwrd, BgDthThd and the four Arm chips (family 0x15, subfamily 0x26) write their Param2 into NaviStats byte 5 for the
+rest of the battle (battle_updateNaviForm or object_armEffectAndSetNaviStatsByte, then battle_setRelatedObject1AttackPower).
+That byte is AIData BPwrAtk: 0x21 for BugRSwrd, 0x22 BgDthThd, 0x23-0x26 PunchArm, NeedlArm, PuzzlArm, BoomrArm. A B hold
+that reaches PwrAtkState 2 and is released then runs battle_dispatchBusterAtkHandler, i.e. off_80117D4[BPwrAtk]. The charge
+takes 80-200 frames (powerAttackChargeTimes_8020404), more than the 60-160 frame `bmix` holds of the 2026-12-05 probe
+(scn_cs_1..3), so `bmix_hold = [MIN, MAX]` (new, default [60, 160]) sets the hold length. These scenarios use 205-235.
+The pile is a hand of five per chip: the chip and four Cannon *, then two hands of Cannon, so the chip's BPwrAtk stays
+for several turns of holds. All four are based on beastsp_r11 66820 (boss, ownership bytes poked).
+
+| scenario | hands | handlers run | new |
+|---|---|---|---|
+| scn_w4p_cs2 | BugRSwrd, BgDthThd, PunchArm, NeedlArm, PuzzlArm in one hand (BgDthThd used last) | 0x22 sub_8011E78 | 1 |
+| scn_w4p_cs4 | BugRSwrd, then PunchArm | 0x21 sub_8011E40, 0x23 sub_8011EAC | 1 (+1 shared with cs6) |
+| scn_w4p_cs5 | NeedlArm, then PuzzlArm | 0x24 sub_8011ED0, 0x25 battle_resetAIAttackVars | 2 |
+| scn_w4p_cs6 | BoomrArm, then BugRSwrd | 0x26 sub_8011F10, 0x21 | 1 |
+
+Dropped: scn_w4p_cs1 (cs2's pile, adds nothing over cs2); scn_w4p_cs3 (one chip per hand, but five chips a turn left no
+time for the holds before the last turn: 0 new); scn_w4p_snake1 (virus field, 30 Snake: the chip was never used,
+useChipRelated_80127C0 did not run; Snake needs holes in MegaMan's area, see docs/reviews/never-run-roots.md, "Open after
+the w4p pass").
+Suite on the spare, port build-wf-discover/discover-20261205-063746/bn6f_lifted.gba: `tools/suite.sh -j 3 --routes
+scn_w4p_cs4,scn_w4p_cs5,scn_w4p_cs6 --tag w4p_a`, 0 of 3 failed (451 checkpoints each, 0 mismatches); `--routes scn_w4p_cs2
+--tag w4p_b`, 0 of 1 failed.
+
+Last updated: 2026-12-06 11:29 EST

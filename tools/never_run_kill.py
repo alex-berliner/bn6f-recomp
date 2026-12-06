@@ -10,6 +10,12 @@ A node (a function no route ran, or a data label) is dead when it is killed outr
 killed or comes from a dead node, an unused function (coverage_exclude.py) or an excluded one; a function also
 needs no source mention outside plain .word lines and dead/gone functions' lines (as never_run_roots --unreachable).
 Method and uses: docs/reviews/never-run-roots.md, "Proofs (2026-12-05)". Prints, per group, the never-run target functions (not yet excluded) that become dead, and their dead referrers.
+
+  tools/never_run_kill.py --reach SPEC.json NEVER.tsv
+With --reach, a node is also dead when run functions reach it forward through the referrer edges but no longer once
+the killed edges and killed nodes are removed (unused and excluded nodes are never passed through): this settles referrer cycles (a library function and the switch
+table inside it, mutually recursive helpers), which the all-referrers-dead rule leaves alive. Those are marked
+"(no live path)". The source-mention rule still applies.
 """
 import json
 import os
@@ -24,8 +30,10 @@ import coverage  # noqa: E402
 import coverage_exclude as ce  # noqa: E402
 import never_run_roots as nrr  # noqa: E402
 
-spec = json.load(open(sys.argv[1]))
-never = [int(l.split("\t")[0], 16) for l in open(sys.argv[2]) if l.strip()]
+REACH = "--reach" in sys.argv
+args = [a for a in sys.argv[1:] if a != "--reach"]
+spec = json.load(open(args[0]))
+never = [int(l.split("\t")[0], 16) for l in open(args[1]) if l.strip()]
 r, unused, _bt, words, falls, mentions, _wo, line_func = ce.analyse()
 code_refs, lit_users = ce.decode_code_refs(r)
 pred, dlabels, dnames = nrr.build_graph(r, code_refs, lit_users, words, falls)
@@ -111,6 +119,33 @@ for gname, groups in spec.items():
                 D.add(n)
                 via[n] = sorted(v)
                 changed = True
+    if REACH:
+        def reach(use_kills):
+            succ = defaultdict(list)
+            for dst, lst in pred.items():
+                for s2, k, at in lst:
+                    if not (use_kills and killed(s2, k, at)):
+                        succ[s2].append(dst)
+            seen = set(ran_funcs)
+            stack = list(ran_funcs)
+            while stack:
+                x = stack.pop()
+                for y in succ.get(x, ()):
+                    if y not in seen and y not in gone and not (use_kills and y in D):
+                        seen.add(y)
+                        stack.append(y)
+            return seen
+        base, seen = reach(False), reach(True)
+        changed = True
+        while changed:
+            changed = False
+            for n in cand:
+                # only what the kills cut off: a node no run function reaches even without them has no static root
+                # (tools/never_run_roots.py) and needs its own proof
+                if n in base and n not in seen and n not in D and (n in dlabels or clean(n, D, ks)):
+                    D.add(n)
+                    via[n] = ["(no live path)"]
+                    changed = True
     new = sorted(a for a in D if a in neverset and a not in excl)
     total |= set(new)
     print(f"== {gname}: {len(new)}")

@@ -27,6 +27,17 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0812471C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: runtime
+  date: '2026-12-06'
+  detail: 'The SubChip menu path of the Unlocker (item 0x85, off_812460C +0x14): scenario scn_w4m_unl replays beastsp_r1
+    to game frame 221001, where MegaMan stands at a purple mystery data (byte_2000210+8 set by sub_809F942), and
+    uses the Unlocker from the PET menu instead of talking: npc_conditionalChat runs with getMysteryDataId nonzero,
+    then submenu_subchip_81242AC (jt_8124188 +0x14), submenu_subchip_8124308 and submenu_subchip_8124340 (jt_81240A0
+    +0x14/+0x18).'
+  reproduce: ./wf scenario build scn_w4m_unl && ./wf scenario map scn_w4m_unl --spare && python3 tools/coverage.py
+    target --spare --by-route
+  result: 'scn_w4m_unl: 4 target functions only here (npc_conditionalChat, submenu_subchip_81242AC, submenu_subchip_8124308,
+    submenu_subchip_8124340)'
 open_questions:
 - what r5's structure is (only state bytes +2/+3/+0x10 are touched) and which scene/task owns it
 - what sub_809F9BE actually checks (its result is returned in r7, not r0)

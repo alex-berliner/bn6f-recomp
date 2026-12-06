@@ -14,6 +14,15 @@ details: Reads the battle object's AIDataPtr (r5+oBattleObject_AIDataPtr), then 
   valid (table has exactly 3 entries); a larger ScriptId would jump through garbage. This is a step dispatcher
   for a scripted AI boss/enemy phase machine.
 evidence:
+- method: caller-analysis
+  date: '2026-12-06'
+  detail: 'Script 8 (off_8106940+8, sub_81069B4) is the only way into sub_8106CAC and its helpers; ScriptId 8 is written
+    only by sub_810694C from off_8106960 (04 04 08 08 by battle_getAiDifficultyTier_800FE36), so only enemies 0x187/0x188
+    or 0x189 at tier 7+, which no single-player battle spawns. 6 functions excluded as unreachable.'
+  refs:
+  - docs/reviews/never-run-roots.md (AI 0x17 script 8)
+  - symbols/coverage-exclude.tsv
+  reproduce: python3 tools/never_run_kill.py build/repro/w4b_kill.json build/repro/never.tsv
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'ldr r7,[r5,#oBattleObject_AIDataPtr] + r6/r7 offsets 0x80/0xA0 set up before the call; ldrb

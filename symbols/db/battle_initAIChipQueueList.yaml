@@ -28,6 +28,15 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080467FC
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: assembly-reading
+  date: '2026-12-06'
+  detail: Its only outside caller is battle_initReturnSceneGfx (bl at 0x08038B44, table off_8038B60 -> 0x080386E8
+    = types 6, 6, 6, 6), a state of main subsystem 0x0C (cb_8038AD0, the all-stars screen). battleObject_initAIChipQueueSlot_80468C6
+    is called with r0 = 6 nowhere else, so the type-6 handler of off_804679C (object_dispatchModeHandler and 6 more)
+    runs only in subsystem 0x0C, like GUI type 0x3A.
+  reproduce: arm-none-eabi-objdump -d -M force-thumb --stop-address=0x8150000 bn6f/bn6f.elf | grep -B8 -E "bl.*<(battleObject_initAIChipQueueSlot_80468C6|battle_initAIChipQueueList)>"
+  result: constant r0 values 0-4 and 8-0xE at the direct calls; the list at 0x080386E8 reads 06 00 00 00 06 01 00
+    00 06 02 00 00 06 03 00 00
 open_questions:
 - Exact meaning of entry fields +1 and +2 (likely chip IDs/counts passed into the queue slot) depends
   on battleObject_initAIChipQueueSlot_80468C6's parameter semantics

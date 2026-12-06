@@ -34,6 +34,11 @@ evidence:
     not the (r5+0x10/0x14/0x18) fields as the summary states. Otherwise the description fits.; run wf
     investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
     by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-06'
+  detail: "Never runs: its only caller sub_807A9FE (bl at 0x0807AA2A) has no reference anywhere in the ROM; excluded unreachable."
+  reproduce: "python3 tools/rom_refs.py 0x0807A9FE 0x08030540"
+  result: "0x0807A9FE: no reference; 0x08030540: bl at 0x0807AA2A"
 open_questions:
 - what structure sub_807A9FE builds at r0 (which BG/map system owns these descriptors)
 - exact units of QueueEightWordAlignedGFXTransfer size vs the *2 tile size math

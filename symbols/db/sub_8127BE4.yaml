@@ -1,0 +1,20 @@
+name: sub_8127BE4
+address: '0x08127BE4'
+kind: function
+status: probable
+summary: 'E-Mail sort menu (HandleEmailMenu81279F8 sub-state 0xC, opened by START in the mail list): UP/DOWN pick
+  a sort order (dword_8127C54), A applies it to byte_2000FE0 (same order again flips bit 4 of byte_2000FE1), B or
+  START closes it.'
+evidence:
+- method: runtime
+  date: '2026-12-06'
+  detail: 'Scenario scn_w4m_mail (beastsp_r11 at game frame 60928: START, DOWN x4, A, START, then A and DOWN presses):
+    this function, battleObject_animateAndQueueOam and sub_812848C run; no route opened the sort menu before.'
+  refs:
+  - bn6f/asm/asm33.s
+  reproduce: ./wf scenario build scn_w4m_mail && ./wf scenario map scn_w4m_mail --spare && python3 tools/coverage.py
+    target --spare --by-route
+  result: 'scn_w4m_mail: 3 target functions only here; suite 0 mismatches'
+open_questions: []
+sources:
+- Claude session 2026-12-06 (menu scenarios, scn_w4m_*)

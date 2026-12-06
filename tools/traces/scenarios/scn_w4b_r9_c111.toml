@@ -1,0 +1,18 @@
+# beastsp_r9's boss battle (settings written in game frame 209025, 0x13d:Navi_ai0xb@5,2), with a draw pile of chips no route launches written into eBattleFolder one frame after the game fills it (frame 209109), and chip_use input: each turn selects the first 5 chips of the hand and uses them. docs/workflows/scenario.md
+base = "beastsp_r9"
+kind = "boss"
+from = 209080
+to = 218080
+note = "beastsp_r9 boss battle of game frame 209025: eBattleFolder (0x0203CDB0, 30 halfwords) replaced after the fill at 209108 by the chips WideBlde (0x4a), LongBlde (0x4b), ProtoMn[SP] (0xe2), VDoll (0x96), VDoll (0x96), Bass (0x12d), Meteors (0x8b), Atk+30 (0xc3), Uninstll (0xb9), ProtoMn[SP] (0xe2), AntiNavi (0xba), Colonel (0x110), Django (0x116), Django2 (0x117), Django3 (0x118), FireHit3 (0x6d), AquaNdl3 (0x3f), ElcPuls3 (0x24), RskyHny3 (0x27); (the pile of scn_c11_1, against ProtoMan instead of Cybeast Falzar, whose panels chips that act on the panel ahead never match); chip_use input (seed 50) for 9000 frames"
+
+[inputs]
+generator = "chip_use"
+seed = 50
+length = 9000
+turns = [209174, 210600, 212258, 213967, 215311]
+chips = [[344], [345], [347], [348], [349], [346]]
+
+[[pokes]]
+frame = 209109
+landed = 209109
+writes = "0x203cdb0=0x24a/2,0x203cdb2=0x24b/2,0x203cdb4=0x2e2/2,0x203cdb6=0x3401/2,0x203cdb8=0x3401/2,0x203cdba=0x3496/2,0x203cdbc=0x3496/2,0x203cdbe=0xb2d/2,0x203cdc0=0x3401/2,0x203cdc2=0x3401/2,0x203cdc4=0x228b/2,0x203cdc6=0x34c3/2,0x203cdc8=0x22b9/2,0x203cdca=0x3401/2,0x203cdcc=0x3401/2,0x203cdce=0x2e2/2,0x203cdd0=0x34ba/2,0x203cdd2=0x3510/2,0x203cdd4=0x3401/2,0x203cdd6=0x3401/2,0x203cdd8=0x3516/2,0x203cdda=0x717/2,0x203cddc=0x718/2,0x203cdde=0x3401/2,0x203cde0=0x3401/2,0x203cde2=0x6d/2,0x203cde4=0x3f/2,0x203cde6=0x24/2,0x203cde8=0x27/2,0x203cdea=0x3401/2,0x2004d02=*0x2000982^0x81/1,0x2004d36=*0x20009b6^0x81/1,0x2004d37=*0x20009b7^0x81/1,0x2004d38=*0x20009b8^0x81/1,0x2004d4d=*0x20009cd^0x81/1"

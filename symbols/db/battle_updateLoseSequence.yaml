@@ -15,6 +15,15 @@ details: 'First pass (phase byte [r5,#3]==0) dispatches flags value 0x4C43 and c
   returns 0, it stores 2 at [r5,#4], writes 2 into the game state''s oGameState_BattleEndSubState, and
   calls eStruct200A008_setUnk02(1).'
 evidence:
+- method: coverage
+  date: '2026-12-06'
+  detail: 'off_800896C +0xC (battle mode 7, the special Tuby battles of beastsp_r2''s TomahawkMan segment, records 0x080af5a0-0x080af5d0).
+    With no input from game frame 75660 MegaMan is deleted at 78939 (dword_203CA70 becomes 0c 00 00 00) and this runs.
+    In that battle the custom gauge (eStruct2035280+0x20) stays at 0x3B00 the whole fight, so the full-gauge state 0x14 of
+    battle_advancePostMovePhase_80089CC is not reached there.'
+  refs:
+  - tools/traces/scenarios/scn_w4b_r2_m7_idle.toml
+  reproduce: tools/wf/.venv/bin/python tools/chip_probe.py watch scn_w4b_r2_m7_idle 0x0203CA70 4 (on the spare)
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'PlayMusic called with #SONG_LOSER when GetBattleEffects bit 0x8 set (loc around 8008BA0); battle_dispatchKindEffect_801E792

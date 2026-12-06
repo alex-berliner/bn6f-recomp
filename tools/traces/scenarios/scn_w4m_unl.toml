@@ -1,0 +1,17 @@
+# beastsp_r1 game frame 221001: MegaMan stands at a purple mystery data (byte_2000210+8 points at it, sub_809F942) and the route talks to it with an Unlocker; instead the PET menu's SubChip screen uses the Unlocker: npc_conditionalChat with getMysteryDataId set, jt_8124188 +0x14 (submenu_subchip_81242AC) and jt_81240A0 +0x14/+0x18. docs/workflows/scenario.md
+base = "beastsp_r1"
+kind = "menu"
+from = 220160
+to = 223980
+note = "beastsp_r1 at the purple mystery data of game frame 221001: START, DOWN (SubChip), A, DOWN x5 (Unlocker), A, then A every 40 frames; input only"
+
+[inputs]
+generator = "key_script"
+seed = 1
+length = 3818
+start = 221002
+script_from = 221010
+step = 40
+tail = "A"
+tail_every = 40
+script = ["START","DOWN","A","DOWN","DOWN","DOWN","DOWN","DOWN","A"]

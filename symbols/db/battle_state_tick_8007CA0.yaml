@@ -89,6 +89,11 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2, story4, story5,
     story6, story7, story8, story9.'
   reproduce: grep -l '^08007ca0 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-06'
+  detail: "Sites 0x08007CCC and 0x08007CE4 (battle_comparePhaseToCustCharge, battleSettings_802D2B2) sit behind GetBattleEffects & 0x400, which no list-0, list-1 or encounter record has and only battle_startBattle (link) sets via battleSettings_setFlags_unkSettings; battleSettings_802D2B2 and the list-1 / BattleSettings_200AF60 helpers only it calls are excluded link."
+  reproduce: "python3 tools/battle_effect8_sources.py; python3 tools/rom_refs.py 0x0802D2B2 0x0802D28C"
+  result: "docs/reviews/never-run-roots.md \"Battle setting gates\""
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_1_8005C04.c

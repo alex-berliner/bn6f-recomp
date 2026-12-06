@@ -24,6 +24,11 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080117A4
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: assembly-reading
+  date: '2026-12-06'
+  detail: "Reached in play after a family-0x15/0x26 chip set BPwrAtk (BugRSwrd 0x21, BgDthThd 0x22, PunchArm 0x23, NeedlArm 0x24, PuzzlArm 0x25, BoomrArm 0x26; ChipData +0x11) and a B hold of at least the charge time (80-200 frames, powerAttackChargeTimes_8020404) is released: the scenarios scn_w4p_cs2/cs4/cs5/cs6 run all six off_80117D4 handlers 0x21-0x26."
+  reproduce: "python3 tools/coverage.py target --spare --by-route | grep scn_w4p"
+  result: "scn_w4p_cs2: 1, cs4: 1, cs5: 2, cs6: 1 functions only there; docs/workflows/scenario.md \"Chip-set B power attacks\""
 coverage:
 - battles1
 - battles2

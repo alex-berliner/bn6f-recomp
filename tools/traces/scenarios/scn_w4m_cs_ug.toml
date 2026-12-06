@@ -1,0 +1,17 @@
+# beastsp_r11 game frame 50826: EVENT_101A is set and the Underground map script (byte_8079695) starts cutscenescript_8098284, whose cs_init_eStruct200a6a0 runs sub_804CA90; the route skips the cutscene. docs/workflows/scenario.md
+base = "beastsp_r11"
+kind = "menu"
+from = 50800
+to = 54800
+note = "beastsp_r11: the route's own input to game frame 50826, where the map script starts cutscenescript_8098284; then A every 40 frames and no START, so the cutscene is not skipped; input only"
+
+[inputs]
+generator = "key_script"
+seed = 1
+length = 4000
+start = 50827
+script_from = 50827
+step = 40
+tail = "A"
+tail_every = 40
+script = []

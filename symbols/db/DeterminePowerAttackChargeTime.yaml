@@ -26,6 +26,17 @@ details: 'Resolves the AIData field for the power-attack charge time. When r0 !=
 
   '
 evidence:
+- method: coverage
+  date: '2026-12-06'
+  detail: 'Beast Out over a cross (TF 0x13 TenguCross beast, 0x14 TomahawkCross beast, 0x16 DustCross beast): an A hold
+    with a null-element chip in hand charges BeastOutAPwrAtk (byte_8020354 byte 3 of the TF row: 0x0A, 0x1B, 0x1D), else
+    APwrAtk. The A holds of scn_w4b_bxa_tengu and scn_w4b_bxa_tom ran off_80117D4 0xA battle_beastPwrAtkInitAttackVars
+    (action 0x3D) and 0x1B ai_setupBeastPwrAtkVars (action 0x4E); 0x1D (battle_initBeastPwrAtkVars, DustCross beast) did
+    not fire in scn_w4b_bxa_dustf3/f5 (the hand held elemental chips when the charge ended).'
+  refs:
+  - tools/traces/scenarios/scn_w4b_bxa_tengu.toml
+  - tools/traces/scenarios/scn_w4b_bxa_tom.toml
+  reproduce: python3 tools/coverage.py target --spare --by-route | grep scn_w4b_bxa
 - method: readable-c
   date: '2026-10-11'
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261011-101420);

@@ -10,6 +10,11 @@ evidence:
   detail: Literal read.
   reproduce: grep -n -A2 '^byte_813D500:' bn6f/asm/asm37_0.s
   result: 'byte_813D500: .byte 0x0 x16'
+- method: assembly-reading
+  date: '2026-12-06'
+  detail: "All 16 bytes zero, so sub_813D48C only ever calls off_813D4D4[0] = sub_813D510; sub_813D568 and sub_813D598 are excluded unreachable."
+  reproduce: "python3 tools/rom_refs.py 0x0813D568 0x0813D598 0x0813D4D0"
+  result: "only the off_813D4D4 words, loaded only at 0x0813D4C4"
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 11)
 related:

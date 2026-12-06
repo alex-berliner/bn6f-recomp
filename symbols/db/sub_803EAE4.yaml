@@ -61,6 +61,11 @@ evidence:
   date: '2026-10-12'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^0803eae4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-06'
+  detail: "Modes 4 and 8 (off_803EAF8+4/+8) never reach this for a single player: of its 63 bl callers, 50 are excluded link, submenu_waitCancelButton runs only in mode 0 (sub_8129F04 sends 4/8 to sub_8129FE0), battle_tutorialStepCheckChipSelection and the ten off_8130938 handlers are Comm states 0x10/0x1C, sub_81291D8 is lobby sub-state 0x48 (never stored) and submenu_linkResultHandler hangs under sub_8131F20 (no reference). 10 RFU helpers excluded link."
+  reproduce: "python3 tools/rom_refs.py 0x0803EAE4 0x08131F20"
+  result: "docs/reviews/never-run-roots.md \"RFU session modes\"; python3 tools/never_run_kill.py --reach build/repro/w4p_rfu_kill.json build/repro/never.tsv"
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_1_1.c

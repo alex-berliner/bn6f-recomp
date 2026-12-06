@@ -52,6 +52,14 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: menus3.'
   reproduce: grep -l '^081296a0 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-06'
+  detail: 'Comm, LINK CBL, NetBattle: answering No to "I will save first, okay?" sets chatbox flags 0x20 and 0x110,
+    so this stores 0x20 into sSubmenu+2 and menu_screens3Dispatch runs sub_8129EE4 (back to Comm state 4). Scenario
+    scn_w4m_comm.'
+  reproduce: ./wf scenario build scn_w4m_comm && ./wf scenario map scn_w4m_comm --spare && python3 tools/coverage.py
+    target --spare --by-route
+  result: 'scn_w4m_comm: sub_8129EE4, battle_frameUpdateAndStopRfuAfterFade, battle_endBattleSave only here'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c

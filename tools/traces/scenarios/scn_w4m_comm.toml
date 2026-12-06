@@ -1,0 +1,16 @@
+# beastsp_r11 at game frame 60928: Comm, LINK CBL with No to 'I'll save first, okay?' (menu_screens3Dispatch sub-state 0x20, sub_8129EE4), WRLS ADPT, and the three-way prompt of CommMenu state 4 (menu_yesNoPromptUpdate): B (sub-state 0x18, battle_frameUpdateAndStopRfuAfterFade), then the bottom entry (sub-state 0x14, battle_endBattleSave -> initSaveStateBlock_8048F9C, main subsystem 0x30 without an adapter). docs/workflows/scenario.md
+base = "beastsp_r11"
+kind = "menu"
+from = 60920
+to = 65920
+note = "beastsp_r11 game frame 60928: START, DOWN x6 (Comm), A, A (LINK CBL), RIGHT, A (No to the save prompt: sub_8129EE4), DOWN, A (WRLS ADPT), B (sub-state 0x18), A, DOWN (CHG NAME), A (battle_endBattleSave, then the name entry of main subsystem 0x30), then A every 60 frames; input only"
+
+[inputs]
+generator = "key_script"
+seed = 1
+length = 5000
+script_from = 60940
+step = 60
+tail = "A"
+tail_every = 60
+script = ["START","DOWN","DOWN","DOWN","DOWN","DOWN","DOWN","A","A","RIGHT","A","DOWN","A","B","A","DOWN","A"]

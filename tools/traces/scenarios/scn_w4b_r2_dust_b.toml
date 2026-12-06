@@ -1,0 +1,17 @@
+# beastsp_r2's random battle of game frame 471715 as DustMan (CurPETNavi 0xA), no poke: the custom screen confirmed empty, then B held 300 frames at a time, so DustMan's charged shot (BPwrAtk 0x49, PlayerObjectAIAttackJumptables row 0xA action 9) fires. docs/workflows/scenario.md
+base = "beastsp_r2"
+kind = "battle"
+from = 471680
+to = 476680
+note = "beastsp_r2 random battle of game frame 471715 as DustMan, the route's own encounter and folder (no poke); the base input up to 471716, then at the first custom screen (ready at 471896) START and A (confirm with no chip), then B held 300 frames, 14 times: DustMan's charged shot (row 0xA action 9 of PlayerObjectAIAttackJumptables)"
+
+[inputs]
+generator = "key_script"
+seed = 1
+length = 4964
+start = 471716
+script_from = 471900
+step = 20
+script = ["START", "A", "B*300", "B*300", "B*300", "B*300", "B*300", "B*300", "B*300", "B*300", "B*300", "B*300", "B*300", "B*300", "B*300", "B*300"]
+tail = ""
+tail_every = 0

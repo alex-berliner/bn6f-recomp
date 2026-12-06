@@ -1,0 +1,17 @@
+# BtlrCard (key item 0x40) bought from the virus professor in the Class 1-2 comp, then opened from KeyItem (submenu 0x30). docs/workflows/scenario.md
+base = "beastsp_r1"
+kind = "menu"
+from = 131072
+to = 137000
+note = "beastsp_r1: own input to 131799 (MegaMan just jacked into the Class 1-2 comp, progress 0x20, 7460 Z); walk UP+LEFT to the virus professor (NPC byte_806F44C), talk, Buy (2000 Z, script 0xB of the slot-4 archive), close; START, KeyItem, BtlrCard, A; then keys in the virus list; input only"
+
+[inputs]
+generator = "key_script"
+seed = 1
+length = 5200
+start = 131800
+script_from = 131830
+step = 40
+tail = ""
+tail_every = 0
+script = ["UP+LEFT*250", "LEFT*30", "UP+LEFT*6", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "B", "B", "DOWN+RIGHT*20", "B", "START", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "A", "RIGHT", "DOWN", "DOWN", "DOWN", "A", "A", "A", "B", "DOWN", "UP", "RIGHT", "LEFT", "A", "SELECT", "B", "B", "B", "START", "B"]

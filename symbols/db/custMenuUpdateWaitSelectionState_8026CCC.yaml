@@ -48,6 +48,11 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story2.'
   reproduce: grep -l '^08026ccc ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-06'
+  detail: "The only store of custom-screen state 0x40 (oS20364C0_JumpOffset01); it runs only when battleObject_computePuppeteerSwitchElement_802A220 != 0xFF, which needs sub_8120B54 != 0xFF (a live link)."
+  reproduce: "grep -n 'JumpOffset01\\]' bn6f/asm/*.s | grep str"
+  result: "docs/reviews/never-run-roots.md \"Custom screen state 0x40\"; 6 link exclusions"
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_24.c

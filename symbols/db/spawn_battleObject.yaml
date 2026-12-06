@@ -39,6 +39,11 @@ evidence:
     evident purpose; ''spawn_panelObject'' is too generic and ''spawn_battleObject'' is better.; run wf
     investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
     by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: assembly-reading
+  date: '2026-12-06'
+  detail: "State 0 of battle object T3 0xCD, whose only spawn (0x080DF166) is in label-less code at 0x080DF160 after object_postHitHandle's pop {pc}, with no reference; the object never exists (excluded unreachable with t3_0xcd_80DF0A4 and object_postHitHandle)."
+  reproduce: "python3 tools/rom_refs.py 0x080DF160"
+  result: "0x080DF160: no reference"
 open_questions:
 - Which sprite (0x80/0xC/0x1C) and hit-effect type 6 correspond to — needs the caller or the sprite table
   to identify the specific object

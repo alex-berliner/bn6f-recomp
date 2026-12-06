@@ -42,6 +42,17 @@ evidence:
     state. A clearer name reflecting the window/chatbox context is preferable.; run wf investigate investigate-20261019-010606;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-06'
+  detail: 'Runs in the Underground map-entry cutscene cutscenescript_8098284 (map script byte_8079695 when EVENT_1019,
+    EVENT_C00, EVENT_E00 are set and EVENT_101A is clear; beastsp_r11 sets EVENT_101A at game frame 50826 and skips
+    the cutscene). Scenario scn_w4m_cs_ug replays to 50826 and then presses only A every 40 frames: the cutscene
+    plays through its window effect (this function, sub_8006A5C, sub_8006A6C, sub_8006B3A, ow_updateMarkerProj,
+    win_buildDiagonalEdgeTable). The JudgeTreeComp and PavilionComp cutscenes 0x0808BB8C, 0x08095434, 0x08095CD8
+    (same sub_804CA90 step; beastsp_r2 at 56535, 331962, 353566) run the same 6 functions and nothing more.'
+  reproduce: ./wf scenario build scn_w4m_cs_ug && ./wf scenario map scn_w4m_cs_ug --spare && python3 tools/coverage.py
+    target --spare --by-route
+  result: 'scn_w4m_cs_ug: 6 target functions only here'
 open_questions:
 - What command id 0xA2 means in req_enqueueTask (likely a VRAM transfer, given 0xA2600000 packing 0x6000000)
 - What sub_8006B94 does with (buffer, 0x500, 0xA0) — fill vs. copy

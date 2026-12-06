@@ -13,6 +13,19 @@ details: "Clears the object's collision region via object_clearCollisionRegion()
   \ CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized,\nqueuing the object for cleanup.\n\
   \nRegister form, old prompt; queued for retype (the farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
 evidence:
+- method: coverage
+  date: '2026-12-06'
+  detail: 'Reached only as T3 0x8''s (the thrown bomb, battle_spawnLinkedObject from ai_tieredAttackStep, AIAttackJumptable
+    action 2) CurAction 4: the bomb landed on a valid solid panel and its collision hit nothing (battle_processCollisionEvent_80C5C40
+    checks FlagsFromCollision first). Param1 is the low byte of AIAttackVars AttackBoost2, the chip''s attack_param_1:
+    EnergBom (0x37) and MegEnBom (0x38) have 2, so a miss spawns T3 0x11 (object_spawnType17PanelHit, t3_0x11_80C67F8,
+    sub_80C681C, battle_updateTimedCollisionSpawner: 4 functions). Param1 1 (object_spawnType3PanelHit, T3 0xA) needs a
+    family-18 chip of subfamily 0, 2, 4, 5, 0xA, 0xB or 0xF with attack_param_1 1; none has (MiniBomb 0, BlkBomb 0,
+    BugBomb 0, BigBomb 3), so that branch stays open (enemy AIs that throw were not checked).'
+  refs:
+  - bn6f/asm/asm31.s (off_80C5C94, ai_tieredAttackStep, off_80EB6F8)
+  - tools/traces/scenarios/scn_w4b_r9_bomb.toml
+  reproduce: python3 tools/coverage.py target --spare --by-route | grep scn_w4b_r9_bomb
 - method: readable-c
   date: '2026-10-11'
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053933);

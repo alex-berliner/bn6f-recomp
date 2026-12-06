@@ -64,6 +64,11 @@ evidence:
     intro holds only when dword_203CBE4 and byte_203F4A4 are written too (the primary is restored from the latter
     at phase 8).'
   reproduce: grep -n 'SEEDS' tools/vidsync/segments.py
+- method: assembly-reading
+  date: '2026-12-06'
+  detail: "Site 0x0800B1CC (sub_80134C8) needs battle mode 1 (only battleSettingsList0[0], wireless-lobby boot state) and 0x0800B1F2 needs GetBattleEffects & 0x200000 (only list-1 records): both link; sub_80134C8 excluded link."
+  reproduce: "python3 tools/rom_refs.py 0x080134C8"
+  result: "docs/reviews/never-run-roots.md \"Battle setting gates\""
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_1_800801C.c

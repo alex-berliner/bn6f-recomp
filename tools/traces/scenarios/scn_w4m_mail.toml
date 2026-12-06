@@ -1,0 +1,16 @@
+# beastsp_r11 at game frame 60928 (overworld, the PET menu opens): E-Mail, then START opens the sort menu (off_8127AF8 +0xC, sub_8127BE4: A sorts, UP/DOWN pick the order) that no route opened. docs/workflows/scenario.md
+base = "beastsp_r11"
+kind = "menu"
+from = 60920
+to = 63920
+note = "beastsp_r11 game frame 60928: START, DOWN x4, A (E-Mail), START (sort menu), A, DOWN, A, DOWN, A, DOWN, A, B, B, B; input only"
+
+[inputs]
+generator = "key_script"
+seed = 1
+length = 3000
+script_from = 60940
+step = 60
+tail = ""
+tail_every = 0
+script = ["START","DOWN","DOWN","DOWN","DOWN","A","START","A","DOWN","A","DOWN","A","DOWN","A","B","B","B","B"]
