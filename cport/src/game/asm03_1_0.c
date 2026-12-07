@@ -528,35 +528,71 @@ Next battleObject_queueRealWorldNaviIconOAM_8033BE8(void) {
 }
 
 /* ── gfxTransfer_8033DA0 ── */
-/* gfxTransfer_8033DA0(r0 = base address):
- * Queue a 32-byte PET-navi tileset transfer to VRAM buffer byte_30016D0.
- * The source tileset is chosen from a pointer table indexed by the current
- * navi, overridden to entry 0xC when EVENT_163 is clear and the special
- * RAM byte at 0x200AD04 is non-zero. */
-Next gfxTransfer_8033DA0(void) {
-    u32 basePtr = R0;
-
-    /* Get the current PET navi index */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_GetCurPETNavi_result;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
     GUEST_CALL(GetCurPETNavi);
-    u32 tileIdx = R0;
+    return (call_GetCurPETNavi_result){ R0 };
+}
 
-    /* Check EVENT_163 (flag 0x63, bank 1) */
-    R0 = 1;
-    R1 = 0x63;
+typedef struct { u32 r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    if (ZERO_FLAG()) {
-        /* EVENT_163 is not set; consult the override byte */
-        GUEST_CALL(notZero_eByte200AD04);
-        if (!ZERO_FLAG())
-            tileIdx = 0xC;
-    }
+    return (call_TestEventFlagFromImmediate_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Look up the tileset source pointer from the table and add the base */
-    R0 = LD32(A_off_8033DD4 + (tileIdx << 2)) + basePtr;
-    R1 = A_byte_30016D0;
-    R2 = 0x20;
+typedef struct { bool z, n; } call_notZero_eByte200AD04_result;
+/* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
+static inline call_notZero_eByte200AD04_result call_notZero_eByte200AD04(void) {
+    GUEST_CALL(notZero_eByte200AD04);
+    return (call_notZero_eByte200AD04_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* gfxTransfer_8033DA0: queue one 0x20-byte GFX transfer for the current PET/Navi.
+ * The source is a table entry chosen by a Navi slot, plus the base offset from r0.
+ * r2, r3, r5 and the c/v flags are left by the QueueEightWordAlignedGFXTransfer call. */
+
+#define EVENT_163_GROUP     1
+#define EVENT_163_ID        0x63
+#define NAVI_FALLBACK_SLOT  0xC
+#define GFX_TRANSFER_SIZE   0x20
+
+/* Table slot: the current Navi, or the fallback slot when EVENT_163 is clear
+ * and notZero_eByte200AD04 reports zero. The notZero check only runs when
+ * EVENT_163 is clear. */
+static u32 pick_source_slot(void) {
+    u32 slot = call_GetCurPETNavi().r0;
+    bool event_set = !call_TestEventFlagFromImmediate(EVENT_163_GROUP, EVENT_163_ID).z;
+    if (!event_set && !call_notZero_eByte200AD04().z)
+        slot = NAVI_FALLBACK_SLOT;
+    return slot;
+}
+
+/* Queue the transfer. The callee's results (r2, r3, r5, c, v) stay in the
+ * guest state from its wrapper call, so nothing is returned or re-set here. */
+static void queue_navi_gfx(u32 base_offset) {
+    u32 slot = pick_source_slot();
+    u32 src = LD32(A_off_8033DD4 + (slot << 2)) + base_offset;
+    call_QueueEightWordAlignedGFXTransfer(src, A_byte_30016D0, GFX_TRANSFER_SIZE);
+}
+
+/* gfxTransfer_8033DA0(r0 = base offset). */
+Next gfxTransfer_8033DA0(void) {
+    queue_navi_gfx(R0);
     RETURN_TO_CALLER();
 }
 

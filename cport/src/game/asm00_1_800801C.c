@@ -3328,58 +3328,79 @@ Next eStruct200A008_setUnk03(void) {
 }
 
 /* ── sub_800B6F2 ── */
-/* sub_800B6F2: Scan the battle state's pending-event list and fire any
- * event flags for entries with value >= 0x100 (the flag number is
- * value + 0x300).  Skipped entirely when battle-effect bits 3 or 19
- * indicate a special mode is active.
- *
- * The battle state holds two parallel event arrays selected by the
- * "side" bit from state byte 0x0d:
- *   count byte  at  offset 4 + side   (r1)
- *   event u16[] at  offset 0x4C + 8*side  (r7 base) */
-Next sub_800B6F2(void) {
-    u32 statePtr = LD32(R10 + oToolkit_BattleStatePtr);
-
-    /* Check battle-effect flags: bit 3 (0x8) or bit 19 (0x80000) */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_sub_800B6F2(void) {
     GUEST_CALL(GetBattleEffects);
-    R1 = 8;
-    if (R0 & 8) {
-        SET_FLAGS_NZ(R0 & 8);
-        RETURN_TO_CALLER();
-    }
+    return R0;
+}
 
-    R1 = 0x80000;
-    if (R0 & 0x80000) {
-        SET_FLAGS_NZ(R0 & 0x80000);
-        RETURN_TO_CALLER();
-    }
-
-    /* Determine which event list: invert byte-0x0d state (side 0 ↔ 1) */
+/* register form: generated wrapper: battle_getStateByte0d_800A7E2 has no typed C interface yet */
+static inline u32 call_battle_getStateByte0d_800A7E2(void) {
     GUEST_CALL(battle_getStateByte0d_800A7E2);
-    u32 side = R0 ^ 1;
+    return R0;
+}
 
-    R1 = side + 4;
-    u32 count = LD8(statePtr + R1);
-    statePtr += (side << 3) + 0x4C;
+typedef struct { u32 r1, r3; } call_SetEventFlag_result;
+/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
+static inline call_SetEventFlag_result call_SetEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetEventFlag);
+    return (call_SetEventFlag_result){ R1, R3 };
+}
 
-    /* Walk the event array; fire flags for entries >= 0x100 */
+/* Battle event-table scan. The table starts at BattleState + 0x4C, with
+ * 8-byte rows of 16-bit entries. The row index comes from
+ * battle_getStateByte0d ^ 1, and the row's count byte sits at
+ * BattleState + row + 4. Every entry >= 0x100 raises event flag (entry + 0x200).
+ *
+ * Returns the left operand for the adapter's compare (the adapter compares it with 1):
+ *   - Loop path: the counter just before its last decrement (0 or 1). This
+ *     reproduces the original's final SUBS r6,#1 flags exactly.
+ *   - Early exit: 2, which gives N=0 and Z=0, matching the original TST
+ *     (its mask has bit 31 clear, and the branch is taken only when the masked
+ *     result is nonzero). KNOWN GAP: the original leaves C and V as
+ *     GetBattleEffects set them. The wrapper returns only r0, so this port
+ *     sets C=1 and V=0 on this path, which may differ from the original. */
+
+#define BATTLE_EFFECT_SKIP_LOW   0x8u
+#define BATTLE_EFFECT_SKIP_HIGH  0x80000u
+#define TABLE_BASE_OFFSET        0x4Cu
+#define ENTRY_MIN_VALUE          0x100u
+#define ENTRY_FLAG_OFFSET        0x200u
+
+static u32 scan_battle_event_table(u32 toolkit) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 effects = call_GetBattleEffects_sub_800B6F2();
+
+    /* Certain battle effect bits suppress the scan entirely. */
+    if (effects & BATTLE_EFFECT_SKIP_LOW)
+        return 2;
+    if (effects & BATTLE_EFFECT_SKIP_HIGH)
+        return 2;
+
+    u32 row = call_battle_getStateByte0d_800A7E2() ^ 1;
+    s32 remaining = (s32)LD8(battle_state + row + 4);
+    u32 cursor = battle_state + TABLE_BASE_OFFSET + (row << 3);
+
+    /* The original is a do-while loop, so it runs at least once even when the count is 0. */
+    s32 counter_before_last_step = 0;
     do {
-        u16 evt = LD16(statePtr);
+        u32 entry = LD16(cursor);
+        if (entry >= ENTRY_MIN_VALUE)
+            call_SetEventFlag(entry + ENTRY_FLAG_OFFSET);
+        cursor += 2;
+        counter_before_last_step = remaining;
+        remaining -= 1;
+    } while (remaining > 0);
 
-        R1 = 0x100;
-        s32 adjusted = (s32)evt - 0x100;   /* SUBS evt, #0x100 */
-        if (adjusted >= 0) {
-            R1 = 0x300;
-            R0 = (u32)(adjusted + 0x300);
-            GUEST_CALL(SetEventFlag);
-        }
+    return (u32)counter_before_last_step;
+}
 
-        statePtr += 2;
-        s32 prevCount = (s32)count;
-        count--;
-        SET_FLAGS_CMP(prevCount, 1);       /* SUBS count, #1 – final flags */
-    } while ((s32)count > 0);             /* BGT */
-
+/* sub_800B6F2(r10 = toolkit) -> flags C, V; r3, r6, r7 as the original leaves them */
+Next sub_800B6F2(void) {
+    u32 cmp_lhs = scan_battle_event_table(R10);
+    SET_FLAGS_CMP(cmp_lhs, 1);
     RETURN_TO_CALLER();
 }
 

@@ -6210,85 +6210,152 @@ pick_mode_done:
 }
 
 /* ── sub_80AA394 ── */
-/* sub_80AA394(r5 = work area, r2/r10/r11 = pass-through):
- * Initialise the CopyBot-related work area: pick its slot based on the
- * CopyBot event flag, run its two helpers and fill in the default timers.
- * Callees clobber r4-r7, so they are saved/restored here (push/pop in the
- * original). */
-Next sub_80AA394(void) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    u32 work = R5;
-
-    ST8(work, 3);
-
-    /* Byte at +5: 0 when the CopyBot event flag is set, 2 otherwise.
-     * TestEventFlagFromImmediate takes the flag as the r0/r1 pair. */
-    u32 slot = 0;
-    R0 = 0x17;
-    R1 = 0x29;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_sub_80AA394;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_sub_80AA394 call_TestEventFlagFromImmediate_sub_80AA394(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    if (ZERO_FLAG())
-        slot = 2;
-    ST8(work + 5, slot);
+    return (call_TestEventFlagFromImmediate_result_sub_80AA394){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    R0 = 0;
+typedef struct { u32 r2, r5, r10, r11; } call_sub_80AA3C2_result;
+/* register form: generated wrapper: sub_80AA3C2 has no typed C interface yet */
+static inline call_sub_80AA3C2_result call_sub_80AA3C2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sub_80AA3C2);
+    return (call_sub_80AA3C2_result){ R2, R5, R10, R11 };
+}
 
-    ST32(work + 0x24, 0x5A);
-    ST32(work + 0x28, 1);
-    ST8(work + 8, 4);
-
-    R0 = 4;
+typedef struct { u32 r2, r10, r11; } call_sub_80AA402_result;
+/* register form: generated wrapper: sub_80AA402 has no typed C interface yet */
+static inline call_sub_80AA402_result call_sub_80AA402(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
     GUEST_CALL(sub_80AA402);
+    return (call_sub_80AA402_result){ R2, R10, R11 };
+}
 
-    R4 = saved_r4;
-    R6 = saved_r6;
-    R7 = saved_r7;
+/* Start the Copy Bot state block at r5. Sets the mode byte from the
+ * EVENT_COPYBOT_ACTIVE flag, runs the two sub-steps, then writes the fixed
+ * timer and state fields. */
+static void init_copybot_state(u32 state) {
+    ST8(state, 3);
 
+    /* TestEventFlagFromImmediate: Z clear when the flag is set */
+    u32 mode = 0;
+    if (call_TestEventFlagFromImmediate_sub_80AA394(0x17, 0x29).z)
+        mode = 2;
+    ST8(state + 5, mode);
+
+    call_sub_80AA3C2_result first = call_sub_80AA3C2(0, state);
+    u32 base = first.r5;  /* base pointer as the callee left it */
+
+    ST32(base + 0x24, 0x5A);
+    ST32(base + 0x28, 1);
+    ST8(base + 8, 4);
+
+    call_sub_80AA402(first.r2, base);
+}
+
+/* sub_80AA394(r5 = state block) */
+Next sub_80AA394(void) {
+    init_copybot_state(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_80AA3C2 ── */
-/* sub_80AA3C2(r0 = sprite table index, r5 = overworld object):
- * (Re)loads the sprite resources for an overworld object and restarts its
- * animation.  The sprite table at byte_80AA430 holds one 8-byte slot per
- * index; [obj+5] picks which sprite entry inside that slot to use.
- * Returns r1 = the fourth byte of the table slot (0xFF if there was no
- * sprite to load). */
-Next sub_80AA3C2(void) {
-    const u32 table = A_byte_80AA430 + (R0 << 3);
-    const u32 obj = R5;
-
-    /* First byte of the entry is the sprite id; 0xFF means "no sprite". */
-    const u32 entry = table + LD8(obj + 5);
-    const u32 spriteId = LD8(entry);
-
-    if (spriteId == 0xFF) {
-        R1 = spriteId;
-        RETURN_TO_CALLER();
-    }
-
-    R0 = 0x80;                  /* sprite_load(0x80, id, entry[1]) */
-    R1 = spriteId;
-    R2 = LD8(entry + 1);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_sprite_load_result_sub_80AA3C2;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_sub_80AA3C2 call_sprite_load_sub_80AA3C2(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
     GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_sub_80AA3C2){ R4, R5 };
+}
 
-    /* Pick the animation number from [obj+4]; animation 0x18 runs at full
-     * speed, every other one at half speed. */
-    u32 anim = LD8(obj + 4);
-    if (LD8(entry) != 0x18)
-        anim >>= 1;
-
-    R0 = anim;
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sub_80AA3C2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_80AA3C2;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sub_80AA3C2 call_sprite_loadAnimationData_sub_80AA3C2(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_sub_80AA3C2){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_hasShadow has no typed C interface yet */
+static inline void call_sprite_hasShadow(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_hasShadow);
+}
 
-    R0 = obj + 0xC;
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_sub_80AA3C2;
+/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
+static inline call_applyLayerEffectToOWObject_8035694_result_sub_80AA3C2 call_applyLayerEffectToOWObject_8035694_sub_80AA3C2(u32 r0) {
+    R0 = r0;
     GUEST_CALL(applyLayerEffectToOWObject_8035694);
-    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_applyLayerEffectToOWObject_8035694_result_sub_80AA3C2){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    R1 = LD8(table + 4);
+typedef struct { u32 r2, r3; } call_sprite_setPriority_8002E14_result_sub_80AA3C2;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_sub_80AA3C2 call_sprite_setPriority_8002E14_sub_80AA3C2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_sub_80AA3C2){ R2, R3 };
+}
+
+#define SPRITE_ENTRY_SIZE       8     /* bytes per entry of byte_80AA430 */
+#define SPRITE_ENTRY_RESULT     4     /* entry byte handed back to the caller in r1 */
+#define NO_SPRITE_CATEGORY      0xFF
+#define FULL_ANIM_CATEGORY      0x18  /* this category uses the animation number unhalved */
+
+#define OBJECT_ANIMATION        0x4
+#define OBJECT_SPRITE_VARIANT   0x5   /* byte offset of the sprite pair within the entry */
+#define OBJECT_LAYER_POSITION   0xC   /* passed to the layer effect lookup */
+
+/* Load and set up the sprite of an overworld object from entry `entry_index` of
+ * byte_80AA430. Returns the entry's byte 4, or 0xFF if the entry names no sprite. */
+static u32 setup_object_sprite(u32 entry_index, u32 object) {
+    u32 entry = A_byte_80AA430 + entry_index * SPRITE_ENTRY_SIZE;
+    u32 sprite = entry + LD8(object + OBJECT_SPRITE_VARIANT);   /* { category, index } */
+    u32 category = LD8(sprite);
+
+    if (category == NO_SPRITE_CATEGORY)
+        return category;
+
+    call_sprite_load_sub_80AA3C2(0x80, category, LD8(sprite + 1), object);
+
+    u32 animation = LD8(object + OBJECT_ANIMATION);
+    if (LD8(sprite) != FULL_ANIM_CATEGORY)
+        animation >>= 1;
+
+    call_sprite_setAnimation_sub_80AA3C2(animation, object);
+    call_sprite_loadAnimationData_sub_80AA3C2(object);
+    call_sprite_hasShadow(object);
+
+    /* give the sprite the priority of the map layer the object stands on */
+    u32 priority = call_applyLayerEffectToOWObject_8035694_sub_80AA3C2(object + OBJECT_LAYER_POSITION).r0;
+    call_sprite_setPriority_8002E14_sub_80AA3C2(priority, object);
+
+    return LD8(entry + SPRITE_ENTRY_RESULT);
+}
+
+/* sub_80AA3C2(r0 = sprite entry index, r5 = overworld object) -> r1 */
+Next sub_80AA3C2(void) {
+    R1 = setup_object_sprite(R0, R5);
     RETURN_TO_CALLER();
 }
 

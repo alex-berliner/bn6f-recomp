@@ -1108,31 +1108,54 @@ Next sub_803B674(void) {
 }
 
 /* ── sub_803B91C ── */
-/* sub_803B91C(r0 = entry index):
- * Fetch descriptor #r0 from the 12-byte-stride table at off_803B93C and pass
- * its fields to sub_8001890:
- *   r2 = byte at +4, r0 = byte at +5, r1 = byte at +6,
- *   r4 = byte at +7, r5 = byte at +8, r3 = word at +0.
- * Flags and r0-r3 come back from that call; r4-r7 are preserved. */
-Next sub_803B91C(void) {
-    u32 entry = A_off_803B93C + R0 * 12;
-
-    /* The original pushes r4-r7 around the call; keep the same guarantee. */
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-
-    R2 = LD8(entry + 4);
-    R0 = LD8(entry + 5);
-    R1 = LD8(entry + 6);
-    R4 = LD8(entry + 7);
-    R5 = LD8(entry + 8);
-    R3 = LD32(entry);
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_8001890_result;
+/* register form: generated wrapper: sub_8001890 has no typed C interface yet */
+static inline call_sub_8001890_result call_sub_8001890(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(sub_8001890);
+    return (call_sub_8001890_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* Table of 12-byte entries; each entry holds the six arguments for sub_8001890. */
+#define CALL_TABLE_ENTRY_SIZE   12
+#define CALL_TABLE_ARG3_PTR      0   /* word: r3 (pointer) */
+#define CALL_TABLE_ARG2          4   /* byte: r2 */
+#define CALL_TABLE_ARG0          5   /* byte: r0 */
+#define CALL_TABLE_ARG1          6   /* byte: r1 */
+#define CALL_TABLE_ARG4          7   /* byte: r4 */
+#define CALL_TABLE_ARG5          8   /* byte: r5 */
+
+/* Look up the table entry for `index` and call sub_8001890 with its six
+ * arguments. The callee's results stay in the guest registers. */
+static void call_table_entry(u32 index) {
+    u32 entry = A_off_803B93C + index * CALL_TABLE_ENTRY_SIZE;
+
+    u32 arg0 = LD8(entry + CALL_TABLE_ARG0);
+    u32 arg1 = LD8(entry + CALL_TABLE_ARG1);
+    u32 arg2 = LD8(entry + CALL_TABLE_ARG2);
+    u32 arg3 = LD32(entry + CALL_TABLE_ARG3_PTR);
+    u32 arg4 = LD8(entry + CALL_TABLE_ARG4);
+    u32 arg5 = LD8(entry + CALL_TABLE_ARG5);
+
+    call_sub_8001890(arg0, arg1, arg2, arg3, arg4, arg5);
+}
+
+/* sub_803B91C(r0 = table index) -> r0..r3, flags from sub_8001890.
+ * The original pops r4, r5 and lr back off the stack, so restore them. */
+Next sub_803B91C(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    u32 saved_lr = LR;
+    call_table_entry(R0);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    LR = saved_lr;
     RETURN_TO_CALLER();
 }
 
@@ -1549,66 +1572,89 @@ Next sub_803C0BE(void) {
 }
 
 /* ── sub_803C0F6 ── */
-/* sub_803C0F6(r0 = src, r1 = dest, r2 = count, r5 = offset):
- * Copy `count` bytes from src+offset to dest+offset, then walk backwards from
- * the first 0xE6 byte (found at an even offset) in two-byte units, replacing
- * every unit whose lead byte is 0x00 or 0xE5 with the pair 0xE5 0xE5.
- * Stops at any other byte value, or once the walk reaches the start of the
- * copied range. */
-Next sub_803C0F6(void) {
-    u32 dest = R1 + R5;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_CopyBytes_result;
+/* register form: generated wrapper: CopyBytes has no typed C interface yet */
+static inline call_CopyBytes_result call_CopyBytes(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyBytes);
+    return (call_CopyBytes_result){ R2 };
+}
 
-    R0 = R0 + R5;
-    R1 = dest;
-    GUEST_CALL(CopyBytes); /* CopyBytes(src + offset, dest + offset, count) */
+#define TEXT_END_MARKER 0xE6  /* end-of-string byte, skipped by the trim pass */
+#define TEXT_BLANK      0xE5  /* blank filler byte */
 
-    /* Find the first 0xE6 byte at an even offset from the copy start. */
-    u32 i = 0;
-    while (LD8(dest + i) != 0xE6)
-        i += 2;
+/* Copies byte_count bytes from base+src_offset to base+dest_offset, then scans
+ * the copied text at base+dest_offset. It finds the first end marker, then walks
+ * backwards in steps of two. Each 0x00 or blank byte pair is overwritten with blanks,
+ * and the walk stops at the first byte that is neither a marker, 0x00, nor blank. */
+static void copy_and_blank_trailing(u32 base, u32 src_offset, u32 dest_offset, u32 byte_count)
+{
+    call_CopyBytes(base + src_offset, base + dest_offset, byte_count);
 
-    /* Step backwards over two-byte units, padding blank/terminator pairs. */
-    while ((s32)i >= 0) {
-        u32 b = LD8(dest + i);
-        if (b == 0xE6) {
-            i -= 2;
-        } else if (b == 0 || b == 0xE5) {
-            ST8(dest + i, 0xE5);
-            ST8(dest + i + 1, 0xE5);
-            i -= 2;
+    u32 text = base + dest_offset;
+
+    /* Find the end marker, scanning forward in steps of two */
+    u32 scan = 0;
+    while (LD8(text + scan) != TEXT_END_MARKER)
+        scan += 2;
+
+    /* Walk back from the marker while the position is still non-negative */
+    s32 pos = (s32)scan;
+    while (pos >= 0) {
+        u8 byte = LD8(text + (u32)pos);
+        if (byte == TEXT_END_MARKER) {
+            /* Marker: keep it and look further back */
+        } else if (byte == 0 || byte == TEXT_BLANK) {
+            ST8(text + (u32)pos, TEXT_BLANK);
+            ST8(text + (u32)pos + 1, TEXT_BLANK);
         } else {
             break;
         }
+        pos -= 2;
     }
+}
 
+/* sub_803C0F6(r0 = src offset, r1 = dest offset, r2 = byte count, r5 = base) -> r5 unchanged */
+Next sub_803C0F6(void) {
+    copy_and_blank_trailing(R5, R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_803C132 ── */
-/* sub_803C132(r0 = entry index, r1 = byte offset, r5 = table base):
- * Scan the halfword-strided list at r5+r1 until an end marker is hit
- * (0xE5 or 0xE6).  Returns r0 = number of entries skipped and
- * r3 = address of the marker entry. */
-Next sub_803C132(void) {
-    u32 addr = R5 + R1;
+/* Walk a table of 2-byte entries beginning at base + start. Count entries until one
+ * holds the terminator 0xE5 or 0xE6. Returns the count and the address of the
+ * terminating entry. */
+typedef struct {
+    u32 count;
+    u32 cursor;
+} ScanResult;
+
+static ScanResult scan_until_terminator(u32 base, u32 start) {
     u32 count = 0;
-
-    /* The original also reads a byte at r5+r0 and doubles it into r6,
-     * but never uses the value (r6 is preserved); that load is dead. */
-
+    u32 cursor = base + start;
     for (;;) {
-        u8 entry = LD8(addr);
-        if (entry == 0xE5 || entry == 0xE6)
+        u8 value = LD8(cursor);
+        if (value == 0xE6 || value == 0xE5)
             break;
         count++;
-        addr += 2;
+        cursor += 2;
     }
+    ScanResult result = { count, cursor };
+    return result;
+}
 
-    R3 = addr;
-    R0 = count;
-    /* Thumb "mov r0, r4" is really ADDS r0, r4, #0, which sets the flags:
-     * N/Z from the count, C = 0 (a count never carries), V = 0. */
-    SET_FLAGS_ADD(R0, 0);
+/* sub_803C132(r0 unused, r1 = start offset, r5 = table base) -> r0 = count, r3 = cursor.
+ * r0 is not read: the original's only use of it is a load into r6, which the original
+ * restores on return, so that load is omitted. The final flags come from
+ * ADDS r0, r4, #0, which leaves C and V clear. */
+Next sub_803C132(void) {
+    ScanResult scan = scan_until_terminator(R5, R1);
+    R0 = scan.count;
+    R3 = scan.cursor;
+    SET_FLAGS_ADD(scan.count, 0);
     RETURN_TO_CALLER();
 }
 
@@ -1835,32 +1881,49 @@ Next keyItems_RemoveFromInventoryAndGive_803CDF8(void) {
 }
 
 /* ── TakeItem ── */
-/* TakeItem(r0 = key item slot, r1 = amount to take):
- * Adjusts the key item count held in the toolkit's key item array by
- * -r1 and reports the outcome:
- *   0 = items were taken (count >= amount),
- *   1 = the slot was already empty,
- *   2 = not enough items left, count left unchanged.
- * Returns the result code in r0, and also leaves the key item array
- * pointer in r2 and the result code in r3. */
-Next TakeItem(void) {
-    u32 keyItems = LD32(R10 + oToolkit_KeyItemsPtr);
-    u32 count = LD8(keyItems + R0);
+/* TakeItem result codes. */
+enum {
+    TAKE_ITEM_OK = 0,           /* count was enough; amount was subtracted */
+    TAKE_ITEM_NONE_HELD = 1,    /* the slot was empty; nothing changed */
+    TAKE_ITEM_NOT_ENOUGH = 2,   /* fewer than amount held; count left as it was */
+};
+
+typedef struct {
+    u32 result;     /* one of the TAKE_ITEM_* codes */
+    u32 keyItems;   /* base address of the key item table, left in r2 */
+} TakeItemResult;
+
+/* Try to take `amount` items from the key item slot `index` of the toolkit.
+ * The count is always written back, as the original does. */
+static TakeItemResult take_item(u32 toolkit, u32 index, u32 amount) {
+    u32 keyItems = LD32(toolkit + oToolkit_KeyItemsPtr);
+    u32 count = LD8(keyItems + index);
     u32 result;
+    u32 newCount;
 
     if (count == 0) {
-        result = 1;                             /* nothing to take */
-    } else if ((s32)count >= (s32)R1) {
-        count -= R1;
-        result = 0;                             /* took the items */
+        result = TAKE_ITEM_NONE_HELD;
+        newCount = 0;
+    } else if ((s32)count >= (s32)amount) {
+        result = TAKE_ITEM_OK;
+        newCount = count - amount;
     } else {
-        result = 2;                             /* insufficient count */
+        result = TAKE_ITEM_NOT_ENOUGH;
+        newCount = count;
     }
 
-    ST8(keyItems + R0, count);
-    R2 = keyItems;
-    R3 = result;
-    R0 = result;
+    ST8(keyItems + index, newCount);
+
+    TakeItemResult out = { result, keyItems };
+    return out;
+}
+
+/* TakeItem(r0 = index, r1 = amount, r10 = toolkit) -> r0 = result code */
+Next TakeItem(void) {
+    TakeItemResult out = take_item(R10, R0, R1);
+    R0 = out.result;
+    R3 = out.result;
+    R2 = out.keyItems;
     RETURN_TO_CALLER();
 }
 

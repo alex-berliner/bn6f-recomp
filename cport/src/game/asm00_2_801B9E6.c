@@ -4070,37 +4070,39 @@ Next sub_801E8CC(void) {
 }
 
 /* ── sub_801EA34 ── */
-/* sub_801EA34(r1 = VRAM destination, r4 = four source selectors, one nibble each):
- * Queues graphics for four tile groups. For each nibble of r4, taken low to
- * high, the pointer table at off_801FD90 supplies a source address; 0x20 bytes
- * are queued from there to the current destination, and another 0x20 bytes from
- * source+0x20 to destination+0x80. After each pair the destination steps back
- * by 0x20 bytes (one tile), so the four pairs fill descending VRAM positions.
- * r4 is consumed one nibble at a time; r5/r6 are left untouched. */
-Next sub_801EA34(void) {
-    u32 dest = R1;
-    u32 selector = R4;
-    const u32 sourceTable = A_off_801FD90;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_sub_801EA34;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_sub_801EA34 call_QueueEightWordAlignedGFXTransfer_sub_801EA34(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_sub_801EA34){ R3, R4, R5, R6, R7 };
+}
 
-    for (u32 i = 0; i < 4; i++) {
-        u32 src = LD32(sourceTable + (selector & 0xF) * 4);
+#define DIGIT_COUNT    4      /* nibbles taken from the packed value */
+#define TILE_BYTES     0x20   /* one 8x8 4bpp tile */
+#define TILE_ROW_BYTES 0x80   /* VRAM offset from a digit's top tile to its bottom tile */
 
-        /* First 8-word chunk: source table entry -> destination. */
-        R0 = src;
-        R1 = dest;
-        R2 = 0x20;
-        GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+/* Queue the graphics for a four-digit number packed one digit per nibble.
+ * Each digit is two tiles (top and bottom). The lowest digit goes at `dest`,
+ * and each higher digit goes one tile to the left. */
+static void queue_four_digit_gfx(u32 dest, u32 packed_digits) {
+    for (int i = 0; i < DIGIT_COUNT; i++) {
+        u32 glyph = LD32(A_off_801FD90 + (packed_digits & 0xF) * 4);
 
-        /* Second 8-word chunk: source+0x20 -> destination+0x80. */
-        R0 = src + 0x20;
-        R1 = dest + 0x80;
-        R2 = 0x20;
-        GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+        call_QueueEightWordAlignedGFXTransfer_sub_801EA34(glyph, dest, TILE_BYTES);
+        call_QueueEightWordAlignedGFXTransfer_sub_801EA34(glyph + TILE_BYTES, dest + TILE_ROW_BYTES, TILE_BYTES);
 
-        dest -= 0x20;
-        selector >>= 4;
+        dest -= TILE_BYTES;
+        packed_digits >>= 4;
     }
+}
 
+/* sub_801EA34(r1 = VRAM destination of the lowest digit, r4 = packed digits) */
+Next sub_801EA34(void) {
+    queue_four_digit_gfx(R1, R4);
     RETURN_TO_CALLER();
 }
 

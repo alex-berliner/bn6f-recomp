@@ -2750,89 +2750,157 @@ Next initSaveStateBlock_8048F9C(void) {
 }
 
 /* ── cb_8048FD4 ── */
-/* cb_8048FD4: subsystem tick callback.
- * Reads the state byte at eS200A290 (0/4/8/12 selects one of four
- * subsystem handlers from a jump table), calls the selected handler,
- * then checks whether the subsystem has finished; if so it fires
- * event 0xDA with argument 2 via battleObject_setupCustomChipCursorState_803C59C.
- *
- * R4–R7 are preserved across this function (the original uses
- * push/pop {r4-r7}); R5 is temporarily set to the state pointer for
- * the handler's use but must be restored before returning. */
-Next cb_8048FD4(void) {
-    u32 statePtr = A_eS200A290;
-    u8 offset = LD8(statePtr);
-
-    /* Handlers index [R5] for state; temporarily set R5, save/restore. */
-    u32 savedR5 = R5;
-    R1 = offset;
-    R5 = statePtr;
-
-    switch (offset) {
-    case 0:  GUEST_CALL(sub_804900C); break;
-    case 4:  GUEST_CALL(battle_resetVideoAndScene); break;
-    case 8:  GUEST_CALL(sub_8049080); break;
-    case 12: GUEST_CALL(sub_804971C); break;
-    }
-
-    R5 = savedR5;
-
-    /* If the subsystem is still in use (non-zero), skip the completion event. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; bool z, n; } call_IsCurSubsystemInUse_result;
+/* register form: generated wrapper: IsCurSubsystemInUse has no typed C interface yet */
+static inline call_IsCurSubsystemInUse_result call_IsCurSubsystemInUse(void) {
     GUEST_CALL(IsCurSubsystemInUse);
-    if (!ZERO_FLAG()) {
-        RETURN_TO_CALLER();
-    }
+    return (call_IsCurSubsystemInUse_result){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* Subsystem finished – signal completion. */
-    R0 = 0xDA;
-    R1 = 2;
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_battleObject_setupCustomChipCursorState_803C59C_result;
+/* register form: generated wrapper: battleObject_setupCustomChipCursorState_803C59C has no typed C interface yet */
+static inline call_battleObject_setupCustomChipCursorState_803C59C_result call_battleObject_setupCustomChipCursorState_803C59C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(battleObject_setupCustomChipCursorState_803C59C);
+    return (call_battleObject_setupCustomChipCursorState_803C59C_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* cb_8048FD4: calls the state handler selected by eS200A290, then, if no subsystem is in use,
+ * sets up the custom chip cursor (0xDA, 2). r4-r7 are restored to their entry values, as the
+ * original's push/pop does. */
+
+typedef struct { u32 r4, r5, r6, r7; } CursorSavedRegs;
+
+/* Calls the state handler at `handler` with r1 = state and r5 = &eS200A290, as the original does.
+ * register form: the handler is entered through `bx rN` with r0 = handler address, r1 = state, and
+ * r5 = the state variable's address, which the handler's calling convention requires. */
+static void call_state_handler(u32 handler, u32 state) {
+    R0 = handler;
+    R1 = state;
+    R5 = A_eS200A290;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Entry values of r4-r7 are passed in and returned unchanged. */
+static CursorSavedRegs update_cursor_state(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
+    CursorSavedRegs saved = { entry_r4, entry_r5, entry_r6, entry_r7 };
+
+    /* The original indexes the table with the raw byte (ldr r0, [r0, r1]), not scaled by 4. */
+    u32 state = LD8(A_eS200A290);
+    u32 handler = LD32(A_off_8048FF8 + state);
+    call_state_handler(handler, state);
+
+    /* bne: Z clear means a subsystem is in use, so skip the cursor setup. */
+    if (call_IsCurSubsystemInUse().z)
+        call_battleObject_setupCustomChipCursorState_803C59C(0xDA, 2);
+
+    return saved;
+}
+
+/* Thin adapter: the callee leaves r0-r3 and the flags as the original does. */
+Next cb_8048FD4(void) {
+    CursorSavedRegs regs = update_cursor_state(R4, R5, R6, R7);
+    R4 = regs.r4;
+    R5 = regs.r5;
+    R6 = regs.r6;
+    R7 = regs.r7;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_804900C ── */
-/* sub_804900C: scene shutdown for the area-transition/menu-exit path.
- *
- * Tears down the chatbox, blanks the LCD through the render-info layer,
- * releases all graphics state, then runs the two sub_8049* cleanup steps.
- * Afterwards it writes the next scene state into the struct at r5:
- *   - state 0xC (+0x01 = 0) if sub_8049D42 returned zero, or if the
- *     halfword at [r5+0x22] is nonzero (something still pending),
- *   - state 0x8 (+0x01 = 0) otherwise.
- *
- * Flags/registers handed to the caller: c and v as left by sub_8049CBC,
- * r3 as left by sub_8049D42. r4-r7 are preserved. */
-Next sub_804900C(void) {
-    /* Close any open chatbox/textarea. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r5; bool z, n; } call_chatbox_8040818_result_sub_804900C;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result_sub_804900C call_chatbox_8040818_sub_804900C(void) {
     GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result_sub_804900C){ R2, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* Blank the display: LCD control value 0x40, then refresh the
-     * render-info layers. */
-    R0 = 0x40;
+/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
+static inline void call_SetRenderInfoLCDControl_sub_804900C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(SetRenderInfoLCDControl);
+}
+
+/* register form: generated wrapper: renderInfo_8001788 has no typed C interface yet */
+static inline void call_renderInfo_8001788_sub_804900C(void) {
     GUEST_CALL(renderInfo_8001788);
+}
+
+/* register form: generated wrapper: renderInfo_80017A0 has no typed C interface yet */
+static inline void call_renderInfo_80017A0_sub_804900C(void) {
     GUEST_CALL(renderInfo_80017A0);
+}
 
-    /* Release palette/DMA slot 0x11 and reset all graphics state. */
-    R0 = 0x11;
+typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result_sub_804900C;
+/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
+static inline call_toolkit_applyOverlayPalette_80015FC_result_sub_804900C call_toolkit_applyOverlayPalette_80015FC_sub_804900C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
+    return (call_toolkit_applyOverlayPalette_80015FC_result_sub_804900C){ R3 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_resetAllGraphicsState_8005F40_result;
+/* register form: generated wrapper: resetAllGraphicsState_8005F40 has no typed C interface yet */
+static inline call_resetAllGraphicsState_8005F40_result call_resetAllGraphicsState_8005F40(void) {
     GUEST_CALL(resetAllGraphicsState_8005F40);
+    return (call_resetAllGraphicsState_8005F40_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sub_803BEC0_result_sub_804900C;
+/* register form: generated wrapper: sub_803BEC0 has no typed C interface yet */
+static inline call_sub_803BEC0_result_sub_804900C call_sub_803BEC0_sub_804900C(void) {
     GUEST_CALL(sub_803BEC0);
+    return (call_sub_803BEC0_result_sub_804900C){ R4, R5, R6, R7 };
+}
 
-    /* Final cleanup passes; sub_8049CBC leaves c/v for our caller,
-     * sub_8049D42 leaves Z (and r3) which we branch on here. */
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_sub_8049CBC_result_sub_804900C;
+/* register form: generated wrapper: sub_8049CBC has no typed C interface yet */
+static inline call_sub_8049CBC_result_sub_804900C call_sub_8049CBC_sub_804900C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sub_8049CBC);
+    return (call_sub_8049CBC_result_sub_804900C){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { bool z, n; } call_sub_8049D42_result_sub_804900C;
+/* register form: generated wrapper: sub_8049D42 has no typed C interface yet */
+static inline call_sub_8049D42_result_sub_804900C call_sub_8049D42_sub_804900C(void) {
     GUEST_CALL(sub_8049D42);
+    return (call_sub_8049D42_result_sub_804900C){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    if (ZERO_FLAG() || LD16(R5 + 0x22) != 0) {
-        /* Transition requested, or work still pending: state 0xC. */
-        ST8(R5, 0xC);
-    } else {
-        /* Nothing left to do: state 0x8. */
-        ST8(R5, 8);
-    }
-    ST8(R5 + 1, 0);
+/* sub_804900C: 0804900C-08049058 THUMB, bn6f asm03_2.s:4938
+ * Redraws the chatbox and render setup, then writes the box's two state bytes.
+ * r3, c and v are left by the last callee (sub_8049CBC), so the adapter
+ * writes no results itself. */
+static void refresh_chatbox(void) {
+    /* r5 is the chatbox object. Each callee that returns r5 may change it,
+     * so every later use takes the value from the most recent call. */
+    u32 box = call_chatbox_8040818_sub_804900C().r5;
 
+    call_SetRenderInfoLCDControl_sub_804900C(0x40);   /* literal-pool constant at off_8049054 */
+    call_renderInfo_8001788_sub_804900C();
+    call_renderInfo_80017A0_sub_804900C();
+    call_toolkit_applyOverlayPalette_80015FC_sub_804900C(0x11);
+
+    box = call_resetAllGraphicsState_8005F40().r5;
+    box = call_sub_803BEC0_sub_804900C().r5;
+    box = call_sub_8049CBC_sub_804900C(box).r5;
+
+    /* State 8 if sub_8049D42 left Z clear and the u16 at box+0x22 is zero,
+     * otherwise state 0xC. */
+    u8 state = 0xC;
+    if (!call_sub_8049D42_sub_804900C().z && LD16(box + 0x22) == 0)
+        state = 8;
+    ST8(box, state);
+    ST8(box + 1, 0);
+}
+
+/* Entry point: the typed function's results are left in r3, c and v by the callees. */
+Next sub_804900C(void) {
+    refresh_chatbox();
     RETURN_TO_CALLER();
 }
 
@@ -3022,26 +3090,58 @@ Next sub_8049770(void) {
 }
 
 /* ── sub_80497D0 ── */
-/* sub_80497D0: called while a screen fade is running. If a fade is still in
- * progress, run the fade-related updates (sub_803BB2C with id 0x14, then
- * sub_803BB7C with id 0xF) and write 8 to byte [r5+1] (the caller's fade/state
- * counter). Afterwards, always call battle_moduleInit_803A820 (per-frame fade processor).
- * Flags and r3/r8-r12 on return come straight from that final call. */
-Next sub_80497D0(void) {
-    /* r5 points to the caller's state struct; the callees may clobber R5
-     * (the original saves it on the stack), so keep the pointer in a local. */
-    u32 state = R5;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_IsScreenFadeActive_result_sub_80497D0;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_sub_80497D0 call_IsScreenFadeActive_sub_80497D0(void) {
     GUEST_CALL(IsScreenFadeActive);
-    if (!ZERO_FLAG()) {
-        R0 = 0x14;
-        GUEST_CALL(sub_803BB2C);
-        R0 = 0xF;
-        GUEST_CALL(sub_803BB7C);
-        ST8(state + 1, 8);
-    }
+    return (call_IsScreenFadeActive_result_sub_80497D0){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_803BB2C_result;
+/* register form: generated wrapper: sub_803BB2C has no typed C interface yet */
+static inline call_sub_803BB2C_result call_sub_803BB2C(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(sub_803BB2C);
+    return (call_sub_803BB2C_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: sub_803BB7C has no typed C interface yet */
+static inline void call_sub_803BB7C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_803BB7C);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_moduleInit_803A820_result_sub_80497D0;
+/* register form: generated wrapper: battle_moduleInit_803A820 has no typed C interface yet */
+static inline call_battle_moduleInit_803A820_result_sub_80497D0 call_battle_moduleInit_803A820_sub_80497D0(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battle_moduleInit_803A820);
+    return (call_battle_moduleInit_803A820_result_sub_80497D0){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Body of sub_80497D0. If a screen fade is running, play the fade-out
+ * sequence on the module (sub_803BB2C with 0x14, then sub_803BB7C with 0xF)
+ * and set the module's state byte at +1 to 8. Then always run
+ * battle_moduleInit on the module. sub_803BB2C may change the module pointer
+ * it receives, so later steps use the value it returns. */
+static void fade_out_then_init(u32 r4_arg, u32 module) {
+    if (!call_IsScreenFadeActive_sub_80497D0().z) {
+        call_sub_803BB2C_result seq = call_sub_803BB2C(0x14, r4_arg, module);
+        module = seq.r5;
+        call_sub_803BB7C(0xF, module);
+        ST8(module + 1, 8);
+    }
+    call_battle_moduleInit_803A820_sub_80497D0(module);
+}
+
+/* sub_80497D0: r4 and r5 in, r10 passed through. Flags and r3/r8-r12 are
+ * left by the final battle_moduleInit call. */
+Next sub_80497D0(void) {
+    fade_out_then_init(R4, R5);
     RETURN_TO_CALLER();
 }
 
@@ -4347,23 +4447,25 @@ Next chatbox_getTextScriptPointerByIndex_804A24C(void) {
 }
 
 /* ── chatbox_dispatchTable_804C058 ── */
-/* chatbox_dispatchTable_804C058: tail-dispatcher for an object whose "handler selector" byte
- * lives at [R5+0x10]. The selector is used as a byte offset into a two-entry
- * handler table (off_804C06C); the chosen handler is entered with
- * r0 = its own entry address and r1 = the selector byte, and everything it
- * leaves behind (notably r2, r8-r12) passes straight through to our caller. */
+/* Call the guest routine at a Thumb code address (mov lr, pc; bx rN through the
+ * dispatch table). Arguments are already in the guest registers, so nothing is
+ * set here. */
+static void call_guest_routine(u32 address) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(address);
+}
+
+/* Pick the chatbox step routine from the state byte at chatbox+0x10 and run it.
+ * The index is a raw byte offset into the table (not scaled by 4), as in the original. */
+static void chatbox_run_state_handler(u32 chatbox) {
+    u32 index = LD8(chatbox + 0x10);
+    u32 handler = LD32(A_off_804C06C + index);
+    call_guest_routine(handler);
+}
+
+/* chatbox_dispatchTable_804C058(r5 = chatbox) -> returns through lr.
+ * The handler's results in r2, r8-r12 are left by the callee and are not touched here. */
 Next chatbox_dispatchTable_804C058(void) {
-    u32 selector = LD8(R5 + 0x10);
-    u32 handler  = LD32(A_off_804C06C + selector);
-
-    R0 = handler;
-    R1 = selector;
-
-    if (handler == LD32(A_off_804C06C))
-        GUEST_CALL(sub_804C08C);
-    else if (handler == LD32(A_off_804C06C + 4))
-        GUEST_CALL(chatbox_stepIfGatesOpen_804C11C);
-
+    chatbox_run_state_handler(R5);
     RETURN_TO_CALLER();
 }
 
