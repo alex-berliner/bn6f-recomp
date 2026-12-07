@@ -866,44 +866,42 @@ Next sub_80A5494(void) {
 }
 
 /* ── lookupMapEntryPair_80A54A4 ── */
-/* lookupMapEntryPair_80A54A4(r10 = Toolkit*, r5 = ?):
- * Looks up a per-map entry table for the current map; returns a base pointer and a
- * string/secondary pointer to one of six fixed tables (two arrays of three pointers each).
- *
- * If the current map group is 0x85 (a special case, likely a battle/mini-game area), the
- * index used is 2; otherwise it comes from the map number byte. The index is then left-
- * shifted by 2 to index a pair of pointer tables. A final byte at offset 4 of *r5 acts as
- * a sub-index, multiplied by 4, and is added into both returned pointers.
- *
- * Outputs: r0 = first pointer + sub-offset; r1 = second pointer + sub-offset.
- */
+/* Two results of lookupMapEntryPair_80A54A4: the entries from both tables (r0, r1). */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} MapEntryPair;
+
+/* Map group that always uses table slot 2 instead of the map number. */
+#define MAP_GROUP_FIXED_SLOT 0x85
+
+/* Looks up one entry in each of the two per-map pointer tables for the current
+ * game state, then offsets both by the object's byte at +4 (scaled by 4).
+ * toolkit: the Toolkit pointer, obj: the object whose byte at +4 selects the entry. */
+static MapEntryPair lookup_map_entry_pair(u32 toolkit, u32 obj) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 slot;
+    u32 offset;
+    MapEntryPair pair;
+
+    if (LD8(game_state + oGameState_MapGroup) == MAP_GROUP_FIXED_SLOT)
+        slot = 2;
+    else
+        slot = LD8(game_state + oGameState_MapNumber);
+
+    offset = (slot << 2);
+    u32 entry_index_offset = LD8(obj + 4) * 4;
+
+    pair.r0 = LD32(A_off_80A54D8 + offset) + entry_index_offset;
+    pair.r1 = LD32(A_off_80A54E4 + offset) + entry_index_offset;
+    return pair;
+}
+
+/* lookupMapEntryPair_80A54A4: r5 = object, r10 = Toolkit -> r0, r1 */
 Next lookupMapEntryPair_80A54A4(void) {
-    u32 toolkit_base = R10;
-    u32 game_state = LD32(toolkit_base + oToolkit_GameStatePtr);
-    u32 idx;
-    u32 sub;
-
-    /* Pick the table index: forced to 2 when the map group is 0x85,
-     * otherwise read it from the map number. */
-    if (LD8(game_state + oGameState_MapGroup) == 0x85) {
-        idx = 2;
-    } else {
-        idx = LD8(game_state + oGameState_MapNumber);
-    }
-
-    idx <<= 2;
-
-    /* The sub-offset is a byte at offset 4 of *r5, scaled by 4 (element size). */
-    sub = (u32)LD8(R5 + 4) * 4;
-
-    /* Two parallel pointer tables, each with three entries, stored as
-     * little-endian u32s in the ROM at the addresses the original ldr-pseudo loads.
-     *   0x80A54D8: { 0x80A5358, 0x80A5384, 0x80A5384 }
-     *   0x80A54E4: { 0x80A53B0, 0x80A53DC, 0x80A5408 }
-     * Index by `idx` (already shifted left by 2) and add `sub`. */
-    R0 = LD32(0x80A54D8 + idx) + sub;
-    R1 = LD32(0x80A54E4 + idx) + sub;
-
+    MapEntryPair pair = lookup_map_entry_pair(R10, R5);
+    R0 = pair.r0;
+    R1 = pair.r1;
     RETURN_TO_CALLER();
 }
 
@@ -1066,71 +1064,123 @@ Next owMapObject_bbsObjectInit_80A5514(void) {
 }
 
 /* ── owMapObject_bbsObjectUpdate_80A5588 ── */
-/* owMapObject_bbsObjectUpdate_80A5588: cutscene/sprite step (bank 0x68).
- *   inputs:  r5 r6 r10 lr
- *   outputs: r2 r5 r10 r11
- *   clobbers (scratch for callees): nz c v r0 r1 r3 lr
- *   preserved: r4 r5 r6 r7 r8 r9 r12
- *
- * The original pushes only LR, so the stack frame is just the return address.
- * Behaviour: if either of the two cutscene-script-pos checks is non-zero, or
- * the 0x80 chatbox flag is set, or owPlayer_isBusyOrCutsceneActive_809E462 returns non-zero, skip everything
- * (including sprite_update). Otherwise call reqBBS_updateBobbingCameraAndPlayChime_80A55D4, then test EVENT_4EA /
- * EVENT_4EB; if either is set skip to sprite_update. Otherwise, when the byte
- * at r6+8 is not 2, call checkBbsReqFlag_80A5744. sprite_update always runs past the
- * early-out block.
- */
-Next owMapObject_bbsObjectUpdate_80A5588(void) {
-    /* If either cutscene-script-position probe is non-zero, bail entirely. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_owMapObject_bbsObjectUpdate_80A5588;
+/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F40 has no typed C interface yet */
+static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_owMapObject_bbsObjectUpdate_80A5588 call_cutscene_checkOriginalCutsceneScriptPos_8036F40_owMapObject_bbsObjectUpdate_80A5588(void) {
     GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F40);
-    if (!ZERO_FLAG()) {
-        RETURN_TO_CALLER();
-    }
+    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_owMapObject_bbsObjectUpdate_80A5588){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
+typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_owMapObject_bbsObjectUpdate_80A5588;
+/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 has no typed C interface yet */
+static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_owMapObject_bbsObjectUpdate_80A5588 call_cutscene_checkOriginalCutsceneScriptPos_8036F58_owMapObject_bbsObjectUpdate_80A5588(void) {
     GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F58);
-    if (!ZERO_FLAG()) {
-        RETURN_TO_CALLER();
-    }
+    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_owMapObject_bbsObjectUpdate_80A5588){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* Chatbox masked-flag 0x80 set?  bail entirely. */
-    R0 = 0x80;
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
+    R0 = r0;
     GUEST_CALL(chatbox_mask_eFlags2009F38);
-    if (!ZERO_FLAG()) {
-        RETURN_TO_CALLER();
-    }
+    return (call_chatbox_mask_eFlags2009F38_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* owPlayer_isBusyOrCutsceneActive_809E462 returns non-zero?  bail entirely. */
+typedef struct { u32 r1; bool z, n; } call_owPlayer_isBusyOrCutsceneActive_809E462_result;
+/* register form: generated wrapper: owPlayer_isBusyOrCutsceneActive_809E462 has no typed C interface yet */
+static inline call_owPlayer_isBusyOrCutsceneActive_809E462_result call_owPlayer_isBusyOrCutsceneActive_809E462(void) {
     GUEST_CALL(owPlayer_isBusyOrCutsceneActive_809E462);
-    if (!ZERO_FLAG()) {
-        RETURN_TO_CALLER();
-    }
+    return (call_owPlayer_isBusyOrCutsceneActive_809E462_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* Run reqBBS_updateBobbingCameraAndPlayChime_80A55D4 unconditionally past the early-outs. */
+typedef struct { u32 r4, r5, r6, r10; } call_reqBBS_updateBobbingCameraAndPlayChime_80A55D4_result;
+/* register form: generated wrapper: reqBBS_updateBobbingCameraAndPlayChime_80A55D4 has no typed C interface yet */
+static inline call_reqBBS_updateBobbingCameraAndPlayChime_80A55D4_result call_reqBBS_updateBobbingCameraAndPlayChime_80A55D4(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
     GUEST_CALL(reqBBS_updateBobbingCameraAndPlayChime_80A55D4);
+    return (call_reqBBS_updateBobbingCameraAndPlayChime_80A55D4_result){ R4, R5, R6, R10 };
+}
 
-    /* If EVENT_4EA is set, skip the inner block (still sprite_update). */
-    R0 = EVENT_4EA >> 8;
-    R1 = EVENT_4EA & 0xFF;
+typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    if (!ZERO_FLAG()) {
-        goto update_and_return;
-    }
+    return (call_TestEventFlagFromImmediate_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* If EVENT_4EB is set, skip the inner block (still sprite_update). */
-    R0 = EVENT_4EB >> 8;
-    R1 = EVENT_4EB & 0xFF;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    if (!ZERO_FLAG()) {
-        goto update_and_return;
-    }
+typedef struct { u32 r4, r5, r6, r10, r11; } call_checkBbsReqFlag_80A5744_result;
+/* register form: generated wrapper: checkBbsReqFlag_80A5744 has no typed C interface yet */
+static inline call_checkBbsReqFlag_80A5744_result call_checkBbsReqFlag_80A5744(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(checkBbsReqFlag_80A5744);
+    return (call_checkBbsReqFlag_80A5744_result){ R4, R5, R6, R10, R11 };
+}
 
-    /* Inner block: only when the r6+8 byte is not 2. */
-    if (LD8(R6 + 8) != 2) {
-        GUEST_CALL(checkBbsReqFlag_80A5744);
-    }
-
-update_and_return:
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_owMapObject_bbsObjectUpdate_80A5588;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_owMapObject_bbsObjectUpdate_80A5588 call_sprite_update_owMapObject_bbsObjectUpdate_80A5588(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_owMapObject_bbsObjectUpdate_80A5588){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* owMapObject_bbsObjectUpdate_80A5588: per-frame BBS object update.
+ * Returns early if a cutscene, the chat box, or the player is busy. Otherwise
+ * it runs the bobbing camera and chime, checks the BBS request if it is still
+ * pending, and always ends with sprite_update. The registers the callees
+ * leave behind (r4, r10, r11, r2) are kept by the guest state, so the adapter
+ * writes no outputs. */
+
+/* Returns true when the BBS request should be checked this frame: neither
+ * BBS event flag is set and the object's state byte at +8 is not 2. */
+static bool bbs_request_pending(u32 object) {
+    /* EVENT_4EA (bank 4, flag 0xEA): set means no request */
+    if (!call_TestEventFlagFromImmediate(4, 0xEA).z)
+        return false;
+    /* EVENT_4EB (bank 4, flag 0xEB): set means no request */
+    if (!call_TestEventFlagFromImmediate(4, 0xEB).z)
+        return false;
+    /* Object state byte at +8 must not be 2 */
+    return LD8(object + 8) != 2;
+}
+
+static void bbs_object_update(u32 r5, u32 object) {
+    /* Bail out if any cutscene, chat box, or player-busy check is active */
+    if (!call_cutscene_checkOriginalCutsceneScriptPos_8036F40_owMapObject_bbsObjectUpdate_80A5588().z)
+        return;
+    if (!call_cutscene_checkOriginalCutsceneScriptPos_8036F58_owMapObject_bbsObjectUpdate_80A5588().z)
+        return;
+    if (!call_chatbox_mask_eFlags2009F38(0x80).z)   /* 0x80: chat box flag */
+        return;
+    if (!call_owPlayer_isBusyOrCutsceneActive_809E462().z)
+        return;
+
+    /* Bobbing camera and chime; it returns the updated r5 and r6 */
+    call_reqBBS_updateBobbingCameraAndPlayChime_80A55D4_result chime =
+        call_reqBBS_updateBobbingCameraAndPlayChime_80A55D4(r5, object);
+    r5 = chime.r5;
+    object = chime.r6;
+
+    /* Check the pending BBS request if it is still wanted */
+    if (bbs_request_pending(object)) {
+        call_checkBbsReqFlag_80A5744_result request =
+            call_checkBbsReqFlag_80A5744(r5, object);
+        r5 = request.r5;
+        object = request.r6;
+    }
+
+    call_sprite_update_owMapObject_bbsObjectUpdate_80A5588(r5);
+}
+
+/* Thin adapter: r5 and r6 are the inputs. The typed function returns nothing,
+ * and the callees leave their outputs in the guest registers. */
+Next owMapObject_bbsObjectUpdate_80A5588(void) {
+    bbs_object_update(R5, R6);
     RETURN_TO_CALLER();
 }
 
@@ -1273,61 +1323,84 @@ Next owMap_getHotspotBoundaryForMapGroup_80A5724(void) {
 }
 
 /* ── checkBbsReqFlag_80A5744 ── */
-/* checkBbsReqFlag_80A5744: Check if BBS response byte is equal to a sentinel; if not,
- * set an event flag (4, 234 -> EVENT_4EA).
- *
- *   inputs:  r5, r6, r10, lr
- *   outputs: r5, r10, r11 (preserved)
- *   clobbers: r0, r1, r2, r3, lr, nz, c, v
- */
-Next checkBbsReqFlag_80A5744(void) {
-    u8 response;
-
-    /* Skip everything if no BBS request is pending. */
-    response = LD8(R5 + 5);
-    if (response == 0)
-        goto done;
-
-    /* Issue the BBS request and compare its return code (minus 0xC0) to
-     * the saved request byte; only set the event flag on mismatch. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_reqBBS_81409E4_result;
+/* register form: generated wrapper: reqBBS_81409E4 has no typed C interface yet */
+static inline call_reqBBS_81409E4_result call_reqBBS_81409E4(void) {
     GUEST_CALL(reqBBS_81409E4);
-    R0 = (u32)R0 - 0xC0;
-    if ((u32)R0 == LD8(R6 + 5))
-        goto done;
+    return (call_reqBBS_81409E4_result){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    /* Set event flag 4 / 234. */
-    R0 = 4;
-    R1 = 0xEA;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline void call_SetEventFlagFromImmediate_checkBbsReqFlag_80A5744(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
+}
 
-done:
+/* checkBbsReqFlag_80A5744: if the byte at +5 of obj_a is nonzero, take the BBS request
+ * value (minus 0xC0) and compare it with the byte at +5 of obj_b. If they differ,
+ * set event flag EVENT_4EA (group 4, index 0xEA). Registers are unchanged on return. */
+static void check_bbs_req_flag(u32 obj_a, u32 obj_b) {
+    if (LD8(obj_a + 5) == 0)
+        return;
+    u32 request = call_reqBBS_81409E4().r0;
+    if (request - 0xC0 == LD8(obj_b + 5))
+        return;
+    call_SetEventFlagFromImmediate_checkBbsReqFlag_80A5744(4, 0xEA);   /* movflag EVENT_4EA */
+}
+
+/* Thin adapter: r5 = obj_a, r6 = obj_b. No outputs or flags are set. */
+Next checkBbsReqFlag_80A5744(void) {
+    check_bbs_req_flag(R5, R6);
     RETURN_TO_CALLER();
 }
 
 /* ── pickBBSMsgForMapGroup_80A5764 ── */
-/* pickBBSMsgForMapGroup_80A5764: picks one of two small tables of (u32, u32) pairs based on the current
- * map group, then returns the second word of the entry selected by reqBBS_81409D0(4).
- *
- * The two source tables each hold 5 (id, msg) pairs laid out as 5 little-endian u32s.
- * The id is in the low 16 bits and the msg in the high 16 bits; reqBBS returns an
- * index 0..4 into whichever table matches the area.
- *
- *   inputs:  r10 lr
- *   outputs: r0 r5 r6
- *   clobbers: nz c v r1 r2 r3
- *   preserved: r4 r5 r6 r7
- */
-Next pickBBSMsgForMapGroup_80A5764(void) {
-    u32 game_state = LD32(R10 + oToolkit_GameStatePtr);
-    u32 map_group  = LD8(game_state + 4);
-
-    /* Map group 0x85 (Beast+ gate links area) uses the alternate table. */
-    u32 table_addr = (map_group == 0x85) ? (u32)A_byte_80A579C : (u32)A_byte_80A578C;
-
-    R0 = 4;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r7; } call_reqBBS_81409D0_result_pickBBSMsgForMapGroup_80A5764;
+/* register form: generated wrapper: reqBBS_81409D0 has no typed C interface yet */
+static inline call_reqBBS_81409D0_result_pickBBSMsgForMapGroup_80A5764 call_reqBBS_81409D0_pickBBSMsgForMapGroup_80A5764(u32 r0) {
+    R0 = r0;
     GUEST_CALL(reqBBS_81409D0);
-    R0 = LD32(table_addr + (R0 << 2));
+    return (call_reqBBS_81409D0_result_pickBBSMsgForMapGroup_80A5764){ R0, R7 };
+}
 
+/* Map group 0x85 reads its word table from byte_80A579C; every other group reads
+ * byte_80A578C. reqBBS_81409D0(4) returns an index in r0. The lookup reads the
+ * word at table + index * 4, using the r7 that the call leaves behind.
+ *
+ * reqBBS does not always write r7. When it leaves r7 alone, the value it returns
+ * is the r7 the caller had, so the table must be in r7 before the call. The
+ * generated wrapper passes only r0, so r7 is set directly. The original's pop
+ * restores the entry r7 at return, so it is restored here as well.
+ *
+ * register form: the callee reads its table base from guest r7 when it does not
+ * write r7, and the wrapper has no argument for r7, so r7 must hold the table at
+ * the call. The entry r7 is put back afterwards, as the original's pop does.
+ */
+static u32 pick_bbs_msg_for_map_group(u32 toolkit, u32 entry_r7) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 map_group = LD8(game_state + oGameState_MapGroup);
+    u32 table;
+
+    if (map_group == 0x85)
+        table = A_byte_80A579C;
+    else
+        table = A_byte_80A578C;
+
+    R7 = table;
+    call_reqBBS_81409D0_result_pickBBSMsgForMapGroup_80A5764 req = call_reqBBS_81409D0_pickBBSMsgForMapGroup_80A5764(4);
+    R7 = entry_r7;
+
+    /* Word at table + index * 4 */
+    return LD32(req.r7 + (req.r0 << 2));
+}
+
+/* Only r0 is a result. r5 and r6 are not written here, and r4 and r7 come back
+ * to their entry values. */
+Next pickBBSMsgForMapGroup_80A5764(void) {
+    R0 = pick_bbs_msg_for_map_group(R10, R7);
     RETURN_TO_CALLER();
 }
 
@@ -6208,37 +6281,44 @@ Next isEventFlag213Set_80AA778(void) {
 }
 
 /* ── tryEvent214LuckyRoll_80AA78C ── */
-/* tryEvent214LuckyRoll_80AA78C: decides whether the EVENT_214 encounter is "lucky".
- * Returns 1 when the event flag (immediate 2) is set and a roll in [0,255]
- * is <= 0xC0 (i.e. with probability ~75% when the flag is set).
- *
- *   inputs:  r10 lr
- *   outputs: r0 r2 r4 r7
- *   clobbers: nz c v r1 r3 lr
- *   preserved: r4 r7
- */
-Next tryEvent214LuckyRoll_80AA78C(void) {
-    u32 lucky = 0;
-
-    /* TestEventFlagFromImmediate takes the flag index in R1 (low 16 bits used):
-     * the original lifts R0=2 (the EVENT_214 selector) and R1=0x14 (20),
-     * and TestEventFlagFromImmediate is the variant driven by R1 here. */
-    R0 = 2;
-    R1 = 0x14;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_tryEvent214LuckyRoll_80AA78C;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_tryEvent214LuckyRoll_80AA78C call_TestEventFlagFromImmediate_tryEvent214LuckyRoll_80AA78C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    if (ZERO_FLAG()) {
-        /* Flag not set: lucky stays 0, fall through. */
-    } else {
-        GUEST_CALL(GetPositiveSignedRNG);
-        /* Original: r0 = r0 & 0xff; cmp r0, #0xc0; bgt skip -> skip on signed >.
-         * Use the post-call R0 here; result fits in 0..255. */
-        if ((s32)(R0 & 0xFF) <= 0xC0) {
-            lucky = 1;
-        }
-    }
+    return (call_TestEventFlagFromImmediate_result_tryEvent214LuckyRoll_80AA78C){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    R0 = lucky;
-    SET_FLAGS_NZ(R0);
+typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result){ R0, R2, R3, R7 };
+}
+
+/* Event 214 lucky roll: succeeds only if EVENT_214 is set and the low byte
+ * of the positive-signed RNG roll is at most 0xC0.
+ * Returns 1 on success, 0 otherwise. */
+static u32 lucky_roll_succeeds(void) {
+    /* TestEventFlagFromImmediate: Z clear when the flag is set */
+    call_TestEventFlagFromImmediate_result_tryEvent214LuckyRoll_80AA78C flag = call_TestEventFlagFromImmediate_tryEvent214LuckyRoll_80AA78C(2, 0x14);
+    if (flag.z)
+        return 0;
+
+    /* The RNG wrapper leaves its r2/r7 results in the registers, as the original does. */
+    u32 roll = call_GetPositiveSignedRNG().r0 & 0xFF;
+    if ((s32)roll > (s32)0xC0)
+        return 0;
+
+    return 1;
+}
+
+/* tryEvent214LuckyRoll_80AA78C: r0 = 1 if the lucky roll succeeded, else 0.
+ * The original restores r4 with its pop, so r4 is not written here. */
+Next tryEvent214LuckyRoll_80AA78C(void) {
+    R0 = lucky_roll_succeeds();
     RETURN_TO_CALLER();
 }
 

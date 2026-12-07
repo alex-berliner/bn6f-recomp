@@ -1828,39 +1828,62 @@ Next sub_811A500(void) {
 }
 
 /* ── sprite_updatePositionAndClamp_811A57C ── */
-/* sprite_updatePositionAndClamp_811A57C: clamp a sprite's X coordinate against 0x3C (using a per-state
- * clamp table) and reset a state byte, then chain into sub_811A51C.
- *   inputs:  r5 (sprite object), lr
- *   outputs: r5
- *   preserved: r4 r5 r6 r7 */
-Next sprite_updatePositionAndClamp_811A57C(void) {
-    /* sprite_addCoordinates(0x10, 0) — find slot 0x10, then move origin to (0,0). */
-    R0 = 0x10;
-    R1 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_addCoordinates has no typed C interface yet */
+static inline void call_sprite_addCoordinates(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
     GUEST_CALL(sprite_addCoordinates);
+}
 
-    /* x = sprite_getCoordinates() */
+typedef struct { u32 r0; } call_sprite_getCoordinates_result;
+/* register form: generated wrapper: sprite_getCoordinates has no typed C interface yet */
+static inline call_sprite_getCoordinates_result call_sprite_getCoordinates(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_getCoordinates);
-    s32 x = (s32)R0;
+    return (call_sprite_getCoordinates_result){ R0 };
+}
 
-    if (x >= 0x3C) {
-        /* Load per-sprite clamp value: table at byte_811A5AC (u16 array),
-         * indexed by the low byte of r5+6 (state byte), shifted left by 1. */
-        u32 index = (u32)LD8(R5 + 6) << 1;
-        u16 clamp = LD16(A_byte_811A5AC + index);
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline void call_sprite_setCoordinates_sprite_updatePositionAndClamp_811A57C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+}
 
-        /* sprite_setCoordinates(0x3C, clamp) — set X to 0x3C, Y to table value. */
-        R0 = 0x3C;
-        R1 = clamp;
-        GUEST_CALL(sprite_setCoordinates);
+typedef struct { u32 r5; } call_sub_811A51C_result;
+/* register form: generated wrapper: sub_811A51C has no typed C interface yet */
+static inline call_sub_811A51C_result call_sub_811A51C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_811A51C);
+    return (call_sub_811A51C_result){ R5 };
+}
 
-        /* r5+7 = 0 (clear the state flag). */
-        ST8(R5 + 7, 0);
+/* Table of 16-bit values (A_byte_811A5AC), indexed by the byte at sprite+6 (doubled). */
+
+/* Advance the sprite's coordinate by 0x10 and, once it reaches 0x3C, snap it to 0x3C
+ * and set the coordinate from the table entry for the sprite's current index. The
+ * sprite's +7 byte is cleared on snap. Finally run the per-sprite update (sub_811A51C).
+ * Returns the sprite address, which the original leaves in r5. */
+static u32 sprite_updatePositionAndClamp(u32 sprite) {
+    call_sprite_addCoordinates(0x10, 0, sprite);
+
+    s32 coordinate = (s32)call_sprite_getCoordinates(sprite).r0;
+    if (coordinate >= 0x3C) {
+        u32 table_offset = (u32)LD8(sprite + 6) * 2;
+        u32 target = LD16(A_byte_811A5AC + table_offset);
+
+        call_sprite_setCoordinates_sprite_updatePositionAndClamp_811A57C(0x3C, target, sprite);
+        ST8(sprite + 7, 0);
     }
 
-    /* Chain into the next stage. */
-    GUEST_CALL(sub_811A51C);
+    return call_sub_811A51C(sprite).r5;
+}
 
+Next sprite_updatePositionAndClamp_811A57C(void) {
+    R5 = sprite_updatePositionAndClamp(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1878,40 +1901,43 @@ Next sub_811A5B4(void) {
 }
 
 /* ── sprite_setPositionByFlags_811A5BC ── */
-/* sprite_setPositionByFlags_811A5BC: Position the battle-screen sprite whose index is implied by
- * the object array R5 points into. Each per-frame entry stores three flag
- * bytes (R5+4, R5+7) that pick one of three sprite-coordinate tables and a
- * 4th byte (R5+6) that indexes a {x, y} pair inside the chosen table. The
- * (x, y) pair is then handed to sprite_setCoordinates.
- *
- *   inputs:  r5  pointer into the per-frame object array
- *   outputs: -
- *   clobbers: nz c v r0 r1 r2 r3 lr
- */
-Next sprite_setPositionByFlags_811A5BC(void) {
-    u32 tbl;
-
-    /* First flag clear? Use the "off-screen" table at byte_811A600. */
-    if (LD8(R5 + 4) != 0) {
-        /* Inner object not active either? Same off-screen table. */
-        if (LD8(R5 + 7) != 0) {
-            tbl = A_byte_811A600;
-        } else {
-            tbl = A_byte_811A5EC;
-        }
-    } else {
-        tbl = A_dword_811A5FC;
-    }
-
-    /* Read the chosen (x, y) pair (each is a signed halfword). */
-    u32 idx = (u32)LD8(R5 + 6) * 4u;
-    s32 x = (s32)LD16(tbl + idx);
-    s32 y = (s32)LD16(tbl + idx + 2);
-
-    R0 = (u32)x;
-    R1 = (u32)y;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool v; } call_sprite_setCoordinates_result_sprite_setPositionByFlags_811A5BC;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_sprite_setPositionByFlags_811A5BC call_sprite_setCoordinates_sprite_setPositionByFlags_811A5BC(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
     GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_sprite_setPositionByFlags_811A5BC){ R3, OVERFLOW_FLAG() };
+}
 
+/* sprite_setPositionByFlags_811A5BC: 0811A5BC-0811A610 THUMB
+ * Moves a sprite to an (x, y) pair taken from one of three position tables.
+ * Flag byte [+4] selects the first alternate table; if it is set, flag byte
+ * [+7] selects the second. Index byte [+6] picks the pair (4 bytes per pair).
+ * No result; calls sprite_setCoordinates(x, y, sprite). */
+
+/* Picks the position table. The original checks [+4] first and reads [+7]
+ * only when [+4] is set. */
+static u32 position_table_for(u32 sprite) {
+    if (LD8(sprite + 4) == 0)
+        return A_dword_811A5FC;
+    if (LD8(sprite + 7) == 0)
+        return A_byte_811A5EC;
+    return A_byte_811A600;
+}
+
+static void sprite_setPositionByFlags(u32 sprite) {
+    u32 table = position_table_for(sprite);
+    u32 pairOffset = (u32)LD8(sprite + 6) << 2;
+    u32 x = (u32)(s32)LDS16(table + pairOffset);
+    u32 y = (u32)(s32)LDS16(table + pairOffset + 2);
+    call_sprite_setCoordinates_sprite_setPositionByFlags_811A5BC(x, y, sprite);
+}
+
+Next sprite_setPositionByFlags_811A5BC(void) {
+    sprite_setPositionByFlags(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2026,91 +2052,172 @@ Next sub_811A6C8(void) {
 }
 
 /* ── sub_811A6DC ── */
-/* sub_811A6DC(r1 = nav_index, r7 = unit_block, r10 = ?, lr = ?):
- * Returns something via r10/r11 (set up for the caller). Picks an offset byte from
- * a small constant table indexed by nav_index, bumping the index when the unit has
- * no secondary action nav available, then forwards to sub_811A718 which records
- * the chosen nav button. */
-Next sub_811A6DC(void) {
-    u32 nav_index = R1;
-    u8  block_flags = LD8(R7 + 0x1B);
-
-    /* If this is the secondary action nav slot AND the unit has no secondary nav
-     * flag set, skip ahead by one. */
-    u32 lookup;
-    if (nav_index == 2 && (block_flags & 2) == 0)
-        lookup = nav_index + 1;
-    else
-        lookup = nav_index;
-
-    /* dword_811A700 = 0x302F1A19, treated as four bytes: {0x19,0x1A,0x2F,0x30}. */
-    R0 = LD8(A_dword_811A700 + lookup);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r10, r11; } call_sub_811A718_result;
+/* register form: generated wrapper: sub_811A718 has no typed C interface yet */
+static inline call_sub_811A718_result call_sub_811A718(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(sub_811A718);
+    return (call_sub_811A718_result){ R10, R11 };
+}
+
+/* Table of entries at A_dword_811A700 (bytes 19 1A 2F 30). */
+
+/* Returns the table byte for index. Index 2 is special: unless the flag bit
+ * 0x02 at object+0x1B is set, the byte after it is used instead. */
+static u8 pick_table_entry(u32 index, u32 object) {
+    if (index == 2 && (LD8(object + 0x1B) & 0x02) == 0)
+        return LD8(A_dword_811A700 + index + 1);
+    return LD8(A_dword_811A700 + index);
+}
+
+/* Looks up the entry for index and passes it, with index itself, to the
+ * handler sub_811A718. The handler's r10/r11 results stay in place. */
+static void dispatch_table_entry(u32 index, u32 object) {
+    u8 entry = pick_table_entry(index, object);
+    call_sub_811A718(entry, index);
+}
+
+/* sub_811A6DC(r1 = index, r7 = object) -> r10, r11 (set by sub_811A718) */
+Next sub_811A6DC(void) {
+    dispatch_table_entry(R1, R7);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_811A718 ── */
-Next sub_811A718(void) {
-    u32 text_ptr = R0;
-    u32 chapter  = R1;
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-
-    u32 dst_buf       = LD32(A_off_811A740 + (chapter << 2));
-    u32 layout_flags = LD32(A_byte_811A754 + (chapter << 2));
-
-    /* renderTextGfx_8045F8C wants r4=8, r5=1, r6=dword_86B7AE0, r7=0
-     * (it reads them as its own scratch), but r4-r7 are callee-saved in
-     * this function, so we restore the caller's values on return. */
-    R4 = 8;
-    R5 = 1;
-    R6 = A_dword_86B7AE0;
-    R7 = 0;
-
-    R0 = A_eTextScript201BA20;
-    R1 = text_ptr;
-    R2 = dst_buf;
-    R3 = layout_flags;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_renderTextGfx_8045F8C_result;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+/* Result of the text-render bank call: the registers the caller reads back,
+ * plus r4-r7 passed through so the adapter can restore them. */
+typedef struct {
+    u32 r10;
+    u32 r11;
+    u32 r4;
+    u32 r5;
+    u32 r6;
+    u32 r7;
+} TextBankRegs;
 
+/* Render one text block into the buffer selected by bankIndex (0..3).
+ * The renderer overwrites r4-r7 with its own arguments, so the caller's
+ * r4-r7 (entryR4..entryR7) are returned unchanged for the adapter to restore. */
+static TextBankRegs render_text_bank(u32 textArg, u32 bankIndex,
+                                     u32 entryR4, u32 entryR5,
+                                     u32 entryR6, u32 entryR7) {
+    /* Per-bank buffer address and packed setup word. */
+    u32 bankBuffer = LD32(A_off_811A740 + (bankIndex << 2));
+    u32 bankSetup  = LD32(A_byte_811A754 + (bankIndex << 2));
+
+    call_renderTextGfx_8045F8C_result res = call_renderTextGfx_8045F8C(
+        A_eTextScript201BA20,   /* r0: text script state */
+        textArg,                /* r1: caller's r0 */
+        bankBuffer,             /* r2: bank buffer address */
+        bankSetup,              /* r3: bank setup word */
+        8,                      /* r4: fixed size */
+        1,                      /* r5: fixed flag */
+        A_dword_86B7AE0,        /* r6: shared table */
+        0);                     /* r7: zero */
+
+    TextBankRegs out;
+    out.r10 = res.r10;
+    out.r11 = res.r11;
+    out.r4 = entryR4;
+    out.r5 = entryR5;
+    out.r6 = entryR6;
+    out.r7 = entryR7;
+    return out;
+}
+
+/* sub_811A718(r0 = text arg, r1 = bank index, r4-r7 = preserved, r10 = in/out) -> r10, r11 */
+Next sub_811A718(void) {
+    TextBankRegs regs = render_text_bank(R0, R1, R4, R5, R6, R7);
+    /* register form: the renderer's wrapper overwrites r4-r7 with its own
+     * arguments; the original restores them from the stack, so they are
+     * written back here from the values passed in. */
+    R10 = regs.r10;
+    R11 = regs.r11;
+    R4 = regs.r4;
+    R5 = regs.r5;
+    R6 = regs.r6;
+    R7 = regs.r7;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_811A768 ── */
-/* sub_811A768(r0=sprite, r1=var):
- *   Add (R0, 0) to the sprite via sprite_addCoordinates (which uses R5
- *   as the sprite pointer and writes back into the sprite struct, e.g.
- *   var+0x2c), then read back the x-coordinate with sprite_getCoordinates.
- *   If it is < -48, write 8 to var+8 and return 0; otherwise return 1.
- *   R4 and R5 are preserved across the call (the helper functions use R5
- *   to locate the sprite, so we must set R5=var before invoking them). */
-Next sub_811A768(void) {
-    u32 var = R1;
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-
-    R5 = var;
-    R4 = 1;
-    R1 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_addCoordinates has no typed C interface yet */
+static inline void call_sprite_addCoordinates_sub_811A768(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
     GUEST_CALL(sprite_addCoordinates);
-    GUEST_CALL(sprite_getCoordinates);
+}
 
-    SET_FLAGS_CMP(R0, 0xFFFFFFD0u);
-    if ((s32)R0 < (s32)0xFFFFFFD0) {
-        ST8(var + 8, 8);
-        R0 = 0;
-        R4 = 0;
-    } else {
-        R0 = 1;
+typedef struct { u32 r0, r3; } call_sprite_getCoordinates_result_sub_811A768;
+/* register form: generated wrapper: sprite_getCoordinates has no typed C interface yet */
+static inline call_sprite_getCoordinates_result_sub_811A768 call_sprite_getCoordinates_sub_811A768(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getCoordinates);
+    return (call_sprite_getCoordinates_result_sub_811A768){ R0, R3 };
+}
+
+/* sub_811A768: advance a sprite's coordinates, then check whether it has
+ * dropped below the screen limit. If so, mark the object (byte at +8) with
+ * 8 and report that it is no longer on screen.
+ *
+ * The original pops r4 and r5 back to their entry values before returning,
+ * so this function passes them through unchanged. Returns the r0 result
+ * (1 while the sprite is still in range, else 0). */
+#define OFFSCREEN_LIMIT       (-48)   /* 0xFFFFFFD0, compared as signed */
+#define OBJECT_FLAG_OFFSET    8       /* byte offset in the object */
+#define OFFSCREEN_FLAG_VALUE  8
+
+typedef struct {
+    u32 result;   /* r0: 1 if still on screen, else 0 */
+    u32 saved_r4; /* r4 as on entry (restored by the original's pop) */
+    u32 saved_r5; /* r5 as on entry (restored by the original's pop) */
+} offscreen_result;
+
+static offscreen_result step_sprite_and_check_offscreen(u32 sprite, u32 object,
+                                                        u32 entry_r4, u32 entry_r5) {
+    offscreen_result res;
+    u32 still_on_screen = 1;
+
+    call_sprite_addCoordinates_sub_811A768(sprite, 0, object);
+
+    u32 coord = call_sprite_getCoordinates_sub_811A768(object).r0;
+    if ((s32)coord < OFFSCREEN_LIMIT) {
+        ST8(object + OBJECT_FLAG_OFFSET, OFFSCREEN_FLAG_VALUE);
+        still_on_screen = 0;
     }
 
-    R4 = saved_r4;
-    R5 = saved_r5;
+    res.result = still_on_screen;
+    res.saved_r4 = entry_r4;
+    res.saved_r5 = entry_r5;
+    return res;
+}
 
+/* sub_811A768(r0 = sprite, r1 = object, r4/r5 preserved) -> r0 */
+Next sub_811A768(void) {
+    offscreen_result res = step_sprite_and_check_offscreen(R0, R1, R4, R5);
+    R0 = res.result;
+    R4 = res.saved_r4;
+    R5 = res.saved_r5;
     RETURN_TO_CALLER();
 }
 

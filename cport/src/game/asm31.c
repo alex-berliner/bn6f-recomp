@@ -1815,24 +1815,38 @@ Next sub_80C0912(void) {
 }
 
 /* ── battle_panelObject_tryTargetAndSetPhase_80C0938 ── */
-/* battle_panelObject_tryTargetAndSetPhase_80C0938(r5 = battle object pointer):
- * Try to find a panel target via object_findNearestFrontPanelTarget.
- * On success: stash the picked param bytes into the object's Param3/Param4 and set
- *   its phase to 4 (the "execute panel effect" phase).
- * On failure: set its current action to 0xC and its phase to 0 (idle / no target).
- *   r5 is preserved; object_findNearestFrontPanelTarget may clobber nz/c/v and r0..r3. */
-Next battle_panelObject_tryTargetAndSetPhase_80C0938(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r5; } call_object_findNearestFrontPanelTarget_result;
+/* register form: generated wrapper: object_findNearestFrontPanelTarget has no typed C interface yet */
+static inline call_object_findNearestFrontPanelTarget_result call_object_findNearestFrontPanelTarget(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_findNearestFrontPanelTarget);
+    return (call_object_findNearestFrontPanelTarget_result){ R0, R1, R5 };
+}
 
-    if (R0 != 0) {
-        ST8(R5 + oBattleObject_Param3, (u8)R0);
-        ST8(R5 + oBattleObject_Param4, (u8)R1);
-        ST16(R5 + oBattleObject_CurPhaseAndPhaseInitialized, 4);
+/* Look for a front-panel target for this battle object. If one is found, record its
+ * panel coordinates and enter phase 4. Otherwise cancel the action (0x0C) and reset
+ * the phase to 0. The object pointer (r5) is preserved. */
+#define TARGET_FOUND_PHASE 4
+#define ACTION_NO_TARGET 0x0C
+#define PHASE_RESET 0
+
+static void try_target_and_set_phase(u32 object) {
+    call_object_findNearestFrontPanelTarget_result found =
+        call_object_findNearestFrontPanelTarget(object);
+
+    if (found.r0 != 0) {
+        ST8(object + oBattleObject_Param3, (u8)found.r0);
+        ST8(object + oBattleObject_Param4, (u8)found.r1);
+        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, TARGET_FOUND_PHASE);
     } else {
-        ST8(R5 + oBattleObject_CurAction, 0xC);
-        ST16(R5 + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        ST8(object + oBattleObject_CurAction, ACTION_NO_TARGET);
+        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, PHASE_RESET);
     }
+}
 
+Next battle_panelObject_tryTargetAndSetPhase_80C0938(void) {
+    try_target_and_set_phase(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1865,39 +1879,48 @@ Next sub_80C0956(void) {
 }
 
 /* ── battleObject_jumpUpPhase_80C0988 ── */
-/* battleObject_jumpUpPhase_80C0988: Z-axis pop-up animation for a battle object.
- *
- * First time through, arms the upward jump (Z velocity 0x0F0000, 4-frame
- * period timer) and stamps the phase-init flag to 4. On later ticks it
- * integrates Z by ZVelocity; once Z has risen past 0xA0 in the high half
- * the object's phase advances to 0xC and we exit. The 4-frame period
- * timer counts down each visit, calling sub_80C0DC2 every 5 frames.
- */
-Next battleObject_jumpUpPhase_80C0988(void) {
-    if (!LD8(R5 + oBattleObject_PhaseInitialized)) {
-        /* First time: launch the object upward and arm the period timer. */
-        ST16(R5 + oBattleObject_Timer, 4);
-        ST32(R5 + oBattleObject_ZVelocity, 0x0F0000);
-        ST8(R5 + oBattleObject_PhaseInitialized, 4);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_80C0DC2_result_battleObject_jumpUpPhase_80C0988;
+/* register form: generated wrapper: sub_80C0DC2 has no typed C interface yet */
+static inline call_sub_80C0DC2_result_battleObject_jumpUpPhase_80C0988 call_sub_80C0DC2_battleObject_jumpUpPhase_80C0988(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_80C0DC2);
+    return (call_sub_80C0DC2_result_battleObject_jumpUpPhase_80C0988){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battleObject_jumpUpPhase_80C0988 (080C0988-080C09C6).
+ * Jump-up phase: on the first frame, set the timer, start the upward
+ * velocity and mark the phase initialized. Otherwise, apply gravity-free
+ * velocity to Z and switch to phase 0xC once the object reaches height 0xA0.
+ * Then count the timer down and, when it expires, reset it to 5 and run
+ * sub_80C0DC2 on the object. */
+static u32 battleObject_jumpUpPhase(u32 obj) {
+    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+        ST16(obj + oBattleObject_Timer, 4);
+        ST32(obj + oBattleObject_ZVelocity, 0x000F0000u);
+        ST8(obj + oBattleObject_PhaseInitialized, 4);
     } else {
-        /* Integrate Z position from velocity and check landing threshold. */
-        s32 z = (s32)LD32(R5 + oBattleObject_Z) + (s32)LD32(R5 + oBattleObject_ZVelocity);
-        ST32(R5 + oBattleObject_Z, (u32)z);
+        u32 z = LD32(obj + oBattleObject_Z) + LD32(obj + oBattleObject_ZVelocity);
+        ST32(obj + oBattleObject_Z, z);
         if (((s32)z >> 16) >= 0xA0) {
-            /* Landed: advance phase and exit. */
-            ST16(R5 + oBattleObject_CurPhaseAndPhaseInitialized, 0xC);
-            RETURN_TO_CALLER();
+            ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0xC);
+            return obj;
         }
     }
 
-    /* Tick down the period timer; call sub_80C0DC2 on roll-over. */
-    u32 timer = (u32)((s32)LD16(R5 + oBattleObject_Timer) - 1);
-    ST16(R5 + oBattleObject_Timer, (u16)timer);
-    if ((s32)timer > 0) {
-        RETURN_TO_CALLER();
-    }
-    ST16(R5 + oBattleObject_Timer, 5);
-    GUEST_CALL(sub_80C0DC2);
+    /* Count the timer down; keep running while it stays positive. */
+    s32 timer = (s32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, (u16)timer);
+    if (timer > 0)
+        return obj;
+
+    ST16(obj + oBattleObject_Timer, 5);
+    return call_sub_80C0DC2_battleObject_jumpUpPhase_80C0988(obj).r5;
+}
+
+/* sub_80C0DC2 is reached through the generated wrapper; r5 is the only output. */
+Next battleObject_jumpUpPhase_80C0988(void) {
+    R5 = battleObject_jumpUpPhase(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2040,40 +2063,31 @@ Next sub_80C0A4C(void) {
 }
 
 /* ── advancePhase3ToPhase4_80C0A6C ── */
-/* advancePhase3ToPhase4_80C0A6C — advance the phase-3 → phase-4 transition for a battle object.
- *   inputs:  r5 = battle object pointer
- *   outputs: -
- *   clobbers: nz c v r0
- *
- * First call (PhaseInitialized == 0) starts the transition: anim 3 with a
- * 9-frame timer. Subsequent calls count the timer down; when it reaches
- * zero (signed), the combined phase/state field is set to 4 to land in
- * phase 4.
- */
-Next advancePhase3ToPhase4_80C0A6C(void) {
-    if (!LD8(R5 + oBattleObject_PhaseInitialized)) {
-        /* First entry into the transition: kick off the anim + timer. */
-        ST8(R5 + oBattleObject_CurAnim, 3);
-        ST16(R5 + oBattleObject_Timer, 9);
-        R0 = 4;
-        ST8(R5 + oBattleObject_PhaseInitialized, R0);
-    } else {
-        /* Count the timer down and, once it expires, move to phase 4.
-         * The subtraction and signed comparison must be done in 32 bits
-         * (mirroring `sub r0,#1` + `bgt` on the full register after the
-         * `ldrh` zero-extends into r0); using 16-bit signed math here
-         * disagrees for large timer values (e.g. 0xFFFF). */
-        u32 timer = (u32)LD16(R5 + oBattleObject_Timer) - 1;
-        ST16(R5 + oBattleObject_Timer, (u16)timer);
-        if ((s32)timer > 0) {
-            /* Still counting — leave the object in this sub-phase. */
-            R0 = timer;
-        } else {
-            /* Timer expired: advance to phase 4. */
-            R0 = 4;
-            ST16(R5 + oBattleObject_CurPhaseAndPhaseInitialized, R0);
-        }
+/* Phase 3 -> 4 transition for a battle object (r5 = object).
+ * First call: set the animation to 3, load the timer with 9, and mark the phase as
+ * initialized (4). Later calls: count the timer down, and once it has run out, move
+ * the object to phase 4. Leaves r0, the flags and the callee-saved registers alone. */
+static void advance_phase3_to_phase4(u32 obj) {
+    s32 timer;
+
+    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+        ST8(obj + oBattleObject_CurAnim, 3);
+        ST16(obj + oBattleObject_Timer, 9);
+        ST8(obj + oBattleObject_PhaseInitialized, 4);
+        return;
     }
+
+    timer = (s32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, (u16)timer);
+    if (timer > 0)
+        return;
+
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 4);
+}
+
+/* advancePhase3ToPhase4_80C0A6C: r5 = object, returns nothing. */
+Next advancePhase3ToPhase4_80C0A6C(void) {
+    advance_phase3_to_phase4(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2137,45 +2151,59 @@ Next sub_80C0B76(void) {
 }
 
 /* ── battleObject_tickHitReact_80C0B90 ── */
-/* battleObject_tickHitReact_80C0B90: per-frame update for a battle object's freeze/hit-react phase.
- *
- * PhaseInit byte acts as a tiny state machine:
- *   0  -> first tick: kick off the reaction anim, play its SFX (0xBE), arm a
- *         5-frame timer, then mark state = 4 so we don't re-enter.
- *   !=0-> count the timer down each tick. When it reaches 0, clear flag 0x02
- *         in the object's header flags and advance CurPhase to 4. */
-Next battleObject_tickHitReact_80C0B90(void) {
-    u8 phaseInit = LD8(R5 + oBattleObject_PhaseInitialized);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect_battleObject_tickHitReact_80C0B90(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    if (phaseInit == 0) {
-        /* First entry: trigger the reaction. */
-        ST16(R5 + oBattleObject_CurAnimAndCurAnimCopy, 2);
-        R0 = 0xBE;
-        GUEST_CALL(PlaySoundEffect);
-        ST16(R5 + oBattleObject_Timer, 5);
-        ST8(R5 + oBattleObject_PhaseInitialized, 4);
-        SET_FLAGS_NZ(4);
-    } else {
-        /* Subsequent ticks: decrement the 16-bit timer (32-bit SUB on the
-         * loaded value so the high bits match the original's flags). */
-        u32 timerVal = LD16(R5 + oBattleObject_Timer);
-        u32 newVal = timerVal - 1;
-        SET_FLAGS_NZ(newVal);
-        ST16(R5 + oBattleObject_Timer, (u16)newVal);
+/* Result of the hit-react tick: the battle object pointer and r10, as the caller expects them. */
+typedef struct {
+    u32 r5;
+    u32 r10;
+} HitReactRegs;
 
-        /* BGT (signed > 0): taken while the timer still has frames left.
-         * For the subtraction here V is always 0, so this reduces to N==0
-         * and Z==0, i.e. the result is a positive nonzero 32-bit value. */
-        if (NEGATIVE_FLAG() || ZERO_FLAG()) {
-            /* Timer expired: clear the busy flag and hand off to phase 4. */
-            u8 flags = LD8(R5 + oObjectHeader_Flags);
-            flags &= (u8)~2;
-            ST8(R5 + oObjectHeader_Flags, flags);
-            ST16(R5 + oBattleObject_CurPhaseAndPhaseInitialized, 4);
-            SET_FLAGS_NZ(4);
-        }
+/* Hit-react state machine for one battle object.
+ * Phase 0 (not yet initialized): start the hit animation, play sound 0xBE, and arm a 5-tick timer.
+ * Otherwise: count the timer down; when it runs out, clear the "hit reacting" flag and move on. */
+static HitReactRegs tickHitReact(u32 r2, u32 r5, u32 r10) {
+    HitReactRegs out = { r5, r10 };
+
+    if (LD8(r5 + oBattleObject_PhaseInitialized) == 0) {
+        ST16(r5 + oBattleObject_CurAnimAndCurAnimCopy, 2);
+
+        /* The callee may change r5 and r10, so continue with the values it returns. */
+        call_PlaySoundEffect_result snd = call_PlaySoundEffect_battleObject_tickHitReact_80C0B90(0xBE, r2);
+        out.r5 = snd.r5;
+        out.r10 = snd.r10;
+
+        ST16(out.r5 + oBattleObject_Timer, 5);
+        ST8(out.r5 + oBattleObject_PhaseInitialized, 4);
+        return out;
     }
 
+    /* Count the timer down. The branch is taken only while the new value is still positive. */
+    s32 timer = (s32)LD16(r5 + oBattleObject_Timer) - 1;
+    ST16(r5 + oBattleObject_Timer, (u16)timer);
+    if (timer > 0)
+        return out;
+
+    /* Timer expired: clear the hit-reacting bit and advance the phase. */
+    u8 flags = LD8(r5 + oObjectHeader_Flags);
+    ST8(r5 + oObjectHeader_Flags, (u8)(flags & ~2u));
+    ST16(r5 + oBattleObject_CurPhaseAndPhaseInitialized, 4);
+    return out;
+}
+
+/* battleObject_tickHitReact_80C0B90(r2, r5, r10 as on entry) -> r5, r10 */
+Next battleObject_tickHitReact_80C0B90(void) {
+    HitReactRegs out = tickHitReact(R2, R5, R10);
+    R5 = out.r5;
+    R10 = out.r10;
     RETURN_TO_CALLER();
 }
 
@@ -2207,28 +2235,49 @@ Next sub_80C0C04(void) {
 }
 
 /* ── battleObject_tickPhase3_80C0C20 ── */
-/* battleObject_tickPhase3_80C0C20: Battle-object phase-3 init/tick.
- *   inputs:  r5 (battle object), lr
- *   outputs: r5 (preserved)
- *   clobbers: r0, r1, r2, r3, lr
- *
- * On first entry (phase != 4): set timer = 10 and mark phase initialized (=4).
- * Otherwise: decrement timer; when it expires, reset the linked object via
- * sub_80E1332(related_object_1, 0) and advance phase to 4. */
-Next battleObject_tickPhase3_80C0C20(void) {
-    if (LD8(R5 + oBattleObject_PhaseInitialized) == 0) {
-        ST16(R5 + oBattleObject_Timer, (u16)0xA);
-        ST8(R5 + oBattleObject_PhaseInitialized, 4);
-    } else {
-        u32 timer = LD16(R5 + oBattleObject_Timer) - 1;
-        ST16(R5 + oBattleObject_Timer, (u16)timer);
-        if ((s32)timer <= 0) {
-            R0 = LD32(R5 + oBattleObject_RelatedObject1Ptr);
-            R1 = 0;
-            GUEST_CALL(sub_80E1332);
-            ST16(R5 + oBattleObject_CurPhaseAndPhaseInitialized, (u16)4);
-        }
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_80E1332_result;
+/* register form: generated wrapper: sub_80E1332 has no typed C interface yet */
+static inline call_sub_80E1332_result call_sub_80E1332(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(sub_80E1332);
+    return (call_sub_80E1332_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battleObject_tickPhase3_80C0C20 (080C0C20-080C0C48): phase 3 of a battle object.
+ * On first entry, set a 10-frame timer and mark the phase as initialized.
+ * Afterwards, count the timer down. When it reaches zero, call the related
+ * object's handler with r1 = 0 and advance the current phase to 4. */
+
+#define PHASE3_START_TIMER     10
+#define PHASE_INITIALIZED_FLAG 4
+#define PHASE_NEXT             4
+
+static void tick_phase3(u32 obj, u32 r2, u32 r3, u32 r4) {
+    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+        /* First frame of the phase: arm the timer and mark it initialized. */
+        ST16(obj + oBattleObject_Timer, PHASE3_START_TIMER);
+        ST8(obj + oBattleObject_PhaseInitialized, PHASE_INITIALIZED_FLAG);
+        return;
     }
+
+    /* Count down. Keep signed arithmetic so that a timer already at 0 goes negative. */
+    s32 timer = (s32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, (u16)timer);
+    if (timer > 0)
+        return;
+
+    /* Timer expired: run the related object's handler, then advance the phase. */
+    call_sub_80E1332(LD32(obj + oBattleObject_RelatedObject1Ptr), 0, r2, r3, r4);
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, PHASE_NEXT);
+}
+
+Next battleObject_tickPhase3_80C0C20(void) {
+    tick_phase3(R5, R2, R3, R4);
     RETURN_TO_CALLER();
 }
 
@@ -5033,39 +5082,92 @@ Next t3_0x8_80C5BB0(void) {
 }
 
 /* ── sub_80C5D84 ── */
-/* sub_80C5D84: destroy the battle object's collision region, then if its Param1
- * indicates a sword or wind effect, spawn the corresponding panel-based area
- * attack. Finally mark the object for destruction.
- *
- *   inputs:  r4 r5 lr
- *   outputs: r1 r5
- *   clobbers: nz c v r0 r2 r3 r4 r6 lr
- */
-Next sub_80C5D84(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_sub_80C5D84;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_sub_80C5D84 call_object_clearCollisionRegion_sub_80C5D84(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_sub_80C5D84){ R1 };
+}
 
-    u8 param1 = LD8(R5 + oBattleObject_Param1);
+typedef struct { u32 r1, r5; } call_object_spawnType3PanelHit_result;
+/* register form: generated wrapper: object_spawnType3PanelHit has no typed C interface yet */
+static inline call_object_spawnType3PanelHit_result call_object_spawnType3PanelHit(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(object_spawnType3PanelHit);
+    return (call_object_spawnType3PanelHit_result){ R1, R5 };
+}
+
+typedef struct { u32 r1, r5; } call_object_spawnType17PanelHit_result;
+/* register form: generated wrapper: object_spawnType17PanelHit has no typed C interface yet */
+static inline call_object_spawnType17PanelHit_result call_object_spawnType17PanelHit(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(object_spawnType17PanelHit);
+    return (call_object_spawnType17PanelHit_result){ R1, R5 };
+}
+
+/* Result of sub_80C5D84: the r1 and r5 values the original leaves behind. */
+typedef struct {
+    u32 r1;
+    u32 r5;
+} PanelHitResult;
+
+/* Clears the object's collision region, then for Param1 == 1 or 2 spawns the
+ * matching panel hit, and finally marks the object as destroyed. Any other
+ * Param1 only clears the collision region. */
+static PanelHitResult destroy_panel_hit_object(u32 entry_r4, u32 object) {
+    PanelHitResult result;
+    call_object_clearCollisionRegion_result_sub_80C5D84 cleared = call_object_clearCollisionRegion_sub_80C5D84(object);
+    u32 r1 = cleared.r1;
+    u32 r5 = object;
+    u32 param1 = LD8(object + oBattleObject_Param1);
 
     if (param1 == 1) {
-        /* Sword-like effect: spread damage across panels in a wide shape. */
-        R0 = LD8(R5 + oBattleObject_PanelX);
-        R1 = LD8(R5 + oBattleObject_PanelY);
-        R2 = LD8(R5 + oBattleObject_Element);
-        R3 = 0;
-        R4 = 0x3C << 8;
-        R6 = LD32(R5 + oBattleObject_DamageAndStaminaDamageCounterDisabler);
-        GUEST_CALL(object_spawnType3PanelHit);
+        u32 panel_x = LD8(object + oBattleObject_PanelX);
+        u32 panel_y = LD8(object + oBattleObject_PanelY);
+        u32 element = LD8(object + oBattleObject_Element);
+        u32 disabler = LD32(object + oBattleObject_DamageAndStaminaDamageCounterDisabler);
+        call_object_spawnType3PanelHit_result hit =
+            call_object_spawnType3PanelHit(panel_x, panel_y, element, 0, (0x3C << 8), object, disabler);
+        r1 = hit.r1;
+        r5 = hit.r5;
     } else if (param1 == 2) {
-        /* Wind-like effect: spread along the row in a single line. */
-        R0 = LD8(R5 + oBattleObject_PanelX);
-        R1 = LD8(R5 + oBattleObject_PanelY);
-        R2 = LD8(R5 + oBattleObject_Element);
-        R3 = 0;
-        R6 = LD32(R5 + oBattleObject_DamageAndStaminaDamageCounterDisabler);
-        GUEST_CALL(object_spawnType17PanelHit);
+        u32 panel_x = LD8(object + oBattleObject_PanelX);
+        u32 panel_y = LD8(object + oBattleObject_PanelY);
+        u32 element = LD8(object + oBattleObject_Element);
+        u32 disabler = LD32(object + oBattleObject_DamageAndStaminaDamageCounterDisabler);
+        call_object_spawnType17PanelHit_result hit =
+            call_object_spawnType17PanelHit(panel_x, panel_y, element, 0, entry_r4, object, disabler);
+        r1 = hit.r1;
+        r5 = hit.r5;
     }
 
-    ST32(R5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    /* The store uses r5 as it stands after any spawn call. */
+    ST32(r5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+
+    result.r1 = r1;
+    result.r5 = r5;
+    return result;
+}
+
+/* sub_80C5D84(r4 = entry r4, r5 = battle object) -> r1, r5 */
+Next sub_80C5D84(void) {
+    PanelHitResult res = destroy_panel_hit_object(R4, R5);
+    R1 = res.r1;
+    R5 = res.r5;
     RETURN_TO_CALLER();
 }
 

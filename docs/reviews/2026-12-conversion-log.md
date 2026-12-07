@@ -10,9 +10,15 @@ runs on the spare after each batch.
 | date | source / chunk | attempted | passed | installed | tokens | quota before -> after | suite | commit |
 |---|---|---|---|---|---|---|---|---|
 | 2026-12-07 | ow_player.s (new functions) | 28 | 25 | 21 | 1.05M | n/a | claude-ow2: 123 of 123 | 00313061, 3cb54fc3 |
-| 2026-12-07 | retype: queue rows 1-40 (asm03_1_1, asm03_2, asm00_0, npc and others) | 40 | 40 | 40 | 526k | 8% / 55% -> 11% / 55% | retype-1: 123 of 123 | 88c2352b (the install, swept into another agent's archive commit) and the commit that holds this row (queue, lint baseline, log) |
+| 2026-12-07 | retype: queue rows 1-40 (asm03_1_1, asm03_2, asm00_0, npc and others) | 40 | 40 | 40 | 526k | 8% / 55% -> 11% / 55% | retype-1: 123 of 123 | 88c2352b (the install, swept into another agent's archive commit), 483275b8 (queue, lint baseline, log) |
+| 2026-12-07 | retype: queue rows 41-80 (asm00_1, asm03_0, asm31 and others) | 40 | 40 | 36 | 541k | 11% / 55% -> 17% / 56% (with batches 3 and 4's calls) | retype-2: 6 of 123 failed; 4 functions taken out; retype-2c, full: 123 of 123 | next commit |
 
 Notes
 - The ow_player pilot: owMapObject_handlePlayerInteract_809D9E0 passed its 40 captured calls and failed 21 routes; it was taken out.
-- Retype batch 1: 120 of 120 of the first three batches passed so far; 118 by haiku, 2 by sonnet. The lint baseline went
+- Retype batch 1: haiku passed all 40 (the first 120 retype functions: 118 by haiku, 2 by sonnet). The lint baseline went
   down by 40 keys and 40 rows left tools/abi/retype_queue.tsv.
+- Retype batch 2: the first suite (retype-2, 40 installed) failed beastsp_r1, r2b, r2c, r6a, story1 and scn_w4m_mail.
+  The route maps show story1 and scn_w4m_mail enter only four of the 40 (battle_checkSubFlags_8128280, sub_8127FE4,
+  fieldEntityTileAnimTick_8127F54, replaySpriteFrames_811F24C, all passing their captured calls); they were taken out
+  (`uninstall` puts the register-form part back), story1, scn_w4m_mail and beastsp_r2b then passed (retype-2b), and the
+  full suite on the final tree passed (retype-2c, 123 of 123, 0 failed). The other 36 rows left the queue.

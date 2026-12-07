@@ -2065,38 +2065,35 @@ Next clearBattleStateIfEvent1708Pending_809F90C(void) {
 }
 
 /* ── recordCapsule_809F922 ── */
-/* recordCapsule_809F922: Try to record a value in the cap-table.
- * inputs:  r5 = value to store
- *          r10 (unused body, but in contract)
- *          lr = return address
- * outputs: r3 (caller expects preserved)
- * clobbers: nz, c, v, r0, r1
- * preserved: r4, r6, r7
- *
- * Reads event flag 0x1708; if it's set we bail. Otherwise we look at
- * byte_2000210, the cap-table slot index. If the index has not yet
- * reached 0x10, we bump it and store r5 into the next slot of the
- * table (slot table lives right after the index byte, at offset 0x10
- * from the same address, 4 bytes per entry). */
-Next recordCapsule_809F922(void) {
-    /* bail when flag EVENT_1708 is set (TestEventFlag returns !zf) */
-    R0 = 0x17;
-    R1 = 0x08;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    if (!ZERO_FLAG()) {
-        RETURN_TO_CALLER();
-    }
+    return (call_TestEventFlagFromImmediate_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    u32 table = A_byte_2000210;
-    u32 slot  = LD8(table);
-    if ((s32)slot >= 0x10) {
-        RETURN_TO_CALLER();
-    }
+/* Record a capsule value in the next free slot of a 16-entry table at byte_2000210.
+ * The table holds a count byte followed by 32-bit entries at +0x10. Does nothing if
+ * the event flag is already set or the table is full. */
+static void record_capsule(u32 value) {
+    /* TestEventFlagFromImmediate(flag 0x17, index 8): Z set means the flag is not set */
+    if (!call_TestEventFlagFromImmediate(0x17, 8).z)
+        return;
 
-    /* claim slot: index++, then write r5 into slot[index] (4-byte entries) */
-    ST8(table, (u8)(slot + 1));
-    ST32(table + 0x10 + slot * 4, R5);
+    u8 count = LD8(A_byte_2000210);
+    if (count >= 0x10)
+        return;
 
+    ST8(A_byte_2000210, count + 1);
+    ST32(A_byte_2000210 + 0x10 + count * 4, value);
+}
+
+/* recordCapsule_809F922(r5 = value, r10 preserved) -> r3 is left as the callee set it */
+Next recordCapsule_809F922(void) {
+    record_capsule(R5);
     RETURN_TO_CALLER();
 }
 

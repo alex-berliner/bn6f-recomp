@@ -6744,32 +6744,53 @@ Next aiAttackDispatchHandler_80FE452(void) {
 }
 
 /* ── aiAttackState_tickTimer_sub_80FE4AC ── */
-/* aiAttackState_tickTimer_sub_80FE4AC: AI attack-state tick.
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_aiAttackState_tickTimer_sub_80FE4AC;
+/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
+static inline call_object_exitAttackState_result_aiAttackState_tickTimer_sub_80FE4AC call_object_exitAttackState_aiAttackState_tickTimer_sub_80FE4AC(u32 r5, u32 r6, u32 r7) {
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_exitAttackState);
+    return (call_object_exitAttackState_result_aiAttackState_tickTimer_sub_80FE4AC){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* aiAttackState_tickTimer_sub_80FE4AC: 080FE4AC-080FE4D0 THUMB, bn6f asm31.s:157398
  *
- * Inputs:  r5 = BattleObject*, r6/r7 = AI attack vars / context, lr = return address.
- * Outputs: r1.
- * Clobbers: r0, r1, r2, r3, r6, r7, lr, flags.
- *
- * First call initializes the state (sets Unk_01 = 4, CurAnim = 0, copies Unk_18
- * into the timer Unk_10). Subsequent calls tick the timer and, when it reaches
- * zero, exit the attack state via object_exitAttackState.
+ * AI attack-state tick. If the attack has not started yet (element == 0), mark it
+ * started, clear the object's animation, and load the step timer from the attack's
+ * duration. Otherwise count the step timer down, and when it reaches zero or below,
+ * exit the attack state.
  */
-Next aiAttackState_tickTimer_sub_80FE4AC(void) {
-    if (LD8(R7 + oAIAttackVars_AttackElement) == 0) {
-        /* First-time initialization. */
-        ST8(R7 + oAIAttackVars_AttackElement, 4);
-        ST8(R5 + oBattleObject_CurAnim, 0);
-        ST16(R7 + oAIAttackVars_StepTimer, LD16(R7 + oAIAttackVars_AttackDuration));
-    } else {
-        /* Tick the countdown timer. */
-        u32 timer = LD16(R7 + oAIAttackVars_StepTimer) - 1;
-        ST16(R7 + oAIAttackVars_StepTimer, (u16)timer);
-        if (!(timer & 0x80000000) && timer != 0) {
-            /* timer > 0 signed -> still ticking, return. */
-        } else {
-            GUEST_CALL(object_exitAttackState);
-        }
+static void tick_attack_timer(u32 object, u32 r6, u32 attackVars) {
+    u8 element = LD8(attackVars + oAIAttackVars_AttackElement);
+
+    if (element == 0) {
+        /* Start the attack: mark the element as active, reset the animation,
+         * and load the step timer from the attack's duration. */
+        ST8(attackVars + oAIAttackVars_AttackElement, 4);
+        ST8(object + oBattleObject_CurAnim, 0);
+        u16 duration = LD16(attackVars + oAIAttackVars_AttackDuration);
+        ST16(attackVars + oAIAttackVars_StepTimer, duration);
+        return;
     }
+
+    /* Count the step timer down by one. The original compares the 32-bit result
+     * as signed, so keep it signed here. */
+    u16 timer = LD16(attackVars + oAIAttackVars_StepTimer);
+    s32 remaining = (s32)timer - 1;
+    ST16(attackVars + oAIAttackVars_StepTimer, (u16)remaining);
+
+    if (remaining > 0)
+        return;
+
+    /* Timer expired: leave the attack state. */
+    call_object_exitAttackState_aiAttackState_tickTimer_sub_80FE4AC(object, r6, attackVars);
+}
+
+/* aiAttackState_tickTimer_sub_80FE4AC(r5 = object, r6, r7 = attack vars) */
+Next aiAttackState_tickTimer_sub_80FE4AC(void) {
+    tick_attack_timer(R5, R6, R7);
     RETURN_TO_CALLER();
 }
 

@@ -2982,33 +2982,53 @@ Next sub_81287B4(void) {
 }
 
 /* ── sceneStep_81287DC ── */
-/* sceneStep_81287DC:
- *   inputs:  r5 r10 lr
- *   outputs: r5
- *
- * Scene step routine. If a screen fade is currently active, mark the
- * scene as needing to be cancelled (r5->field_2 = 4). Then run the two
- * per-frame scene helpers (battleObjectAffineEnqueue_8128B4C / sub_8128B98). Finally snapshot
- * the live position/animation fields into the "previous" slots of the
- * scene object so the next frame can compare against them.
- */
-Next sceneStep_81287DC(void) {
-    /* push {lr} ... pop {pc}: the original saves LR only to throw it
-       away on return, so no real stack frame is needed here. */
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     GUEST_CALL(IsScreenFadeActive);
-    if (!ZERO_FLAG()) {
-        ST8(R5 + 2, 4);
-    }
+    return (call_IsScreenFadeActive_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+typedef struct { u32 r5; } call_battleObjectAffineEnqueue_8128B4C_result;
+/* register form: generated wrapper: battleObjectAffineEnqueue_8128B4C has no typed C interface yet */
+static inline call_battleObjectAffineEnqueue_8128B4C_result call_battleObjectAffineEnqueue_8128B4C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battleObjectAffineEnqueue_8128B4C);
+    return (call_battleObjectAffineEnqueue_8128B4C_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_sub_8128B98_result;
+/* register form: generated wrapper: sub_8128B98 has no typed C interface yet */
+static inline call_sub_8128B98_result call_sub_8128B98(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sub_8128B98);
+    return (call_sub_8128B98_result){ R5 };
+}
 
-    /* snapshot live state into the "prev" fields */
-    ST16(R5 + 0x26, LD16(R5 + 0x24));
-    ST16(R5 + 0x22, LD16(R5 + 0x20));
-    ST8 (R5 + 0x0E, LD8 (R5 + 0x0D));
+/* sceneStep_81287DC: when the screen fade is not active, set the byte at +2 to 4.
+ * Then run the two object helpers and copy two halfword pairs and one byte
+ * within the object. Returns the object pointer (r5) from the last helper. */
+static u32 scene_step_refresh(u32 obj) {
+    /* The original branches past the store when Z is set, so store when Z is clear. */
+    if (!call_IsScreenFadeActive().z)
+        ST8(obj + 2, 4);
 
+    obj = call_battleObjectAffineEnqueue_8128B4C(obj).r5;
+    obj = call_sub_8128B98(obj).r5;
+
+    /* Copy the halfword at +0x24 to +0x26 and the halfword at +0x20 to +0x22. */
+    ST16(obj + 0x26, LD16(obj + 0x24));
+    ST16(obj + 0x22, LD16(obj + 0x20));
+    /* Copy the byte at +0xD to +0xE. */
+    ST8(obj + 0xE, LD8(obj + 0xD));
+
+    return obj;
+}
+
+/* sceneStep_81287DC: r5 = object -> r5 */
+Next sceneStep_81287DC(void) {
+    R5 = scene_step_refresh(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3225,48 +3245,47 @@ Next sub_8128B34(void) {
 }
 
 /* ── battleObjectAffineEnqueue_8128B4C ── */
-/* battleObjectAffineEnqueue_8128B4C: Battle object rendering entry — pack a tile/affine descriptor and
- * submit it via the affine-OBJ queue (battleObject_queueOamFromTableRow_811FAF4). Reads the battle-object
- * "visible" flag at +0x1E; if unset, returns immediately. Outputs the resulting
- * tile attribute byte back into the object at +0xC.
- *
- * inputs:  r5, r10, lr
- * outputs: r5
- * clobbers: nz, c, v, r0, r1, r2, r3, lr
- * preserved: r4, r5, r6, r7
- */
-Next battleObjectAffineEnqueue_8128B4C(void) {
-    /* R4 is callee-preserved by this function; stash and restore it. */
-    u32 saved_r4 = R4;
-
-    /* Skip entirely when the object isn't flagged visible. */
-    if (LD16(R5 + 0x1E) == 0)
-        goto done;
-
-    /* Build the affine attribute word:
-     *   base = 0x0100000   (affine-enabled OBJ group 1)
-     * If bit 0 of the object's flags (+0xD) is set, OR in 0x680000 (large +
-     * double-size affine bits), giving the extended affine variant. */
-    u32 attr01 = 0x0100000;
-    if (LD8(R5 + 0xD) & 0x01)
-        attr01 |= 0x680000;
-
-    /* Layer index (u16 at +0x20) -> row stride of 0x10, plus base offset 0x18. */
-    u32 layer_off = ((u32)LD16(R5 + 0x20) * 0x10) + 0x18;
-    attr01 |= layer_off;
-
-    /* Hand off to the queue helper. Returns the tile-attribute byte that gets
-     * stored back into the object at +0xC. */
-    R0 = attr01;
-    R1 = 0x20002;
-    R2 = LD8(R5 + 0xC);
-    R3 = (u32)A_byte_8128678;
-    R4 = 0x40000000;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool c, v; } call_battleObject_queueOamFromTableRow_811FAF4_result;
+/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
+static inline call_battleObject_queueOamFromTableRow_811FAF4_result call_battleObject_queueOamFromTableRow_811FAF4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
     GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
-    ST8(R5 + 0xC, (u8)R0);
+    return (call_battleObject_queueOamFromTableRow_811FAF4_result){ R0, R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-done:
+/* battleObjectAffineEnqueue_8128B4C: if the object's affine slot is active (halfword at +0x1E
+ * non-zero), build the OAM attr01 word from the object's flags and size, queue one OAM entry
+ * through the table row, and store the returned byte back into the object at +0x0C.
+ * The callee may leave a different pointer in r5; the original stores through that one. */
+static void battle_object_affine_enqueue(u32 obj) {
+    if (LD16(obj + 0x1E) == 0)
+        return;
+
+    u32 attr01 = 0x100000;
+    if (LD8(obj + 0xD) & 1)                   /* flag bit 0 selects the second tile base */
+        attr01 += 0x680000;
+    u32 size = (u32)LD16(obj + 0x20) * 0x10 + 0x18;
+    attr01 |= size;
+
+    call_battleObject_queueOamFromTableRow_811FAF4_result res =
+        call_battleObject_queueOamFromTableRow_811FAF4(attr01, 0x20002, LD8(obj + 0xC),
+                                                       A_byte_8128678, 0x40000000);
+    ST8(res.r5 + 0xC, (u8)res.r0);
+}
+
+/* Thin adapter: r5 = object pointer. r4 is an argument to the wrapper, so restore it
+ * afterwards; r5 is written back unchanged, as the original's pop does. */
+Next battleObjectAffineEnqueue_8128B4C(void) {
+    u32 obj = R5;
+    u32 saved_r4 = R4;
+    battle_object_affine_enqueue(obj);
     R4 = saved_r4;
+    R5 = obj;
     RETURN_TO_CALLER();
 }
 
@@ -3339,59 +3358,98 @@ Next sub_8128B98(void) {
 }
 
 /* ── checkTextScriptEnd_8128BF0 ── */
-/* checkTextScriptEnd_8128BF0(r5 = dialogue object):
- *   If the dialogue is still being drawn (state word at +0x1E) and the script
- *   byte selected by (text_id_hi + text_id_lo)*2 + speaker_id is 0x40
- *   (the "end of script" sentinel), kick the object into state 8 and trigger
- *   a fast fade-out so the scene can close. */
-Next checkTextScriptEnd_8128BF0(void) {
-    /* "still drawing" flag */
-    if (LD16(R5 + 0x1E) == 0)
-        RETURN_TO_CALLER();
-
-    /* look up the script byte for the (lo, hi) text pair + speaker */
-    u32 idx = (LD16(R5 + 0x24) + LD16(R5 + 0x20)) << 1;
-    idx = (idx + LD8(R5 + 0xD)) << 1;
-    u8 byte = LD8(A_eTextScript201BF00 + idx);
-    if (byte != 0x40)
-        RETURN_TO_CALLER();
-
-    /* end-of-text: switch the object to state 8 and fade the screen out */
-    ST8(R5 + 2, 8);
-    R0 = 0x0C;
-    R1 = 0x10;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_checkTextScriptEnd_8128BF0;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_checkTextScriptEnd_8128BF0 call_SetScreenFade_checkTextScriptEnd_8128BF0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_checkTextScriptEnd_8128BF0){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Once the text script's current step byte reaches 0x40, mark the actor
+ * (state byte at +2 = 8) and start a screen fade. Does nothing while the
+ * actor's counter at +0x1E is zero. */
+#define TEXT_SCRIPT_END_OP 0x40
+#define TEXT_FADE_ARG0     0xC
+#define TEXT_FADE_ARG1     0x10
+#define TEXT_FADE_STATE    8
+
+static void check_text_script_end(u32 actor) {
+    u16 active = LD16(actor + 0x1E);
+    if (active == 0)
+        return;
+
+    /* Index into eTextScript201BF00 from the actor's position counters. */
+    u32 row = (u32)LD16(actor + 0x24) + (u32)LD16(actor + 0x20);
+    u32 index = ((row << 1) + (u32)LD8(actor + 0xD)) << 1;
+    u8 script_op = LD8(A_eTextScript201BF00 + index);
+    if (script_op != TEXT_SCRIPT_END_OP)
+        return;
+
+    ST8(actor + 2, TEXT_FADE_STATE);
+    call_SetScreenFade_checkTextScriptEnd_8128BF0(TEXT_FADE_ARG0, TEXT_FADE_ARG1);
+}
+
+/* checkTextScriptEnd_8128BF0: inputs r5; r5 is left as the callee leaves it. */
+Next checkTextScriptEnd_8128BF0(void) {
+    check_text_script_end(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_queueHpUpdate_8128C20 ── */
-/* battle_queueHpUpdate_8128C20(r5 = battle object pointer):
- * Build a coordinate from the battle object's HP field (parity + half) and queue
- * a object_computeAndQueueOamEntry_811FA98 call via a command buffer (opcode 0xE1.0x13, key 0x20002).
- * Preserves r4, r5, r6, r7 across the call. */
-Next battle_queueHpUpdate_8128C20(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
-
-    u32 hp = LD16(R5 + 0x1E);
-    u32 half = hp >> 1;
-    u32 coord = (hp - (half << 1)) + half;
-
-    R0 = (0xE1u << 16) | 0x13;
-    R1 = 0x20002;
-    R2 = coord;
-    R3 = LD16(R5 + 0x24);
-    R4 = 4;
-    R6 = 0xC240;
-    R7 = 0x37;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_object_computeAndQueueOamEntry_811FA98_result;
+/* register form: generated wrapper: object_computeAndQueueOamEntry_811FA98 has no typed C interface yet */
+static inline call_object_computeAndQueueOamEntry_811FA98_result call_object_computeAndQueueOamEntry_811FA98(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(object_computeAndQueueOamEntry_811FA98);
+    return (call_object_computeAndQueueOamEntry_811FA98_result){ R2 };
+}
 
-    R4 = saved_r4;
-    R6 = saved_r6;
-    R7 = saved_r7;
+/* Queue an HP-bar update for the battle object at `object` (its r5).
+ * The position is hp rounded up to a half: hp - hp / 2 == ceil(hp / 2).
+ * Returns `object` unchanged, as the original leaves r5 alone. */
 
+#define HP_BAR_ATTR01   0x00E10013u
+#define HP_BAR_ATTR2    0x00020002u
+#define HP_BAR_PALETTE  4u
+#define HP_BAR_LAYER    0x0000C240u
+#define HP_BAR_FLAGS    0x37u
+
+static u32 queue_hp_update(u32 object) {
+    u32 hp = LD16(object + 0x1E);
+    u32 position = hp - (hp >> 1);          /* ceil(hp / 2) */
+    u32 hp_x = LD16(object + 0x24);
+
+    call_object_computeAndQueueOamEntry_811FA98(HP_BAR_ATTR01, HP_BAR_ATTR2,
+                                                position, hp_x,
+                                                HP_BAR_PALETTE, HP_BAR_LAYER,
+                                                HP_BAR_FLAGS);
+    return object;
+}
+
+/* battle_queueHpUpdate_8128C20(r5 = battle object) -> r5 */
+Next battle_queueHpUpdate_8128C20(void) {
+    u32 entry_r4 = R4;
+    u32 entry_r6 = R6;
+    u32 entry_r7 = R7;
+
+    R5 = queue_hp_update(R5);
+
+    /* register form: the generated call leaves its argument registers r4, r6
+     * and r7 set to the callee's values. The original restores the entry values
+     * from the stack (pop {r4-r7,pc}), so they are written back here. */
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
@@ -3795,51 +3853,144 @@ Next battle_submenuInputUpdate_812933C(void) {
 }
 
 /* ── scene_runFadePopTick_8129400 ── */
-/* scene_runFadePopTick_8129400: per-frame update for the screen-fade driven pop scene.
- * Inputs:  r5 = scene state struct, r10 = some entity ref, lr = return addr
- * Outputs: r5/r8/r9/r10/r11/r12 preserved with caller-supplied values
- * Clobbers: r0/r1/r2/r3/r4/r6/lr and NZCV
- */
-Next scene_runFadePopTick_8129400(void) {
-    /* If a screen fade is already running, skip the "pop in" path and just
-     * continue driving the scene's normal update tick. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n, v; } call_IsScreenFadeActive_result_scene_runFadePopTick_8129400;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_scene_runFadePopTick_8129400 call_IsScreenFadeActive_scene_runFadePopTick_8129400(void) {
     GUEST_CALL(IsScreenFadeActive);
-    if (ZERO_FLAG() == 0) {
-        GUEST_CALL(battle_resetEStructRecords_8046664);
-        ST8(R5 + 0xD, 0);
-        ST8(R5 + 0x02, 0x0C);
-        GUEST_CALL(clearStruct200BC30_803EBAC);
+    return (call_IsScreenFadeActive_result_scene_runFadePopTick_8129400){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+}
 
-        /* Install the per-scene palette/screen data and bring up the BG. */
-        R0 = A_byte_8129168;
-        GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-        GUEST_CALL(bg_LoadFullScreenTilesAndSetup_812AFB0);
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_battle_resetEStructRecords_8046664_result;
+/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
+static inline call_battle_resetEStructRecords_8046664_result call_battle_resetEStructRecords_8046664(void) {
+    GUEST_CALL(battle_resetEStructRecords_8046664);
+    return (call_battle_resetEStructRecords_8046664_result){ R2, R3, R4, R5, R6, R7 };
+}
 
-        /* Show the dialog box frame; we will fill the body with text next. */
-        GUEST_CALL(chatbox_8040818);
+typedef struct { u32 r2; } call_clearStruct200BC30_803EBAC_result;
+/* register form: generated wrapper: clearStruct200BC30_803EBAC has no typed C interface yet */
+static inline call_clearStruct200BC30_803EBAC_result call_clearStruct200BC30_803EBAC(void) {
+    GUEST_CALL(clearStruct200BC30_803EBAC);
+    return (call_clearStruct200BC30_803EBAC_result){ R2 };
+}
 
-        /* Fade the screen out to black while the pop script plays. */
-        R0 = 8;
-        R1 = 0x10;
-        GUEST_CALL(SetScreenFade);
+typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result call_battle_spawnEStructRecordsFromTable_80465A0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result){ R4, R5, R6, R7 };
+}
 
-        /* Run the pop-script indexed by the previous "next state" byte
-         * (a tiny dispatch table at dword_8129450 holds the script ids). */
-        u32 prev = LD8(R5 + 0xD);
-        u32 tableAddr = A_dword_8129450;
-        u32 scriptId = LD8(tableAddr + prev);
-        R0 = scriptId;
-        R1 = tableAddr;
-        GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
+typedef struct { u32 r4, r5, r6; } call_bg_LoadFullScreenTilesAndSetup_812AFB0_result;
+/* register form: generated wrapper: bg_LoadFullScreenTilesAndSetup_812AFB0 has no typed C interface yet */
+static inline call_bg_LoadFullScreenTilesAndSetup_812AFB0_result call_bg_LoadFullScreenTilesAndSetup_812AFB0(void) {
+    GUEST_CALL(bg_LoadFullScreenTilesAndSetup_812AFB0);
+    return (call_bg_LoadFullScreenTilesAndSetup_812AFB0_result){ R4, R5, R6 };
+}
+
+typedef struct { u32 r2, r5; } call_chatbox_8040818_result;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result call_chatbox_8040818(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result){ R2, R5 };
+}
+
+typedef struct { u32 r5; } call_SetScreenFade_result_scene_runFadePopTick_8129400;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_scene_runFadePopTick_8129400 call_SetScreenFade_scene_runFadePopTick_8129400(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_scene_runFadePopTick_8129400){ R5 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_scene_runFadePopTick_8129400;
+/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_scene_runFadePopTick_8129400 call_chatbox_runScript_803FD9C_on_eTextScript201BA20_scene_runFadePopTick_8129400(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
+    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_scene_runFadePopTick_8129400){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result call_entity_runAllUpdateHandlers_80465BC(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result call_battle_updateEStructSprites_80465F8(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5; } call_submenu_positionOptionSprite_result;
+/* register form: generated wrapper: submenu_positionOptionSprite has no typed C interface yet */
+static inline call_submenu_positionOptionSprite_result call_submenu_positionOptionSprite(u32 r0, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(submenu_positionOptionSprite);
+    return (call_submenu_positionOptionSprite_result){ R5 };
+}
+
+/* Pop-up fade scene record offsets and constants (scene_runFadePopTick_8129400). */
+#define FADE_STEP_OFFSET    0xD              /* record byte: index into POP_SCRIPT_TABLE */
+#define FADE_PHASE_OFFSET   0x2              /* record byte: fade phase */
+#define FADE_PHASE_SETUP    0xC              /* phase written when a fade-pop begins */
+#define FADE_TARGET         0x8              /* SetScreenFade arguments */
+#define FADE_TIME           0x10
+#define SCENE_SPAWN_TABLE   A_byte_8129168   /* entity spawn table for this scene */
+#define POP_SCRIPT_TABLE    A_dword_8129450  /* step index -> chatbox script id */
+#define OPTION_SPRITE_SLOT  0xD              /* argument to submenu_positionOptionSprite */
+
+/* Scene tick for the pop-up fade. While a screen fade is running, reset the scene
+ * record and set up the fade-pop scene, then play the pop-up script for the current
+ * step. Every tick, update the entities and position the option sprite.
+ * `record` is the scene record pointer the original keeps in r5. */
+static void run_fade_pop_tick(u32 record) {
+    if (!call_IsScreenFadeActive_scene_runFadePopTick_8129400().z) {
+        /* A fade is running: reset the record and set up the fade-pop scene. */
+        record = call_battle_resetEStructRecords_8046664().r5;
+        ST8(record + FADE_STEP_OFFSET, 0);
+        ST8(record + FADE_PHASE_OFFSET, FADE_PHASE_SETUP);
+        call_clearStruct200BC30_803EBAC();
+        call_battle_spawnEStructRecordsFromTable_80465A0(SCENE_SPAWN_TABLE);
+
+        call_bg_LoadFullScreenTilesAndSetup_812AFB0_result bg =
+            call_bg_LoadFullScreenTilesAndSetup_812AFB0();
+        u32 r4 = bg.r4;          /* r4 survives the chatbox and fade calls below */
+        record = bg.r5;
+        record = call_chatbox_8040818().r5;
+        record = call_SetScreenFade_scene_runFadePopTick_8129400(FADE_TARGET, FADE_TIME).r5;
+
+        /* Play the pop-up script that the record's step selects. */
+        {
+            u32 scriptStep = LD8(record + FADE_STEP_OFFSET);
+            u32 popScriptId = LD8(POP_SCRIPT_TABLE + scriptStep);
+            call_chatbox_runScript_803FD9C_on_eTextScript201BA20_scene_runFadePopTick_8129400(popScriptId, r4, record);
+        }
     }
 
-    /* Common per-frame tail: run entity handlers, refresh scene state,
-     * then advance the screen-fade sequencer one tick. */
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    R0 = 0x0D;
-    GUEST_CALL(submenu_positionOptionSprite);
+    /* Every tick: run the entity updates and place the option sprite. */
+    call_entity_runAllUpdateHandlers_80465BC();
+    call_battle_updateEStructSprites_80465F8_result sprites =
+        call_battle_updateEStructSprites_80465F8();
+    call_submenu_positionOptionSprite(OPTION_SPRITE_SLOT,
+                                      sprites.r4, sprites.r5, sprites.r6);
+}
 
+/* scene_runFadePopTick_8129400: r5 = scene record. The outputs (r5, r8-r12) are
+ * left behind by the callees' wrappers, so the adapter writes nothing. */
+Next scene_runFadePopTick_8129400(void) {
+    run_fade_pop_tick(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3999,36 +4150,64 @@ Next sub_812968C(void) {
 }
 
 /* ── sub_81296A0 ── */
-/* sub_81296A0:
- *   inputs:  r4 r5 r10 lr
- *   outputs: r4 r5 r6
- *   clobbers: nz c v r0 r1 r2 r3 lr
- *   preserved: r6 r7
- *
- * Handles chatbox flag transitions: if flag 0x8 is set, marks the
- * chatbox state (byte at r5+3) and calls sub_812B3FC. Otherwise, if
- * both flag 0x20 and flag 0x110 are set, marks another state byte
- * (r5+2) and triggers a screen fade. */
-Next sub_81296A0(void) {
-    R0 = 8;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
+    R0 = r0;
     GUEST_CALL(chatbox_mask_eFlags2009F38);
-    if (ZERO_FLAG()) {
-        R0 = 0x20;
-        GUEST_CALL(chatbox_mask_eFlags2009F38);
-        if (!ZERO_FLAG()) {
-            R0 = 0x110;
-            GUEST_CALL(chatbox_mask_eFlags2009F38);
-            if (!ZERO_FLAG()) {
-                ST8(R5 + 2, 0x20);
-                R0 = 0xC;
-                R1 = 0x10;
-                GUEST_CALL(SetScreenFade);
-            }
-        }
-    } else {
-        ST8(R5 + 3, 8);
-        GUEST_CALL(sub_812B3FC);
+    return (call_chatbox_mask_eFlags2009F38_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_812B3FC_result_sub_81296A0;
+/* register form: generated wrapper: sub_812B3FC has no typed C interface yet */
+static inline call_sub_812B3FC_result_sub_81296A0 call_sub_812B3FC_sub_81296A0(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(sub_812B3FC);
+    return (call_sub_812B3FC_result_sub_81296A0){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result_sub_81296A0;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_sub_81296A0 call_SetScreenFade_sub_81296A0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_sub_81296A0){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Chatbox mask flags tested by sub_81296A0 (game-side meanings not yet identified). */
+#define CHATBOX_FLAG_MODE_A   0x08
+#define CHATBOX_FLAG_MODE_B   0x20
+#define CHATBOX_FLAG_EXTRA    0x110
+
+/* Screen fade parameters used when the second flag check passes. */
+#define SCREEN_FADE_ARG_A     0x0C
+#define SCREEN_FADE_ARG_B     0x10
+
+/* Pick a chatbox mode from the flag checks. The first set flag decides the
+ * path: MODE_A is written to state+3 and the sub-update runs; otherwise,
+ * if MODE_B and EXTRA are both set, MODE_B is written to state+2 and the
+ * screen fades. r4_context and state are the original r4 and r5 inputs.
+ * Callers ignore any value left in r4/r5/r6 beyond what the wrappers set. */
+static void update_chatbox_mode(u32 r4_context, u32 state) {
+    if (!call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_MODE_A).z) {
+        ST8(state + 3, CHATBOX_FLAG_MODE_A);
+        call_sub_812B3FC_sub_81296A0(r4_context, state);
+        return;
     }
+    if (call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_MODE_B).z)
+        return;
+    if (call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_EXTRA).z)
+        return;
+    ST8(state + 2, CHATBOX_FLAG_MODE_B);
+    call_SetScreenFade_sub_81296A0(SCREEN_FADE_ARG_A, SCREEN_FADE_ARG_B);
+}
+
+/* sub_81296A0: r4 = context, r5 = state pointer. Thin adapter. */
+Next sub_81296A0(void) {
+    update_chatbox_mode(R4, R5);
     RETURN_TO_CALLER();
 }
 
@@ -4127,25 +4306,46 @@ Next sub_81296D8(void) {
 }
 
 /* ── battle_object_advanceState3_8129738 ── */
-/* battle_object_advanceState3_8129738(r5 = battle object ptr):
- * If battleObject_advanceChipAnimFrames_812B318(3) succeeds, mark the object's state: store 3 at +0x1D,
- * call sub_81325E4 on its +0xE byte and store the result at +2,
- * then clear +3 to 0. Skips all of that if battleObject_advanceChipAnimFrames_812B318 returns nonzero. */
-Next battle_object_advanceState3_8129738(void) {
-    /* Try to acquire something via battleObject_advanceChipAnimFrames_812B318(arg=3); nonzero -> bail out. */
-    R0 = 3;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battleObject_advanceChipAnimFrames_812B318_result;
+/* register form: generated wrapper: battleObject_advanceChipAnimFrames_812B318 has no typed C interface yet */
+static inline call_battleObject_advanceChipAnimFrames_812B318_result call_battleObject_advanceChipAnimFrames_812B318(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battleObject_advanceChipAnimFrames_812B318);
-    if (R0 != 0) {
-        RETURN_TO_CALLER();
-    }
+    return (call_battleObject_advanceChipAnimFrames_812B318_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    /* Mark the object as state 3, recompute the +2 field from +0xE, and clear +3. */
-    ST8(R5 + 0x1D, (u8)3);
-    R0 = LD8(R5 + 0xE);
+typedef struct { u32 r0, r1; } call_sub_81325E4_result;
+/* register form: generated wrapper: sub_81325E4 has no typed C interface yet */
+static inline call_sub_81325E4_result call_sub_81325E4(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sub_81325E4);
-    ST8(R5 + 2, (u8)R0);
-    ST8(R5 + 3, 0);
+    return (call_sub_81325E4_result){ R0, R1 };
+}
 
+/* Start the battle object's state-3 sequence once its chip animation has finished.
+ * While the animation is still running (advance returns nonzero), do nothing.
+ * Otherwise set the state to 3, copy the object's stored byte at +0x0E through
+ * sub_81325E4 into +0x02, and clear +0x03. */
+static void battle_object_advance_state3_if_anim_done(u32 battleObject) {
+    call_battleObject_advanceChipAnimFrames_812B318_result anim =
+        call_battleObject_advanceChipAnimFrames_812B318(3, battleObject);
+
+    if (anim.r0 != 0)
+        return;
+
+    /* The original keeps using r5 as returned by the callee, so take the base from the result. */
+    u32 obj = anim.r5;
+
+    ST8(obj + 0x1D, 3);                                   /* state = 3 */
+    ST8(obj + 2, call_sub_81325E4(LD8(obj + 0xE)).r0);    /* derived value from +0x0E */
+    ST8(obj + 3, 0);                                      /* clear companion byte */
+}
+
+/* battle_object_advanceState3_8129738: r5 = battle object -> (callee leaves r4 r5 r6) */
+Next battle_object_advanceState3_8129738(void) {
+    battle_object_advance_state3_if_anim_done(R5);
     RETURN_TO_CALLER();
 }
 

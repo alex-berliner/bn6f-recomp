@@ -933,29 +933,29 @@ Next timefreezeObjectRunFunction_80E1880(void) {
 }
 
 /* ── sub_80E18DA ── */
-/* sub_80E18DA: tick a battle object's vanish/teleport phase.
+/* sub_80E18DA: 080E18DA-080E18F8 THUMB, bn6f asm31.s:94149
  *
- * r5 = battle object pointer.
- *
- * If the phase hasn't been initialized yet (oBattleObject_PhaseInitialized == 0),
- * seed the timer at 0x1E and mark phase initialized = 4. Then decrement the
- * timer; once it would go negative, advance the phase state to 0x0C. */
-Next sub_80E18DA(void) {
-    u8 phaseInit = (u8)LD8(R5 + oBattleObject_PhaseInitialized);
-    if (phaseInit == 0) {
-        ST16(R5 + oBattleObject_Timer, 0x1E);
-        ST8(R5 + oBattleObject_PhaseInitialized, 4);
+ * Per-object phase timer. On the first tick of a phase, set the timer to 30
+ * frames and mark the phase as initialized (4). Each tick counts the timer
+ * down; when it goes below zero, advance the object to phase 0xC.
+ */
+static void battle_object_tick_phase_timer(u32 obj) {
+    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+        ST16(obj + oBattleObject_Timer, 0x1E);
+        ST8(obj + oBattleObject_PhaseInitialized, 4);
     }
 
-    u16 timer = (u16)LD16(R5 + oBattleObject_Timer);
-    u32 result = timer - 1;
-    ST16(R5 + oBattleObject_Timer, (u16)result);
-    SET_FLAGS_NZ(result);
+    /* The timer is a 16-bit value; the countdown is signed, so it can go negative. */
+    s32 remaining = (s32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, (u16)remaining);
 
-    if (!NEGATIVE_FLAG())
-        RETURN_TO_CALLER();
+    if (remaining < 0)
+        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0xC);
+}
 
-    ST16(R5 + oBattleObject_CurPhaseAndPhaseInitialized, 0x0C);
+/* sub_80E18DA(r5 = battle object) -> nothing; flags and r0 are clobbered */
+Next sub_80E18DA(void) {
+    battle_object_tick_phase_timer(R5);
     RETURN_TO_CALLER();
 }
 

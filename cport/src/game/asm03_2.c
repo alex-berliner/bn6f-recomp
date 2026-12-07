@@ -4508,37 +4508,42 @@ Next applyScrollOffset_804C1D4(void) {
 }
 
 /* ── tickActionTimer_804C214 ── */
-/* tickActionTimer_804C214(r5 = battle object?, r10 = toolkit, lr):
- *   Tick down the object's pending-action timer (offset 0x18).
- *   When it expires, reset it to 2 and advance the toolkit's
- *   animation/state counters at oToolkit_Unk2009740_Ptr:
- *     - offset 2 is an index that wraps at 0x10 (then triggers state 4 at [0])
- *     - offset 3 is a separate countdown that gets one step consumed each lap
+/* tickActionTimer_804C214 (0804C214-0804C244, THUMB, bn6f asm03_2.s:10420)
+ *   inputs:  r5 = timer owner (timer byte at +0x18), r10 = toolkit base
+ *   outputs: none
+ *   clobbers (unused by callers): nz c v r0
+ *   preserved: r4
  */
-Next tickActionTimer_804C214(void) {
-    u8 timer = LD8(R5 + 0x18);
-    timer--;
-    SET_FLAGS_NZ(timer);
-    ST8(R5 + 0x18, timer);
-    if (!ZERO_FLAG())
-        RETURN_TO_CALLER();
 
-    /* Timer hit zero: reload to 2. */
-    ST8(R5 + 0x18, 2);
+/* Counts down the action timer at timer_addr. When it reaches zero it re-arms
+ * to 2 and advances the phase counter in the toolkit's sub-state block. Once
+ * the phase counter reaches 0x10 the sub-state moves to state 4. Otherwise the
+ * phase counter goes up by one and a pending wait counter goes down by one, if
+ * it is non-zero. */
+static void tick_action_timer(u32 timer_addr, u32 toolkit) {
+    u8 remaining = (u8)(LD8(timer_addr) - 1);
+    ST8(timer_addr, remaining);
+    if (remaining != 0)
+        return;
 
-    u32 tk = LD32(R10 + oToolkit_Unk2009740_Ptr);
-    u8 idx = LD8(tk + 2);
-    if (idx >= 0x10) {
-        ST8(tk, 4);
-    } else {
-        idx++;
-        ST8(tk + 2, idx);
-        u8 sub = LD8(tk + 3);
-        if (sub != 0) {
-            sub--;
-            ST8(tk + 3, sub);
-        }
+    ST8(timer_addr, 2);
+
+    u32 substate = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    u8 phase = LD8(substate + 2);
+    if (phase >= 0x10) {
+        ST8(substate, 4);
+        return;
     }
+
+    ST8(substate + 2, phase + 1);
+    u8 wait = LD8(substate + 3);
+    if (wait != 0)
+        ST8(substate + 3, wait - 1);
+}
+
+/* Thin adapter: r5 is the timer owner, r10 the toolkit base. */
+Next tickActionTimer_804C214(void) {
+    tick_action_timer(R5 + 0x18, R10);
     RETURN_TO_CALLER();
 }
 
@@ -4598,39 +4603,41 @@ Next battle_flashTickFrames(void) {
 }
 
 /* ── chatbox_copyNaviSpriteState_804C298 ── */
-/* chatbox_copyNaviSpriteState_804C298:
- *   inputs:  r5 (source struct), r10 (toolkit), lr
- *   outputs: r2 (pointer to unk_2009740)
- *   clobbers: r0, r3
- *   preserved: r5
- *
- * Copies a handful of fields from the source struct (r5) and from the
- * toolkit's render-info / unk_2009740 pointers into a global scratch buffer
- * at unk_2000AC0, then returns the unk_2009740 pointer in r2.
- */
+/* Copies the navi's sprite state (from the navi record at navi) into the
+ * chatbox sprite-state block, using the render info and the unk2009740
+ * pointer reached through the toolkit. Returns the unk2009740 pointer,
+ * which the original leaves in r2. */
+static u32 copy_navi_sprite_state(u32 navi, u32 toolkit) {
+    u32 dst;
+    u32 renderInfo;
+    u32 unk;
+
+    dst = A_unk_2000AC0;
+
+    /* Byte fields of the navi record. */
+    ST8(dst + 0x0F, LD8(navi + 0x10));
+    ST8(dst + 0x11, LD8(navi + 0x11));
+    ST8(dst + 0x13, LD8(navi + 0x13));
+    ST8(dst + 0x15, LD8(navi + 0x15));
+    ST8(dst + 0x16, LD8(navi + 0x17));
+    ST8(dst + 0x17, LD8(navi + 0x18));
+
+    /* Halfwords from the render info. */
+    renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(dst + 0x1A, LD16(renderInfo + 0x14));
+    ST16(dst + 0x1C, LD16(renderInfo + 0x16));
+
+    /* Bytes from the unk2009740 block. */
+    unk = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    ST8(dst + 0x18, LD8(unk + 2));
+    ST8(dst + 0x19, LD8(unk + 3));
+
+    return unk;
+}
+
+/* chatbox_copyNaviSpriteState_804C298(r5 = navi record, r10 = toolkit) -> r2 */
 Next chatbox_copyNaviSpriteState_804C298(void) {
-    u32 buf = A_unk_2000AC0;
-    u32 r10 = R10;
-
-    /* Bytes copied from the source struct (r5). */
-    ST8(buf + 0x0F, LD8(R5 + 0x10));
-    ST8(buf + 0x11, LD8(R5 + 0x11));
-    ST8(buf + 0x13, LD8(R5 + 0x13));
-    ST8(buf + 0x15, LD8(R5 + 0x15));
-    ST8(buf + 0x16, LD8(R5 + 0x17));
-    ST8(buf + 0x17, LD8(R5 + 0x18));
-
-    /* Two halfwords from toolkit->RenderInfo (offsets 0x14, 0x16). */
-    u32 renderInfo = LD32(r10 + oToolkit_RenderInfoPtr);
-    ST16(buf + 0x1A, LD16(renderInfo + 0x14));
-    ST16(buf + 0x1C, LD16(renderInfo + 0x16));
-
-    /* Two bytes from toolkit->Unk2009740 (offsets 2, 3); result in r2. */
-    u32 unk2009740 = LD32(r10 + oToolkit_Unk2009740_Ptr);
-    R2 = unk2009740;
-    ST8(buf + 0x18, LD8(unk2009740 + 2));
-    ST8(buf + 0x19, LD8(unk2009740 + 3));
-
+    R2 = copy_navi_sprite_state(R5, R10);
     RETURN_TO_CALLER();
 }
 

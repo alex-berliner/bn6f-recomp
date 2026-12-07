@@ -55,6 +55,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "verify"))  # coverage.py
 sys.path.insert(0, str(ROOT / "tools" / "convert"))
+sys.path.insert(0, str(ROOT / "tools" / "verify"))   # coverage.py lives there (or in tools/)
 try:   # farm.py imports tools/llm.py without using it, and the outside-model driver is archived
     import llm  # noqa: E402,F401
 except ImportError:
