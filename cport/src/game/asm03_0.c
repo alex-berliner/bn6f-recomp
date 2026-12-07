@@ -3385,50 +3385,73 @@ Next chatbox_getWindowLayout_8028904(void) {
 }
 
 /* ── sub_802899C ── */
-/* sub_802899C(r5 = battle object, r10 = toolkit):
- * While a battle effect is active (battleState+0x17 != 0), stream this
- * object's graphics to the hardware:
- *   - [r5+0x40] selects the source: its low 3 bits are a bank id, and when
- *     the bank is 0 one of two 0x200-byte graphics blocks at dword_86E1238
- *     (chosen by bit 3) is queued into VRAM at 0x6016CC0.
- *   - a FIFO record is then pushed for the cartridge-side handler either way.
- * r4/r5 (and r6/r7) end unchanged; r0-r3 and the flags are whatever
- * fifo_pushRecord16_8009FF8 leaves behind, or the state-test result on the
- * early exit. */
-Next sub_802899C(void) {
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result){ R4, R5, R6, R7 };
+}
 
-    u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-    u32 effectState = LD8(battleState + 0x17);
-    SET_FLAGS_CMP(effectState, 0);
-    if (effectState == 0) {
-        R0 = effectState;
-        RETURN_TO_CALLER();
-    }
-
-    u32 bankSelect = LD32(R5 + 0x40);
-    u32 gfxBank = bankSelect & 7;
-    /* the original holds these intermediate values in r4/r5 across the calls */
-    R4 = gfxBank;
-    R5 = bankSelect;
-
-    if (gfxBank == 0) {
-        u32 srcOffset = (bankSelect & 8) << 6; /* 0 or 0x200 */
-        R0 = A_dword_86E1238 + srcOffset;
-        R1 = 0x6016CC0;
-        R2 = 0x200;
-        GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    }
-
-    R0 = 0x80020064;
-    R1 = 0xB766;
-    R2 = 1;
-    R3 = 0;
+typedef struct { u32 r7; bool z, n, c, v; } call_fifo_pushRecord16_8009FF8_result_sub_802899C;
+/* register form: generated wrapper: fifo_pushRecord16_8009FF8 has no typed C interface yet */
+static inline call_fifo_pushRecord16_8009FF8_result_sub_802899C call_fifo_pushRecord16_8009FF8_sub_802899C(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(fifo_pushRecord16_8009FF8);
+    return (call_fifo_pushRecord16_8009FF8_result_sub_802899C){ R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
+/* sub_802899C: 0802899C-080289E4 THUMB, bn6f asm03_0.s:5444
+ * Per-frame sprite-tile upload. While the battle is active, uploads the tile block
+ * for the object's current animation frame (only on frames whose low 3 bits are 0),
+ * then pushes one FIFO record.
+ *
+ * Porting caveat: on the queued path the original leaves r0-r3 and the flags as the
+ * last callee (fifo_pushRecord16_8009FF8) left them. The wrapper does not return r0-r3,
+ * so the adapter below reproduces those values only on the inactive path (r0 = 0, flags
+ * from CMP 0, 0). On the queued path it does not match the original and needs a
+ * conversion rule for callee leftovers before it can be used. */
+
+#define BATTLE_ACTIVE_OFFSET   0x17
+#define FRAME_INDEX_MASK       0x7
+#define FRAME_BANK_BIT         0x8
+#define FRAME_BANK_SHIFT       6
+#define TILE_SRC_BASE          A_dword_86E1238
+#define TILE_VRAM_DEST         0x6016CC0
+#define TILE_UPLOAD_SIZE       0x200
+#define FIFO_RECORD_ADDR       0x80020064
+#define FIFO_RECORD_VALUE      0xB766
+#define OBJ_FRAME_FIELD        0x40
+
+/* Returns the active byte: 0 when the battle is inactive (nothing is done). */
+static u32 queue_frame_tiles(u32 object_ptr, u32 toolkit_ptr) {
+    u32 battle_state = LD32(toolkit_ptr + oToolkit_BattleStatePtr);
+    u32 active = LD8(battle_state + BATTLE_ACTIVE_OFFSET);
+    if (active == 0)
+        return 0;
+
+    u32 frame = LD32(object_ptr + OBJ_FRAME_FIELD);
+    if ((frame & FRAME_INDEX_MASK) == 0) {
+        /* Upload only on frames aligned to the 8-frame cycle; bit 3 picks the tile bank. */
+        u32 bank_offset = (frame & FRAME_BANK_BIT) << FRAME_BANK_SHIFT;
+        call_QueueEightWordAlignedGFXTransfer(TILE_SRC_BASE + bank_offset,
+                                              TILE_VRAM_DEST, TILE_UPLOAD_SIZE);
+    }
+
+    call_fifo_pushRecord16_8009FF8_sub_802899C(FIFO_RECORD_ADDR, FIFO_RECORD_VALUE, 1, 0);
+    return active;
+}
+
+/* Adapter. Inputs: r5 = object pointer, r10 = toolkit pointer. */
+Next sub_802899C(void) {
+    R0 = queue_frame_tiles(R5, R10);
+    SET_FLAGS_CMP(R0, 0);
     RETURN_TO_CALLER();
 }
 

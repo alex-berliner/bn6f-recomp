@@ -702,24 +702,50 @@ Next mapEntry_onUpdate_80A5268(void) {
 }
 
 /* ── sub_80A52E4 ── */
-/* sub_80A52E4(r5 = object, r7 = object data, r10 = context):
- * Called once per frame for a sprite-driven object. If the current animation
- * frame reports the "end of animation" marker (bit 0x80 of the frame
- * parameters), raise the event whose id is stored at [r7,#2] and mark the
- * object as finished (0x10 at [r5,#8]). Then advance the sprite animation.
- * Returns r2/r5 as left by sprite_update. */
-Next sub_80A52E4(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_sprite_getFrameParameters_result;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result call_sprite_getFrameParameters(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result){ R0, R2 };
+}
 
-    if (R0 & 0x80) {
-        /* Animation reached its final frame: signal the waiting event
-           and flag the object as done. */
-        R0 = LD16(R7 + 2);
-        GUEST_CALL(SetEventFlag);
-        ST8(R5 + 8, 0x10);
+/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
+static inline void call_SetEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetEventFlag);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sub_80A52E4;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sub_80A52E4 call_sprite_update_sub_80A52E4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sub_80A52E4){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Bit 7 of the frame parameter word from sprite_getFrameParameters. */
+#define FRAME_FLAG_EVENT 0x80u
+
+/* sub_80A52E4: per-frame sprite update. If the current frame's parameters have
+ * FRAME_FLAG_EVENT set, raise the event flag named at record+2 and mark the
+ * sprite's byte at +8 with 0x10. Then run the regular sprite update. */
+static void update_sprite_frame(u32 sprite, u32 record) {
+    call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters(sprite);
+
+    if (frame.r0 & FRAME_FLAG_EVENT) {
+        u32 event_id = LD16(record + 2);
+        call_SetEventFlag(event_id);
+        ST8(sprite + 8, 0x10);
     }
 
-    GUEST_CALL(sprite_update);
+    call_sprite_update_sub_80A52E4(sprite);
+}
+
+/* sub_80A52E4: r5 = sprite, r7 = record. Outputs r2 r4 r5 are left by sprite_update. */
+Next sub_80A52E4(void) {
+    update_sprite_frame(R5, R7);
     RETURN_TO_CALLER();
 }
 

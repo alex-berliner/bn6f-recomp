@@ -2679,122 +2679,176 @@ Next t1_0x2d_80C0E04(void) {
 }
 
 /* ── battleObject_spawnOrUpdateFromRelated_80C0E24 ── */
-/* battleObject_spawnOrUpdateFromRelated_80C0E24(r5 = battle object)
- * If ExtraVars resolves to 2 (real Navi), set up the sprite/anim for that battle
- * object using RelatedObject1's stats; otherwise just mark the state and advance. */
-Next battleObject_spawnOrUpdateFromRelated_80C0E24(void) {
-    u32 saved_r4 = R4;
-
-    /* RelatedObject1 holds the underlying BattleNavi stats; read its NameID and
-     * decode the version/actor/AI index, then stash the result in ExtraVars. */
-    u32 related1 = LD32(R5 + oBattleObject_RelatedObject1Ptr);
-    R4 = related1;
-    R0 = LD16(R4 + oBattleObject_NameID);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_unpackVerActorTyAndAIIdx_800F29C_result_battleObject_spawnOrUpdateFromRelated_80C0E24;
+/* register form: generated wrapper: unpackVerActorTyAndAIIdx_800F29C has no typed C interface yet */
+static inline call_unpackVerActorTyAndAIIdx_800F29C_result_battleObject_spawnOrUpdateFromRelated_80C0E24 call_unpackVerActorTyAndAIIdx_800F29C_battleObject_spawnOrUpdateFromRelated_80C0E24(u32 r0) {
+    R0 = r0;
     GUEST_CALL(unpackVerActorTyAndAIIdx_800F29C);
-    ST32(R5 + oBattleObject_ExtraVars, R0);
+    return (call_unpackVerActorTyAndAIIdx_800F29C_result_battleObject_spawnOrUpdateFromRelated_80C0E24){ R0, R2 };
+}
 
-    /* Only Navi objects (ExtraVars == 2) get the full sprite/animation treatment. */
-    if (R0 == 2) {
-        /* chip_class_lookup_800FC9E(r0 = stat_0x29, r1 = stat_0x2C = alliance).
-         * The original saves alliance across the second stats read via push/pop. */
-        u32 prev_r5 = R5;
-        R5 = related1;
-        R1 = 0x2C;
-        GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-        u32 alliance = R0;
-        R1 = 0x29;
-        GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-        R1 = alliance;            /* restore the saved stat_0x2C into r1; r0 keeps stat_0x29 */
-        R5 = prev_r5;
-        GUEST_CALL(chip_class_lookup_800FC9E);
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_spawnOrUpdateFromRelated_80C0E24;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_spawnOrUpdateFromRelated_80C0E24 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_spawnOrUpdateFromRelated_80C0E24(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_spawnOrUpdateFromRelated_80C0E24){ R0, R6 };
+}
 
-        /* Sprite id 0x80, then load its animation data and apply a shadow. */
-        R0 = 0x80;
-        GUEST_CALL(sprite_load);
-        GUEST_CALL(sprite_loadAnimationData);
-        GUEST_CALL(sprite_hasShadow);
+typedef struct { u32 r1, r2; } call_chip_class_lookup_800FC9E_result_battleObject_spawnOrUpdateFromRelated_80C0E24;
+/* register form: generated wrapper: chip_class_lookup_800FC9E has no typed C interface yet */
+static inline call_chip_class_lookup_800FC9E_result_battleObject_spawnOrUpdateFromRelated_80C0E24 call_chip_class_lookup_800FC9E_battleObject_spawnOrUpdateFromRelated_80C0E24(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chip_class_lookup_800FC9E);
+    return (call_chip_class_lookup_800FC9E_result_battleObject_spawnOrUpdateFromRelated_80C0E24){ R1, R2 };
+}
 
-        /* Set the HURT flag (bit 1) on this object's header. */
-        {
-            u8 flags = LD8(R5 + oObjectHeader_Flags);
-            flags |= 0x02;
-            ST8(R5 + oObjectHeader_Flags, flags);
-        }
+typedef struct { u32 r4, r5; } call_sprite_load_result;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result call_sprite_load_battleObject_spawnOrUpdateFromRelated_80C0E24(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result){ R4, R5 };
+}
 
-        /* Copy 12 bytes from RelatedObject1 + 0x34 into this object + 0x34. */
-        {
-            u32 src = LD32(R5 + oBattleObject_RelatedObject1Ptr) + 0x34;
-            u32 v1 = LD32(src);
-            u32 v2 = LD32(src + 4);
-            u32 v3 = LD32(src + 8);
-            u32 dst = R5 + 0x34;
-            ST32(dst,     v1);
-            ST32(dst + 4, v2);
-            ST32(dst + 8, v3);
-        }
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result call_sprite_loadAnimationData_battleObject_spawnOrUpdateFromRelated_80C0E24(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result){ R2, R4, R5 };
+}
 
-        /* Run the sprite init on RelatedObject1, then apply its palette to this one. */
-        {
-            u32 prev_r5 = R5;
-            R5 = related1;
-            GUEST_CALL(battle_pickPaletteIndexForNavi_801002C);
-            R5 = prev_r5;
-            GUEST_CALL(sprite_setPalette);
-        }
+/* register form: generated wrapper: sprite_hasShadow has no typed C interface yet */
+static inline void call_sprite_hasShadow_battleObject_spawnOrUpdateFromRelated_80C0E24(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_hasShadow);
+}
 
-        /* Real-Navi follow-ups, only if ExtraVars is still 2 (re-read, matches asm). */
-        if (LD32(R5 + oBattleObject_ExtraVars) == 2) {
-            /* sub_8011420(r0 = stat_0x29, r1 = alliance, r2 = 1). Same push/pop dance. */
-            {
-                u32 prev_r5 = R5;
-                R5 = related1;
-                R1 = 0x2C;
-                GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-                u32 alliance2 = R0;
-                R1 = 0x29;
-                GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-                R1 = alliance2;
-                R5 = prev_r5;
-                R2 = 1;
-                GUEST_CALL(sub_8011420);
-            }
+typedef struct { u32 r0, r1, r2, r4, r6, r7; } call_battle_pickPaletteIndexForNavi_801002C_result;
+/* register form: generated wrapper: battle_pickPaletteIndexForNavi_801002C has no typed C interface yet */
+static inline call_battle_pickPaletteIndexForNavi_801002C_result call_battle_pickPaletteIndexForNavi_801002C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_pickPaletteIndexForNavi_801002C);
+    return (call_battle_pickPaletteIndexForNavi_801002C_result){ R0, R1, R2, R4, R6, R7 };
+}
 
-            /* If stat_0x2C (alliance) != 0 and RelatedObject2 exists, mark it as a
-             * follow-up sprite (Param3 = 1, OR 0x14 into header flags). */
-            {
-                u32 prev_r5 = R5;
-                R5 = related1;
-                R1 = 0x2C;
-                GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-                R5 = prev_r5;
-                if (R0 != 0) {
-                    u32 related2 = LD32(R5 + oBattleObject_RelatedObject2Ptr);
-                    if (related2 != 0) {
-                        ST8(related2 + oBattleObject_Param3, 1);
-                        u8 r2_flags = LD8(related2 + oObjectHeader_Flags);
-                        r2_flags |= 0x14;
-                        ST8(related2 + oObjectHeader_Flags, r2_flags);
-                    }
+typedef struct { u32 r3; } call_sprite_setPalette_result;
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline call_sprite_setPalette_result call_sprite_setPalette_battleObject_spawnOrUpdateFromRelated_80C0E24(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+    return (call_sprite_setPalette_result){ R3 };
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8011420_result;
+/* register form: generated wrapper: sub_8011420 has no typed C interface yet */
+static inline call_sub_8011420_result call_sub_8011420(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(sub_8011420);
+    return (call_sub_8011420_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0; } call_object_getFlip_result;
+/* register form: generated wrapper: object_getFlip has no typed C interface yet */
+static inline call_object_getFlip_result call_object_getFlip_battleObject_spawnOrUpdateFromRelated_80C0E24(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlip);
+    return (call_object_getFlip_result){ R0 };
+}
+
+typedef struct { u32 r2, r3; } call_sprite_setFlip_result_battleObject_spawnOrUpdateFromRelated_80C0E24;
+/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
+static inline call_sprite_setFlip_result_battleObject_spawnOrUpdateFromRelated_80C0E24 call_sprite_setFlip_battleObject_spawnOrUpdateFromRelated_80C0E24(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setFlip);
+    return (call_sprite_setFlip_result_battleObject_spawnOrUpdateFromRelated_80C0E24){ R2, R3 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_80C0EE2_result;
+/* register form: generated wrapper: sub_80C0EE2 has no typed C interface yet */
+static inline call_sub_80C0EE2_result call_sub_80C0EE2(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_80C0EE2);
+    return (call_sub_80C0EE2_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+#define ACTOR_TYPE_NAVI        2
+#define NAVI_STAT_29           0x29
+#define NAVI_STAT_2C           0x2C
+#define OBJECT_POSITION_OFFSET 0x34   /* three words: x, y, z */
+
+/* Set up a new object that mirrors its parent (RelatedObject1), then move it to the
+ * update state and run the first update.  Only a navi parent gets a sprite. */
+static void spawn_from_related(u32 self) {
+    u32 parent = LD32(self + oBattleObject_RelatedObject1Ptr);
+    u32 actorType = call_unpackVerActorTyAndAIIdx_800F29C_battleObject_spawnOrUpdateFromRelated_80C0E24(LD16(parent + oBattleObject_NameID)).r0;
+    ST32(self + oBattleObject_ExtraVars, actorType);
+
+    if (actorType == ACTOR_TYPE_NAVI) {
+        /* load the sprite chosen by two of the parent's navi stats */
+        u32 statsOwner = LD32(self + oBattleObject_RelatedObject1Ptr);
+        u32 stat2C = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_spawnOrUpdateFromRelated_80C0E24(NAVI_STAT_2C, statsOwner).r0;
+        u32 stat29 = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_spawnOrUpdateFromRelated_80C0E24(NAVI_STAT_29, statsOwner).r0;
+        call_chip_class_lookup_800FC9E_result_battleObject_spawnOrUpdateFromRelated_80C0E24 sprite = call_chip_class_lookup_800FC9E_battleObject_spawnOrUpdateFromRelated_80C0E24(stat29, stat2C);
+        call_sprite_load_battleObject_spawnOrUpdateFromRelated_80C0E24(0x80, sprite.r1, sprite.r2, self);
+        call_sprite_loadAnimationData_battleObject_spawnOrUpdateFromRelated_80C0E24(self);
+        call_sprite_hasShadow_battleObject_spawnOrUpdateFromRelated_80C0E24(self);
+        ST8(self + oObjectHeader_Flags, LD8(self + oObjectHeader_Flags) | 2);
+
+        /* take over the parent's position */
+        u32 source = LD32(self + oBattleObject_RelatedObject1Ptr) + OBJECT_POSITION_OFFSET;
+        u32 x = LD32(source);
+        u32 y = LD32(source + 4);
+        u32 z = LD32(source + 8);
+        ST32(self + OBJECT_POSITION_OFFSET, x);
+        ST32(self + OBJECT_POSITION_OFFSET + 4, y);
+        ST32(self + OBJECT_POSITION_OFFSET + 8, z);
+
+        u32 palette = call_battle_pickPaletteIndexForNavi_801002C(parent).r0;
+        u32 paletteR3 = call_sprite_setPalette_battleObject_spawnOrUpdateFromRelated_80C0E24(palette, self).r3;   /* passed on to sub_8011420 */
+
+        if (LD32(self + oBattleObject_ExtraVars) == ACTOR_TYPE_NAVI) {
+            statsOwner = LD32(self + oBattleObject_RelatedObject1Ptr);
+            stat2C = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_spawnOrUpdateFromRelated_80C0E24(NAVI_STAT_2C, statsOwner).r0;
+            stat29 = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_spawnOrUpdateFromRelated_80C0E24(NAVI_STAT_29, statsOwner).r0;
+            self = call_sub_8011420(stat29, stat2C, 1, paletteR3, self).r5;
+
+            statsOwner = LD32(self + oBattleObject_RelatedObject1Ptr);
+            if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_spawnOrUpdateFromRelated_80C0E24(NAVI_STAT_2C, statsOwner).r0 != 0) {
+                u32 companion = LD32(self + oBattleObject_RelatedObject2Ptr);
+                if (companion != 0) {
+                    ST8(companion + oBattleObject_Param3, 1);
+                    ST8(companion + oObjectHeader_Flags, LD8(companion + oObjectHeader_Flags) | 0x14);
                 }
             }
         }
 
-        /* Sync the sprite flip to the object's facing, then pick the initial animation
-         * (3 + Param4) and force an anim refresh (0xFF marker). */
-        GUEST_CALL(object_getFlip);
-        GUEST_CALL(sprite_setFlip);
-        {
-            u8 anim = LD8(R5 + oBattleObject_Param4) + 3;
-            ST8(R5 + oBattleObject_CurAnim, anim);
-            ST8(R5 + oBattleObject_CurAnimCopy, 0xFF);
-        }
+        /* face the same way and pick the animation; 0xFF forces it to restart */
+        call_sprite_setFlip_battleObject_spawnOrUpdateFromRelated_80C0E24(call_object_getFlip_battleObject_spawnOrUpdateFromRelated_80C0E24(self).r0, self);
+        ST8(self + oBattleObject_CurAnim, 3 + LD8(self + oBattleObject_Param4));
+        ST8(self + oBattleObject_CurAnimCopy, 0xFF);
     }
 
-    /* Advance to the next phase of this update-action's state machine. */
-    ST32(R5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
-    GUEST_CALL(sub_80C0EE2);
+    ST32(self + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+    call_sub_80C0EE2(self);   /* leaves r5 and r8-r12 as this function returns them */
+}
 
-    R4 = saved_r4;
+/* battleObject_spawnOrUpdateFromRelated_80C0E24(r5 = object) */
+Next battleObject_spawnOrUpdateFromRelated_80C0E24(void) {
+    spawn_from_related(R5);
     RETURN_TO_CALLER();
 }
 
@@ -5956,24 +6010,43 @@ Next battleObject_panelBreakEffectTimer_80C5E84(void) {
 }
 
 /* ── sub_80C5F0C ── */
-/* sub_80C5F0C(r5 = battle object):
- * Per-frame update for an object in its destruction sequence. On the first
- * invocation (phase 0) it advances the phase and drops the object's collision
- * region so it no longer interacts. Afterwards it checks the current sprite
- * frame's parameters: when the end-of-animation flag (bit 0x80) is set, the
- * object's state is switched to CUR_STATE_DESTROY. Always returns r1 = 0x80. */
-Next sub_80C5F0C(void) {
-    if (LD8(R5 + oBattleObject_CurPhase) == 0) {
-        ST8(R5 + oBattleObject_CurPhase, 1);
-        GUEST_CALL(object_clearCollisionRegion);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline void call_object_clearCollisionRegion_sub_80C5F0C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+}
+
+typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result call_sprite_getFrameParameters(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Bit 7 of the frame parameters from sprite_getFrameParameters. When set, the object enters the destroy state. */
+#define FRAME_PARAM_DESTROY_MASK 0x80
+
+/* Clears the object's collision region once, on its first update. Ends the object
+ * when its current sprite frame has the destroy bit set.
+ * Returns the mask used for that test (the original leaves r1 = 0x80). */
+static u32 update_object_phase(u32 object) {
+    if (LD8(object + oBattleObject_CurPhase) == 0) {
+        ST8(object + oBattleObject_CurPhase, 1);
+        call_object_clearCollisionRegion_sub_80C5F0C(object);
     }
 
-    GUEST_CALL(sprite_getFrameParameters);
-    R1 = 0x80;
+    call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters(object);
+    if (frame.r0 & FRAME_PARAM_DESTROY_MASK)
+        ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
 
-    if (R0 & R1)
-        ST32(R5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    return FRAME_PARAM_DESTROY_MASK;
+}
 
+/* sub_80C5F0C(r5 = object) -> r1 */
+Next sub_80C5F0C(void) {
+    R1 = update_object_phase(R5);
     RETURN_TO_CALLER();
 }
 

@@ -1254,55 +1254,52 @@ Next object_isPanelSolid(void) {
 }
 
 /* ── object_getPanelsExceptCurrentFiltered ── */
-/* object_getPanelsExceptCurrentFiltered(r5 = battle object, r2 = required
- *   panel attributes, r3 = forbidden panel attributes, r7 = output list):
- * Scan the whole field (x = 6..1, y = 3..1) and record every panel whose
- * parameters contain all of the required bits, none of the forbidden bits,
- * and that is not the object's own panel. Each match is written to the list
- * as (y << 4) | x. Returns the number of entries written (r0); r1 ends 0,
- * r2/r3/r4/r6/r7 are left as the caller set them. */
-Next object_getPanelsExceptCurrentFiltered(void) {
-    u32 object = R5;
-    u32 requiredAttrs = R2;
-    u32 forbiddenAttrs = R3;
-    u32 list = R7;
-    u32 savedR4 = R4;
-    u32 savedR6 = R6;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getPanelParameters_result;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result call_object_getPanelParameters(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result){ R0 };
+}
+
+#define PANEL_COLUMNS 6
+#define PANEL_ROWS_object_getPanelsExceptCurrentFiltered    3
+
+/* List every battlefield panel, other than the one the object stands on, whose
+ * parameters have all of the required flags and none of the forbidden ones.
+ * Each entry is a byte 0xYX, written to panel_list from the bottom-right panel
+ * backwards. Returns the number of entries. */
+static u32 get_other_panels_filtered(u32 required, u32 forbidden, u32 object, u32 panel_list) {
     u32 count = 0;
 
-    for (u32 y = 3; y != 0; y--) {
-        for (u32 x = 6; x != 0; x--) {
-            R0 = x;
-            R1 = y;
-            R2 = requiredAttrs;
-            R3 = forbiddenAttrs;
-            R5 = object;
-            R6 = count;
-            R7 = list;
-            GUEST_CALL(object_getPanelParameters);
-            u32 attrs = R0;
-            R4 = attrs; /* the original keeps the parameters in r4 across calls */
+    for (u32 y = PANEL_ROWS_object_getPanelsExceptCurrentFiltered; y != 0; y--) {
+        for (u32 x = PANEL_COLUMNS; x != 0; x--) {
+            u32 params = call_object_getPanelParameters(x, y).r0;
 
-            if ((attrs & forbiddenAttrs) != 0)
-                continue; /* panel carries a forbidden attribute */
-            if ((attrs & requiredAttrs) != requiredAttrs)
-                continue; /* panel is missing a required attribute */
-            if (x == LD8(object + oBattleObject_PanelX) &&
-                y == LD8(object + oBattleObject_PanelY))
-                continue; /* the object's own panel */
+            if ((params & forbidden) != 0 || (params & required) != required)
+                continue;
+            if (x == LD8(object + oBattleObject_PanelX) && y == LD8(object + oBattleObject_PanelY))
+                continue;
 
-            ST8(list + count, (y << 4) | x);
+            ST8(panel_list + count, (y << 4) | x);
             count++;
         }
     }
+    return count;
+}
 
-    R0 = count;
-    R1 = 0;
-    R2 = requiredAttrs;
-    R3 = forbiddenAttrs;
-    R4 = savedR4;
-    R6 = savedR6;
-    SET_FLAGS_ADD(count, 0);
+/* object_getPanelsExceptCurrentFiltered(r2 = required flags, r3 = forbidden flags,
+ *                                       r5 = battle object, r7 = output list) -> r0 = count */
+Next object_getPanelsExceptCurrentFiltered(void) {
+    u32 required = R2, forbidden = R3, panel_list = R7;
+    R0 = get_other_panels_filtered(required, forbidden, R5, panel_list);
+    R1 = 0;                     /* the row counter runs down to zero */
+    R2 = required;              /* kept across the panel lookups */
+    R3 = forbidden;
+    R7 = panel_list;
+    SET_FLAGS_ADD(R0, 0);       /* clears C and V */
     RETURN_TO_CALLER();
 }
 
@@ -1993,47 +1990,63 @@ Next object_calculateFinalDamage1(void) {
 }
 
 /* ── object_calculateFinalDamage2 ── */
-/* object_calculateFinalDamage2(r5 = battle object):
- * Recomputes an object's pending collision damage. The collision data block
- * keeps a running total at +0x80 followed by five pending damage entries at
- * +0x82..+0x8B. Each entry is updated (and the sum of the updated entries is
- * stored into the total): while the object stands on a type-5 (holy) panel,
- * every entry is halved, rounding up ((damage + 1) >> 1); otherwise the
- * entries are re-summed unchanged.
- *
- * Register contract: outputs v, r2, r3; preserved r4. On return r2 holds the
- * last entry processed, r3 = collisionData + 0x80, r0 = the new total and
- * r1 = 0 (the exhausted loop counter); the flags are those of the original's
- * final `add r3, #0x80`. */
-Next object_calculateFinalDamage2(void) {
-    u32 object = R5;
-    u32 collData = LD32(object + oBattleObject_CollisionDataPtr);
-
-    /* Look up the panel the object stands on; type 5 (holy) halves damage. */
-    R0 = LD8(object + oBattleObject_PanelX);
-    R1 = LD8(object + oBattleObject_PanelY);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getPanelDataOffset_result_object_calculateFinalDamage2;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_object_calculateFinalDamage2 call_object_getPanelDataOffset_object_calculateFinalDamage2(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(object_getPanelDataOffset);
-    u32 halve = (LD8(R0 + oPanelData_Type) == 5) ? 1u : 0u;
+    return (call_object_getPanelDataOffset_result_object_calculateFinalDamage2){ R0 };
+}
 
-    u32 sum = 0;
-    u32 lastEntry = 0;
-    u32 entryPtr = collData + 0x82;
-    for (u32 i = 5; i != 0; i--) {
-        /* The +1 before the shift makes the halving round up. */
-        u32 entry = (LD16(entryPtr) + halve) >> halve;
-        ST16(entryPtr, entry);
-        sum += entry;
-        lastEntry = entry;
-        entryPtr += 2;
+/* Final damage calculation for a battle object.
+ * Looks up the panel under the object. If the panel type is 5, each of the
+ * five hit-data halfwords gets +1 and is then halved (shifted right by 1);
+ * otherwise each is left as is. The summed result is stored in the object's
+ * collision data at +0x80. */
+
+typedef struct {
+    u32 lastValue; /* r2: last adjusted hit value */
+    u32 statsAddr; /* r3: collision data + 0x80 (address of the total) */
+    u32 statsBase; /* collision data base, the ADDS operand that sets V */
+} FinalDamageResult;
+
+static FinalDamageResult calc_final_damage(u32 battleObject) {
+    FinalDamageResult res;
+    u32 panel = call_object_getPanelDataOffset_object_calculateFinalDamage2(
+        LD8(battleObject + oBattleObject_PanelX),
+        LD8(battleObject + oBattleObject_PanelY)).r0;
+
+    /* Panel type 5 gives a bonus of 1, otherwise 0. */
+    u32 bonus = (LD8(panel + oPanelData_Type) == 5) ? 1 : 0;
+
+    u32 hitValue = LD32(battleObject + oBattleObject_CollisionDataPtr) + 0x82;
+    u32 total = 0;
+    u32 value = 0;
+
+    /* Five hit-data halfwords: add the bonus, then shift right by it. */
+    for (int i = 0; i < 5; i++) {
+        value = LD16(hitValue) + bonus;
+        value = value >> bonus;
+        ST16(hitValue, value);
+        total += value;
+        hitValue += 2;
     }
 
-    ST16(collData + 0x80, sum);
+    res.lastValue = value;
+    res.statsBase = LD32(battleObject + oBattleObject_CollisionDataPtr);
+    res.statsAddr = res.statsBase + 0x80;
+    ST16(res.statsAddr, total);
+    return res;
+}
 
-    R0 = sum;
-    R1 = 0;         /* loop counter ran down to zero */
-    R2 = lastEntry;
-    R3 = collData + 0x80;
-    SET_FLAGS_ADD(collData, 0x80);
+/* object_calculateFinalDamage2(r5 = battle object, lr) -> r2, r3, V */
+Next object_calculateFinalDamage2(void) {
+    FinalDamageResult res = calc_final_damage(R5);
+    R2 = res.lastValue;
+    R3 = res.statsAddr;
+    SET_FLAGS_ADD(res.statsBase, 0x80);
     RETURN_TO_CALLER();
 }
 

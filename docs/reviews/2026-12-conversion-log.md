@@ -18,7 +18,7 @@ runs on the spare after each batch.
 | 2026-12-07 | retype batch 6: queue and source order | 40 | 39 | 39 | 507k | 32% / 57% | retype-6: 123 of 123 | 83dc1d2d |
 | 2026-12-07 | retype batch 7: queue and source order | 40 | 39 | 39 | 1017k | 37% / 57% | retype-7: 123 of 123 | 9de76ab0 |
 | 2026-12-07 | retype batch 8: queue and source order | 40 | 37 | 36 | 696k | 44% / 64% | retype-8: 123 of 123 | 270af716 |
-| 2026-12-07 | retype batch 9: queue and source order | 40 | 40 | 0 | 816k | 45% / 64% | retype-9: 123 of 123 | next commit |
+| 2026-12-07 | retype batch 9: queue and source order | 40 | 39 | 39 | 816k | 46% / 64% | retype-9: 123 of 123 | next commit |
 
 Notes
 - The ow_player pilot: owMapObject_handlePlayerInteract_809D9E0 passed its 40 captured calls and failed 21 routes; it was taken out.
@@ -36,3 +36,5 @@ Notes
   on incremental builds on the spare and some on game files extracted from git (old file times), so a stale object file was
   possible; from then on every suite starts with `rm -rf cport/build`. Committed HEAD (batch 7) passed those routes on a clean
   build (clean-head), and retype-8 (clean build, full, 123 of 123) is also the clean-build full run of everything through batch 8.
+- Commit 55086a9d ("Retype batch 9") holds only a wrong log row: the install step had crashed (a result reset marked failed conversions as passed),
+  nothing was installed and the suite ran on batch 8's tree. The row is removed; batch 9 is committed again below.

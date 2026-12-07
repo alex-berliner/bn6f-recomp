@@ -2256,75 +2256,107 @@ Next battle_releaseRelatedObject2_801140E(void) {
 }
 
 /* ── sub_8011420 ── */
-/* sub_8011420(r0 = value, r1 = value): dispatch on r0.
- * If r0 is zero, forward r1 to sub_8011268; otherwise forward r0
- * (with r0 = 2 as a selector) to sub_8010DF6. */
-Next sub_8011420(void) {
-    if (R0 == 0) {
-        u32 value = R1;
-        R0 = value;
-        GUEST_CALL(sub_8011268);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8011268_result;
+/* register form: generated wrapper: sub_8011268 has no typed C interface yet */
+static inline call_sub_8011268_result call_sub_8011268(u32 r0, u32 r3, u32 r5) {
+    R0 = r0;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(sub_8011268);
+    return (call_sub_8011268_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_sub_8010DF6_result;
+/* register form: generated wrapper: sub_8010DF6 has no typed C interface yet */
+static inline call_sub_8010DF6_result call_sub_8010DF6(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sub_8010DF6);
+    return (call_sub_8010DF6_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sub_8011420: a zero selector (r0) passes arg1 (r1) to sub_8011268 as its
+ * first argument. Otherwise, mode 2 goes in r0, the selector goes in r1, and
+ * sub_8010DF6 runs. Both callees leave their results in r5-r12 through their
+ * wrappers, so this function writes no outputs itself. */
+static void sub_8011420_dispatch(u32 selector, u32 arg1, u32 arg2, u32 arg3, u32 arg5) {
+    if (selector == 0) {
+        call_sub_8011268(arg1, arg3, arg5);
     } else {
-        u32 value = R0;
-        R0 = 2;
-        R1 = value;
-        GUEST_CALL(sub_8010DF6);
+        call_sub_8010DF6(2, selector, arg2, arg5);
     }
+}
+
+/* sub_8011420(r0 = selector, r1, r2, r3, r5) */
+Next sub_8011420(void) {
+    sub_8011420_dispatch(R0, R1, R2, R3, R5);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8011450 ── */
-/* sub_8011450(r5 = battle object):
- * Runs the "actor finished" handler for this battle object. Reads the object's
- * AI data, looks up a handler for its AI index in a ROM jump table, and calls it
- * with r0 = the object's related object pointer. Objects with actor type 0
- * (no actor) return immediately. */
+/* sub_8011450: 08011450-080114D4 THUMB, bn6f asm00_2.s:5831
+ *
+ * Runs the AI handler for a battle object. If the AI data's actor type is 0 there is
+ * no handler. Otherwise the handler is picked from a table by AI index and called with
+ * the object's related object 2 as its argument. The handler sees the AI data pointer
+ * in r2 and the handler address in r1, as in the original.
+ *
+ * On the no-handler path r1 is the AI index and r2 is the AI data pointer. On the
+ * handler path r1 and r2 are whatever the handler left behind.
+ *
+ * inputs:  r5 (battle object), lr
+ * outputs: r1 r2 r3 r5 r6 r7 r8 r9 r10 r11 r12
+ * clobbers: nz c v r0 r4 lr
+ */
+
+typedef struct {
+    u32 r1;
+    u32 r2;
+} AiDispatchRegs;
+
+/* register form: calls the handler through its code address. The original branches
+ * with `bx r1`, so the handler address must be in r1 and the AI data pointer in r2
+ * when the handler starts. The guest registers r1 and r2 are read back afterwards
+ * because the handler may leave them with new values. */
+static AiDispatchRegs call_ai_handler(u32 handler, u32 related_object, u32 ai_data) {
+    AiDispatchRegs regs;
+    R0 = related_object;
+    R1 = handler;
+    R2 = ai_data;
+    GUEST_CALL_ADDR(handler);
+    regs.r1 = R1;
+    regs.r2 = R2;
+    return regs;
+}
+
+static AiDispatchRegs run_ai_handler(u32 battle_object) {
+    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+    u32 actor_type = LD8(ai_data + oAIData_ActorType);
+    u32 ai_index = LD8(ai_data + oAIData_AIIndex);
+    AiDispatchRegs regs;
+
+    /* No actor type: nothing to run. r1 = AI index, r2 = AI data pointer. */
+    if (actor_type == 0) {
+        regs.r1 = ai_index;
+        regs.r2 = ai_data;
+        return regs;
+    }
+
+    /* Handler table is indexed by AI index, 4 bytes per entry. Entries keep the
+     * Thumb bit, as the original does. */
+    u32 handler = LD32(A_off_8011470 + (ai_index << 2));
+    u32 related_object = LD32(battle_object + oBattleObject_RelatedObject2Ptr);
+    return call_ai_handler(handler, related_object, ai_data);
+}
+
+/* sub_8011450: thin adapter. Returns to the saved LR, like the original pop {pc}. */
 Next sub_8011450(void) {
-    u32 aiData = LD32(R5 + oBattleObject_AIDataPtr);
-    u32 actorType = LD8(aiData + oAIData_ActorType);
-    u32 aiIndex = LD8(aiData + oAIData_AIIndex);
-
-    if (actorType == 0) {
-        /* No actor attached: nothing to end. (r1/r2 still hold the values the
-         * prologue loaded, matching the original.) */
-        R1 = aiIndex;
-        R2 = aiData;
-        RETURN_TO_CALLER();
-    }
-
-    /* Fetch the handler address for this AI index from the ROM jump table
-     * (off_8011470), so r1 holds the same value the original passes to the
-     * callee, then select the handler to run. */
-    R1 = LD32(A_off_8011470 + aiIndex * 4);
-    R2 = aiData;
-    R0 = LD32(R5 + oBattleObject_RelatedObject2Ptr);
-
-    switch (aiIndex) {
-    case 0: case 1: case 9: case 13: case 16: case 18: case 19:
-        GUEST_CALL(battle_EndObjectCurrentAnim_80C44D2);
-        break;
-
-    case 14:
-        GUEST_CALL(battle_endRelatedObjectAnims);
-        break;
-
-    case 24:
-        GUEST_CALL(battle_objectInvalidateAnimCopy);
-        break;
-
-    case 2: case 3: case 4: case 5: case 6: case 7: case 8:
-    case 10: case 11: case 12: case 15: case 17:
-    case 20: case 21: case 22: case 23:
-        /* These AI indices map to a no-op handler. */
-        GUEST_CALL(nullsub_43);
-        break;
-
-    default:
-        /* AI index beyond the table: the original would jump through garbage.
-         * Treat it like the no-op handler rather than crashing. */
-        break;
-    }
-
+    AiDispatchRegs regs = run_ai_handler(R5);
+    R1 = regs.r1;
+    R2 = regs.r2;
     RETURN_TO_CALLER();
 }
 

@@ -1286,29 +1286,39 @@ Next GetMaxAndCurHPForCurPETNavi_80010D4(void) {
 }
 
 /* ── sub_80010EC ── */
-/* sub_80010EC(r0 = which_navi, r1 = requested value):
- * Store the PET navi's stat 0x40, clamped to the current value of stat 0x42
- * (that stat acts as the cap). r4-r7 are preserved; the clamped value only
- * goes to the setter via r2. */
-Next sub_80010EC(void) {
-    u32 navi = R0;
-    u32 value = R1;
-
-    /* read the cap from stat 0x42 */
-    R0 = navi;
-    R1 = 0x42;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsHword_result;
+/* register form: generated wrapper: GetCurPETNaviStatsHword has no typed C interface yet */
+static inline call_GetCurPETNaviStatsHword_result call_GetCurPETNaviStatsHword(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(GetCurPETNaviStatsHword);
+    return (call_GetCurPETNaviStatsHword_result){ R0, R3 };
+}
 
-    /* value = min(value, cap), signed */
-    if ((s32)value > (s32)R0)
-        value = R0;
-
-    /* store the clamped value into stat 0x40 */
-    R0 = navi;
-    R1 = 0x40;
-    R2 = value;
+typedef struct { u32 r1, r2, r3; bool c, v; } call_SetCurPETNaviStatsHword_result;
+/* register form: generated wrapper: SetCurPETNaviStatsHword has no typed C interface yet */
+static inline call_SetCurPETNaviStatsHword_result call_SetCurPETNaviStatsHword(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(SetCurPETNaviStatsHword);
+    return (call_SetCurPETNaviStatsHword_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Caps stat 0x42 of the navi at the value passed in (signed compare), then
+ * stores the result as stat 0x40. The saved registers r4-r7 are restored by the
+ * original's pop, so nothing is returned. */
+static void cap_navi_stat_and_store(u32 navi, u32 value) {
+    u32 limit = call_GetCurPETNaviStatsHword(navi, 0x42).r0;
+    if ((s32)value > (s32)limit)
+        value = limit;
+    call_SetCurPETNaviStatsHword(navi, 0x40, value);
+}
+
+/* sub_80010EC(r0 = navi, r1 = value) */
+Next sub_80010EC(void) {
+    cap_navi_stat_and_store(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -1895,42 +1905,62 @@ Next bgmap_WriteTileIdAtBlock_800187C(void) {
 }
 
 /* ── sub_8001890 ── */
-/* sub_8001890: copy a rectangle of 16-bit tile ids into one of the BG tile-id
- * buffers pointed to by the toolkit.
- *   r0 = x offset in tiles, r1 = y offset in tiles, r2 = BG block index
- *        (each block is 0x800 bytes), r3 = source tile ids,
- *        r4 = width in tiles, r5 = row count.
- * One row is always copied (the row count is only tested at the bottom of the
- * loop), so r5 == 0 still writes a single row.
- * On return: r0 = r0 << 1, r1 = destination pointer just past the last row,
- * r2 = 0, r3 = one past the last source halfword; flags reflect cmp r5, #0
- * on the exhausted row counter. */
-Next sub_8001890(void) {
-    u32 src = R3;
-    u32 width = R4;
-    s32 rowsLeft = (s32)R5;
+/* Copies a block of 16-bit tile IDs from a source buffer into the BG tile-ID map.
+ *
+ * tileX, tileY and layer select the top-left destination: the map base for the
+ * layer, plus tileX * 2 bytes, plus tileY * 64 bytes (one 32-tile row per tileY).
+ * Each row copies `width` halfwords (at least one) from `src`, then the
+ * destination moves down one 64-byte row. The loop runs `rows` times
+ * (at least once). */
+typedef struct {
+    u32 tile_x2;     /* tileX << 1 (the original's r0 after the shift) */
+    u32 row_dst;     /* destination of the last row + 0x40 (the original's r1) */
+    u32 col_reset;   /* 0 (the original's r2 after the loop) */
+    u32 src_end;     /* source pointer after the last copy (the original's r3) */
+    u32 rows_left;   /* rows count after the last decrement, used for the flags */
+} BgCopyResult;
 
-    u32 rowPtr = LD32(R10 + oToolkit_iBGTileIdBlocks_Ptr)
-        + (R2 << 11)   /* 0x800 bytes per BG block */
-        + (R0 << 1)    /* 2 bytes per tile id */
-        + (R1 << 6);   /* 0x40 bytes (32 tiles) per tile-map row */
+static BgCopyResult copy_tile_block(u32 tileX, u32 tileY, u32 layer, u32 src,
+                                    u32 width, u32 rows, u32 toolkit) {
+    BgCopyResult res;
+    u32 row_start = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr);
+    row_start += layer << 11;
+    row_start += tileX << 1;
+    row_start += tileY << 6;
 
+    u32 rows_left = rows;
     do {
-        u32 dst = rowPtr;
-        for (u32 col = 0; (s32)col < (s32)width; col++) {
+        u32 dst = row_start;
+        s32 col = 0;
+        /* Copy one row: do-while, so at least one halfword is always copied. */
+        do {
             ST16(dst, LD16(src));
             src += 2;
             dst += 2;
-        }
-        rowPtr += 0x40;   /* step to the next row of the tile map */
-        rowsLeft--;
-    } while (rowsLeft > 0);
+            col++;
+        } while (col < (s32)width);
 
-    R0 <<= 1;
-    R1 = rowPtr;
-    R2 = 0;
-    R3 = src;
-    SET_FLAGS_CMP(rowsLeft, 0);
+        row_start += 0x40;
+        rows_left--;
+    } while ((s32)rows_left > 0);
+
+    res.tile_x2 = tileX << 1;
+    res.row_dst = row_start;
+    res.col_reset = 0;
+    res.src_end = src;
+    res.rows_left = rows_left;
+    return res;
+}
+
+/* sub_8001890(r0 = tileX, r1 = tileY, r2 = layer, r3 = src, r4 = width,
+ *             r5 = rows, r10 = toolkit) -> r0..r3, flags from (rows_left - 0) */
+Next sub_8001890(void) {
+    BgCopyResult res = copy_tile_block(R0, R1, R2, R3, R4, R5, R10);
+    R0 = res.tile_x2;
+    R1 = res.row_dst;
+    R2 = res.col_reset;
+    R3 = res.src_end;
+    SET_FLAGS_CMP(res.rows_left, 0);
     RETURN_TO_CALLER();
 }
 

@@ -1668,70 +1668,66 @@ Next battle_SpawnEnemyObjects_8007358(void) {
 }
 
 /* ── SpawnBattleObjectUsingBattleEntityConfig_8007368 ── */
-/* SpawnBattleObjectUsingBattleEntityConfig_8007368(r0 = EnemySetup list):
- * Walks the battle entity setup list (one 4-byte entry per object to spawn,
- * terminated by an entry whose kind byte is 0xF0) and spawns each battle
- * object through the handler selected by the entry's kind. Afterwards it
- * snapshots the current halfword at oBattleState_AliveActorAndOpponent into
- * oBattleState_HeldChipIndex and copies the alive-actor words over the battle
- * actor slots.
- *
- * Register notes: the dispatch loop keeps the entry pointer in r6 itself, so
- * a handler that repoints r6 (as spawnEnemy_80073E2 does) changes where the
- * next entry is read from; `add r6, #4` advances whatever the handler left.
- * Handlers are entered with r0 = the table byte offset (kind >> 2, values
- * 0x00..0x28), r1 = their own address as loaded from the dispatch table
- * (Thumb bit set, as sub_80074C8 expects) and r6 = the entry pointer, and
- * they inherit r4/r5/r7/r10. Everything they leave in r5/r8-r12 flows
- * straight through to our caller; r6 itself is preserved. */
-Next SpawnBattleObjectUsingBattleEntityConfig_8007368(void) {
-    u32 callerR6 = R6;
-    R6 = R0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline void call_CopyWords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+}
+
+/* Spawns battle objects from an EnemySetup list. The list is a sequence of
+ * 4-byte entries whose first byte selects a spawn handler (high nibble, 0x00..0xA0),
+ * terminated by an entry whose high nibble is 0xF0. After spawning, copies the
+ * alive-actor list into the battle state's held-chip slot and the battle actor table
+ * from the toolkit's battle state.
+ * Assumes the spawn handlers preserve r5 and r10, as the callers rely on. */
+
+/* Calls a spawn handler through its code address. The handler receives the
+ * EnemySetup entry in r6 (its self pointer) and the table index in r0, and r6 is
+ * restored afterwards so the caller's r6 is unchanged. */
+/* register form: the handlers take their self pointer in r6, which no C parameter can carry */
+static void call_spawn_handler(u32 handler, u32 setup_entry, u32 table_index) {
+    u32 preserved_r6 = R6;
+    R6 = setup_entry;
+    R0 = table_index;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+    R6 = preserved_r6;
+}
+
+static void spawn_battle_objects_from_config(u32 setup_list, u32 battle_state, u32 toolkit) {
+    u32 entry = setup_list;
 
     for (;;) {
-        /* Kind is masked with 0xF0: the low nibble is ignored, 0xF0 marks the
-         * end of the list (the last valid kind, 0xA0, is 0x28 * 4). */
-        u32 kind = LD8(R6) & 0xF0;
+        /* 0xF0 in the high nibble terminates the list */
+        u32 kind = LD8(entry) & 0xF0;
         if (kind == 0xF0)
             break;
 
-        /* kind >> 2 is used both as the byte offset into the dispatch table
-         * and as the dispatch index the handlers receive in r0. */
-        u32 index = kind >> 2;
+        /* Table index is 4 bytes per handler entry */
+        u32 table_index = kind >> 2;
+        u32 handler = LD32(A_off_80073A0 + table_index);
+        call_spawn_handler(handler, entry, table_index);
 
-        R0 = index;
-        R1 = LD32(A_off_80073A0 + index);
-
-        switch (index) {
-        case 0x00: GUEST_CALL(spawnMegaMan_80073CC);     break; /* the player */
-        case 0x04: GUEST_CALL(spawnEnemy_80073E2);       break;
-        case 0x08: GUEST_CALL(spawnMysteryData_8007424); break;
-        case 0x0C: GUEST_CALL(spawnRock_8007450);        break;
-        case 0x10: GUEST_CALL(nullsub_40);               break;
-        case 0x14: GUEST_CALL(nullsub_41);               break;
-        case 0x18: GUEST_CALL(sub_80074C8);              break;
-        case 0x1C: GUEST_CALL(sub_80074DE);              break;
-        case 0x20: GUEST_CALL(spawnRockCube_80074FA);    break;
-        case 0x24: GUEST_CALL(spawnGuardian_800751C);    break;
-        case 0x28: GUEST_CALL(spawnMetalCube_800748A);   break;
-        default:   break; /* kinds 0xB0-0xE0 never occur in practice */
-        }
-
-        R6 += 4;
+        entry += 4;
     }
 
-    /* Carry the current value of Unk_04_05 over to Unk_12_13 for the newly
-     * spawned battle actors. */
-    ST16(R5 + oBattleState_HeldChipIndex, LD16(R5 + oBattleState_AliveActorAndOpponent));
+    /* Held chip index takes the alive actor/opponent mask */
+    ST16(battle_state + oBattleState_HeldChipIndex,
+         LD16(battle_state + oBattleState_AliveActorAndOpponent));
 
-    /* Copy the 8 alive-actor words over the battle actor array. */
-    u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-    R0 = battleState + oBattleState_AliveBattleActors;
-    R1 = battleState + oBattleState_BattleActors;
-    R2 = 0x20;
-    GUEST_CALL(CopyWords);
+    /* Copy the alive battle-actor list and the battle actor table from the toolkit's battle state */
+    u32 toolkit_battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    call_CopyWords(toolkit_battle_state + oBattleState_AliveBattleActors,
+                   toolkit_battle_state + oBattleState_BattleActors,
+                   0x20);
+}
 
-    R6 = callerR6;
+/* Entry point: r0 = EnemySetup list, r5 = battle state, r10 = toolkit. */
+Next SpawnBattleObjectUsingBattleEntityConfig_8007368(void) {
+    spawn_battle_objects_from_config(R0, R5, R10);
     RETURN_TO_CALLER();
 }
 
@@ -1760,54 +1756,83 @@ Next spawnMegaMan_80073CC(void) {
 }
 
 /* ── spawnEnemy_80073E2 ── */
-/* spawnEnemy_80073E2: spawn one enemy from an EnemySetup record (r6).
- *
- * EnemySetup layout:
- *   +0: bit 0 = alliance, remaining bits used to dispatch to this spawner
- *   +1: bits 0-2 = panel x, bits 4-7 = panel y (passed unmasked, as in the original)
- *   +2/3: 12-bit enemy id (viruses, or an enemy navi when > 0xFF)
- *
- * Returns the battle object left by battle_spawnEnemyObject_800768C
- * (its r4/r6/r7 results pass straight through to our caller); r5 is preserved.
- */
-Next spawnEnemy_80073E2(void) {
-    u32 setup = R6;
-
-    u32 pos = LD8(setup + 1);
-    u32 panel_x = pos & 7;   /* bits 0-2 */
-    u32 panel_y = pos >> 4;  /* bits 4-7, no mask: a byte with bit 7 set lands on another row */
-
-    /* Low byte plus high nibble shifted up: a u12 enemy id. */
-    u32 enemy_idx = LD8(setup + 2) + ((LD8(setup + 3) & 0xF) << 8);
-
-    /* Only one bit of alliance survives; the rest of byte 0 chose this spawner. */
-    u32 alliance = LD8(setup) & 1;
-
-    u32 saved_r5 = R5;
-
-    R5 = 0; /* extra argument to battle_spawnEnemyObject_800768C */
-
-    /* Ask for the current battle effects; unless bit 15 is set, the enemy id
-     * is first run through battle_computeEnemyEncounterRarity_800EC80 (which may substitute a different id). */
-    R0 = enemy_idx;
-    R1 = panel_x;
-    R2 = panel_y;
-    R3 = alliance;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects(void) {
     GUEST_CALL(GetBattleEffects);
-    if (!(R0 & 0x8000)) {
-        R0 = enemy_idx;
-        GUEST_CALL(battle_computeEnemyEncounterRarity_800EC80);
-        enemy_idx = R0;
+    return R0;
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_battle_computeEnemyEncounterRarity_800EC80_result;
+/* register form: generated wrapper: battle_computeEnemyEncounterRarity_800EC80 has no typed C interface yet */
+static inline call_battle_computeEnemyEncounterRarity_800EC80_result call_battle_computeEnemyEncounterRarity_800EC80(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_computeEnemyEncounterRarity_800EC80);
+    return (call_battle_computeEnemyEncounterRarity_800EC80_result){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r6, r7; } call_battle_spawnEnemyObject_800768C_result;
+/* register form: generated wrapper: battle_spawnEnemyObject_800768C has no typed C interface yet */
+static inline call_battle_spawnEnemyObject_800768C_result call_battle_spawnEnemyObject_800768C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_spawnEnemyObject_800768C);
+    return (call_battle_spawnEnemyObject_800768C_result){ R4, R6, R7 };
+}
+
+/* GetBattleEffects bit that skips the encounter rarity step */
+#define BATTLE_EFFECT_NO_RARITY_ROLL 0x8000
+
+typedef struct {
+    u32 r4, r6, r7;
+} SpawnedEnemyRegs;
+
+/* Spawn the enemy described by an EnemySetup entry:
+ *   byte 0, bit 0:      alliance
+ *   byte 1:             panel X (bits 0-2), panel Y (bits 4-7)
+ *   byte 2 and byte 3:  12-bit enemy index (viruses, and navis above 0xFF)
+ * r4 and r7 are not used here, only handed on to the object spawner. */
+static SpawnedEnemyRegs spawn_enemy_from_setup(u32 r4, u32 setup, u32 r7) {
+    u32 position = LD8(setup + 1);
+    u32 panel_x = position & 7;
+    u32 panel_y = position >> 4;
+    u32 enemy_idx = LD8(setup + 2) + ((LD8(setup + 3) & 0xF) << 8);
+    u32 alliance = LD8(setup) & 1;
+    u32 spawn_r6 = setup;
+
+    if (!(call_GetBattleEffects() & BATTLE_EFFECT_NO_RARITY_ROLL)) {
+        /* the rarity step may replace the enemy index */
+        call_battle_computeEnemyEncounterRarity_800EC80_result rarity =
+            call_battle_computeEnemyEncounterRarity_800EC80(enemy_idx);
+        enemy_idx = rarity.r0;
+        r4 = rarity.r4;
+        spawn_r6 = rarity.r6;
+        r7 = rarity.r7;
     }
 
-    R0 = enemy_idx;
-    R1 = panel_x;
-    R2 = panel_y;
-    R3 = alliance;
-    R5 = 0;
-    GUEST_CALL(battle_spawnEnemyObject_800768C);
+    /* the spawner's r5 argument is always 0 here */
+    call_battle_spawnEnemyObject_800768C_result spawned =
+        call_battle_spawnEnemyObject_800768C(enemy_idx, panel_x, panel_y, alliance,
+                                             r4, 0, spawn_r6, r7);
 
-    R5 = saved_r5; /* pop {r5}: r5 must reach the caller unchanged */
+    SpawnedEnemyRegs result = { spawned.r4, spawned.r6, spawned.r7 };
+    return result;
+}
+
+/* spawnEnemy_80073E2(r6 = EnemySetup*, r4, r7) -> r4, r6, r7; r5 is preserved */
+Next spawnEnemy_80073E2(void) {
+    u32 caller_r5 = R5;
+    SpawnedEnemyRegs result = spawn_enemy_from_setup(R4, R6, R7);
+    R4 = result.r4;
+    R5 = caller_r5;
+    R6 = result.r6;
+    R7 = result.r7;
     RETURN_TO_CALLER();
 }
 

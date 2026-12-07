@@ -487,92 +487,108 @@ Next objectStepTable_803A886(void) {
 }
 
 /* ── sub_803A8B4 ── */
-/* sub_803A8B4(r0 = i offset, r5 = object):
- * Stamps the object's 2x2 tile graphic onto the background at
- * (j = 1, i = 1 + r0).  The byte at obj+0x1E selects the entry in the
- * tile-id table (entries are 8 bytes apart, first word is the pointer) and
- * the flag byte at obj+2 selects which of the two tables is used.
- * Returns with r0-r3 and the flags exactly as CopyBackgroundTiles left them;
- * r4-r7 are preserved.  (r10 is accepted from callers but never read.) */
-Next sub_803A8B4(void) {
-    /* The original pushes r4-r7 and pops them before returning, so the
-     * caller's copies of those registers must survive this function. */
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-
-    u32 i_offset = R0;
-    u32 obj = R5;
-
-    /* Set up the object's step state (step 0x1E, parameter 0x1C).
-     * It also sees the caller's r0 in r4, so mirror that. */
-    R0 = 0x1E;
-    R1 = 0x1C;
-    R4 = i_offset;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: objectStepTable_803A886 has no typed C interface yet */
+static inline void call_objectStepTable_803A886(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
     GUEST_CALL(objectStepTable_803A886);
+}
 
-    /* Pick the tile-id table for this object's facing/variant, then the
-     * entry selected by the object's tile-set byte. */
-    u32 table = A_off_803A960;
-    if (LD8(obj + 2) != 0)
-        table = A_off_803A910;
-
-    R6 = LD8(obj + 0x1E);
-    R6 <<= 3;                                   /* 8 bytes per table entry */
-    u32 tile_ids = LD32(table + R6);
-
-    R0 = 1;                                     /* j */
-    R1 = 1 + i_offset;                          /* i */
-    R2 = 0;                                     /* which tile block 32x32 */
-    R3 = tile_ids;                              /* tile ids */
-    R4 = 2;                                     /* j size */
-    R5 = 2;                                     /* i size */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Restore the callee-saved registers the original pops. */
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+/* Draws a 2x2 block of 32x32 tiles for an object. The first object byte
+ * at 0x1E picks one of the 8-byte tile-ID entries. Byte 2 picks the
+ * table: nonzero uses off_803A910, zero uses off_803A960.
+ * i_origin is added to the base row of 1. The results and flags of the
+ * last call (CopyBackgroundTiles) are what the original returns. */
+static void draw_object_tiles(u32 i_origin, u32 object) {
+    call_objectStepTable_803A886(0x1E, 0x1C, object);
+
+    u32 entry_offset = (u32)LD8(object + 0x1E) << 3;
+    u32 tile_table = (LD8(object + 2) != 0) ? A_off_803A910 : A_off_803A960;
+    u32 tile_ids = LD32(tile_table + entry_offset);
+
+    call_CopyBackgroundTiles(1, 1 + i_origin, 0, tile_ids, 2, 2);
+}
+
+/* sub_803A8B4(r0 = i_origin, r5 = object) -> r0..r3, flags, r5 */
+Next sub_803A8B4(void) {
+    /* register form: CopyBackgroundTiles uses r4 and r5 as its own loop
+     * values and leaves them changed. The original's pop restores the
+     * entry values, so the adapter saves r4 and r5 on entry and writes
+     * them back after the calls. */
+    u32 entry_r4 = R4;
+    u32 object = R5;
+    draw_object_tiles(R0, object);
+    R4 = entry_r4;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_803A8E2 ── */
-/* sub_803A8E2: redraw the 2x2-tile background patch belonging to an object.
- * r5 points to the object. First its step animation is advanced, then the
- * four background tile ids making up its patch are picked from a table and
- * copied into the background layer with CopyBackgroundTiles.
- *
- * There are two pattern tables: the object's flag at offset +2 selects
- * between the normal layout and the one with two of the corner tiles
- * swapped. Each table entry is 8 bytes: { pointer to four u16 tile ids,
- * unused word }, and the object's current step (byte at +0x1F, filled in
- * by objectStepTable_803A886) indexes the table. */
-Next sub_803A8E2(void) {
-    /* This function clobbers r4/r5 as argument scratch for CopyBackgroundTiles,
-     * but its caller expects them (and r6/r7) back untouched. */
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-
-    /* Advance the object's step animation; this also refreshes the step
-     * index at obj+0x1F that we read below. */
-    R0 = 0x1F;
-    R1 = 0x1D;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: objectStepTable_803A886 has no typed C interface yet */
+static inline void call_objectStepTable_803A886_sub_803A8E2(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
     GUEST_CALL(objectStepTable_803A886);
+}
 
-    u32 patternTable = (LD8(R5 + 2) != 0) ? A_off_803A910 : A_off_803A960;
-    u32 tileIds = LD32(patternTable + (LD8(R5 + 0x1F) << 3));
-
-    /* Copy one 2x2 group of tiles at (j=1, i=4) of tile block 0. */
-    R0 = 1;             /* j */
-    R1 = 4;             /* i */
-    R2 = 0;             /* which_tile_block_32x32 */
-    R3 = tileIds;       /* tile_ids */
-    R4 = 2;             /* j_size */
-    R5 = 2;             /* i_size */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result_sub_803A8E2;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_sub_803A8E2 call_CopyBackgroundTiles_sub_803A8E2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_sub_803A8E2){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* Sub-routine of the object's step update: runs the object's step, then draws its
+ * 2x2 block of background tiles. The tile set comes from the byte at +0x1F
+ * (8-byte entries in a per-variant table). Variant byte at +2 == 0 selects the
+ * second table. Flags and r0..r3 are left as CopyBackgroundTiles returns them. */
+static void draw_object_tiles_sub_803A8E2(u32 obj) {
+    call_objectStepTable_803A886_sub_803A8E2(0x1F, 0x1D, obj);
+
+    u32 tile_set = LD8(obj + 0x1F);
+    u32 table = A_off_803A910;
+    if (LD8(obj + 2) == 0)
+        table = A_off_803A960;
+
+    /* Each table entry is 8 bytes; the first word is the tile-id pointer. */
+    u32 tile_ids = LD32(table + tile_set * 8);
+
+    /* j = 1, i = 4, tile block 0, 2x2 tiles */
+    call_CopyBackgroundTiles_sub_803A8E2(1, 4, 0, tile_ids, 2, 2);
+}
+
+/* sub_803A8E2: inputs r5 (object pointer); outputs nz c v r0 r1 r2 r3 lr.
+ * The original's pop restores r4 and r5 to their entry values after the
+ * tile call clobbers them, so the adapter restores them the same way. */
+Next sub_803A8E2(void) {
+    u32 entry_r4 = R4;
+    u32 entry_r5 = R5;
+    draw_object_tiles_sub_803A8E2(R5);
+    R4 = entry_r4;
+    R5 = entry_r5;
     RETURN_TO_CALLER();
 }
 

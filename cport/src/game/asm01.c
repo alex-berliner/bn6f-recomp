@@ -38,39 +38,73 @@ Next chatbox_resetPrinterState_801FE00(void) {
 }
 
 /* ── sub_801FE24 ── */
-/* sub_801FE24: (re)start the standard battle-effect overlay (object id 0x10).
- * If battle effects are already active the overlay is restarted with
- * parameter 0; otherwise the link state slot 0 is reset for a new use and
- * the overlay is started with parameter 5. When the overlay has been
- * started, the "overlay active" byte at eStruct203F7D8 is set to 1. */
-Next sub_801FE24(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects(void) {
     GUEST_CALL(GetBattleEffects);
-    u32 effects = R0;
+    return R0;
+}
 
-    if (effects & 8) {
-        /* Battle effects already in use: restart the overlay with mode 0. */
-        R0 = 0x10;
-        R1 = 0;
-        R2 = 2;
-        R3 = 0;
-        GUEST_CALL(sub_803DCE8);
+typedef struct { u32 r1; bool z, n; } call_notZero_eByte200AD04_result;
+/* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
+static inline call_notZero_eByte200AD04_result call_notZero_eByte200AD04(void) {
+    GUEST_CALL(notZero_eByte200AD04);
+    return (call_notZero_eByte200AD04_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_eLinkState_ResetForNewUse_803DE88_result;
+/* register form: generated wrapper: eLinkState_ResetForNewUse_803DE88 has no typed C interface yet */
+static inline call_eLinkState_ResetForNewUse_803DE88_result call_eLinkState_ResetForNewUse_803DE88(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eLinkState_ResetForNewUse_803DE88);
+    return (call_eLinkState_ResetForNewUse_803DE88_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r5, r6, r7; } call_sub_803DCE8_result;
+/* register form: generated wrapper: sub_803DCE8 has no typed C interface yet */
+static inline call_sub_803DCE8_result call_sub_803DCE8(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sub_803DCE8);
+    return (call_sub_803DCE8_result){ R5, R6, R7 };
+}
+
+/* Registers r5-r7 that this routine returns. */
+typedef struct { u32 r5, r6, r7; } SessionRegs;
+
+/* Sets up the link session. r5-r7 come in unchanged and go back out
+ * unchanged when the early return is taken. */
+static SessionRegs start_link_session(u32 r5, u32 r6, u32 r7) {
+    SessionRegs out = { r5, r6, r7 };
+    call_sub_803DCE8_result res;
+
+    if (call_GetBattleEffects() & 8) {
+        /* Battle effect bit 8 set: reconfigure without resetting the link state. */
+        res = call_sub_803DCE8(0x10, 0, 2, 0);
     } else {
-        GUEST_CALL(notZero_eByte200AD04);
-        if (ZERO_FLAG())
-            RETURN_TO_CALLER();
-
-        /* Overlay is free: reset link state slot 0, then start it with mode 5. */
-        R0 = 0;
-        GUEST_CALL(eLinkState_ResetForNewUse_803DE88);
-
-        R0 = 0x10;
-        R1 = 0;
-        R2 = 2;
-        R3 = 5;
-        GUEST_CALL(sub_803DCE8);
+        /* Nothing to do unless the link-state check reports a nonzero result. */
+        if (call_notZero_eByte200AD04().z)
+            return out;
+        call_eLinkState_ResetForNewUse_803DE88(0);
+        res = call_sub_803DCE8(0x10, 0, 2, 5);
     }
 
+    /* Mark the session as started, then return the results of the setup call. */
     ST8(A_eStruct203F7D8, 1);
+    out.r5 = res.r5;
+    out.r6 = res.r6;
+    out.r7 = res.r7;
+    return out;
+}
+
+/* sub_801FE24: r5-r7 in, r5-r7 out. */
+Next sub_801FE24(void) {
+    SessionRegs regs = start_link_session(R5, R6, R7);
+    R5 = regs.r5;
+    R6 = regs.r6;
+    R7 = regs.r7;
     RETURN_TO_CALLER();
 }
 

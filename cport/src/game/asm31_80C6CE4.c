@@ -12108,28 +12108,45 @@ Next battleObject_respawn_80D84DE(void) {
 }
 
 /* ── sub_80D852C ── */
-/* sub_80D852C (r5 = battle object): called when a custom-open object should
- * start acting on its own.
- * - If the battle is in a state where objects may act (battle_getFlags bit 0),
- *   clear the "wait" flag (bit 2), set the "active" flag (bit 1), and restart
- *   the object at action 8 / phase 0.
- * - Otherwise just call the empty stub.
- * Leaves r1 = 2 on the acting path, r1 = 1 on the stub path. */
-Next sub_80D852C(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getFlags has no typed C interface yet */
+static inline u32 call_battle_getFlags_sub_80D852C(void) {
     GUEST_CALL(battle_getFlags);
-    if (R0 & 1) {
-        u32 flags = LD8(R5) & ~4u;      /* oObjectHeader_Flags: clear bit 2 */
-        ST8(R5, flags);
-        flags = LD8(R5) | 2u;           /* set bit 1 */
-        ST8(R5, flags);
-        R1 = 2;
+    return R0;
+}
 
-        ST8(R5 + oBattleObject_CurAction, 8);
-        ST16(R5 + oBattleObject_CurPhaseAndPhaseInitialized, 0);
-    } else {
-        R1 = 1;
-        GUEST_CALL(nullsub_10);
+/* register form: generated wrapper: nullsub_10 has no typed C interface yet */
+static inline void call_nullsub_10_sub_80D852C(void) {
+    GUEST_CALL(nullsub_10);
+}
+
+/* Clears bit 2 and sets bit 1 of the object's header flags, then starts
+ * action 8 with phase 0. Returns the new r1 value: 2 if the object was
+ * updated, 1 if the battle flag test failed and only nullsub_10 ran. */
+static u32 update_battle_object_action(u32 obj) {
+    u8 flags;
+
+    if ((call_battle_getFlags_sub_80D852C() & 1) == 0) {
+        call_nullsub_10_sub_80D852C();
+        return 1;
     }
+
+    flags = LD8(obj + oObjectHeader_Flags);
+    flags &= ~4u;
+    ST8(obj + oObjectHeader_Flags, flags);
+
+    flags = LD8(obj + oObjectHeader_Flags);
+    flags |= 2u;
+    ST8(obj + oObjectHeader_Flags, flags);
+
+    ST8(obj + oBattleObject_CurAction, 8);
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    return 2;
+}
+
+/* sub_80D852C(r5 = battle object) -> r1 */
+Next sub_80D852C(void) {
+    R1 = update_battle_object_action(R5);
     RETURN_TO_CALLER();
 }
 
@@ -13022,49 +13039,109 @@ Next t3_0xd3_80DFE40(void) {
 }
 
 /* ── object_battleInitPhase_80DFE64 ── */
-/* object_battleInitPhase_80DFE64 (r5 = battle object):
- * Finish setting up a battle object: snap it to its panel coordinates, copy
- * Param2 into its timer, then build and publish its collision data. If the
- * collision data cannot be created the object is freed instead. On success
- * the object's state advances to CUR_STATE_UPDATE.
- * Preserves r4-r7 (r7 is only used as scratch by the original) and leaves
- * r5/r8 as they came in. */
-Next object_battleInitPhase_80DFE64(void) {
-    u32 obj = R5;
-
-    /* Place the object on its panels and (re)start its timer from Param2. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_object_battleInitPhase_80DFE64(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_setCoordinatesFromPanels);
-    ST16(obj + oBattleObject_Timer, (u16)LD8(obj + oBattleObject_Param2));
+}
 
-    /* Build the collision data; a null result means the object is invalid
-     * and must be released. */
+typedef struct { u32 r0, r4; } call_object_createCollisionData_result_object_battleInitPhase_80DFE64;
+/* register form: generated wrapper: object_createCollisionData has no typed C interface yet */
+static inline call_object_createCollisionData_result_object_battleInitPhase_80DFE64 call_object_createCollisionData_object_battleInitPhase_80DFE64(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_createCollisionData);
-    if (R0 == 0) {
-        GUEST_CALL(object_freeMemory);
-        RETURN_TO_CALLER();
-    }
+    return (call_object_createCollisionData_result_object_battleInitPhase_80DFE64){ R0, R4 };
+}
 
-    /* Map Param3 to the collision shape id: 0 -> 3, 1 -> 1, else 0. */
-    u32 shape;
-    switch (LD8(obj + oBattleObject_Param3)) {
-    case 0:  shape = 3; break;
-    case 1:  shape = 1; break;
-    default: shape = 0; break;
-    }
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_object_battleInitPhase_80DFE64;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_object_battleInitPhase_80DFE64 call_object_freeMemory_object_battleInitPhase_80DFE64(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_object_battleInitPhase_80DFE64){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Set up the collision box (10 wide, 5 tall) with no hit effect. */
-    R1 = 0xA;
-    R2 = 5;
-    R3 = shape;
+typedef struct { u32 r1, r2, r4, r6, r7; } call_object_setupCollisionData_result_object_battleInitPhase_80DFE64;
+/* register form: generated wrapper: object_setupCollisionData has no typed C interface yet */
+static inline call_object_setupCollisionData_result_object_battleInitPhase_80DFE64 call_object_setupCollisionData_object_battleInitPhase_80DFE64(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
     GUEST_CALL(object_setupCollisionData);
+    return (call_object_setupCollisionData_result_object_battleInitPhase_80DFE64){ R1, R2, R4, R6, R7 };
+}
 
-    R0 = 0;
+typedef struct { u32 r3; } call_object_setCollisionHitEffect_result_object_battleInitPhase_80DFE64;
+/* register form: generated wrapper: object_setCollisionHitEffect has no typed C interface yet */
+static inline call_object_setCollisionHitEffect_result_object_battleInitPhase_80DFE64 call_object_setCollisionHitEffect_object_battleInitPhase_80DFE64(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(object_setCollisionHitEffect);
-    GUEST_CALL(object_clearCollisionRegion);
-    GUEST_CALL(object_presentCollisionData);
+    return (call_object_setCollisionHitEffect_result_object_battleInitPhase_80DFE64){ R3 };
+}
 
-    /* Hand the object over to its regular update handler. */
-    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_object_battleInitPhase_80DFE64;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_object_battleInitPhase_80DFE64 call_object_clearCollisionRegion_object_battleInitPhase_80DFE64(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_object_battleInitPhase_80DFE64){ R1 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r8; bool c, v; } call_object_presentCollisionData_result_object_battleInitPhase_80DFE64;
+/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
+static inline call_object_presentCollisionData_result_object_battleInitPhase_80DFE64 call_object_presentCollisionData_object_battleInitPhase_80DFE64(u32 r1, u32 r5, u32 r8) {
+    R1 = r1;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(object_presentCollisionData);
+    return (call_object_presentCollisionData_result_object_battleInitPhase_80DFE64){ R1, R2, R3, R4, R5, R6, R8, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* object_battleInitPhase_80DFE64: battle-object init phase.
+ * Builds the object's collision data. If that fails, frees the allocation and stops.
+ * Otherwise it picks a collision mode from Param3, sets up and presents the data,
+ * and moves the object to the update state. */
+
+/* Param3 selects the collision mode: 0 -> 3, 1 -> 1, anything else -> 0. */
+static u32 collision_mode_for_param(u32 param3) {
+    if (param3 == 0)
+        return 3;
+    if (param3 == 1)
+        return 1;
+    return 0;
+}
+
+static void init_collision_phase(u32 object, u32 caller_r8) {
+    call_object_setCoordinatesFromPanels_object_battleInitPhase_80DFE64(object);
+
+    /* Copy Param2 into the object's timer (stored as a halfword). */
+    u32 timer = LD8(object + oBattleObject_Param2);
+    ST16(object + oBattleObject_Timer, timer);
+
+    u32 collision_data = call_object_createCollisionData_object_battleInitPhase_80DFE64(object).r0;
+    if (collision_data == 0) {
+        /* Allocation failed or returned nothing: release memory and stop. */
+        call_object_freeMemory_object_battleInitPhase_80DFE64(object);
+        return;
+    }
+
+    u32 mode = collision_mode_for_param(LD8(object + oBattleObject_Param3));
+    call_object_setupCollisionData_object_battleInitPhase_80DFE64(collision_data, 0xA, 5, mode, object);
+    call_object_setCollisionHitEffect_object_battleInitPhase_80DFE64(0, object);
+
+    u32 cleared_r1 = call_object_clearCollisionRegion_object_battleInitPhase_80DFE64(object).r1;
+    call_object_presentCollisionData_object_battleInitPhase_80DFE64(cleared_r1, object, caller_r8);
+
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+}
+
+/* Thin adapter: r5 = object, r8 = caller value. */
+Next object_battleInitPhase_80DFE64(void) {
+    init_collision_phase(R5, R8);
     RETURN_TO_CALLER();
 }
 

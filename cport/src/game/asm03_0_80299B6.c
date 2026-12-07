@@ -373,31 +373,35 @@ Next sub_8029D80(void) {
 }
 
 /* ── countUnmaskedEventFlags_8029EC8 ── */
-/* countUnmaskedEventFlags_8029EC8:
- * Counts how many of the five event flags listed in the table at byte_8029F4C
- * are currently set AND not masked out in the state word pointed to by
- * dword_20349A0 (bit 5 + index, i.e. bits 5..9 for indices 0..4).
- * A flag counts only if it is set and its mask bit is still clear.
- * Returns the count in r0. */
-Next countUnmaskedEventFlags_8029EC8(void) {
-    u32 count = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n, c; } call_TestEventFlag_result;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
+}
 
+/* Count the flags in the table that are set but not masked in dword_20349A0.
+ * Bit (i + 5) of the mask word hides table entry i.
+ * Returns the number of unmasked, set flags. */
+static u32 count_unmasked_event_flags(void) {
+    u32 count = 0;
     for (u32 i = 0; i < 5; i++) {
         u32 flag = LD32(A_byte_8029F4C + i * 4);
-
-        /* TestEventFlag sets Z=1 when the flag is clear. */
-        R0 = flag;
-        GUEST_CALL(TestEventFlag);
-        if (ZERO_FLAG())
-            continue; /* flag not set: doesn't count */
-
-        u32 maskBits = LD32(A_dword_20349A0);
-        u32 maskBit = (1u << i) << 5;
-        if ((maskBits & maskBit) == 0)
-            count++; /* set and not yet masked out */
+        if (call_TestEventFlag(flag).z)
+            continue;                           /* flag is not set */
+        u32 mask = 1u << (i + 5);
+        if (LD32(A_dword_20349A0) & mask)
+            continue;                           /* flag is masked */
+        count++;
     }
+    return count;
+}
 
-    R0 = count;
+/* countUnmaskedEventFlags_8029EC8(-> r0) */
+Next countUnmaskedEventFlags_8029EC8(void) {
+    R0 = count_unmasked_event_flags();
     RETURN_TO_CALLER();
 }
 
@@ -462,46 +466,79 @@ Next sub_8029EF8(void) {
 }
 
 /* ── sub_8029F70 ── */
-/* sub_8029F70(r5 = battle-related object):
- * Decides whether some battle condition holds and returns the answer in R0
- * (1 = condition met, 0 = not met). R4 is preserved, as in the original.
- *
- * The condition is met outright in battle mode 8. In modes 0, 0xA and 0xB it
- * is met unless one of the following "veto" checks fires:
- *   - battle effects bit 0x200000 is active,
- *   - event flag 163 (0x63) is set and byte [r5+0x10] is nonzero,
- *   - battle flag 0x40 is set.
- * In any other battle mode the condition is never met. */
-Next sub_8029F70(void) {
-    u32 result = 0;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_sub_8029F70(void) {
     GUEST_CALL(GetBattleMode);
-    u32 mode = R0;
+    return R0;
+}
 
-    if (mode == 8) {
-        result = 1;
-    } else if (mode == 0 || mode == 0xA || mode == 0xB) {
-        GUEST_CALL(GetBattleEffects);
-        if ((R0 & 0x200000) == 0) {
-            /* TestEventFlagFromImmediate(EVENT_163): the caller passes the
-             * flag id in R1 (R0 = 1, as in the original). */
-            R0 = 1;
-            R1 = 0x63; /* EVENT_163 */
-            GUEST_CALL(TestEventFlagFromImmediate);
-            if (!ZERO_FLAG()) {
-                /* Event flag 163 is set: require [r5+0x10] to be clear. */
-                if (LD8(R5 + 0x10) == 0)
-                    result = 1;
-            } else {
-                /* Event flag 163 is clear: require battle flag 0x40 clear. */
-                GUEST_CALL(TestBattleFlag_0x40);
-                if (ZERO_FLAG())
-                    result = 1;
-            }
-        }
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_sub_8029F70(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_8029F70;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_sub_8029F70 call_TestEventFlagFromImmediate_sub_8029F70(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_sub_8029F70){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_TestBattleFlag_0x40_result;
+/* register form: generated wrapper: TestBattleFlag_0x40 has no typed C interface yet */
+static inline call_TestBattleFlag_0x40_result call_TestBattleFlag_0x40(void) {
+    GUEST_CALL(TestBattleFlag_0x40);
+    return (call_TestBattleFlag_0x40_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Battle effect bit that blocks the check outright. */
+#define BATTLE_EFFECT_BLOCK_BIT 0x200000
+
+/* EVENT_163 is passed as group 1, index 0x63 (0x163 overall). */
+#define EVENT_163_GROUP 1
+#define EVENT_163_INDEX 0x63
+
+/* Battle mode that always passes. */
+#define BATTLE_MODE_ALWAYS_PASS 8
+
+/* Battle modes 0, 0xA and 0xB go on to the effect and flag checks. */
+#define BATTLE_MODE_NORMAL 0
+#define BATTLE_MODE_ALT_A 0xA
+#define BATTLE_MODE_ALT_B 0xB
+
+/* Unit byte at +0x10: nonzero means the action is refused once EVENT_163 is set. */
+#define UNIT_BLOCK_FLAG_OFFSET 0x10
+
+/* Returns 1 if the unit may proceed, else 0.
+ * unit is the object pointer the original keeps in r5. */
+static u32 battle_action_allowed(u32 unit) {
+    u32 mode = call_GetBattleMode_sub_8029F70();
+
+    if (mode == BATTLE_MODE_ALWAYS_PASS)
+        return 1;
+    if (mode != BATTLE_MODE_NORMAL && mode != BATTLE_MODE_ALT_A && mode != BATTLE_MODE_ALT_B)
+        return 0;
+
+    if (call_GetBattleEffects_sub_8029F70() & BATTLE_EFFECT_BLOCK_BIT)
+        return 0;
+
+    if (call_TestEventFlagFromImmediate_sub_8029F70(EVENT_163_GROUP, EVENT_163_INDEX).z) {
+        /* EVENT_163 not set: allowed only if the battle flag is set. */
+        return call_TestBattleFlag_0x40().z ? 1 : 0;
     }
 
-    R0 = result;
+    /* EVENT_163 set: allowed only if the unit's byte is zero. */
+    return LD8(unit + UNIT_BLOCK_FLAG_OFFSET) == 0 ? 1 : 0;
+}
+
+/* sub_8029F70(r5 = unit) -> r0 = result.
+ * The original restores r4 with its pop, so r4 is left as it was on entry. */
+Next sub_8029F70(void) {
+    R0 = battle_action_allowed(R5);
     RETURN_TO_CALLER();
 }
 
@@ -686,110 +723,114 @@ Next battle_setUnk20349A5Flag_802A210(void) {
 }
 
 /* ── battleObject_computePuppeteerSwitchElement_802A220 ── */
-/* battleObject_computePuppeteerSwitchElement_802A220(r2, r5, r10, lr):
- * Return a battle-related selection value (often used as the "selected panel index").
- * r4 starts at 0xFF; many early-returns keep r4 unchanged.
- * Reads toolkit battle state byte 0xD and queries stats byte 0x29, plus battle flags,
- * battle mode, and a panel state struct at dword_20349A0. */
-Next battleObject_computePuppeteerSwitchElement_802A220(void) {
-    u32 saved_r10 = R10;
-    u32 saved_r5 = R5;
-    u32 saved_lr = LR;
-
-    /* default return = 0xFF */
-    u32 result = 0xFF;
-
-    /* if event flag 0x163 (index 99) is set, bail out */
-    u32 has_flag = 0;
-    SET_FLAGS_NZ(1 & 0);  /* flag setting for the ldr/load path is irrelevant; callee updates nz */
-    R0 = 1;
-    R1 = 99;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate_battleObject_computePuppeteerSwitchElement_802A220(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    /* TestEventFlagFromImmediate returns !zf -> nz set means present */
-    if (!ZERO_FLAG()) {
-        goto done;
-    }
+    return (call_TestEventFlagFromImmediate_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* if battle effects has 0x200000 bit, bail out */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battleObject_computePuppeteerSwitchElement_802A220(void) {
     GUEST_CALL(GetBattleEffects);
-    if (R0 & 0x200000) {
-        goto done;
-    }
+    return R0;
+}
 
-    /* battle mode must be 0, 0xA, or 0xB */
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_battleObject_computePuppeteerSwitchElement_802A220(void) {
     GUEST_CALL(GetBattleMode);
-    u32 mode = R0;
-    if (mode != 0 && mode != 0xA && mode != 0xB) {
-        goto done;
-    }
+    return R0;
+}
 
-    /* get the player navi's stat byte 0x29 from the battle state */
-    u32 battle_state = LD32(saved_r10 + oToolkit_BattleStatePtr);
-    u32 navi_id = LD8(battle_state + 0xD);
-    R0 = navi_id;
-    R1 = 0x29;
+typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_result;
+/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_result call_GetBattleNaviStatsByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(GetBattleNaviStatsByte);
-    u32 stat = R0;
-    /* require stat < 1 (i.e. == 0) OR stat > 0xB; in practice == 0 */
-    if ((s32)stat >= 1 && (s32)stat <= 0xB) {
-        goto done;
-    }
+    return (call_GetBattleNaviStatsByte_result){ R0, R1, R6 };
+}
 
-    /* read panel state struct dword_20349A0 */
-    u32 panel = A_dword_20349A0;
-    u32 p_byte5 = LD8(panel + 5);
-    if (p_byte5 == 0xFF) {
-        goto done;
-    }
-
-    /* sub_8120B54() returns a candidate slot id */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r7; } call_sub_8120B54_result;
+/* register form: generated wrapper: sub_8120B54 has no typed C interface yet */
+static inline call_sub_8120B54_result call_sub_8120B54(u32 r2) {
+    R2 = r2;
     GUEST_CALL(sub_8120B54);
-    u32 slot = R0;
-    if (slot == 0xFF) {
-        goto done;
-    }
+    return (call_sub_8120B54_result){ R0, R1, R2, R3, R4, R5, R7 };
+}
 
-    /* bail if slot matches the 0x3A word in r5 */
-    u32 r5_word_3a = LD16(saved_r5 + 0x3A);
-    if (slot == r5_word_3a) {
-        goto done;
-    }
+#define NO_ELEMENT 0xFFu
 
-    /* bail if the slot's bit is set in panel+0xE word */
-    u32 p_word_e = LD16(panel + 0xE);
-    if (p_word_e & (1u << slot)) {
-        goto done;
-    }
+/* Chooses the element for a puppeteer-style switch, or returns NO_ELEMENT.
+ * query:         r2 on entry, passed to sub_8120B54 unchanged.
+ * battle_object: r5 on entry, the object the switch is computed for.
+ * toolkit:       r10 on entry, the battle toolkit pointer. */
+static u32 compute_puppeteer_switch_element(u32 query, u32 battle_object, u32 toolkit) {
+    u32 battle_state, navi_byte, navi_stat, effects, mode;
+    u32 element, shift, bit, table;
+    call_sub_8120B54_result sub;
 
-    /* check battle effects bit 8 */
-    GUEST_CALL(GetBattleEffects);
-    if (!(R0 & 8)) {
-        /* path: bit clear -> result bit, then unconditional fall-through picks slot */
-        /* The original sets r0=1, compares with 0, and falls through to r4=slot on !=0.
-         * r0 (=1) != 0, so the branch to done is NOT taken. */
-        goto pick_slot;
-    }
+    /* Give up while event flag 0x163 is set (Z clear means set). */
+    if (!call_TestEventFlagFromImmediate_battleObject_computePuppeteerSwitchElement_802A220(1, 0x63).z)
+        return NO_ELEMENT;
 
-    /* bit 8 set: require panel+5 < 2, then fall through to pick_slot */
-    if (p_byte5 >= 2) {
-        goto done;
-    }
-    /* r0=1; r0==0 branch not taken; fall through to pick_slot */
+    /* Give up if battle effect bit 0x200000 is active. */
+    effects = call_GetBattleEffects_battleObject_computePuppeteerSwitchElement_802A220();
+    if (effects & 0x200000)
+        return NO_ELEMENT;
 
-pick_slot:
-    result = slot;
+    /* Only battle modes 0, 10 and 11 can switch. */
+    mode = call_GetBattleMode_battleObject_computePuppeteerSwitchElement_802A220();
+    if (mode != 0 && mode != 0xA && mode != 0xB)
+        return NO_ELEMENT;
 
-done:
-    R0 = result;
-    R1 = R1;        /* unchanged */
-    R2 = R2;        /* unchanged */
-    R3 = R3;        /* unchanged */
-    R4 = R4;        /* unchanged */
-    R5 = saved_r5;  /* preserved */
-    R6 = R6;        /* unchanged */
-    R7 = R7;        /* unchanged */
-    R10 = saved_r10;
-    LR = saved_lr;
+    /* Give up if the navi stat for this battle is in the range 1..11. */
+    battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    navi_byte = LD8(battle_state + 0xD);
+    navi_stat = call_GetBattleNaviStatsByte(navi_byte, 0x29).r0;
+    if ((s32)navi_stat >= 1 && (s32)navi_stat <= 0xB)
+        return NO_ELEMENT;
+
+    /* The switch state byte must be set (not 0xFF). */
+    if (LD8(A_byte_20349A5) == 0xFF)
+        return NO_ELEMENT;
+
+    sub = call_sub_8120B54(query);
+    element = sub.r0;
+    if (element == 0xFF)
+        return NO_ELEMENT;
+
+    /* sub_8120B54 may leave r5 and r7 changed, so the original's later reads
+     * use the values it returns: the battle object, and the state table. */
+    table = sub.r7;
+    if (element == LD16(sub.r5 + 0x3A))
+        return NO_ELEMENT;
+
+    /* Bit (element & 0xFF) of the 16-bit mask at table+0xE; shifts of 32+ give 0. */
+    shift = element & 0xFF;
+    bit = (shift < 32) ? (1u << shift) : 0u;
+    if (LD16(table + (A_word_20349AE - A_dword_20349A0)) & bit)
+        return NO_ELEMENT;
+
+    /* Without battle effect bit 8, the element is chosen. */
+    effects = call_GetBattleEffects_battleObject_computePuppeteerSwitchElement_802A220();
+    if ((effects & 0x8) == 0)
+        return element;
+
+    /* With bit 8, the element is chosen only while the state byte is below 2. */
+    if ((s32)LD8(table + (A_byte_20349A5 - A_dword_20349A0)) < 2)
+        return element;
+
+    return NO_ELEMENT;
+}
+
+/* battleObject_computePuppeteerSwitchElement_802A220: r2 = query, r5 = battle object,
+ * r10 = toolkit -> r0 = chosen element, or 0xFF. */
+Next battleObject_computePuppeteerSwitchElement_802A220(void) {
+    R0 = compute_puppeteer_switch_element(R2, R5, R10);
     RETURN_TO_CALLER();
 }
 
@@ -3655,60 +3696,70 @@ Next eventFlags_ClearRangeAt2C8_802F0F4(void) {
 }
 
 /* ── addMail_802f238 ── */
-/* addMail_802f238(r0 = mail id):
- * Records a newly received mail. Sets the mail's event flag and its
- * companion flag (id + 0x80), then inserts the mail's inbox slot id
- * (mail id - 0x1CA0) at the front of the inbox entry list (byte_2006530),
- * shifting every existing entry up one slot, and increments the inbox
- * entry count (dword_2001140).
- *
- * On return: r0 = final write index (count minus copies performed),
- * r1 = final read index after its last decrement (0x1CA0 if the inbox was
- * empty), r2 = inbox list address, r3 = last byte copied (whatever the
- * second SetEventFlag left behind when the inbox was empty), c/v from the
- * `count + 1` increment. r4/r6/r7 are preserved. */
-Next addMail_802f238(void) {
-    u32 mailId = R0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_SetEventFlag_result;
+/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
+static inline call_SetEventFlag_result call_SetEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetEventFlag);
+    return (call_SetEventFlag_result){ R3 };
+}
 
-    R0 = mailId;
-    GUEST_CALL(SetEventFlag);           /* "mail received" flag */
-    R0 = mailId + 0x80;
-    GUEST_CALL(SetEventFlag);           /* companion flag for the same mail */
+/* Mail list: MAIL_LIST holds one byte per entry, MAIL_COUNT holds the entry count.
+ * Each new entry goes to the front; the older entries shift back by one. */
+#define MAIL_LIST         A_byte_2006530
+#define MAIL_COUNT        A_dword_2001140
+#define MAIL_ID_BASE     0x1CA0
+#define MAIL_FLAG_OFFSET 0x80
 
-    u32 slot     = mailId - 0x1CA0;     /* inbox slot index of this mail */
-    u32 list     = A_byte_2006530;      /* inbox entries, newest first */
-    u32 countPtr = A_dword_2001140;     /* number of entries in the inbox */
+typedef struct {
+    u32 r0;   /* shift index left over (the original's r0) */
+    u32 r1;   /* shift source index left over (the original's r1) */
+    u32 r3;   /* last byte moved, or the second flag call's r3 if nothing moved */
+} AddMailResult;
 
-    u32 count = LD32(countPtr);
-    u32 dst   = count;                  /* r0: index written to */
+/* Sets the two mail flags, shifts the list back one slot, and stores the new id at the front. */
+static AddMailResult add_mail_entry(u32 raw_id) {
+    AddMailResult out;
+    u32 count, index, src, mail_id;
+    u8 moved_byte;
+    bool more;
+
+    call_SetEventFlag(raw_id);
+    out.r3 = call_SetEventFlag(raw_id + MAIL_FLAG_OFFSET).r3;
+
+    mail_id = raw_id - MAIL_ID_BASE;
+    count = LD32(MAIL_COUNT);
+    out.r0 = count;
+    out.r1 = MAIL_ID_BASE;
+
+    /* Shift each existing entry back one slot, from the end of the list to the front. */
     if (count != 0) {
-        /* Make room at slot 0: copy each entry one slot up, starting from
-         * the back. The original copies first and steps the read index down
-         * afterwards, looping back while the *old* index is >= 1 signed
-         * (sub r1, #1; bge), so it always copies at least once — even when
-         * count's signed value is negative. */
-        u32 src = count - 1;            /* r1: index read from */
-        for (;;) {
-            u32 entry = LD8(list + src);
-            ST8(list + dst, entry);
-            dst--;
-            R3 = entry;
-            s32 prev = (s32)src;
+        index = count;
+        src = count - 1;
+        do {
+            more = (s32)src >= 1;
+            moved_byte = LD8(MAIL_LIST + src);
+            ST8(MAIL_LIST + index, moved_byte);
+            index--;
             src--;
-            if (prev < 1)
-                break;                  /* sub r1,#1; bge fails */
-        }
-        R1 = src;
-    } else {
-        R1 = 0x1CA0;
+        } while (more);
+        out.r0 = index;
+        out.r1 = src;
+        out.r3 = moved_byte;
     }
 
-    ST8(list, (u8)slot);                /* the new mail goes to the front */
-    u32 newCount = count + 1;
-    ST32(countPtr, newCount);
-    SET_FLAGS_ADD(count, 1);            /* flags come from the count increment */
+    ST8(MAIL_LIST, (u8)mail_id);
+    ST32(MAIL_COUNT, count + 1);
+    return out;
+}
 
-    R0 = dst;
-    R2 = list;
+/* addMail_802f238(r0 = raw id, r10 = as on entry) -> r0 r1 r2 r3 */
+Next addMail_802f238(void) {
+    AddMailResult res = add_mail_entry(R0);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = MAIL_LIST;
+    R3 = res.r3;
     RETURN_TO_CALLER();
 }

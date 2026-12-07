@@ -9,33 +9,72 @@
 #include "runtime.h"
 
 /* ── battle_applyDimmerShaderTo_801728E ── */
-/* battle_applyDimmerShaderTo_801728E: Apply a color shading effect to the sprite of the current acting
- * battle object, if the relevant "hit flash" conditions are met. */
-Next battle_applyDimmerShaderTo_801728E(void) {
-    /* Bail out unless the "0x40" battle flag is set (e.g. enemy being hit). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4; bool c, v; } call_battle_testFlag0x40_800A8F8_result;
+/* register form: generated wrapper: battle_testFlag0x40_800A8F8 has no typed C interface yet */
+static inline call_battle_testFlag0x40_800A8F8_result call_battle_testFlag0x40_800A8F8(void) {
     GUEST_CALL(battle_testFlag0x40_800A8F8);
-    if (R0 == 0) goto done;
+    return (call_battle_testFlag0x40_800A8F8_result){ R0, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Need an active action on this battle object. */
-    if (LD8(R5 + oBattleObject_CurAction) == 0) goto done;
-
-    /* Look up the opposing entry and read its 0x50 status byte. */
-    R0 = LD8(R5 + oBattleObject_Alliance);
+typedef struct { u32 r0; bool c, v; } call_getEntryPtr_2036120_1D0_802E070_result;
+/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
+static inline call_getEntryPtr_2036120_1D0_802E070_result call_getEntryPtr_2036120_1D0_802E070(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
-    if (LD8(R0 + 0x50) == 0) goto done;
+    return (call_getEntryPtr_2036120_1D0_802E070_result){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Compute the shader palette from the battle state "unk40" timer.
-     * The lookup table maps a 0..0x1F tick value to a brightness index. */
+/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+static inline u32 call_battle_getStateUnk40_800A704(void) {
     GUEST_CALL(battle_getStateUnk40_800A704);
-    u32 tick = R0 & 0x1F;
-    u8  shadeIdx = LD8(A_byte_80172C8 + tick);
+    return R0;
+}
 
-    /* Convert shade index (0..0x1E) into a packed u32: shadeIdx * 0x21,
-     * which fits the (R, G, B=0) shader format sprite_setColorShader expects. */
-    R0 = (u32)shadeIdx * 0x21;
+typedef struct { u32 r3; bool c, v; } call_sprite_setColorShader_result;
+/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
+static inline call_sprite_setColorShader_result call_sprite_setColorShader(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setColorShader);
+    return (call_sprite_setColorShader_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-done:
+/* Dimmer shader for one battle object: if its test flag is set, the object is
+ * mid-action, and its entry's dimmer byte is nonzero, apply the color shader
+ * picked from the state table.
+ * r3 is passed in and returned unchanged on the early-exit paths, because the
+ * original leaves it alone there. */
+#define ENTRY_DIMMER_FLAG_OFFSET 0x50
+
+static u32 battle_applyDimmerShader(u32 r3_on_entry, u32 object) {
+    u32 entry;
+    u32 state_index;
+    u32 table_value;
+    u32 shader_arg;
+
+    if (call_battle_testFlag0x40_800A8F8().r0 == 0)
+        return r3_on_entry;
+
+    if (LD8(object + oBattleObject_CurAction) == 0)
+        return r3_on_entry;
+
+    entry = call_getEntryPtr_2036120_1D0_802E070(LD8(object + oBattleObject_Alliance)).r0;
+    if (LD8(entry + ENTRY_DIMMER_FLAG_OFFSET) == 0)
+        return r3_on_entry;
+
+    /* Low 5 bits of the battle state index into the shader table; the shader
+     * argument is that value times 33 (value + value << 5). */
+    state_index = call_battle_getStateUnk40_800A704() & 0x1F;
+    table_value = LD8(A_byte_80172C8 + state_index);
+    shader_arg = table_value + (table_value << 5);
+
+    return call_sprite_setColorShader(shader_arg, object).r3;
+}
+
+/* battle_applyDimmerShaderTo_801728E(r5 = battle object, r3 = passed-through value) -> r3 */
+Next battle_applyDimmerShaderTo_801728E(void) {
+    R3 = battle_applyDimmerShader(R3, R5);
     RETURN_TO_CALLER();
 }
 

@@ -1696,32 +1696,76 @@ Next battle_smashFx_SetParams_814E87C(void) {
 }
 
 /* ── sub_814E9F0 ── */
-/* sub_814E9F0(r0 = song id):
- * Look the song up in sound_MusicTable (8 bytes per entry: pointer to the song
- * header + the index of the music player that plays it). If that player is
- * already playing this exact song, run sound_musicPlayerSetStopFlag_814F1E8 on the player (restart it);
- * otherwise do nothing.
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sound_musicPlayerSetStopFlag_814F1E8_result;
+/* register form: generated wrapper: sound_musicPlayerSetStopFlag_814F1E8 has no typed C interface yet */
+static inline call_sound_musicPlayerSetStopFlag_814F1E8_result call_sound_musicPlayerSetStopFlag_814F1E8(u32 r0, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R2 = r2;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sound_musicPlayerSetStopFlag_814F1E8);
+    return (call_sound_musicPlayerSetStopFlag_814F1E8_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* sub_814E9F0: 0814E9F0-0814EA24 THUMB, bn6f libs.s:23292.
  *
- * Register leftovers kept for callers: r1 = player's current song header,
- * r2 = music player info, r3 = gMPlayTable. r7-r12 pass through untouched. */
-Next sub_814E9F0(void) {
-    /* Each sound_MusicTable entry is 8 bytes; the id arrives in the low halfword
-     * (the original does lsl #16 / lsr #13, i.e. (id & 0xFFFF) * 8). */
-    u32 songEntry = A_sound_MusicTable + ((R0 & 0xFFFF) << 3);
+ * Looks up the music table entry for the halfword index in r0. If the track
+ * pointer stored in gMPlayTable for that entry carries the expected id, the
+ * track is stopped through sound_musicPlayerSetStopFlag_814F1E8. Returns the
+ * r1, r2 and r3 the original leaves behind on either path. */
 
-    u16 playerIndex = LD16(songEntry + 4);
-    /* gMPlayTable entries are 12 bytes and hold a pointer to the player info. */
-    u32 player = LD32(A_gMPlayTable + playerIndex * 12);
+typedef struct {
+    u32 r1;
+    u32 r2;
+    u32 r3;
+} MusicStopRegs;
 
-    R3 = A_gMPlayTable;
-    R2 = player;
-    R1 = LD32(player); /* the song header the player is currently playing */
+static MusicStopRegs stop_track_if_matched(u32 index, u32 r7, u32 r8,
+                                           u32 r9, u32 r11, u32 r12) {
+    /* Each music table entry is 8 bytes; the index is a halfword. */
+    u32 entry = A_sound_MusicTable + ((index & 0xFFFF) << 3);
+    /* The entry's halfword at +4 selects a gMPlayTable slot of 12 bytes. */
+    u32 track_index = LD16(entry + 4);
+    u32 slot = A_gMPlayTable + track_index * 12;
+    u32 track = LD32(slot);
+    u32 track_id = LD32(track);
+    u32 expected_id = LD32(entry);
+    MusicStopRegs regs;
 
-    if (R1 == LD32(songEntry)) {
-        R0 = player;
-        GUEST_CALL(sound_musicPlayerSetStopFlag_814F1E8);
+    if (track_id != expected_id) {
+        regs.r1 = track_id;
+        regs.r2 = track;
+        regs.r3 = A_gMPlayTable;
+        return regs;
     }
 
+    {
+        call_sound_musicPlayerSetStopFlag_814F1E8_result stop =
+            call_sound_musicPlayerSetStopFlag_814F1E8(track, track, r7, r8,
+                                                      r9, r11, r12);
+        regs.r1 = stop.r1;
+        regs.r2 = stop.r2;
+        regs.r3 = stop.r3;
+    }
+    return regs;
+}
+
+/* LR is left alone: the wrapper's call leaves it as the callee does, and
+ * RETURN_TO_CALLER returns to the caller's address as the original's pop/bx does. */
+Next sub_814E9F0(void) {
+    /* register form: the generated wrapper does not set r3, but the original enters
+     * the callee with gMPlayTable in r3 and the callee passes its entry r3 through to
+     * its exit r3 on the matched path. The wrapper cannot express that input, so the
+     * register is set here before the call. */
+    R3 = A_gMPlayTable;
+    MusicStopRegs regs = stop_track_if_matched(R0, R7, R8, R9, R11, R12);
+    R1 = regs.r1;
+    R2 = regs.r2;
+    R3 = regs.r3;
     RETURN_TO_CALLER();
 }
 

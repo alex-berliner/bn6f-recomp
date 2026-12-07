@@ -351,38 +351,49 @@ Next object_spawnType3(void) {
 }
 
 /* ── sub_8003374 ── */
-/* sub_8003374(r0..r4 = spawn context words):
- * Spawn a battle object of type 3, passing it a five-word context block that
- * is built on the stack from the incoming r0-r4. Returns the new object in r5
- * (NULL if the spawn failed, in which case the object list is left alone).
- * r4/r6/r7 come back unchanged, as callers expect. */
-Next sub_8003374(void) {
-    u32 savedR7 = R7;
-
-    /* Reserve the same frame the original builds:
-     * [ r0 ][ r1 ][ r2 ][ r3 ][ r4 ][ saved r7 ][ saved lr ] */
-    SP -= 0x1C;
-    ST32(SP + 0x00, R0);
-    ST32(SP + 0x04, R1);
-    ST32(SP + 0x08, R2);
-    ST32(SP + 0x0C, R3);
-    ST32(SP + 0x10, R4);
-    ST32(SP + 0x14, savedR7);
-    ST32(SP + 0x18, LR);
-
-    /* Spawn the object: type 3, context block just above the saved registers.
-     * (stmia r7! leaves r7 pointing one word past the block, and the callee
-     * sees that value.) */
-    R7 = SP + 0x14;
-    R0 = 3;
-    R1 = SP;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6; } call_SpawnBattleObjectCommon_result;
+/* register form: generated wrapper: SpawnBattleObjectCommon has no typed C interface yet */
+static inline call_SpawnBattleObjectCommon_result call_SpawnBattleObjectCommon(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SpawnBattleObjectCommon);
+    return (call_SpawnBattleObjectCommon_result){ R3, R4, R5, R6 };
+}
 
-    /* On success, link the new object (r5) into the battle object list. */
-    if (R5 != 0)
-        GUEST_CALL(UpdateBattleObjectLinkedList);
+/* register form: generated wrapper: UpdateBattleObjectLinkedList has no typed C interface yet */
+static inline void call_UpdateBattleObjectLinkedList(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(UpdateBattleObjectLinkedList);
+}
 
-    R7 = savedR7;
+/* Battle-object spawn helper: stores the five argument words r0..r4 in the
+ * guest frame at `args`, spawns an object of type SPAWN_OBJ_TYPE with that
+ * frame as context, and relinks it when the spawn returned a non-null object.
+ * The original's push/pop of r7/lr is not reproduced; its stack frame ends
+ * up at the same address as before. */
+#define SPAWN_OBJ_TYPE 3u   /* obj_type argument of SpawnBattleObjectCommon */
+
+static void spawn_battle_object_from_args(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 args) {
+    ST32(args + 0, r0);
+    ST32(args + 4, r1);
+    ST32(args + 8, r2);
+    ST32(args + 12, r3);
+    ST32(args + 16, r4);
+
+    /* The callee leaves r3, r4 and r6 in the registers, so only the object pointer is needed here. */
+    call_SpawnBattleObjectCommon_result spawned = call_SpawnBattleObjectCommon(SPAWN_OBJ_TYPE, args);
+    if (spawned.r5 != 0)
+        call_UpdateBattleObjectLinkedList(spawned.r5);
+}
+
+/* sub_8003374: spawn a battle object from r0..r4 and relink it if non-null.
+ * The original's r7 is restored by its pop, so it is not written here. */
+Next sub_8003374(void) {
+    /* register form: the argument frame is a guest-stack buffer whose address is
+     * passed to the callee, so SP is moved down for the call and restored after it. */
+    SP -= 0x1C;
+    spawn_battle_object_from_args(R0, R1, R2, R3, R4, SP);
     SP += 0x1C;
     RETURN_TO_CALLER();
 }

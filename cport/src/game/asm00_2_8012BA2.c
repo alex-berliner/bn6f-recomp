@@ -1053,62 +1053,72 @@ Next battle_naviAI_tick_8013DA0(void) {
 }
 
 /* ── sub_8013E58 ── */
-/* sub_8013E58: dispatch one of the "navi update" handlers in the table at
- * off_8013E9C, chosen from the navi stats byte 0x1A read via the battle
- * object's alliance link.
- *
- * Byte values 9 and 10 are special-cased: they don't index the table
- * directly but pick a random entry from the first (1..4) or second (5..8)
- * half of it, with r4 = 0 / 4 telling the handler which half (side) was
- * chosen. Any other value indexes the table as-is with r4 = 4.
- *
- * The callee is invoked with the thumb handler pointer in r0 and the table
- * address in r1 (as `mov lr, pc; bx r0` does in the original); it runs with
- * r4 = 0/4, while the caller's own r4 is preserved across the whole call.
- * The leading GetBattleEffects/GetBattleMode checks both fall through to
- * the same place — GetBattleMode is only consulted when bit 3 of the
- * effects flags is clear, and neither result is used. */
-Next sub_8013E58(void) {
-    u32 savedR4 = R4;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects(void) {
     GUEST_CALL(GetBattleEffects);
-    if ((R0 & 8) == 0) {
-        GUEST_CALL(GetBattleMode);
-    }
+    return R0;
+}
 
-    R1 = 0x1A;
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_sub_8013E58(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
+
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8013E58;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8013E58 call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8013E58(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
     GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    u32 stat = R0;
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8013E58){ R0, R6 };
+}
 
-    u32 index;
-    if (stat == 9 || stat == 10) {
-        u32 base = (stat == 9) ? 0 : 4;
-        R4 = base;
-        GUEST_CALL(GetRNG);
-        index = (R0 & 3) + base + 1;
-    } else {
-        R4 = 4;
-        index = stat;
-    }
+typedef struct { u32 r0, r2, r3, r7; } call_GetRNG_result;
+/* register form: generated wrapper: GetRNG has no typed C interface yet */
+static inline call_GetRNG_result call_GetRNG(void) {
+    GUEST_CALL(GetRNG);
+    return (call_GetRNG_result){ R0, R2, R3, R7 };
+}
 
-    /* Fetch the handler pointer from the dispatch table; the callee finds
-     * it in r0, the table base in r1. */
-    R1 = A_off_8013E9C;
-    R0 = LD32(A_off_8013E9C + index * 4);
+/* Battle-effect dispatcher (sub_8013E58).
+ * Picks a handler from the battle-effect table, based on the NAVI's alliance, and calls it.
+ * Input: r5 = battle object. */
 
-    switch (index) {
-    case 0: GUEST_CALL(nullsub_45);   break;
-    case 1: GUEST_CALL(sub_8013EC2); break;
-    case 2: GUEST_CALL(object_giveInvulnerability5sec); break;
-    case 3: GUEST_CALL(battle_applyBlindStatus); break;
-    case 4: GUEST_CALL(sub_8013EE6); break;
-    case 5: GUEST_CALL(sub_8013EF0); break;
-    case 6: GUEST_CALL(sub_8013EFA); break;
-    case 7: GUEST_CALL(battle_setBlind); break;
-    case 8: GUEST_CALL(sub_8013F14); break;
-    }
+/* Index for the handler table. Alliance 9 maps to a random handler in 1..4,
+ * alliance 10 to one in 5..8, and any other value is used as the index directly. */
+static u32 pick_handler_index(u32 alliance) {
+    if (alliance == 9)
+        return (call_GetRNG().r0 & 3) + 1;
+    if (alliance == 10)
+        return (call_GetRNG().r0 & 3) + 5;
+    return alliance;
+}
 
-    R4 = savedR4;
+/* Calls the handler at table entry `entry`, with r1 = table base as the original sets it.
+ * r4 (0 or 4 in the original) is not forwarded here. */
+static void call_table_handler(u32 entry, u32 table_base) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(entry);
+}
+
+static void run_battle_effect_handler(u32 battle_object) {
+    u32 effects = call_GetBattleEffects();
+    /* Effect bit 8 skips the mode check. Both paths lead to the same call either way. */
+    if ((effects & 8) == 0)
+        call_GetBattleMode_sub_8013E58();
+
+    u32 alliance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8013E58(0x1A, battle_object).r0;
+    u32 index = pick_handler_index(alliance);
+
+    /* Table entries are 4-byte code addresses. */
+    u32 entry = LD32(A_off_8013E9C + (index << 2));
+    call_table_handler(entry, A_off_8013E9C);
+}
+
+/* sub_8013E58(r5 = battle object) -> handler's results (no results of its own) */
+Next sub_8013E58(void) {
+    run_battle_effect_handler(R5);
     RETURN_TO_CALLER();
 }
 

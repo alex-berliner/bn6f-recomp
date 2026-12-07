@@ -6240,42 +6240,89 @@ Next sub_8129F28(void) {
 }
 
 /* ── sub_8129F48 ── */
-/* sub_8129F48(r5 = e-Link work area):
- * Prepare the e-Link hardware/session for a new use. Goes through the CRT0
- * entry trampoline, marks the work area as state 4, resets the link state
- * machine, registers the transfer buffers (0x2000 bytes tagged 0x42523545),
- * runs the init helpers, and finally jumps into the e-Link main routine.
- * r5/r6/r10/r11 are outputs as left by the callees. */
-Next sub_8129F48(void) {
-    /* enter via the CRT0 trampoline first */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4; } call_crt0_entry_trampoline_8000288_result;
+/* register form: generated wrapper: crt0_entry_trampoline_8000288 has no typed C interface yet */
+static inline call_crt0_entry_trampoline_8000288_result call_crt0_entry_trampoline_8000288(void) {
     GUEST_CALL(crt0_entry_trampoline_8000288);
+    return (call_crt0_entry_trampoline_8000288_result){ R4 };
+}
 
-    /* mark the work area: state byte = 4 */
-    R0 = 4;
-    ST8(R5 + 2, R0);
-
+typedef struct { u32 r4, r5, r6, r7; } call_eLinkState_ResetForNewUse_803DE88_result_sub_8129F48;
+/* register form: generated wrapper: eLinkState_ResetForNewUse_803DE88 has no typed C interface yet */
+static inline call_eLinkState_ResetForNewUse_803DE88_result_sub_8129F48 call_eLinkState_ResetForNewUse_803DE88_sub_8129F48(u32 r0) {
+    R0 = r0;
     GUEST_CALL(eLinkState_ResetForNewUse_803DE88);
+    return (call_eLinkState_ResetForNewUse_803DE88_result_sub_8129F48){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sub_803DEAC_result;
+/* register form: generated wrapper: sub_803DEAC has no typed C interface yet */
+static inline call_sub_803DEAC_result call_sub_803DEAC(void) {
     GUEST_CALL(sub_803DEAC);
+    return (call_sub_803DEAC_result){ R4, R5, R6, R7 };
+}
 
-    /* set up the link transfer: 0x10 units, mode 3/2, index 0 */
-    R0 = 0x10;
-    R1 = 3;
-    R2 = 2;
-    R3 = 0;
+typedef struct { u32 r4, r5, r6, r7; } call_sub_803DCE8_result;
+/* register form: generated wrapper: sub_803DCE8 has no typed C interface yet */
+static inline call_sub_803DCE8_result call_sub_803DCE8(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(sub_803DCE8);
+    return (call_sub_803DCE8_result){ R4, R5, R6, R7 };
+}
 
+typedef struct { u32 r2, r3; bool c, v; } call_sub_803EF60_result;
+/* register form: generated wrapper: sub_803EF60 has no typed C interface yet */
+static inline call_sub_803EF60_result call_sub_803EF60(void) {
     GUEST_CALL(sub_803EF60);
+    return (call_sub_803EF60_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_803EA78_result;
+/* register form: generated wrapper: sub_803EA78 has no typed C interface yet */
+static inline call_sub_803EA78_result call_sub_803EA78(void) {
     GUEST_CALL(sub_803EA78);
+    return (call_sub_803EA78_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    /* attach the receive buffer: tag 0x42523545 ("ERUB"), 0x2000 bytes, base 0 */
-    R0 = 0x42523545;
-    R1 = 0x2000;
-    R2 = 0;
+typedef struct { u32 r4, r5, r6, r7; } call_sub_803DCD8_result;
+/* register form: generated wrapper: sub_803DCD8 has no typed C interface yet */
+static inline call_sub_803DCD8_result call_sub_803DCD8(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(sub_803DCD8);
+    return (call_sub_803DCD8_result){ R4, R5, R6, R7 };
+}
 
-    /* hand control to the e-Link main routine */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_81322E8_result;
+/* register form: generated wrapper: sub_81322E8 has no typed C interface yet */
+static inline call_sub_81322E8_result call_sub_81322E8(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sub_81322E8);
+    return (call_sub_81322E8_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
+/* Sets up the link state object at `state` (r5). Writes 4 at offset 2,
+ * then runs the link-state reset and init calls in order. */
+static void setup_link_state(u32 state) {
+    call_crt0_entry_trampoline_8000288();
+    ST8(state + 2, 4);
+    call_eLinkState_ResetForNewUse_803DE88_sub_8129F48(4);
+    call_sub_803DEAC();
+    call_sub_803DCE8(0x10, 3, 2, 0);
+    call_sub_803EF60();
+    call_sub_803EA78();
+    call_sub_803DCD8(0x42523545, 0x2000, 0);
+    call_sub_81322E8(state);
+}
+
+/* sub_8129F48(r5 = state) -> r5 r6 r10 r11 (left by the last callee) */
+Next sub_8129F48(void) {
+    setup_link_state(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6464,24 +6511,54 @@ Next sub_812AEE0(void) {
 }
 
 /* ── sub_812AEFC ── */
-/* sub_812AEFC: chatbox input/mask handling.
- * Calls chatbox_mask_eFlags2009F38 to test two eFlags. If eFlag 0x80 is clear, OR
- * if eFlag 0x8 is set, calls sub_8132614. Otherwise returns without calling it. */
-Next sub_812AEFC(void) {
-    /* Test eFlag 0x80. */
-    R0 = 0x80;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_812AEFC;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_sub_812AEFC call_chatbox_mask_eFlags2009F38_sub_812AEFC(u32 r0) {
+    R0 = r0;
     GUEST_CALL(chatbox_mask_eFlags2009F38);
-    if (ZERO_FLAG()) {
-        /* eFlag 0x80 clear: run sub_8132614. */
-        GUEST_CALL(sub_8132614);
-    } else {
-        /* eFlag 0x80 set: test eFlag 0x8. If set, return; else run sub_8132614. */
-        R0 = 8;
-        GUEST_CALL(chatbox_mask_eFlags2009F38);
-        if (!ZERO_FLAG()) {
-            GUEST_CALL(sub_8132614);
-        }
-    }
+    return (call_chatbox_mask_eFlags2009F38_result_sub_812AEFC){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_8132614_result;
+/* register form: generated wrapper: sub_8132614 has no typed C interface yet */
+static inline call_sub_8132614_result call_sub_8132614(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8132614);
+    return (call_sub_8132614_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Typed result: the registers the original leaves behind on the two exit paths. */
+typedef struct {
+    u32 r5, r6, r10, r11;
+} ChatboxRegs;
+
+/* Runs the chatbox step (sub_8132614) unless both mask flags are checked and
+ * the 0x08 flag is clear while the 0x80 flag is set. Returns the registers
+ * unchanged when it skips the step. */
+static ChatboxRegs run_chatbox_step(u32 r5, u32 r6, u32 r10, u32 r11) {
+    ChatboxRegs out = { r5, r6, r10, r11 };
+
+    /* Flag 0x80 set (result nonzero) means we also test flag 0x08. */
+    bool flag_0x80_set = !call_chatbox_mask_eFlags2009F38_sub_812AEFC(0x80).z;
+    if (flag_0x80_set && call_chatbox_mask_eFlags2009F38_sub_812AEFC(0x08).z)
+        return out;
+
+    call_sub_8132614_result step = call_sub_8132614(r5);
+    out.r5 = step.r5;
+    out.r6 = step.r6;
+    out.r10 = step.r10;
+    out.r11 = step.r11;
+    return out;
+}
+
+/* sub_812AEFC: r5 in; r5 r6 r10 r11 out */
+Next sub_812AEFC(void) {
+    ChatboxRegs out = run_chatbox_step(R5, R6, R10, R11);
+    R5 = out.r5;
+    R6 = out.r6;
+    R10 = out.r10;
+    R11 = out.r11;
     RETURN_TO_CALLER();
 }
 
@@ -6827,80 +6904,144 @@ Next battleObject_advanceChipAnimFrames_812B318(void) {
 }
 
 /* ── sub_812B39C ── */
-/* sub_812B39C: show a chatbox line for this object's current text variant.
- *   r5 -> object; r10 = caller context (unused here).
- *   Picks one of the eTextScript201BA20 scripts indexed by the object's
- *   byte at offset 0x12, then runs it through the chatbox runner. */
-Next sub_812B39C(void) {
-    u8 index = LD8(R5 + 0x12);
-    u32 script_base = A_dword_812B3B0;
-    u8 variant = LD8(script_base + index);
-
-    R0 = variant;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B39C;
+/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B39C call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B39C(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
+    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B39C){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* sub_812B39C: pick the chat script for an object and run it.
+ * The script id comes from a byte table (dword_812B3B0) indexed by the
+ * object's selector byte at +0x12. r4 and r5 are passed through to the
+ * script runner, which leaves its results in r4-r6; the adapter does not
+ * write them. */
+static void run_object_chat_script(u32 r4_value, u32 object) {
+    u32 selector = LD8(object + 0x12);
+    u32 script_id = LD8(A_dword_812B3B0 + selector);
+    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B39C(script_id, r4_value, object);
+}
+
+/* sub_812B39C: r4 and r5 are inputs; r4-r6 come back from the script runner. */
+Next sub_812B39C(void) {
+    run_object_chat_script(R4, R5);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_812B3B4 ── */
-/* sub_812B3B4(r5 = struct*, r4 r10 = ignored, lr = ignored):
- *   Look up a byte from a jump-table-like blob using the low byte of r5->0x12,
- *   then run it as a chatbox script on eTextScript201BA20.
- *   inputs:  r4 r5 r10 lr
- *   outputs: c v r2 r3 r4 r5 r6 lr
- *   clobbers (free for us): nz r0 r1
- *   preserved: r6 r7 */
-Next sub_812B3B4(void) {
-    /* Jump table: dword_812B3C8 is just the address 0x00000D0C,
-     * but the original treats it as a label used by the disassembler. */
-    u32 table = A_dword_812B3C8;
-    /* Index = low byte of the field at offset 0x12 in the struct r5 points to. */
-    u32 index = LD8(R5 + 0x12);
-    /* Read the script index from the table, then run it. */
-    u32 script = LD8(table + index);
-    R0 = script;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B3B4;
+/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B3B4 call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B3B4(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
+    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B3B4){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Look up the chatbox script id in the table at dword_812B3C8, indexed by the
+ * object's byte at +0x12, and run that script. The callee leaves its results
+ * (r2-r6, lr, and the c/v flags) in the registers, so nothing is returned here. */
+static void run_chatbox_script_for_object(u32 arg_r4, u32 object) {
+    u8 table_index = LD8(object + 0x12);
+    u8 script_id = LD8(A_dword_812B3C8 + table_index);
+    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B3B4((u32)script_id, arg_r4, object);
+}
+
+/* sub_812B3B4(r4 = arg, r5 = object) -> results left by the chatbox script */
+Next sub_812B3B4(void) {
+    run_chatbox_script_for_object(R4, R5);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_812B3CC ── */
-/* sub_812B3CC(r5 = battle object, [r5+0x12] = message id)
- * Looks up a script index from a small table at dword_812B3E0 and runs
- * the chatbox script dispatcher. */
-Next sub_812B3CC(void) {
-    u8 msg_id = LD8(R5 + 0x12);
-    R0 = msg_id;
-    R1 = A_dword_812B3E0;
-    R0 = LD8(R1 + R0);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B3CC;
+/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B3CC call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B3CC(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
+    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B3CC){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Look up a script id from the byte table at dword_812B3E0, indexed by the
+ * object's byte at +0x12, and run that chatbox script. r4 is passed through
+ * unchanged; the callee leaves r4, r5 and r6 as the script left them. */
+static void run_chatbox_script_from_object(u32 r4_value, u32 object) {
+    u32 script_id = LD8(A_dword_812B3E0 + LD8(object + 0x12));
+    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B3CC(script_id, r4_value, object);
+}
+
+/* sub_812B3CC: inputs r4 r5 (r10 preserved), outputs r4 r5 r6 as left by the script */
+Next sub_812B3CC(void) {
+    run_chatbox_script_from_object(R4, R5);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_812B3E4 ── */
-Next sub_812B3E4(void) {
-    /* Fetch a one-byte index from r5+0x13, use it to look up a byte in the
-     * table at dword_812B3F8, then feed that byte to the chatbox script
-     * runner for eTextScript201BA20. */
-    u8 idx = LD8(R5 + 0x13);
-    u8 byte = LD8((u32)A_dword_812B3F8 + idx);
-
-    R0 = byte;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B3E4;
+/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B3E4 call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B3E4(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
+    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B3E4){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Text script id for an object: byte 0x13 of the object indexes the table at dword_812B3F8. */
+static u32 chatbox_script_for_object(u32 object) {
+    u32 table_index = LD8(object + 0x13);
+    return LD8(A_dword_812B3F8 + table_index);
+}
+
+/* Runs the chatbox text script selected by the object's table entry.
+ * The script runner leaves r2-r7 and the flags as its own return sets them. */
+static void run_object_chatbox_script(u32 object, u32 arg4) {
+    u32 script_id = chatbox_script_for_object(object);
+    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B3E4(script_id, arg4, object);
+}
+
+/* sub_812B3E4(r4 = arg, r5 = object): runs the object's chatbox script.
+ * r0/r1 are clobbers, so nothing is written back; flags and r2-r7 come from the callee. */
+Next sub_812B3E4(void) {
+    run_object_chatbox_script(R5, R4);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_812B3FC ── */
-Next sub_812B3FC(void) {
-    /* Read the small index field out of the r5 struct (offset 0xE),
-     * use it to pick one byte from the dword_812B410 table, and feed
-     * that byte to the chatbox script runner on eTextScript201BA20. */
-    u8 index = LD8(R5 + 0xE);
-    u8 arg = LD8(A_dword_812B410 + index);
-
-    R0 = arg;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B3FC;
+/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B3FC call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B3FC(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
+    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812B3FC){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Reads a script id from the byte table at A_dword_812B410, indexed by the byte at
+ * +0x0E of the object in r5, and runs that script in the chatbox with r4 and r5 as
+ * the script's context. Registers the callee leaves (r2-r7, flags, lr) are left as
+ * the call returns them. */
+static void run_table_script(u32 context_r4, u32 object_r5) {
+    u32 table_index = LD8(object_r5 + 0xE);
+    u32 script_id = LD8(A_dword_812B410 + table_index);
+    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B3FC(script_id, context_r4, object_r5);
+}
+
+/* sub_812B3FC(r4, r5, r10, lr) -> leaves r2-r7, c, v, lr as the callee does */
+Next sub_812B3FC(void) {
+    run_table_script(R4, R5);
     RETURN_TO_CALLER();
 }
 
@@ -6937,68 +7078,80 @@ Next battle_selectTarget_812B414(void) {
 }
 
 /* ── sub_812B430 ── */
-/* sub_812B430: Render two title-screen style text GFX panels and copy two
- * tile blocks in the background. The source "panel" pointer arrives in
- * r10 and contains pointers to two sub-structs at offsets 0x38 and 0x40,
- * the latter holding the tile dimensions that get copied onto the former.
- *
- * r4-r7 are callee-scratch here (the assembly pushes/pops them so the
- * helpers can clobber them), so we just save and restore them to preserve
- * the caller's values. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_sub_812B430;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_sub_812B430 call_renderTextGfx_8045F8C_sub_812B430(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_sub_812B430){ R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r6, r7; bool z, n, c, v; } call_CopyBackgroundTiles_result_sub_812B430;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_sub_812B430 call_CopyBackgroundTiles_sub_812B430(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_sub_812B430){ R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Redraws the text panel of the object whose address is in r10. Renders two
+ * text scripts into the tile staging buffers, copies the panel's coordinates
+ * from its source record into its destination record, then copies two
+ * background tile blocks. */
+static void redraw_text_panel(u32 panel_obj) {
+    /* Render the first text script into the staging buffer. The callee may
+     * change r10, and the original reads r10 after this call, so take the
+     * panel object from the returned r10. */
+    call_renderTextGfx_8045F8C_result_sub_812B430 first = call_renderTextGfx_8045F8C_sub_812B430(
+        A_eTextScript201BA20, 0x20, A_byte_2017A00, 0x6007200,
+        0xA, 1, A_dword_86B7AE0, 0);
+    panel_obj = first.r10;
+
+    /* Copy the two halfword coordinates from the source record (+0x40)
+     * into the destination record (+0x38). */
+    u32 src = LD32(panel_obj + 0x40);
+    u16 x = LD16(src + 8);
+    u16 y = LD16(src + 0xA);
+    u32 dst = LD32(panel_obj + 0x38);
+    ST32(dst + 8, x);
+    ST32(dst + 0xC, y);
+
+    /* Render the second text script into the other staging buffer. */
+    call_renderTextGfx_8045F8C_sub_812B430(
+        A_eTextScript201BA20, 0x21, A_eTextGfxRenderBuffer, 0x6007480,
+        0xA, 1, A_dword_86B7AE0, 0);
+
+    /* Copy the two background tile blocks. */
+    call_CopyBackgroundTiles_sub_812B430(0x10, 4, 2, A_byte_8129188, 0xA, 2);
+    call_CopyBackgroundTiles_sub_812B430(0x11, 6, 2, A_byte_81291B0, 0xA, 2);
+}
+
+/* sub_812B430: r10 = panel object. Outputs are left by the last callees. */
 Next sub_812B430(void) {
-    u32 save_r4 = R4;
-    u32 save_r5 = R5;
-    u32 save_r6 = R6;
-    u32 save_r7 = R7;
-
-    /* First text render: eTextScript201BA20 into VRAM 0x06007200,
-     * slot 0x20. */
-    R0 = A_eTextScript201BA20;
-    R1 = 0x20;
-    R2 = A_byte_2017A00;
-    R3 = 0x06007200;
-    R4 = 0xA;
-    R5 = 1;
-    R6 = A_dword_86B7AE0;
-    R7 = 0;
-    GUEST_CALL(renderTextGfx_8045F8C);
-
-    /* Copy the source panel's (0x40)->width/height into the dest's
-     * (0x38)->width/height slots. */
-    {
-        u32 src    = LD32(R10 + 0x40);
-        u32 width  = LD16(src + 0x8);
-        u32 height = LD16(src + 0xA);
-        u32 dst    = LD32(R10 + 0x38);
-        ST32(dst + 0x8, width);
-        ST32(dst + 0xC, height);
-    }
-
-    /* Second text render: eTextScript201BA20 into VRAM 0x06007480,
-     * slot 0x21. */
-    R0 = A_eTextScript201BA20;
-    R1 = 0x21;
-    R2 = A_eTextGfxRenderBuffer;
-    R3 = 0x06007480;
-    R4 = 0xA;
-    R5 = 1;
-    R6 = A_dword_86B7AE0;
-    R7 = 0;
-    GUEST_CALL(renderTextGfx_8045F8C);
-
-    /* Copy two 2x2-tile blocks of tile-id tables onto the background. */
-    R0 = 0x10; R1 = 4; R2 = 2; R3 = A_byte_8129188; R4 = 0xA; R5 = 2;
-    GUEST_CALL(CopyBackgroundTiles);
-
-    R0 = 0x11; R1 = 6; R2 = 2; R3 = A_byte_81291B0; R4 = 0xA; R5 = 2;
-    GUEST_CALL(CopyBackgroundTiles);
-
-    /* Restore r4-r7 so the caller sees them unchanged. */
-    R4 = save_r4;
-    R5 = save_r5;
-    R6 = save_r6;
-    R7 = save_r7;
-
+    /* The original pops r4-r7 back to their entry values. The callee wrappers
+     * overwrite them with their arguments and leftovers, so the adapter saves
+     * them on entry and restores them on exit. */
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
+    redraw_text_panel(R10);
+    /* register form: restores the preserved registers r4-r7 that the callee
+     * wrappers clobbered; a typed function cannot write guest registers. */
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 

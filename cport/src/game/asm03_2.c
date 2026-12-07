@@ -3146,29 +3146,45 @@ Next sub_80497D0(void) {
 }
 
 /* ── sub_80497EE ── */
-/* sub_80497EE (r5 = state object, r10 = caller context):
- * Checks flag 0x80 of eFlags2009F38. If it is clear, asks sub_803BB80
- * (entered with r0 still holding the flag-test result); if that reports
- * non-zero, the object's state byte at [r5+1] is set to 0xC. Finally
- * battle_moduleInit_803A820 always runs, receiving in r0 the value the original carries
- * along: 0x80 when nothing was written, 0xC after the state write.
- * r3, r8-r12 and the c/v flags are left exactly as battle_moduleInit_803A820 left them. */
-Next sub_80497EE(void) {
-    u32 r0Value = 0x80;         /* what the original keeps in r0 */
-
-    R0 = 0x80;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_80497EE;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_sub_80497EE call_chatbox_mask_eFlags2009F38_sub_80497EE(u32 r0) {
+    R0 = r0;
     GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_sub_80497EE){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    if (ZERO_FLAG()) {          /* flag 0x80 not set -> check further */
-        GUEST_CALL(sub_803BB80);
-        if (!ZERO_FLAG()) {     /* sub_803BB80 returned non-zero */
-            r0Value = 0xC;
-            ST8(R5 + 1, 0xC);
-        }
-    }
+typedef struct { bool z, n; } call_sub_803BB80_result;
+/* register form: generated wrapper: sub_803BB80 has no typed C interface yet */
+static inline call_sub_803BB80_result call_sub_803BB80(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_803BB80);
+    return (call_sub_803BB80_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    R0 = r0Value;
+typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_moduleInit_803A820_result_sub_80497EE;
+/* register form: generated wrapper: battle_moduleInit_803A820 has no typed C interface yet */
+static inline call_battle_moduleInit_803A820_result_sub_80497EE call_battle_moduleInit_803A820_sub_80497EE(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battle_moduleInit_803A820);
+    return (call_battle_moduleInit_803A820_result_sub_80497EE){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Runs the chatbox-gated step, then the battle module init.
+ * If the 0x80 chatbox mask reads zero and sub_803BB80 reports nonzero,
+ * the byte at object + 1 is set to 0x0C. battle_moduleInit always runs. */
+static void chatbox_gated_init(u32 object_ptr) {
+    if (call_chatbox_mask_eFlags2009F38_sub_80497EE(0x80).z) {
+        if (!call_sub_803BB80(object_ptr).z)
+            ST8(object_ptr + 1, 0x0C);
+    }
+    call_battle_moduleInit_803A820_sub_80497EE(object_ptr);
+}
+
+/* sub_80497EE(r5 = object pointer, r10 = battle context) -> c, v, r3, r8-r12 left by battle_moduleInit */
+Next sub_80497EE(void) {
+    chatbox_gated_init(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3361,39 +3377,82 @@ Next sub_80498E4(void) {
 }
 
 /* ── sub_80498F8 ── */
-/* sub_80498F8: step the chip-select state machine once.
- *
- * submenu_chipSelectCursorMove reports the active chip-select state in R0. State 0 means no
- * submenu is active (its zero flag is set), so only the default processing
- * runs: sub_803A7EC followed by sub_803BC7C(0). Any other state selects a
- * handler from the ROM table at dword_804991C; the handler is entered with
- * R0 = its own table entry (Thumb address) and R1 = table base, and on
- * return the same default processing runs. */
-Next sub_80498F8(void) {
-    R0 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r10; bool z, n, v; } call_submenu_chipSelectCursorMove_result_sub_80498F8;
+/* register form: generated wrapper: submenu_chipSelectCursorMove has no typed C interface yet */
+static inline call_submenu_chipSelectCursorMove_result_sub_80498F8 call_submenu_chipSelectCursorMove_sub_80498F8(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
     GUEST_CALL(submenu_chipSelectCursorMove);
+    return (call_submenu_chipSelectCursorMove_result_sub_80498F8){ R0, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+}
 
-    if (!ZERO_FLAG()) {
-        u32 state = R0;
-        u32 handler = LD32(A_dword_804991C + state * 4);
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_803A7EC_result;
+/* register form: generated wrapper: sub_803A7EC has no typed C interface yet */
+static inline call_sub_803A7EC_result call_sub_803A7EC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_803A7EC);
+    return (call_sub_803A7EC_result){ R5, R8, R9, R10, R11, R12 };
+}
 
-        R1 = A_dword_804991C;   /* table base, as the original passes it */
-        R0 = handler;           /* the callee sees its own table entry in R0 */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_803BC7C_result_sub_80498F8;
+/* register form: generated wrapper: sub_803BC7C has no typed C interface yet */
+static inline call_sub_803BC7C_result_sub_80498F8 call_sub_803BC7C_sub_80498F8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_803BC7C);
+    return (call_sub_803BC7C_result_sub_80498F8){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-        switch (state) {
-        case 1: GUEST_CALL(submenu_tryExit);                    break;
-        case 2: GUEST_CALL(chipSelect_dispatchState_803AD20); break;
-        case 3: GUEST_CALL(sub_803AED8);                    break;
-        case 4: GUEST_CALL(menuSelectNextElement);                    break;
-        case 5: GUEST_CALL(submenu_moveCursorBack);                    break;
-        }
+/* Operands for a CMP whose C and V flags match the given values.
+ * CMP lhs, rhs sets C = (lhs >= rhs, unsigned) and V = signed overflow of lhs - rhs. */
+struct cmp_operands {
+    u32 lhs;
+    u32 rhs;
+};
+
+static struct cmp_operands cmp_operands_for_cv(bool c, bool v) {
+    struct cmp_operands ops;
+    if (c) {
+        ops.lhs = v ? 0x80000000u : 1u;
+        ops.rhs = v ? 1u : 0u;
+    } else {
+        ops.lhs = v ? 0x7FFFFFFFu : 0u;
+        ops.rhs = v ? 0xFFFFFFFFu : 1u;
+    }
+    return ops;
+}
+
+/* Call a handler through its code address from the dispatch table.
+ * The handler address goes in r0 and the table base in r1, as the original does. */
+static void call_table_handler(u32 handler, u32 table_base) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = table_base;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Cursor move, optional table handler, then the tail calls.
+ * Returns the flags that the last call (sub_803BC7C) leaves in C and V. */
+static struct cmp_operands chip_select_cursor_exit(u32 cursor_r2, u32 cursor_r5) {
+    call_submenu_chipSelectCursorMove_result_sub_80498F8 cursor =
+        call_submenu_chipSelectCursorMove_sub_80498F8(0, cursor_r2, cursor_r5);
+
+    if (!cursor.z) {
+        /* Table entry is indexed by the value returned in r0 (4 bytes per entry). */
+        u32 handler = LD32(A_dword_804991C + (cursor.r0 << 2));
+        call_table_handler(handler, A_dword_804991C);
     }
 
-    /* default step, on both paths */
-    GUEST_CALL(sub_803A7EC);
-    R0 = 0;
-    GUEST_CALL(sub_803BC7C);
+    call_sub_803A7EC_result tail = call_sub_803A7EC(cursor.r5);
+    call_sub_803BC7C_result_sub_80498F8 finish = call_sub_803BC7C_sub_80498F8(0, tail.r5);
+    return cmp_operands_for_cv(finish.c, finish.v);
+}
 
+/* sub_80498F8: 080498F8-08049934 THUMB */
+Next sub_80498F8(void) {
+    struct cmp_operands ops = chip_select_cursor_exit(R2, R5);
+    SET_FLAGS_CMP(ops.lhs, ops.rhs);
     RETURN_TO_CALLER();
 }
 

@@ -5584,24 +5584,35 @@ Next sub_80FD664(void) {
 }
 
 /* ── sub_80FD682 ── */
-/* sub_80FD682: step one AI attack object's cooldown timer.
- * r5 = battle object, r7 = its AI attack variables.
- * When the state byte is still zero, enter the waiting state: set state 4,
- * reset the object's current animation and arm a 30-frame countdown.
- * Otherwise count the timer down; once it expires (reaches 0 or wraps),
- * store 0x10 into the halfword at offset 0 to advance to the next state. */
-Next sub_80FD682(void) {
-    if (LD8(R7 + oAIAttackVars_AttackElement) == 0) {
-        ST8(R7 + oAIAttackVars_AttackElement, 4);
-        ST8(R5 + oBattleObject_CurAnim, 0);
-        ST16(R7 + oAIAttackVars_StepTimer, 0x1E);
-    } else {
-        u32 timer = LD16(R7 + oAIAttackVars_StepTimer);
-        timer -= 1;
-        ST16(R7 + oAIAttackVars_StepTimer, timer);
-        if ((s32)timer <= 0)
-            ST16(R7 + oAIAttackVars_HitElement, 0x10);
+/* Attack-step sequencing for the AI attack. Element 0 means "not started": switch to the
+ * attacking element, stop the owner's animation, and arm a 30-frame step timer. Otherwise
+ * count the timer down, and once it runs out, arm the hit element. */
+#define ATTACK_ELEMENT_IDLE       0x00
+#define ATTACK_ELEMENT_ATTACKING  0x04
+#define ATTACK_TIMER_FRAMES       0x1E
+#define HIT_ELEMENT_ARMED         0x10
+
+static void update_attack_step(u32 battleObject, u32 attackVars) {
+    if (LD8(attackVars + oAIAttackVars_AttackElement) == ATTACK_ELEMENT_IDLE) {
+        ST8(attackVars + oAIAttackVars_AttackElement, ATTACK_ELEMENT_ATTACKING);
+        ST8(battleObject + oBattleObject_CurAnim, 0);
+        ST16(attackVars + oAIAttackVars_StepTimer, ATTACK_TIMER_FRAMES);
+        return;
     }
+
+    /* The timer is a zero-extended halfword; the original's signed "greater than" test
+     * after the decrement is equivalent to checking the new value as a signed number. */
+    s32 timer = (s32)LD16(attackVars + oAIAttackVars_StepTimer) - 1;
+    ST16(attackVars + oAIAttackVars_StepTimer, timer);
+    if (timer > 0)
+        return;
+
+    ST16(attackVars + oAIAttackVars_HitElement, HIT_ELEMENT_ARMED);
+}
+
+/* sub_80FD682(r5 = battle object, r7 = AI attack vars); no register outputs. */
+Next sub_80FD682(void) {
+    update_attack_step(R5, R7);
     RETURN_TO_CALLER();
 }
 
