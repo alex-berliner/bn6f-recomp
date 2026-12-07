@@ -17,6 +17,7 @@ Runs are tracked in the Burr UI under project `recomp-capture`.
 ### `assign_routes` (step)
 
 Give each function a route that runs it: repeatedly take the route that runs the most still unassigned.
+The long routes (replayed in windows) only get what no other route runs.
 
 - reads: `functions: tuple[FunctionName, ...]`, `candidate_routes: tuple[Route, ...]`, `run_dir: Path`
 - produces: `assignments: tuple[RouteAssignment, ...]`

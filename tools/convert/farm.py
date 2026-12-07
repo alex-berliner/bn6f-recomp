@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""The model farm's pieces: the prompt texts, finding a function's assembly and
-lifted C, its register contract, and the acceptance test of a candidate. The
-workflows (tools/wf: `./wf farm`, `./wf convert`) and tools/convert/pool.py use
-them; this file has no command line of its own any more (review 2 Area 5.1:
-the wf graphs are the only driver; its old one is in git before that commit).
+"""The conversion test's pieces: the prompt texts, finding a function's assembly and
+lifted C, its register contract, and the acceptance test of a candidate.
+tools/claude_convert.py uses them; this file has no command line of its own. (The outside-model
+drivers around it are archived: `git checkout archive-2026-12 -- tools/convert tools/wf`.)
 
 A candidate is compiled into a shared library and checked by
 cport/build-host/difftest (candidate mode) against the lifted function, which
@@ -16,7 +15,6 @@ import glob, json, os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import gamepaths  # noqa: E402  # tools/gamepaths.py: the game profile (tools/paths.env)
-import llm  # noqa: E402
 
 HOST = os.path.join(ROOT, "cport")
 DIFFTEST = os.path.join(HOST, "build-host", "difftest")
@@ -24,8 +22,8 @@ CFLAGS = ["-O1", "-fPIC", "-shared", "-DTARGET_FLAT", "-DDIFFTEST", f"-I{HOST}/i
           "-fno-strict-aliasing", "-Werror=implicit-function-declaration", "-Werror=return-type",  # no -w: it silenced these too
           "-Werror=int-conversion", "-Werror=incompatible-pointer-types"]
 
-# The typed prompt. Its version goes into every logged round with its hash (tools/wf/wf/tools/models.py);
-# the one before it is kept verbatim for the benchmark in tools/convert/bench/prompt_typed1.py.
+# The typed prompt. Its version goes into every logged round with its hash;
+# the one before it (typed-1) is in the archive tag: tools/convert/bench/prompt_typed1.py.
 #   typed-2 (2026-10-10, docs/reviews/2026-10-10-benchmark.md): the callees' typed wrappers are generated
 #     (the prompt lists them, the test adds them to the code); helpers are only for calls through an address
 #     and BIOS calls, and the tool notes them; every check runs and the report lists every problem; a repair

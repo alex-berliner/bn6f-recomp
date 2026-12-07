@@ -3,8 +3,8 @@
 
 The file lists every STT_FUNC symbol of the byte-matching decomp ELF, one row per address,
 sorted by address: `addr<TAB>mode<TAB>name`. The address is printed as 0x%08X with the Thumb
-bit cleared; mode is `thumb` when the symbol value is odd, else `arm`. tools/names.py and
-tools/sig/rank_meaning.py read it. Rerun it (on the build host, where bn6f is built) after
+bit cleared; mode is `thumb` when the symbol value is odd, else `arm`. tools/names.py reads it
+(and the archived tools/sig/rank_meaning.py did). Rerun it (on the build host, where bn6f is built) after
 bn6f renames or new disassembly.
 
     python3 tools/sym/export_imported_symbols.py [--elf bn6f/bn6f.elf] [--out symbols/imported_symbols.tsv]

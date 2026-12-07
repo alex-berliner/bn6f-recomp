@@ -483,25 +483,34 @@ Next npc_inChatbox_curAction_waitClose_809EBBC(void) {
 }
 
 /* ── npc_runPrimaryScript_809ebdc ── */
-/* npc_runPrimaryScript_809ebdc
- * Runs an overworld NPC's primary command script. Each iteration checks the
- * NPC's TerminateScript flag; if clear, fetches the opcode at the NPC's
- * current script pointer, dispatches to the handler from NPCCommandsJumptable,
- * and stores the (possibly advanced) pointer back into the NPC.
- */
-Next npc_runPrimaryScript_809ebdc(void) {
-    for (;;) {
-        if (LD8(R5 + oOverworldNPCObject_TerminateScript_19))
-            break;
+/* One step of an NPC's animation script: dispatch the command at `script`
+ * through NPCCommandsJumptable. The handler reads the script cursor from r6 and
+ * advances it there, and GUEST_CALL_ADDR can return only r0, so the cursor is
+ * read back from r6.
+ * register form: the handler takes the NPC in r5 and the cursor in r6, and
+ * returns the advanced cursor in r6. Returns that new cursor. */
+static u32 run_npc_command(u32 npc, u32 script) {
+    u32 table_offset = (u32)LD8(script) << 2;   /* jumptable index, left in r0 */
+    R0 = table_offset;
+    R5 = npc;
+    R6 = script;
+    GUEST_CALL_ADDR(LD32(A_NPCCommandsJumptable + table_offset));
+    return R6;
+}
 
-        R6 = LD32(R5 + oOverworldNPCObject_AnimationScriptPtr);
-        u8 opcode = LD8(R6);
-        u32 handlerAddr = LD32(A_NPCCommandsJumptable + ((u32)opcode << 2));
-        GUEST_CALL_ADDR(handlerAddr);
-
-        ST32(R5 + oOverworldNPCObject_AnimationScriptPtr, R6);
+/* Run an NPC's primary animation script until it sets TerminateScript or the
+ * script's command handlers stop it. Each command handler advances the cursor. */
+static void run_npc_primary_script(u32 npc) {
+    while (LD8(npc + oOverworldNPCObject_TerminateScript_19) == 0) {
+        u32 script = LD32(npc + oOverworldNPCObject_AnimationScriptPtr);
+        u32 next_script = run_npc_command(npc, script);
+        ST32(npc + oOverworldNPCObject_AnimationScriptPtr, next_script);
     }
+}
 
+/* npc_runPrimaryScript_809ebdc: r5 = NPC object; returns with r2, r5, r10, r11 as left by the handlers. */
+Next npc_runPrimaryScript_809ebdc(void) {
+    run_npc_primary_script(R5);
     RETURN_TO_CALLER();
 }
 

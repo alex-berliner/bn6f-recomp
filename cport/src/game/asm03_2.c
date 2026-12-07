@@ -3173,46 +3173,81 @@ Next chatbox_closeFadeHandler_80499CE(void) {
 }
 
 /* ── copyData_8049A18 ── */
-/* copyData_8049A18: clear VRAM, decompress init data, shrink the screen viewport,
- * and trigger a screen transition. r10 holds a Toolkit pointer whose render info
- * struct (offsets 0x14, 0x16, 0x18, 0x1A) holds the current viewport bounds.
- *
- *   inputs:  r10 lr
- *   outputs: r5
- *   clobbers: nz c v r0 r1 r2 r3 lr
- *   preserved: r4 r6 r7 */
-#define A_initRefs_8049A54 0x08049A54u
-
-Next copyData_8049A18(void) {
-    /* Clear video RAM and the secondary GFX buffer, then stream any packed
-     * intro graphics still pending in the copy queue. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_zeroFillVRAM_result;
+/* register form: generated wrapper: zeroFillVRAM has no typed C interface yet */
+static inline call_zeroFillVRAM_result call_zeroFillVRAM(void) {
     GUEST_CALL(zeroFillVRAM);
+    return (call_zeroFillVRAM_result){ R2, R3 };
+}
+
+typedef struct { u32 r3; } call_ZeroFillGFX30025c0_result;
+/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
+static inline call_ZeroFillGFX30025c0_result call_ZeroFillGFX30025c0(void) {
     GUEST_CALL(ZeroFillGFX30025c0);
+    return (call_ZeroFillGFX30025c0_result){ R3 };
+}
+
+typedef struct { u32 r2, r3; } call_copyMemory_8001850_result;
+/* register form: generated wrapper: copyMemory_8001850 has no typed C interface yet */
+static inline call_copyMemory_8001850_result call_copyMemory_8001850(void) {
     GUEST_CALL(copyMemory_8001850);
+    return (call_copyMemory_8001850_result){ R2, R3 };
+}
 
-    /* Walk the initRefs table: each entry is (srcPtr, dstPtr, size) and either
-     * decompresses from ROM into RAM/VRAM or copies a raw block. */
-    {
-        u32 *initRefs = (u32 *)A_initRefs_8049A54;
-        R0 = (u32)initRefs;
-        GUEST_CALL(decompAndCopyData);
-    }
+typedef struct { u32 r4, r5, r6, r7; } call_decompAndCopyData_result;
+/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
+static inline call_decompAndCopyData_result call_decompAndCopyData(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(decompAndCopyData);
+    return (call_decompAndCopyData_result){ R4, R5, R6, R7 };
+}
 
-    /* Shrink the current render viewport inward by a tile on each side so the
-     * next scene can draw a border. The offsets hold: 0x14 = top, 0x16 = bottom,
-     * 0x18 = left, 0x1A = right (all in pixels). */
-    {
-        u32 renderInfoPtr = LD32(R10 + oToolkit_RenderInfoPtr);
-        ST16(renderInfoPtr + 0x16, (u16)(LD16(renderInfoPtr + 0x16) - 4)); /* bottom */
-        ST16(renderInfoPtr + 0x14, (u16)(LD16(renderInfoPtr + 0x14) - 2)); /* top    */
-        ST16(renderInfoPtr + 0x1A, (u16)(LD16(renderInfoPtr + 0x1A) - 2)); /* right  */
-        ST16(renderInfoPtr + 0x18, (u16)(LD16(renderInfoPtr + 0x18) - 4)); /* left   */
-    }
-
-    /* Kick off transition effect #3 with the new viewport in place. */
-    R0 = 3;
+typedef struct { u32 r2; } call_sub_803B91C_result;
+/* register form: generated wrapper: sub_803B91C has no typed C interface yet */
+static inline call_sub_803B91C_result call_sub_803B91C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sub_803B91C);
+    return (call_sub_803B91C_result){ R2 };
+}
 
+/* copyData_8049A18: 08049A18-08049AAC THUMB, bn6f asm03_2.s:6303
+ *
+ * Clears VRAM and GFX state, copies the init-ref table through
+ * decompAndCopyData, then shifts four render-info u16 fields and
+ * calls sub_803B91C with 3.
+ *
+ * The original's push/pop of r4-r7 is not reproduced: the callee
+ * wrappers only run in their own frames, and this function touches
+ * no register except r5, which it returns unchanged. */
+
+/* Shrink the four render-info u16 fields, leaving the rest of the struct alone. */
+static void shrink_render_info(u32 render_info) {
+    ST16(render_info + 0x16, LD16(render_info + 0x16) - 4);
+    ST16(render_info + 0x14, LD16(render_info + 0x14) - 2);
+    ST16(render_info + 0x1A, LD16(render_info + 0x1A) - 2);
+    ST16(render_info + 0x18, LD16(render_info + 0x18) - 4);
+}
+
+/* Returns saved_r5 unchanged (the original restores it with pop). */
+static u32 copy_init_data(u32 toolkit, u32 saved_r5) {
+    call_zeroFillVRAM();
+    call_ZeroFillGFX30025c0();
+    call_copyMemory_8001850();
+
+    /* Decompress and copy the init-ref table into VRAM, palette and buffers. */
+    call_decompAndCopyData(A_initRefs_8049A54);
+
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    shrink_render_info(render_info);
+
+    call_sub_803B91C(3);
+    return saved_r5;
+}
+
+/* copyData_8049A18: r10 = toolkit, r5 preserved -> r5 */
+Next copyData_8049A18(void) {
+    R5 = copy_init_data(R10, R5);
     RETURN_TO_CALLER();
 }
 

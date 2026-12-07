@@ -144,7 +144,7 @@ functions, normalised to C types).
   gate lets the baseline only go down, with one exemption (plan B after the prompt
   benchmark, 2026-10-10): installs of the farm's old-prompt candidates (`wf farm --prompt
   old`, register form allowed) add their hits in their install commit and queue the
-  functions for retype in `tools/abi/retype_queue.tsv` (tools/wf/wf/tools/retype.py).
+  functions for retype in `tools/abi/retype_queue.tsv` (written by tools/wf/wf/tools/retype.py, archived: tag archive-2026-12).
 - **Refined contracts in the lifted headers** (review item R1-A7, 2026-10-10): every lift runs the
   export's final model (`abi_export.REFINED`: edges from the committed
   `tools/traces/coverage/*.edges`, BIOS calls, per-site liveness, saves pass through) and writes
@@ -253,8 +253,8 @@ Allowed only with `convention: registers` and a stated reason:
   `tools/abi/`, pinned `langgraph` + SQLite checkpointer. Graph: select → analyse (tool) →
   propose signature (cheap model) → sign-off gate (auto or interrupt) → rewrite (cheap
   model) → generate/build/lint → verify → repair loop → escalate to a stronger model →
-  queue for Claude → integrate (human gate). Model calls go through `tools/llm.py` (pacers,
-  `usage.jsonl`, `scorecard.py`). Difftest-level checks run in parallel via candidate mode;
+  queue for Claude → integrate (human gate). Model calls went through `tools/llm.py` (pacers,
+  `usage.jsonl`, `scorecard.py`; archived, tag `archive-2026-12`). Difftest-level checks run in parallel via candidate mode;
   full rebuild, oracle and lockstep run serialised under a build lock (or per-run worktree).
 
 ## 7. Open questions

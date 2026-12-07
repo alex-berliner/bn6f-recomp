@@ -4,7 +4,7 @@ A scenario is a short test route that starts in the middle of a recorded route, 
 one thing with a poke (another battle-settings record, a folder, a boss) and plays scripted input, so that game
 code no recorded route runs gets executed and compared, port against original. It is an ordinary route in
 tools/traces/routes.tsv with a `from` frame; tools/suite.sh replays it with the RAM handoff
-(docs/handoff_report.md), so a 2000-frame battle costs a few seconds, not a replay of the whole base route.
+(docs/PROCESS.md §3; the early report, docs/handoff_report.md, is in the tag archive-2026-12), so a 2000-frame battle costs a few seconds, not a replay of the whole base route.
 
 ## The file
 

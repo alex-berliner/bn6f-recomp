@@ -12,23 +12,16 @@ port 7241). `./wf status` says where every run is.
 |---|---|
 | [verify](workflows/verify.md) | lift and build, difftest (random and captured calls), CPU oracle, lockstep on the 16 short routes (`beastsp`'s 16 sections and the scenarios run through `tools/suite.sh`, §3), battle sweep (§3) |
 | [capture](workflows/capture.md) | the original's own calls of functions, on as few routes as possible, in parallel |
-| [farm](workflows/farm.md), [farm-batch](workflows/farm-batch.md) | outside models only, not used since 2026-12-03, to be archived (plan step 6): cheap models convert small functions one at a time and draft their symbol entries |
-| [drafts](workflows/drafts.md) | outside models only, to be archived: symbol entries for accepted farm candidates that have none |
-| [convert](workflows/convert.md) | outside models only, to be archived: strong models write a subsystem's file (or farm candidates go in as a group); quick test, full verify, review, commit. Its Claude replacement is §4 |
 | [record](workflows/record.md) | symbols/db, renames and comments into bn6f, re-verify, commit (§6) |
 | [discover](workflows/discover.md) | one whole symbol-discovery batch (§6, "Discovery batches"): pick, draft (Claude), intervene on the spare box, judge (Claude), stage bn6f and the recomp commit on branches, suite on the spare box, land by fast-forward; nothing moves master or bn6f's recomp-fixes before the last step ([notes](workflows/discover-notes.md)) |
 | [scenario](workflows/scenario.md) | scripted test routes (`wf scenario build`, `map`): start mid-route just before a battle, poke one thing, play deterministic input; run by suite.sh with the RAM handoff, mapped for [from, to] only, so code no recorded route runs is compared and pickable by intervene |
-| [vidsync-run](workflows/vidsync-run.md) | the `beastsp` route rebuilt from a speedrun video ([vidsync](vidsync/README.md)): deploy to the two compute PCs, restart the sync driver, watch it (stuck: no progress for 30 min), hourly pathcheck, a repair when stuck |
-| [vidsync-repair](workflows/vidsync-repair.md) | a new repair handler for a loss: rendered, classified by Claude, written by an outside model from a brief with the symbols/db entries and assembly, reviewed, tested from the loss; findings go through record |
-| [vidsync-ready](workflows/vidsync-ready.md) | the sync exported and cut into segments on the driver PC, checked, copied here; with `--import`, the `beastsp` route grows |
-| [vidsync-tick](workflows/vidsync-tick.md) | one check-in on the sync (the recurring 15-minute prompt): the driver's state and a digest of its log at the loss, sorted by rules (loop, suspect fix, crash, 30 min on one loss); routine cases act alone (hourly pathcheck, clean restart), the rest wait for one decision: wait, restart, repair or escalate |
 
 What running them taught about cost and speed: [EFFICIENCY.md](workflows/EFFICIENCY.md).
 
 The project is the **GBA C port** (`cport/`): the game as C, compiled back to a GBA ROM. First
 *lifted* C (a mechanical translation of every function, done), then *typed* C that replaces it
 function by function, each verified against the original game. The PC port (`gbarecomp`) was
-dropped in October; its leftovers go in plan step 6.
+dropped in October; its leftovers were deleted from the disk (plan step 7); the tag `archive-2026-12` has the tracked code.
 
 ## 1. Decisions and preferences (from the user)
 
@@ -209,13 +202,13 @@ bugs in `tools/mgba_run.c` made it:
   pointer that function returns, which varied with the run's earlier allocations, the ROM path's
   among them (not traced further: the fix removes the call). On a "success" nothing was restored and the port kept its own save, which matched; on a
   "failure" mgba_run wrote the dumped save in byte by byte. `savedataRestore` was the only field past
-  the shifted block that mgba_run used (`tools/record.c` and `tools/vidsync/emu_server.c` use none).
+  the shifted block that mgba_run used (`tools/record.c` uses none).
 - A corrupt dump. `--dump-mem-at-when` (the original's state for the handoff) read the save region
   with 32-bit loads. BN6's save is 32 KB of SRAM on an 8-bit bus, where a 32-bit load returns one byte
   four times: the boot save's `bb 0e c0 c9` at 0x0E000154 was dumped as `bb bb bb bb`. So whenever
   the restore did run, it wrote a wrong save, and the end-of-section check (which reads bytes) failed.
 
-Fixes: `tools/Makefile` compiles mgba_run, record and emu_server with `-include mgba/flags.h`; the
+Fixes: `tools/Makefile` compiles mgba_run and record with `-include mgba/flags.h`; the
 save dump reads bytes; the restore calls `savedataRestore` with writeback 1 (`GBASavedataLoad`, a copy
 into the cart's save buffer) and stops the run if it fails instead of falling back. Since every
 handoff before this restored a corrupt save or none, sections that pass now are the first to check
@@ -656,25 +649,15 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
 
 **History: outside models, 2026-10-07 to 2026-12-03.** Everything below describes the tooling that wrote
 the 3,347 readable functions. It calls outside providers, which are no longer used; plan step 6
-archives it.
+archived it (`archive-2026-12`).
 
-- **Subsystems:** `wf convert --subsystem WHAT --file X.c FUNCTION...` (the
-  [convert](workflows/convert.md) workflow). Claude picks the subsystem from
-  functions the routes execute and answers the review pause; the review sheet
-  carries the reviewer's checklist.
-- **Whole subsystems from the knowledge layer** (docs/reviews/2026-10-12-subsystem-pilot.md):
-  `tools/sig/` derives a signature for every function (`symbols/signatures.tsv`, `signature:` in
-  symbols/db), groups functions into subsystems (`tools/sig/subsystems.json`), and builds one prompt per
-  subsystem (`subsys_prompt.py`): typed functions, direct calls inside, adapters only at entry points.
-  The title screen (`start_screen.c`) is the first.
-- **Small functions in volume:** `wf capture` then `wf farm --model
-  hyper/glm-5.3-flash --snapshots DIR FUNCTION...` (one batch per provider, so
-  review is not held up by the slowest); accepted candidates land in
-  `tools/convert/accepted/` with drafted entries, and go into the tree as a
-  group through `wf convert --farm-model MODEL --snapshots DIR`, which tests,
-  verifies and stops for the same review.
-- Cost: `tools/convert/quota.py OUT.json` before and after a run;
-  `tools/convert/scorecard.py [FUNC...]` for converted/requests/time/tokens.
+- **Archived:** the drivers of that era (the `farm`, `queue`, `drafts`, `convert`, `investigate`,
+  `runtime-evidence`, `check-names` and `vidsync-*` workflows, `tools/sig`, `tools/llm.py`, most of
+  `tools/convert`, `tools/vidsync`) were removed in plan step 6 and are in the git tag `archive-2026-12`;
+  `git checkout archive-2026-12 -- PATH` restores any of them. What stays: `tools/convert/farm.py`
+  (the prompts and the acceptance test) and `tools/convert/capture.sh`, used by `tools/claude_convert.py`.
+- Cost history: `tools/convert/usage.jsonl` and `tools/convert/log/` are ignored files, still on disk
+  (`tools/never_delete.txt`); the scripts that read them are in the archive tag.
 
 Providers (config in `~/.pi/agent`, client `tools/llm.py`, which logs tokens
 to `tools/convert/usage.jsonl`): Hyper (charm.land; no pacer; resets daily),
@@ -727,7 +710,7 @@ Each function's evidence is in symbols/db; the State section below has the lates
   normally leave it byte-identical), and commits. Keep the address suffix when the game-level meaning
   is partly inferred; hypotheses get comments only.
 - `symbols/imported_symbols.tsv` (every function name and mode of bn6f's ELF; read by `tools/names.py` and
-  `tools/sig/rank_meaning.py`) is generated: after bn6f renames or new disassembly, run
+  the archived `tools/sig/rank_meaning.py`) is generated: after bn6f renames or new disassembly, run
   `python3 tools/sym/export_imported_symbols.py` on the build host (`--check` exits 1 when it is out of date).
 - Build bn6f by hand: `make -C bn6f AS=$PWD/toolchain/bin/arm-none-eabi-as LD=$PWD/toolchain/bin/arm-none-eabi-ld OBJCOPY=$PWD/toolchain/bin/arm-none-eabi-objcopy OBJDUMP=$PWD/toolchain/bin/arm-none-eabi-objdump`
   (toolchain from `tools/build_toolchain.sh`; bn6f's default path
@@ -807,7 +790,7 @@ record stages in worktrees on branches `discover/RUN_ID` (bn6f's from `recomp-fi
   captured call or route ran (a callee's input register left unset, a value
   not re-read after a call, an inverted condition, a mistyped table, a
   missing store). 56 installed ones were taken out (51d348b); candidates the
-  review rejects go to `tools/convert/rejected/` with a `.review.txt` saying
+  review rejects went to `tools/convert/rejected/` (ignored, on disk) with a `.review.txt` saying
   why. Review reads each function against its assembly (the review sheet's
   checklist), before the commit.
 - The lifter's contract refinement (abi_export `pass_through`) counted a push of a
@@ -829,8 +812,8 @@ and installs its in-game menu; the standard port ROM then shows a white
 screen on that cart. What works: `tools/flashcart/mkrom_supercard.py IN OUT [WAITCNT]`
 (game code B6CP, WAITCNT literal 0x4000), loaded with **"No patching"**. A ROM
 with SuperFW's current-source patch path baked in also works
-(`tools/flashcart/superfw_sim.py --as BR6E`), so the user's SuperFW build likely differs
-from current source (version unknown). Hardware probes: `tools/flashcart/probe/`
+(`tools/flashcart/superfw_sim.py --as BR6E`, now in the archive tag), so the user's SuperFW build likely differs
+from current source (version unknown). Hardware probes: `tools/flashcart/probe/` (archive tag)
 (`mkprobe.py`: reads/calls above 8 MB; `mkromcheck.py`: whole-ROM integrity
 grid, then boots the port; `mktiming.py`: which WAITCNT settings the cart
 handles; results never reported, work paused).

@@ -11,7 +11,7 @@ Readable-C port of Mega Man Battle Network 6 Falzar (GBA). The process, decision
   conversion batch needs coverage it lacks.
 
 ## Models and quota
-- Claude only: no outside model APIs (`tools/llm.py` and its providers are retired).
+- Claude only: no outside model APIs (`tools/llm.py` and its providers are archived: tag `archive-2026-12`).
 - Use the cheapest Claude model that fits the task.
 - Pause at 80% of the 5-hour or weekly quota: `tools/claude_usage.sh`.
 

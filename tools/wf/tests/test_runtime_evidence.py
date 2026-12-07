@@ -14,13 +14,11 @@ from typing import cast
 import pytest
 import yaml
 
-from wf.graphs import runtime_evidence as graph
-from wf.graphs.runtime_evidence import RuntimeEvidenceState, run_runtime_evidence
 from wf.tools import runtime_evidence as rt
 from wf.tools.runtime_evidence import (DEFAULT_COUNT, DEFAULT_JOBS, DEFAULT_MODEL, DEFAULT_STATES,
                                        EvidenceYAML, IOWrite, MemoryChange, MemoryRegionWrite,
                                        METHOD, Probe, RuntimeFacts, SNAP_HEADER_BYTES, SNAP_MEMORY_BYTES,
-                                       SNAP_REGIONS, Snap, Verdict, ask_judge, ask_contrastive_judge,
+                                       SNAP_REGIONS, Snap, Verdict,
                                        build_contrastive_candidates, contrastive_judge_prompt, evidence_yaml,
                                        investigate_sources_names, io_name, judge_prompt,
                                        ContrastiveCandidate, parse_contrastive, parse_judge, parse_snap,
@@ -775,126 +773,6 @@ def test_select_runtime_targets_skips_already_done(monkeypatch: pytest.MonkeyPat
     assert targets == ()
 
 
-# ── the graph end to end with fakes ──────────────────────────────────
-
-@pytest.fixture
-def fake_state(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> RuntimeEvidenceState:
-    """A 2-target run with no real probes, no real judge calls."""
-    monkeypatch.setattr(graph, "_addresses_of",
-                        lambda targets: {name: GuestAddress(0x08000000 + 2 * index)
-                                         for index, name in enumerate(targets)})
-    monkeypatch.setattr(graph, "_summaries_and_interfaces",
-                        lambda targets: ({name: ToolMessage(f"summary {name}") for name in targets},
-                                         {name: ToolMessage(f"interface {name}") for name in targets}))
-    return RuntimeEvidenceState(run_dir=tmp_path / "runtime-evidence" / "run1", count=4,
-                                states=DEFAULT_STATES, jobs=DEFAULT_JOBS, model=DEFAULT_MODEL)
-
-
-def test_the_graph_writes_a_yaml_per_function(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
-                                              fake_state: RuntimeEvidenceState) -> None:
-    targets = (FunctionName("sub_a"), FunctionName("sub_b"))
-    facts = {name: RuntimeFacts(name=name, address=GuestAddress(0x08000000), probes=2, returned=2,
-                                register_inputs=(), register_outputs=(), registers_written=(),
-                                written_patterns=(), io_writes=(), memory_writes=(),
-                                route_coverage=(ToolMessage(f"{name}: 3 calls / 1000 frames (3/1k)"),))
-             for name in targets}
-    verdicts = {
-        FunctionName("sub_a"): Verdict(name=FunctionName("sub_a"), address=GuestAddress(0x08000000),
-                                       verdict="consistent",
-                                       reason=ToolMessage("writes match the summary"),
-                                       tokens=100, seconds=1.0),
-        FunctionName("sub_b"): Verdict(name=FunctionName("sub_b"), address=GuestAddress(0x08000000),
-                                       verdict="contradicts",
-                                       reason=ToolMessage("also writes BG0CNT, no I/O in summary"),
-                                       tokens=80, seconds=0.9),
-    }
-    monkeypatch.setattr(graph, "select_runtime_targets", lambda *args, **kwargs: targets)
-    monkeypatch.setattr(graph, "run_original",
-                        lambda name, states, run_id, work_dir: (make_probe(path=tmp_path / "x.bin"),))
-    monkeypatch.setattr(graph, "ask_judge",
-                        lambda model, f, summary, interface, run_id: verdicts[f.name])
-    monkeypatch.setattr(rt, "run_original",
-                        lambda name, states, run_id, work_dir: (make_probe(path=tmp_path / "x.bin"),))
-    monkeypatch.setattr(rt, "summarise",
-                        lambda name, address, probes: facts[name])
-    monkeypatch.setattr(rt, "ask_judge",
-                        lambda model, f, summary, interface, run_id: verdicts[f.name])
-    monkeypatch.setattr(rt, "_ram_symbols", lambda: [])
-    start = fake_state.model_copy(update={"targets": targets, "run_dir": tmp_path / "run1"})
-    report = run_runtime_evidence(start, run_id="runtime-evidence-1", tracked=False)
-    assert report.selected == 2 and report.gathered == 2
-    assert report.consistent == 1 and report.contradicts == 1
-    assert report.tokens == 180
-    assert sorted(p.name for p in (start.run_dir).glob("*.yaml")) == \
-        sorted(["sub_a.yaml", "sub_b.yaml"])
-    assert (start.run_dir / "report.tsv").exists()
-    assert (start.run_dir / "contradictions.tsv").exists()
-    contradictions_text = (start.run_dir / "contradictions.tsv").read_text()
-    assert "sub_b" in contradictions_text and "BG0CNT" in contradictions_text
-
-
-def test_the_graph_finishes_with_nothing_selected(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
-                                                  fake_state: RuntimeEvidenceState) -> None:
-    monkeypatch.setattr(graph, "select_runtime_targets", lambda *args, **kwargs: ())
-    monkeypatch.setattr(graph, "run_original", lambda *a, **kw: ())
-    monkeypatch.setattr(rt, "run_original", lambda *a, **kw: ())
-    start = fake_state.model_copy(update={"targets": (), "run_dir": tmp_path / "run2"})
-    report = run_runtime_evidence(start, run_id="runtime-evidence-2", tracked=False)
-    assert report.selected == 0 and not list((start.run_dir).glob("*.yaml"))
-
-
-def test_the_graph_handles_a_missing_mgba_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
-                                              fake_state: RuntimeEvidenceState) -> None:
-    def fail(name: FunctionName, states: int, run_id: str, work_dir: Path) -> tuple[Probe, ...]:
-        raise FileNotFoundError("mgba_run not found; build it with tools/build.sh first")
-    monkeypatch.setattr(graph, "select_runtime_targets", lambda *args, **kwargs: (FunctionName("sub_a"),))
-    monkeypatch.setattr(graph, "run_original", fail)
-    monkeypatch.setattr(rt, "run_original", fail)
-    targets = (FunctionName("sub_a"),)
-    start = fake_state.model_copy(update={"targets": targets, "run_dir": tmp_path / "run3"})
-    report = run_runtime_evidence(start, run_id="runtime-evidence-3", tracked=False)
-    assert report.selected == 1 and report.not_run == 1
-    assert any("mgba_run" in note for note in report.problems)
-
-
-def test_ask_judge_returns_unknown_when_no_json(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A model's reply that holds no JSON object: parse_judge returns ("", reason) and the
-    verdict wraps it as unknown, the problem recorded."""
-    class _FakeModel:
-        def complete(self, *args: object, **kwargs: object) -> str:
-            return "no json here"
-
-    monkeypatch.setattr(rt.llm, "complete",
-                        lambda *args, **kwargs: "no json here at all")
-    facts = RuntimeFacts(name=FunctionName("sub_1"), address=GuestAddress(0x08000000), probes=2,
-                         returned=2,
-                         register_inputs=(), register_outputs=(), registers_written=(),
-                         written_patterns=(), io_writes=(), memory_writes=(),
-                         route_coverage=())
-    verdict = ask_judge(ModelSpec("minimax/MiniMax-M3"), facts, ToolMessage("a summary"),
-                        ToolMessage("(r0) -> void"), run_id="run-x")
-    assert verdict.verdict == "unknown"
-    assert "JSON object" in (verdict.problem or "") or "JSON object" in verdict.reason
-
-
-def test_ask_judge_short_circuits_to_unknown_when_402(monkeypatch: pytest.MonkeyPatch) -> None:
-    """HTTP 402 (out of credits) returns ("", "HTTP 402") and we want this surfaced as a
-    clean stop -- the workflow pauses once on a 402 and saves what is done."""
-    def error_complete(*args: object, **kwargs: object) -> str:
-        raise RuntimeError("minimax/MiniMax-M3: HTTP 402: out of credits")
-
-    monkeypatch.setattr(rt.llm, "complete", error_complete)
-    facts = RuntimeFacts(name=FunctionName("sub_1"), address=GuestAddress(0x08000000), probes=2,
-                         returned=2,
-                         register_inputs=(), register_outputs=(), registers_written=(),
-                         written_patterns=(), io_writes=(), memory_writes=(),
-                         route_coverage=())
-    verdict = ask_judge(ModelSpec("minimax/MiniMax-M3"), facts, ToolMessage("a summary"),
-                        ToolMessage("(r0) -> void"), run_id="run-402")
-    assert verdict.verdict == "unknown"
-    assert verdict.problem is not None and "HTTP 402" in verdict.problem
-
-
 # ── contrastive judge: candidates, prompt, parse, verdict mapping ─────
 
 
@@ -1006,100 +884,6 @@ def test_parse_contrastive_rejects_boolean_choice_and_confidence() -> None:
                                                                     "reason": "x"}))
     assert problem is not None
     assert choice == 0 and conf == 0.0 and reason == ""
-
-
-def test_ask_contrastive_judge_returns_supported_when_truth_picked(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The model picks the truth in the 5 options with confidence above the threshold."""
-    fake_reply = json.dumps({"choice": 3, "confidence": 0.9,
-                              "reason": "matches the writes"})
-    monkeypatch.setattr(rt.llm, "complete", lambda *args, **kwargs: fake_reply)
-    candidates = [ContrastiveCandidate(label=idx, name=FunctionName(f"name_{idx}"),
-                                          summary=f"summary_{idx}", is_truth=(idx == 3))
-                    for idx in range(1, 6)]
-    facts = RuntimeFacts(name=FunctionName("name_3"), address=GuestAddress(0x08000000),
-                          probes=2, returned=2,
-                          register_inputs=(), register_outputs=(), registers_written=(),
-                          written_patterns=(), io_writes=(), memory_writes=(),
-                          route_coverage=())
-    verdict = ask_contrastive_judge(ModelSpec("minimax/MiniMax-M3"), facts, candidates, "run-x")
-    assert verdict.verdict == "supported"
-    assert "name_3" in verdict.reason
-
-
-def test_ask_contrastive_judge_returns_contradicted_when_decoy_picked_at_high_confidence(
-        monkeypatch: pytest.MonkeyPatch) -> None:
-    fake_reply = json.dumps({"choice": 2, "confidence": 0.8,
-                              "reason": "looks like a panel handler"})
-    monkeypatch.setattr(rt.llm, "complete", lambda *args, **kwargs: fake_reply)
-    candidates = [ContrastiveCandidate(label=idx, name=FunctionName(f"name_{idx}"),
-                                          summary=f"summary_{idx}", is_truth=(idx == 3))
-                    for idx in range(1, 6)]
-    facts = RuntimeFacts(name=FunctionName("name_3"), address=GuestAddress(0x08000000),
-                          probes=2, returned=2,
-                          register_inputs=(), register_outputs=(), registers_written=(),
-                          written_patterns=(), io_writes=(), memory_writes=(),
-                          route_coverage=())
-    verdict = ask_contrastive_judge(ModelSpec("minimax/MiniMax-M3"), facts, candidates, "run-x")
-    assert verdict.verdict == "contradicted"
-    assert "name_2" in verdict.reason
-    assert "0.8" in verdict.reason
-
-
-def test_ask_contrastive_judge_returns_inconclusive_for_low_confidence_decoy(
-        monkeypatch: pytest.MonkeyPatch) -> None:
-    """A pick at confidence below the threshold (0.7) becomes `inconclusive`, not
-    `contradicted` -- the test would otherwise overstate the contradiction rate."""
-    fake_reply = json.dumps({"choice": 2, "confidence": 0.5,
-                              "reason": "matches some"})
-    monkeypatch.setattr(rt.llm, "complete", lambda *args, **kwargs: fake_reply)
-    candidates = [ContrastiveCandidate(label=idx, name=FunctionName(f"name_{idx}"),
-                                          summary=f"summary_{idx}", is_truth=(idx == 3))
-                    for idx in range(1, 6)]
-    facts = RuntimeFacts(name=FunctionName("name_3"), address=GuestAddress(0x08000000),
-                          probes=2, returned=2,
-                          register_inputs=(), register_outputs=(), registers_written=(),
-                          written_patterns=(), io_writes=(), memory_writes=(),
-                          route_coverage=())
-    verdict = ask_contrastive_judge(ModelSpec("minimax/MiniMax-M3"), facts, candidates, "run-x")
-    assert verdict.verdict == "inconclusive"
-
-
-def test_ask_contrastive_judge_returns_inconclusive_when_choice_zero(
-        monkeypatch: pytest.MonkeyPatch) -> None:
-    """The model honestly says it cannot pick any candidate (choice 0 = none fit)."""
-    fake_reply = json.dumps({"choice": 0, "confidence": 0.95,
-                              "reason": "no candidate matches"})
-    monkeypatch.setattr(rt.llm, "complete", lambda *args, **kwargs: fake_reply)
-    candidates = [ContrastiveCandidate(label=idx, name=FunctionName(f"name_{idx}"),
-                                          summary=f"summary_{idx}", is_truth=(idx == 3))
-                    for idx in range(1, 6)]
-    facts = RuntimeFacts(name=FunctionName("name_3"), address=GuestAddress(0x08000000),
-                          probes=2, returned=2,
-                          register_inputs=(), register_outputs=(), registers_written=(),
-                          written_patterns=(), io_writes=(), memory_writes=(),
-                          route_coverage=())
-    verdict = ask_contrastive_judge(ModelSpec("minimax/MiniMax-M3"), facts, candidates, "run-x")
-    assert verdict.verdict == "inconclusive"
-
-
-def test_ask_contrastive_judge_returns_inconclusive_when_402(monkeypatch: pytest.MonkeyPatch) -> None:
-    """HTTP 402: same surface as the legacy judge's `unknown`: the verdict is `inconclusive`
-    and the problem carries the error."""
-    def error_complete(*args: object, **kwargs: object) -> str:
-        raise RuntimeError("minimax/MiniMax-M3: HTTP 402: out of credits")
-
-    monkeypatch.setattr(rt.llm, "complete", error_complete)
-    candidates = [ContrastiveCandidate(label=idx, name=FunctionName(f"name_{idx}"),
-                                          summary=f"summary_{idx}", is_truth=(idx == 3))
-                    for idx in range(1, 6)]
-    facts = RuntimeFacts(name=FunctionName("name_3"), address=GuestAddress(0x08000000),
-                          probes=2, returned=2,
-                          register_inputs=(), register_outputs=(), registers_written=(),
-                          written_patterns=(), io_writes=(), memory_writes=(),
-                          route_coverage=())
-    verdict = ask_contrastive_judge(ModelSpec("minimax/MiniMax-M3"), facts, candidates, "run-402")
-    assert verdict.verdict == "inconclusive"
-    assert verdict.problem is not None and "HTTP 402" in verdict.problem
 
 
 # ── regression: reproduce every hostile-reason shape the previous batch tripped on ─

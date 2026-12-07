@@ -1987,47 +1987,39 @@ Next bg_writeTileIdRow_80018E0(void) {
 }
 
 /* ── fillOamTileStripes_8001930 ── */
-/* fillOamTileStripes_8001930(r0 = tile_id_base, r1 = high_bits, r2 = stride_entries, r3 = strip_count, r4 = dst):
- *
- * Fill OAM attribute pairs. The inner loop writes two OAM entries per step
- * (4 bytes each): one at the running row cursor, one at cursor + stride (the
- * partner row in OAM). Four consecutive tile IDs are consumed per step.
- * After the inner loop fills `stride` bytes of the row, r3 is decremented;
- * if it was non-zero we return. */
+/* Writes two rows of OAM tile-pair halfwords. The top row starts at dest and the
+ * bottom row sits stride bytes below it. Tile numbers count up from
+ * tile | palette << 12 and wrap at 16 bits. The column counter is not reset
+ * between row passes (as in the original), so after the first row each extra
+ * pass writes only one group. The row loop repeats while the pre-decrement
+ * row count is < 1 (signed), so a zero or negative count keeps writing. */
+static void fill_oam_tile_stripes(u32 dest, u32 tile, u32 palette, u32 pairs, u32 rows) {
+    u16 value = (u16)(tile | (palette << 12));
+    s32 stride = (s32)(pairs << 2);   /* byte offset from top row to bottom row */
+    u32 covered = 0;                  /* bytes written so far; not reset between row passes */
+    bool more_rows;
+
+    do {
+        do {
+            ST16(dest, value);
+            ST16(dest + 2, (u16)(value + 1));
+            ST16(dest + (u32)stride, (u16)(value + 2));
+            ST16(dest + (u32)stride + 2, (u16)(value + 3));
+            value = (u16)(value + 4);
+            dest += 4;
+            covered += 4;
+        } while ((s32)covered < stride);
+
+        more_rows = ((s32)rows < 1);
+        rows -= 1;
+    } while (more_rows);
+}
+
+/* fillOamTileStripes_8001930(r0 = tile, r1 = palette, r2 = pairs, r3 = rows, r4 = dest).
+ * The original restores r4 (and r5-r7) from the stack before returning, so r4 is
+ * unchanged on return and is not written back. */
 Next fillOamTileStripes_8001930(void) {
-    u32 stride      = R2 << 2;
-    u32 tile_id     = R0 | (R1 << 12);
-    u32 row_cursor  = R4;
-    s32 strips_left = (s32)R3;
-
-    for (;;) {
-        /* First OAM entry of the pair. */
-        ST16(row_cursor, (u16)tile_id);
-        tile_id += 1;
-        ST16(row_cursor + 2, (u16)tile_id);
-        tile_id += 1;
-
-        /* Second OAM entry: at row_cursor + stride (matches asm's
-         * `add r1, r4, r2` using the pre-increment r4). */
-        u32 second = row_cursor + stride;
-        ST16(second, (u16)tile_id);
-        tile_id += 1;
-        ST16(second + 2, (u16)tile_id);
-        tile_id += 1;
-
-        row_cursor += 4;
-        if (row_cursor < R4 + stride) {
-            continue;                 /* inner loop: r5 < r2 */
-        }
-
-        strips_left -= 1;
-        if (strips_left < 0) {
-            continue;                 /* r3 was 0: loop again (asm `blt`) */
-        }
-        break;                        /* r3 >= 1: pop */
-    }
-
-    /* R4..R7 are preserved by the original push/pop; we never write them. */
+    fill_oam_tile_stripes(R4, R0, R1, R2, R3);
     RETURN_TO_CALLER();
 }
 

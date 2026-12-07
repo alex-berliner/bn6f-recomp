@@ -110,30 +110,6 @@ def test_moved_functions_get_their_new_file_in_symbols_db(tmp_path: Path) -> Non
     assert list(data) == ["name", "evidence", "changes", "readable_c", "stamp"]
 
 
-def test_a_group_part_clashing_with_a_part_laid_out_since_is_renamed_apart() -> None:
-    from wf.tools.install import renamed_apart
-    laid = plan({"inbox_1.c": "x\n\n/* ── objA ── */\nstatic u32 helper(void) { return 1; }\n"
-                              "Next objA(void) {\n    R0 = helper();\n}\n"}).files["object.c"]
-    assert laid is not None
-    group = ("x\n\n/* ── objB ── */\nstatic u32 helper(void) { return 2; }\nNext objB(void) {\n    R0 = helper();\n}\n")
-    conflicts = plan({"object.c": laid, "inbox_2.c": group}).conflicts
-
-    renamed = renamed_apart(group, conflicts)
-
-    assert "static u32 helper_objB(void)" in renamed and "R0 = helper_objB();" in renamed
-    assert not plan({"object.c": laid, "inbox_2.c": renamed}).conflicts
-
-
-def test_a_group_part_reading_a_neighbours_macro_cannot_be_renamed_apart() -> None:
-    from wf.tools.install import renamed_apart
-    laid = plan({"inbox_1.c": "x\n\n/* ── objA ── */\n#define SPEED 4\nNext objA(void) {\n    R0 = SPEED;\n}\n"}).files["object.c"]
-    assert laid is not None
-    group = "x\n\n/* ── objB ── */\nNext objB(void) {\n    R0 = SPEED;\n}\n"
-    conflicts = plan({"object.c": laid, "inbox_2.c": group}).conflicts
-
-    assert renamed_apart(group, conflicts) == group and conflicts
-
-
 def test_a_neighbours_macro_with_the_headers_value_is_shared(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(layout, "header_macros", lambda: {"SPEED": "4"})
     laid = plan({"inbox_1.c": "x\n\n/* ── objA ── */\n#define SPEED (0x4u)\nNext objA(void) {\n    R0 = SPEED;\n}\n"}).files["object.c"]
@@ -143,40 +119,8 @@ def test_a_neighbours_macro_with_the_headers_value_is_shared(monkeypatch: pytest
     assert not plan({"object.c": laid, "inbox_2.c": group}).conflicts
 
 
-def test_a_neighbours_macro_with_another_value_than_the_headers_is_renamed_apart_in_the_reader(
-        monkeypatch: pytest.MonkeyPatch) -> None:
-    from wf.tools import install
-    monkeypatch.setattr(layout, "header_macros", lambda: {"SPEED": "4"})
-    monkeypatch.setattr(install, "_header_text", lambda: {"SPEED": "0x4u"})
-    laid = plan({"inbox_1.c": "x\n\n/* ── objA ── */\n#define SPEED 5\nNext objA(void) {\n    R0 = SPEED;\n}\n"}).files["object.c"]
-    assert laid is not None
-    group = "x\n\n/* ── objB ── */\nNext objB(void) {\n    R0 = SPEED;\n}\n"
-    conflicts = plan({"object.c": laid, "inbox_2.c": group}).conflicts
-    assert conflicts
-
-    renamed = install.renamed_apart(group, conflicts)
-
-    assert "/* ── objB ── */\n#define SPEED_objB 0x4u\n" in renamed and "R0 = SPEED_objB;" in renamed
-    assert not plan({"object.c": laid, "inbox_2.c": renamed}).conflicts
-
-
 def test_macro_values_compare_integer_constants_by_value() -> None:
     assert layout.macro_value("8") == layout.macro_value("0x8u") == layout.macro_value("(010) /* eight */")
     assert layout.macro_value("oFoo + 1") == "oFoo + 1" != layout.macro_value("9")
 
 
-def test_a_neighbours_macro_undefined_again_is_not_shared(monkeypatch: pytest.MonkeyPatch) -> None:
-    from wf.tools import install
-    monkeypatch.setattr(layout, "header_macros", lambda: {"SPEED": "4"})
-    monkeypatch.setattr(install, "_header_text", lambda: {"SPEED": "0x4u"})
-    laid = plan({"inbox_1.c": "x\n\n/* ── objA ── */\n#define SPEED 4\nNext objA(void) {\n    R0 = SPEED;\n}\n"
-                              "#undef SPEED\n"}).files["object.c"]
-    assert laid is not None
-    group = "x\n\n/* ── objB ── */\nNext objB(void) {\n    R0 = SPEED;\n}\n"
-    conflicts = plan({"object.c": laid, "inbox_2.c": group}).conflicts
-    assert conflicts
-
-    renamed = install.renamed_apart(group, conflicts)
-
-    assert "#define SPEED_objB 0x4u\n" in renamed
-    assert not plan({"object.c": laid, "inbox_2.c": renamed}).conflicts

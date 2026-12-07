@@ -49,8 +49,8 @@ The first build also compiles the binutils fork the disassembly needs (a few min
 | `bn6f/` | the disassembly (submodule; a fork with this project's names and comments) |
 | `tools/lifter/` | the ARM/Thumb-to-C lifter |
 | `cport/` | the port: generated lifted C, readable functions in `src/game/`, the test harness in `host/` |
-| `tools/wf/` | the workflows that capture test inputs, convert functions, verify and record ([map](docs/orchestration.html)) |
-| `tools/convert/` | the October model farm; its test (`farm.py`) still decides every conversion |
+| `tools/wf/` | the workflows that capture test inputs, verify, record and discover symbols ([list](docs/workflows/README.md)) |
+| `tools/convert/` | `farm.py`, the acceptance test that decides every conversion (used by `tools/claude_convert.py`), and `capture.sh`; the rest of the October model farm is in the tag `archive-2026-12` |
 | `tools/abi/` | calling-convention tools ([target convention](docs/C_CALLING_CONVENTION.md)) |
 | `symbols/db/` | one record per discovered symbol: meaning, evidence, how to reproduce it |
 | `tools/traces/` | recorded gameplay routes, keyed to the game's own frame counter |

@@ -62,93 +62,291 @@ Next sub_803A764(void) {
 }
 
 /* ── sub_803A7B8 ── */
-/* sub_803A7B8: scene/audio/display init dispatcher.
- * Calls a sequence of subsystems to set up battle/screen state:
- *   - sub_803BA64 / sub_803BA74 (unspecified subsystems)
- *   - sub_803BAE2(0)              (reset/clear some channel)
- *   - sub_803B522(0x0A); sub_803B674(0x26)  (load+play sound group 0x26)
- *   - sub_803B522(0x0B); sub_803B674(0x27)  (load+play sound group 0x27)
- *   - sub_803A8B4(0)              (some display/object setup)
- *   - sub_803A8E2()               (some display/object setup)
- * Inputs:  r5, r10, lr
- * Outputs: r5, r8, r9, r10, r11, r12 (other clobbers per contract) */
-Next sub_803A7B8(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_sub_803BA64_result_sub_803A7B8;
+/* register form: generated wrapper: sub_803BA64 has no typed C interface yet */
+static inline call_sub_803BA64_result_sub_803A7B8 call_sub_803BA64_sub_803A7B8(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sub_803BA64);
+    return (call_sub_803BA64_result_sub_803A7B8){ R5 };
+}
+
+typedef struct { u32 r2, r3, r5; } call_sub_803BA74_result_sub_803A7B8;
+/* register form: generated wrapper: sub_803BA74 has no typed C interface yet */
+static inline call_sub_803BA74_result_sub_803A7B8 call_sub_803BA74_sub_803A7B8(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sub_803BA74);
+    return (call_sub_803BA74_result_sub_803A7B8){ R2, R3, R5 };
+}
 
-    R0 = 0;
+typedef struct { u32 r1, r5; } call_sub_803BAE2_result;
+/* register form: generated wrapper: sub_803BAE2 has no typed C interface yet */
+static inline call_sub_803BAE2_result call_sub_803BAE2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sub_803BAE2);
+    return (call_sub_803BAE2_result){ R1, R5 };
+}
 
-    R0 = 0x0A;
+typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_sub_803B522_result_sub_803A7B8;
+/* register form: generated wrapper: sub_803B522 has no typed C interface yet */
+static inline call_sub_803B522_result_sub_803A7B8 call_sub_803B522_sub_803A7B8(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(sub_803B522);
+    return (call_sub_803B522_result_sub_803A7B8){ R4, R5, R8, R9, R10, R11, R12 };
+}
 
-    R0 = 0x26;
+typedef struct { u32 r1, r2, r3, r4, r5; } call_sub_803B674_result_sub_803A7B8;
+/* register form: generated wrapper: sub_803B674 has no typed C interface yet */
+static inline call_sub_803B674_result_sub_803A7B8 call_sub_803B674_sub_803A7B8(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sub_803B674);
+    return (call_sub_803B674_result_sub_803A7B8){ R1, R2, R3, R4, R5 };
+}
 
-    R0 = 0x0B;
-    GUEST_CALL(sub_803B522);
-
-    R0 = 0x27;
-    GUEST_CALL(sub_803B674);
-
-    R0 = 0;
+typedef struct { u32 r5; } call_sub_803A8B4_result_sub_803A7B8;
+/* register form: generated wrapper: sub_803A8B4 has no typed C interface yet */
+static inline call_sub_803A8B4_result_sub_803A7B8 call_sub_803A8B4_sub_803A7B8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sub_803A8B4);
+    return (call_sub_803A8B4_result_sub_803A7B8){ R5 };
+}
 
+/* register form: generated wrapper: sub_803A8E2 has no typed C interface yet */
+static inline void call_sub_803A8E2_sub_803A7B8(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sub_803A8E2);
+}
 
+/* Setup sequence: BA64, BA74, BAE2, then B522/B674 pairs for slots 0x0A/0x26 and 0x0B/0x27,
+ * then B8B4 and E2. Each call's result registers feed the next call's arguments. r10 is
+ * threaded through the wrappers from guest state. The last callees leave r5 and r8-r12 set. */
+static void battle_setup_sequence(u32 r5) {
+    call_sub_803BA74_result_sub_803A7B8 s74;
+    call_sub_803BAE2_result sAe2;
+    call_sub_803B674_result_sub_803A7B8 s674a, s674b;
+
+    r5 = call_sub_803BA64_sub_803A7B8(r5).r5;
+
+    s74 = call_sub_803BA74_sub_803A7B8(r5);
+    r5 = s74.r5;
+
+    sAe2 = call_sub_803BAE2(0, r5);
+    r5 = sAe2.r5;
+
+    call_sub_803B522_sub_803A7B8(0xA, sAe2.r1, s74.r2, s74.r3);
+
+    s674a = call_sub_803B674_sub_803A7B8(0x26);
+    r5 = s674a.r5;
+
+    call_sub_803B522_sub_803A7B8(0xB, s674a.r1, s674a.r2, s674a.r3);
+
+    s674b = call_sub_803B674_sub_803A7B8(0x27);
+    r5 = s674b.r5;
+
+    r5 = call_sub_803A8B4_sub_803A7B8(0, r5).r5;
+    call_sub_803A8E2_sub_803A7B8(r5);
+}
+
+/* sub_803A7B8(r5 = arg) -> none; r5 and r8-r12 are left as the last callees set them. */
+Next sub_803A7B8(void) {
+    battle_setup_sequence(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_803A7EC ── */
-Next sub_803A7EC(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_sub_803BA64_result_sub_803A7EC;
+/* register form: generated wrapper: sub_803BA64 has no typed C interface yet */
+static inline call_sub_803BA64_result_sub_803A7EC call_sub_803BA64_sub_803A7EC(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sub_803BA64);
+    return (call_sub_803BA64_result_sub_803A7EC){ R5 };
+}
+
+typedef struct { u32 r2, r3, r5; } call_sub_803BA74_result_sub_803A7EC;
+/* register form: generated wrapper: sub_803BA74 has no typed C interface yet */
+static inline call_sub_803BA74_result_sub_803A7EC call_sub_803BA74_sub_803A7EC(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sub_803BA74);
+    return (call_sub_803BA74_result_sub_803A7EC){ R2, R3, R5 };
+}
 
-    R0 = 1;
+typedef struct { u32 r1, r5; } call_sub_803BAE2_result_sub_803A7EC;
+/* register form: generated wrapper: sub_803BAE2 has no typed C interface yet */
+static inline call_sub_803BAE2_result_sub_803A7EC call_sub_803BAE2_sub_803A7EC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sub_803BAE2);
+    return (call_sub_803BAE2_result_sub_803A7EC){ R1, R5 };
+}
 
-    R0 = 0xA;
+typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_sub_803B522_result_sub_803A7EC;
+/* register form: generated wrapper: sub_803B522 has no typed C interface yet */
+static inline call_sub_803B522_result_sub_803A7EC call_sub_803B522_sub_803A7EC(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(sub_803B522);
+    return (call_sub_803B522_result_sub_803A7EC){ R4, R5, R8, R9, R10, R11, R12 };
+}
 
-    R0 = 0x26;
+typedef struct { u32 r1, r2, r3, r4, r5; } call_sub_803B674_result_sub_803A7EC;
+/* register form: generated wrapper: sub_803B674 has no typed C interface yet */
+static inline call_sub_803B674_result_sub_803A7EC call_sub_803B674_sub_803A7EC(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sub_803B674);
+    return (call_sub_803B674_result_sub_803A7EC){ R1, R2, R3, R4, R5 };
+}
 
-    R0 = 0xB;
-    GUEST_CALL(sub_803B522);
-
-    R0 = 0x27;
-    GUEST_CALL(sub_803B674);
-
-    R0 = 0;
+typedef struct { u32 r5; } call_sub_803A8B4_result_sub_803A7EC;
+/* register form: generated wrapper: sub_803A8B4 has no typed C interface yet */
+static inline call_sub_803A8B4_result_sub_803A7EC call_sub_803A8B4_sub_803A7EC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sub_803A8B4);
+    return (call_sub_803A8B4_result_sub_803A7EC){ R5 };
+}
 
+/* register form: generated wrapper: sub_803A8E2 has no typed C interface yet */
+static inline void call_sub_803A8E2_sub_803A7EC(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sub_803A8E2);
+}
 
+/* sub_803A7EC: 0803A7EC-0803A820 THUMB, bn6f asm03_1_1.s:3890.
+ * Calls a fixed sequence of setup routines. r10 is passed implicitly
+ * through the wrappers that use it, and its final value comes back from
+ * the second sub_803B522 call. */
+typedef struct {
+    u32 r5, r8, r9, r10, r11, r12;
+} sub_803A7EC_result;
+
+static sub_803A7EC_result run_sub_803A7EC(u32 r5) {
+    call_sub_803BA74_result_sub_803A7EC sp;
+    call_sub_803BAE2_result_sub_803A7EC ae;
+    call_sub_803B674_result_sub_803A7EC f1, f2;
+    call_sub_803B522_result_sub_803A7EC g2;
+    sub_803A7EC_result out;
+
+    r5 = call_sub_803BA64_sub_803A7EC(r5).r5;
+
+    sp = call_sub_803BA74_sub_803A7EC(r5);      /* also yields r2/r3 for the next call */
+    r5 = sp.r5;
+
+    ae = call_sub_803BAE2_sub_803A7EC(1, r5);   /* yields r1 for the next call */
+    r5 = ae.r5;
+
+    call_sub_803B522_sub_803A7EC(0x0A, ae.r1, sp.r2, sp.r3);
+
+    f1 = call_sub_803B674_sub_803A7EC(0x26);
+    g2 = call_sub_803B522_sub_803A7EC(0x0B, f1.r1, f1.r2, f1.r3);
+
+    f2 = call_sub_803B674_sub_803A7EC(0x27);
+    r5 = call_sub_803A8B4_sub_803A7EC(0, f2.r5).r5;
+    call_sub_803A8E2_sub_803A7EC(r5);
+
+    out.r5 = r5;
+    out.r8 = g2.r8;
+    out.r9 = g2.r9;
+    out.r10 = g2.r10;
+    out.r11 = g2.r11;
+    out.r12 = g2.r12;
+    return out;
+}
+
+/* Thin adapter: r5 in, r5/r8-r12 out. */
+Next sub_803A7EC(void) {
+    sub_803A7EC_result res = run_sub_803A7EC(R5);
+    R5 = res.r5;
+    R8 = res.r8;
+    R9 = res.r9;
+    R10 = res.r10;
+    R11 = res.r11;
+    R12 = res.r12;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_moduleInit_803A820 ── */
-/* battle_moduleInit_803A820: scene/sequence init for a battle-related module.
- * Calls a pair of setup helpers, registers two entries (IDs 10/0x26 and 11/0x27),
- * then runs the main init pair with a 0 argument. */
-Next battle_moduleInit_803A820(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_sub_803BA64_result;
+/* register form: generated wrapper: sub_803BA64 has no typed C interface yet */
+static inline call_sub_803BA64_result call_sub_803BA64(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sub_803BA64);
+    return (call_sub_803BA64_result){ R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_sub_803BA74_result;
+/* register form: generated wrapper: sub_803BA74 has no typed C interface yet */
+static inline call_sub_803BA74_result call_sub_803BA74(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sub_803BA74);
+    return (call_sub_803BA74_result){ R1, R2, R3, R5 };
+}
 
-    R0 = 0x0A;
+typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_sub_803B522_result;
+/* register form: generated wrapper: sub_803B522 has no typed C interface yet */
+static inline call_sub_803B522_result call_sub_803B522(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(sub_803B522);
-    R0 = 0x26;
-    GUEST_CALL(sub_803B674);
+    return (call_sub_803B522_result){ R4, R5, R8, R9, R10, R11, R12 };
+}
 
-    R0 = 0x0B;
-    GUEST_CALL(sub_803B522);
-    R0 = 0x27;
+typedef struct { u32 r1, r2, r3, r4, r5; } call_sub_803B674_result;
+/* register form: generated wrapper: sub_803B674 has no typed C interface yet */
+static inline call_sub_803B674_result call_sub_803B674(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sub_803B674);
+    return (call_sub_803B674_result){ R1, R2, R3, R4, R5 };
+}
 
-    R0 = 0;
+typedef struct { u32 r5; } call_sub_803A8B4_result;
+/* register form: generated wrapper: sub_803A8B4 has no typed C interface yet */
+static inline call_sub_803A8B4_result call_sub_803A8B4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sub_803A8B4);
-    GUEST_CALL(sub_803A8E2);
+    return (call_sub_803A8B4_result){ R5 };
+}
 
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_803A8E2_result;
+/* register form: generated wrapper: sub_803A8E2 has no typed C interface yet */
+static inline call_sub_803A8E2_result call_sub_803A8E2(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_803A8E2);
+    return (call_sub_803A8E2_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_moduleInit_803A820: sets up the battle module. Takes the module state
+ * in r5 and returns r0 from the final sub_803A8E2 call. The last callees leave
+ * r1-r3, r8-r12 and the condition flags in place, so the adapter doesn't copy them. */
+static u32 battle_module_init(u32 module_state) {
+    call_sub_803BA64_result s1 = call_sub_803BA64(module_state);
+    call_sub_803BA74_result s2 = call_sub_803BA74(s1.r5);
+
+    /* Each sub_803B522 call takes r1-r3 as left by the previous call. */
+    call_sub_803B522_result s3 = call_sub_803B522(0xA, s2.r1, s2.r2, s2.r3);
+    call_sub_803B674_result s4 = call_sub_803B674(0x26);
+    call_sub_803B522_result s5 = call_sub_803B522(0xB, s4.r1, s4.r2, s4.r3);
+    call_sub_803B674_result s6 = call_sub_803B674(0x27);
+
+    call_sub_803A8B4_result s7 = call_sub_803A8B4(0, s6.r5);
+    call_sub_803A8E2_result s8 = call_sub_803A8E2(s7.r5);
+    return s8.r0;
+}
+
+/* battle_moduleInit_803A820 (0x0803A820): thin adapter. */
+Next battle_moduleInit_803A820(void) {
+    R0 = battle_module_init(R5);
     RETURN_TO_CALLER();
 }
 
@@ -362,64 +560,104 @@ Next handleExitSubmenu_803AA24(void) {
 }
 
 /* ── battleObj_dispatchSubstate_803AA40 ── */
-/* battleObj_dispatchSubstate_803AA40: dispatch on a battle-object substate byte ([r5+8]).
- * Inputs:  r2 r4 r5 r10 lr
- * Outputs: r5 r8 r9 r10 r11 r12
- * Clobbers: nz c v r0 r1 r2 r3 lr
- * Preserved: r4 r5 r6 r7
- *
- * Reads the substate byte and selects one of eight handlers via a Thumb-target
- * jump table (entries are stored as address|1 so BX switches to Thumb). */
-Next battleObj_dispatchSubstate_803AA40(void) {
-    u8 state = LD8(R5 + 8);
-    u32 slot;
-    if      (state == 0x3F) slot = 0;
-    else if (state == 0x40) slot = 1;
-    else if (state == 0x3C) slot = 2;
-    else if (state == 0x3A) slot = 3;
-    else if (state == 0x3B) slot = 4;
-    else if (state == 0x3D) slot = 5;
-    else if (state == 0x3E) slot = 6;
-    else                    slot = 7;
+/* Substate handler dispatch for a battle object.
+ * The state byte at battle_obj+8 selects one of seven handlers; any other state
+ * uses the eighth handler (the table's last entry). */
 
-    /* Handlers are stored as (address | 1) so BX enters Thumb mode. */
-    u32 handler = LD32(A_off_803AA80 + slot * 4);
-    GUEST_CALL_ADDR(handler);
+/* Table offset (0, 4, ..., 28) of the handler for a substate code. */
+static u32 substate_table_offset(u8 state) {
+    static const u8 handled_states[7] = {0x3F, 0x40, 0x3C, 0x3A, 0x3B, 0x3D, 0x3E};
+    for (u32 i = 0; i < 7; i++) {
+        if (state == handled_states[i])
+            return i * 4;
+    }
+    return 7 * 4;   /* default handler */
+}
+
+/* register form: the handler is reached through a code address loaded from the
+ * jump table, so it is called with r0 = handler address and r1 = table offset,
+ * as the original `mov lr, pc; bx r0` does. */
+static void call_substate_handler(u32 handler_addr, u32 table_offset) {
+    GUEST_CALL_ADDR(handler_addr);
+}
+
+static void dispatch_substate(u32 battle_obj) {
+    u32 table_offset = substate_table_offset(LD8(battle_obj + 8));
+    u32 handler_addr = LD32(A_off_803AA80 + table_offset);
+    call_substate_handler(handler_addr, table_offset);
+}
+
+/* battleObj_dispatchSubstate_803AA40 (0803AA40): r5 = battle object */
+Next battleObj_dispatchSubstate_803AA40(void) {
+    dispatch_substate(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── jackInPetMenuSelectState_803AAA0 ── */
-Next jackInPetMenuSelectState_803AAA0(void) {
-    /* Try to perform the menu select action (0x30). If it succeeds, play the
-     * menu select sound, set state 0x16, and queue the success animation
-     * parameters (0x30, 0x70, 0x20) before writing 0x18 to r5+1.
-     * Otherwise, play the "can't jack in" sound, set state 0x14, and write
-     * 0x1C to r5+1. */
-
-    R0 = 0x30;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; bool z, n; } call_sub_803C248_result;
+/* register form: generated wrapper: sub_803C248 has no typed C interface yet */
+static inline call_sub_803C248_result call_sub_803C248(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sub_803C248);
-    if (ZERO_FLAG()) {
-        R0 = SOUND_MENU_SELECT;
-        GUEST_CALL(PlaySoundEffect);
+    return (call_sub_803C248_result){ R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-        R0 = 0x16;
-        GUEST_CALL(sub_803BB2C);
+typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R2, R4, R5, R6, R7, R10 };
+}
 
-        R0 = 0x30;
-        R1 = 0x70;
-        R2 = 0x20;
-        GUEST_CALL(sub_803C0F6);
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_803BB2C_result;
+/* register form: generated wrapper: sub_803BB2C has no typed C interface yet */
+static inline call_sub_803BB2C_result call_sub_803BB2C(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(sub_803BB2C);
+    return (call_sub_803BB2C_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-        ST8(R5 + 1, 0x18);
+typedef struct { u32 r5; } call_sub_803C0F6_result;
+/* register form: generated wrapper: sub_803C0F6 has no typed C interface yet */
+static inline call_sub_803C0F6_result call_sub_803C0F6(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sub_803C0F6);
+    return (call_sub_803C0F6_result){ R5 };
+}
+
+/* jackInPetMenuSelectState_803AAA0: pet menu "jack in" selection.
+ * If sub_803C248(0x30) reports the jack-in is allowed, play the select sound,
+ * run sub_803BB2C(0x16), then sub_803C0F6(0x30, 0x70, 0x20), and set the menu
+ * sub-state byte (at +1 of the menu struct) to 0x18. Otherwise play the
+ * can't-jack-in sound, run sub_803BB2C(0x14), and set the sub-state to 0x1C.
+ * The entry r2 is passed to PlaySoundEffect unchanged. r10 is never modified. */
+static void jack_in_pet_menu_select(u32 entry_r2, u32 menu) {
+    if (call_sub_803C248(0x30, menu).z) {
+        /* Jack-in allowed */
+        call_PlaySoundEffect_result snd = call_PlaySoundEffect(SOUND_MENU_SELECT, entry_r2);
+        call_sub_803BB2C_result step = call_sub_803BB2C(0x16, snd.r4, snd.r5);
+        call_sub_803C0F6_result follow = call_sub_803C0F6(0x30, 0x70, 0x20, step.r5);
+        ST8(follow.r5 + 1, 0x18);
     } else {
-        R0 = SOUND_CANT_JACK_IN;
-        GUEST_CALL(PlaySoundEffect);
-
-        R0 = 0x14;
-        GUEST_CALL(sub_803BB2C);
-
-        ST8(R5 + 1, 0x1C);
+        /* Jack-in blocked */
+        call_PlaySoundEffect_result snd = call_PlaySoundEffect(SOUND_CANT_JACK_IN, entry_r2);
+        call_sub_803BB2C_result step = call_sub_803BB2C(0x14, snd.r4, snd.r5);
+        ST8(step.r5 + 1, 0x1C);
     }
+}
+
+/* jackInPetMenuSelectState_803AAA0: r2 and r5 in, r10 unchanged, no flag outputs. */
+Next jackInPetMenuSelectState_803AAA0(void) {
+    jack_in_pet_menu_select(R2, R5);
     RETURN_TO_CALLER();
 }
 

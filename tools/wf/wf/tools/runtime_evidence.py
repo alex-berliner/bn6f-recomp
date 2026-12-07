@@ -47,7 +47,6 @@ from wf.types import (FunctionName, GuestAddress, ModelSpec, Result, RouteName, 
                       ToolMessage)
 
 import funcindex  # tools/funcindex.py: lifted units and the unit finder
-import llm  # noqa: E402  # tools/llm.py: the model provider
 import symdb  # noqa: E402  # tools/symdb.py: ELF symbols for the RAM-range scan
 
 RUNTIME = REPO / "build/runtime"          # the runs' output: RUN_ID/{NAME.yaml, probe/, facts/, report.tsv}
@@ -1089,87 +1088,14 @@ def _read_reason(reply: str) -> ToolMessage:
 
 # ── model call (asking the judge) ─────────────────────────────────────
 
-USAGE_LOG = REPO / "tools/convert/usage.jsonl"     # tools/llm.py logs every call here (shared)
 
 _consumed: dict[Path, int] = {}
 _spent: dict[tuple[Path, str], int] = {}
 _tokens_lock = _ImportLock() if False else __import__("threading").Lock()
 
 
-def _logged_tokens(tag: str) -> int:
-    """Tokens tools/llm.py logged for the call TAG (incremental: the log is read forward)."""
-    global _consumed, _spent
-    with _tokens_lock:
-        path = USAGE_LOG
-        try:
-            size = path.stat().st_size
-        except FileNotFoundError:
-            return 0
-        start = _consumed.get(path, 0)
-        if size > start:
-            with path.open("rb") as log:
-                log.seek(start)
-                text = log.read().decode(errors="replace")
-            if not text.endswith("\n"):
-                text = f"{text.rpartition(chr(10))[0]}\n" if chr(10) in text else ""
-            for line in text.splitlines():
-                try:
-                    loaded = cast(object, json.loads(line))
-                except json.JSONDecodeError:
-                    continue
-                if not isinstance(loaded, dict):
-                    continue
-                row = cast(dict[str, object], loaded)
-                if row.get("tag") == tag:
-                    into, out = row.get("in"), row.get("out")
-                    if isinstance(into, int) and isinstance(out, int):
-                        _spent[(path, tag)] = into + out
-            _consumed[path] = start + len(text.encode())
-        return _spent.get((path, tag), 0)
 
 
-def ask_judge(model: ModelSpec, facts: RuntimeFacts, summary: ToolMessage, interface: ToolMessage | None,
-              run_id: str, retry_unnamed: bool = False) -> Verdict:
-    """The judge's verdict for one function, or the model's error wrapped. A model reply with
-    no JSON object is asked once more with a tight follow-up; the retry is counted."""
-    import time as _time
-    cached = _cached_verdict(run_id, facts.name)
-    if cached is not None:
-        return cached
-    prompt = judge_prompt(facts, summary, interface)
-    started = _time.monotonic()
-    problem: ToolMessage | None = None
-    reason: ToolMessage = ToolMessage("")
-    verdict = ""
-    tokens = 0
-    retries = 0
-    for attempt in range(2):
-        tag = f"runtime-evidence {run_id} judge {facts.name} {attempt}"
-        try:
-            reply = llm.complete(model, prompt, system=JUDGE_SYSTEM, max_tokens=2000, timeout=120, retries=2,
-                                 tag=tag, usage_log=str(USAGE_LOG))  # pyright: ignore[reportUnknownMemberType]
-        except Exception as error:                                    # noqa: BLE001
-            return Verdict(name=facts.name, address=facts.address, verdict="unknown",
-                           reason=ToolMessage(""), tokens=0, seconds=0.0,
-                           problem=ToolMessage(str(error)[:300]))
-        tokens += _logged_tokens(tag)
-        verdict, problem = parse_judge(reply)
-        if verdict and problem is None:
-            reason = _read_reason(reply)
-            break
-        retries = attempt + 1
-        if not reason:
-            reason = problem or ToolMessage("no JSON object in the reply")
-        prompt = (f"{prompt}\n\nYour previous reply could not be used: {problem}\n"
-                  "Reply again with only the JSON object.")
-    if not verdict:
-        verdict = "unknown"
-    out = Verdict(name=facts.name, address=facts.address, verdict=verdict,
-                  reason=reason if str(reason).strip() else ToolMessage("no reply"),
-                  tokens=tokens, seconds=round(_time.monotonic() - started, 1), problem=problem)
-    if not retry_unnamed:
-        _keep_verdict(run_id, out)
-    return out
 
 
 # ── contrastive judge (multiple choice; supported/contradicted/inconclusive) ──
@@ -1354,63 +1280,6 @@ def parse_contrastive(reply: str) -> tuple[int, float, str, ToolMessage | None]:
 CONTRASTIVE_CONFIDENCE = 0.7     # the threshold the brief uses for a confident contradicting pick
 
 
-def ask_contrastive_judge(model: ModelSpec, facts: RuntimeFacts,
-                            candidates: Sequence[ContrastiveCandidate], run_id: str,
-                            confidence_threshold: float = CONTRASTIVE_CONFIDENCE) -> Verdict:
-    """Run the contrastive judge on one function and fold the JSON reply into a verdict.
-
-    Mapping (per the brief):
-      choice == truth's label    -> verdict = "supported"
-      choice in [1..5] and conf >= threshold and not truth -> verdict = "contradicted"
-      otherwise (choice 0 / low confidence / unparsed) -> verdict = "inconclusive"
-
-    Calibration (60 functions from build-wf-runs/runtime-evidence-20261019-180951/, see
-    tools/calib_contrastive.py; minimax/MiniMax-M3; 5-option question with 1 truth + 4 decoys;
-    4-decoy question with the truth removed):
-      (a) accuracy picking the true option (5-option): 20/60 = 33.3%
-          Wilson 95% CI [22.7%, 45.9%]. The CI just barely excludes 20% chance
-          (lower bound is 22.7%) -- the model's signal is real but weak.
-      (b) false-positive rate (truth removed, picked at conf >= 0.7): 24/60 = 40.0%
-          Wilson 95% CI [28.6%, 52.6%]. Far from "clearly low".
-    Per the brief's calibration rule (both bars must be clearly cleared), the runtime facts
-    are not discriminating enough to deploy the contrastive judge by default. The default
-    stays `consistent/contradicts/unknown` (the old judge). Operators who want to enable the
-    contrastive judge pass `--contrastive`; the data is identical, only the verdict
-    classification changes. Per the brief, we do NOT tune on this evaluation set."""
-    import time as _time
-    started = _time.monotonic()
-    prompt = contrastive_judge_prompt(facts, candidates)
-    truth_label = next((c.label for c in candidates if c.is_truth), 0)
-    tokens = 0
-    choice, confidence, reason = 0, 0.0, ""
-    problem: ToolMessage | None = None
-    for attempt in range(2):
-        tag = f"runtime-evidence {run_id} contrastive {facts.name} {attempt}"
-        try:
-            reply = llm.complete(model, prompt, system=CONTRASTIVE_SYSTEM, max_tokens=600,
-                                    timeout=120, retries=2, tag=tag, usage_log=str(USAGE_LOG))
-        except Exception as error:                                # noqa: BLE001
-            return Verdict(name=facts.name, address=facts.address, verdict="inconclusive",
-                            reason=ToolMessage(""), tokens=0, seconds=0.0,
-                            problem=ToolMessage(str(error)[:300]))
-        tokens += _logged_tokens(tag)
-        choice, confidence, reason, problem = parse_contrastive(reply)
-        if problem is None and reason:
-            break
-        prompt = (f"{prompt}\n\nYour previous reply could not be used: {problem}\n"
-                    "Reply again with only the JSON object.")
-    if choice == truth_label:
-        verdict = "supported"
-    elif 1 <= choice <= len(candidates) and confidence >= confidence_threshold:
-        verdict = "contradicted"
-    else:
-        verdict = "inconclusive"
-    chosen = next((c for c in candidates if c.label == choice), None)
-    reason_text = (f"picked [{choice}] `{chosen.name}` at confidence {confidence:.2f}: "
-                    f"{reason}") if (chosen and choice != 0) else (reason or "(no reason)")
-    return Verdict(name=facts.name, address=facts.address, verdict=verdict,
-                    reason=ToolMessage(reason_text), tokens=tokens,
-                    seconds=round(_time.monotonic() - started, 1), problem=problem)
 
 
 # ── caching: a previous run's verdict is re-used ──────────────────────

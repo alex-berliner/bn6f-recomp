@@ -50,7 +50,7 @@ re-read when a recording moved under it), and the functions with no captured cal
 ### `gather_the_facts` (step)
 
 Replay K of each function's captured entry states in the original game (mGBA, the same
-replay `wf runtime-evidence` does) with --jobs functions at once, and fold what the
+replay the archived `wf runtime-evidence` did) with --jobs functions at once, and fold what the
 original did -- registers in and out, the RAM it wrote by bn6f symbol, the I/O registers
 it wrote, the arguments it was given and the r0 it returned -- into its record.
 

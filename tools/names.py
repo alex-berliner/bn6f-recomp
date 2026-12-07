@@ -14,7 +14,7 @@ current_name() leaves every name the tables know alone.
 
 Where `previous_names` is silent, the address decides: bn6f's symbol at the same address is the
 same function. The address a name stands for comes from its entry's `address` (db), the knowledge
-layer's own name/address table (symbols/signatures.tsv, written by tools/sig/write_db.py) or the
+layer's own name/address table (symbols/signatures.tsv, written by the archived tools/sig/write_db.py) or the
 imported symbols (symbols/imported_symbols.tsv); a placeholder name that no table holds
 (`sub_801BEE0`, `unk_2000FC0`) carries its own address in its last seven hex digits.
 
@@ -22,7 +22,7 @@ The tables themselves move too (build-abi/graph.json is an export, build/sig/*.j
 a pass over it, and either can be older than a rename), so a lookup does not trust one name: ByName
 wraps a table keyed by symbol names and answers under any name of that symbol, and resolved_graph()
 renames the whole export once, on load. Both are what the readers of the knowledge layer use
-(tools/sig/subsys_prompt.py, tools/sig/ask.py, tools/sig/sysfarm.py, tools/sig/subsystems.py). The
+(the archived tools/sig/subsys_prompt.py, ask.py, sysfarm.py, subsystems.py). The
 tables are read once per process, on first use.
 """
 from __future__ import annotations
@@ -40,7 +40,7 @@ import yaml
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.path.join(ROOT, "symbols", "db")                     # the symbol database (one YAML per symbol)
 IMPORTED = os.path.join(ROOT, "symbols", "imported_symbols.tsv")   # addr, mode, name (STT_FUNC of bn6f's ELF)
-SIGNATURES = os.path.join(ROOT, "symbols", "signatures.tsv")  # name, address, ... (tools/sig/write_db.py)
+SIGNATURES = os.path.join(ROOT, "symbols", "signatures.tsv")  # name, address, ... (archived tools/sig/write_db.py)
 
 # bn6f names a symbol after the last seven hex digits of its address (sub_801BEE0, unk_2000FC0), so
 # a name no table holds still says where its symbol is; the region is not in the name, and a name
@@ -173,7 +173,7 @@ class ByName(Mapping):
     The knowledge layer is a set of tables keyed by the names the symbols had when the table was
     written (build-abi/graph.json's entries, build/sig/final.json's signatures, build/sig/bounds.json),
     and any of them can be older than a rename. Reading one asks for the symbol by whatever name the
-    reader has, so the reader may have yesterday's name (tools/sig/subsystems.json's members) or the
+    reader has, so the reader may have yesterday's name (the archived tools/sig/subsystems.json's members) or the
     one the table was written with. Both are answered from the same symbol, so a lookup tries the
     name itself first, then every other name of that symbol, today's name first. Keys are unchanged
     (the table's own view of its rows), so iterating it is as cheap as the dict's.

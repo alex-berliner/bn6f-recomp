@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bring in, or refresh, a long recorded route made by vidsync (tools/vidsync, docs/vidsync): the BN6
+"""Bring in, or refresh, a long recorded route made by vidsync (archived: tag archive-2026-12): the BN6
 Falzar BeastSP recording rebuilt from a speedrun video. READY_DIR defaults to VIDSYNC_READY
 (build-vidsync/ready, tools/paths.env; its README.md says what is in it).
 
