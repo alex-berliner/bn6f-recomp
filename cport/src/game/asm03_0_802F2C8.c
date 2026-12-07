@@ -1550,33 +1550,42 @@ Next sub_8031122(void) {
 }
 
 /* ── sub_80311B6 ── */
-/* sub_80311B6(r0 = object with position fields):
- * Compute how far the object moved since its last recorded position
- * ([+0]-[+0xC] horizontally, [+4]-[+0x10] vertically). If it moved on both
- * axes at once, the delta is discarded (snapped to zero); otherwise it is
- * kept. The delta is written to the camera/scroll state at dword_200F3E0
- * (+0x18/+0x1C), then sprite_worldToScreenPos_80310EC converts the state's
- * world position into screen coordinates. Returns whatever that callee
- * returns in r0 (r6 is left pointing at the object for the callee). */
-Next sub_80311B6(void) {
-    u32 obj = R0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_worldToScreenPos_80310EC has no typed C interface yet */
+static inline void call_sprite_worldToScreenPos_80310EC(u32 r0, u32 r5, u32 r6) {
+    R0 = r0;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(sprite_worldToScreenPos_80310EC);
+}
+
+/* Offsets of the two screen-offset words inside the shared sprite-state block. */
+#define SCREEN_OFFSET_X (A_dword_200F3F8 - 0x200F3E0)
+#define SCREEN_OFFSET_Y (A_dword_200F3FC - 0x200F3E0)
+
+/* Recompute the screen offsets from the object's position and origin, then
+ * hand the result to sprite_worldToScreenPos. Both offsets are cleared when
+ * both are nonzero; otherwise the freshly computed values are kept. */
+static void update_screen_offsets(u32 obj, u32 caller_r5) {
     u32 state = A_dword_200F3E0;
 
-    u32 dx = LD32(obj) - LD32(obj + 0xC);
-    u32 dy = LD32(obj + 4) - LD32(obj + 0x10);
+    u32 offset_x = LD32(obj) - LD32(obj + 0xC);
+    u32 offset_y = LD32(obj + 4) - LD32(obj + 0x10);
+    ST32(state + SCREEN_OFFSET_X, offset_x);
+    ST32(state + SCREEN_OFFSET_Y, offset_y);
 
-    if (dx != 0 && dy != 0) {
-        /* diagonal movement: drop the delta entirely */
-        dx = 0;
-        dy = 0;
+    if (offset_x != 0 && offset_y != 0) {
+        ST32(state + SCREEN_OFFSET_X, 0);
+        ST32(state + SCREEN_OFFSET_Y, 0);
     }
 
-    ST32(state + 0x18, dx);
-    ST32(state + 0x1C, dy);
+    call_sprite_worldToScreenPos_80310EC(state, caller_r5, obj);
+}
 
-    R0 = state;
-    R6 = obj;
-    GUEST_CALL(sprite_worldToScreenPos_80310EC);
+/* sub_80311B6(r0 = object, r5 = caller value) -> r0 is left by the callee.
+ * The original's r0 is not written here; it is whatever the callee leaves. */
+Next sub_80311B6(void) {
+    update_screen_offsets(R0, R5);
     RETURN_TO_CALLER();
 }
 
@@ -1768,64 +1777,108 @@ Next camera_initAndActivate_803123E(void) {
 }
 
 /* ── sub_803128E ── */
-/* sub_803128E(r0 = ?, r5 = ?, r12 = ?, lr):
- *   If the player-facing pose returned by sub_8031122 lies to the left of a fixed
- *   reference line (test point (0,0) against line (0x20,0)-(0,0x20)), snap the
- *   camera to the right pose (sub_80311B6) and pan it by half the right-pose
- *   delta. Either way, OR 3 into r12 to flag the resolved camera state. */
-Next sub_803128E(void) {
-    /* Save the live inputs across the callees below. */
-    u32 saved_r0 = R0;
-    u32 saved_r1 = R1;
-    u32 saved_r2 = R2;
-    u32 saved_r5 = R5;
-    u32 saved_r12 = R12;
-
-    /* Ask sub_8031122 for the player pose. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_8031122 has no typed C interface yet */
+static inline u32 call_sub_8031122_sub_803128E(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sub_8031122);
+    return R0;
+}
 
-    /* Test whether the player is on the left side of the line through (0x20,0)-(0,0x20). */
-    R2 = 0;
-    R4 = 0x20;
-    R3 = 0x20;
-    R5 = 0;
+typedef struct { u32 r0, r4, r6, r7; } call_math_pointLeftOfLineTest_80315DC_result;
+/* register form: generated wrapper: math_pointLeftOfLineTest_80315DC has no typed C interface yet */
+static inline call_math_pointLeftOfLineTest_80315DC_result call_math_pointLeftOfLineTest_80315DC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(math_pointLeftOfLineTest_80315DC);
+    return (call_math_pointLeftOfLineTest_80315DC_result){ R0, R4, R6, R7 };
+}
 
-    R3 = 0;
-    SET_FLAGS_CMP(R0, 0);
-    if (!ZERO_FLAG()) {
-        /* Restore the original inputs, then ask sub_80311B6 for the right-side pose. */
-        R0 = saved_r0;
-        R1 = saved_r1;
-        R2 = saved_r2;
-        R5 = saved_r5;
+/* register form: generated wrapper: sub_80311B6 has no typed C interface yet */
+static inline u32 call_sub_80311B6(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_80311B6);
+    return R0;
+}
 
-        GUEST_CALL(sub_80311B6);
+typedef struct { u32 r0, r1, r4, r6, r7, r8, r9; } call_battle_scrollHitTestLineVsWedge_8030F7C_result;
+/* register form: generated wrapper: battle_scrollHitTestLineVsWedge_8030F7C has no typed C interface yet */
+static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result call_battle_scrollHitTestLineVsWedge_8030F7C(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_scrollHitTestLineVsWedge_8030F7C);
+    return (call_battle_scrollHitTestLineVsWedge_8030F7C_result){ R0, R1, R4, R6, R7, R8, R9 };
+}
 
-        /* Compute the right-pose delta from the same line. */
-        R2 = 0;
-        R4 = 0x20;
-        R3 = 0x20;
-        R5 = 0;
-        R6 = 1;
-        GUEST_CALL(battle_scrollHitTestLineVsWedge_8030F7C);
+typedef struct { u32 r3, r4, r6; bool c, v; } call_camera_moveByDelta_80310B0_result_sub_803128E;
+/* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
+static inline call_camera_moveByDelta_80310B0_result_sub_803128E call_camera_moveByDelta_80310B0_sub_803128E(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(camera_moveByDelta_80310B0);
+    return (call_camera_moveByDelta_80310B0_result_sub_803128E){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-        /* Pan the camera by half that delta. */
-        R0 = R0 >> 1;
-        R1 = R1 >> 1;
-        GUEST_CALL(camera_moveByDelta_80310B0);
+/* sub_803128E: 0803128E-080312D0 THUMB, bn6f asm03_0.s:25060
+ * Probes a point against a scroll line. If the point lies to the left of that line,
+ * it runs the line-vs-wedge hit test and nudges the camera by half the hit result.
+ * Either way, bit 0 and bit 1 of r12 are set on return.
+ * r0, r1, r2 and r5 are returned unchanged (the original restores them from the stack).
+ */
+
+typedef struct {
+    u32 r0, r1, r2, r3, r5, r12;
+} ScrollCheckRegs;
+
+static ScrollCheckRegs scroll_check_and_nudge_camera(u32 in_r0, u32 in_r1, u32 in_r2,
+                                                     u32 in_r5, u32 in_r12) {
+    ScrollCheckRegs out;
+    call_math_pointLeftOfLineTest_80315DC_result left_test;
+    call_battle_scrollHitTestLineVsWedge_8030F7C_result hit;
+    call_camera_moveByDelta_80310B0_result_sub_803128E cam;
+    u32 probe_result;
+    u32 hit_seed;
+
+    /* Probe a point, then test it against the scroll line (span 0x20, slot 0). */
+    probe_result = call_sub_8031122_sub_803128E(in_r0, in_r5);
+    left_test = call_math_pointLeftOfLineTest_80315DC(probe_result, 0, 0x20, 0x20, 0);
+
+    out.r3 = 0;
+    if (left_test.r0 != 0) {
+        /* Point is left of the line: run the wedge hit test, then nudge the camera. */
+        hit_seed = call_sub_80311B6(in_r0, in_r5);
+        hit = call_battle_scrollHitTestLineVsWedge_8030F7C(hit_seed, 0, 0x20, 0x20, 0, 1);
+        cam = call_camera_moveByDelta_80310B0_sub_803128E(hit.r0 >> 1, hit.r1 >> 1);
+        out.r3 = cam.r3;
     }
 
-    /* Flag the resolved camera state into r12. */
-    R0 = R12 | 3;
-    SET_FLAGS_NZ(R0);
-    R12 = R0;
+    /* Registers the original restores on return, plus the flag bits OR'd into r12. */
+    out.r0 = in_r0;
+    out.r1 = in_r1;
+    out.r2 = in_r2;
+    out.r5 = in_r5;
+    out.r12 = in_r12 | 3;
+    return out;
+}
 
-    /* Restore the preserved inputs and return. */
-    R0 = saved_r0;
-    R1 = saved_r1;
-    R2 = saved_r2;
-    R5 = saved_r5;
+/* Thin adapter: r0 r1 r2 r5 r12 in; r0 r1 r2 r3 r5 r12 out. */
+Next sub_803128E(void) {
+    ScrollCheckRegs out = scroll_check_and_nudge_camera(R0, R1, R2, R5, R12);
+    R0 = out.r0;
+    R1 = out.r1;
+    R2 = out.r2;
+    R3 = out.r3;
+    R5 = out.r5;
+    R12 = out.r12;
     RETURN_TO_CALLER();
 }
 

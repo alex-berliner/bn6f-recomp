@@ -2604,47 +2604,47 @@ Next sub_80355EC(void) {
 }
 
 /* ── sub_8035640 ── */
-/* sub_8035640(r10 = some struct ptr)
- *
- * Walks a table of { id, event_flag } pairs at byte_8035670. For each entry,
- * if id != 0 AND id == *(u16*)(r10->field_3c + 4) AND the event flag in
- * field2 is set, trigger a graphics/animation load via LoadGFXAnims(off_8035688).
- * An entry with id == 0 terminates the table walk.
- *
- * inputs:  r10, lr
- * outputs: r2 r5 r7 r8 r9 r10 r11 r12
- * clobbers: nz c v r0 r1 r3 lr
- * preserved: r4 r5 r6 r7 r8 r9 r12
- */
-Next sub_8035640(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlag_result;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result;
+/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
+static inline call_LoadGFXAnims_result call_LoadGFXAnims(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadGFXAnims);
+    return (call_LoadGFXAnims_result){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Table at byte_8035670: 4-byte entries of { u16 key, u16 event flag },
+ * terminated by a zero key. Find the entry whose key matches the u16 at
+ * offset 4 of the object's info block (object + 0x3C). If that entry's
+ * event flag is set, load the GFX anims from off_8035688. */
+static void load_gfx_anims_for_object(u32 object) {
+    u32 info = LD32(object + 0x3C);
     u32 entry = A_byte_8035670;
-    u32 base = LD32(R10 + 0x3C);
-    u16 target = LD16(base + 4);
+    u16 key = LD16(entry);
 
-    for (;;) {
-        u16 id = LD16(entry);
-        SET_FLAGS_NZ(id);
-        if (id == 0)
-            break;
-
-        u16 lookup = LD16(base + 4);
-        SET_FLAGS_CMP(id, lookup);
-        if (id != lookup)
-            goto next_entry;
-
-        R0 = (u32)LD16(entry + 2);
-        GUEST_CALL(TestEventFlag);
-        if (ZERO_FLAG())
-            break;
-
-        R0 = A_off_8035688;
-        GUEST_CALL(LoadGFXAnims);
-        break;
-
-next_entry:
+    while (key != 0 && key != LD16(info + 4)) {
         entry += 4;
+        key = LD16(entry);
     }
+    if (key == 0)
+        return;
 
+    /* TestEventFlag: Z clear when the flag is set */
+    if (!call_TestEventFlag(LD16(entry + 2)).z)
+        call_LoadGFXAnims(A_off_8035688);
+}
+
+/* sub_8035640(r10 = object) -> nothing; callees' results are left in registers by their wrappers */
+Next sub_8035640(void) {
+    load_gfx_anims_for_object(R10);
     RETURN_TO_CALLER();
 }
 

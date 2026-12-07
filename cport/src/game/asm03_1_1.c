@@ -444,45 +444,46 @@ Next sub_803A878(void) {
 }
 
 /* ── objectStepTable_803A886 ── */
-/* objectStepTable_803A886(r0 = step-index field, r1 = countdown field, r5 = object base):
- *   Advance a multi-step table-driven action. If the step index is non-zero,
- *   tick the countdown and step through the {word, byte} pairs at off_803A910
- *   (8 bytes per entry). When the countdown expires, advance the index and
- *   either reload the next countdown from the table or clear both fields if
- *   the table entry's first word is zero (end of sequence). */
-Next objectStepTable_803A886(void) {
-    u8 index = LD8(R5 + R0);
-    SET_FLAGS_NZ(index);
+/* objectStepTable_803A886: advance a table-driven step.
+ * base: object struct base (r5). stepOffset: byte offset of the step index (r0).
+ * timerOffset: byte offset of the countdown timer (r1).
+ *
+ * When the step is active and the countdown runs out, the step index advances and
+ * the next 8-byte table entry supplies the new timer value. A zero entry (or no
+ * active step) ends the sequence. */
+static void advance_object_step(u32 base, u32 stepOffset, u32 timerOffset) {
+    u32 stepSlot = base + stepOffset;
+    u32 timerSlot = base + timerOffset;
 
-    if (index != 0) {
-        u8 counter = LD8(R5 + R1);
-        counter -= 1;
-        SET_FLAGS_CMP((u32)counter, 1);
-        ST8(R5 + R1, counter);
+    if (LD8(stepSlot) == 0)
+        return;
 
-        /* Original `bgt` after `sub r2, #1` skips when the 32-bit signed
-         * result > 0. For a zero-extended byte minus 1, only the original
-         * values 0 (result 0xFFFFFFFF) and 1 (result 0) are non-positive;
-         * everything in [2..0xFF] takes the branch. After storing, the
-         * post-decrement counter is therefore 0xFF (was 0) or 0 (was 1)
-         * exactly when the step should advance. */
-        if (counter == 0 || counter == 0xFF) {
-            u8 newIndex = index + 1;
-            ST8(R5 + R0, newIndex);
+    /* Tick the countdown. It keeps running while the decremented value is positive. */
+    s32 timer = (s32)LD8(timerSlot) - 1;
+    ST8(timerSlot, timer);
+    if (timer > 0)
+        return;
 
-            u32 slotAddr = A_off_803A910 + ((u32)newIndex << 3);
-            u32 firstWord = LD32(slotAddr);
-            SET_FLAGS_NZ(firstWord);
+    /* Countdown finished: advance the step index without truncating it.
+     * Each table entry is 8 bytes: a pointer-sized word and a timer value. */
+    u32 step = (u32)LD8(stepSlot) + 1;
+    ST8(stepSlot, step);
+    u32 entry = A_off_803A910 + (step << 3);
 
-            if (firstWord == 0) {
-                ST8(R5 + R0, 0);
-                ST8(R5 + R1, 0);
-            } else {
-                ST8(R5 + R1, (u8)LD32(slotAddr + 4));
-            }
-        }
+    if (LD32(entry) == 0) {
+        /* End of the sequence: clear both the step and the timer. */
+        ST8(stepSlot, 0);
+        ST8(timerSlot, 0);
+        return;
     }
 
+    /* Load the next countdown from the entry. */
+    ST8(timerSlot, LD32(entry + 4));
+}
+
+/* objectStepTable_803A886(r0 = stepOffset, r1 = timerOffset, r5 = object base) */
+Next objectStepTable_803A886(void) {
+    advance_object_step(R5, R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -3534,68 +3535,93 @@ Next battle_getLinkStateCode_803F560(void) {
 }
 
 /* ── battle_resetStateForNewBattle_803F6B0 ── */
-/* battle_resetStateForNewBattle_803F6B0: Initialize a new link encounter scene.
- *   inputs:  r0 = scenario index (selects a load function pointer)
- *            r10 = caller-saved (unused inside)
- *   outputs: c v r2 r3 r4 r5 r6 r7 (callee preserves r4-r7; we restore r4/r5 here)
- *   clobbers: nz r0 r1 lr
- *   preserved: r4 r5 r6 r7
- *
- * Wipes a 0x20-byte link struct, runs the crt0 trampoline, resets link state,
- * configures the comm window, dispatches a scenario-specific loader, sets the
- * camera dwell, and raises event flag 0x172F. */
-Next battle_resetStateForNewBattle_803F6B0(void) {
-    u32 scenario = R0;
-
-    /* Stash r4 on the guest stack so the callees below can use r4 freely;
-     * the original push {r4,r5,lr} saves r4/r5 for us. */
-    u32 saved_r4 = R4;
-    SP -= 4;
-    ST32(SP, R4);
-
-    /* Zero the eStruct200F360 link buffer (0x20 halfwords = 0x40 bytes via halfword fill). */
-    R0 = A_eStruct200F360;
-    R1 = 0x20;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool c, v; } call_ZeroFillByHalfword_result;
+/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
+static inline call_ZeroFillByHalfword_result call_ZeroFillByHalfword(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByHalfword);
+    return (call_ZeroFillByHalfword_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Run the crt0 entry trampoline (sets up the heap/env for the scene). */
+typedef struct { u32 r4; } call_crt0_entry_trampoline_8000288_result;
+/* register form: generated wrapper: crt0_entry_trampoline_8000288 has no typed C interface yet */
+static inline call_crt0_entry_trampoline_8000288_result call_crt0_entry_trampoline_8000288(void) {
     GUEST_CALL(crt0_entry_trampoline_8000288);
+    return (call_crt0_entry_trampoline_8000288_result){ R4 };
+}
 
-    /* Reset link state for a fresh use. */
-    R0 = 0;
+typedef struct { u32 r4, r5, r6, r7; } call_eLinkState_ResetForNewUse_803DE88_result;
+/* register form: generated wrapper: eLinkState_ResetForNewUse_803DE88 has no typed C interface yet */
+static inline call_eLinkState_ResetForNewUse_803DE88_result call_eLinkState_ResetForNewUse_803DE88(u32 r0) {
+    R0 = r0;
     GUEST_CALL(eLinkState_ResetForNewUse_803DE88);
+    return (call_eLinkState_ResetForNewUse_803DE88_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sub_803DEAC_result;
+/* register form: generated wrapper: sub_803DEAC has no typed C interface yet */
+static inline call_sub_803DEAC_result call_sub_803DEAC(void) {
     GUEST_CALL(sub_803DEAC);
+    return (call_sub_803DEAC_result){ R4, R5, R6, R7 };
+}
 
-    /* Configure the comm window: 0x10 / 2 / 4 / 4. */
-    R0 = 0x10;
-    R1 = 2;
-    R2 = 4;
-    R3 = 4;
+typedef struct { u32 r4, r5, r6, r7; } call_sub_803DCE8_result;
+/* register form: generated wrapper: sub_803DCE8 has no typed C interface yet */
+static inline call_sub_803DCE8_result call_sub_803DCE8(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(sub_803DCE8);
+    return (call_sub_803DCE8_result){ R4, R5, R6, R7 };
+}
 
-    /* Dispatch through the scenario table at dword_803F734[scenario]. */
-    R0 = 0;
-    R1 = 0;
-    R2 = A_dword_803F734;
-    R2 = LD32(R2 + (scenario << 2));
+/* register form: generated wrapper: sub_813DBC0 has no typed C interface yet */
+static inline void call_sub_813DBC0(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(sub_813DBC0);
+}
 
-    /* Set camera dwell to 0x3C frames. */
-    R0 = A_eLinkState;
-    R1 = 0x3C;
-    ST16(R0 + 0xC, R1);
-
-    /* Raise event flag 0x172F (flag 47 in bank 0x17). */
-    R0 = 0x17;
-    R1 = 0x2F;
+typedef struct { u32 r3; bool c, v; } call_SetEventFlagFromImmediate_result;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Restore r4 (r5 is not actually clobbered by the body, but pop it back too). */
-    R4 = LD32(SP);
-    SP += 4;
+#define LINK_STATE_TIMER_OFFSET 0x0C   /* halfword in eLinkState */
+#define LINK_STATE_TIMER_INITIAL 0x3C
 
-    /* Original `pop {r4,r5,pc}` returns to LR; we only owned r4 on the stack,
-     * so just return through the real LR. */
+/* Reset the battle and link state ahead of a new battle.
+ * battleType selects the word from the table at dword_803F734 that is passed to sub_813DBC0. */
+static void reset_state_for_new_battle(u32 battleType) {
+    call_ZeroFillByHalfword(A_eStruct200F360, 0x20);
+    call_crt0_entry_trampoline_8000288();
+
+    /* reset the link state */
+    call_eLinkState_ResetForNewUse_803DE88(0);
+    call_sub_803DEAC();
+    call_sub_803DCE8(0x10, 2, 4, 4);
+
+    u32 typeParam = LD32(A_dword_803F734 + battleType * 4);
+    call_sub_813DBC0(0, 0, typeParam);
+
+    ST16(A_eLinkState + LINK_STATE_TIMER_OFFSET, LINK_STATE_TIMER_INITIAL);
+
+    /* set event flag 0x172F (group 0x17, index 0x2F) */
+    call_SetEventFlagFromImmediate(0x17, 0x2F);
+}
+
+/* battle_resetStateForNewBattle_803F6B0(r0 = battle type)
+ * r2, r3, C and V are left as the final calls leave them. */
+Next battle_resetStateForNewBattle_803F6B0(void) {
+    reset_state_for_new_battle(R0);
     RETURN_TO_CALLER();
 }
 

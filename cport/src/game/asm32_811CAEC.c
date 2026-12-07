@@ -1615,48 +1615,59 @@ Next getCurrentMapBgm_811F290(void) {
 }
 
 /* ── sub_811F508 ── */
-/* sub_811F508(r10 = ?, r5 = ?, lr):
- * Chip/custom-data handler invoked during a frame.
- * Reads r5->0x10 flag; if zero, dispatches to battleObject_queueOamFromTableRow_811FAF4 with a packed arg,
- * decrements r5->0xB timer, and reloads it via battleObject_advanceAnimTableBy0xFF_8120CC8 when it hits zero.
- *
- * Output: R7 (preserved register, untouched by this function).
- * Clobbers: R0, R1, R2, R3, LR. */
-Next sub_811F508(void) {
-    if (LD16(R5 + 0x10) != 0) {
-        RETURN_TO_CALLER();
-    }
-
-    /* Build r0 = 0x00100000 | (halfword at r5+0x10, treated as zero-extended).
-     * The original did: mov r0,#0x10; lsl r0,#0x10; ldrh r1,[r5,#0x10]; orr r0,r1 */
-    u32 arg0 = 0x00100000u | (u32)LD16(R5 + 0x10);
-
-    R0 = arg0;
-    R1 = 0;                                /* dword_811F53C */
-    R2 = LD8(R5 + 0xA);                    /* r5->byte_0A */
-    R3 = (u32)A_byte_811EBD0;              /* off_811F540 */
-    /* R4 set for callee; preserved across the call. */
-    u32 saved_r4 = R4;
-    R4 = 0x40000000u;                      /* dword_811F544 */
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result;
+/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
+static inline call_battleObject_queueOamFromTableRow_811FAF4_result call_battleObject_queueOamFromTableRow_811FAF4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
     GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
-    /* battleObject_queueOamFromTableRow_811FAF4 returns in R0. */
-    u32 result = R0;
-    R4 = saved_r4;
+    return (call_battleObject_queueOamFromTableRow_811FAF4_result){ R0, R2, R3, R5, R6, R7 };
+}
 
-    /* Decrement r5->byte_0B; if non-zero we're done. */
-    u8 timer = LD8(R5 + 0xB) - 1;
-    ST8(R5 + 0xB, timer);
-    if (timer != 0) {
-        RETURN_TO_CALLER();
-    }
-
-    /* Timer expired: store result into r5->byte_0A, then reload timer. */
-    ST8(R5 + 0xA, (u8)result);
-    R1 = (u32)A_byte_811EBDA;              /* off_811F548 */
+typedef struct { u32 r1, r2, r3; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result;
+/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battleObject_advanceAnimTableBy0xFF_8120CC8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
-    ST8(R5 + 0xB, (u8)R1);
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result){ R1, R2, R3 };
+}
 
+/* Fields of the object (r5) used here */
+#define OBJ_ANIM_ROW_811F508    0x0A  /* u8: current row of the animation table */
+#define OBJ_ANIM_FRAMES_811F508 0x0B  /* u8: frames left on that row */
+#define OBJ_HIDE_811F508        0x10  /* u16: nothing is drawn or animated while nonzero */
+
+/* Draw the object's current animation row, then count down the row's duration.
+ * When it runs out, move to the next row and load that row's duration. */
+static void draw_and_animate_811F508(u32 object) {
+    if (LD16(object + OBJ_HIDE_811F508) != 0)
+        return;
+
+    u32 row = LD8(object + OBJ_ANIM_ROW_811F508);
+    u32 next_row = call_battleObject_queueOamFromTableRow_811FAF4(
+        0x10 << 16, 0, row, A_byte_811EBD0, 0x40000000).r0;
+
+    u32 frames_left = LD8(object + OBJ_ANIM_FRAMES_811F508) - 1;
+    ST8(object + OBJ_ANIM_FRAMES_811F508, frames_left);
+    if (frames_left != 0)
+        return;
+
+    ST8(object + OBJ_ANIM_ROW_811F508, next_row);
+    u32 duration = call_battleObject_advanceAnimTableBy0xFF_8120CC8(next_row, A_byte_811EBDA).r1;
+    ST8(object + OBJ_ANIM_FRAMES_811F508, duration);
+}
+
+/* sub_811F508(r5 = object); r7 is left as the OAM queueing call sets it.
+ * r4 is preserved for the caller, although the OAM call takes an argument in it. */
+Next sub_811F508(void) {
+    u32 caller_r4 = R4;
+    draw_and_animate_811F508(R5);
+    R4 = caller_r4;
     RETURN_TO_CALLER();
 }
 
@@ -2452,61 +2463,55 @@ Next zeroFill_0xA000Words_811FF6C(void) {
 }
 
 /* ── sub_811FF80 ── */
-/* sub_811FF80(r0 = which_chip)
- *
- * Classifies a chip based on its element flags (byte at offset 9 of the chip data):
- *   - bit 0x10 set: r0 = r2 = 1, r1 = 1
- *   - bit 0x02 set, chip id > 0x3E7: r0 = r2 = getChipScaleOrRaw(which_chip), r1 = 0
- *   - bit 0x02 set, chip id <= 0x3E7: r0 = r2 = chip_id, r1 = 0
- *   - neither: r0 = r2 = 5, r1 = 0
- */
-Next sub_811FF80(void) {
-    u32 which_chip = R0;
-
-    /* push {r3, r4, lr} */
-    u32 saved_r3 = R3;
-    u32 saved_r4 = R4;
-    u32 saved_lr = LR;
-    u32 sp = SP -= 12;
-    ST32(sp,     saved_r3);
-    ST32(sp + 4, saved_r4);
-    ST32(sp + 8, saved_lr);
-
-    R0 = which_chip;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getChip8021DA8_result_sub_811FF80;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_sub_811FF80 call_getChip8021DA8_sub_811FF80(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getChip8021DA8);
-    u32 chip = R0;
+    return (call_getChip8021DA8_result_sub_811FF80){ R0 };
+}
 
-    u32 r2;
-    u8 flags = LD8(chip + 9);
-    if (flags & 0x10) {
-        /* Element 0x10 set */
-        r2 = 1;
-        R1 = 1;
-    } else if (flags & 0x02) {
-        /* Element 0x02 set: clamp chip id at 0x3E7 */
-        u16 chip_id = LD16(chip + 0x1A);
-        if ((s32)chip_id > 0x3E7) {
-            R0 = which_chip;
-            GUEST_CALL(getChipScaleOrRaw);
-            r2 = R0;
-        } else {
-            r2 = chip_id;
-        }
-        R1 = 0;
-    } else {
-        /* Neither element flag set */
-        r2 = 5;
-        R1 = 0;
-    }
+typedef struct { u32 r0, r7; } call_getChipScaleOrRaw_result;
+/* register form: generated wrapper: getChipScaleOrRaw has no typed C interface yet */
+static inline call_getChipScaleOrRaw_result call_getChipScaleOrRaw(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChipScaleOrRaw);
+    return (call_getChipScaleOrRaw_result){ R0, R7 };
+}
 
-    R0 = r2;
+/* Chip data layout used by this function: flags byte at +9, 16-bit value at +0x1A. */
+#define CHIP_FLAGS_OFFSET   9
+#define CHIP_VALUE_OFFSET   0x1A
+#define CHIP_FLAG_PRIMARY   0x10   /* chip is in the primary class: code 1 */
+#define CHIP_FLAG_SECONDARY 0x02   /* chip has the secondary class bit; clear means code 5 */
+#define CHIP_VALUE_LIMIT    0x3E7  /* values above this are rescaled */
 
-    /* pop {r3, r4, pc} */
-    sp = SP;
-    R3 = LD32(sp);
-    R4 = LD32(sp + 4);
-    u32 ret = LD32(sp + 8);
-    SP = sp + 12;
+/* Returns the code for a chip: 1 for primary-class chips, 5 for chips without
+ * the secondary bit, otherwise the chip's 16-bit value, rescaled when it
+ * exceeds CHIP_VALUE_LIMIT. */
+static u32 chip_code_for(u32 which_chip) {
+    u32 chip = call_getChip8021DA8_sub_811FF80(which_chip).r0;
+    u8 flags = LD8(chip + CHIP_FLAGS_OFFSET);
+
+    if (flags & CHIP_FLAG_PRIMARY)
+        return 1;
+    if (!(flags & CHIP_FLAG_SECONDARY))
+        return 5;
+
+    u32 value = LD16(chip + CHIP_VALUE_OFFSET);
+    if (value <= CHIP_VALUE_LIMIT)
+        return value;
+    return call_getChipScaleOrRaw(which_chip).r0;
+}
+
+/* sub_811FF80(r0 = which_chip) -> r0
+ * The original pops r3 back to its entry value, but the callee clobbers r3
+ * (it is caller-saved), so the adapter restores it from the entry value. */
+Next sub_811FF80(void) {
+    u32 entry_r3 = R3;
+    R0 = chip_code_for(R0);
+    R3 = entry_r3;
     RETURN_TO_CALLER();
 }
 
@@ -2573,52 +2578,66 @@ Next sub_81202B4(void) {
 }
 
 /* ── sub_8120348 ── */
-/* sub_8120348(r0 = passthrough, r1 = tilemap dest, r2 = palette, r3 = run length,
- *             r4 = offset to second run):
- * Fills two halfword runs of a tilemap with (palette << 12) | 0x200 -- the
- * blank text box tile in the requested palette: `r3` halfwords starting at r1,
- * and the same number starting at r1 + 2*r4. Afterwards both end cursors and
- * the remaining length (r4 - r3) are handed to sub_81202B4, which keeps
- * filling from there; chatbox_getTextScriptPointerByIndex_804A24C is called in between with what is left of
- * the counter (normally 0) and r6 = 0.
- * Note the fill is a do/while: even a count of 0 (or below) writes one
- * halfword per run, matching the original's sub/bgt loop.
- * All registers, including r4-r7, come back unchanged. */
-Next sub_8120348(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
-
-    u32 fill = (R2 << 12) | 0x200;   /* tilemap word: blank tile, palette r2 */
-    u32 runA = R1;                   /* fill cursor for the first run */
-    u32 runB = R1 + (R4 << 1);       /* fill cursor for the second run */
-    s32 count = (s32)R3;             /* halfwords to write per run */
-    s32 remaining = (s32)R4 - (s32)R3; /* run length left for sub_81202B4 */
-
-    do {
-        ST16(runA, fill);
-        ST16(runB, fill);
-        runA += 2;
-        runB += 2;
-    } while (--count > 0);
-
-    /* chatbox_getTextScriptPointerByIndex_804A24C(count leftover, ..., fill, end cursors, r5, 0, r7) */
-    R1 = fill;
-    R2 = runA;
-    R3 = runB;
-    R4 = (u32)count;
-    R6 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6, r7; } call_chatbox_getTextScriptPointerByIndex_804A24C_result;
+/* register form: generated wrapper: chatbox_getTextScriptPointerByIndex_804A24C has no typed C interface yet */
+static inline call_chatbox_getTextScriptPointerByIndex_804A24C_result call_chatbox_getTextScriptPointerByIndex_804A24C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(chatbox_getTextScriptPointerByIndex_804A24C);
+    return (call_chatbox_getTextScriptPointerByIndex_804A24C_result){ R0, R6, R7 };
+}
 
-    /* sub_81202B4(r1 as left by chatbox_getTextScriptPointerByIndex_804A24C, end cursors, fill, r4 - r3, 0) */
-    R2 = runA;
-    R3 = runB;
-    R4 = fill;
-    R5 = (u32)remaining;
-    R6 = 0;
+/* register form: generated wrapper: sub_81202B4 has no typed C interface yet */
+static inline void call_sub_81202B4(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(sub_81202B4);
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
+/* sub_8120348: writes one packed tilemap word into two parallel halfword runs,
+ * then calls chatbox_getTextScriptPointerByIndex_804A24C and sub_81202B4.
+ * chatbox_index is the text index (r0), base the first destination (r1),
+ * tile the tile value (r2), start the run length (r3), count the run
+ * length used for the second run offset (r4). */
+static void fill_text_rows_and_notify(u32 chatbox_index, u32 base, u32 tile,
+                                      s32 start, s32 count) {
+    u32 fill_value = (tile << 12) | 0x200;      /* packed tilemap word */
+    u32 first_ptr = base;
+    u32 second_ptr = base + ((u32)count << 1);  /* second run follows the first */
+    s32 remaining = start;
+
+    /* Write the word to both runs. The original is a do-while on the signed
+     * counter: it always runs once, then continues while the old count is > 1. */
+    do {
+        ST16(first_ptr, (u16)fill_value);
+        ST16(second_ptr, (u16)fill_value);
+        first_ptr += 2;
+        second_ptr += 2;
+    } while (remaining-- > 1);
+
+    {
+        call_chatbox_getTextScriptPointerByIndex_804A24C_result text =
+            call_chatbox_getTextScriptPointerByIndex_804A24C(chatbox_index);
+        call_sub_81202B4(text.r0, first_ptr, second_ptr, fill_value,
+                         (u32)count - (u32)start);
+    }
+}
+
+/* sub_8120348(r0..r4) -> r7 preserved, r4-r6 preserved.
+ * The callees clobber r4-r7, and the original restores them from its frame
+ * with pop {r4-r7,pc}. C has no way to keep a callee's clobbered guest
+ * registers from leaking out, so the adapter restores the entry values. */
+Next sub_8120348(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    fill_text_rows_and_notify(R0, R1, R2, (s32)R3, (s32)R4);
+    /* register form: restore r4-r7 after callees clobber them (original's pop) */
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2820,34 +2839,70 @@ Next battle_fillChipPackEntries_81204C4(void) {
 }
 
 /* ── battleObject_drawIndicatorOrStatusIcon_812053C ── */
-/* battleObject_drawIndicatorOrStatusIcon_812053C:
- *   Ask sprite_queueTwoOamEntries_81205C0 for a value; if it came back non-negative, build an
- *   address/flag word (low 0x4000 on, top bits and 0x8000 cleared) and
- *   hand it to sprite_queueOamEntryThunk_802FE28 together with (0xC + original r1).
- *   inputs:  r0 r1 r2 lr
- *   outputs: nz c v r0 r1 r2 r3 lr
- *   preserved: r4 r5 r6 r7 */
-Next battleObject_drawIndicatorOrStatusIcon_812053C(void) {
-    /* r4 holds the caller's r1 across the leaf call (preserved register). */
-    u32 saved_r1 = R1;
-
-    /* mov r3, #0 ; bl sprite_queueTwoOamEntries_81205C0 */
-    R3 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r6; bool c, v; } call_sprite_queueTwoOamEntries_81205C0_result;
+/* register form: generated wrapper: sprite_queueTwoOamEntries_81205C0 has no typed C interface yet */
+static inline call_sprite_queueTwoOamEntries_81205C0_result call_sprite_queueTwoOamEntries_81205C0(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(sprite_queueTwoOamEntries_81205C0);
-    /* tst r0, r0 : sets N/Z from R0; the original blt reads N (taken when R0 < 0). */
-    SET_FLAGS_NZ(R0 & R0);
+    return (call_sprite_queueTwoOamEntries_81205C0_result){ R0, R1, R2, R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    if (!NEGATIVE_FLAG()) {
-        /* bic r0, #0xc0008000 ; ldr r1, =0x4000 ; orr r0, r1 */
-        R0 = (R0 & ~(u32)0xC0008000u) | (u32)0x4000u;
-        /* mov r1, #0xc ; add r1, r1, r4 */
-        R1 = 0xCu + saved_r1;
-        /* mov r2, #0 ; mov r3, #1 ; bl sprite_queueOamEntryThunk_802FE28 */
-        R2 = 0;
-        R3 = 1;
-        GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    }
+typedef struct { u32 r0; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Attr01 bits cleared and set when the indicator is drawn (values as the original uses them). */
+#define INDICATOR_ATTR_CLEAR_MASK 0xC0008000u
+#define INDICATOR_ATTR_SET_BITS   0x00004000u
+/* Offset added to the object's list position for the indicator entry. */
+#define INDICATOR_POS_OFFSET      0xCu
+
+/* Value whose sign and zeroness match the given N/Z flags, so SET_FLAGS_NZ reproduces them. */
+static u32 nz_flag_carrier(bool negative, bool zero) {
+    if (zero)
+        return 0;
+    if (negative)
+        return 0x80000000u;
+    return 1;
+}
+
+/* Queues the status icon for a battle object. Returns the value whose N/Z flags the
+ * caller must see: on the early exit it is the first call's result (flags from TST),
+ * otherwise it encodes the N/Z flags left by the second call. */
+static u32 battleObject_drawIndicatorOrStatusIcon(u32 attr01, u32 objectPos, u32 attr2) {
+    call_sprite_queueTwoOamEntries_81205C0_result first =
+        call_sprite_queueTwoOamEntries_81205C0(attr01, objectPos, attr2, 0);
+
+    /* blt: taken when N != V. TST sets N from the result and leaves V as the callee's V. */
+    bool negative = (s32)first.r0 < 0;
+    if (negative != first.v)
+        return first.r0;
+
+    /* Retarget the attribute and queue the indicator entry. */
+    u32 indicatorAttr01 = (first.r0 & ~INDICATOR_ATTR_CLEAR_MASK) | INDICATOR_ATTR_SET_BITS;
+    u32 indicatorPos = objectPos + INDICATOR_POS_OFFSET;
+
+    call_sprite_queueOamEntryThunk_802FE28_result second =
+        call_sprite_queueOamEntryThunk_802FE28(indicatorAttr01, indicatorPos, 0, 1);
+    return nz_flag_carrier(second.n, second.z);
+}
+
+/* battleObject_drawIndicatorOrStatusIcon_812053C(r0 = attr01, r1 = object position, r2 = attr2)
+ * -> nz c v r0 r1 r2 r3 lr. Flags and result registers come from the last callee. */
+Next battleObject_drawIndicatorOrStatusIcon_812053C(void) {
+    u32 flagSource = battleObject_drawIndicatorOrStatusIcon(R0, R1, R2);
+    SET_FLAGS_NZ(flagSource);
     RETURN_TO_CALLER();
 }
 
@@ -2913,87 +2968,94 @@ Next sub_8120618(void) {
 }
 
 /* ── sub_812068C ── */
-/* sub_812068C(r0 = value, r1 = row, r2 = arg2, r3 = arg3):
- * Queries sprite_queueTwoOamEntries_81205C0 for a packed position; if one is found (result >= 0),
- * triggers sprite_queueOamEntryThunk_802FE28 with it, then queries sprite_queueTwoOamEntries_81205C0 again with the
- * position's high half moved down by 8. Callees observe r4 = row, r6 = arg3
- * and r7 = the queried position, as in the original. Preserves r4-r7 and
- * returns with the flags left by the final sprite_queueTwoOamEntries_81205C0 call. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r6; bool z, n, c, v; } call_sprite_queueTwoOamEntries_81205C0_result_sub_812068C;
+/* register form: generated wrapper: sprite_queueTwoOamEntries_81205C0 has no typed C interface yet */
+static inline call_sprite_queueTwoOamEntries_81205C0_result_sub_812068C call_sprite_queueTwoOamEntries_81205C0_sub_812068C(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueTwoOamEntries_81205C0);
+    return (call_sprite_queueTwoOamEntries_81205C0_result_sub_812068C){ R0, R1, R2, R3, R4, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_sub_812068C;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_sub_812068C call_sprite_queueOamEntryThunk_802FE28_sub_812068C(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_sub_812068C){ R4, R5, R6, R7 };
+}
+
+#define FOLLOWUP_TILE_OFFSET 0x16   /* added to the tile argument for the extra OAM entry */
+#define SECOND_PAIR_STEP     8      /* added to the upper halfword of the packed position */
+
+/* Queue two sprite pairs side by side. The first pair uses first_gfx at the given
+ * packed position. If it returns a non-negative value, one extra OAM entry is queued
+ * with that value. The second pair uses second_gfx, placed from the same value with
+ * its upper halfword moved on by 8.
+ * The results (r0-r3 and flags) are those left by the last queue call. */
+static void queue_two_sprite_pairs(u32 first_gfx, u32 tile, u32 position, u32 second_gfx) {
+    u32 first_end = call_sprite_queueTwoOamEntries_81205C0_sub_812068C(first_gfx, tile, position, 1).r0;
+
+    if ((s32)first_end >= 0)
+        call_sprite_queueOamEntryThunk_802FE28_sub_812068C(first_end, tile + FOLLOWUP_TILE_OFFSET, 0, 1);
+
+    u32 low_half = first_end & 0xFFFF;
+    u32 high_half = (u32)((s32)first_end >> 16) + SECOND_PAIR_STEP;
+    u32 second_position = (high_half << 16) | low_half;
+
+    call_sprite_queueTwoOamEntries_81205C0_sub_812068C(second_gfx, tile, second_position, 1);
+}
+
+/* sub_812068C(r0 = first gfx, r1 = tile, r2 = packed position, r3 = second gfx) */
 Next sub_812068C(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-
-    u32 value = R0;
-    u32 row   = R1;
-    u32 arg2  = R2;
-    u32 arg3  = R3;
-
-    R4 = row;   /* mov r4, r1 */
-    R6 = arg3;  /* mov r6, r3 */
-
-    /* First query: (value, row, arg2, 1) -> packed position, negative = none. */
-    R0 = value;
-    R1 = row;
-    R2 = arg2;
-    R3 = 1;
-    GUEST_CALL(sprite_queueTwoOamEntries_81205C0);
-    u32 pos = R0;
-    R7 = pos;
-
-    if ((s32)pos >= 0) {
-        /* Found one: sprite_queueOamEntryThunk_802FE28(pos, row + 0x16, 0, 1). R0 already holds pos. */
-        R1 = row + 0x16;
-        R2 = 0;
-        R3 = 1;
-        GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    }
-
-    /* Re-pack the position: low half unchanged, high half shifted down by 8. */
-    u32 lowHalf  = pos << 16 >> 16;
-    u32 highHalf = (u32)(((s32)pos >> 16) + 8);
-    u32 shifted  = (highHalf << 16) | lowHalf;
-
-    /* Second query: (arg3, row, shifted position, 1). */
-    R0 = arg3;
-    R1 = row;
-    R2 = shifted;
-    R3 = 1;
-    GUEST_CALL(sprite_queueTwoOamEntries_81205C0);
-
-    /* pop {r4-r7} */
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+    queue_two_sprite_pairs(R0, R1, R2, R3);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_81206C4 ── */
-/* sub_81206C4(r0 = chip entry array, r5 = list header, count at header+0x28):
- * Walks the list of 0x20-byte chip entries backwards (newest first) and hands
- * each one to GiveChips.  Entries whose packed value has no count in the upper
- * 9 bits are skipped.  The list header pointer (r5) is preserved. */
-Next sub_81206C4(void) {
-    u32 count = LD16(R5 + 0x28);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_GiveChips_result;
+/* register form: generated wrapper: GiveChips has no typed C interface yet */
+static inline call_GiveChips_result call_GiveChips(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(GiveChips);
+    return (call_GiveChips_result){ R3, R4, R5, R6, R7 };
+}
 
-    if (count != 0) {
-        /* Start at the last entry and step back one 0x20-byte slot per pass. */
-        u32 entry = R0 + (count - 1) * 0x20;
-        u32 i;
-        for (i = 0; i < count; i++) {
-            /* The field at +0x1C packs two values into its low halfword:
-             * bits 15..7 are the amount, bits 6..0 the chip code. */
-            u32 packed = LD32(entry + 0x1C) << 16;
-            u32 amount = packed >> 23;
+#define REWARD_ENTRY_SIZE   0x20
+#define REWARD_ENTRY_AMOUNT 0x14   /* upper halfword: how many copies */
+#define REWARD_ENTRY_CHIP   0x1C   /* lower halfword: chip ID (bits 7-15), code (bits 0-6) */
+#define OWNER_ENTRY_COUNT   0x28
 
-            if (amount != 0) {
-                R0 = amount;
-                R1 = (packed << 9) >> 25;
-                R2 = LD32(entry + 0x14) >> 16;  /* high halfword of the +0x14 field */
-                GUEST_CALL(GiveChips);
-            }
-            entry -= 0x20;
-        }
+/* Give the player the chips listed in a table of 0x20-byte entries, last entry
+ * first. The number of entries is held by the owner object. Entries with chip
+ * ID 0 are skipped. */
+static void give_listed_chips(u32 entries, u32 owner) {
+    u32 count = LD16(owner + OWNER_ENTRY_COUNT);
+
+    for (u32 i = 0; i < count; i++) {
+        u32 entry = entries + (count - 1 - i) * REWARD_ENTRY_SIZE;
+        u32 amount = LD32(entry + REWARD_ENTRY_AMOUNT) >> 16;
+        u32 packed_chip = LD32(entry + REWARD_ENTRY_CHIP) & 0xFFFF;
+        u32 chip_id = packed_chip >> 7;
+        u32 chip_code = packed_chip & 0x7F;
+
+        if (chip_id != 0)
+            call_GiveChips(chip_id, chip_code, amount);
     }
+}
+
+/* sub_81206C4(r0 = chip entry table, r5 = owner object); r5 is left unchanged */
+Next sub_81206C4(void) {
+    give_listed_chips(R0, R5);
     RETURN_TO_CALLER();
 }
 

@@ -6178,60 +6178,83 @@ Next object_initSpriteState3_80AA2F8(void) {
 }
 
 /* ── sub_80AA322 ── */
-/* sub_80AA322(r5 = sprite object pointer, r10 = ?, lr = return):
- * Update an overworld NPC sprite object. Decides layer/animation based on
- * cutscene state, copies overworld coords into the sprite, applies the
- * layer effect, sets sprite priority, and runs the sprite update.
- *
- * Store the chosen mode in the sprite's first byte; mode 1 is the default,
- * mode 3 is used when both target cutscene script positions have been
- * reached. r10/r11/r2 outputs come from the final sprite_update call.
- */
-Next sub_80AA322(void) {
-    /* Default mode = 1; promoted to 3 once the cutscene reaches the two
-     * scripted positions the engine is waiting on. */
-    u32 mode = 1;
-
-    /* sub_81279A8: sets flags based on some readiness/state check. */
-    R0 = 0; /* arguments unused, set R0 defensively */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; bool z, n; } call_sub_81279A8_result;
+/* register form: generated wrapper: sub_81279A8 has no typed C interface yet */
+static inline call_sub_81279A8_result call_sub_81279A8(void) {
     GUEST_CALL(sub_81279A8);
-    if (!ZERO_FLAG()) goto pick_mode_done;
+    return (call_sub_81279A8_result){ R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* Are we at the originally-recorded cutscene position for byte_8088514? */
-    R0 = (u32)A_byte_8088514;
+typedef struct { bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result_sub_80AA322;
+/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F70 has no typed C interface yet */
+static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result_sub_80AA322 call_cutscene_checkOriginalCutsceneScriptPos_8036F70_sub_80AA322(u32 r0) {
+    R0 = r0;
     GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F70);
-    if (!ZERO_FLAG()) goto pick_mode_done;
+    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result_sub_80AA322){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* ...and the one for byte_8088708? */
-    R0 = (u32)A_byte_8088708;
-    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F70);
-    if (!ZERO_FLAG()) goto pick_mode_done;
-
-    mode = 3;
-
-pick_mode_done:
-    ST8(R5, (u8)mode);
-
-    /* Copy the overworld NPC's transform (x, y, layer) into the sprite at
-     * offsets 0x0C, 0x10, 0x14. The base of the OW NPC object array is
-     * eOverworldNPCObjects; the fields used live at +0x24/+0x28/+0x2C. */
-    u32 ow_base = (u32)A_eOverworldNPCObjects;
-    u32 npc_x   = LD32(ow_base + 0x24);
-    u32 npc_y   = LD32(ow_base + 0x28);
-    u32 npc_lay = LD32(ow_base + 0x2C);
-    ST32(R5 + 0x0C, npc_x);
-    ST32(R5 + 0x10, npc_y);
-    ST32(R5 + 0x14, npc_lay);
-
-    /* Apply the layer effect to that copied transform block. */
-    R0 = R5 + 0x0C;
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_sub_80AA322;
+/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
+static inline call_applyLayerEffectToOWObject_8035694_result_sub_80AA322 call_applyLayerEffectToOWObject_8035694_sub_80AA322(u32 r0) {
+    R0 = r0;
     GUEST_CALL(applyLayerEffectToOWObject_8035694);
+    return (call_applyLayerEffectToOWObject_8035694_result_sub_80AA322){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    /* Re-evaluate sprite priority and run the per-frame sprite update; this
-     * is what fills r2/r10/r11 for the caller. */
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline void call_sprite_setPriority_8002E14_sub_80AA322(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setPriority_8002E14);
-    GUEST_CALL(sprite_update);
+}
 
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_sub_80AA322;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sub_80AA322 call_sprite_update_sub_80AA322(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sub_80AA322){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sub_81279A8 leaves r4 and r5 alone on some paths, and its wrapper takes no r4 argument.
+ * The gate's state code therefore depends on r4 being 1 when it is called, so the adapter sets it.
+ * The gate also returns the sprite record in r5, which the original uses for every store. */
+static void refresh_npc_sprite(void) {
+    call_sub_81279A8_result gate = call_sub_81279A8();
+    u32 record = gate.r5;
+    u32 state = gate.r4;
+
+    /* Only when the gate sets Z do the two cutscene scripts get a say. */
+    if (gate.z &&
+        call_cutscene_checkOriginalCutsceneScriptPos_8036F70_sub_80AA322(A_byte_8088514).z &&
+        call_cutscene_checkOriginalCutsceneScriptPos_8036F70_sub_80AA322(A_byte_8088708).z)
+        state = 3;
+
+    ST8(record, (u8)state);
+
+    /* Read all three NPC words before writing any of them, as the original does. */
+    u32 npc_word0 = LD32(A_eOverworldNPCObjects + 0x24);
+    u32 npc_word1 = LD32(A_eOverworldNPCObjects + 0x28);
+    u32 npc_word2 = LD32(A_eOverworldNPCObjects + 0x2C);
+    ST32(record + 0xC, npc_word0);
+    ST32(record + 0x10, npc_word1);
+    ST32(record + 0x14, npc_word2);
+
+    /* The layer effect returns the sprite pointer in r5, which the next two calls use. */
+    call_applyLayerEffectToOWObject_8035694_result_sub_80AA322 layer =
+        call_applyLayerEffectToOWObject_8035694_sub_80AA322(record + 0xC);
+    call_sprite_setPriority_8002E14_sub_80AA322(layer.r0, layer.r5);
+    call_sprite_update_sub_80AA322(layer.r5);
+}
+
+/* sub_80AA322: no register inputs are read directly. r2, r10 and r11 are left behind
+ * by the callees' wrappers, so the adapter writes no outputs and sets no flags. */
+Next sub_80AA322(void) {
+    u32 entry_r4 = R4;
+    R4 = 1;                      /* the original's "mov r4, #1" before the gate call */
+    refresh_npc_sprite();
+    R4 = entry_r4;               /* the original restores r4 from the stack on return */
     RETURN_TO_CALLER();
 }
 

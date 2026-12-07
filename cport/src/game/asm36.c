@@ -2731,47 +2731,64 @@ Next object_saveStateAndSetState8_8133E7C(void) {
 }
 
 /* ── sub_8133E88 ── */
-/* sub_8133E88(r5 = background state struct):
- * redraws a two-layer scrolling background into tile block 1:
- *  - a full 30x20-tile base layer taken from the tile id table unk_201CA20, and
- *  - a 60x17-tile parallax layer taken from unk_2020A20, scrolled horizontally
- *    by the signed value at [r5+0x18] (the layer starts at j = -scroll).
- * Then calls sub_8134138 to finish the update. r4-r7 are preserved. */
-Next sub_8133E88(void) {
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
-    u32 bgState = R5;
-
-    /* the original copies the struct pointer into r7 before the callees run */
-    R7 = bgState;
-
-    /* base layer: j = 0, i = 0, tile block 1, 30x20 tiles */
-    R0 = 0;
-    R1 = 0;
-    R2 = 1;
-    R3 = A_unk_201CA20;
-    R4 = 0x1E;
-    R5 = 0x14;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_CopyBackgroundTiles_result;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles_sub_8133E88(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result){ R3, R4, R5, R6, R7 };
+}
 
-    /* parallax layer: j = -scroll x (sign-extended halfword at +0x18),
-     * i = 2, tile block 1, 60x17 tiles */
-    R0 = (u32)-(s32)LDS16(bgState + 0x18);
-    R1 = 2;
-    R2 = 1;
-    R3 = A_unk_2020A20;
-    R4 = 0x3C;
-    R5 = 0x11;
-    GUEST_CALL(CopyBackgroundTiles);
-
+/* register form: generated wrapper: sub_8134138 has no typed C interface yet */
+static inline void call_sub_8134138(u32 r7) {
+    R7 = r7;
     GUEST_CALL(sub_8134138);
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* sub_8133E88: 08133E88-08133EC0 THUMB, bn6f asm36.s:8250
+ * Redraws the two background tile layers from the layout block at `layout`.
+ * Layer 1: fixed 30x20 block at (0, 0).
+ * Layer 2: 60x17 block at (0, 2), shifted by the signed 16-bit value at layout+0x18.
+ * Then calls sub_8134138 with the layout pointer.
+ * The original pops r4-r7 on exit, so the caller's values are restored.
+ * r5 is the layout pointer on return. */
+
+typedef struct {
+    u32 r4;
+    u32 r5;
+    u32 r6;
+    u32 r7;
+} RestoredRegs;
+
+static RestoredRegs reload_background_tiles(u32 layout, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+    /* Layer 1: fixed 30x20 block at (0, 0). */
+    call_CopyBackgroundTiles_sub_8133E88(0, 0, 1, A_unk_201CA20, 0x1E, 0x14);
+
+    /* Layer 2: 60x17 block at (0, 2), shifted by the layout's signed offset (negated). */
+    s16 offset = (s16)LDS16(layout + 0x18);
+    u32 negated_offset = 0u - (u32)(s32)offset;
+    call_CopyBackgroundTiles_sub_8133E88(negated_offset, 2, 1, A_unk_2020A20, 0x3C, 0x11);
+
+    call_sub_8134138(layout);
+
+    /* The wrapper calls above overwrite r4, r6 and r7; hand back the entry values. */
+    RestoredRegs regs = { entry_r4, layout, entry_r6, entry_r7 };
+    return regs;
+}
+
+/* sub_8133E88(r5 = layout, r4/r6/r7 preserved) -> r5 */
+Next sub_8133E88(void) {
+    RestoredRegs regs = reload_background_tiles(R5, R4, R6, R7);
+    R4 = regs.r4;
+    R5 = regs.r5;
+    R6 = regs.r6;
+    R7 = regs.r7;
     RETURN_TO_CALLER();
 }
 

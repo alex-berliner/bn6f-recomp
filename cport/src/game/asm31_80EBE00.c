@@ -6626,89 +6626,146 @@ Next sub_80FDCA4(void) {
 }
 
 /* ── sub_80FDEC4 ── */
-/* sub_80FDEC4(r5 = battle object, r3/r10 = context pass-through):
- * Turn-end style housekeeping for one BattleObject:
- *   - query the AI difficulty tier (result stashed in r4, where the
- *     original keeps it; dead afterwards but restored from the stack),
- *   - call sub_80FE05C(2) (result kept in r6, likewise dead but must be
- *     live across the battle_findPlayer call),
- *   - find the player on the opposite alliance,
- *   - call sub_80CAC58(player, 2, obj + 0x60),
- *   - clear obj->ExtraVars[1] and store the object's panel position,
- *     packed as PanelX | PanelY << 4, into obj->ExtraVars[2].
- * Ends with r0 = the packed panel position, r1 = PanelY << 4 (values the
- * original leaves in place after the ORR), NZ from that ORR, C clear
- * (the LSL #4 of a byte can never shift a set bit out) and V untouched
- * from sub_80CAC58. r4/r6/r7 end as they came in. */
-Next sub_80FDEC4(void) {
-    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_getAiDifficultyTier_800FE36_result;
+/* register form: generated wrapper: battle_getAiDifficultyTier_800FE36 has no typed C interface yet */
+static inline call_battle_getAiDifficultyTier_800FE36_result call_battle_getAiDifficultyTier_800FE36(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battle_getAiDifficultyTier_800FE36);
-    R4 = R0; /* AI difficulty tier */
+    return (call_battle_getAiDifficultyTier_800FE36_result){ R0 };
+}
 
-    R0 = 2;
+typedef struct { u32 r0, r4; } call_sub_80FE05C_result;
+/* register form: generated wrapper: sub_80FE05C has no typed C interface yet */
+static inline call_sub_80FE05C_result call_sub_80FE05C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sub_80FE05C);
-    R6 = R0; /* kept live across the battle_findPlayer call below */
+    return (call_sub_80FE05C_result){ R0, R4 };
+}
 
-    /* look up the object on the other side of the field */
-    R0 = (u32)LD8(R5 + oBattleObject_Alliance) ^ 1u;
-    R1 = 1;
+typedef struct { u32 r0, r1, r4, r5, r6; } call_battle_findPlayer_result_sub_80FDEC4;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result_sub_80FDEC4 call_battle_findPlayer_sub_80FDEC4(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_findPlayer);
-    /* r0/r1 now hold the callee's result, which sub_80CAC58 reads */
+    return (call_battle_findPlayer_result_sub_80FDEC4){ R0, R1, R4, R5, R6 };
+}
 
-    R2 = 2;
-    R7 = R5 + 0x60; /* scratch pointer the callee works on */
+typedef struct { u32 r2, r3, r5; bool v; } call_sub_80CAC58_result;
+/* register form: generated wrapper: sub_80CAC58 has no typed C interface yet */
+static inline call_sub_80CAC58_result call_sub_80CAC58(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(sub_80CAC58);
-    R7 = savedR7;
+    return (call_sub_80CAC58_result){ R2, R3, R5, OVERFLOW_FLAG() };
+}
 
-    ST32(R5 + oBattleObject_ExtraVars + 4, 0);
+#define ATTACK_KIND 2            /* argument to both sub_80FE05C and sub_80CAC58 */
+#define ATTACK_WORK_OFFSET 0x60  /* work area in the attacker, passed in r7 */
 
-    /* pack the panel position: X in the low byte, Y in the next nibble */
-    R0 = (u32)LD8(R5 + oBattleObject_PanelX);
-    R1 = (u32)LD8(R5 + oBattleObject_PanelY);
-    /* lsl r1, r1, #4: carry is bit 28 of a byte-sized value, always 0 */
-    cpu.c = 0;
-    R1 <<= 4;
-    R0 |= R1;
-    SET_FLAGS_NZ(R0);
-    ST32(R5 + oBattleObject_ExtraVars + 8, R0);
+typedef struct {
+    u32 packed_panel;     /* PanelX | PanelY << 4 */
+    u32 shifted_panel_y;  /* PanelY << 4 */
+} PanelRecord;
 
-    R4 = savedR4;
-    R6 = savedR6;
+/* Start an attack aimed at the opposing player, scaled by the AI difficulty
+ * tier, then clear one state word and remember the attacker's panel. */
+/* register form: the tier (r4) and sub_80FE05C's result (r6) must be live in
+ * those registers across calls whose wrappers do not take them, because they
+ * are handed on to sub_80CAC58; r4, r6 and r7 are restored afterwards. */
+static PanelRecord start_attack_on_opponent(u32 self, u32 r3) {
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+
+    R4 = call_battle_getAiDifficultyTier_800FE36(self).r0;
+    R6 = call_sub_80FE05C(ATTACK_KIND, self).r0;
+
+    u32 opponent_alliance = LD8(self + oBattleObject_Alliance) ^ 1;
+    call_battle_findPlayer_result_sub_80FDEC4 opponent = call_battle_findPlayer_sub_80FDEC4(opponent_alliance);
+
+    call_sub_80CAC58(opponent.r0, opponent.r1, ATTACK_KIND, r3,
+                     opponent.r4, opponent.r5, opponent.r6,
+                     self + ATTACK_WORK_OFFSET);
+
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+
+    ST32(self + (oBattleObject_ExtraVars + 4), 0);
+
+    u32 panel_x = LD8(self + oBattleObject_PanelX);
+    u32 panel_y = LD8(self + oBattleObject_PanelY);
+    PanelRecord record;
+    record.shifted_panel_y = panel_y << 4;
+    record.packed_panel = panel_x | record.shifted_panel_y;
+    ST32(self + (oBattleObject_ExtraVars + 8), record.packed_panel);
+    return record;
+}
+
+/* sub_80FDEC4(r3, r5 = attacking battle object) -> r0, r1, flags */
+Next sub_80FDEC4(void) {
+    PanelRecord record = start_attack_on_opponent(R5, R3);
+    R0 = record.packed_panel;
+    R1 = record.shifted_panel_y;
+    SET_FLAGS_ADD(R0, 0);   /* N/Z from the packed panel, carry clear */
     RETURN_TO_CALLER();
 }
 
 /* ── sub_80FDEFC ── */
-/* sub_80FDEFC(r5 = battle object):
- * AI bookkeeping for a battle object, run each AI tick.
- *
- * 1. If the AI's state word (GetAIDataUnk0x48Flag) has bit 5 set, raise the
- *    OBJECT_FLAGS_UNK_4 flag on the object (marks it as "about to act").
- * 2. ExtraVars+8 holds the panel the object last targeted, packed as
- *    (panelY << 4) | panelX. If that stored target differs from the panel the
- *    object is actually standing on now (PanelX/PanelY), copy the old target
- *    into ExtraVars+4 (the "previous" slot) and record the current panel as
- *    the new stored target. If they already match, do nothing. */
-Next sub_80FDEFC(void) {
-    u32 obj = R5;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetAIDataUnk0x48Flag_result;
+/* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_GetAIDataUnk0x48Flag_result call_GetAIDataUnk0x48Flag(u32 r5) {
+    R5 = r5;
     GUEST_CALL(GetAIDataUnk0x48Flag);
-    if (R0 & 0x20) {
-        R0 = OBJECT_FLAGS_UNK_4;
-        GUEST_CALL(object_setFlag1);
-    }
+    return (call_GetAIDataUnk0x48Flag_result){ R0, R3 };
+}
 
-    u32 storedTarget = LD32(obj + (oBattleObject_ExtraVars + 8));
-    u32 targetX = storedTarget & 0x7;   /* low 3 bits: X coordinate */
-    u32 targetY = storedTarget >> 4;    /* upper bits: Y coordinate */
-    u32 panelX = LD8(obj + oBattleObject_PanelX);
-    u32 panelY = LD8(obj + oBattleObject_PanelY);
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline void call_object_setFlag1_sub_80FDEFC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+}
 
-    if (targetX != panelX || targetY != panelY) {
-        ST32(obj + (oBattleObject_ExtraVars + 4), targetX | (targetY << 4));
-        ST32(obj + (oBattleObject_ExtraVars + 8), panelX | (panelY << 4));
-    }
+/* Keep the object's cached panel position in sync with its current panel.
+ * ExtraVars+8 holds the cached panel as (y << 4) | x, with x in the low 3 bits.
+ * When the panel has moved, the old cache goes to ExtraVars+4 and the
+ * current position is written to ExtraVars+8. */
+static void update_panel_cache(u32 obj) {
+    u32 cached = LD32(obj + oBattleObject_ExtraVars + 8);
+    u32 cached_x = cached & 7;
+    u32 cached_y = cached >> 4;
+    u32 panel_x = LD8(obj + oBattleObject_PanelX);
+    u32 panel_y = LD8(obj + oBattleObject_PanelY);
 
+    if (cached_x == panel_x && cached_y == panel_y)
+        return;
+
+    ST32(obj + oBattleObject_ExtraVars + 4, cached_x | (cached_y << 4));
+    ST32(obj + oBattleObject_ExtraVars + 8, panel_x | (panel_y << 4));
+}
+
+/* If the AI data has flag 0x20 set, give the object its UNK_4 flag,
+ * then refresh the panel-position cache. */
+static void sync_object_panel(u32 obj) {
+    if (call_GetAIDataUnk0x48Flag(obj).r0 & 0x20)
+        call_object_setFlag1_sub_80FDEFC(OBJECT_FLAGS_UNK_4, obj);
+
+    update_panel_cache(obj);
+}
+
+/* sub_80FDEFC(r5 = object), no results */
+Next sub_80FDEFC(void) {
+    sync_object_panel(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6800,26 +6857,34 @@ Next battle_setAIAttackDamage_80FDFE4(void) {
 }
 
 /* ── sub_80FE05C ── */
-/* sub_80FE05C(r0 = index):
- * Look up two versioned table entries (one for stats/cooldowns and a fixed per-version entry),
- * then combine them into a single u32: the low half from the first table, the high half from the
- * second table. Returns the packed value in r0; preserves r4 (input index) and r6 (first result). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_battle_aiGetVersionedTableEntry_800FE12_result_sub_80FE05C;
+/* register form: generated wrapper: battle_aiGetVersionedTableEntry_800FE12 has no typed C interface yet */
+static inline call_battle_aiGetVersionedTableEntry_800FE12_result_sub_80FE05C call_battle_aiGetVersionedTableEntry_800FE12_sub_80FE05C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_aiGetVersionedTableEntry_800FE12);
+    return (call_battle_aiGetVersionedTableEntry_800FE12_result_sub_80FE05C){ R0, R2 };
+}
+
+/* Each versioned table entry is 8 bytes (the original scales the index by 8). */
+#define AI_ENTRY_SIZE 8
+
+/* Looks up the entry for `index` in two parallel tables and packs the results:
+ * the first table's full word goes in the low half, the second table's
+ * low halfword goes in the high half. */
+static u32 ai_lookup_packed(u32 index, u32 mode) {
+    u32 first = call_battle_aiGetVersionedTableEntry_800FE12_sub_80FE05C(
+        A_byte_80FE090 + index * AI_ENTRY_SIZE, mode).r0;
+    u32 second = call_battle_aiGetVersionedTableEntry_800FE12_sub_80FE05C(
+        A_byte_80FE0B4 + index * AI_ENTRY_SIZE, mode).r0;
+    return (second << 16) | first;
+}
+
+/* sub_80FE05C(r0 = index, r5 = mode) -> r0. r4 is saved and restored by the
+ * original, so it is left untouched here. */
 Next sub_80FE05C(void) {
-    u32 index = R0;
-
-    /* First lookup: per-version stats at byte_80FE090, stride 8 bytes. */
-    R0 = index * 8 + A_byte_80FE090;
-    R2 = 8;
-    GUEST_CALL(battle_aiGetVersionedTableEntry_800FE12);
-    u32 lo = R0;
-
-    /* Second lookup: per-version constants at byte_80FE0B4, stride 8 bytes. */
-    R0 = index * 8 + A_byte_80FE0B4;
-    R2 = 8;
-    GUEST_CALL(battle_aiGetVersionedTableEntry_800FE12);
-
-    /* Pack: high 16 bits from the second table, low 16 bits from the first. */
-    R0 = (R0 << 16) | lo;
+    R0 = ai_lookup_packed(R0, R5);
     RETURN_TO_CALLER();
 }
 
@@ -6851,40 +6916,88 @@ Next battle_aiDispatchAttackPhase_80FE0D4(void) {
 }
 
 /* ── sub_80FE0F8 ── */
-/* sub_80FE0F8(r5 = battle object, r7 = AI attack state):
- * Enemy AI windup handler for an attack. While the windup is running
- * (Unk_01 != 0), tick its timer (Unk_10) down; once it expires, hand
- * control back to the firing state by writing 4 to Unk_00. When the
- * windup has not started yet, begin it: mark it as begun, set the
- * "shot fired" bit in the AI flag word (bit 0x20), play animation 8
- * and load the windup timer with 14 frames. If the bit was already
- * set, go straight to the firing state instead. */
-Next sub_80FE0F8(void) {
-    if (LD8(R7 + oAIAttackVars_AttackElement) != 0) {
-        /* windup in progress: count the timer down */
-        s32 timer = (s32)LD16(R7 + oAIAttackVars_StepTimer) - 1;
-        ST16(R7 + oAIAttackVars_StepTimer, (u16)timer);
-        if (timer <= 0)
-            ST16(R7 + oAIAttackVars_HitElement, 4); /* windup done: fire */
-        RETURN_TO_CALLER();
-    }
-
-    /* start a new windup */
-    ST8(R7 + oAIAttackVars_AttackElement, 4);
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetAIDataUnk0x48Flag_result_sub_80FE0F8;
+/* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_GetAIDataUnk0x48Flag_result_sub_80FE0F8 call_GetAIDataUnk0x48Flag_sub_80FE0F8(u32 r5) {
+    R5 = r5;
     GUEST_CALL(GetAIDataUnk0x48Flag);
-    R1 = 0x20;
-    if (R0 & R1) {
-        /* shot already fired this attack: go straight to firing */
-        ST16(R7 + oAIAttackVars_HitElement, 4);
-        RETURN_TO_CALLER();
+    return (call_GetAIDataUnk0x48Flag_result_sub_80FE0F8){ R0, R3 };
+}
+
+typedef struct { u32 r1, r3; } call_SetAIDataUnk0x48Flag_result;
+/* register form: generated wrapper: SetAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_SetAIDataUnk0x48Flag_result call_SetAIDataUnk0x48Flag(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(SetAIDataUnk0x48Flag);
+    return (call_SetAIDataUnk0x48Flag_result){ R1, R3 };
+}
+
+/* sub_80FE0F8: AI attack step. Chooses the attack element once, sets the
+ * AI flag and the animation/step timer on the first pass, then counts the
+ * timer down. When the timer runs out, it sets the hit element.
+ *
+ * The register contract lists only r5 and r7 as inputs, but the path that
+ * skips all of the work (element already set, timer still running) returns
+ * r1 and r3 unchanged. So r1 and r3 are passed in and handed back on that
+ * path. */
+
+#define AI_DATA_UNK48_FLAG 0x20u   /* bit tested and set in the AI data flags */
+
+typedef struct {
+    u32 r1;
+    u32 r3;
+} AttackStepResult_sub_80FE0F8;
+
+/* Sets the hit element for the attack, as the timer-expired path does. */
+static void set_hit_element(u32 attack_vars) {
+    ST16(attack_vars + oAIAttackVars_HitElement, 4);
+}
+
+static AttackStepResult_sub_80FE0F8 attack_element_step(u32 battle_obj, u32 attack_vars,
+                                            u32 r1_in, u32 r3_in) {
+    AttackStepResult_sub_80FE0F8 out = { r1_in, r3_in };
+
+    if (LD8(attack_vars + oAIAttackVars_AttackElement) == 0) {
+        /* First pass: pick the attack element. */
+        ST8(attack_vars + oAIAttackVars_AttackElement, 4);
+
+        call_GetAIDataUnk0x48Flag_result_sub_80FE0F8 got = call_GetAIDataUnk0x48Flag_sub_80FE0F8(battle_obj);
+        if (got.r0 & AI_DATA_UNK48_FLAG) {
+            /* Flag already set: skip straight to the hit element. */
+            out.r1 = AI_DATA_UNK48_FLAG;
+            out.r3 = got.r3;
+            set_hit_element(attack_vars);
+            return out;
+        }
+
+        /* Flag clear: set it, start the attack animation and the step timer. */
+        call_SetAIDataUnk0x48Flag_result set =
+            call_SetAIDataUnk0x48Flag(AI_DATA_UNK48_FLAG, battle_obj);
+        ST8(battle_obj + oBattleObject_CurAnim, 8);
+        ST16(attack_vars + oAIAttackVars_StepTimer, 0xE);
+        out.r1 = set.r1;
+        out.r3 = set.r3;
+        return out;
     }
 
-    /* mark the shot as fired and start the windup animation */
-    R0 = 0x20;
-    GUEST_CALL(SetAIDataUnk0x48Flag); /* clobbers r1 */
-    ST8(R5 + oBattleObject_CurAnim, 8);
-    ST16(R7 + oAIAttackVars_StepTimer, 0xE);
+    /* Element already chosen: count the step timer down. */
+    s32 timer = (s32)LD16(attack_vars + oAIAttackVars_StepTimer) - 1;
+    ST16(attack_vars + oAIAttackVars_StepTimer, (u16)timer);
+    if (timer > 0)
+        return out;
+
+    /* Timer expired: set the hit element. */
+    set_hit_element(attack_vars);
+    return out;
+}
+
+/* sub_80FE0F8(r5 = battle object, r7 = AI attack vars) -> r1, r3 */
+Next sub_80FE0F8(void) {
+    AttackStepResult_sub_80FE0F8 res = attack_element_step(R5, R7, R1, R3);
+    R1 = res.r1;
+    R3 = res.r3;
     RETURN_TO_CALLER();
 }
 

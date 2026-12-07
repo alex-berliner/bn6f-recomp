@@ -228,35 +228,42 @@ Next chipPanel_renderChipGfxAndText_8119438(void) {
 }
 
 /* ── sub_81195E4 ── */
-/* sub_81195E4(r5 = object pointer, lr = return; r0 preserved)
- * Clear a TileObj's two tile blocks in vObjectTiles.
- *
- * A table (off_8119128) of per-object descriptors is indexed by the
- * byte at r5+5. Each descriptor's first word is the slot of a shared
- * "header" tile block, and its word at +8 is the slot of a "body" tile
- * block. Slot offsets within vObjectTiles are (slot << 5). The two
- * regions are zero-filled via ZeroFillByEightWords (0xA00 and 0x780
- * bytes). r0 is preserved across both calls (the assembly pushes/pops
- * it around the BLs). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool z, n, c, v; } call_ZeroFillByEightWords_result;
+/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
+static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByEightWords);
+    return (call_ZeroFillByEightWords_result){ R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Tile-data address for one of the object's sprite sheets. Byte +5 of the object
+ * selects a 4-byte entry in the table at off_8119128. That entry points to a
+ * record whose word at field_offset is a tile index, scaled by 32 bytes and
+ * offset from vObjectTiles. */
+static u32 object_tile_address(u32 object, u32 field_offset) {
+    u32 table_index = (u32)LD8(object + 5) << 2;
+    u32 record = LD32(A_off_8119128 + table_index);
+    u32 tile_index = LD32(record + field_offset);
+    return (tile_index << 5) + A_vObjectTiles;
+}
+
+/* Clear the object's two tile sheets: 0xA00 bytes at record offset 0,
+ * then 0x780 bytes at record offset 8. The second address is looked up
+ * after the first clear, as the original does. */
+static void clear_object_tile_sheets(u32 object) {
+    call_ZeroFillByEightWords(object_tile_address(object, 0), 0xA00);
+    call_ZeroFillByEightWords(object_tile_address(object, 8), 0x780);
+}
+
+/* sub_81195E4(r5 = object) -> none. Clears the object's tile sheets.
+ * The fill wrappers overwrite r0 with their address argument, but the original
+ * saves and restores r0 around each call, so r0 is put back on exit. */
 Next sub_81195E4(void) {
-    u32 entry = R5;
-    u32 saved_r0 = R0;
-
-    u32 desc_ptr  = LD32(A_off_8119128 + (LD8(entry + 5) << 2));
-    u32 hdr_slot  = LD32(desc_ptr);
-    u32 body_slot = LD32(desc_ptr + 8);
-
-    /* Zero the header tile block: (hdr_slot << 5) + vObjectTiles, 0xA00 bytes. */
-    R0 = (hdr_slot << 5) + A_vObjectTiles;
-    R1 = 0xA00;
-    GUEST_CALL(ZeroFillByEightWords);
-
-    /* Zero the body tile block: (body_slot << 5) + vObjectTiles, 0x780 bytes. */
-    R0 = (body_slot << 5) + A_vObjectTiles;
-    R1 = 0x780;
-    GUEST_CALL(ZeroFillByEightWords);
-
-    R0 = saved_r0;
+    u32 entry_r0 = R0;
+    clear_object_tile_sheets(R5);
+    R0 = entry_r0;
     RETURN_TO_CALLER();
 }
 
@@ -1018,42 +1025,67 @@ Next registry_setEntryStatusByKey_8119C74(void) {
 }
 
 /* ── sub_8119C94 ── */
-/* sub_8119C94: pick one of the (x, y) offset pairs stored in the table at
- * byte_8119CCC based on the navi currently equipped in the PET, and return
- * the pair in r0 (x) / r1 (y).
- *
- * Entry selection:
- *   - navi 0: entry index = its stats byte 0x17, plus 0x17 more while the
- *     EVENT_163 flag is set (two different "forms" of that navi).
- *   - any other navi n: entry index = 0xB + n.
- * Each table entry is two s16 values (4 bytes). */
-Next sub_8119C94(void) {
-    s32 entry_index;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_sub_8119C94;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_sub_8119C94 call_GetCurPETNavi_sub_8119C94(void) {
     GUEST_CALL(GetCurPETNavi);
-    u32 navi_id = R0;
+    return (call_GetCurPETNavi_result_sub_8119C94){ R0, R3 };
+}
 
-    if (navi_id != 0) {
-        entry_index = 0xB + navi_id;
-    } else {
-        /* Navi 0: read stats byte 0x17 (its form/counter), then shift to
-         * the second set of entries when EVENT_163 is set. */
-        R0 = 0;
-        R1 = 0x17;
-        GUEST_CALL(GetCurPETNaviStatsByte);
-        entry_index = R0;
+typedef struct { u32 r0; } call_GetCurPETNaviStatsByte_result_sub_8119C94;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_sub_8119C94 call_GetCurPETNaviStatsByte_sub_8119C94(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_sub_8119C94){ R0 };
+}
 
-        R0 = 1;
-        R1 = EVENT_163;
-        GUEST_CALL(TestEventFlagFromImmediate);
-        if (!ZERO_FLAG())
-            entry_index += 0x17;
-    }
+typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_sub_8119C94;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_sub_8119C94 call_TestEventFlagFromImmediate_sub_8119C94(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_sub_8119C94){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    u32 entry_addr = A_byte_8119CCC + entry_index * 4;
-    R0 = LDS16(entry_addr);
-    R1 = LDS16(entry_addr + 2);
+/* Pair of signed halfwords returned by the stats lookup (r0, r1). */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} navi_stats_pair;
 
+/* Picks the stats-table row for the current PET navi.
+ * If the first navi slot is empty, the row comes from the navi's stats byte
+ * (+0x17 when EVENT_163 is set). Otherwise the row is 0x0B + the slot value. */
+static u32 navi_stats_row(void) {
+    u32 slot = call_GetCurPETNavi_sub_8119C94().r0;
+    if (slot != 0)
+        return 0xB + slot;
+
+    u32 row = call_GetCurPETNaviStatsByte_sub_8119C94(0, 0x17).r0;
+    /* EVENT_163 is 0x163: r0 = 1, r1 = 0x63. Z clear means the flag is set. */
+    if (!call_TestEventFlagFromImmediate_sub_8119C94(1, 0x63).z)
+        row += 0x17;
+    return row;
+}
+
+/* Reads the two signed halfwords at table[row * 4] and table[row * 4 + 2]. */
+static navi_stats_pair navi_stats_lookup(void) {
+    u32 offset = navi_stats_row() << 2;
+    navi_stats_pair pair;
+    pair.r0 = (u32)LDS16(A_byte_8119CCC + offset);
+    pair.r1 = (u32)LDS16(A_byte_8119CCC + offset + 2);
+    return pair;
+}
+
+/* sub_8119C94(-> r0 r1): returns the navi stats pair in r0 and r1 */
+Next sub_8119C94(void) {
+    navi_stats_pair pair = navi_stats_lookup();
+    R0 = pair.r0;
+    R1 = pair.r1;
     RETURN_TO_CALLER();
 }
 
@@ -1088,29 +1120,43 @@ Next entity_RunStateHandler_8119E40(void) {
 }
 
 /* ── sub_8119F88 ── */
-/* sub_8119F88(r5 = object):
- * Wipe the object's graphics out of object VRAM. The object's resource entry
- * (selected by the id byte at [r5+5]) holds the starting tile numbers of its
- * two VRAM blocks; each block is zero-filled so the tiles can be reused.
- * Block 1 starts at tile [entry+0] and is 0xA00 bytes (80 tiles) long,
- * block 2 starts at tile [entry+8] and is 0x780 bytes (60 tiles) long.
- * Preserves r0 and r3 for the caller. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByEightWords_result_sub_8119F88;
+/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
+static inline call_ZeroFillByEightWords_result_sub_8119F88 call_ZeroFillByEightWords_sub_8119F88(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByEightWords);
+    return (call_ZeroFillByEightWords_result_sub_8119F88){ R2, R3 };
+}
+
+/* Address of one VRAM tile block for this object. The object's byte at +5 selects
+ * an entry in the table at off_8119FD0; the word at that entry's target + entry_offset
+ * gives the block index, which is scaled by 32 bytes and offset from vObjectTiles. */
+static u32 object_tile_address_sub_8119F88(u32 object, u32 entry_offset) {
+    u32 table_index = LD8(object + 5) << 2;
+    u32 table_entry = LD32(A_off_8119FD0 + table_index);
+    u32 block_index = LD32(table_entry + entry_offset);
+    return (block_index << 5) + A_vObjectTiles;
+}
+
+/* Zero the object's two tile blocks: 0xA00 bytes at the first block, then
+ * 0x780 bytes at the second. The second address is read after the first clear.
+ * The ZeroFill calls clobber r0, so the caller's r0 is passed in and returned
+ * unchanged (the original saves and restores it with push/pop). */
+static u32 clear_object_tiles(u32 object, u32 saved_r0) {
+    u32 first_block = object_tile_address_sub_8119F88(object, 0);
+    call_ZeroFillByEightWords_sub_8119F88(first_block, 0xA00);
+
+    u32 second_block = object_tile_address_sub_8119F88(object, 8);
+    call_ZeroFillByEightWords_sub_8119F88(second_block, 0x780);
+
+    return saved_r0;
+}
+
+/* sub_8119F88(r5 = object, r0 preserved) -> no results */
 Next sub_8119F88(void) {
-    u32 savedR0 = R0;
-
-    u32 entry = LD32(A_off_8119FD0 + (LD8(R5 + 5) << 2));
-
-    /* Zero the first VRAM tile block. */
-    R0 = A_vObjectTiles + (LD32(entry) << 5);
-    R1 = 0xA00;
-    GUEST_CALL(ZeroFillByEightWords);
-
-    /* Zero the second VRAM tile block. */
-    R0 = A_vObjectTiles + (LD32(entry + 8) << 5);
-    R1 = 0x780;
-    GUEST_CALL(ZeroFillByEightWords);
-
-    R0 = savedR0;
+    R0 = clear_object_tiles(R5, R0);
     RETURN_TO_CALLER();
 }
 
@@ -1576,41 +1622,63 @@ Next object_updateSpriteUnk0x2cFromMenuState_811A29C(void) {
 }
 
 /* ── sub_811A2EC ── */
-/* sub_811A2EC:
- * Adjusts the sprite attribute word at offset 0x2C of the menu-table entry
- * selected for the current state index. The caller's R0-R3 are passed
- * straight through to menu_getTableEntryForStateIndex_811A268, which
- * returns the entry pointer in R0 plus two flag values in R1 and R2.
- *
- * - No entry (R0 == 0), or flags saying "reset" (R2 == 0 but R1 != 0):
- *   clear the whole 0x1FC0 field and store 0xF80 in its place.
- * - Otherwise: OR 0x1FC0 into the attribute word, then clear the single
- *   bit selected by R2 (bit R2+1 of the 0x1000 bit run), leaving that
- *   sub-field at zero while the rest of the field is filled. */
-Next sub_811A2EC(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r5; } call_menu_getTableEntryForStateIndex_811A268_result;
+/* register form: generated wrapper: menu_getTableEntryForStateIndex_811A268 has no typed C interface yet */
+static inline call_menu_getTableEntryForStateIndex_811A268_result call_menu_getTableEntryForStateIndex_811A268(void) {
     GUEST_CALL(menu_getTableEntryForStateIndex_811A268);
+    return (call_menu_getTableEntryForStateIndex_811A268_result){ R0, R1, R2, R5 };
+}
 
-    u32 entry = R0;
-    u32 flag1 = R1;
-    u32 flag2 = R2;
+typedef struct { u32 r0; bool c; } call_sprite_getUnk0x2c_result;
+/* register form: generated wrapper: sprite_getUnk0x2c has no typed C interface yet */
+static inline call_sprite_getUnk0x2c_result call_sprite_getUnk0x2c(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getUnk0x2c);
+    return (call_sprite_getUnk0x2c_result){ R0, CARRY_FLAG() };
+}
 
-    if (entry != 0 && (flag2 != 0 || flag1 == 0)) {
-        /* Fill the 0x1FC0 field, then clear the one bit picked by flag2. */
-        u32 bitIndex = (flag2 + 1) & 0xFF;          /* ARM LSR uses the low byte */
-        u32 clearMask = bitIndex < 32 ? (0x1000u >> bitIndex) : 0;
+typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setUnk0x2c_result;
+/* register form: generated wrapper: sprite_setUnk0x2c has no typed C interface yet */
+static inline call_sprite_setUnk0x2c_result call_sprite_setUnk0x2c(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setUnk0x2c);
+    return (call_sprite_setUnk0x2c_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-        R0 = entry;
-        GUEST_CALL(sprite_getUnk0x2c);
-        R0 = (R0 | 0x1FC0u) & ~clearMask;
-        GUEST_CALL(sprite_setUnk0x2c);
+/* Masks for the sprite word read and written by sprite_getUnk0x2c / sprite_setUnk0x2c. */
+#define SPRITE_MASK_1FC0  0x1FC0u
+#define SPRITE_MASK_0F80  0x0F80u
+#define SPRITE_BIT_BASE   0x1000u
+
+/* Updates one bit of the sprite word based on the menu table entry, then writes it back.
+ * Returns the sprite pointer unchanged (the original restores r5 on return). */
+static u32 update_sprite_state_bits(u32 sprite) {
+    call_menu_getTableEntryForStateIndex_811A268_result menu =
+        call_menu_getTableEntryForStateIndex_811A268();
+    u32 bits;
+
+    /* Take the "set" path only when the entry is present and either r2 is set or r1 is clear. */
+    if (menu.r0 != 0 && (menu.r2 != 0 || menu.r1 == 0)) {
+        /* The bit index is r2 + 1; a register shift by 32 or more yields 0. */
+        u32 shift = (menu.r2 + 1) & 0xFF;
+        u32 flag_bit = (shift < 32) ? (SPRITE_BIT_BASE >> shift) : 0;
+
+        bits = call_sprite_getUnk0x2c(sprite).r0;
+        bits = (bits | SPRITE_MASK_1FC0) & ~flag_bit;
     } else {
-        /* Reset the whole field to the fixed value 0xF80. */
-        R0 = entry;
-        GUEST_CALL(sprite_getUnk0x2c);
-        R0 = (R0 & ~0x1FC0u) | 0xF80u;
-        GUEST_CALL(sprite_setUnk0x2c);
+        bits = call_sprite_getUnk0x2c(sprite).r0;
+        bits = (bits & ~SPRITE_MASK_1FC0) | SPRITE_MASK_0F80;
     }
 
+    call_sprite_setUnk0x2c(bits, sprite);
+    return sprite;
+}
+
+/* sub_811A2EC: r5 = sprite -> r5 (unchanged). Flags are not part of the output contract. */
+Next sub_811A2EC(void) {
+    R5 = update_sprite_state_bits(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2562,38 +2630,85 @@ Next sprite_submenuUpdateAnimAndPos_811B298(void) {
 }
 
 /* ── sub_811B314 ── */
-/* sub_811B314(r0 = object id, r1 = animation id):
- * Fetch the object's sprite struct from the list at 2008450 (result in r1,
- * "not found" signalled in the Z flag). Give up if there is no struct or if
- * its state byte has the 0x08 flag set. Otherwise start the requested
- * animation on it, load its frame data and hide its shadow.
- * Leaves r2 = 8 once the struct has been examined; r4/r5 are preserved. */
-Next sub_811B314(void) {
-    u32 animationId = R1;
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-
-    /* mov r4, r1: the animation id travels in r4 for the rest of the call. */
-    R4 = animationId;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result call_getStructFrom2008450(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getStructFrom2008450);
-    if (!ZERO_FLAG()) {
-        u32 sprite = R1;
+    return (call_getStructFrom2008450_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-        R2 = 0x08;
-        if (!(LD8(sprite) & 0x08)) {
-            R5 = sprite;
-            R0 = animationId;
-            GUEST_CALL(sprite_setAnimation);
-            GUEST_CALL(sprite_loadAnimationData);
-            GUEST_CALL(sprite_noShadow);
-        }
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sub_811B314(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_811B314;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sub_811B314 call_sprite_loadAnimationData_sub_811B314(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_sub_811B314){ R2, R4, R5 };
+}
+
+typedef struct { u32 r1, r3; } call_sprite_noShadow_result_sub_811B314;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline call_sprite_noShadow_result_sub_811B314 call_sprite_noShadow_sub_811B314(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+    return (call_sprite_noShadow_result_sub_811B314){ R1, R3 };
+}
+
+/* Registers the original leaves behind for the caller: r2 (result) plus
+ * r4/r5, which the original restores from its stack on every path. */
+typedef struct {
+    u32 r2;
+    u32 r4;
+    u32 r5;
+} SpriteSetupRegs;
+
+/* Flag bit in the struct's first byte that marks an entry to skip. */
+#define STRUCT_FLAG_SKIP 0x08u
+
+/* Sets up the sprite animation for the struct found under structKey.
+ * spriteArg is the original's r1 on entry; savedR4 and savedR5 are the
+ * entry values of r4 and r5, which the original restores on return. */
+static SpriteSetupRegs setup_sprite_animation(u32 structKey, u32 spriteArg,
+                                              u32 savedR4, u32 savedR5) {
+    SpriteSetupRegs out;
+    call_getStructFrom2008450_result found = call_getStructFrom2008450(structKey);
+
+    out.r2 = found.r2;
+    out.r4 = savedR4;
+    out.r5 = savedR5;
+
+    /* Nothing found: leave the sprite alone. */
+    if (found.z)
+        return out;
+
+    /* Entries with the skip flag set get no animation. */
+    if (LD8(found.r1) & STRUCT_FLAG_SKIP) {
+        out.r2 = 8;
+        return out;
     }
 
-    /* pop {r4,r5}: the original restores both saved registers on every path,
-     * so the struct pointer in r5 is only visible to the callees above. */
-    R4 = savedR4;
-    R5 = savedR5;
+    call_sprite_setAnimation_sub_811B314(spriteArg, found.r1);
+    call_sprite_loadAnimationData_result_sub_811B314 anim = call_sprite_loadAnimationData_sub_811B314(found.r1);
+    call_sprite_noShadow_sub_811B314(anim.r5);
+
+    out.r2 = anim.r2;
+    return out;
+}
+
+/* sub_811B314(r0 = struct key, r1 = sprite arg) -> r2; r4 and r5 preserved */
+Next sub_811B314(void) {
+    SpriteSetupRegs regs = setup_sprite_animation(R0, R1, R4, R5);
+    R2 = regs.r2;
+    R4 = regs.r4;
+    R5 = regs.r5;
     RETURN_TO_CALLER();
 }
 
@@ -3221,32 +3336,36 @@ Next adjustSpriteByOffset_811BE9C(void) {
 }
 
 /* ── sub_811BED4 ── */
-/* sub_811BED4(r0 = entry id, r1 = record pointer):
- * Looks up the record identified by r0 in the structure pool at 0x2008450.
- * If no such record exists (lookup clears Z), nothing is written. Otherwise
- * a status byte is stored at offset 0 of the record: 0x23 when the record's
- * kind byte (offset 0x0C) selects a non-zero entry of byte_811BF94, and 1
- * otherwise (or when the caller passed id 0).
- *
- * Note: getStructFrom2008450 updates r1 with the resolved record pointer,
- * so all accesses below must use r1 as it is *after* the call. */
-Next sub_811BED4(void) {
-    u32 id = R0;
-
-    R0 = R1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n, c, v; } call_getStructFrom2008450_result_sub_811BED4;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_sub_811BED4 call_getStructFrom2008450_sub_811BED4(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getStructFrom2008450);
-    u32 record = R1;              /* lookup replaces r1 with the record pointer */
+    return (call_getStructFrom2008450_result_sub_811BED4){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    if (ZERO_FLAG())              /* id not present in the pool: leave it alone */
-        RETURN_TO_CALLER();
+/* Mark the object's state byte (offset 0) from a lookup table keyed by its byte at offset 0xC.
+ * Does nothing if getStructFrom2008450 finds no object (Z set).
+ * enable_flag == 0 stores 1 unconditionally; otherwise stores 0x23 when the table entry is non-zero. */
+static void set_object_state_byte(u32 enable_flag, u32 object_id) {
+    call_getStructFrom2008450_result_sub_811BED4 found = call_getStructFrom2008450_sub_811BED4(object_id);
+    if (found.z)
+        return;
 
-    u32 value = 1;
-    if (id != 0) {
-        u8 kind = LD8(record + 0xC);
-        if (LD8(A_byte_811BF94 + kind) != 0)
-            value = 0x23;
+    u32 state = 1;
+    if (enable_flag != 0) {
+        u8 table_index = LD8(found.r1 + 0xC);
+        u8 table_entry = LD8(A_byte_811BF94 + table_index);
+        if (table_entry != 0)
+            state = 0x23;
     }
-    ST8(record, value);
+    ST8(found.r1, (u8)state);
+}
+
+/* sub_811BED4(r0 = enable flag, r1 = object id) -> no results; r5 and r7 preserved */
+Next sub_811BED4(void) {
+    set_object_state_byte(R0, R1);
     RETURN_TO_CALLER();
 }
 

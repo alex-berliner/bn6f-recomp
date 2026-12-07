@@ -9222,36 +9222,52 @@ Next sub_8117C4C(void) {
 }
 
 /* ── sub_8117CD4 ── */
-/* sub_8117CD4: draw-related helper for the menu system. It picks the menu
- * state block to read from (the shared submenu if one is open, otherwise
- * whatever menu object sub_81312F4 hands back), builds three arguments from
- * its fields and passes them to sub_812068C:
- *   r0 = byte    at menu+0x17 (some selection/counter field)
- *   r1 = 0x5140 when that byte equals halfword menu+0x1E, else 0x6140
- *   r2 = 0xC08003 - (s16 at menu+0x18 << 19), a screen/scroll-derived value
- *   r3 = halfword at menu+0x1E
- * r0-r3 and the flags on return are whatever sub_812068C leaves; r7 is
- * preserved (the original saves and restores it around the calls). */
-Next sub_8117CD4(void) {
-    u32 menu = A_sSubmenu;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_submenu_isOpen_81355D8_result;
+/* register form: generated wrapper: submenu_isOpen_81355D8 has no typed C interface yet */
+static inline call_submenu_isOpen_81355D8_result call_submenu_isOpen_81355D8(void) {
     GUEST_CALL(submenu_isOpen_81355D8);
-    if (!ZERO_FLAG()) {
-        /* No submenu open: use the menu object the game gives us instead. */
-        GUEST_CALL(sub_81312F4);
-        menu = R0;
-    }
+    return (call_submenu_isOpen_81355D8_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    u32 selection = LD8(menu + 0x17);
-    u32 entry     = LD16(menu + 0x1E);
-    u32 scroll    = (u32)LDS16(menu + 0x18) << 19;
+/* register form: generated wrapper: sub_81312F4 has no typed C interface yet */
+static inline u32 call_sub_81312F4(void) {
+    GUEST_CALL(sub_81312F4);
+    return R0;
+}
 
-    R0 = selection;
-    R1 = (selection == entry) ? 0x5140 : 0x6140;
-    R2 = 0xC08003 - scroll;
-    R3 = entry;
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool z, n, c, v; } call_sub_812068C_result;
+/* register form: generated wrapper: sub_812068C has no typed C interface yet */
+static inline call_sub_812068C_result call_sub_812068C(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(sub_812068C);
+    return (call_sub_812068C_result){ R0, R1, R2, R3, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Submenu cursor update. If the submenu is not open (per submenu_isOpen_81355D8),
+ * the submenu pointer comes from sub_81312F4 instead. The position is the halfword
+ * at +0x18 shifted left by 19 and subtracted from 0xC08003. The mode is 0x5140 when
+ * the byte at +0x17 equals the halfword at +0x1E, else 0x6140. The result registers
+ * and flags are left as the callee sets them. */
+static void submenu_update_cursor(void) {
+    u32 submenu = A_sSubmenu;
+    if (!call_submenu_isOpen_81355D8().z)
+        submenu = call_sub_81312F4();
+
+    u32 position = 0xC08003 - ((u32)LDS16(submenu + 0x18) << 19);
+
+    u32 cursor_index = LD8(submenu + 0x17);
+    u32 compare_value = LD16(submenu + 0x1E);
+    u32 mode = (cursor_index == compare_value) ? 0x5140 : 0x6140;
+
+    call_sub_812068C(cursor_index, mode, position, compare_value);
+}
+
+Next sub_8117CD4(void) {
+    submenu_update_cursor();
     RETURN_TO_CALLER();
 }
 

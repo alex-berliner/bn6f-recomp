@@ -2108,48 +2108,80 @@ Next chatbox_stepScriptEntry_80417A4(void) {
 }
 
 /* ── chatbox_80417E4 ── */
-/* chatbox_80417E4 (r4 = pointer to the current chatbox script command):
- * "check key item" command. Layout of the 7-byte command:
- *   +2: key item ID to look up with CheckKeyItem
- *   +3: expected result to compare against
- *   +4/+5/+6: script IDs for the equal / greater / less cases
- * The selected script is started via chatbox_config_80408D0 unless it is the
- * 0xFF end marker, in which case the command pointer is simply advanced past
- * the whole command instead. Always returns 1; r4 holds the (possibly
- * advanced) command pointer and r2 the selected branch offset on exit. */
-Next chatbox_80417E4(void) {
-    u32 cmd = R4;
-
-    R0 = LD8(cmd + 2);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r6, r7; } call_CheckKeyItem_result;
+/* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
+static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
+    R0 = r0;
     GUEST_CALL(CheckKeyItem);
-    u32 result = R0;
+    return (call_CheckKeyItem_result){ R0, R3, R6, R7 };
+}
 
-    u32 expected = LD8(cmd + 3);
+typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_80417E4;
+/* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
+static inline call_chatbox_config_80408D0_result_chatbox_80417E4 call_chatbox_config_80408D0_chatbox_80417E4(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(chatbox_config_80408D0);
+    return (call_chatbox_config_80408D0_result_chatbox_80417E4){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Pick which branch ID to use: offset 4/5/6 for equal / greater / less. */
-    u32 branch;
-    if (result == expected)
-        branch = 4;
-    else if ((s32)result > (s32)expected)
-        branch = 5;
+/* chatbox_80417E4: 080417E4-08041818 THUMB, bn6f chatbox.s:3944
+ *
+ * Picks the script slot for a chatbox entry from CheckKeyItem's result. The
+ * entry's bytes at +2 and +3 are passed to CheckKeyItem and compared with the
+ * result. The chosen slot holds a script id, or 0xFF for "no script". With no
+ * script the entry advances by 7 bytes. Otherwise the script is started.
+ * r0 is always 1 on return, and r2 always holds the chosen slot index.
+ *
+ * The chatbox_config_80408D0 wrapper takes only r1 and r5 as arguments, so it
+ * does not supply r2. Its r2 output is therefore not the caller's value, and
+ * the slot index is returned in r2 on both paths. Flags are not part of the
+ * contract. */
+
+typedef struct {
+    u32 r0, r2, r4, r5;
+} chatbox_result_chatbox_80417E4;
+
+static chatbox_result_chatbox_80417E4 chatbox_80417E4_body(u32 entry, u32 r5) {
+    chatbox_result_chatbox_80417E4 out;
+    u32 keyItem = call_CheckKeyItem(LD8(entry + 2)).r0;
+    u32 threshold = LD8(entry + 3);
+    u32 slotOffset;
+    u32 slot;
+    u8 scriptId;
+
+    /* Equal -> 0, keyItem greater (signed) -> 1, otherwise -> 2. */
+    if (keyItem == threshold)
+        slotOffset = 0;
+    else if ((s32)keyItem > (s32)threshold)
+        slotOffset = 1;
     else
-        branch = 6;
+        slotOffset = 2;
 
-    u32 scriptID = LD8(cmd + branch);
-    R2 = branch;
+    slot = slotOffset + 4;
+    scriptId = LD8(entry + slot);
 
-    if (scriptID != 0xFF) {
-        /* r0 is the unused first argument; it still holds the CheckKeyItem
-         * result here, exactly as in the original. */
-        R0 = result;
-        R1 = scriptID;
-        GUEST_CALL(chatbox_config_80408D0);
+    out.r0 = 1;
+    out.r2 = slot;
+    out.r5 = r5;
+    if (scriptId == 0xFF) {
+        /* No script: the entry advances 7 bytes. */
+        out.r4 = entry + 7;
     } else {
-        /* 0xFF script ID: nothing to run, just skip past this command. */
-        R4 = cmd + 7;
+        /* Start the script. r4 comes from the callee. */
+        out.r4 = call_chatbox_config_80408D0_chatbox_80417E4(scriptId, r5).r4;
     }
+    return out;
+}
 
-    R0 = 1;
+/* Thin adapter: reads r4/r5, makes one call, writes the results back. */
+Next chatbox_80417E4(void) {
+    chatbox_result_chatbox_80417E4 res = chatbox_80417E4_body(R4, R5);
+    R0 = res.r0;
+    R2 = res.r2;
+    R4 = res.r4;
+    R5 = res.r5;
     RETURN_TO_CALLER();
 }
 

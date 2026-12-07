@@ -171,41 +171,84 @@ Next battle_runLoserSequence_800825A(void) {
 }
 
 /* ── sub_800840C ── */
-/* sub_800840C: pre-battle intro step; driven by a small state byte at r5.
- * On the first call it copies some preloaded graphics to two VRAM buffers and
- * marks that step done. When the global "intro busy" flag (battle_runControllerStep_801483C) clears
- * it either arms a 4-tick local timer or, once that has elapsed, finds both
- * players' BattleObjects, runs them through sub_8015A38, and writes 4 into [r5]. */
-Next sub_800840C(void) {
-    u8 phase = LD8(R5 + 3);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5, r6, r7; } call_sub_80147E4_result;
+/* register form: generated wrapper: sub_80147E4 has no typed C interface yet */
+static inline call_sub_80147E4_result call_sub_80147E4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_80147E4);
+    return (call_sub_80147E4_result){ R2, R3, R5, R6, R7 };
+}
 
-    if (phase == 0) {
-        R0 = A_byte_203F558;
-        R1 = A_byte_203F658;
-        GUEST_CALL(sub_80147E4);
-        ST8(R5 + 3, 4);
-    }
-
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_runControllerStep_801483C_result;
+/* register form: generated wrapper: battle_runControllerStep_801483C has no typed C interface yet */
+static inline call_battle_runControllerStep_801483C_result call_battle_runControllerStep_801483C(void) {
     GUEST_CALL(battle_runControllerStep_801483C);
-    if (R0 != 0) {
-        RETURN_TO_CALLER();
+    return (call_battle_runControllerStep_801483C_result){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: timer_resetAndStart_801482C has no typed C interface yet */
+static inline void call_timer_resetAndStart_801482C(void) {
+    GUEST_CALL(timer_resetAndStart_801482C);
+}
+
+typedef struct { u32 r0, r1, r2, r4, r5, r6; } call_battle_findPlayer_result;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result call_battle_findPlayer(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result){ R0, R1, R2, R4, R5, R6 };
+}
+
+typedef struct { u32 r2, r5, r6, r7; } call_sub_8015A38_result;
+/* register form: generated wrapper: sub_8015A38 has no typed C interface yet */
+static inline call_sub_8015A38_result call_sub_8015A38(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_8015A38);
+    return (call_sub_8015A38_result){ R2, R5, R6, R7 };
+}
+
+/* Per-frame driver for the battle-controller object at r5.
+ * Byte +3 gates a one-time setup. The controller step must report idle
+ * (r0 == 0) before the phase logic runs. Byte +2 gates a one-time timer
+ * start. Afterwards each player is handed to sub_8015A38 and the object
+ * is marked done (dword +0 = 4). */
+static void battle_controller_tick(u32 obj)
+{
+    u32 base = obj;
+
+    /* One-time setup: run the init routine and mark byte +3 done. */
+    if (LD8(base + 3) == 0) {
+        base = call_sub_80147E4(A_byte_203F558, A_byte_203F658).r5;
+        ST8(base + 3, 4);
     }
 
-    if (LD8(R5 + 2) == 0) {
-        GUEST_CALL(timer_resetAndStart_801482C);
-        ST8(R5 + 2, 4);
-        RETURN_TO_CALLER();
+    /* Advance the controller; wait until it reports idle. */
+    call_battle_runControllerStep_801483C_result step = call_battle_runControllerStep_801483C();
+    base = step.r5;
+    if (step.r0 != 0)
+        return;
+
+    /* First idle frame: start the timer and mark byte +2 done. */
+    if (LD8(base + 2) == 0) {
+        call_timer_resetAndStart_801482C();
+        ST8(base + 2, 4);
+        return;
     }
 
-    R0 = 0;
-    GUEST_CALL(battle_findPlayer);
-    GUEST_CALL(sub_8015A38);
+    /* Later frames: pass each player object to sub_8015A38, then mark done. */
+    {
+        call_battle_findPlayer_result p0 = call_battle_findPlayer(0);
+        call_sub_8015A38_result s0 = call_sub_8015A38(p0.r0);
+        call_battle_findPlayer_result p1 = call_battle_findPlayer(1);
+        call_sub_8015A38_result s1 = call_sub_8015A38(p1.r0);
+        ST32(s1.r5, 4);
+    }
+}
 
-    R0 = 1;
-    GUEST_CALL(battle_findPlayer);
-    GUEST_CALL(sub_8015A38);
-
-    ST32(R5, 4);
+Next sub_800840C(void) {
+    battle_controller_tick(R5);
     RETURN_TO_CALLER();
 }
 

@@ -127,48 +127,51 @@ Next battle_loadTileGridByNavi_8123300(void) {
 }
 
 /* ── sub_8123360 ── */
-/* sub_8123360: () -> bool (r0)
- *
- * Decides whether the current PET navi is considered "present" (used for
- * overworld HUD / dialogue behaviour). Returns TRUE in r0 when:
- *   - a navi is selected in the PET (GetCurPETNavi() != 0) and the
- *     "navi gone" story event (EVENT_172A) has not fired, or
- *   - the same holds, and additionally on normal maps (map group < 0x80)
- *     the EVENT_PET_NAVI_ACTIVE flag is set.
- * On high map groups (>= 0x80, special areas) the active flag is not
- * required. r4 is preserved.
- */
-
-/* TestEventFlagFromImmediate receives the 16-bit flag id split across
- * r0 (high byte) and r1 (low byte) and reports "flag set" via !Z. */
-static u32 event_flag_set(u16 flag) {
-    R0 = (u32)flag >> 8;
-    R1 = flag & 0xFF;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_sub_8123360;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_sub_8123360 call_GetCurPETNavi_sub_8123360(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_sub_8123360){ R0, R3 };
 }
 
-Next sub_8123360(void) {
-    u32 result = FALSE;
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    GUEST_CALL(GetCurPETNavi);
-    u32 curNavi = R0;
+/* Event flags tested by the PET navi check (movflag operands: group, index). */
+#define EVENT_172A_GROUP            0x17
+#define EVENT_172A_INDEX            0x2A
+#define EVENT_PET_NAVI_ACTIVE_GROUP 0x17
+#define EVENT_PET_NAVI_ACTIVE_INDEX 0x1D
 
-    /* A navi is around unless the story event removed it. */
-    if (curNavi != 0 || !event_flag_set(EVENT_172A)) {
-        result = TRUE;
-
-        u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-        u32 mapGroup = LD8(gameState + oGameState_MapGroup);
-
-        if ((s32)mapGroup < 0x80) {
-            /* On regular maps the navi only counts as present while
-             * its "navi active" event flag is up. */
-            result = event_flag_set(EVENT_PET_NAVI_ACTIVE);
-        }
+/* True when the PET navi should be treated as active.
+ * EVENT_172A set (with no current PET navi) suppresses it.
+ * Map groups 0x80 and up always count as active.
+ * Otherwise it depends on EVENT_PET_NAVI_ACTIVE. */
+static bool pet_navi_active(u32 toolkit) {
+    if (call_GetCurPETNavi_sub_8123360().r0 == 0) {
+        if (!call_TestEventFlagFromImmediate(EVENT_172A_GROUP, EVENT_172A_INDEX).z)
+            return false;
     }
 
-    R0 = result;
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    if (LD8(gameState + oGameState_MapGroup) >= 0x80)
+        return true;
+
+    return !call_TestEventFlagFromImmediate(EVENT_PET_NAVI_ACTIVE_GROUP,
+                                            EVENT_PET_NAVI_ACTIVE_INDEX).z;
+}
+
+/* sub_8123360(r10 = toolkit) -> r0 (bool).
+ * r4 is saved and restored by the original's push/pop, so it is not written here. */
+Next sub_8123360(void) {
+    R0 = pet_navi_active(R10);
     RETURN_TO_CALLER();
 }
 
@@ -1776,71 +1779,79 @@ Next submenu_subchip_8124134(void) {
 }
 
 /* ── submenu_subchip_dispatch_8124144 ── */
-/* submenu_subchip_dispatch_8124144:
- * Per-frame handler of the sub-chip folder submenu (struct UnkSubMenu in r5).
- * If the menu is not flagged active (+0x11 bit 0), it first yields to the
- * chatbox: while a chatbox message holds the screen (flag 0x80) nothing
- * happens; while it is transitioning (flag 0x10) or the chatbox state
- * machine is still busy, the submenu is forced to state 4 (its "wait"
- * state). Otherwise it runs the per-mode step function selected by
- * state->mode (+3). The mode byte holds a byte offset into jt_8124188
- * (0, 4, 8, ...), not a small index. The handlers are called with
- * r0 = jt_8124188 and r1 = the mode byte, alongside the state in r5. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_submenu_subchip_dispatch_8124144;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_submenu_subchip_dispatch_8124144 call_chatbox_mask_eFlags2009F38_submenu_subchip_dispatch_8124144(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_submenu_subchip_dispatch_8124144){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1; } call_chatbox_GetState_8045F4C_result;
+/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
+static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C(void) {
+    GUEST_CALL(chatbox_GetState_8045F4C);
+    return (call_chatbox_GetState_8045F4C_result){ R0, R1 };
+}
+
+/* UnkSubMenu field offsets used by this function. */
+#define SUBMENU_HANDLER_INDEX   0x03  /* byte: offset into the handler table */
+#define SUBMENU_NEXT_STATE      0x02  /* byte: next state, set to 4 */
+#define SUBMENU_FLAGS           0x11  /* byte: bit 0 selects the handler path */
+
+/* Register form: jumps to a handler through its code address. The parameters
+ * set the argument registers: r0 = handler address, r1 = table index,
+ * r2 = caller's r2, r3/r4 = 0 (not read by the handler), r5 = state pointer. */
+static void call_substate_handler(u32 handler, u32 table_index, u32 r2, u32 r3, u32 r4, u32 state) {
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Looks up the handler for the state's handler index and calls it with
+ * r5 = state. The table index is the raw byte, not scaled, as in the original. */
+static void run_substate_handler(u32 state, u32 r2) {
+    u32 table_index = LD8(state + SUBMENU_HANDLER_INDEX);
+    u32 handler = LD32(A_jt_8124188 + table_index);
+    call_substate_handler(handler, table_index, r2, 0, 0, state);
+}
+
+/* Chooses between running the state's handler and moving to state 4 based on
+ * the chatbox flags. Returns the state pointer; the handler path returns with
+ * r5 = state, as the original does. */
+static u32 submenu_subchip_dispatch(u32 state, u32 r2) {
+    /* Bit 0 of the flags set: always run the handler. */
+    if (LD8(state + SUBMENU_FLAGS) & 1) {
+        run_substate_handler(state, r2);
+        return state;
+    }
+
+    /* Chatbox flag 0x80 must be set, otherwise nothing happens. */
+    if (call_chatbox_mask_eFlags2009F38_submenu_subchip_dispatch_8124144(0x80).r0 == 0)
+        return state;
+
+    /* Chatbox flag 0x10 set: move to state 4. */
+    if (!call_chatbox_mask_eFlags2009F38_submenu_subchip_dispatch_8124144(0x10).z) {
+        ST8(state + SUBMENU_NEXT_STATE, 4);
+        return state;
+    }
+
+    /* Chatbox flag 0x20 must be set, otherwise nothing happens. */
+    if (call_chatbox_mask_eFlags2009F38_submenu_subchip_dispatch_8124144(0x20).z)
+        return state;
+
+    /* Chatbox state clear: run the handler. Otherwise move to state 4. */
+    if (call_chatbox_GetState_8045F4C().r0 == 0) {
+        run_substate_handler(state, r2);
+        return state;
+    }
+
+    ST8(state + SUBMENU_NEXT_STATE, 4);
+    return state;
+}
+
+/* Thin adapter: r5 = state pointer in and out; r2 is read as an input. */
 Next submenu_subchip_dispatch_8124144(void) {
-    u32 state = R5;
-
-    if (!(LD8(state + 0x11) & 1)) {
-        /* Chatbox on screen at all? */
-        R0 = 0x80;
-        GUEST_CALL(chatbox_mask_eFlags2009F38);
-        if (R0 == 0)
-            RETURN_TO_CALLER();
-
-        /* Chatbox transitioning? Put the submenu on hold. */
-        R0 = 0x10;
-        GUEST_CALL(chatbox_mask_eFlags2009F38);
-        if (R0 != 0) {
-            ST8(state + 2, 4);
-            RETURN_TO_CALLER();
-        }
-
-        /* Chatbox waiting for input? */
-        R0 = 0x20;
-        GUEST_CALL(chatbox_mask_eFlags2009F38);
-        if (R0 == 0)
-            RETURN_TO_CALLER();
-
-        /* Chatbox state machine still running? Hold the submenu. */
-        GUEST_CALL(chatbox_GetState_8045F4C);
-        if (R0 != 0) {
-            ST8(state + 2, 4);
-            RETURN_TO_CALLER();
-        }
-    }
-
-    /* Run this frame's step for the current submenu mode. The mode byte
-     * is an offset into the jump table, so the cases are 0, 4, 8, ... */
-    R0 = A_jt_8124188;
-    R1 = LD8(state + 3);
-    switch (R1) {
-    case 0:
-    case 4:
-        GUEST_CALL(submenu_subchip_81241A0);
-        break;
-    case 8:
-        GUEST_CALL(submenu_subchip_8124230);
-        break;
-    case 0xC:
-        GUEST_CALL(submenu_subchip_812425C);
-        break;
-    case 0x10:
-        GUEST_CALL(submenu_subchip_812427C);
-        break;
-    case 0x14:
-        GUEST_CALL(submenu_subchip_81242AC);
-        break;
-    }
-
+    R5 = submenu_subchip_dispatch(R5, R2);
     RETURN_TO_CALLER();
 }
 
@@ -2079,87 +2090,107 @@ end:
 }
 
 /* ── sub_812453C ── */
-/* sub_812453C(r5 = text state):
- * Renders the next character of the active text entry into the text-box
- * tile buffer, then runs the follow-up update (sub_8124588).
- *
- * State layout at r5:
- *   +0x0C: text box active flag
- *   +0x0E: renderer result flag (cleared here, set from the render call)
- *   +0x0F: current character code (table entry minus 0x80)
- *   +0x14: index of the current text entry in the text table
- *
- * r4-r7 must survive the call to renderTextGfx (the original saves them
- * around the call); r8-r12 are whatever sub_8124588 leaves behind. */
-Next sub_812453C(void) {
-    R0 = 0;
-    ST8(R5 + 0xE, R0);                          /* no rendered glyph pending */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_sub_812453C;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_sub_812453C call_renderTextGfx_8045F8C_sub_812453C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_sub_812453C){ R0, R8, R9, R10, R11, R12 };
+}
 
-    if (LD8(R5 + 0xC) != 0) {                   /* text box active? */
-        /* Look up the current text entry's character code. */
-        u32 entryOffs = LD16(R5 + 0x14) << 1;   /* entries are 2 bytes apart */
-        u32 charCode = LD8(A_unk_201C400 + entryOffs) - 0x80;
-        ST8(R5 + 0xF, charCode);
+typedef struct { u32 r5; } call_sub_8124588_result;
+/* register form: generated wrapper: sub_8124588 has no typed C interface yet */
+static inline call_sub_8124588_result call_sub_8124588(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8124588);
+    return (call_sub_8124588_result){ R5 };
+}
 
-        /* renderTextGfx may clobber r4-r7, so keep the state pointer safe. */
-        u32 state = R5;
-        u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
+/* Text box refresh (sub_812453C). Clears the "drawn" byte at +0xE. If the box is
+ * active (+0xC != 0), it looks up a per-box value in a table indexed by +0x14, stores
+ * it at +0xF, and re-renders the box's text. Either way it finishes by calling
+ * sub_8124588 on the box, which returns the box pointer in r5. */
+static u32 refresh_text_box(u32 box) {
+    ST8(box + 0xE, 0);
+    if (LD8(box + 0xC) != 0) {
+        u32 table_index = (u32)LD16(box + 0x14) << 1;
+        u32 tile_value = (u32)LD8(A_unk_201C400 + table_index) - 0x80u;
+        ST8(box + 0xF, tile_value);
 
-        R0 = A_eTextScript201C100;              /* text script data */
-        R1 = charCode;                          /* character to render */
-        R2 = A_unk_201AA00;                     /* glyph/work buffer */
-        R3 = 0x6007000;                         /* VRAM destination */
-        R4 = 0xB;
-        R5 = 3;
-        R6 = A_dword_86A5D60;
-        R7 = 0;
-        GUEST_CALL(renderTextGfx_8045F8C);
-
-        R4 = savedR4;
-        R5 = state;
-        R6 = savedR6;
-        R7 = savedR7;
-
-        ST8(R5 + 0xE, R0);                      /* store render result */
+        /* Render the text: script, buffer, VRAM 0x6007000, width 0xB, mode 3. */
+        call_renderTextGfx_8045F8C_result_sub_812453C render = call_renderTextGfx_8045F8C_sub_812453C(
+            A_eTextScript201C100, tile_value, A_unk_201AA00, 0x6007000,
+            0xB, 3, A_dword_86A5D60, 0);
+        ST8(box + 0xE, render.r0);
     }
 
-    GUEST_CALL(sub_8124588);
+    return call_sub_8124588(box).r5;
+}
+
+Next sub_812453C(void) {
+    /* The text renderer clobbers r4, r6 and r7 (they are its arguments), so save
+     * the caller's values and restore them afterwards, as the original's push/pop does. */
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    R5 = refresh_text_box(R5);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8124588 ── */
-/* sub_8124588(r5 = background state struct):
- * Refills a 15x12-tile region of tile block 2 (a 32x32-tile background block).
- * If the flag byte at struct+0xE is nonzero, the tile ids come from the table
- * at submenuSubchipTileIds (via CopyBackgroundTiles); otherwise call_sub_3005EBA is used,
- * which picks the tile source itself (tile ids = 0). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline void call_call_sub_3005EBA_sub_8124588(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+}
+
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline void call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+}
+
+/* Draw the submenu subchip tiles. The byte at +0xE of the object selects the
+ * tile source: zero draws the plain 15x12 block at tile index 0, nonzero draws
+ * from the submenu subchip tile table. */
+static void draw_submenu_subchip(u32 object) {
+    u8 mode = LD8(object + 0xE);
+    if (mode == 0)
+        call_call_sub_3005EBA_sub_8124588(0xF, 0xC, 2, 0, 0xB, 6);
+    else
+        call_CopyBackgroundTiles(0xF, 0xC, 2, A_submenuSubchipTileIds, 0xB, 6);
+}
+
+/* sub_8124588(r5 = object) -> r5 is returned unchanged.
+ * Preserved r4 is saved before the call and restored after it. */
 Next sub_8124588(void) {
-    u32 state = R5;
-    u32 savedR4 = R4;
-
-    if ((LD8(state + 0xE) & 0xFF) != 0) {
-        /* flag set: copy tiles from the static tile-id table */
-        R0 = 0xF;              /* j */
-        R1 = 0xC;              /* i */
-        R2 = 2;                /* tile block 32x32 */
-        R3 = A_submenuSubchipTileIds;    /* tile ids */
-        R4 = 0xB;              /* j size */
-        R5 = 6;                /* i size */
-        GUEST_CALL(CopyBackgroundTiles);
-    } else {
-        /* flag clear: let the callee choose the tile source */
-        R0 = 0xF;              /* j */
-        R1 = 0xC;              /* i */
-        R2 = 2;                /* tile block 32x32 */
-        R3 = 0;                /* tile ids */
-        R4 = 0xB;              /* j size */
-        R5 = 6;                /* i size */
-        GUEST_CALL(call_sub_3005EBA);
-    }
-
-    /* the original restores r4-r7 from the stack before returning */
-    R4 = savedR4;
-    R5 = state;
+    /* register form: the callee wrappers overwrite r4 and r5 with their own
+     * arguments, and the original's pop {r4-r7} restores the entry values. */
+    u32 saved_r4 = R4;
+    u32 object = R5;
+    draw_submenu_subchip(object);
+    R4 = saved_r4;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -2195,42 +2226,54 @@ Next bg_CopyTileBlock2At2_6_8x12_81245BC(void) {
 }
 
 /* ── sub_81245D4 ── */
-/* sub_81245D4(r4, r5 = map object, r10 = toolkit):
- * Handler for an interacted-with map object. On regular map groups it marks
- * the object (state byte at +2 = 8) and runs chatbox script 6. On map groups
- * 0x80 and up it instead dispatches to one of the special handlers listed in
- * the table at off_812460C, indexed by a byte read from unk_201C400 at
- * [object+0x14] * 2 (entries 0x80/0x81 both map to the first handler).
- * Leaves r2 = the dispatched handler address (r0 = selector byte,
- * r1 = (selector - 0x80) * 4 as in the original); r5/r10 pass through. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5, r6; } call_chatbox_runScript201C100_812474C_result;
+/* register form: generated wrapper: chatbox_runScript201C100_812474C has no typed C interface yet */
+static inline call_chatbox_runScript201C100_812474C_result call_chatbox_runScript201C100_812474C(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript201C100_812474C);
+    return (call_chatbox_runScript201C100_812474C_result){ R1, R2, R3, R5, R6 };
+}
+
+/* Chatbox request for NPC/object dialog, based on the current map group.
+ * Map groups below 0x80 show the default text: the actor's state byte becomes 8
+ * and script 6 runs. From 0x80 up, the actor's script id selects a dialog handler
+ * from a jump table, and that handler is called. */
+
+#define FIRST_DIALOG_MAP_GROUP  0x80
+#define DIALOG_STATE_DEFAULT    8
+#define DIALOG_SCRIPT_DEFAULT   6
+
+/* register form: the handler is a code address taken from a jump table */
+static void call_dialog_handler(u32 handler_address, u32 table_entry, u32 table_offset) {
+    R0 = table_entry;
+    R1 = table_offset;
+    GUEST_CALL_ADDR(handler_address);
+}
+
+static void run_map_group_dialog(u32 toolkit, u32 context, u32 actor) {
+    u8 map_group = LD8(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_MapGroup);
+
+    if (map_group < FIRST_DIALOG_MAP_GROUP) {
+        ST8(actor + 2, DIALOG_STATE_DEFAULT);
+        call_chatbox_runScript201C100_812474C(DIALOG_SCRIPT_DEFAULT, context, actor);
+        return;
+    }
+
+    /* The actor's script id indexes a byte table; the byte selects a jump-table entry. */
+    u16 script_id = LD16(actor + 0x14);
+    u8 table_entry = LD8(A_unk_201C400 + (u32)script_id * 2);
+    u32 table_offset = ((u32)table_entry - FIRST_DIALOG_MAP_GROUP) << 2;
+    u32 handler_address = LD32(A_off_812460C + table_offset);
+
+    call_dialog_handler(handler_address, table_entry, table_offset);
+}
+
+/* sub_81245D4: r4 = context, r5 = actor, r10 = toolkit. No results; returns to caller. */
 Next sub_81245D4(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 mapGroup = LD8(gameState + oGameState_MapGroup);
-
-    if ((s32)mapGroup < 0x80) {
-        /* Regular map group: run the object's chatbox script. */
-        ST8(R5 + 2, 8);
-        R0 = 6;
-        GUEST_CALL(chatbox_runScript201C100_812474C);
-        RETURN_TO_CALLER();
-    }
-
-    /* Map group 0x80+: pick a handler from the dispatch table. */
-    u32 select = LD16(R5 + 0x14) * 2;
-    u32 kind = LD8(A_unk_201C400 + select);
-
-    R0 = kind;
-    R1 = (kind - 0x80) * 4;
-    R2 = LD32(A_off_812460C + R1);
-
-    switch (kind) {
-    case 0x80: case 0x81: GUEST_CALL(chatbox_textShowNextPage); break;
-    case 0x82:            GUEST_CALL(npc_runBeastOutDialog); break;
-    case 0x83:            GUEST_CALL(npc_showTextByStoryFlag); break;
-    case 0x84:            GUEST_CALL(t4_runConditionalChatboxScript); break;
-    case 0x85:            GUEST_CALL(npc_conditionalChat); break;
-    }
-
+    run_map_group_dialog(R10, R4, R5);
     RETURN_TO_CALLER();
 }
 
@@ -2329,33 +2372,51 @@ Next background_updateSceneStrips_812475C(void) {
 }
 
 /* ── sub_81247EC ── */
-/* sub_81247EC:
- * Draws six lines of text (the library/help entry descriptions). Each entry i
- * (0..5) renders text id byte_8124864[i] from script TextScript873D9FC into
- * the RAM buffer off_812482C[i], generating tiles to the VRAM destination
- * byte_8124848[i] (0x06004000 + i*0x200), using dword_86B7AE0 as graphics
- * source and an 8x1 tile block.
- * r5/r8-r12 afterwards are whatever renderTextGfx_8045F8C leaves behind;
- * r4/r6/r7 (and r8/r9) come back exactly as they entered. */
-Next sub_81247EC(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_sub_81247EC;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_sub_81247EC call_renderTextGfx_8045F8C_sub_81247EC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_sub_81247EC){ R8, R9, R10, R11, R12 };
+}
 
-    for (u32 i = 0; i < 6; i++) {
-        R0 = A_TextScript873D9FC;              /* text script bank */
-        R1 = LD16(A_byte_8124864 + i * 2);     /* text id: 0x80 .. 0x85 */
-        R2 = LD32(A_off_812482C + i * 4);      /* destination text buffer in RAM */
-        R3 = LD32(A_byte_8124848 + i * 4);     /* destination VRAM tile address */
-        R4 = 8;                                /* width in tiles */
-        R5 = 1;                                /* height in tiles */
-        R6 = A_dword_86B7AE0;                  /* font/graphics source */
-        R7 = 0;
-        GUEST_CALL(renderTextGfx_8045F8C);
+/* Draw the six text rows. Row i calls renderTextGfx_8045F8C with the text
+ * script, the row's text id (halfword table), its destination pointer and
+ * its position entry (word tables). The original's r4 is the table index,
+ * and the callee's arguments are fixed: r4 = 8, r5 = 1, r6 = dword_86B7AE0,
+ * r7 = 0. */
+static void draw_text_rows(void) {
+    for (u32 row = 0; row < 6; row++) {
+        u32 text_id = LD16(A_byte_8124864 + 2 * row);
+        u32 dest = LD32(A_off_812482C + 4 * row);
+        u32 position = LD32(A_byte_8124848 + 4 * row);
+        call_renderTextGfx_8045F8C_sub_81247EC(A_TextScript873D9FC, text_id, dest, position,
+                                   8, 1, A_dword_86B7AE0, 0);
     }
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* sub_81247EC: draws the six text rows. The original pushes r4-r7 on entry and
+ * pops them on exit, so they end with their entry values. Every call to the
+ * renderTextGfx wrapper overwrites r4-r7 as its arguments, so they are saved
+ * here and restored after the draw. r8-r12 keep the callee's results. */
+Next sub_81247EC(void) {
+    /* register form: r4-r7 are argument registers of renderTextGfx_8045F8C, so the
+     * wrapper overwrites them; the original saves and restores them, which is
+     * reproduced by saving the entry values here and writing them back. */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    draw_text_rows();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

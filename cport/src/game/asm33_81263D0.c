@@ -572,58 +572,65 @@ Next battle_updateChipSprite_8126630(void) {
 }
 
 /* ── sub_812674C ── */
-/* Helper for sub_812674C: blit `tiles` tiles of the graphic whose tile data
- * lives at byte_8124A8C into the buffer at dword_8124A94 via battle_queueAnimatedOamEntry,
- * with the first tile at x-coordinate `x`, y = 0x14.  `attr` carries the
- * extra attribute bits for the blit (0x10000000 vs. none).  Whatever
- * battle_queueAnimatedOamEntry leaves in R3 stays there, since the caller returns it. */
-static void blit_graphic(u32 x, u32 tiles, u32 attr)
-{
-    R0 = x;
-    R1 = 0x14;
-    R2 = 0;
-    R3 = tiles;
-    R4 = A_byte_8124A8C;
-    R6 = attr;
-    R7 = A_dword_8124A94;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5; } call_battle_queueAnimatedOamEntry_result;
+/* register form: generated wrapper: battle_queueAnimatedOamEntry has no typed C interface yet */
+static inline call_battle_queueAnimatedOamEntry_result call_battle_queueAnimatedOamEntry(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(battle_queueAnimatedOamEntry);
+    return (call_battle_queueAnimatedOamEntry_result){ R3, R5 };
 }
 
-/* sub_812674C(r5 = reveal state):
- * Progressively reveals a two-part tile graphic.  Step counter is at
- * R5+0xD, the limit at R5+0xE.  Once the step is non-zero the left part
- * (x = 0x58, 15 tiles, attribute 0x10000000) is drawn; the right part
- * (x = 0xE2, 16 tiles, no attribute bits) is drawn either right away
- * (step 0) or while the table byte_81267A0 still maps the step counter to
- * a segment index below the limit.  battle_queueAnimatedOamEntry's r3 result is passed
- * through to the caller; r4-r7 are preserved. */
-Next sub_812674C(void) {
-    /* The original pushes r4-r7 and pops them before returning, so the
-     * callee's scratch use of them must not leak out. */
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+/* sub_812674C: 0812674C-081267A8 THUMB, bn6f asm33.s:7211
+ * Queues an animated OAM entry when the byte at +0xD is nonzero. Then queues a second
+ * entry unless the table value for that byte is >= the byte at +0xE, which ends the
+ * function after the first entry.
+ * The original restores r4-r7 from the stack, so they are returned as they came in.
+ * r3 is left as the last queue call returned it. */
 
-    if (LD8(R5 + 0xD) != 0) {
-        /* Reveal in progress: draw the left part first. */
-        blit_graphic(0x58, 0xF, 0x10000000);
+#define STATE_KIND_OFS      0xD   /* row selector for the table; also gates the first entry */
+#define STATE_THRESHOLD_OFS 0xE
 
-        /* Keep drawing the right part only while segments remain: the
-         * table maps the step counter to the number of segments already
-         * done, and we stop once it reaches the limit at R5+0xE.  Both
-         * state bytes are re-read here because battle_queueAnimatedOamEntry may have
-         * advanced the animation. */
-        u32 limit = LD8(R5 + 0xE);
-        u32 segment = LD8(A_byte_81267A0 + LD8(R5 + 0xD));
-        if ((s32)segment < (s32)limit)
-            blit_graphic(0xE2, 0x10, 0);
-    } else {
-        /* Step 0: no left part yet, just draw the right part. */
-        blit_graphic(0xE2, 0x10, 0);
+typedef struct {
+    u32 r4;
+    u32 r5;
+    u32 r6;
+    u32 r7;
+} OamQueueRegs;
+
+static OamQueueRegs queue_status_oam_entries(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
+    u32 state = entry_r5;
+    OamQueueRegs out = { entry_r4, entry_r5, entry_r6, entry_r7 };
+
+    if (LD8(state + STATE_KIND_OFS) != 0) {
+        /* The callee returns r5 as well; later loads use that returned pointer. */
+        state = call_battle_queueAnimatedOamEntry(0x58, 0x14, 0, 0xF, A_byte_8124A8C,
+                                                  state, 0x10000000, A_dword_8124A94).r5;
+        u32 threshold = LD8(state + STATE_THRESHOLD_OFS);
+        u32 limit = LD8(A_byte_81267A0 + LD8(state + STATE_KIND_OFS));
+        if ((s32)limit >= (s32)threshold)   /* signed compare, as the original's bge */
+            return out;
     }
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+    call_battle_queueAnimatedOamEntry(0xE2, 0x14, 0, 0x10, A_byte_8124A8C,
+                                      state, 0, A_dword_8124A94);
+    return out;
+}
+
+/* Thin adapter: r4-r7 are restored to their entry values; r3 comes from the last call. */
+Next sub_812674C(void) {
+    OamQueueRegs regs = queue_status_oam_entries(R4, R5, R6, R7);
+    R4 = regs.r4;
+    R5 = regs.r5;
+    R6 = regs.r6;
+    R7 = regs.r7;
     RETURN_TO_CALLER();
 }
 
@@ -1577,50 +1584,79 @@ Next battle_buildPetNaviList_8127638(void) {
 }
 
 /* ── sub_8127718 ── */
-/* sub_8127718(r5 = textbox print state):
- * Prints pending characters of the text buffer byte_201D74C into the textbox
- * tile area at VRAM 0x600A000. r5+0x24 holds the index of the next character
- * to print and r5+0x26 the index one past the last pending one; when they are
- * equal there is nothing to do. Otherwise up to four characters are rendered,
- * each as a 0x200-byte slice at successively higher VRAM offsets, by calling
- * chatbox_renderGlyph_8127580. Characters with code >= 0x40 are first passed through
- * sub_8127760 (extended/control character handling), which may adjust the
- * code left in r0 before it is forwarded to chatbox_renderGlyph_8127580.
- *
- * r4-r7 are work registers here but must be restored for the caller, so their
- * entry values are saved and written back on exit. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_8127760 has no typed C interface yet */
+static inline void call_sub_8127760(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_8127760);
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_chatbox_renderGlyph_8127580_result;
+/* register form: generated wrapper: chatbox_renderGlyph_8127580 has no typed C interface yet */
+static inline call_chatbox_renderGlyph_8127580_result call_chatbox_renderGlyph_8127580(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(chatbox_renderGlyph_8127580);
+    return (call_chatbox_renderGlyph_8127580_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* sub_8127718: draw the text rows of one chat box.
+ * Walks row slots from the box's first row index up to its last one, drawing each glyph.
+ * The original pops r4-r7 at exit, so those registers come back as they were on entry. */
+
+#define TEXT_TILE_BASE   0x600A000u  /* VRAM base for the glyph tiles */
+#define TEXT_ROW_STRIDE  0x200u      /* VRAM offset advance per drawn row */
+#define TEXT_ROW_LIMIT   0x600       /* keep drawing while offset <= this */
+
+/* Guest register values to restore on return (the original's pop of r4-r7). */
+typedef struct {
+    u32 r4;
+    u32 r5;
+    u32 r6;
+    u32 r7;
+} entry_regs;
+
+/* Caveat: the glyph byte is passed again as r0 for the chatbox call. The original passes
+ * whatever r0 is after sub_8127760, which the generated wrapper does not return. */
+static void draw_chatbox_rows(u32 box) {
+    u32 row = LD16(box + 0x24);     /* first row index */
+    u32 offset = 0;                 /* VRAM offset of the current row */
+
+    if (row == LD16(box + 0x26))    /* nothing to draw */
+        return;
+
+    do {
+        u32 glyph = LD8(A_byte_201D74C + row);
+        if (glyph >= 0x40)
+            call_sub_8127760(glyph, box);
+
+        call_chatbox_renderGlyph_8127580_result res =
+            call_chatbox_renderGlyph_8127580(glyph, offset, TEXT_TILE_BASE,
+                                             A_TextScript873EA50, A_byte_2019A00,
+                                             box, offset, row);
+        box = res.r5;
+        row = res.r7 + 1;
+        offset = res.r6 + TEXT_ROW_STRIDE;
+    } while ((s32)offset <= TEXT_ROW_LIMIT);
+}
+
+/* Thin adapter. r8-r12 are left by the last callee, as in the original.
+ * register form: the chatbox wrapper overwrites r4, r6 and r7 with its callee's values,
+ * and the original's pop restores r4-r7 to their entry values, which a typed function cannot do. */
 Next sub_8127718(void) {
-    u32 savedR4 = R4;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
-
-    R7 = LD16(R5 + 0x24);          /* index of next character to print */
-    u32 endIndex = LD16(R5 + 0x26); /* one past the last pending character */
-
-    if (R7 != endIndex) {
-        R6 = 0;                    /* byte offset of the current slice in VRAM */
-        do {
-            R0 = LD8(A_byte_201D74C + R7); /* character code from the text buffer */
-
-            if (R0 >= 0x40)
-                GUEST_CALL(sub_8127760);   /* may rewrite the code in r0 */
-
-            /* Draw this character: r0 = code, r1 = slice offset,
-             * r2 = textbox VRAM base, r3 = script data, r4 = font table. */
-            R1 = R6;
-            R2 = 0x600A000;
-            R3 = A_TextScript873EA50;
-            R4 = A_byte_2019A00;
-            GUEST_CALL(chatbox_renderGlyph_8127580);
-
-            R7 += 1;               /* advance to the next character */
-            R6 += 0x200;           /* advance to the next VRAM slice */
-        } while ((s32)R6 <= 0x600);
-    }
-
-    R4 = savedR4;
-    R6 = savedR6;
-    R7 = savedR7;
+    entry_regs saved = { R4, R5, R6, R7 };
+    draw_chatbox_rows(saved.r5);
+    R4 = saved.r4;
+    R5 = saved.r5;
+    R6 = saved.r6;
+    R7 = saved.r7;
     RETURN_TO_CALLER();
 }
 
