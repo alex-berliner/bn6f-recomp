@@ -17,7 +17,8 @@ runs on the spare after each batch.
 | 2026-12-07 | retype batch 5: queue and source order | 40 | 40 | 40 | 294k | 29% / 56% | retype-5: 123 of 123 | 01f4bc7d |
 | 2026-12-07 | retype batch 6: queue and source order | 40 | 39 | 39 | 507k | 32% / 57% | retype-6: 123 of 123 | 83dc1d2d |
 | 2026-12-07 | retype batch 7: queue and source order | 40 | 39 | 39 | 1017k | 37% / 57% | retype-7: 123 of 123 | 9de76ab0 |
-| 2026-12-07 | retype batch 8: queue and source order | 40 | 37 | 36 | 696k | 44% / 64% | retype-8: 123 of 123 | next commit |
+| 2026-12-07 | retype batch 8: queue and source order | 40 | 37 | 36 | 696k | 44% / 64% | retype-8: 123 of 123 | 270af716 |
+| 2026-12-07 | retype batch 9: queue and source order | 40 | 40 | 0 | 816k | 45% / 64% | retype-9: 123 of 123 | next commit |
 
 Notes
 - The ow_player pilot: owMapObject_handlePlayerInteract_809D9E0 passed its 40 captured calls and failed 21 routes; it was taken out.
@@ -28,3 +29,10 @@ Notes
   fieldEntityTileAnimTick_8127F54, replaySpriteFrames_811F24C, all passing their captured calls); they were taken out
   (`uninstall` puts the register-form part back), story1, scn_w4m_mail and beastsp_r2b then passed (retype-2b), and the
   full suite on the final tree passed (retype-2c, 123 of 123, 0 failed). The other 36 rows left the queue.
+- Retype batch 8 (270af716): three functions were taken out. The gate's preserves check (tools/abi/preserves.py) failed on
+  sub_811A4DC and sub_811A640, whose typed forms leave r4/r6/r7 changed (farm.py's test does not see it); and
+  chatbox_80416F0 hangs beastsp_r1 at game frame 62720 (also beastsp_r2c, beastsp_r2d), found by halving the 22
+  batch-8 functions that route runs, with a clean build at each step (bis8-1 to bis8-5). Early suite and bisect runs of this batch were done
+  on incremental builds on the spare and some on game files extracted from git (old file times), so a stale object file was
+  possible; from then on every suite starts with `rm -rf cport/build`. Committed HEAD (batch 7) passed those routes on a clean
+  build (clean-head), and retype-8 (clean build, full, 123 of 123) is also the clean-build full run of everything through batch 8.
