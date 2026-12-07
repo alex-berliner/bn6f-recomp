@@ -894,76 +894,165 @@ Next battle_initNaviSprite_80B8CF8(void) {
 }
 
 /* ── battleObject_syncSpriteFromOwner_80B8DA6 ── */
-/* battleObject_syncSpriteFromOwner_80B8DA6: Sync secondary object (in r5) to its related primary object (in r4):
- *  - copy position offset (0x34..0x40) from r4 into r5, adding XVelocity/ZVelocity
- *    and subtracting the 0xC byte signed shifted left 16 from Y/Z.
- *  - copy bit 1 of related's flags into self's flags (clear bit 1 from r1 mask first).
- *  - mirror color shader / palette / alpha / flip / mosaic from related into self.
- *  - then if ExtraVars[0] != 0, run the sprite update unless time is stopped (or
- *    Param3 set), or unless battle is paused.
- *  - otherwise clear bit 1 of self flags and queue self for destroy.
- *  Preserves r4 r5 r7. */
-Next battleObject_syncSpriteFromOwner_80B8DA6(void) {
-    u32 r4 = LD32(R5 + oBattleObject_RelatedObject1Ptr);
-
-    /* Copy position block (3 u32s at offset 0x34) from r4 -> r5,
-     * adding this frame's XVelocity to X and ZVelocity to Z,
-     * and subtracting (signed byte at offset 0xC) << 16 from Y and Z. */
-    u32 src = r4 + 0x34;
-    u32 dst = R5 + 0x34;
-    u32 x = LD32(src);
-    u32 y = LD32(src + 4);
-    u32 z = LD32(src + 8);
-    x += LD32(R5 + oBattleObject_XVelocity);
-    z += LD32(R5 + oBattleObject_ZVelocity);
-    s32 height = (s32)((s8)LD32(R5 + 0xC)) << 16;
-    y -= (u32)height;
-    z -= (u32)height;
-    ST32(dst, x);
-    ST32(dst + 4, y);
-    ST32(dst + 8, z);
-
-    /* Copy bit 1 of related's flags into self's flags. */
-    u8 self_flags = LD8(R5);
-    self_flags &= (u8)~2;
-    self_flags |= (u8)(LD8(r4) & 2);
-    ST8(R5, self_flags);
-
-    /* Mirror visual state from related into self. */
-    R0 = LD32(R5 + oBattleObject_RelatedObject1Ptr);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_getColorShader has no typed C interface yet */
+static inline u32 call_sprite_getColorShader_battleObject_syncSpriteFromOwner_80B8DA6(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sprite_getColorShader);
+    return R0;
+}
+
+/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
+static inline void call_sprite_setColorShader_battleObject_syncSpriteFromOwner_80B8DA6(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setColorShader);
+}
 
-    R0 = LD32(R5 + oBattleObject_RelatedObject1Ptr);
+typedef struct { u32 r1; } call_sprite_getFinalPalette_result_battleObject_syncSpriteFromOwner_80B8DA6;
+/* register form: generated wrapper: sprite_getFinalPalette has no typed C interface yet */
+static inline call_sprite_getFinalPalette_result_battleObject_syncSpriteFromOwner_80B8DA6 call_sprite_getFinalPalette_battleObject_syncSpriteFromOwner_80B8DA6(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sprite_getFinalPalette);
-    GUEST_CALL(sprite_setFinalPalette);
+    return (call_sprite_getFinalPalette_result_battleObject_syncSpriteFromOwner_80B8DA6){ R1 };
+}
 
-    R0 = LD32(R5 + oBattleObject_RelatedObject1Ptr);
+typedef struct { u32 r0, r2; } call_sprite_getMosaicScalingParameters_result_battleObject_syncSpriteFromOwner_80B8DA6;
+/* register form: generated wrapper: sprite_getMosaicScalingParameters has no typed C interface yet */
+static inline call_sprite_getMosaicScalingParameters_result_battleObject_syncSpriteFromOwner_80B8DA6 call_sprite_getMosaicScalingParameters_battleObject_syncSpriteFromOwner_80B8DA6(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sprite_getMosaicScalingParameters);
+    return (call_sprite_getMosaicScalingParameters_result_battleObject_syncSpriteFromOwner_80B8DA6){ R0, R2 };
+}
+
+typedef struct { u32 r7; } call_sprite_setAlpha_result_battleObject_syncSpriteFromOwner_80B8DA6;
+/* register form: generated wrapper: sprite_setAlpha has no typed C interface yet */
+static inline call_sprite_setAlpha_result_battleObject_syncSpriteFromOwner_80B8DA6 call_sprite_setAlpha_battleObject_syncSpriteFromOwner_80B8DA6(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
     GUEST_CALL(sprite_setAlpha);
+    return (call_sprite_setAlpha_result_battleObject_syncSpriteFromOwner_80B8DA6){ R7 };
+}
 
-    R0 = LD32(R5 + oBattleObject_RelatedObject1Ptr);
+/* register form: generated wrapper: sprite_getFlip has no typed C interface yet */
+static inline u32 call_sprite_getFlip(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sprite_getFlip);
+    return R0;
+}
+
+typedef struct { u32 r2, r3; bool c, v; } call_sprite_setFlip_result;
+/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
+static inline call_sprite_setFlip_result call_sprite_setFlip_battleObject_syncSpriteFromOwner_80B8DA6(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setFlip);
+    return (call_sprite_setFlip_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* If ExtraVars[0] == 0, mark for destroy and bail. */
-    if (LD32(LD32(R5 + oBattleObject_ExtraVars)) == 0) {
-        ST8(R5, (u8)(LD8(R5) & (u8)~2));
-        ST32(R5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
-        RETURN_TO_CALLER();
-    }
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isTimeStop_result_battleObject_syncSpriteFromOwner_80B8DA6;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_battleObject_syncSpriteFromOwner_80B8DA6 call_battle_isTimeStop_battleObject_syncSpriteFromOwner_80B8DA6(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battleObject_syncSpriteFromOwner_80B8DA6){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* Otherwise: skip the sprite update if Param3 is set, or if time is stopped.
-     * Skip the sprite update if battle is paused too. */
-    if (LD8(R5 + oBattleObject_Param3) == 0) {
-        GUEST_CALL(battle_isTimeStop);
-        if (!ZERO_FLAG()) RETURN_TO_CALLER();
-    }
-
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isPaused_result_battleObject_syncSpriteFromOwner_80B8DA6;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result_battleObject_syncSpriteFromOwner_80B8DA6 call_battle_isPaused_battleObject_syncSpriteFromOwner_80B8DA6(void) {
     GUEST_CALL(battle_isPaused);
-    if (!ZERO_FLAG()) RETURN_TO_CALLER();
+    return (call_battle_isPaused_result_battleObject_syncSpriteFromOwner_80B8DA6){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_updateSprite_result_battleObject_syncSpriteFromOwner_80B8DA6;
+/* register form: generated wrapper: object_updateSprite has no typed C interface yet */
+static inline call_object_updateSprite_result_battleObject_syncSpriteFromOwner_80B8DA6 call_object_updateSprite_battleObject_syncSpriteFromOwner_80B8DA6(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_updateSprite);
+    return (call_object_updateSprite_result_battleObject_syncSpriteFromOwner_80B8DA6){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Helper for sprite_setFinalPalette, which has no generated wrapper.
+ * register form: the callee takes its arguments in r0 (owner) and r1 (palette). */
+static void call_sprite_setFinalPalette_raw(u32 owner, u32 palette) {
+    R0 = owner;
+    R1 = palette;
+    GUEST_CALL(sprite_setFinalPalette);
+}
+
+/* battleObject_syncSpriteFromOwner_80B8DA6: 080B8DA6-080B8E30
+ * Copies the owner's sprite position (plus this object's velocity and a height
+ * offset) into this object, merges the owner's bit 1 flag, and syncs the owner's
+ * sprite appearance to this object's sprite. Then it updates this object's sprite
+ * unless time is stopped or the battle is paused. If the extra-vars target is
+ * empty, the object is marked destroyed instead. Returns the object pointer, which
+ * object_updateSprite may change. */
+static u32 sync_sprite_from_owner(u32 obj) {
+    u32 owner = LD32(obj + oBattleObject_RelatedObject1Ptr);
+
+    /* Position: owner position + own velocity, with Y and Z lowered by a height
+     * offset taken from the signed byte at +0xC, shifted into the high halfword. */
+    u32 posX = LD32(owner + 0x34) + LD32(obj + oBattleObject_XVelocity);
+    u32 posY = LD32(owner + 0x38);
+    u32 posZ = LD32(owner + 0x3C) + LD32(obj + oBattleObject_ZVelocity);
+    u32 heightOffset = (u32)LDS8(obj + 0xC) << 16;
+    posY -= heightOffset;
+    posZ -= heightOffset;
+    ST32(obj + 0x34, posX);
+    ST32(obj + 0x38, posY);
+    ST32(obj + 0x3C, posZ);
+
+    /* Bit 1 of the flags is copied from the owner; the other bits stay. */
+    u32 flags = (LD8(obj + oObjectHeader_Flags) & ~2u)
+              | (LD8(owner + oObjectHeader_Flags) & 2u);
+    ST8(obj + oObjectHeader_Flags, flags);
+
+    /* Copy the owner's sprite look (colour shader, palette, alpha, flip) to this object. */
+    call_sprite_setColorShader_battleObject_syncSpriteFromOwner_80B8DA6(
+        call_sprite_getColorShader_battleObject_syncSpriteFromOwner_80B8DA6(LD32(obj + oBattleObject_RelatedObject1Ptr)), obj);
+
+    {
+        u32 spriteOwner = LD32(obj + oBattleObject_RelatedObject1Ptr);
+        /* r0 still holds the owner after the getter, as in the original. */
+        u32 palette = call_sprite_getFinalPalette_battleObject_syncSpriteFromOwner_80B8DA6(spriteOwner).r1;
+        call_sprite_setFinalPalette_raw(spriteOwner, palette);
+    }
+
+    {
+        call_sprite_getMosaicScalingParameters_result_battleObject_syncSpriteFromOwner_80B8DA6 mosaic =
+            call_sprite_getMosaicScalingParameters_battleObject_syncSpriteFromOwner_80B8DA6(LD32(obj + oBattleObject_RelatedObject1Ptr));
+        call_sprite_setAlpha_battleObject_syncSpriteFromOwner_80B8DA6(mosaic.r0, mosaic.r2, obj);
+    }
+
+    {
+        u32 flip = call_sprite_getFlip(LD32(obj + oBattleObject_RelatedObject1Ptr));
+        call_sprite_setFlip_battleObject_syncSpriteFromOwner_80B8DA6(flip, obj);
+    }
+
+    /* No extra-vars target: mark this object as destroyed. */
+    u32 extraVars = LD32(obj + oBattleObject_ExtraVars);
+    if (LD32(extraVars) == 0) {
+        ST8(obj + oObjectHeader_Flags, LD8(obj + oObjectHeader_Flags) & ~2u);
+        ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+        return obj;
+    }
+
+    /* The time-stop check is skipped when Param3 is set. Z clear means time is stopped. */
+    if (LD8(obj + oBattleObject_Param3) == 0) {
+        if (!call_battle_isTimeStop_battleObject_syncSpriteFromOwner_80B8DA6().z)
+            return obj;
+    }
+
+    /* Z clear means the battle is paused. */
+    if (!call_battle_isPaused_battleObject_syncSpriteFromOwner_80B8DA6().z)
+        return obj;
+
+    return call_object_updateSprite_battleObject_syncSpriteFromOwner_80B8DA6(obj).r5;
+}
+
+Next battleObject_syncSpriteFromOwner_80B8DA6(void) {
+    R5 = sync_sprite_from_owner(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2321,65 +2410,130 @@ Next sub_80C0C48(void) {
 }
 
 /* ── sub_80C0C8C ── */
-/* sub_80C0C8C(r5 = battle object):
- *   clears a flag at object->ExtraVars.byte4 then frees the object's memory.
- *   Preserves r5 across the free call so the caller can keep using it. */
-Next sub_80C0C8C(void) {
-    u8 *extra = (u8 *)LD32(R5 + oBattleObject_ExtraVars + 4);
-
-    ST8((u32)extra, 0);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result call_object_freeMemory(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Clear the byte that the object's extra-vars pointer refers to, then free the object's memory.
+ * Returns the object pointer as object_freeMemory leaves it in r5. */
+static u32 clear_extra_byte_and_free(u32 object) {
+    u32 extra_ptr = LD32(object + (oBattleObject_ExtraVars + 4));
+    ST8(extra_ptr, 0);
+    return call_object_freeMemory(object).r5;
+}
+
+/* sub_80C0C8C(r5 = object) -> r5 */
+Next sub_80C0C8C(void) {
+    R5 = clear_extra_byte_and_free(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_80C0D98 ── */
-/* sub_80C0D98: Spawn a dimming collision region for a battle object.
- * r0, r1 = base XY / extra args (passed through)
- * r5     = battle object pointer (preserved across the call)
- * Spawns a "dimming" collision region (type 3) using the object's damage/stamina
- * damage counter value as its region index. */
-Next sub_80C0D98(void) {
-    /* Region type 3 = dimming; Z = 0; world Y offset 0x14.0 */
-    R2 = 0;
-    R3 = 0x14 << 16;
-    /* Sprite tile + palette attribute for the dimming region. */
-    R4 = 0x04050001;
-    /* Use the object's damage/stamina counter value as the collision region ID. */
-    R6 = LD32(R5 + oBattleObject_DamageAndStaminaDamageCounterDisabler);
-    R7 = 3;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_object_spawnDimmingCollisionRegion_result;
+/* register form: generated wrapper: object_spawnDimmingCollisionRegion has no typed C interface yet */
+static inline call_object_spawnDimmingCollisionRegion_result call_object_spawnDimmingCollisionRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(object_spawnDimmingCollisionRegion);
+    return (call_object_spawnDimmingCollisionRegion_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Spawns the dimming collision region for a battle object. The region
+ * parameters are fixed; the object's damage-counter disabler is read
+ * from the object and passed along. The callee's r5 is left in place. */
+static void spawn_dimming_collision_region(u32 arg0, u32 arg1, u32 battleObject) {
+    u32 counterDisabler = LD32(battleObject + oBattleObject_DamageAndStaminaDamageCounterDisabler);
+    call_object_spawnDimmingCollisionRegion(arg0, arg1, 0, 0x140000, 0x4050001,
+                                            battleObject, counterDisabler, 3);
+}
+
+/* sub_80C0D98(r0, r1, r5 = battle object); r5 is left as the callee leaves it. */
+Next sub_80C0D98(void) {
+    spawn_dimming_collision_region(R0, R1, R5);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_80C0DB0 ── */
-Next sub_80C0DB0(void) {
-    /* Apply the colour shader to the battle object sprite. The shader index
-     * is computed from the object's Unk_19 field as: idx * 0x421 (i.e.
-     * (idx << 5 + idx) << 5 + idx), selecting one of a packed table. */
-    u32 idx = LD8(R5 + oBattleObject_WobbleOrEffectTimer);
-    R0 = ((idx << 5) + idx) << 5;
-    R0 = R0 + idx;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setColorShader_result_sub_80C0DB0;
+/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
+static inline call_sprite_setColorShader_result_sub_80C0DB0 call_sprite_setColorShader_sub_80C0DB0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setColorShader);
+    return (call_sprite_setColorShader_result_sub_80C0DB0){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Passes the object's wobble/effect timer, scaled by 1057 (the original's
+ * shift-and-add chain computes timer * 33 * 32 + timer), as the shader
+ * index to sprite_setColorShader. The object pointer is passed through as r5. */
+static void set_wobble_color_shader(u32 object) {
+    u32 timer = LD8(object + oBattleObject_WobbleOrEffectTimer);
+    u32 shader_index = timer * 1057u;
+    call_sprite_setColorShader_sub_80C0DB0(shader_index, object);
+}
+
+/* No outputs: r0, r1, r3 and the flags are clobbers. */
+Next sub_80C0DB0(void) {
+    set_wobble_color_shader(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_80C0DC2 ── */
-/* sub_80C0DC2: apply small random variance to the battle object's position
- * (X/Y) and spawn a t1/0x0 effect object for it.
- *   inputs:  r5 lr
- *   preserved: r5 r6 r7
- */
-Next sub_80C0DC2(void) {
-    R0 = 0x10;
-    R1 = LD32(R5 + oBattleObject_X);
-    R2 = LD32(R5 + oBattleObject_Y);
-    R3 = LD32(R5 + oBattleObject_Z);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r6, r7; } call_AddRandomVarianceToTwoCoords_result;
+/* register form: generated wrapper: AddRandomVarianceToTwoCoords has no typed C interface yet */
+static inline call_AddRandomVarianceToTwoCoords_result call_AddRandomVarianceToTwoCoords(u32 r0, u32 r1, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R3 = r3;
     GUEST_CALL(AddRandomVarianceToTwoCoords);
+    return (call_AddRandomVarianceToTwoCoords_result){ R1, R2, R3, R6, R7 };
+}
 
-    R4 = 0x26;
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_spawn_t1_0x0_EffectObject_result_sub_80C0DC2;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result_sub_80C0DC2 call_spawn_t1_0x0_EffectObject_sub_80C0DC2(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
     GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result_sub_80C0DC2){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+#define EFFECT_VARIANCE 0x10  /* random spread applied to the effect's position */
+#define EFFECT_ID       0x26  /* effect object to spawn */
+
+/* Spawn effect 0x26 at a randomly jittered point around a battle object.
+ * Only X and Z go through the variance routine; Y is used as it is.
+ * The registers and flags left behind are those of the spawn call. */
+static void spawn_effect_near_object(u32 object) {
+    u32 x = LD32(object + oBattleObject_X);
+    u32 y = LD32(object + oBattleObject_Y);
+    u32 z = LD32(object + oBattleObject_Z);
+
+    call_AddRandomVarianceToTwoCoords_result jittered =
+        call_AddRandomVarianceToTwoCoords(EFFECT_VARIANCE, x, z);
+
+    call_spawn_t1_0x0_EffectObject_sub_80C0DC2(jittered.r1, y, jittered.r3, EFFECT_ID);
+}
+
+/* sub_80C0DC2(r5 = battle object) */
+Next sub_80C0DC2(void) {
+    spawn_effect_near_object(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2592,79 +2746,119 @@ Next battleObject_spawnOrUpdateFromRelated_80C0E24(void) {
 }
 
 /* ── sub_80C0EE2 ── */
-/* sub_80C0EE2 — battle object sub-state: on first entry sets up a 4-frame timer
- * (and pokes a helper on RelatedObject1 when Param4 != 0); once the timer
- * elapses, clears bit 1 of header flags, fires an effect tied to the related
- * object's NameID, optionally tears down the related object, and queues this
- * object for destruction.
- *
- * inputs:  R5 (this), R10, LR
- * outputs: R5, R8, R9, R10, R11, R12
- * clobbers: nz, c, v, R0-R3, R6, R7, LR
- * preserved: R4
- */
-Next sub_80C0EE2(void) {
-    /* First-pass init: runs only when PhaseInitialized == 0. */
-    if (LD8(R5 + oBattleObject_PhaseInitialized) == 0) {
-        if (LD8(R5 + oBattleObject_Param4) != 0) {
-            u32 related = LD32(R5 + oBattleObject_RelatedObject1Ptr);
-            u32 extra   = LD32(R5 + oBattleObject_ExtraVars);
-            if (extra == 2) {
-                R0 = related;
-                R1 = 0;
-                GUEST_CALL(battle_objectCleanup);
-            } else {
-                R0 = related;
-                GUEST_CALL(sub_80E146C);
-            }
-        }
-        ST16(R5 + oBattleObject_Timer, 4);
-        ST8(R5 + oBattleObject_PhaseInitialized, 4);
-    }
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_objectCleanup_result;
+/* register form: generated wrapper: battle_objectCleanup has no typed C interface yet */
+static inline call_battle_objectCleanup_result call_battle_objectCleanup(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_objectCleanup);
+    return (call_battle_objectCleanup_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    /* Tick the timer down; preserve the original's SUBS-style flags
-     * (the bgt below branches on the signed-compare result). */
-    u32 timer = LD16(R5 + oBattleObject_Timer);
-    SET_FLAGS_CMP(timer, 1);   /* SUBS timer, #1 → compare (timer - 1) vs 0 */
-    timer -= 1;
-    ST16(R5 + oBattleObject_Timer, (u16)timer);
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_80E146C_result;
+/* register form: generated wrapper: sub_80E146C has no typed C interface yet */
+static inline call_sub_80E146C_result call_sub_80E146C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_80E146C);
+    return (call_sub_80E146C_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    /* Branch on the signed-compare flags: bgt → timer > 0 keeps going. */
-    if (!NEGATIVE_FLAG() && !ZERO_FLAG()) {
-        /* Timer still positive: just run the per-frame sprite/timestop update. */
-        GUEST_CALL(object_updateSpriteTimestop);
-        RETURN_TO_CALLER();
-    }
-
-    /* Timer elapsed: clear bit 1 of the object's header flags. */
-    ST8(R5 + oObjectHeader_Flags, LD8(R5 + oObjectHeader_Flags) & ~(u8)2);
-
-    u32 related = LD32(R5 + oBattleObject_RelatedObject1Ptr);
-
-    /* Trigger an effect based on the related object's NameID. */
-    R0 = LD16(related + oBattleObject_NameID);
+typedef struct { u32 r0, r1; bool v; } call_unpackVerActorTyAndAIIdx_800F29C_result;
+/* register form: generated wrapper: unpackVerActorTyAndAIIdx_800F29C has no typed C interface yet */
+static inline call_unpackVerActorTyAndAIIdx_800F29C_result call_unpackVerActorTyAndAIIdx_800F29C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(unpackVerActorTyAndAIIdx_800F29C);
-    R2 = 1;
-    u32 saved_r4 = R4;   /* the original pushes and pops r4; the teardown handler may change it */
-    GUEST_CALL(battle_runObjectTeardownByNameID);
+    return (call_unpackVerActorTyAndAIIdx_800F29C_result){ R0, R1, OVERFLOW_FLAG() };
+}
 
-    /* If Param4 == 0, also poke the teardown helper on RelatedObject1. */
-    if (LD8(R5 + oBattleObject_Param4) == 0) {
-        u32 extra = LD32(R5 + oBattleObject_ExtraVars);
-        if (extra == 2) {
-            R0 = related;
-            GUEST_CALL(battle_killObjectWithDependents);
-        } else {
-            R0 = related;
-            GUEST_CALL(battle_flagSelfAndRelatedForRemoval);
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_runObjectTeardownByNameID_result;
+/* register form: generated wrapper: battle_runObjectTeardownByNameID has no typed C interface yet */
+static inline call_battle_runObjectTeardownByNameID_result call_battle_runObjectTeardownByNameID(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_runObjectTeardownByNameID);
+    return (call_battle_runObjectTeardownByNameID_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_killObjectWithDependents_result;
+/* register form: generated wrapper: battle_killObjectWithDependents has no typed C interface yet */
+static inline call_battle_killObjectWithDependents_result call_battle_killObjectWithDependents(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_killObjectWithDependents);
+    return (call_battle_killObjectWithDependents_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_flagSelfAndRelatedForRemoval_result;
+/* register form: generated wrapper: battle_flagSelfAndRelatedForRemoval has no typed C interface yet */
+static inline call_battle_flagSelfAndRelatedForRemoval_result call_battle_flagSelfAndRelatedForRemoval(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_flagSelfAndRelatedForRemoval);
+    return (call_battle_flagSelfAndRelatedForRemoval_result){ R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_updateSpriteTimestop_result;
+/* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
+static inline call_object_updateSpriteTimestop_result call_object_updateSpriteTimestop(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSpriteTimestop);
+    return (call_object_updateSpriteTimestop_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* ExtraVars value that selects the "clean up / kill with dependents" handling
+ * of the related object */
+#define RELATED_KIND_WITH_DEPENDENTS 2
+
+/* Frames to wait before the related object is torn down */
+#define TEARDOWN_DELAY_FRAMES 4
+
+/* Battle object update: wait a few frames, tear down the related object,
+ * then switch this object to its destroy state. */
+static void update_related_object_teardown(u32 self) {
+    if (LD8(self + oBattleObject_PhaseInitialized) == 0) {
+        /* First frame: with Param4 set, the related object is removed right away */
+        if (LD8(self + oBattleObject_Param4) != 0) {
+            u32 related = LD32(self + oBattleObject_RelatedObject1Ptr);
+            if (LD32(self + oBattleObject_ExtraVars) == RELATED_KIND_WITH_DEPENDENTS)
+                call_battle_objectCleanup(related, 0);
+            else
+                call_sub_80E146C(related);
         }
+        ST16(self + oBattleObject_Timer, TEARDOWN_DELAY_FRAMES);
+        ST8(self + oBattleObject_PhaseInitialized, 4);
     }
 
-    /* Queue this object for destruction. */
-    ST32(R5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    s32 timer = (s32)LD16(self + oBattleObject_Timer) - 1;
+    ST16(self + oBattleObject_Timer, timer);
 
-    GUEST_CALL(object_updateSpriteTimestop);
-    R4 = saved_r4;       /* pop {r4,pc} */
+    if (timer <= 0) {
+        /* Clear flag bit 1 of the object header */
+        ST8(self + oObjectHeader_Flags, LD8(self + oObjectHeader_Flags) & ~2);
+
+        /* Run the name-specific teardown for the related object */
+        u32 related = LD32(self + oBattleObject_RelatedObject1Ptr);
+        call_unpackVerActorTyAndAIIdx_800F29C_result name =
+            call_unpackVerActorTyAndAIIdx_800F29C(LD16(related + oBattleObject_NameID));
+        self = call_battle_runObjectTeardownByNameID(name.r0, name.r1, self).r5;
+
+        /* Without Param4, the related object has not been removed yet */
+        if (LD8(self + oBattleObject_Param4) == 0) {
+            if (LD32(self + oBattleObject_ExtraVars) == RELATED_KIND_WITH_DEPENDENTS)
+                call_battle_killObjectWithDependents(related);
+            else
+                call_battle_flagSelfAndRelatedForRemoval(related);
+        }
+
+        ST32(self + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    }
+
+    call_object_updateSpriteTimestop(self);
+}
+
+/* sub_80C0EE2(r5 = battle object) */
+Next sub_80C0EE2(void) {
+    update_related_object_teardown(R5);
     RETURN_TO_CALLER();
 }
 
@@ -4444,28 +4638,39 @@ Next t3_0x4_80C53C0(void) {
 }
 
 /* ── sub_80C53E4 ── */
-/* sub_80C53E4(r5 = BattleObject*, lr):
- * On object destruction, if the object's Param3 flag is set, crack the panel
- * under it (X,Y) before running the generic destruction routine.
- */
-Next sub_80C53E4(void) {
-    /* push {lr} */ {
-        u32 saved_lr = LR;
-        SP -= 4;
-        ST32(SP, saved_lr);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_object_crackPanel_result;
+/* register form: generated wrapper: object_crackPanel has no typed C interface yet */
+static inline call_object_crackPanel_result call_object_crackPanel(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_crackPanel);
+    return (call_object_crackPanel_result){ R2, R3, R4, R5, R6, R7, R10 };
+}
 
-        if (LD8(R5 + oBattleObject_Param3) != 0) {
-            R0 = LD8(R5 + oBattleObject_PanelX);
-            R1 = LD8(R5 + oBattleObject_PanelY);
-            GUEST_CALL(object_crackPanel);
-        }
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result;
+/* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
+static inline call_object_genericDestroy_result call_object_genericDestroy(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_genericDestroy);
+    return (call_object_genericDestroy_result){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-        GUEST_CALL(object_genericDestroy);
-
-        LR = LD32(SP);
-        SP += 4;
-        RETURN_TO_CALLER();
+/* object_crackPanel can leave a new value in r5, so genericDestroy gets
+ * whatever r5 it returns when the crack branch ran. */
+static u32 crack_panel_then_destroy(u32 battle_object) {
+    if (LD8(battle_object + oBattleObject_Param3) != 0) {
+        u32 panel_x = LD8(battle_object + oBattleObject_PanelX);
+        u32 panel_y = LD8(battle_object + oBattleObject_PanelY);
+        battle_object = call_object_crackPanel(panel_x, panel_y).r5;
     }
+    return call_object_genericDestroy(battle_object).r5;
+}
+
+/* sub_80C53E4(r5 = battle object) -> r5 */
+Next sub_80C53E4(void) {
+    R5 = crack_panel_then_destroy(R5);
+    RETURN_TO_CALLER();
 }
 
 /* ── battleObject_snakeArmUpdate_80C54E0 ── */
@@ -4510,38 +4715,57 @@ Next battleObject_snakeArmUpdate_80C54E0(void) {
 }
 
 /* ── sub_80C5590 ── */
-/* sub_80C5590(r0, r1, r5 = this, lr = return):
- *   Spawn/initialize a sibling battle object from `this` (R5), inheriting its
- *   params, counter/disabler word, extra-vars and element. The newly created
- *   object has its RelatedObject1Ptr wired to this->RelatedObject1Ptr. The
- *   caller's R0/R1 are pushed and restored verbatim across the call. */
-Next sub_80C5590(void) {
-    /* Push {r0,r1,lr} so the caller can resume with its original R0/R1. */
-    u32 frame = SP;
-    SP -= 12;
-    ST32(SP,        R0);
-    ST32(SP + 4,    R1);
-    ST32(SP + 8,    LR);
-
-    /* Seed battle_spawnType4WithExtraVars with this object's state and ask it to allocate a new
-     * battle object (r3 = 0 means "create new"). */
-    R3 = 0;
-    R4 = LD32(R5 + oBattleObject_Params);
-    R6 = LD32(R5 + oBattleObject_DamageAndStaminaDamageCounterDisabler);
-    R7 = LD32(R5 + oBattleObject_ExtraVars);
-    R2 = LD8(R5 + oBattleObject_Element);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r5; } call_battle_spawnType4WithExtraVars_result;
+/* register form: generated wrapper: battle_spawnType4WithExtraVars has no typed C interface yet */
+static inline call_battle_spawnType4WithExtraVars_result call_battle_spawnType4WithExtraVars(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(battle_spawnType4WithExtraVars);
+    return (call_battle_spawnType4WithExtraVars_result){ R0, R2, R3, R5 };
+}
 
-    /* Link the new object back to the same RelatedObject1Ptr as this one. */
-    R1 = LD32(R5 + oBattleObject_RelatedObject1Ptr);
-    ST32(R0 + oBattleObject_RelatedObject1Ptr, R1);
+/* Result of sub_80C5590: r0 and r1 are the caller's values, returned unchanged
+ * (the original pops them back from the stack). r5 is the callee's r5 output. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r5;
+} spawn_linked_result;
 
-    /* Pop {r0,r1,pc}: restore caller's R0/R1 and return via saved LR. */
-    R0     = LD32(SP);
-    R1     = LD32(SP + 4);
-    u32 lr = LD32(SP + 8);
-    SP = frame;
-    RETURN_TO(lr);
+/* Spawn a type-4 object owned by `owner` and link its RelatedObject1Ptr to the
+ * new object's owner-side related object. */
+static spawn_linked_result spawn_linked_object(u32 caller_r0, u32 caller_r1, u32 owner) {
+    u32 params = LD32(owner + oBattleObject_Params);
+    u32 disabler = LD32(owner + oBattleObject_DamageAndStaminaDamageCounterDisabler);
+    u32 extra_vars = LD32(owner + oBattleObject_ExtraVars);
+    u32 element = LD8(owner + oBattleObject_Element);
+
+    call_battle_spawnType4WithExtraVars_result spawned =
+        call_battle_spawnType4WithExtraVars(caller_r0, caller_r1, element, 0,
+                                            params, owner, disabler, extra_vars);
+
+    /* Copy the related-object pointer from the callee's r5 into the object in r0. */
+    u32 related = LD32(spawned.r5 + oBattleObject_RelatedObject1Ptr);
+    ST32(spawned.r0 + oBattleObject_RelatedObject1Ptr, related);
+
+    spawn_linked_result result = { caller_r0, caller_r1, spawned.r5 };
+    return result;
+}
+
+/* sub_80C5590: r0 and r1 pass through unchanged; r5 becomes the callee's r5. */
+Next sub_80C5590(void) {
+    spawn_linked_result res = spawn_linked_object(R0, R1, R5);
+    R0 = res.r0;
+    R1 = res.r1;
+    R5 = res.r5;
+    RETURN_TO_CALLER();
 }
 
 /* ── t3_0x5_80C55B0 ── */

@@ -2807,17 +2807,31 @@ Next sub_8134138(void) {
 }
 
 /* ── chatbox_runScript_803FD9C_on_eTextScript2028A20 ── */
-/* chatbox_runScript_803FD9C_on_eTextScript2028A20(r0 = scriptIdx, r4, r5, r10, lr):
- * Run the text script at index scriptIdx from the eTextScript2028A20 archive.
- * inputs:  r0 r4 r5 r10 lr
- * outputs: nz c v r0 r1 r2 r3 r4 r5 r6 r7 lr
- * preserved: r6 r7 */
-Next chatbox_runScript_803FD9C_on_eTextScript2028A20(void) {
-    /* Move scriptIdx into r1 (the archive's script-index slot) and pass the
-     * eTextScript2028A20 archive as r0 to chatbox_runScript_803FD9C. */
-    R1 = R0;
-    R0 = A_eTextScript2028A20;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_result;
+/* register form: generated wrapper: chatbox_runScript_803FD9C has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_result call_chatbox_runScript_803FD9C(u32 r0, u32 r1, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(chatbox_runScript_803FD9C);
+    return (call_chatbox_runScript_803FD9C_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* chatbox_runScript_803FD9C_on_eTextScript2028A20: 08134190-081341A0 THUMB, bn6f asm36.s:8603.
+ * Runs the eTextScript2028A20 archive's script at index scriptIdx by tail-forwarding
+ * to chatbox_runScript_803FD9C. Callee's results and flags are left in place by the wrapper. */
+static void run_eTextScript2028A20_script(u32 scriptIdx, u32 r4, u32 r5) {
+    call_chatbox_runScript_803FD9C(A_eTextScript2028A20, scriptIdx, r4, r5);
+}
+
+/* Thin adapter. The original's push {lr} / pop {pc} keeps the caller's return address,
+ * so LR is saved before the call and restored before returning. */
+Next chatbox_runScript_803FD9C_on_eTextScript2028A20(void) {
+    u32 return_addr = LR;
+    run_eTextScript2028A20_script(R0, R4, R5);
+    LR = return_addr;
     RETURN_TO_CALLER();
 }
 
