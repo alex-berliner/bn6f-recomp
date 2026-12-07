@@ -46,7 +46,7 @@ evidence:
     0x08056420, 0x0805647C = 0x080F083F, mid-function) are NPC script bytes of byte_80562FD/byte_8056411/byte_805646D
     (ns_set_animation 3, ns_wait_cutscene_. A single player of the Falzar version cannot run it, so it is left out
     of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_attackAdjacentPanels
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_attackAdjacentPanels
   result: the referrers listed are the gates named in the detail
 open_questions:
 - What attack/element ID 4 and region element 3 correspond to (which enemy/chip uses this), and what the

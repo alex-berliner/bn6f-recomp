@@ -30,7 +30,7 @@ evidence:
   detail: B+LEFT held together in a cross turn runs the dispatcher. scn_dc_5 (beastsp_r11 boss battle, scn_x_r11_2's
     pile, the 5th cross window entry on turn 1 (DustCross, TF 0xA), 12 turns of B+LEFT and B holds mixed in by chip_use
     bleft) enters 18 never-run target functions that none of the entries 1-4 reach (the 0x58 action and its handlers).
-  reproduce: ./wf scenario build scn_dc_5 && ./wf scenario map scn_dc_5 && python3 tools/coverage.py target --by-route
+  reproduce: ./wf scenario build scn_dc_5 && ./wf scenario map scn_dc_5 && python3 tools/verify/coverage.py target --by-route
   result: 18 new functions; entries 1-4 as the first cross add 0
 open_questions:
 - which handlers live in table off_80117D4 and what each one does

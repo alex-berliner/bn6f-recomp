@@ -13,10 +13,10 @@ branches (push is not a read). The C side: all call_* wrappers of CALLEE (params
 assigned in the wrapper body) used in the function's C region, plus any `RN = ...` outside wrappers in
 that region. A register not covered is flagged. Conservative: false positives are expected; review by hand.
 
-The asm is read with tools/asmparse.py (shared with tools/check_call_args.py), which drops /* */ comments,
+The asm is read with tools/asmparse.py (shared with tools/verify/check_call_args.py), which drops /* */ comments,
 keeps colon-less `.label` lines and expands register ranges on the read side (`stmia r7!, {r0-r3}`).
 
-usage: tools/check_live_regs.py [--all] [ASM_DIR]    (--all also lists callees with no C call found)
+usage: tools/verify/check_live_regs.py [--all] [ASM_DIR]    (--all also lists callees with no C call found)
 """
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tools/
 import funcindex  # noqa: E402
 
 from asmparse import COND, END, START, TRACK, Fn, Ins, effects, parse_asm, reglist, regs_of  # noqa: E402,F401

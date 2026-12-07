@@ -53,7 +53,8 @@ The first build also compiles the binutils fork the disassembly needs (a few min
 | `tools/convert/` | `farm.py`, the acceptance test that decides every conversion (used by `tools/claude_convert.py`), and `capture.sh`; the rest of the October model farm is in the tag `archive-2026-12` |
 | `tools/abi/` | calling-convention tools ([target convention](docs/C_CALLING_CONVENTION.md)) |
 | `symbols/db/` | one record per discovered symbol: meaning, evidence, how to reproduce it |
-| `tools/traces/` | recorded gameplay routes, keyed to the game's own frame counter |
+| `tools/verify/` | the checks: lockstep, suite, oracle, coverage, the `check_*` static sweeps, route tools (split_route, battle_index) |
+| `tools/traces/` | data only: recorded gameplay routes, keyed to the game's own frame counter, scenarios, coverage profiles |
 | `docs/` | [process and decisions](docs/PROCESS.md), [workflows](docs/workflows/), [plans and reviews](docs/reviews/) |
 
 ## How changes are checked

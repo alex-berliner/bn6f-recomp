@@ -48,7 +48,7 @@ evidence:
     8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
     tools/never_run_roots.py --never build/repro/never.tsv --why event_mergeFlagRegions). A single player of the
     Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why event_mergeFlagRegions
+  reproduce: python3 tools/verify/coverage_exclude.py --why event_mergeFlagRegions
   result: the referrers listed are the gates named in the detail
 open_questions:
 - what encryption_800710a tests (its semantics decide when the merge runs vs plain zero-fill)

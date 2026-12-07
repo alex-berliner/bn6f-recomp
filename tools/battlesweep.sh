@@ -7,7 +7,7 @@
 # enemies, their AI and attacks run. Default records: every 4th of both
 # lists (STEP=n to change). JOBS parallel lockstep runs (default 8).
 # COVERAGE=1 also profiles the original over each battle and reports how
-# many lifted functions the sweep executed (tools/coverage.py).
+# many lifted functions the sweep executed (tools/verify/coverage.py).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 . "$ROOT/tools/common.sh"
@@ -29,7 +29,7 @@ for s in "$@"; do
 done
 one() {  # settings address
   local s=$1 r
-  r=$(OUT="$OUT/ls_$s" "$ROOT/tools/lockstep.sh" "$ROM" "$OUT/b_$s.trace" "$N" 2>&1 | tail -n 1)
+  r=$(OUT="$OUT/ls_$s" "$ROOT/tools/verify/lockstep.sh" "$ROM" "$OUT/b_$s.trace" "$N" 2>&1 | tail -n 1)
   if [ "${COVERAGE:-0}" = 1 ]; then
     . "$ROOT/tools/common.sh"
     mkdir -p "$OUT/cov_$s"
@@ -44,6 +44,6 @@ export ROOT ROM N OUT G0
 printf '%s\n' "$@" | xargs -P "${JOBS:-8}" -I{} bash -c 'one {}' | tee "$OUT/summary.txt"
 echo "$(grep -c ' OK:' "$OUT/summary.txt") of $# battles identical; results in $OUT"
 if [ "${COVERAGE:-0}" = 1 ]; then
-  python3 "$ROOT/tools/coverage.py" "$OUT"/cov_*/profile.txt
+  python3 "$ROOT/tools/verify/coverage.py" "$OUT"/cov_*/profile.txt
 fi
 grep -q ' FAIL' "$OUT/summary.txt" && exit 1 || exit 0

@@ -48,7 +48,7 @@ evidence:
     functions (t1_0x32_80C1570 ... sub_80C18B0) run.'
   refs:
   - tools/traces/scenarios/scn_sb_r11_1.toml
-  reproduce: python3 tools/coverage.py target --spare --by-route
+  reproduce: python3 tools/verify/coverage.py target --spare --by-route
   result: 'SumnBlk with a hole ahead: 19 target functions, scn_sb_r11_1'
 open_questions:
 - What battle entity object type 0x32 is (needs the type-1 initialiser or more type-0x32 spawn sites)

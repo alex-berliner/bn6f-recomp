@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Closure of never-run code once some referrer edges are proven dead.
 
-  tools/never_run_kill.py SPEC.json NEVER.tsv      (NEVER.tsv: tools/coverage.py target --spare --list FILE)
+  tools/never_run_kill.py SPEC.json NEVER.tsv      (NEVER.tsv: tools/verify/coverage.py target --spare --list FILE)
 
 SPEC: {"group": [{"kill_words": [["LABEL", off_lo, off_hi], ...],   # words at LABEL+off, lo <= off < hi
                   "kill_sites": ["0x08xxxxxx", ...],              # bl/b/spawn edges at these site PCs
@@ -25,6 +25,7 @@ from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "verify"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "lifter"))
 import coverage  # noqa: E402
 import coverage_exclude as ce  # noqa: E402

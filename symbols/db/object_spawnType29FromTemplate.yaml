@@ -31,9 +31,9 @@ evidence:
 - method: caller-analysis
   date: '2026-12-05'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: sub_80C047A
-    (tools/coverage_exclude.py --why object_spawnType29FromTemplate). A single player of the Falzar version cannot
+    (tools/verify/coverage_exclude.py --why object_spawnType29FromTemplate). A single player of the Falzar version cannot
     run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why object_spawnType29FromTemplate
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_spawnType29FromTemplate
   result: 'UNUSED: no live referrer'
 open_questions:
 - What object id 0x29 actually is in-game (needs the object-type table or a caller with known context)

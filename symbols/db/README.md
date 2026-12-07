@@ -107,7 +107,7 @@ store of the original game's captured calls, `build-snapshots/FUNCTION`, which `
 | readable-c, a subsystem | the whole convert command: `./wf convert --subsystem WHAT --file FILE.c F1 F2 ...` |
 | readable-c, one function from the farm | `./wf farm --model PROVIDER/MODEL --snapshots build-snapshots NAME` |
 | coverage | `grep -l '^ADDRESS ' tools/traces/coverage/*.prof` |
-| captured calls of a hand-made check | the capture command itself, into `build/repro/` (a replay of a recorded route is deterministic, so it makes the same calls again): `tools/convert/capture.sh build/repro/snaps tools/traces/ROUTE.trace G0 G1 N NAME`, then e.g. `python3 tools/oracle.py --base build/repro/snaps ... --out build/repro/oracle NAME` |
+| captured calls of a hand-made check | the capture command itself, into `build/repro/` (a replay of a recorded route is deterministic, so it makes the same calls again): `tools/convert/capture.sh build/repro/snaps tools/traces/ROUTE.trace G0 G1 N NAME`, then e.g. `python3 tools/verify/oracle.py --base build/repro/snaps ... --out build/repro/oracle NAME` |
 
 `tools/symdb_rewrite.py` (review 2 Area 6, joint plan S1) brought the older entries to these forms
 on 2026-10-10: the `cd tools/wf && .venv/bin/python -m wf` spelling became `./wf`, the farm-group
@@ -116,10 +116,10 @@ above, and the `/tmp` folders became `build/repro/`. It changes nothing else in 
 run changes nothing, and `--verify REV` shows that every other field is as it was at REV.
 
 Methods: **assembly-reading**; **caller-analysis**; **cpu-oracle** = the original (mGBA, real BIOS) and the port run
-from the same real-memory entry states (tools/oracle.py); **difftest** =
+from the same real-memory entry states (tools/verify/oracle.py); **difftest** =
 the port's readable version against its lifted original on random or
 captured inputs (cport/host/difftest); **lockstep** = whole-game replay of
-recorded play against the original (tools/lockstep.sh); **coverage** = which
+recorded play against the original (tools/verify/lockstep.sh); **coverage** = which
 recorded routes execute it (so lockstep checks it there); **readable-c** = a
 readable version exists (say who wrote it: model and run, or by hand);
 **library-match** = the same code as a known library (m4a, librfu);

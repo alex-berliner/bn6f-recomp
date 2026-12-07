@@ -52,7 +52,7 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:14345
   - tools/traces/scenarios/scn_co_r11_own.toml
-  reproduce: python3 tools/coverage.py target --spare --by-route
+  reproduce: python3 tools/verify/coverage.py target --spare --by-route
   result: 'CrosOver needs a virus fight with room behind an enemy in MegaMan''s row: scn_co_r11_own'
 open_questions:
 - Exact meaning of panel flag bits 0x4000000/0x8000000 (per-side occupancy vs. terrain) and of the 0xF800000

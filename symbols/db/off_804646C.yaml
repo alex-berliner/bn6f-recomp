@@ -11,7 +11,7 @@ evidence:
   detail: 'Root of 188 never-run coverage-target functions (handlers at 0x8117xxx-0x811Dxxx, asm33): the GUI entity
     types that only menus the routes never opened create (largest: type 0x3A (+0xE8) 53 functions, 0x26 (+0x98)
     19).'
-  reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
+  reproduce: python3 tools/verify/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
     --never build/repro/never.tsv --table off_804646C
   result: 188 functions under 20 entity types
 - method: assembly-reading

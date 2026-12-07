@@ -37,6 +37,7 @@ from collections import deque
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "verify"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "lifter"))
 import coverage_exclude as ce  # noqa: E402
 import never_run_roots as nr  # noqa: E402

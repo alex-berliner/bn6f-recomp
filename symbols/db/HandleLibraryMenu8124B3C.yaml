@@ -70,7 +70,7 @@ evidence:
     (countEventFlagChips_81207F8(5), set in battle_init_8124B5C) is not 0: chips 0..0x13F with ChipData byte 9 bit
     0x40 and byte 0x16 bit 1 (0xE3-0xF1) whose library flag 0x1E20+id, 0x2020+id or 0x2220+id is set. No route owns
     one, so those states stay open (need a save with a secret chip; event flags are not an allowed poke).'
-  reproduce: python3 tools/coverage.py target --spare --by-route | grep scn_lib_r11; grep -n -A12 'sprite_stage2SubmenuHandleInput:'
+  reproduce: python3 tools/verify/coverage.py target --spare --by-route | grep scn_lib_r11; grep -n -A12 'sprite_stage2SubmenuHandleInput:'
     bn6f/asm/asm33.s
   result: 'scn_lib_r11: 6 functions only here; +0x1C..+0x2C open (secret chips 0xE3-0xF1)'
 changes:

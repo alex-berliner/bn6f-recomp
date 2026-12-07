@@ -10,8 +10,8 @@
               _local_start labels): placeholder (sub_8001234, or a bare prefix plus an address such as
               sound_80006A2, or a name with Unk in it plus an address), named-with-address
               (sound_dispatchSoundRequest_8000642), named; plus the symbols/db entries
-  coverage    the lifted functions the routes' execution maps enter (tools/coverage.py load_maps, default
-              build/intervene/exec-maps-spare, refreshed by `tools/coverage.py target --spare`), the readable
+  coverage    the lifted functions the routes' execution maps enter (tools/verify/coverage.py load_maps, default
+              build/intervene/exec-maps-spare, refreshed by `tools/verify/coverage.py target --spare`), the readable
               ones among them, and coverage.py target's never-run count
   suite       routes in tools/traces/routes.tsv, and one suite run's wall time and failures: from the
               first replay log's birth to DONE (suite.sh writes no start time); --suite-spare TAG reads
@@ -40,6 +40,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "verify"))
 import coverage  # noqa: E402
 import funcindex  # noqa: E402
 
@@ -149,7 +150,7 @@ def coverage_stats(maps_dir: str) -> dict:
     maps = coverage.load_maps(maps_dir)
     pcs = set().union(*maps.values()) if maps else set()
     hit = {find(pc) for pc in pcs} - {None}
-    out = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "coverage.py"), "target", "--maps", maps_dir],
+    out = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "verify", "coverage.py"), "target", "--maps", maps_dir],
                          capture_output=True, text=True, timeout=600).stdout
     target = re.search(r"target: (\d+) never run", out)
     return {"maps": len(maps), "maps_dir": os.path.relpath(maps_dir, ROOT), "lifted_executed": len(hit),

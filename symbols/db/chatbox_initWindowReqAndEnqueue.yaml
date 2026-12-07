@@ -50,7 +50,7 @@ evidence:
     plays through its window effect (this function, sub_8006A5C, sub_8006A6C, sub_8006B3A, ow_updateMarkerProj,
     win_buildDiagonalEdgeTable). The JudgeTreeComp and PavilionComp cutscenes 0x0808BB8C, 0x08095434, 0x08095CD8
     (same sub_804CA90 step; beastsp_r2 at 56535, 331962, 353566) run the same 6 functions and nothing more.'
-  reproduce: ./wf scenario build scn_w4m_cs_ug && ./wf scenario map scn_w4m_cs_ug --spare && python3 tools/coverage.py
+  reproduce: ./wf scenario build scn_w4m_cs_ug && ./wf scenario map scn_w4m_cs_ug --spare && python3 tools/verify/coverage.py
     target --spare --by-route
   result: 'scn_w4m_cs_ug: 6 target functions only here'
 open_questions:

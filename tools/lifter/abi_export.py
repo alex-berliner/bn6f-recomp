@@ -62,7 +62,7 @@ def _m(names: str) -> int:
 
 # BIOS calls BN6 makes: (reads, may write, writes on every path), from
 # cport/src/runtime/swi.c, which follows the BIOS routines register for register (the
-# CPU oracle checked it against the real BIOS: tools/oracle_triage.md). The lifter
+# CPU oracle checked it against the real BIOS: tools/verify/oracle_triage.md). The lifter
 # assumes r0-r3 read and possibly written. LZ77UnCompVram's register results are not
 # modelled there, so it keeps "may write r0-r3".
 SWI: dict[int, tuple[int, int, int]] = {

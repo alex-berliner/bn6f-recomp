@@ -49,7 +49,7 @@ evidence:
     8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
     tools/never_run_roots.py --never build/repro/never.tsv --why copy_drawEntry8x2). A single player of the Falzar
     version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why copy_drawEntry8x2
+  reproduce: python3 tools/verify/coverage_exclude.py --why copy_drawEntry8x2
   result: the referrers listed are the gates named in the detail
 open_questions:
 - What call_sub_3005EBA does exactly (erase variant of CopyBackgroundTiles?) and what its r3=0 tile id

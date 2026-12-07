@@ -1,5 +1,5 @@
 # Battle index: one row per battle of every route of routes.tsv (the 16 short routes and beastsp_r1..r11; the unsplit beastsp is
-# left out, its sections cover it). Made by: tools/traces/battle_index.py (route NAME WORKDIR for each route, on the spare box, then
+# left out, its sections cover it). Made by: tools/verify/battle_index.py (route NAME WORKDIR for each route, on the spare box, then
 # tsv WORKDIR > this file). Frames are game frames of the route's own counter (a beastsp section counts from its own start).
 # The original ROM is replayed through mgba_run; per route: (1) --watch of eGameState (0x02001B80, 32 bytes) gives battle_start,
 # battle_end and the settings; (2) --watch of eBattleFolder (0x0203CDB0, 60 bytes) gives folder_frame; (3) per battle, from a saved

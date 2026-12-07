@@ -39,7 +39,7 @@ evidence:
     (docs/reviews/never-run-roots.md, "Status effects and battle HUD bits"; python3 tools/never_run_kill.py build/repro/status_hud_kill.json
     build/repro/never.tsv). A single player of the Falzar version cannot run it, so it is left out of the coverage
     target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_drawSideCounters
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_drawSideCounters
   result: the referrers listed are the gates named in the detail
 open_questions:
 - what sub_802D1B4/sub_802D1BE return (HP, gauge percent, score?) and what oBattleState_PlayerSide selects

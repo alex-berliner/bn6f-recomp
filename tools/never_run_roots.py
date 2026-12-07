@@ -4,7 +4,7 @@
   tools/never_run_roots.py [--maps DIR] [--never FILE] [--out TSV] [--top N] [--why NAME_OR_ADDR]
                            [--table LABEL] [--groups] [--unreachable]
 
-For every never-run target function (tools/coverage.py target --list FILE, default: computed from the
+For every never-run target function (tools/verify/coverage.py target --list FILE, default: computed from the
 maps the same way), walk the reference graph of bn6f backwards until a live node is met:
 
   - a function whose start PC is in some route's execution map (build/intervene/exec-maps-spare/*.json,
@@ -12,7 +12,7 @@ maps the same way), walk the reference graph of bn6f backwards until a live node
   - a data label is live when a live function holds a word pointing into it (literal pool) or a live
     data label does (fixpoint over data -> data words).
 
-Graph edges (the referrer graph of tools/coverage_exclude.py, extended to data):
+Graph edges (the referrer graph of tools/verify/coverage_exclude.py, extended to data):
   bl/b/b<cond> from a function's code; a 4-aligned ROM word pointing at or into a function or a data label
   (its source is the function that loads it, if it lies in a literal pool, else the data label it lies in,
   with the byte offset); a word at any byte offset pointing exactly at a function start (cutscene
@@ -42,6 +42,7 @@ from collections import Counter, defaultdict, deque
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "verify"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "lifter"))
 import coverage  # noqa: E402
 import coverage_exclude as ce  # noqa: E402
@@ -93,7 +94,7 @@ def index_meaning(anchor: str, off: int, chips) -> str:
     if anchor in ("off_80F23AC", "off_80F2668", "off_80F27F8"):
         return "navi AI %#x %s" % (i, NAVI_AI.get(i, "(unnamed)"))
     if anchor in ("off_8109050", "off_81092D0", "off_81094D0"):
-        sys.path.insert(0, os.path.join(ROOT, "tools", "traces"))
+        sys.path.insert(0, os.path.join(ROOT, "tools", "verify"))
         from battle_index import FAMILY
         return "virus AI %#x %s" % (i, FAMILY.get(i, "?"))
     if anchor == "PlayerObjectAIAttackJumptables":
@@ -313,7 +314,7 @@ OBJ_TABLE_LINES = ((2081, 2175), (2285, 2497), (2608, 2753))
 
 def unreachable(r, rows, pred, dlabels, dead, mentions, line_func, name):
     """Fixpoint over the no-root functions: one is unreachable when every referrer is an unused function
-    (tools/coverage_exclude.py), an excluded one, an unreachable one, or a data label all of whose referrers
+    (tools/verify/coverage_exclude.py), an excluded one, an unreachable one, or a data label all of whose referrers
     are; and no source line names it other than plain `.word NAME` pointer words (the byte scan has
     those), the object tables, and lines of such functions."""
     import re

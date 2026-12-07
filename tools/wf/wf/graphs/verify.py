@@ -62,7 +62,7 @@ def run_verify_in_full(start: "VerifyState", run_id: str, tracked: bool = True) 
 class Verdict(Enum):
     PASSED = "passed"
     PASSED_WITH_UNCHECKED_FUNCTIONS = "passed, but some functions were never compared"
-    NEEDS_TRIAGE = "the CPU oracle saw differences (artifact or real? see tools/oracle_triage.md)"
+    NEEDS_TRIAGE = "the CPU oracle saw differences (artifact or real? see tools/verify/oracle_triage.md)"
     FAILED = "failed"
     BUILD_FAILED = "build failed"
 

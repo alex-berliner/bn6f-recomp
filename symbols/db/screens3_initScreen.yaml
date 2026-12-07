@@ -52,7 +52,7 @@ evidence:
     (excluded link) (python3 tools/never_run_roots.py --why screens3_initScreen; docs/reviews/never-run-roots.md,
     Proofs (2026-12-05) group 4). A single player of the Falzar version cannot run it, so it is left out of the
     coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why screens3_initScreen
+  reproduce: python3 tools/verify/coverage_exclude.py --why screens3_initScreen
   result: the referrers listed are the gates named in the detail
 open_questions:
 - 'Which screen/scene this is: no callers known, so the game context (which menu or mode enters this state)

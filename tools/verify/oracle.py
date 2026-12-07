@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """CPU-oracle test of lifted functions, without gameplay.
 
-  tools/oracle.py --base SNAPDIR [--states K] [--jobs N] [--out DIR] [FUNC...]
+  tools/verify/oracle.py --base SNAPDIR [--states K] [--jobs N] [--out DIR] [FUNC...]
 
 For every lifted function (or the ones named), K entry states are built
 from real game memory (snapshots captured in the original game, under
@@ -25,9 +25,10 @@ DIR/explained.txt, their snapshots in DIR/explained/.
 import argparse, glob, os, random, re, shutil, struct, subprocess, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tools/
 import gamepaths  # tools/gamepaths.py: the game profile (tools/paths.env)
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HOST = os.path.join(ROOT, "cport")
 MAGIC_LR = 0x080000C1           # ROM header: never executed by the game
 IO = 0x40000 + 0x8000           # offset of the I/O registers in a snapshot's memory (after EWRAM, IWRAM)

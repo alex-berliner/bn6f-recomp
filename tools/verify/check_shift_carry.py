@@ -6,7 +6,7 @@ shift. The OK/WRONG judgement is manual (docs/reviews/shift-carry-sweep.md).
 Carry rules: lsr/asr #N -> C = bit N-1 of Rm (#32 -> bit 31); lsl #N -> C = bit 32-N;
 ror #N -> bit N-1; register amount -> bit (n-1) / (32-n) for the runtime n.
 
-usage: tools/check_shift_carry.py [ASM_DIR] [--all]   (--all also lists functions with no readable C)
+usage: tools/verify/check_shift_carry.py [ASM_DIR] [--all]   (--all also lists functions with no readable C)
 """
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tools/
 import funcindex  # noqa: E402
 
 SHIFT = re.compile(r"^(lsr|asr|lsl|ror)\s+(\w+),\s*(\w+)(?:,\s*#(\d+))?\s*(?://.*)?$")

@@ -50,7 +50,7 @@ evidence:
     a single player stays in sub-states 0 and 4 (both ran) (python3 tools/never_run_roots.py --why sprite_updateGui68;
     docs/reviews/never-run-roots.md, Proofs (2026-12-05) group 4). A single player of the Falzar version cannot
     run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why sprite_updateGui68
+  reproduce: python3 tools/verify/coverage_exclude.py --why sprite_updateGui68
   result: the referrers listed are the gates named in the detail
 open_questions:
 - exact roles of the five callees (sub_811B028..B194) and of the three state handlers

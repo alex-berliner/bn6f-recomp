@@ -5,7 +5,7 @@ A scenario is tools/traces/scenarios/NAME.toml (docs/workflows/scenario.md). `bu
 ordinary route: tools/traces/NAME.trace (the base route's input before the `from` frame, then the scripted input),
 NAME.poke (the base's pokes before `from`, then the scenario's), NAME.sav (a symlink to the base route's save, never
 committed: the poke's `# needs-sav:` line makes it again on a checkout that lacks it) and a line in routes.tsv with
-`from` in the 4th column, which tools/suite.sh runs as `lockstep.sh --from FROM --to END`. `map` builds the route's
+`from` in the 4th column, which tools/verify/suite.sh runs as `lockstep.sh --from FROM --to END`. `map` builds the route's
 execution map for the frames [from, to] only (from one cached state at `from`, never a replay-map of the whole base
 route), written where the intervene tool's maps go, so `pick_routes_by_exec_map` can use the scenario.
 

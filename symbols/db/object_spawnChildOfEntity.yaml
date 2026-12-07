@@ -39,9 +39,9 @@ evidence:
 - method: caller-analysis
   date: '2026-12-05'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: sub_801012C
-    (tools/coverage_exclude.py --why object_spawnChildOfEntity). A single player of the Falzar version cannot run
+    (tools/verify/coverage_exclude.py --why object_spawnChildOfEntity). A single player of the Falzar version cannot run
     it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why object_spawnChildOfEntity
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_spawnChildOfEntity
   result: 'UNUSED: no live referrer'
 open_questions:
 - what battle object type 0x3E actually is (its initializer and in-game role) — the caller sub_801012C's

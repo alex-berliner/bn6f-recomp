@@ -41,7 +41,7 @@ evidence:
     (excluded link) (python3 tools/never_run_roots.py --why initLinkSceneState; docs/reviews/never-run-roots.md,
     Proofs (2026-12-05) group 4). A single player of the Falzar version cannot run it, so it is left out of the
     coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why initLinkSceneState
+  reproduce: python3 tools/verify/coverage_exclude.py --why initLinkSceneState
   result: the referrers listed are the gates named in the detail
 open_questions:
 - What sub_813D90C(1) and sub_8147350 do — they gate whether this is a link-battle, scenario, or cutscene

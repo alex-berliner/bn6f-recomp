@@ -82,9 +82,9 @@ symbols/symdb.sqlite
 /toolchain
 cport/src/game/*.o
 
-# regression suite output (tools/suite.sh)
+# regression suite output (tools/verify/suite.sh)
 /check/
-# split sections: the next section's save comes from running the original (tools/traces/split_route.py sav)
+# split sections: the next section's save comes from running the original (tools/verify/split_route.py sav)
 tools/traces/*_s[0-9]*.sav
 # soft-reset split sections: the unsplit original's save memory at each reset, and section 1's copy of the route's
 tools/traces/*_r[0-9]*.sav

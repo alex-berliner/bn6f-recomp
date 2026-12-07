@@ -12,7 +12,7 @@ evidence:
     (e.g. 0x51 the Dragon chips 30, 0x39 RiskyHoney 21, 0x2A CornShot 15, 0x19 BatCan 12, 0x30 WideShot 12) and
     149 under actions no chip has (0x47 16, 0x4C 15, 0x4B 12, ...). The bn6f comment on word 0 (// 0x10) fixes the
     numbering. Neither sweep profile has any of the 352.'
-  reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
+  reproduce: python3 tools/verify/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
     --never build/repro/never.tsv --table AIAttackJumptable
   result: 352 functions; battlesweep.prof 0, chips.prof 0
 - method: assembly-reading
@@ -67,7 +67,7 @@ evidence:
     scn_bx_dust are scn_nc_1 (beastsp_r11 Cybeast fight, NaviCust poke) with TomahawkCross, TenguCross or DustCross
     picked on the custom screen before the beast icon. They run battle_spawnRelatedObject2Arg4, sub_801135A,
     sub_8011362, sub_8011FCE and sub_801462A (5 target functions).'
-  reproduce: python3 tools/coverage.py target --spare --by-route | grep scn_bx_
+  reproduce: python3 tools/verify/coverage.py target --spare --by-route | grep scn_bx_
   result: 'scn_bx_tom 2, scn_bx_dust 2, scn_bx_tengu 1 functions only here'
 related:
 - RunAIAttack

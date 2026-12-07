@@ -42,7 +42,7 @@ evidence:
     8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
     tools/never_run_roots.py --never build/repro/never.tsv --why submenu_initEntryTable). A single player of the
     Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why submenu_initEntryTable
+  reproduce: python3 tools/verify/coverage_exclude.py --why submenu_initEntryTable
   result: the referrers listed are the gates named in the detail
 open_questions:
 - The shared loop body at loc_812EB9A (in sub_812EB92) is not shown, so it is unknown whether the 9 records

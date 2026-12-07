@@ -34,7 +34,7 @@ evidence:
     uses the Unlocker from the PET menu instead of talking: npc_conditionalChat runs with getMysteryDataId nonzero,
     then submenu_subchip_81242AC (jt_8124188 +0x14), submenu_subchip_8124308 and submenu_subchip_8124340 (jt_81240A0
     +0x14/+0x18).'
-  reproduce: ./wf scenario build scn_w4m_unl && ./wf scenario map scn_w4m_unl --spare && python3 tools/coverage.py
+  reproduce: ./wf scenario build scn_w4m_unl && ./wf scenario map scn_w4m_unl --spare && python3 tools/verify/coverage.py
     target --spare --by-route
   result: 'scn_w4m_unl: 4 target functions only here (npc_conditionalChat, submenu_subchip_81242AC, submenu_subchip_8124308,
     submenu_subchip_8124340)'

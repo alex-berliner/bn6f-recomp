@@ -34,7 +34,7 @@ evidence:
     which no spawn site creates (every object_spawnType3/4 call has a constant id, none of these) (docs/reviews/never-run-roots.md,
     "Long-tail battle roots"). A single player of the Falzar version cannot run it, so it is left out of the coverage
     target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_destroyObjectClearingInvisChildren
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_destroyObjectClearingInvisChildren
   result: the referrers listed are the gates named in the detail
 open_questions:
 - No callers are known; a caller would confirm what object kind stores this pointer list at +0x60 and

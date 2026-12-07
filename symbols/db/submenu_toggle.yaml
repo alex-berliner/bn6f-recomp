@@ -49,7 +49,7 @@ evidence:
     8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
     tools/never_run_roots.py --never build/repro/never.tsv --why submenu_toggle). A single player of the Falzar
     version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why submenu_toggle
+  reproduce: python3 tools/verify/coverage_exclude.py --why submenu_toggle
   result: the referrers listed are the gates named in the detail
 open_questions:
 - What menu/task owns r5 and what state 0x20 displays (help screen, info popup, etc.) — callers sub_812D690/sub_812D748

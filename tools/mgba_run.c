@@ -31,7 +31,7 @@ static unsigned long g_illegal;   /* illegal opcodes executed; the first few are
 static int g_quiet_calls;         /* --call-snaps: random inputs run into garbage; do not log every step */
 
 /* --call-snaps: the loads of a call that a port is not held to, written to
- * DIR/snap_NAME.bus for the CPU oracle (tools/oracle.py): misaligned halfword
+ * DIR/snap_NAME.bus for the CPU oracle (tools/verify/oracle.py): misaligned halfword
  * and word loads (the ARM7 rotates them; typed C reads what its type says)
  * and open-bus reads (mGBA's bad-load messages; the host maps those
  * addresses as plain memory). Only the call's own instructions are watched. */

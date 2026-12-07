@@ -48,7 +48,7 @@ evidence:
     (excluded link) (python3 tools/never_run_roots.py --why rfu_initLinkSessionState; docs/reviews/never-run-roots.md,
     Proofs (2026-12-05) group 4). A single player of the Falzar version cannot run it, so it is left out of the
     coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why rfu_initLinkSessionState
+  reproduce: python3 tools/verify/coverage_exclude.py --why rfu_initLinkSessionState
   result: the referrers listed are the gates named in the detail
 open_questions:
 - exact meaning of the 0x200BC30 record's index 8 (which link mode/branch it selects)

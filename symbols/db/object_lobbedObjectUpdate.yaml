@@ -40,7 +40,7 @@ evidence:
     (navi AI 0x14: off_8103C74+0x34; off_80F23AC[0x14] = off_8103C74, off_80F2668[0x14]), which no Falzar battle
     uses (see off_80F23AC''s symbols/db evidence) (tools/never_run_roots.py --why object_lobbedObjectUpdate). A
     single player of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why object_lobbedObjectUpdate
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_lobbedObjectUpdate
   result: the referrers listed are the gates named in the detail
 open_questions:
 - what sub_80DA736 (launch setup) and sub_80DA7EC (post-impact) actually do

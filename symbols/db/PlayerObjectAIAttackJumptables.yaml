@@ -12,7 +12,7 @@ evidence:
     byte 0x29. Never-run functions per index: 1: 6, 2: 31, 3: 28, 4: 15, 5: 32, 8: 15, 9: 22, 0xA: 9 (164). Indexes
     6-0xA had form-specific entries run in the beastsp routes (Falzar crosses Spout..Dust), 1-5 never: probably
     the Gregar crosses (Heat..Charge), not proven (the code that writes byte 0x29 on a cross was not found).'
-  reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
+  reproduce: python3 tools/verify/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
     --never build/repro/never.tsv --table PlayerObjectAIAttackJumptables
   result: 164 functions; battlesweep.prof 14
 - method: runtime
@@ -63,7 +63,7 @@ evidence:
     sub_80F1FA0, battle_aiWoodChargeAttack, sub_80F2004, ai_attackTimedStep, ai_spawnFrontPanelCollision,
     battle_spawnRowCollisionsByAlliance (row 0xA). Rows 8 and 9 (TenguMan, GroundMan): no beastsp route has those
     navis (routes.tsv bases; a CurPETNavi write watch saw 7 on beastsp_r2 and 6 on beastsp_r6), so they stay open.'
-  reproduce: python3 tools/coverage.py target --spare --by-route | grep scn_nv_r2_
+  reproduce: python3 tools/verify/coverage.py target --spare --by-route | grep scn_nv_r2_
   result: 'scn_nv_r2_dust2 6, scn_nv_r2_tom2 5 functions only here; rows 8 and 9 open'
 related:
 - playerObject_update_80EA484

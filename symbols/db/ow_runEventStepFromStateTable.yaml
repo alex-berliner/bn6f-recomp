@@ -49,7 +49,7 @@ evidence:
     (chatbox_selectCompTextByMap_80407C8, constant 4) and NPC opcode 0x4C points an NPC at it, so the shops are
     ordinary NPCs. Shop 7 is NPC byte_807E301 of Undernet 2 (text 0x32); scenario scn_w4m_ncs (beastsp_r2 at 569125,
     talk, R on a NaviCust program) shows GUI type 0x0B. Shop 3 is NPC byte_8078946 of Green Area 1 (text 0x1E).'
-  reproduce: ./wf scenario build scn_w4m_ncs && ./wf scenario map scn_w4m_ncs --spare && python3 tools/coverage.py
+  reproduce: ./wf scenario build scn_w4m_ncs && ./wf scenario map scn_w4m_ncs --spare && python3 tools/verify/coverage.py
     target --spare --by-route
   result: 'scn_w4m_ncs: 7 target functions only here (GUI type 0x0B handlers)'
 coverage:

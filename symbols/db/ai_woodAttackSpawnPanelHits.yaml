@@ -41,7 +41,7 @@ evidence:
     chip Param2 0x21-0x26, or a copy; the collision InflictedBugs path never targets these bytes; every index the
     routes ran is in the set (docs/reviews/never-run-roots.md, Proofs 2026-12-05); referrers: ai_woodAttackHandler.
     A single player of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why ai_woodAttackSpawnPanelHits
+  reproduce: python3 tools/verify/coverage_exclude.py --why ai_woodAttackSpawnPanelHits
   result: the referrers listed are the gates named in the detail
 open_questions:
 - what sub_80D07A0 does with r4=0x45A00 and r6=damage (hit-object spawn vs direct damage)

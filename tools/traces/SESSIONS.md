@@ -1,7 +1,7 @@
 # Recorded play sessions
 
 Each session is a trace recorded with `tools/record.sh NAME START.sav` and
-checked with `tools/check_recording.sh NAME`: the replay reproduces the
+checked with `tools/verify/check_recording.sh NAME`: the replay reproduces the
 recorded final state and ending save, and the C port is identical to the
 original over the whole trace. A session starts from an earlier session's
 ending save (`NAME.end.sav`), so they form a chain through the game.
@@ -52,12 +52,12 @@ game frames (about an hour of the 8 h 44 min run) when it came in.
 
 Three early routes from the first week of the C port (2026-10-07/08) that are not tools/record.sh sessions: input
 traces from power-on with a blank save (no `.sav` chain), added for `tools/speed.sh` and the first lockstep tests. All three are in
-`tools/traces/routes.tsv`, so lockstep, verify and `tools/suite.sh` replay them.
+`tools/traces/routes.tsv`, so lockstep, verify and `tools/verify/suite.sh` replay them.
 
 | Route | Frames | From | Covers |
 |---|---|---|---|
 | title_mash_a | 8000 | power-on | the title screen, by its name with A pressed repeatedly (the default input of `tools/speed.sh`) |
-| wander | 8000 | power-on | wandering input from power-on (the default trace of `tools/lockstep.sh` and `tools/profile.sh`) |
+| wander | 8000 | power-on | wandering input from power-on (the default trace of `tools/verify/lockstep.sh` and `tools/profile.sh`) |
 | battle | 20000 | power-on | a battle whose start `battle.poke` forces (added 2026-10-08), then input in it |
 
 `title_mash_a` has coverage edges but no `.prof` (`tools/blockcov/uncovered.py routes` wants

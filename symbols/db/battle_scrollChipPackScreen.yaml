@@ -42,7 +42,7 @@ evidence:
     8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
     tools/never_run_roots.py --never build/repro/never.tsv --why battle_scrollChipPackScreen). A single player of
     the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_scrollChipPackScreen
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_scrollChipPackScreen
   result: the referrers listed are the gates named in the detail
 open_questions:
 - The exact field semantics of unk_202DFA0, unk_202DFC0, and [r5+0x30] are not yet documented.

@@ -42,7 +42,7 @@
 #     cache file lets the port be replayed in pieces up to --to (default
 #     end of trace) without retiming the original.
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 . "$ROOT/tools/common.sh"
 ORIG="$ORIG_ROM"
 MGBA="$MGBA_RUN"

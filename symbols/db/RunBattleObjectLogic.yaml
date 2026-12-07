@@ -71,7 +71,7 @@ evidence:
     spawner (battle_spawnType4Obj71) and stays.'
   reproduce: python3 -c "import sys; sys.path[:0]=['tools','tools/lifter']; import coverage_exclude as ce, never_run_roots
     as n; r,u,b,w,f,m,wo,lf=ce.analyse(); cr,lu=ce.decode_code_refs(r); n.build_graph(r,cr,lu,w,f); print([(k,len(n.SPAWN_INFO.get(k,[])))
-    for k in [(3,None),(4,None),(3,0x2c),(3,0x2d),(4,5),(4,0x4c),(4,0x8d),(4,0x8f)]])"; python3 tools/coverage.py
+    for k in [(3,None),(4,None),(3,0x2c),(3,0x2d),(4,5),(4,0x4c),(4,0x8d),(4,0x8f)]])"; python3 tools/verify/coverage.py
     target --spare --list build/repro/never.tsv && python3 tools/never_run_kill.py build/repro/lt_kill.json build/repro/never.tsv
   result: 'all counts 0; nospawn: 12 functions dead'
 changes:

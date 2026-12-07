@@ -37,7 +37,7 @@ evidence:
 
     tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 TestEventFlag setBGTileIdsBlocks1And2_8030628
 
-    python3 tools/oracle.py --base build/repro/snaps --states 24 --out build/repro/oracle sprite_projectAndCull
+    python3 tools/verify/oracle.py --base build/repro/snaps --states 24 --out build/repro/oracle sprite_projectAndCull
 
     cat build/repro/oracle/report.txt   # ok / fail / ood per function'
   result: ok=3 fail=0 ood=21 (oracle_hand, 2026-10-08)
@@ -47,40 +47,40 @@ evidence:
     checkpoint on all 8 recorded routes and 116/116 battles (tools/battlesweep.sh).'
   reproduce: 'make -C cport
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/battles1.trace 20111
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/battles1.trace 20111
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/battle.trace 20000
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/battle.trace 20000
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/menus2.trace 23042
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/menus2.trace 23042
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story1.trace 9700
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story1.trace 9700
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story2.trace 33546
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story2.trace 33546
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story3.trace 17576
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story3.trace 17576
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/title_mash_a.trace 8000
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/title_mash_a.trace 8000
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/wander.trace 8000'
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/wander.trace 8000'
   result: 8/8 routes OK at recomp d0b502e (2026-10-08); battle sweep 116/116 on 2026-10-08
 - method: coverage
   date: '2026-10-08'
   detail: 'Executed by the recorded routes/sweeps: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1,
     story2, story3, wander; lockstep checks it there.'
-  reproduce: 'python3 tools/coverage.py tools/traces/coverage/*.prof
+  reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
 - method: cpu-oracle
   date: '2026-10-10'
   detail: 'Triage of the oracle difference in the full verify verify-20261010-191155: a harness artifact (class
-    ''misaligned load'' in tools/oracle_triage.md), not a port bug. r0, the position pointer, was 0x0810962B (odd,
+    ''misaligned load'' in tools/verify/oracle_triage.md), not a port bug. r0, the position pointer, was 0x0810962B (odd,
     random). The original''s ldrsh at an odd address loads the sign-extended byte; the hand-written S16() reads
-    two bytes on the host. Real calls pass obj + 0x24 (aligned). tools/oracle.py now counts such states as out of
+    two bytes on the host. Real calls pass obj + 0x24 (aligned). tools/verify/oracle.py now counts such states as out of
     domain (mgba_run notes the original''s misaligned loads and open-bus reads; entry registers below SP are the
     free stack).'
   refs:
-  - tools/oracle_triage.md
-  - tools/oracle.py
+  - tools/verify/oracle_triage.md
+  - tools/verify/oracle.py
   - tools/mgba_run.c
   reproduce: './wf verify --snapshots build-snapshots
 

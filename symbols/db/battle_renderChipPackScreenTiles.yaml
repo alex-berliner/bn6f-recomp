@@ -36,7 +36,7 @@ evidence:
     8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
     tools/never_run_roots.py --never build/repro/never.tsv --why battle_renderChipPackScreenTiles). A single player
     of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_renderChipPackScreenTiles
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_renderChipPackScreenTiles
   result: the referrers listed are the gates named in the detail
 open_questions:
 - What does sub_812D668 update, and does it share the same r5 object pointer or rely on the tile copy

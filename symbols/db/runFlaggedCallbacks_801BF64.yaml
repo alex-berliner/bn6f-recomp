@@ -29,7 +29,7 @@ evidence:
     battle_hudQueueGfxLoadAndStartTimer (battle_processSelectedChip from battleObject_runAIScript_802DE5C; pwrAtkRelated_readsFromJoypad_8012FC8):
     open.'
   reproduce: grep -n -B4 'bl \(dispatch_801DA48\|eStruct2035280_SetRequestBits_801BECC\|flagSetBits_eStruct2035280_801BEB8\)'
-    bn6f/asm/*.s; python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_kill.py
+    bn6f/asm/*.s; python3 tools/verify/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_kill.py
     build/repro/status_hud_kill.json build/repro/never.tsv
   result: 'bits 3, 0x12, 0x16: 24 functions dead (8, 10, 6); docs/reviews/never-run-roots.md "Status effects and
     battle HUD bits"'

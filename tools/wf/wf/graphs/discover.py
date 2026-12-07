@@ -463,7 +463,7 @@ class SuiteOutput(Result):
 
 @workflow.step
 def run_suite(given: SuiteInput) -> SuiteOutput:
-    """The whole regression suite (tools/suite.sh, every route of tools/traces/routes.tsv) on the new port ROM, on the
+    """The whole regression suite (tools/verify/suite.sh, every route of tools/traces/routes.tsv) on the new port ROM, on the
     spare box: the ROM and its ELF copied there (the pokes need main_awaitFrame from the ELF next to the ROM), tools/
     brought up to date (the spare's .sav files are never touched), detached and waited on by process id; summary.tsv
     comes back. Any route that does not pass stops the run before it lands."""

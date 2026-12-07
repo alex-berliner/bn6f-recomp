@@ -10,7 +10,7 @@ evidence:
   date: '2026-12-05'
   detail: Root of 105 never-run coverage-target functions, one per attack id (each entry a small init function).
     Five run dispatchers index it; none of the 105 is in a sweep profile.
-  reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
+  reproduce: python3 tools/verify/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
     --never build/repro/never.tsv --table off_80117D4
   result: 105 functions, 105 ids
 - method: assembly-reading

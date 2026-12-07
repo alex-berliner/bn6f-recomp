@@ -56,14 +56,14 @@ evidence:
 - method: cpu-oracle
   date: '2026-10-10'
   detail: 'Triage of the oracle difference in the full verify verify-20261010-191155: a harness artifact (class
-    ''free stack'' in tools/oracle_triage.md), not a port bug. r7, the script pointer, was 0x03007DA8 = SP - 4.
+    ''free stack'' in tools/verify/oracle_triage.md), not a port bug. r7, the script pointer, was 0x03007DA8 = SP - 4.
     The original''s push {lr} and ReadMapScriptByte''s push {r7, lr} write over the script bytes before it reads
     them (it read the pushed LR''s 0 as the offset flag; the port read 0x11). The port''s stack frames are not the
-    original''s. tools/oracle.py now counts such states as out of domain (mgba_run notes the original''s misaligned
+    original''s. tools/verify/oracle.py now counts such states as out of domain (mgba_run notes the original''s misaligned
     loads and open-bus reads; entry registers below SP are the free stack).'
   refs:
-  - tools/oracle_triage.md
-  - tools/oracle.py
+  - tools/verify/oracle_triage.md
+  - tools/verify/oracle.py
   - tools/mgba_run.c
   reproduce: './wf verify --snapshots build-snapshots
 

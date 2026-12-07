@@ -84,7 +84,7 @@ evidence:
   date: '2026-12-06'
   detail: Port built after the leftover fix (build-wf-leftovers/port-20261206-leftovers on the spare, sha1 7eaf5194)
     run against the original on every route in tools/traces/routes.tsv.
-  reproduce: make -C cport BUILD=build-lo && tools/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
+  reproduce: make -C cport BUILD=build-lo && tools/verify/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
     comma separated> --tag leftovers --out check/leftovers cport/build-lo/bn6f_lifted.gba
   result: 0 of 118 routes failed (suite tag leftovers)
 open_questions:

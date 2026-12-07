@@ -1,5 +1,5 @@
 """Replay recorded routes on the original game and the port side by side
-(tools/lockstep.sh). Its text output is parsed here and nowhere else."""
+(tools/verify/lockstep.sh). Its text output is parsed here and nowhere else."""
 import os
 import re
 import subprocess
@@ -11,7 +11,7 @@ from wf.repo import REPO
 from wf.tools.errors import ToolOutputError
 from wf.types import FrameCount, LockstepFailure, LockstepResult, LogPath, Outcome, RomPath, Route, ToolMessage
 
-LOCKSTEP = REPO / "tools" / "lockstep.sh"
+LOCKSTEP = REPO / "tools" / "verify" / "lockstep.sh"
 
 # "400 checkpoints to game frame 7980; hardware frames original 8066, tested 8132"
 _PROGRESS = re.compile(r"^(\d+) checkpoints to game frame (\d+)")

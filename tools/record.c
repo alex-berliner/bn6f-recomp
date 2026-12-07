@@ -14,7 +14,7 @@
  *   OUT.sav      the save memory it starts from: a copy of --save, or a
  *                blank save for a new game (the test scripts load it);
  *   OUT.end.sav  the save memory (SRAM) when recording stopped (a starting point
- *                for the next recording; tools/check_recording.sh checks a
+ *                for the next recording; tools/verify/check_recording.sh checks a
  *                replay ends with the same).
  * The trace ends with "# end hw_frames=... game_frame=... <digest>", the
  * machine state after the last frame, which check_recording.sh compares too.
@@ -419,7 +419,7 @@ int main(int argc, char **argv) {
             next = now;     /* fell far behind: don't race to catch up */
     }
 
-    /* Where the recording ended, for tools/check_recording.sh. */
+    /* Where the recording ended, for tools/verify/check_recording.sh. */
     char d[160];
     digest(core, d, sizeof d);
     fprintf(trace, "# end hw_frames=%u game_frame=%u %s%s\n", frames_run, prev_when, d,

@@ -12,7 +12,7 @@ Blocks are the lifted original's (tools/blockcov/instrument.py). A block counts 
 when one of the check's inputs that the check compares (in domain) runs it:
   captured  the original game's captured calls, build-snapshots/NAME (`difftest -S`, with its mutators)
   random    verify's 300 random inputs (`difftest -n 300`)
-  oracle    the CPU oracle's 24 entry states (tools/oracle.py's draw, seed 1000), counted when mGBA returns
+  oracle    the CPU oracle's 24 entry states (tools/verify/oracle.py's draw, seed 1000), counted when mGBA returns
             from the state and the oracle compares it (not out of domain, not `explained`)
 
 New inputs are machine states in the snapshot format (tools/mgba_run --snap: "BN6S", r0-r15, cpsr,
@@ -43,6 +43,7 @@ TOOLS = os.path.dirname(HERE)
 TREE = os.path.dirname(TOOLS)
 sys.path.insert(0, HERE)
 sys.path.insert(0, TOOLS)
+sys.path.insert(0, os.path.join(TOOLS, "verify"))  # oracle.py, coverage.py
 import instrument  # noqa: E402
 import gamepaths  # noqa: E402
 import oracle  # noqa: E402
@@ -315,7 +316,7 @@ _io = None
 
 
 def normalize(mem: bytearray) -> None:
-    """As tools/oracle.py's states: interrupts off, non-display I/O as mGBA reads it back, write-only display
+    """As tools/verify/oracle.py's states: interrupts off, non-display I/O as mGBA reads it back, write-only display
     registers 0, so the host and mGBA see the same machine."""
     global _io
     with _bases_lock:

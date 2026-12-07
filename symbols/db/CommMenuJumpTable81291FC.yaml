@@ -12,7 +12,7 @@ evidence:
   detail: 'Root of 200 never-run coverage-target functions: states 0x00-0x0C and 0x40/0x44 ran in the routes, 0x10-0x3C
     and 0x48 never did (0x28: 62 functions, 0x2C: 56, 0x30: 26, 0x20: 24). Which of these states need a link partner
     is not settled.'
-  reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
+  reproduce: python3 tools/verify/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
     --never build/repro/never.tsv --table CommMenuJumpTable81291FC
   result: 200 functions under 11 never-run states
 - method: assembly-reading
@@ -34,7 +34,7 @@ evidence:
   detail: 'Cable connect without a partner: the state byte goes 0 -> 4 -> 8 (menu) -> 0xC (connect screen) at game frame
     64860, stays 0xC for 3,000 frames, B returns it to 8 (67880); the same again for the second entry (68120 -> 71220).
     It never reads 0x10.'
-  reproduce: '# beastsp_r11 (save from tools/traces/split_route.py sav tools/traces/beastsp.resets.toml) to game frame
+  reproduce: '# beastsp_r11 (save from tools/verify/split_route.py sav tools/traces/beastsp.resets.toml) to game frame
     60928, then
 
     # START, DOWN x6 (Comm), A, A (LINK CBL), A (NetBattle), A (Yes, save), 3000 frames, B (keys 4 frames, 20 apart;

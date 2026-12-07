@@ -68,14 +68,14 @@ evidence:
 - method: cpu-oracle
   date: '2026-10-10'
   detail: 'Triage of the oracle difference in the full verify verify-20261010-191155: a harness artifact (class
-    ''open bus'' in tools/oracle_triage.md), not a port bug. r5 = 0x04000208 (IME) as the object: sub_8029C08 ORs
+    ''open bus'' in tools/verify/oracle_triage.md), not a port bug. r5 = 0x04000208 (IME) as the object: sub_8029C08 ORs
     the byte at +0xE (0x04000216, unused I/O, open bus on the GBA) shifted left 25 into the record fifo_pushRecord16_8009FF8
-    stores at 0x03002180 (0x03002183: 0x90 original, 0x80 port). tools/oracle.py now counts such states as out of
+    stores at 0x03002180 (0x03002183: 0x90 original, 0x80 port). tools/verify/oracle.py now counts such states as out of
     domain (mgba_run notes the original''s misaligned loads and open-bus reads; entry registers below SP are the
     free stack).'
   refs:
-  - tools/oracle_triage.md
-  - tools/oracle.py
+  - tools/verify/oracle_triage.md
+  - tools/verify/oracle.py
   - tools/mgba_run.c
   reproduce: './wf verify --snapshots build-snapshots
 

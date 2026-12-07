@@ -23,7 +23,7 @@ evidence:
     30 GreatYo against ProtoMan.'
   refs:
   - tools/traces/scenarios/scn_w5b_r9_yoyo.toml
-  reproduce: python3 tools/coverage.py target --spare --by-route | grep scn_w5b_r9_yoyo
+  reproduce: python3 tools/verify/coverage.py target --spare --by-route | grep scn_w5b_r9_yoyo
 - method: assembly-reading
   date: '2026-10-18'
   detail: tst on [r7,#oAIAttackVars_AttackElement] with bne skip makes the spawn block run only once per attack

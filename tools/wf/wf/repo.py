@@ -12,6 +12,7 @@ from wf.types import CommitHash, SourceVersion
 
 REPO = Path(os.environ.get("WF_REPO", Path.home() / "Code" / "recomp"))
 sys.path.append(str(REPO / "tools"))
+sys.path.append(str(REPO / "tools" / "verify"))
 import gamepaths  # noqa: E402  # tools/gamepaths.py: the game profile (tools/paths.env)
 
 CPORT = REPO / "cport"

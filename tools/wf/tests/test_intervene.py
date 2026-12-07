@@ -1091,7 +1091,7 @@ def test_replay_flags_live_uses_frame_after_colon(tmp_path, monkeypatch):
 
 def test_replay_flags_needs_sav_stops_with_the_command(tmp_path, monkeypatch):
     route = _poke_route(tmp_path, monkeypatch, "r",
-                        poke="# needs-sav: python3 tools/traces/split_route.py sav X\n0 0x1=2/1\n")
+                        poke="# needs-sav: python3 tools/verify/split_route.py sav X\n0 0x1=2/1\n")
     with pytest.raises(it.ReplayFlagsError, match="split_route.py sav X"):
         it.replay_flags(route)
 

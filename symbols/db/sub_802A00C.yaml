@@ -57,7 +57,7 @@ evidence:
     sub_8027672, battle_runFirstTutorialChatboxStep). scn_bo_r9_1 puts 0x13F in the beastsp_r9 draw pile and selects
     it: all 6 run. The selection did not make MegaMan beast out (Transformation 0x0203CE2C stays 0), so the lock-on
     chips in the same pile (jt_8026584) still never ran.'
-  reproduce: ./wf scenario map scn_bo_r9_1 --spare && python3 tools/coverage.py target --spare --by-route
+  reproduce: ./wf scenario map scn_bo_r9_1 --spare && python3 tools/verify/coverage.py target --spare --by-route
   result: 'scn_bo_r9_1: 10 new functions'
 changes:
 - date: '2026-10-08'

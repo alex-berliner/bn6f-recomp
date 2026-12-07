@@ -30,6 +30,7 @@ import threading
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "verify"))  # oracle.py
 import blockcov as bc  # noqa: E402
 import funcindex  # noqa: E402
 import instrument  # noqa: E402

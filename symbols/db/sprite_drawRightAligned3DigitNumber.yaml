@@ -39,7 +39,7 @@ evidence:
     (docs/reviews/never-run-roots.md, "Status effects and battle HUD bits"; python3 tools/never_run_kill.py build/repro/status_hud_kill.json
     build/repro/never.tsv). A single player of the Falzar version cannot run it, so it is left out of the coverage
     target'
-  reproduce: python3 tools/coverage_exclude.py --why sprite_drawRightAligned3DigitNumber
+  reproduce: python3 tools/verify/coverage_exclude.py --why sprite_drawRightAligned3DigitNumber
   result: the referrers listed are the gates named in the detail
 open_questions:
 - What sub_801C368 and its caller pass as r1 (which buffer/sprite this number is drawn into — HP counter,

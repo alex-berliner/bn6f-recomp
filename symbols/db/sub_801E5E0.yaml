@@ -81,7 +81,7 @@ evidence:
   detail: Port built after the register-preservation fixes (HEAD + the uncommitted leftovers batch + these fixes;
     on the spare, ~/pb/cport/build-pb, copied to ~/recomp/build-pv/port-preserves, sha1 9449d0a02c31564fefa6b55fe4aa431eadaadc46)
     run against the original on every route in tools/traces/routes.tsv.
-  reproduce: 'make -C cport BUILD=build-pb && tools/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
+  reproduce: 'make -C cport BUILD=build-pb && tools/verify/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
     comma separated> --tag preserves-pv2 --out check/preserves-pv2 build-pv/port-preserves/bn6f_lifted.gba   # from
     ~/recomp with ROOT=$HOME/recomp, the ROM inside the checkout'
   result: 0 of 118 routes failed (suite tag preserves-pv2)

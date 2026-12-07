@@ -40,7 +40,7 @@ evidence:
     no entity handler writes a record''s type byte (+1) (python3 tools/never_run_roots.py --why battle_updatePopupDelay;
     docs/reviews/never-run-roots.md, Proofs (2026-12-05) group 4). A single player of the Falzar version cannot
     run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_updatePopupDelay
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_updatePopupDelay
   result: the referrers listed are the gates named in the detail
 open_questions:
 - no caller known, so the exact struct (r5) identity and when this step runs in the object update loop

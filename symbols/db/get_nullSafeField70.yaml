@@ -30,9 +30,9 @@ evidence:
 - method: caller-analysis
   date: '2026-12-05'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: object_restorePanelPositionsIfPending
-    (tools/coverage_exclude.py --why get_nullSafeField70). A single player of the Falzar version cannot run it,
+    (tools/verify/coverage_exclude.py --why get_nullSafeField70). A single player of the Falzar version cannot run it,
     so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why get_nullSafeField70
+  reproduce: python3 tools/verify/coverage_exclude.py --why get_nullSafeField70
   result: 'UNUSED: no live referrer'
 open_questions:
 - What structure the r0 pointer refers to and what field +0x70 semantically is (counter, pointer, active

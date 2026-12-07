@@ -2,7 +2,7 @@
 """Find the coverage-target functions nothing in bn6f can reach (the `unused` class of
 symbols/coverage-exclude.tsv).
 
-  tools/coverage_exclude.py [--all] [--why NAME_OR_ADDR] [--write] [--symdb]
+  tools/verify/coverage_exclude.py [--all] [--why NAME_OR_ADDR] [--write] [--symdb]
 
 A function (bn6f.elf FUNC symbol in ROM) counts as unused when, after a fixpoint that ignores
 references made from inside unused functions, none of these is true:
@@ -24,14 +24,14 @@ references made from inside unused functions, none of these is true:
      (by the DWARF line table); this catches symbolic arithmetic such as `.word name - base` that
      no byte pattern shows.
 
-Only target functions (tools/coverage.py TARGET_FILES) are reported. Default output: one line per
+Only target functions (tools/verify/coverage.py TARGET_FILES) are reported. Default output: one line per
 unused target function (address, file, name, the referrers that are themselves unused);
 --all reports every unused ROM function; --why X prints the evidence for one function;
 --write replaces the `unused:` lines of symbols/coverage-exclude.tsv (other lines are kept);
 --symdb gives every function of symbols/coverage-exclude.tsv (any class) that has a symbols/db entry
 an evidence item with its reason (once: an entry that already has it is left alone).
 
-Regenerate: tools/coverage_exclude.py --write && tools/coverage_exclude.py --symdb
+Regenerate: tools/verify/coverage_exclude.py --write && tools/verify/coverage_exclude.py --symdb
 """
 import argparse
 import bisect
@@ -41,7 +41,7 @@ import struct
 import sys
 from collections import defaultdict
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools", "lifter"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import elfinfo  # noqa: E402
@@ -316,7 +316,7 @@ def add_symdb_evidence() -> None:
             "detail": EVIDENCE_TAG + reason + (
                 ". A single player of the Falzar version cannot run it, so it is left out of the"
                 " coverage target"),
-            "reproduce": f"python3 tools/coverage_exclude.py --why {name}",
+            "reproduce": f"python3 tools/verify/coverage_exclude.py --why {name}",
             "result": ("UNUSED: no live referrer" if cls == "unused"
                        else "the referrers listed are the gates named in the detail"),
         }
@@ -395,7 +395,7 @@ def main():
                    " into it, no source mention" if not via
                    else "its only referrers are unused: " + ", ".join(via))
             new.append(f"0x{a:08X}\t{n}\tunused: {how} "
-                       f"(tools/coverage_exclude.py --why {n})\n")
+                       f"(tools/verify/coverage_exclude.py --why {n})\n")
         allrows = sorted(keep + new, key=lambda l: int(l.split("\t")[0], 16))
         with open(EXCLUDE, "w") as fh:
             fh.writelines(header + allrows)

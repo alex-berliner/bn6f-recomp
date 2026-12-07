@@ -25,7 +25,7 @@ evidence:
   refs:
   - bn6f/asm/asm31.s (off_80C5C94, ai_tieredAttackStep, off_80EB6F8)
   - tools/traces/scenarios/scn_w4b_r9_bomb.toml
-  reproduce: python3 tools/coverage.py target --spare --by-route | grep scn_w4b_r9_bomb
+  reproduce: python3 tools/verify/coverage.py target --spare --by-route | grep scn_w4b_r9_bomb
 - method: readable-c
   date: '2026-10-11'
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053933);

@@ -47,7 +47,7 @@ evidence:
     inside main subsystem 0x18 (wireless lobby) (python3 tools/never_run_gates.py hud 5; docs/reviews/never-run-roots.md,
     "Wireless lobby, AI 0x17 action 0xE, HUD bits"). A single player of the Falzar version cannot run it, so it
     is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_drawGaugeOverlay
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_drawGaugeOverlay
   result: the referrers listed are the gates named in the detail
 coverage:
 - battlesweep

@@ -1,4 +1,4 @@
-# The split of beastsp at its 10 soft resets into 11 sections (tools/traces/split_route.py: "Soft-reset
+# The split of beastsp at its 10 soft resets into 11 sections (tools/verify/split_route.py: "Soft-reset
 # sections"; docs/PROCESS.md, "Split routes"). Not the bedtime split of beastsp.split.toml.
 #
 # Section 1 is the route from power-on (the route's own blank beastsp.sav) up to and including the first

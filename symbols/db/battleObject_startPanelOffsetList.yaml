@@ -30,9 +30,9 @@ evidence:
 - method: caller-analysis
   date: '2026-12-05'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: sub_8113FC0
-    (tools/coverage_exclude.py --why battleObject_startPanelOffsetList). A single player of the Falzar version cannot
+    (tools/verify/coverage_exclude.py --why battleObject_startPanelOffsetList). A single player of the Falzar version cannot
     run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why battleObject_startPanelOffsetList
+  reproduce: python3 tools/verify/coverage_exclude.py --why battleObject_startPanelOffsetList
   result: 'UNUSED: no live referrer'
 open_questions:
 - What sub_8114088 does with the list pointer and r6 (apply offsets to panels, queue an animation, spawn tiles?)

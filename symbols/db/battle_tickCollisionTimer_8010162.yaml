@@ -53,15 +53,15 @@ evidence:
 - method: cpu-oracle
   date: '2026-10-10'
   detail: 'Triage of the oracle difference in the full verify verify-20261010-191155: a harness artifact (class
-    ''misaligned load'' in tools/oracle_triage.md), not a port bug. The collision pointer at [r5 + 0x54] was 0x060000A3
+    ''misaligned load'' in tools/verify/oracle_triage.md), not a port bug. The collision pointer at [r5 + 0x54] was 0x060000A3
     (odd), so ldrh of 0x060000C9 returned 0xFF0000FF. The original''s `sub r1, #1; blt` takes that as expired and
     stores nothing; the readable u16 counter stores 0x00FE (VRAM 0x060000C8). With an aligned pointer they agree:
-    ldrh gives 0-0xFFFF, and blt after sub #1 means the counter was 0. tools/oracle.py now counts such states as
+    ldrh gives 0-0xFFFF, and blt after sub #1 means the counter was 0. tools/verify/oracle.py now counts such states as
     out of domain (mgba_run notes the original''s misaligned loads and open-bus reads; entry registers below SP
     are the free stack).'
   refs:
-  - tools/oracle_triage.md
-  - tools/oracle.py
+  - tools/verify/oracle_triage.md
+  - tools/verify/oracle.py
   - tools/mgba_run.c
   reproduce: './wf verify --snapshots build-snapshots
 

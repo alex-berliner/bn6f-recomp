@@ -40,7 +40,7 @@ evidence:
     bit 8 is link) (python3 tools/never_run_gates.py hud 0xC; docs/reviews/never-run-roots.md, "Wireless lobby,
     AI 0x17 action 0xE, HUD bits"). A single player of the Falzar version cannot run it, so it is left out of the
     coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_setHudVariant
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_setHudVariant
   result: the referrers listed are the gates named in the detail
 open_questions:
 - No callers known, so the meaning of the 3 variants (HP box color scheme? HUD style setting?) is unconfirmed

@@ -36,7 +36,7 @@ evidence:
   refs:
   - tools/traces/scenarios/scn_w4b_bxa_tengu.toml
   - tools/traces/scenarios/scn_w4b_bxa_tom.toml
-  reproduce: python3 tools/coverage.py target --spare --by-route | grep scn_w4b_bxa
+  reproduce: python3 tools/verify/coverage.py target --spare --by-route | grep scn_w4b_bxa
 - method: readable-c
   date: '2026-10-11'
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261011-101420);

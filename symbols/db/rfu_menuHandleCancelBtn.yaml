@@ -47,7 +47,7 @@ evidence:
     8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
     tools/never_run_roots.py --never build/repro/never.tsv --why rfu_menuHandleCancelBtn). A single player of the
     Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why rfu_menuHandleCancelBtn
+  reproduce: python3 tools/verify/coverage_exclude.py --why rfu_menuHandleCancelBtn
   result: the referrers listed are the gates named in the detail
 open_questions:
 - Which exact menu (state ids 0x11/0x14/0x18) this handler belongs to; no caller is known so the record

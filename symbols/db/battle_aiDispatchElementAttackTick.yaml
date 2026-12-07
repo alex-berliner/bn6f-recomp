@@ -32,7 +32,7 @@ evidence:
     and text command FC 0F only in CompText873C5A4, which no ROM word points at (debug text) (docs/reviews/never-run-roots.md,
     Proofs 2026-12-05); referrers: off_80EA57C. A single player of the Falzar version cannot run it, so it is left
     out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_aiDispatchElementAttackTick
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_aiDispatchElementAttackTick
   result: the referrers listed are the gates named in the detail
 open_questions:
 - identity of sub_80F0968 (element 0 handler) and what element values beyond 1 do — presumably fault or

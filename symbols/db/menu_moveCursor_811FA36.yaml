@@ -30,28 +30,28 @@ evidence:
   detail: Identical to the original at every checkpoint on all 8 recorded routes; battle sweep 116/116.
   reproduce: 'make -C cport
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/battles1.trace 20111
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/battles1.trace 20111
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/battle.trace 20000
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/battle.trace 20000
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/menus2.trace 23042
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/menus2.trace 23042
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story1.trace 9700
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story1.trace 9700
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story2.trace 33546
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story2.trace 33546
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story3.trace 17576
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story3.trace 17576
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/title_mash_a.trace 8000
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/title_mash_a.trace 8000
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/wander.trace 8000
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/wander.trace 8000
 
     JOBS=6 tools/battlesweep.sh cport/build/bn6f_lifted.gba'
   result: 8/8 routes OK, 116/116 battles at recomp b86ffb0 (2026-10-08)
 - method: coverage
   date: '2026-10-08'
   detail: 'Executed by: battles1, battlesweep, fuzz, maps, menus2, story1, story2, story3; lockstep checks it there.'
-  reproduce: 'python3 tools/coverage.py tools/traces/coverage/*.prof
+  reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
 changes:

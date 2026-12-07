@@ -30,7 +30,7 @@ evidence:
     any battle layout has id 0, battle_computeEnemyEncounterRarity_800EC80 only adds to a layout id, and the Virus
     Battle machine spawns id 6k+1 (docs/reviews/never-run-roots.md, "Status effects and battle HUD bits"). A single
     player of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why object_countdownAttackStepTimer
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_countdownAttackStepTimer
   result: the referrers listed are the gates named in the detail
 open_questions:
 - No callers are known, so which AI state selects this handler and what sets oAIAttackVars_StepTimer's

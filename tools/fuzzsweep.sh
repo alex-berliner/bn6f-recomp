@@ -26,7 +26,7 @@ done
 one() {
   local t=$1 r
   . "$ROOT/tools/common.sh"
-  r=$(OUT="$OUT/ls_$t" "$ROOT/tools/lockstep.sh" "$ROM" "$OUT/$t.trace" "$N" 2>&1 | tail -n 1)
+  r=$(OUT="$OUT/ls_$t" "$ROOT/tools/verify/lockstep.sh" "$ROM" "$OUT/$t.trace" "$N" 2>&1 | tail -n 1)
   mkdir -p "$OUT/cov_$t"
   (cd "$OUT/cov_$t" && "$MGBA_RUN" "$ORIG_ROM" --quiet --frames $((N * 3)) \
       --bios "$GBA_BIOS" --input "$OUT/$t.trace" --game-frame-addr "$GAME_FRAME_ADDR" \
@@ -52,5 +52,5 @@ with open(sys.argv[2], "w") as f:
     for pc in sorted(pcs | old):
         f.write(pc + " 1\n")
 PY
-python3 "$ROOT/tools/coverage.py" "$TRACES"/coverage/*.prof
+python3 "$ROOT/tools/verify/coverage.py" "$TRACES"/coverage/*.prof
 grep -q ' FAIL' "$OUT/summary.txt" && exit 1 || exit 0

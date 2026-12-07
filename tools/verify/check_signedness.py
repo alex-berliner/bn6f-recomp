@@ -24,7 +24,7 @@ no call for, depth 2: code the C reimplemented inline):
 Operations with no candidate on the other side are counted as unchecked. Conservative and textual: the same
 offset in two different structs pairs too, so flags need manual review (docs/reviews/signedness-sweep.md).
 
-usage: tools/check_signedness.py [--game DIR] [--asm DIR] [--verbose]
+usage: tools/verify/check_signedness.py [--game DIR] [--asm DIR] [--verbose]
 """
 from __future__ import annotations
 
@@ -33,6 +33,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tools/
 import asmparse  # noqa: E402
 import check_call_args as cc  # noqa: E402
 import check_live_regs as clr  # noqa: E402

@@ -8,7 +8,7 @@ summary: 'Email menu state 1 (HandleEmailMenu81279F8''s table): run the sub-stat
 interface: (r5 = menu state) -> handler entered with r0 = handler, r1 = sub-state (sub_8127B94 reads r1); then sub_81281E0,
   sub_8127F54, sub_8127FE4, sub_8128280, sub_80465BC, sub_80465F8
 details: Its r2/r3 at exit are what sprite_queueFramePieces leaves (compare=r5,r10,r11); the lifted original shows
-  the same (tools/oracle.py --lifted), so difftest.cfg compares the rest.
+  the same (tools/verify/oracle.py --lifted), so difftest.cfg compares the rest.
 evidence:
 - method: assembly-reading
   date: '2026-10-08'
@@ -42,7 +42,7 @@ evidence:
 
     tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 TestEventFlag setBGTileIdsBlocks1And2_8030628
 
-    python3 tools/oracle.py --base build/repro/snaps --states 24 --out build/repro/oracle sub_8127ACC
+    python3 tools/verify/oracle.py --base build/repro/snaps --states 24 --out build/repro/oracle sub_8127ACC
 
     cat build/repro/oracle/report.txt   # ok / fail / ood per function'
   result: ok=1 fail=0 ood=4 (24 states)
@@ -51,28 +51,28 @@ evidence:
   detail: Identical to the original at every checkpoint on all 8 recorded routes; battle sweep 116/116.
   reproduce: 'make -C cport
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/battles1.trace 20111
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/battles1.trace 20111
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/battle.trace 20000
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/battle.trace 20000
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/menus2.trace 23042
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/menus2.trace 23042
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story1.trace 9700
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story1.trace 9700
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story2.trace 33546
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story2.trace 33546
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story3.trace 17576
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story3.trace 17576
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/title_mash_a.trace 8000
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/title_mash_a.trace 8000
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/wander.trace 8000
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/wander.trace 8000
 
     JOBS=6 tools/battlesweep.sh cport/build/bn6f_lifted.gba'
   result: 8/8 routes OK, 116/116 battles at recomp b86ffb0 (2026-10-08)
 - method: coverage
   date: '2026-10-08'
   detail: 'Executed by: story1, story2; lockstep checks it there.'
-  reproduce: 'python3 tools/coverage.py tools/traces/coverage/*.prof
+  reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
 changes:

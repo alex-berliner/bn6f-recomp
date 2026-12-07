@@ -1,4 +1,4 @@
-# CPU-oracle triage (tools/oracle.py)
+# CPU-oracle triage (tools/verify/oracle.py)
 
 Full run 2026-10-08 (4 random states per function, snapshots from the
 original): 9,267 of 13,671 lifted functions compared on at least one state;

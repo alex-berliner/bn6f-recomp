@@ -46,7 +46,7 @@ evidence:
     battle, draw pile AntiDmg, BodyGrd, AntiSwrd twice each, chip_use) runs all three: 39 never-run target functions,
     among them ai_useChipAttack, object_lerpPos (0x47), ai_dispatchChipAttackByElement (0x48), t4_0x6e_80E8268 (0x4B).'
   reproduce: grep -n -A60 '^hiveBlockHappensHere_802CEF4:' bn6f/asm/asm03_0.s; ./wf scenario map scn_anti_r9_1 --spare;
-    python3 tools/coverage.py target --spare --by-route
+    python3 tools/verify/coverage.py target --spare --by-route
   result: 'scn_anti_r9_1: 39 target functions no other route runs; actions 0x47, 0x48, 0x4B all entered'
 open_questions:
 - what sub_801EB18 does for the invert (dark-chip?) case

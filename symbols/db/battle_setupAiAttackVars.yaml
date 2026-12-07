@@ -39,7 +39,7 @@ evidence:
     path never targets these bytes; every index the routes ran is in the set (docs/reviews/never-run-roots.md, Proofs
     2026-12-05); referrers: off_80117D4@0x80118bc,sub_801263A. A single player of the Falzar version cannot run
     it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_setupAiAttackVars
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_setupAiAttackVars
   result: the referrers listed are the gates named in the detail
 open_questions:
 - meaning of the returned 0x38 (attack id vs. state index)

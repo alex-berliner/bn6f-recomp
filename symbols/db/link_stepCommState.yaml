@@ -46,7 +46,7 @@ evidence:
     twice and B returns to 8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md,
     Remaining groups) (python3 tools/never_run_roots.py --never build/repro/never.tsv --why link_stepCommState).
     A single player of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why link_stepCommState
+  reproduce: python3 tools/verify/coverage_exclude.py --why link_stepCommState
   result: the referrers listed are the gates named in the detail
 open_questions:
 - no callers known, so what task owns struct 0x200BC50 and where this step is scheduled is unclear

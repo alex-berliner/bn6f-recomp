@@ -35,7 +35,7 @@ evidence:
     path never targets these bytes; every index the routes ran is in the set (docs/reviews/never-run-roots.md, Proofs
     2026-12-05); referrers: off_80117D4@0x8011930. A single player of the Falzar version cannot run it, so it is
     left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why start_writeChipParamsA2
+  reproduce: python3 tools/verify/coverage_exclude.py --why start_writeChipParamsA2
   result: the referrers listed are the gates named in the detail
 open_questions:
 - what somethingWriteChipParams_80126E4 does with r0 (writes which structure/fields, or triggers which

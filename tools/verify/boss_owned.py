@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Which chips the player can use in each boss battle of tools/traces/battles.tsv.
 
-  tools/traces/boss_owned.py dump SECTION [WORKDIR]   replay a beastsp section (or other route) on the original and dump
+  tools/verify/boss_owned.py dump SECTION [WORKDIR]   replay a beastsp section (or other route) on the original and dump
                                                       EWRAM at the folder frame of each of its boss battles (run on the spare box)
-  tools/traces/boss_owned.py tsv WORKDIR              write the table from the dumps of all sections: boss_owned.tsv
+  tools/verify/boss_owned.py tsv WORKDIR              write the table from the dumps of all sections: boss_owned.tsv
 
 The custom screen replaces a chip the save does not own with an error chip (0x185) when the selection is confirmed:
 tooManyGigasMegasAntiCheatHappensHere_800B022 -> validateChipCode_8006EE8 -> encryption_testPack_8006E84 compare the
@@ -20,8 +20,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-TSV = os.path.join(HERE, "boss_owned.tsv")
-BATTLES = os.path.join(HERE, "battles.tsv")
+TRACES = os.path.join(ROOT, "tools", "traces")   # the data stays there
+TSV = os.path.join(TRACES, "boss_owned.tsv")
+BATTLES = os.path.join(TRACES, "battles.tsv")
 LIVE, OBFUSCATED, NCHIPS = 0x4C20, 0x8A0, 412          # EWRAM offsets of 0x02004C20 and 0x020008A0
 
 
@@ -68,8 +69,8 @@ def tsv(workdir: str) -> None:
         rows.append((section, frame, usable_bitmap(open(path, "rb").read())))
     rows.sort(key=lambda r: (r[0], r[1]))
     with open(TSV, "w") as handle:
-        handle.write("# Usable chips per boss battle (why: the module comment of tools/traces/boss_owned.py)\n")
-        handle.write("# Made by tools/traces/boss_owned.py (dump per section on the spare box, then tsv). Columns: route, folder_frame "
+        handle.write("# Usable chips per boss battle (why: the module comment of tools/verify/boss_owned.py)\n")
+        handle.write("# Made by tools/verify/boss_owned.py (dump per section on the spare box, then tsv). Columns: route, folder_frame "
                      "(battles.tsv), usable (count), bitmap (hex, bit i = chip id i; i < 412)\n")
         for section, frame, bits in rows:
             handle.write(f"{section}\t{frame}\t{bin(bits).count('1')}\t{bits:x}\n")

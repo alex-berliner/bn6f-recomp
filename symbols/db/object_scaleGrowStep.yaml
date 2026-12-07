@@ -39,7 +39,7 @@ evidence:
     no entity handler writes a record''s type byte (+1) (python3 tools/never_run_roots.py --why object_scaleGrowStep;
     docs/reviews/never-run-roots.md, Proofs (2026-12-05) group 4). A single player of the Falzar version cannot
     run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why object_scaleGrowStep
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_scaleGrowStep
   result: the referrers listed are the gates named in the detail
 open_questions:
 - no caller found, so which object/enemy uses this grow-shrink cycle is unknown

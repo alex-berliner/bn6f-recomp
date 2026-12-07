@@ -45,7 +45,7 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:96966
   - tools/traces/scenarios/scn_pg_r9_1.toml
-  reproduce: python3 tools/coverage.py target --spare --by-route
+  reproduce: python3 tools/verify/coverage.py target --spare --by-route
   result: 'GrabBnsh/GrabRvng act only on stolen player panels: reached with scn_pg_r9_1'
 open_questions:
 - No callers known, so which in-game effect/attack spawns this object and what panel flag battle_scanFieldPanelsEffect

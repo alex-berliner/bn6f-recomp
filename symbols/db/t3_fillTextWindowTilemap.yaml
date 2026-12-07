@@ -42,7 +42,7 @@ evidence:
     8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
     tools/never_run_roots.py --never build/repro/never.tsv --why t3_fillTextWindowTilemap). A single player of the
     Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why t3_fillTextWindowTilemap
+  reproduce: python3 tools/verify/coverage_exclude.py --why t3_fillTextWindowTilemap
   result: the referrers listed are the gates named in the detail
 open_questions:
 - exact meaning of tile base 0x21C0 (VRAM tile index vs map entry value) not confirmed from this function

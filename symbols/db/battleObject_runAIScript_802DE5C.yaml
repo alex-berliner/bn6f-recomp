@@ -49,7 +49,7 @@ evidence:
     link: battle_waitLink 0x0809CC3E, 0x0809CD9E, 0x0803E9E6) and cleared by clear_e200AD04. battle_setBeastLinkFlag
     ran in 89 route maps and the 0x40 branch never did. 14 never-run functions excluded as `link`.'
   reproduce: grep -n -A40 '^battle_setBeastLinkFlag_0802E112:' bn6f/asm/asm03_0.s; grep -n 'setByte_200AD04_803F4EC\|word_200AD04'
-    bn6f/asm/*.s; grep -n -A30 '^battle_getLinkStateCode_803F560:' bn6f/asm/asm03_1_1.s; python3 tools/coverage.py
+    bn6f/asm/*.s; grep -n -A30 '^battle_getLinkStateCode_803F560:' bn6f/asm/asm03_1_1.s; python3 tools/verify/coverage.py
     target --spare --list build/repro/never.tsv && python3 tools/never_run_kill.py build/repro/lt_kill.json build/repro/never.tsv
   result: 'beastlink: 14 functions dead'
 open_questions:

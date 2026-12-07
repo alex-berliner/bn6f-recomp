@@ -11,7 +11,7 @@ duplicated parsers", first the parts typify needs).
   call_neighbours(PATH)    address -> the addresses of its direct callers and callees (the export's
                            call sites; indirect calls are not direct)
 
-Users: tools/stamps.py (contracts and callees for the stamp check), tools/coverage.py and
+Users: tools/stamps.py (contracts and callees for the stamp check), tools/verify/coverage.py and
 tools/bisect_readable.py (unit ranges, readable names), tools/symdb_rewrite.py and the convert
 workflow's db entries (tools/wf/wf/tools/evidence.py: `related:`). Standard library only, and typed
 strictly: tools/wf imports it.

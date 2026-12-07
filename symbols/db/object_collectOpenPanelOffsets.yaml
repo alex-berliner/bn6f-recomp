@@ -46,7 +46,7 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:5813
   - tools/traces/scenarios/scn_pg_r9_1.toml
-  reproduce: python3 tools/coverage.py target --spare --by-route
+  reproduce: python3 tools/verify/coverage.py target --spare --by-route
   result: 'JudgeMan needs a stolen player panel: reached with scn_pg_r9_1'
 open_questions:
 - What consumes the object+0x68 offset list — the sole caller sub_80BA84C is unknown, so the gameplay

@@ -45,7 +45,7 @@ evidence:
     sees battle effect bit 8 (link, proven in "Battle effect bit 8") (python3 tools/never_run_gates.py hud 0xB;
     docs/reviews/never-run-roots.md, "Wireless lobby, AI 0x17 action 0xE, HUD bits"). A single player of the Falzar
     version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why req_sendTextScriptGfx800
+  reproduce: python3 tools/verify/coverage_exclude.py --why req_sendTextScriptGfx800
   result: the referrers listed are the gates named in the detail
 open_questions:
 - What the struct field at arg+3 selects in the renderer (glyph index vs. color/flag)

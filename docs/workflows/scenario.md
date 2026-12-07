@@ -3,7 +3,7 @@
 A scenario is a short test route that starts in the middle of a recorded route, right before a battle, changes
 one thing with a poke (another battle-settings record, a folder, a boss) and plays scripted input, so that game
 code no recorded route runs gets executed and compared, port against original. It is an ordinary route in
-tools/traces/routes.tsv with a `from` frame; tools/suite.sh replays it with the RAM handoff
+tools/traces/routes.tsv with a `from` frame; tools/verify/suite.sh replays it with the RAM handoff
 (docs/PROCESS.md §3; the early report, docs/handoff_report.md, is in the tag archive-2026-12), so a 2000-frame battle costs a few seconds, not a replay of the whole base route.
 
 ## The file
@@ -32,7 +32,7 @@ picks the formation. `wf` finds that frame with `build-tools/mgba_run ... --watc
     ./wf scenario build NAME... | --all          # the route's files and its routes.tsv line
     ./wf scenario calibrate NAME...                # chip_use: the custom-screen turns, written into the TOML (run on the original)
     ./wf scenario map   NAME... | --all [--spare [USER@HOST]]   # its execution map for [from, to]
-    tools/suite.sh --routes NAME PORT.gba         # lockstep.sh --from FROM --to END
+    tools/verify/suite.sh --routes NAME PORT.gba         # lockstep.sh --from FROM --to END
 
 `build` writes tools/traces/NAME.trace (the base trace before `from`, then the scripted input),
 NAME.poke (the base's header and pokes before `from`, a `# needs-sav: ln -sfn BASE.sav ...` line that makes
@@ -54,9 +54,9 @@ whole-route coverage profile).
 
 ## Pilot (2026-12-05): 10 scenarios
 
-Measured with `tools/coverage.py target --spare --by-route` on the spare's maps (baseline 4,193 never-run
+Measured with `tools/verify/coverage.py target --spare --by-route` on the spare's maps (baseline 4,193 never-run
 target functions, now 4,181). "new" = target functions no route and no earlier scenario enters.
-All ten: port build-wf-discover/discover-20261205-063746 against the original, `tools/suite.sh -j 16`, 0 mismatches.
+All ten: port build-wf-discover/discover-20261205-063746 against the original, `tools/verify/suite.sh -j 16`, 0 mismatches.
 
 | scenario | kind | base (from) | record / folder | target fns | new | suite |
 |---|---|---|---|---|---|---|
@@ -121,9 +121,9 @@ What the custom screen accepts, established on the original (symbols/db has the 
 
 ## chip_use results (2026-12-05)
 
-Measured with `tools/coverage.py target --spare --by-route`: never-run target functions 3,832 before, 2,262 after (goal at
+Measured with `tools/verify/coverage.py target --spare --by-route`: never-run target functions 3,832 before, 2,262 after (goal at
 most 1,922). "new" = target functions no route and no other scenario enters. Port build-wf-discover/discover-20261205-063746
-against the original, `tools/suite.sh -j 16`: every scenario below 0 mismatches (451 checkpoints for the boss scenarios, 301 for the
+against the original, `tools/verify/suite.sh -j 16`: every scenario below 0 mismatches (451 checkpoints for the boss scenarios, 301 for the
 Navi viruses). Generator: tools/chip_scenarios.py (`batch` plans piles of the never-run chips, one chip per launch chain, mega
 and giga chips kept to two hands per pile; `navi` writes the Navi-formation virus scenarios); chip_probe.py shows what a scenario
 used (`used`), the custom screen (`watch`) and the pile (`pile`).
@@ -279,7 +279,7 @@ The poke rule:
   and the boss loses HP only to the buster. The pile-fill frame of a poked encounter (not in battles.tsv) is the first frame a `--watch 0x0203CDB0 4` reads
   nonzero after the battle start (beastsp_r11 54927 encounter: 55011).
 
-Results (`coverage.py target --spare --by-route`; port build-wf-discover/discover-20261205-063746, `tools/suite.sh -j 3`):
+Results (`coverage.py target --spare --by-route`; port build-wf-discover/discover-20261205-063746, `tools/verify/suite.sh -j 3`):
 
 | scenario | base (from) | boss | HP poke | pile | length | new | suite |
 |---|---|---|---|---|---|---|---|
@@ -348,7 +348,7 @@ AquaNdl1, AquaSwrd, BlzrdBal, BblStar1-3). Run 54900-60900, chip_use, seeds 11-2
 "only here" counts greedily (each row adds what the rows above lack): 30 together. Dropped with 0 new: Kettle v2-v4
 (scn_st_r11_kt, scn_st2_r11_kt), HeadyA (scn_st_r11_ha, scn_st2_r11_hk), KillrEye v2 (scn_st2_r11_ke) and Cybeast
 Falzar with the same chips (scn_st_r11_fz, 66820-75820). Proofs and what stays open: docs/reviews/never-run-roots.md,
-"Status effects and battle HUD bits". Suite: `tools/suite.sh -j 3 --routes scn_st_r11_ed,... --tag st_status
+"Status effects and battle HUD bits". Suite: `tools/verify/suite.sh -j 3 --routes scn_st_r11_ed,... --tag st_status
 build-wf-discover/discover-20261205-063746/bn6f_lifted.gba` on the spare, 0 of 6 failed.
 
 ## Panel-ahead chips, BeastOut chip, Virus Battle START (2026-12-05)
@@ -369,7 +369,7 @@ Together 57 (greedy). Dropped: scn_pa_r9_1 (Guardian, Fanfare, SumnBlk1, TimeBom
 scn_vm_pa (record 0x080AF130, 0) and scn_vm_pb (0x080AF0A0, 0). Selecting BeastOut 0x13F does not beast MegaMan out
 (Transformation 0x0203CE2C stays 0), so the beast lock-on chips (jt_8026584) still never run. Proofs and what stays
 open: docs/reviews/never-run-roots.md, "Long-tail battle roots". Suite on the spare:
-`tools/suite.sh -j 3 --routes scn_pa_r9_2,scn_pa_r9_3,scn_bo_r9_1 build-wf-discover/discover-20261205-063746/bn6f_lifted.gba`,
+`tools/verify/suite.sh -j 3 --routes scn_pa_r9_2,scn_pa_r9_3,scn_bo_r9_1 build-wf-discover/discover-20261205-063746/bn6f_lifted.gba`,
 0 of 3 failed; scn_vm_pc 0 of 1 failed.
 
 ## Beast Out over a cross, navi chips as the navi, Library pages (2026-12-05)
@@ -391,7 +391,7 @@ action 0xA when MegaMan is that navi (beastsp_r2 plays as TomahawkMan from 74780
 (TenguMan, GroundMan) have no base. Dropped with 0 new: scn_nv_r2_tom1 and scn_nv_r2_dust1 (boss fights: chip_use
 found no turns), scn_nv_r2_dust9 (DustMan's battle-type-9 fight, battle_random) and a
 link-type prompt probe from menus3 (entry 0 of menu_yesNoPromptUpdate does not reach sub_803EB14 without a link).
-Suite: `tools/suite.sh -j 2 --routes scn_lib_r11,scn_bx_tom,scn_bx_tengu,scn_bx_dust --tag g2_lib_bx
+Suite: `tools/verify/suite.sh -j 2 --routes scn_lib_r11,scn_bx_tom,scn_bx_tengu,scn_bx_dust --tag g2_lib_bx
 build-wf-discover/discover-20261205-063746/bn6f_lifted.gba` on the spare, 0 of 4 failed; `--routes scn_nv_r2_tom2,scn_nv_r2_dust2 --tag g2_nv`: 0 of 2 failed.
 
 ## Stolen panels, SumnBlk over a hole, CrosOver, beast lock-on (2026-12-05)
@@ -414,7 +414,7 @@ scn_co_r11_sw and scn_co_r11_gs (records 0x080AFD30, 0x080AF8A0), scn_bl_tengu, 
 of turn 4 did not take (Transformation went 0 -> 0x0C, the plain Falzar beast, at 71330-71683, then 0x18), so the cross beasts' A
 charge (AIAttackJumptable actions of TF 0x13/0x14/0x16, off_80117D4 0xA/0x1B/0x1D) is still open; jt_8026584 indexes 9, 0xD, 0x10,
 0x12 ran, 0xA, 0xF, 0x11 did not (symbols/db battle_beastJumpLockOn_8026554).
-Suite on the spare: `tools/suite.sh -j 4 --routes scn_pg_r9_1,scn_sb_r11_1,scn_co_r11_own,scn_bl_tom --tag g2_b3
+Suite on the spare: `tools/verify/suite.sh -j 4 --routes scn_pg_r9_1,scn_sb_r11_1,scn_co_r11_own,scn_bl_tom --tag g2_b3
 build-wf-discover/discover-20261205-063746/bn6f_lifted.gba`, 0 of 4 failed.
 
 ## Menus and a skipped cutscene, input only (2026-12-06)
@@ -441,7 +441,7 @@ PavilionComp cutscenes with the same sub_804CA90 step add nothing over scn_w4m_c
 every map (chatbox_selectCompTextByMap_80407C8), so the professor and the NaviCust shops are plain NPCs (symbols/db
 ow_runEventStepFromStateTable, checkTextScriptEnd_8128BF0). Open: GUI 0x3A and off_804679C type 6 run only in main subsystem 0x0C
 (post-ending, full library; symbols/db battle_initAIChipQueueList).
-Suite on the spare: `tools/suite.sh -j 3 --routes scn_w4m_unl,scn_w4m_mail,scn_w4m_comm --tag w4m_a
+Suite on the spare: `tools/verify/suite.sh -j 3 --routes scn_w4m_unl,scn_w4m_mail,scn_w4m_comm --tag w4m_a
 build-wf-discover/discover-20261205-063746/bn6f_lifted.gba`, 0 of 3 failed; `--routes scn_w4m_cs_ug --tag w4m_b`, 0 of 1 failed;
 `--routes scn_w4m_bc,scn_w4m_ncs --tag w4m_c`, 0 of 2 failed.
 
@@ -472,7 +472,7 @@ that of `ahold = false` and the same turns hold) and `ahold_first` (from there, 
 scn_w4b_r9_a/_b (covered by c121/c122), scn_w4b_bxa_dust, dustf5 and dustn (a pile of Cannon so the hand is null-element), scn_w4b_r11_elec (ElecMan pushed), scn_w4b_hp_r9_proto
 (ProtoMan at half HP), scn_w4b_r2_m9_idle (mode 9), scn_w4b_r11_vm_a/_idle (the Virus Battle machine record at beastsp_r11).
 Open groups and what they need: docs/reviews/never-run-roots.md, "Single-player battle groups, third pass".
-Suite on the spare: `tools/suite.sh -j 4 --routes scn_w4b_bxa_dustf3,...,scn_w4b_r9_tier --tag w4b build-wf-discover/discover-20261205-063746/bn6f_lifted.gba`
+Suite on the spare: `tools/verify/suite.sh -j 4 --routes scn_w4b_bxa_dustf3,...,scn_w4b_r9_tier --tag w4b build-wf-discover/discover-20261205-063746/bn6f_lifted.gba`
 (the 12 above without r9_bomb) and `--routes scn_w4b_r9_bomb --tag w4b2`: 12 of 13 pass with 0 mismatches. **scn_w4b_r9_c122 fails:
 137 of 451 checkpoints differ, the first at game frame 215360** (the 6th turn, from 214581). Code that first runs in that
 part of the map: T3 0xAD (t3_0xad_80DB0E4, battle_registerFieldObject, battle_trackSelectedChipHold), T4 0x5F
@@ -503,7 +503,7 @@ Dropped: scn_w4p_cs1 (cs2's pile, adds nothing over cs2); scn_w4p_cs3 (one chip 
 time for the holds before the last turn: 0 new); scn_w4p_snake1 (virus field, 30 Snake: the chip was never used,
 useChipRelated_80127C0 did not run; Snake needs holes in MegaMan's area, see docs/reviews/never-run-roots.md, "Open after
 the w4p pass").
-Suite on the spare, port build-wf-discover/discover-20261205-063746/bn6f_lifted.gba: `tools/suite.sh -j 3 --routes
+Suite on the spare, port build-wf-discover/discover-20261205-063746/bn6f_lifted.gba: `tools/verify/suite.sh -j 3 --routes
 scn_w4p_cs4,scn_w4p_cs5,scn_w4p_cs6 --tag w4p_a`, 0 of 3 failed (451 checkpoints each, 0 mismatches); `--routes scn_w4p_cs2
 --tag w4p_b`, 0 of 1 failed.
 
@@ -517,7 +517,7 @@ Last updated: 2026-12-06 11:29 EST
 | scn_w5b_r9_yoyo | boss | beastsp_r9 209080 | 30 GreatYo (0x154 '*'): AIAttackJumptable action 8 at tier 1 (subfamily 1), ai_enemyFrontStepStrike's T4 0x70 | 7 |
 
 Dropped with 0 new: scn_w5b_r9_dustsp (30 DustMan[SP]), scn_w5b_r11_bass0/3 (Bass 0x16D / 0x170 at half HP, encounter
-records 0x080af6f0 / 0x080af700 plus enemy_hp). Suite on the spare: `tools/suite.sh -j 2 --routes scn_w5b_r11_life,scn_w5b_r9_yoyo
+records 0x080af6f0 / 0x080af700 plus enemy_hp). Suite on the spare: `tools/verify/suite.sh -j 2 --routes scn_w5b_r11_life,scn_w5b_r9_yoyo
 --tag w5b build-wf-discover/discover-20261205-063746/bn6f_lifted.gba`: 301 and 301 checkpoints, 0 mismatches.
 Open groups: docs/reviews/never-run-roots.md, "Single-player battle groups, fourth pass".
 

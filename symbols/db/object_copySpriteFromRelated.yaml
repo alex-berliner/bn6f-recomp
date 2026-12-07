@@ -46,7 +46,7 @@ evidence:
     (navi AI 0x14: off_8103C74+0x2C; off_80F23AC[0x14] = off_8103C74, off_80F2668[0x14]), which no Falzar battle
     uses (see off_80F23AC''s symbols/db evidence) (tools/never_run_roots.py --why object_copySpriteFromRelated).
     A single player of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why object_copySpriteFromRelated
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_copySpriteFromRelated
   result: the referrers listed are the gates named in the detail
 open_questions:
 - No caller is known, so the object type and gameplay context (e.g. clone/illusion spawn) are unconfirmed

@@ -67,7 +67,7 @@ evidence:
     0xB and 0xE have no Falzar chip with lock_on_enable.'
   refs:
   - tools/traces/scenarios/scn_bl_tom.toml
-  reproduce: 'python3 tools/coverage.py target --spare --by-route; on the spare: tools/wf/.venv/bin/python tools/chip_probe.py
+  reproduce: 'python3 tools/verify/coverage.py target --spare --by-route; on the spare: tools/wf/.venv/bin/python tools/chip_probe.py
     watch scn_bl_tom 0x0203CE2C 1'
   result: 'lock-on jumps run only in beast form: 4 indexes reached with scn_bl_tom'
 changes:

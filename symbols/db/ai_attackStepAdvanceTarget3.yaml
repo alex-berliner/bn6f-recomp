@@ -36,7 +36,7 @@ evidence:
     the AI''s other setters store 9, 0xB-0xE and the shared hit code 2-7 (docs/reviews/never-run-roots.md, "Status
     effects and battle HUD bits"; python3 tools/never_run_kill.py build/repro/status_hud_kill.json build/repro/never.tsv).
     A single player of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why ai_attackStepAdvanceTarget3
+  reproduce: python3 tools/verify/coverage_exclude.py --why ai_attackStepAdvanceTarget3
   result: the referrers listed are the gates named in the detail
 open_questions:
 - No caller is known, so which AI attack uses this step routine and how HitElement 8 is consumed afterward

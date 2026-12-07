@@ -35,7 +35,7 @@ evidence:
     and text command FC 0F only in CompText873C5A4, which no ROM word points at (debug text) (docs/reviews/never-run-roots.md,
     Proofs 2026-12-05); referrers: off_80EA600. A single player of the Falzar version cannot run it, so it is left
     out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why ai_chargeHitDispatchByElement
+  reproduce: python3 tools/verify/coverage_exclude.py --why ai_chargeHitDispatchByElement
   result: the referrers listed are the gates named in the detail
 open_questions:
 - No callers are known, so it is unclear when this runs (presumably when an AI's charged attack connects).

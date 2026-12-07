@@ -43,7 +43,7 @@ evidence:
     and text command FC 0F only in CompText873C5A4, which no ROM word points at (debug text) (docs/reviews/never-run-roots.md,
     Proofs 2026-12-05); referrers: ai_startAttack22,battle_chargeShotSetup,battle_initAttack2bState,sub_802EDEC.
     A single player of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_addCounterAmount
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_addCounterAmount
   result: the referrers listed are the gates named in the detail
 open_questions:
 - What sub_802E04E does differently from battle_addCappedCounter (set vs uncapped add vs subtract) determines the

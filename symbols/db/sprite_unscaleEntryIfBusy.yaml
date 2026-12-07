@@ -37,7 +37,7 @@ evidence:
     (excluded link) (python3 tools/never_run_roots.py --why sprite_unscaleEntryIfBusy; docs/reviews/never-run-roots.md,
     Proofs (2026-12-05) group 4). A single player of the Falzar version cannot run it, so it is left out of the
     coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why sprite_unscaleEntryIfBusy
+  reproduce: python3 tools/verify/coverage_exclude.py --why sprite_unscaleEntryIfBusy
   result: the referrers listed are the gates named in the detail
 open_questions:
 - What state values the low 2 bits of entry+0x11 represent and which caller context (sub_812A424) sets

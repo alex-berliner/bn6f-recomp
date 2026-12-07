@@ -19,7 +19,7 @@ Every batch, from batch 46 on, runs these seven stages in order (docs/PROCESS.md
    rebuilt, commit).
 6. **golden/export**: `tools/lifter/golden.py update` and
    `tools/sym/export_imported_symbols.py` for the moved bn6f.
-7. **suite**: the full 27-route `tools/suite.sh` on the spare box on the port ROM.
+7. **suite**: the full 27-route `tools/verify/suite.sh` on the spare box on the port ROM.
 
 `./wf discover` runs all seven stages as one graph (docs/workflows/discover.md; the scratch pick
 helper below is replaced by its first step).

@@ -32,7 +32,7 @@ evidence:
     1); the AirSpin chips are subfamily 0, and tier 1 is stored only by the excluded battle_setupAiAttackVars (docs/reviews/never-run-roots.md,
     "Long-tail battle roots"). A single player of the Falzar version cannot run it, so it is left out of the coverage
     target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_objectStateWait5FramesThenDestroy
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_objectStateWait5FramesThenDestroy
   result: the referrers listed are the gates named in the detail
 open_questions:
 - No callers are known, so which object type/state uses this handler (i.e. what the object does while

@@ -40,7 +40,7 @@ evidence:
     changes virus ids only, and the Virus Battle machine spawns (k - 1) * 6 + 1 with k = 1..0x1E (getEventFlagList)
     (python3 tools/never_run_gates.py ai17; docs/reviews/never-run-roots.md, "Wireless lobby, AI 0x17 action 0xE,
     HUD bits"). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why ai_attackSpawnPanelPattern
+  reproduce: python3 tools/verify/coverage_exclude.py --why ai_attackSpawnPanelPattern
   result: the referrers listed are the gates named in the detail
 open_questions:
 - What sub_80D07A0 spawns exactly (attack entity vs. direct hit) and the meaning of the packed r4 fields

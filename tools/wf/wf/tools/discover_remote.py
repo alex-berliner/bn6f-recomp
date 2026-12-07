@@ -178,7 +178,7 @@ class SuiteRow(BaseModel):
 
 
 def parse_summary(text: str) -> tuple[SuiteRow, ...]:
-    """summary.tsv of tools/suite.sh: route, exit status, lockstep's last result line."""
+    """summary.tsv of tools/verify/suite.sh: route, exit status, lockstep's last result line."""
     rows: list[SuiteRow] = []
     for line in text.splitlines():
         fields = line.split("\t")
@@ -188,7 +188,7 @@ def parse_summary(text: str) -> tuple[SuiteRow, ...]:
 
 
 def run_suite(spare: Spare, repo: Path, rom: Path, elf: Path, run_id: str, run_dir: Path, jobs: int) -> tuple[SuiteRow, ...]:
-    """tools/suite.sh -j JOBS on the port ROM and its ELF (poke_args reads main_awaitFrame from the ELF next to
+    """tools/verify/suite.sh -j JOBS on the port ROM and its ELF (poke_args reads main_awaitFrame from the ELF next to
     the ROM) on the spare; summary.tsv comes back to RUN_DIR/suite-summary.tsv."""
     sync_tools(spare, repo)
     where = f"build-wf-discover/{run_id}"
@@ -196,11 +196,11 @@ def run_suite(spare: Spare, repo: Path, rom: Path, elf: Path, run_id: str, run_d
     put_file(spare, elf, f"{where}/bn6f_lifted.elf")
     out = f"check/discover-{run_id}"
     log = f"{where}/suite.log"
-    pid = start_detached(spare, f"tools/suite.sh -j {jobs} --out {out} {where}/bn6f_lifted.gba", log)
+    pid = start_detached(spare, f"tools/verify/suite.sh -j {jobs} --out {out} {where}/bn6f_lifted.gba", log)
     (run_dir / "suite.pid").write_text(f"{spare.host} {pid} {log}\n")
     status = wait_for(spare, pid, log, timeout_hours=8)   # a failing route makes suite.sh exit 1: its summary says which
     if status not in ("0", "1"):
-        raise ToolOutputError(f"tools/suite.sh on {spare.host} ended with status {status} (log {log})")
+        raise ToolOutputError(f"tools/verify/suite.sh on {spare.host} ended with status {status} (log {log})")
     fetch(spare, f"{out}/summary.tsv", run_dir / "suite-summary.tsv")
     fetch(spare, log, run_dir / "suite.log")
     return parse_summary((run_dir / "suite-summary.tsv").read_text())

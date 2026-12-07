@@ -1,5 +1,5 @@
 """Run functions on the original game (mGBA, real BIOS) and on the port from
-the same entry states built from real game memory (tools/oracle.py).
+the same entry states built from real game memory (tools/verify/oracle.py).
 oracle.py exits 0 even when functions differ; its report file is parsed."""
 import os
 import re
@@ -16,12 +16,12 @@ _REPORT = re.compile(r"^(\w+) ([0-9a-f]{8}) ok=(\d+) fail=(\d+) ood=(\d+) ?(.*)$
 
 def run_oracle(difftest: Path, functions: tuple[FunctionName, ...], snapshots: SnapshotDir, states: int,
                log_dir: Path, tree: Path = REPO) -> tuple[OracleResult, ...]:
-    """tree: whose tools/oracle.py runs (it reads that tree's difftest.cfg)."""
+    """tree: whose tools/verify/oracle.py runs (it reads that tree's difftest.cfg)."""
     out = log_dir / "oracle"
     temporary = log_dir / "oracle-tmp"
     temporary.mkdir(parents=True, exist_ok=True)
     done = subprocess.run(
-        ["python3", str(tree / "tools/oracle.py"), "--base", str(snapshots), "--states", str(states), "--out", str(out), *functions],
+        ["python3", str(tree / "tools/verify/oracle.py"), "--base", str(snapshots), "--states", str(states), "--out", str(out), *functions],
         capture_output=True, text=True, check=False,
         env={**os.environ, "ORACLE_TMP": str(temporary), "ORACLE_DIFFTEST": str(difftest)})
     (log_dir / "oracle.log").write_text(done.stdout + done.stderr)

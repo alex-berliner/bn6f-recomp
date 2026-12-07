@@ -21,11 +21,11 @@ The checks, as the verify workflow runs them (tools/wf/wf/graphs/verify.py), on 
 entries whose own code the edit changes (tools/mutate/csrc.py touched_entries):
   random     host difftest, 300 random inputs (`difftest -n 300 ENTRY...`)
   captured   host difftest on the original's captured calls (`difftest -S build-snapshots/ENTRY`)
-  oracle     CPU oracle, 24 entry states from the snapshot store (tools/oracle.py); the original's
+  oracle     CPU oracle, 24 entry states from the snapshot store (tools/verify/oracle.py); the original's
              side (mGBA) is computed once per entry and cached in build-mutate/oracle/ENTRY
   leftovers  tools/abi/leftovers.py --check on the file (reads a register a callee does not return)
   warnings   (extra) a new GCC warning in the file at -Wall -Wextra (review 1 A23)
-  lockstep   tools/lockstep.sh on the recorded routes that run a touched entry in the original
+  lockstep   tools/verify/lockstep.sh on the recorded routes that run a touched entry in the original
              (tools/traces/coverage/*.prof; a route that never runs the code cannot see the change)
 
 Every check first runs on the unmutated code of each sampled entry (the baseline); a check kills a
@@ -57,11 +57,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, TOOLS)
+sys.path.insert(0, os.path.join(TOOLS, "verify"))  # oracle.py
 import csrc  # noqa: E402
 import operators  # noqa: E402
 import funcindex  # noqa: E402  # tools/funcindex.py
 import gamepaths  # noqa: E402  # tools/gamepaths.py
-import oracle  # noqa: E402  # tools/oracle.py
+import oracle  # noqa: E402  # tools/verify/oracle.py
 
 TREE = os.path.dirname(TOOLS)
 GAME = os.path.join(TREE, "cport", "src", "game")
@@ -433,7 +434,7 @@ _bases = None
 
 
 def oracle_states(entry: str) -> str | None:
-    """build-mutate/oracle/ENTRY: the oracle's 24 entry states for ENTRY (as `tools/oracle.py
+    """build-mutate/oracle/ENTRY: the oracle's 24 entry states for ENTRY (as `tools/verify/oracle.py
     --states 24 ENTRY` draws them) and the original's exits; made once."""
     global _bases
     unit = _units.get(entry)
@@ -891,7 +892,7 @@ def cmd_probe(args) -> None:
 
 # ── lockstep ────────────────────────────────────────────────────────────
 
-LOCKSTEP = os.path.join(TOOLS, "lockstep.sh")
+LOCKSTEP = os.path.join(TOOLS, "verify", "lockstep.sh")
 
 
 def run_route(rom: str, route: str, out_dir: str, procs: list, procs_lock: threading.Lock) -> dict:

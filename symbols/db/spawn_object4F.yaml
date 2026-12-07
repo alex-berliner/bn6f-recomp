@@ -33,9 +33,9 @@ evidence:
 - method: caller-analysis
   date: '2026-12-05'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
-    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py --why
     spawn_object4F). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why spawn_object4F
+  reproduce: python3 tools/verify/coverage_exclude.py --why spawn_object4F
   result: 'UNUSED: no live referrer'
 open_questions:
 - No callers known, so the meaning of fields 0x12/0x13/0x0E/0x4C/0x2C/0x30 and what battle object type

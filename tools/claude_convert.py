@@ -42,6 +42,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "verify"))  # coverage.py
 sys.path.insert(0, str(ROOT / "tools" / "convert"))
 import farm  # noqa: E402  # tools/convert/farm.py: prompts, test(), finished()
 import funcindex  # noqa: E402

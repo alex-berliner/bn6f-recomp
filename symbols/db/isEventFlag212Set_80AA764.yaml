@@ -73,10 +73,10 @@ evidence:
   - tools/traces/story4.trace
   - tools/traces/story5.trace
   - tools/bisect_readable.py
-  reproduce: 'tools/check_recording.sh story4 ROM   # before the fix (b221f0d): lockstep FAIL, first difference
+  reproduce: 'tools/verify/check_recording.sh story4 ROM   # before the fix (b221f0d): lockstep FAIL, first difference
     at game=32920
 
-    tools/check_recording.sh story5 ROM   # before the fix: first difference at game=1120
+    tools/verify/check_recording.sh story5 ROM   # before the fix: first difference at game=1120
 
     tools/wf/.venv/bin/python tools/bisect_readable.py story5 1120 --rev b221f0d
 

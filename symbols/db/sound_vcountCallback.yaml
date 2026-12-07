@@ -24,7 +24,7 @@ evidence:
 
     tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 TestEventFlag setBGTileIdsBlocks1And2_8030628
 
-    python3 tools/oracle.py --base build/repro/snaps --states 16 --out build/repro/oracle sound_vcountCallback
+    python3 tools/verify/oracle.py --base build/repro/snaps --states 16 --out build/repro/oracle sound_vcountCallback
 
     cat build/repro/oracle/report.txt   # ok / fail / ood per function'
   result: ok=0 fail=16 ood=0 (oracle_io, 2026-10-08)

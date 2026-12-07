@@ -31,10 +31,10 @@ evidence:
 - method: caller-analysis
   date: '2026-12-05'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
-    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py --why
     object_spawnCollisionRegionForObject). A single player of the Falzar version cannot run it, so it is left out
     of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why object_spawnCollisionRegionForObject
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_spawnCollisionRegionForObject
   result: 'UNUSED: no live referrer'
 open_questions:
 - object_spawnCollisionRegion's exact parameter list — whether r4/r6/r7 are stack-arg substitutes or real

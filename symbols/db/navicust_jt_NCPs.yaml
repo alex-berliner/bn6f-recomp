@@ -26,7 +26,7 @@ evidence:
   date: '2026-12-05'
   detail: The scenarios scn_nc_1..4 (beastsp_r11, kind navicust) install the programs no route installed; their
     execution maps (spare box) enter the handlers listed in each TOML's note.
-  reproduce: ./wf scenario map scn_nc_1 scn_nc_2 scn_nc_3 scn_nc_4 --spare && python3 tools/coverage.py target --spare --by-route
+  reproduce: ./wf scenario map scn_nc_1 scn_nc_2 scn_nc_3 scn_nc_4 --spare && python3 tools/verify/coverage.py target --spare --by-route
   result: see docs/workflows/scenario.md, "NaviCust programs"
 related: [applyNavicustPrograms_813C684, StructArr_813944C, byte_813CC18]
 open_questions: []

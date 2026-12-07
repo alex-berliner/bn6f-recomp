@@ -20,7 +20,7 @@ result struct z/n/c/v). Printed: asm setters (file:line), C file:line of the reg
 and a mark: NOFLAGS (asm leaves flags, C sets none), FEWER (C sets fewer than the distinct asm setters),
 PASS (flags only pass through a callee). The verdict is manual (docs/reviews/return-flags-sweep.md).
 
-usage: tools/check_return_flags.py [ASM_DIR] [--consumers] [--sites]
+usage: tools/verify/check_return_flags.py [ASM_DIR] [--consumers] [--sites]
 """
 from __future__ import annotations
 
@@ -30,6 +30,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tools/
 import funcindex  # noqa: E402
 
 from asmparse import COND, Fn, Ins, asm_lines  # noqa: E402

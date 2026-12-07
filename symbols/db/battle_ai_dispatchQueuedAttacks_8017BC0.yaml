@@ -85,7 +85,7 @@ evidence:
     5, action 0x4C). So 18 never-run functions are excluded as `link`.
   reproduce: python3 -c "import struct;r=open('bn6f/bn6f.gba','rb').read();print(hex(struct.unpack_from('<I',r,0x17CB0)[0]))";
     arm-none-eabi-objdump -d -M force-thumb --stop-address=0x8150000 bn6f/bn6f.elf | grep -B4 'bl.*<SetAIDataUnk0x48Flag>';
-    python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_kill.py build/repro/lt_kill.json
+    python3 tools/verify/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_kill.py build/repro/lt_kill.json
     build/repro/never.tsv
   result: '0x8000000; aiqueue_link: 18 functions dead'
 open_questions:

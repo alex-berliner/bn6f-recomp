@@ -341,7 +341,7 @@ static size_t snap_offset(u32 addr) {
     return (size_t)-1;
 }
 
-/* The free-stack rule of the CPU oracle (tools/oracle.py `explained`), for random inputs: the
+/* The free-stack rule of the CPU oracle (tools/verify/oracle.py `explained`), for random inputs: the
  * original's own stack frames are guest memory, the port's readable frames are not, so a random
  * pointer or count that runs into the guest stack (a destination below SP with a huge count, a walk
  * that meets the pushed registers) makes the original stop on, or read, what its own pushes put
@@ -575,7 +575,7 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
         }
         /* A random input on which the original made a misaligned halfword or word load (the ARM7
          * rotates the value; typed C reads the type it declares) is out of the port's domain when the
-         * two differ, as on the CPU oracle (tools/oracle_triage.md). Captured calls are real game
+         * two differ, as on the CPU oracle (tools/verify/oracle_triage.md). Captured calls are real game
          * states, so they stay compared. */
         if (why && !label && ra->misaligned) { (*pcrashes)++; return; }
         if (why && !label && stack_bound(p, c, &in, mem_in, n, ra, out_a)) { (*pcrashes)++; return; }

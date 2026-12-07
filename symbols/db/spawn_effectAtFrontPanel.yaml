@@ -40,7 +40,7 @@ evidence:
     and text command FC 0F only in CompText873C5A4, which no ROM word points at (debug text) (docs/reviews/never-run-roots.md,
     Proofs 2026-12-05); referrers: sub_80F0A7A. A single player of the Falzar version cannot run it, so it is left
     out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why spawn_effectAtFrontPanel
+  reproduce: python3 tools/verify/coverage_exclude.py --why spawn_effectAtFrontPanel
   result: the referrers listed are the gates named in the detail
 open_questions:
 - What the dead r4 value (0x16 / flip / 3 packed) was meant to select — possibly an effect variant now

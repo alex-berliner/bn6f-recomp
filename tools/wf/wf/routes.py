@@ -1,6 +1,6 @@
 """The recorded routes lockstep replays, with how many game frames each covers
 (docs/PROCESS.md §3, "Recorded routes"). The list itself is tools/traces/routes.tsv, the one source
-that tools/suite.sh, tools/mutate/mutate.py and tools/blockcov/uncovered.py read too.
+that tools/verify/suite.sh, tools/mutate/mutate.py and tools/blockcov/uncovered.py read too.
 
 A line may have a 4th column, `from`: a scenario route (`wf scenario build`, docs/workflows/scenario.md), which
 lockstep replays from that game frame (the RAM handoff) instead of from the start. Scenario routes are kept

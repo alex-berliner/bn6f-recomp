@@ -28,9 +28,9 @@ evidence:
 - method: caller-analysis
   date: '2026-12-05'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: ow_selectHandlerGuarded
-    (tools/coverage_exclude.py --why ow_startWarpTransition). A single player of the Falzar version cannot run it,
+    (tools/verify/coverage_exclude.py --why ow_startWarpTransition). A single player of the Falzar version cannot run it,
     so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why ow_startWarpTransition
+  reproduce: python3 tools/verify/coverage_exclude.py --why ow_startWarpTransition
   result: 'UNUSED: no live referrer'
 open_questions:
 - What subsystem 0x28 (sub_800572C) actually does — its handler would confirm it is the warp/dungeon transition

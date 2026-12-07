@@ -1,5 +1,5 @@
-# Usable chips per boss battle (why: the module comment of tools/traces/boss_owned.py)
-# Made by tools/traces/boss_owned.py (dump per section on the spare box, then tsv). Columns: route, folder_frame (battles.tsv), usable (count), bitmap (hex, bit i = chip id i; i < 412)
+# Usable chips per boss battle (why: the module comment of tools/verify/boss_owned.py)
+# Made by tools/verify/boss_owned.py (dump per section on the spare box, then tsv). Columns: route, folder_frame (battles.tsv), usable (count), bitmap (hex, bit i = chip id i; i < 412)
 beastsp_r1	41657	24	7e00000000000000000000000000000000000000000000000000001010080080c000008000000000200018000c0080040000232
 beastsp_r1	126127	31	7e00000000000000000000000000000000000000000000000000001c10080080c000008000000000200418001c008004100023e
 beastsp_r1	156087	34	7e00000000000000000000000000000000000000000000000000001c10080480c00000c000000000600418001c008004100023e

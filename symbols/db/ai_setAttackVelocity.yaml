@@ -40,7 +40,7 @@ evidence:
     and text command FC 0F only in CompText873C5A4, which no ROM word points at (debug text) (docs/reviews/never-run-roots.md,
     Proofs 2026-12-05); referrers: ai_attackStepChargeWindup. A single player of the Falzar version cannot run it,
     so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why ai_setAttackVelocity
+  reproduce: python3 tools/verify/coverage_exclude.py --why ai_setAttackVelocity
   result: the referrers listed are the gates named in the detail
 open_questions:
 - exact meaning of the AttackBoost2 flag in later code

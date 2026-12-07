@@ -4,7 +4,7 @@
   tools/wf/.venv/bin/python tools/bisect_readable.py ROUTE BAD_GAME_FRAME [--window N] [--candidates FILE] [--rev REV]
 
 ROUTE: a recorded route (tools/traces/ROUTE.trace). BAD_GAME_FRAME: a game
-frame whose palette/VRAM/OAM differ, ideally the first (tools/lockstep.sh
+frame whose palette/VRAM/OAM differ, ideally the first (tools/verify/lockstep.sh
 reports the first failing checkpoint; mgba_run --dump-at-game narrows it).
 REV: the commit to bisect in (default HEAD).
 

@@ -48,7 +48,7 @@ evidence:
     writes a record''s type byte (+1) (python3 tools/never_run_roots.py --why sprite_setSubEntryPaletteBankFromTable;
     docs/reviews/never-run-roots.md, Proofs (2026-12-05) group 4). A single player of the Falzar version cannot
     run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why sprite_setSubEntryPaletteBankFromTable
+  reproduce: python3 tools/verify/coverage_exclude.py --why sprite_setSubEntryPaletteBankFromTable
   result: the referrers listed are the gates named in the detail
 open_questions:
 - Full contents of the table at off_811AB28 and what entity states the r5+4 byte indexes

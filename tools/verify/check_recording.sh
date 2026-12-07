@@ -9,9 +9,9 @@
 #   3. Report how many lifted functions the recording executes, alone and
 #      together with the existing routes.
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 . "$ROOT/tools/common.sh"
-NAME=${1:?usage: tools/check_recording.sh NAME [ROM]}
+NAME=${1:?usage: tools/verify/check_recording.sh NAME [ROM]}
 ROM=$(realpath "${2:-$ROOT/cport/build/bn6f_lifted.gba}")
 T="$TRACES/$NAME.trace"
 ORIG="$ORIG_ROM"
@@ -34,13 +34,13 @@ if [ -f "$TRACES/$NAME.end.sav" ]; then
   else echo "FAIL replay: ending save differs from $NAME.end.sav"; exit 1; fi
 fi
 
-OUT="$TMP/lockstep" "$ROOT/tools/lockstep.sh" "$ROM" "$T" "$game" | tail -n 2
+OUT="$TMP/lockstep" "$ROOT/tools/verify/lockstep.sh" "$ROM" "$T" "$game" | tail -n 2
 
 (cd "$TMP" && "$MGBA_RUN" "$ORIG" --quiet --frames "$hw" --bios "$GBA_BIOS" \
   --input "$T" --game-frame-addr "$GAME_FRAME_ADDR" --profile-game 0 "$game" $(poke_args "$ORIG" "$T") > /dev/null)
-echo -n "coverage alone: "; python3 "$ROOT/tools/coverage.py" "$TMP/profile.txt"
+echo -n "coverage alone: "; python3 "$ROOT/tools/verify/coverage.py" "$TMP/profile.txt"
 if ls "$TRACES"/coverage/*.prof > /dev/null 2>&1; then
-  echo -n "with the existing routes: "; python3 "$ROOT/tools/coverage.py" "$TMP/profile.txt" "$TRACES"/coverage/*.prof
+  echo -n "with the existing routes: "; python3 "$ROOT/tools/verify/coverage.py" "$TMP/profile.txt" "$TRACES"/coverage/*.prof
 fi
 mkdir -p "$TRACES/coverage"
 cp "$TMP/profile.txt" "$TRACES/coverage/$NAME.prof"

@@ -43,7 +43,7 @@ evidence:
     of off_804646C, spawned only from PET Network (Comm) submenu functions of the connected states (sub_812F2D0,
     sub_812EB92, sub_812EBB8) (docs/reviews/never-run-roots.md, Proofs: enemy actions and GUI types). A single player
     of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why sprite_setPaletteFromObject
+  reproduce: python3 tools/verify/coverage_exclude.py --why sprite_setPaletteFromObject
   result: the referrers listed are the gates named in the detail
 open_questions:
 - What r6 points to and what fields 0x3c/0x3e mean (base index vs selection) — caller sub_811BA88 context

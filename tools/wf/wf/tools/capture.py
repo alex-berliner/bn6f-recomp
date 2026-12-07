@@ -2,7 +2,7 @@
 (tools/convert/capture.sh), and find which routes execute which functions:
 a function ran on a route when its first instruction's address is in that
 route's profile (tools/traces/coverage/ROUTE.prof). Reading the profiles
-directly takes a second; tools/coverage.py took about 3 minutes. A long route with checkpoints
+directly takes a second; tools/verify/coverage.py took about 3 minutes. A long route with checkpoints
 (tools/import_route.py) is captured in windows, each replayed from its checkpoint."""
 import functools
 import os

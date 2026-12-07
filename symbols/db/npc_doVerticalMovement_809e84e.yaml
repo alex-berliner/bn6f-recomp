@@ -33,7 +33,7 @@ evidence:
 
     tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 TestEventFlag setBGTileIdsBlocks1And2_8030628
 
-    python3 tools/oracle.py --base build/repro/snaps --states 48 --out build/repro/oracle npc_doVerticalMovement_809e84e
+    python3 tools/verify/oracle.py --base build/repro/snaps --states 48 --out build/repro/oracle npc_doVerticalMovement_809e84e
 
     cat build/repro/oracle/report.txt   # ok / fail / ood per function'
   result: ok=23 fail=0 ood=25 (48 states)
@@ -41,7 +41,7 @@ evidence:
   date: '2026-10-08'
   detail: 'ORACLE ONLY: not executed by any recorded route or sweep, so lockstep does not check it; verified by
     the CPU oracle and the host difftest.'
-  reproduce: 'python3 tools/coverage.py tools/traces/coverage/*.prof
+  reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
 changes:

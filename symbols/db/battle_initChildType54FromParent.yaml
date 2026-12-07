@@ -37,10 +37,10 @@ evidence:
 - method: caller-analysis
   date: '2026-12-05'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it
-    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/coverage_exclude.py --why
+    in the ROM outside its own literals, no fallthrough into it, no source mention (tools/verify/coverage_exclude.py --why
     battle_initChildType54FromParent). A single player of the Falzar version cannot run it, so it is left out of
     the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_initChildType54FromParent
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_initChildType54FromParent
   result: 'UNUSED: no live referrer'
 open_questions:
 - No known callers, so the gameplay role of object type 0x54 and what r6/r7 (+0x2C/+0x30) mean is unknown

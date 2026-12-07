@@ -46,7 +46,7 @@ evidence:
     to by unreachable or unused code: off_80CCA54; battle objects of types 1/3/4 are created only by bl object_spawnType1/3/4
     (and their list-linking variants) with a constant r0, so an object whose spawners are unused never exists (tools/never_run_roots.py
     --unreachable). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_initPanelSpawnedObject
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_initPanelSpawnedObject
   result: the referrers listed are the gates named in the detail
 open_questions:
 - No known caller, so the identity of the object (sprite resource 0x80) and the gameplay context are unknown

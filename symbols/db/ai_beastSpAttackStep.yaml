@@ -60,7 +60,7 @@ evidence:
     both excluded `unreachable`); the AirSpin chips (0x7E-0x80) are family 0x38 subfamily 0, and every chip setter
     writes the subfamily as the tier. Excluded `unreachable`.
   reproduce: grep -n -B3 -A20 '^battle_setupAiAttackVars:' bn6f/asm/asm00_2.s; grep -n 'battle_setupAiAttackVars\|sub_801263A'
-    symbols/coverage-exclude.tsv; python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3
+    symbols/coverage-exclude.tsv; python3 tools/verify/coverage.py target --spare --list build/repro/never.tsv && python3
     tools/never_run_kill.py build/repro/lt_kill.json build/repro/never.tsv
   result: 'airspin_tier1: 13 functions dead'
 changes:

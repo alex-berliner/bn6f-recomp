@@ -37,7 +37,7 @@ evidence:
     when byte 0x0200AD04 (written 1 only on a connected link) or battle effect bit 8 (link) is set (docs/reviews/never-run-roots.md,
     "Long-tail battle roots"). A single player of the Falzar version cannot run it, so it is left out of the coverage
     target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_hudDrawTextScript
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_hudDrawTextScript
   result: the referrers listed are the gates named in the detail
 open_questions:
 - what text TextScript86F0374 contains and which on-screen element it belongs to

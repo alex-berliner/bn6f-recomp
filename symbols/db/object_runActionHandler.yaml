@@ -31,7 +31,7 @@ evidence:
     (navi AI 0x14: off_80F2668+0x50; off_80F23AC[0x14] = off_8103C74, off_80F2668[0x14]), which no Falzar battle
     uses (see off_80F23AC''s symbols/db evidence) (tools/never_run_roots.py --why object_runActionHandler). A single
     player of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why object_runActionHandler
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_runActionHandler
   result: the referrers listed are the gates named in the detail
 open_questions:
 - full contents of the jump table off_80E7D7C and which object type/state list it belongs to

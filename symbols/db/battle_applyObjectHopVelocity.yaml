@@ -37,7 +37,7 @@ evidence:
     (navi AI 0x14: off_8103C74+0x30; off_80F23AC[0x14] = off_8103C74, off_80F2668[0x14]), which no Falzar battle
     uses (see off_80F23AC''s symbols/db evidence) (tools/never_run_roots.py --why battle_applyObjectHopVelocity).
     A single player of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_applyObjectHopVelocity
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_applyObjectHopVelocity
   result: the referrers listed are the gates named in the detail
 open_questions:
 - Whether this is specifically an enemy-knockback routine or a generic fixed-velocity mover for any battle

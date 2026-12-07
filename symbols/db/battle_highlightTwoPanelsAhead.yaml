@@ -34,9 +34,9 @@ evidence:
     only enemy ids with navi AI 0x14 are 0x173-0x178 (EnemyVerActorTyAndAIIdxTable), which no EnemySetup array reachable
     by any ROM pointer contains and no code loads as a spawn id (the 0x173 literals are range checks); reached only
     via: ai_chargeAttackInitOrTick (the bytes before it are sub_8104F94''s data table off_8105040 after its pop
-    {r4,r6,r7,pc} at 0x0810503A, asm31.s, so no fallthrough) (python3 tools/coverage_exclude.py --why battle_highlightTwoPanelsAhead).
+    {r4,r6,r7,pc} at 0x0810503A, asm31.s, so no fallthrough) (python3 tools/verify/coverage_exclude.py --why battle_highlightTwoPanelsAhead).
     A single player of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_highlightTwoPanelsAhead
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_highlightTwoPanelsAhead
   result: the referrers listed are the gates named in the detail
 open_questions:
 - exact meaning of the 0x1a argument to object_highlightPanelRegion (highlight type, length, or color)

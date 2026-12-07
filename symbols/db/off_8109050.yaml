@@ -19,7 +19,7 @@ evidence:
   date: '2026-12-05'
   detail: Root of 30 never-run coverage-target functions (Swordy 9, Kettle 4, KillrEye 4, slot 0 4, ErthDrgn 3,
     Gunner 3); battlesweep.prof reached 10.
-  reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
+  reproduce: python3 tools/verify/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
     --never build/repro/never.tsv --table off_8109050
   result: 30 functions
 - method: caller-analysis
@@ -30,7 +30,7 @@ evidence:
     per version off_810B3B4 (0/3: action 0xB, 1/4: 0xC, 2/5: 0xE); 0xE runs in scn_st2_r11_sw (Swordy_v2, record
     0x080AFD30). Status slots 4/6/7 run in the scn_st scenarios. Open: Kettle action 0xA (battle_throwObjectByAiAttack;
     Kettle uses a held chip, ai_tryUseSelectedChip) and KillrEye action 5.'
-  reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_kill.py
+  reproduce: python3 tools/verify/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_kill.py
     build/repro/status_hud_kill.json build/repro/never.tsv
   result: virus_ai0 4, headya_action_0xC 1
 refs:

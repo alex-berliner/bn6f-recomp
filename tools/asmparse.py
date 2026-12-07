@@ -1,6 +1,6 @@
 """The bn6f asm as the register sweeps see it: functions split at thumb/arm_*_start, their instructions and
-local labels, and the registers one instruction reads and writes. Shared by tools/check_live_regs.py and
-tools/check_call_args.py (one parser instead of a copy each). Standard library only.
+local labels, and the registers one instruction reads and writes. Shared by tools/verify/check_live_regs.py and
+tools/verify/check_call_args.py (one parser instead of a copy each). Standard library only.
 
   parse_asm(DIR)   NAME -> Fn (instructions with their `//` comment, labels, file:line) for every function
                    in DIR/*.s

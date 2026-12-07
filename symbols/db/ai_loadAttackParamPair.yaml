@@ -42,9 +42,9 @@ evidence:
     only enemy ids with navi AI 0x14 are 0x173-0x178 (EnemyVerActorTyAndAIIdxTable), which no EnemySetup array reachable
     by any ROM pointer contains and no code loads as a spawn id (the 0x173 literals are range checks); reached only
     via: ai_gregarInitAttackVars; ai_gregarStartPanelAttack; ai_initGregarAttack; ai_initGregarAttackVars; sub_8103F80;
-    sub_810401C (python3 tools/coverage_exclude.py --why ai_loadAttackParamPair). A single player of the Falzar
+    sub_810401C (python3 tools/verify/coverage_exclude.py --why ai_loadAttackParamPair). A single player of the Falzar
     version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why ai_loadAttackParamPair
+  reproduce: python3 tools/verify/coverage_exclude.py --why ai_loadAttackParamPair
   result: the referrers listed are the gates named in the detail
 open_questions:
 - Exact meaning of the two packed halfwords (damage vs. count/timer) — needs the table contents at byte_81040F0/byte_8104144

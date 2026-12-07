@@ -29,9 +29,9 @@ evidence:
 - method: caller-analysis
   date: '2026-12-05'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: object_markInactiveGroup
-    (tools/coverage_exclude.py --why object_markInactive). A single player of the Falzar version cannot run it,
+    (tools/verify/coverage_exclude.py --why object_markInactive). A single player of the Falzar version cannot run it,
     so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why object_markInactive
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_markInactive
   result: 'UNUSED: no live referrer'
 open_questions:
 - Which structure type carries the +0x11 byte (object vs task vs effect) and what 0xFF means there (free-list

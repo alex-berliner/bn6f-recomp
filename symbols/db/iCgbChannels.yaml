@@ -5,7 +5,7 @@ previous_names:
 - byte_3005600
 status: confirmed
 summary: The m4a CGB channel array (4 CgbChannel structs, 0x40 bytes each).
-details: CgbSound updates them; it reads NR52's channel status (tools/oracle_triage.md).
+details: CgbSound updates them; it reads NR52's channel status (tools/verify/oracle_triage.md).
 evidence:
 - method: readable-c
   date: '2026-10-08'

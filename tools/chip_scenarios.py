@@ -21,6 +21,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "verify"))
 import never_run_roots as nrr                                  # noqa: E402
 
 BATTLES = os.path.join(ROOT, "tools", "traces", "battles.tsv")
@@ -207,7 +208,7 @@ def scenario_toml(name: str, route: str, trigger: int, ids: list[int], length: i
         ids = [entry for hand in pack_hands([split_id(item)[0] for item in ids], codes) for entry in hand]
     words = pile_words(ids, codes)
     writes = ",".join(f"{PILE + 2 * index:#x}={word:#x}/2" for index, word in enumerate(words))
-    sys.path.insert(0, os.path.join(ROOT, "tools", "traces"))
+    sys.path.insert(0, os.path.join(ROOT, "tools", "verify"))
     import boss_owned                                          # noqa: PLC0415
     owned = boss_owned.usable(route, folder)
     pile_ids = sorted({word & 0x1FF for word in words})
@@ -239,7 +240,7 @@ writes = "{writes}"
 def plan_hands(route: str, trigger: int, skip: set[int] = frozenset(), own_all: bool = False):     # noqa: B008
     """The hands for a boss battle: one per Program Advance of a target chip whose ingredients the save owns, then the owned target
     chips (not already in `skip`) packed 5 to a hand."""
-    sys.path.insert(0, os.path.join(ROOT, "tools", "traces"))
+    sys.path.insert(0, os.path.join(ROOT, "tools", "verify"))
     import boss_owned                                          # noqa: PLC0415
     codes = chip_codes()
     battle = boss_battle(route, trigger)
@@ -269,7 +270,7 @@ def plan_hands(route: str, trigger: int, skip: set[int] = frozenset(), own_all: 
     return hands + pack_hands(ordinary, codes), pack_hands(heavy, codes)
 
 
-# Navi formations whose AI (off_80F23AC / off_80F2668) no route fights: AI index -> (settings record, Navi) (tools/traces/battle_index.py's decoder
+# Navi formations whose AI (off_80F23AC / off_80F2668) no route fights: AI index -> (settings record, Navi) (tools/verify/battle_index.py's decoder
 # over BattleSettings.s: the records with a Navi enemy)
 NAVI_RECORDS = {0x1: (0x080AF2E0, "HeatMan"), 0x2: (0x080AF580, "ElecMan"), 0x3: (0x080AF390, "SlashMan"), 0x4: (0x080AF630, "EraseMan"),
                 0x5: (0x080AF6E0, "ChargeMan"), 0x17: (0x080AF600, "Navi 0x185"), 0x13: (0x080AF6F0, "Bass-class 0x16d"),

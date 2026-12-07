@@ -44,7 +44,7 @@ The spec is TOML (tools/traces/beastsp.split.toml says what each field means). C
                                          end of every 20th frame) and compare palette, VRAM and OAM with
                                          DIGESTS, the unsplit route's digest lines (mgba_run
                                          --digest-point end; every 4th frame covers any shift that is a
-                                         multiple of 4, the orig.txt of tools/lockstep.sh every 20th),
+                                         multiple of 4, the orig.txt of tools/verify/lockstep.sh every 20th),
                                          at the matching route frames
     split_route.py stale SPEC [K ...] [--samples N]
                                          where the digest test differs: dump palette, VRAM and OAM of
@@ -107,7 +107,7 @@ and writes after it, shifted. The recorded player's own title screen and Continu
 bringup, no edit, no stale VRAM (the reboot clears it in both runs).
 
 The pure parts (parsing, key edits, frame shifting) are the functions below and are tested in
-tools/traces/test_split_route.py.
+tools/verify/test_split_route.py.
 """
 from __future__ import annotations
 
@@ -655,7 +655,7 @@ def cmd_seed(spec_path: str, ks: list[int]) -> int:
     return 0
 
 
-NEEDS_SAV = "# needs-sav: "  # then the command that makes the section's .sav (run from the repo root; tools/common.sh poke_args, tools/suite.sh)
+NEEDS_SAV = "# needs-sav: "  # then the command that makes the section's .sav (run from the repo root; tools/common.sh poke_args, tools/verify/suite.sh)
 
 
 def needs_sav(sec: Section, sections: list[Section], route_has_sav: bool) -> bool:
@@ -667,7 +667,7 @@ def needs_sav(sec: Section, sections: list[Section], route_has_sav: bool) -> boo
 def needs_sav_line(spec_path: str) -> str:
     """The .poke header line naming the command that makes the .sav, with repo-relative paths."""
     rel = os.path.relpath(os.path.abspath(spec_path), ROOT)
-    return f"{NEEDS_SAV}python3 tools/traces/split_route.py sav {rel}\n"
+    return f"{NEEDS_SAV}python3 tools/verify/split_route.py sav {rel}\n"
 
 
 def trace_path(route: str, sec: Section, ext: str) -> str:

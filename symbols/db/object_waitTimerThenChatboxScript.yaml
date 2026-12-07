@@ -43,7 +43,7 @@ evidence:
     8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
     tools/never_run_roots.py --never build/repro/never.tsv --why object_waitTimerThenChatboxScript). A single player
     of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why object_waitTimerThenChatboxScript
+  reproduce: python3 tools/verify/coverage_exclude.py --why object_waitTimerThenChatboxScript
   result: the referrers listed are the gates named in the detail
 open_questions:
 - No caller is known, so which NPC/scene owns this struct and the meaning of state 0xC and the +0x10 selector

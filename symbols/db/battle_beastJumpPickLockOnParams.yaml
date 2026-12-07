@@ -34,7 +34,7 @@ evidence:
     partner''s navi change (packet byte +4 != 0xFF, sub_801486C) or the dead sub_802DD1E path (docs/reviews/never-run-roots.md,
     Proofs: enemy actions and GUI types). A single player of the Falzar version cannot run it, so it is left out
     of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_beastJumpPickLockOnParams
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_beastJumpPickLockOnParams
   result: the referrers listed are the gates named in the detail
 open_questions:
 - Exact meaning of mode values 2 and 0xB inside battle_beastJumpLockOn_8026554 (jump arc vs attack variant)

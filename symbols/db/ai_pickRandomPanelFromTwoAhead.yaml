@@ -52,7 +52,7 @@ evidence:
     and text command FC 0F only in CompText873C5A4, which no ROM word points at (debug text) (docs/reviews/never-run-roots.md,
     Proofs 2026-12-05); referrers: sub_80F09DC. A single player of the Falzar version cannot run it, so it is left
     out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why ai_pickRandomPanelFromTwoAhead
+  reproduce: python3 tools/verify/coverage_exclude.py --why ai_pickRandomPanelFromTwoAhead
   result: the referrers listed are the gates named in the detail
 open_questions:
 - Exact meaning of the panel status bits 0x3800000 and 0x10000 (hole/broken vs. valid) not confirmed

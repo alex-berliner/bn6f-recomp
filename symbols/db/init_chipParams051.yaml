@@ -35,7 +35,7 @@ evidence:
     path never targets these bytes; every index the routes ran is in the set (docs/reviews/never-run-roots.md, Proofs
     2026-12-05); referrers: off_80117D4@0x80119e8. A single player of the Falzar version cannot run it, so it is
     left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why init_chipParams051
+  reproduce: python3 tools/verify/coverage_exclude.py --why init_chipParams051
   result: the referrers listed are the gates named in the detail
 open_questions:
 - which in-game chip ID 0x33 (51) corresponds to in BN6

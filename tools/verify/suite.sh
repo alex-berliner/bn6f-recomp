@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # suite.sh [-j N] [--routes a,b] [--short] [--tag TAG] [--out DIR] [--dry-run] ROM
 #
-# The whole regression grid: tools/lockstep.sh on every recorded route (the list is
+# The whole regression grid: tools/verify/lockstep.sh on every recorded route (the list is
 # tools/traces/routes.tsv: the 16 normal routes and the long ones, beastsp's 11 soft-reset
 # sections beastsp_r1..r11, and the scenarios), N replays at a time. A route with a `from` (4th column: a
 # scenario, `wf scenario build`) runs as lockstep.sh --from FROM --to END, from the original's state at FROM.
 # Sections of a split route replay from saves
-# that tools/traces/split_route.py sav makes (git-ignored): the first run on a checkout makes the
+# that tools/verify/split_route.py sav makes (git-ignored): the first run on a checkout makes the
 # missing ones before the replays (beastsp: about 36 min, the original replayed to each reset).
 #
 #   ROM            the tested ROM (the original is bn6f/bn6f.gba, as in lockstep.sh)
@@ -22,7 +22,7 @@
 # every replay has ended, a DONE file. Exit status: 0 if every route passed, 1 if any failed,
 # 2 for a usage error. Lockstep itself (digest point, cache, paths) is described in lockstep.sh.
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 . "$ROOT/tools/common.sh"
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
@@ -78,7 +78,7 @@ if [ "$DRY" = 1 ]; then
   echo "# $(echo "$LIST" | wc -l) routes, $JOBS at a time, output $OUT_DIR"
   [ -z "$MAKE_SAV" ] || echo "$MAKE_SAV" | sed "s|^|(cd $ROOT \&\& |; s|\$|)|"
   while read -r name frames _ from; do
-    echo "OUT=$OUT_DIR/work/$name $ROOT/tools/lockstep.sh$(section_args "$from" "$frames") $ROM $TRACES/$name.trace $frames > $OUT_DIR/$name.log 2>&1"
+    echo "OUT=$OUT_DIR/work/$name $ROOT/tools/verify/lockstep.sh$(section_args "$from" "$frames") $ROM $TRACES/$name.trace $frames > $OUT_DIR/$name.log 2>&1"
   done <<< "$LIST"
   exit 0
 fi
@@ -95,7 +95,7 @@ echo "suite: $(echo "$LIST" | wc -l) routes, $JOBS at a time, output $OUT_DIR"
 run_route() {   # NAME FRAMES FROM: one lockstep replay; its exit status goes to NAME.exit
   local name=$1 frames=$2 from=$3 st=0
   # shellcheck disable=SC2046  (the section arguments are words)
-  OUT="$OUT_DIR/work/$name" "$ROOT/tools/lockstep.sh" $(section_args "$from" "$frames") "$ROM" "$TRACES/$name.trace" "$frames" > "$OUT_DIR/$name.log" 2>&1 || st=$?
+  OUT="$OUT_DIR/work/$name" "$ROOT/tools/verify/lockstep.sh" $(section_args "$from" "$frames") "$ROM" "$TRACES/$name.trace" "$frames" > "$OUT_DIR/$name.log" 2>&1 || st=$?
   echo "$st" > "$OUT_DIR/$name.exit"
   echo "suite: $name exit $st"
 }

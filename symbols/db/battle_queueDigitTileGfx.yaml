@@ -38,7 +38,7 @@ evidence:
     so the bit-0x16 slot of off_801BF04/off_801BF88/off_801DA6C/off_801DAF0 is never called (docs/reviews/never-run-roots.md,
     "Status effects and battle HUD bits"; python3 tools/never_run_kill.py build/repro/status_hud_kill.json build/repro/never.tsv).
     A single player of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_queueDigitTileGfx
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_queueDigitTileGfx
   result: the referrers listed are the gates named in the detail
 open_questions:
 - exact contents of the table at 0x86E968C (digit glyphs vs. a wider character set) not verified

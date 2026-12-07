@@ -50,14 +50,14 @@ evidence:
 - method: cpu-oracle
   date: '2026-10-10'
   detail: 'Triage of the oracle difference in the full verify verify-20261010-191155: a harness artifact (class
-    ''free stack'' in tools/oracle_triage.md), not a port bug. r5 = 0x03007D10, below SP = 0x03007D7C. BasicBattleObjectInitialize
+    ''free stack'' in tools/verify/oracle_triage.md), not a port bug. r5 = 0x03007D10, below SP = 0x03007D7C. BasicBattleObjectInitialize
     copies the alliance halfword from r5 + 0x16, where object_spawnType3''s frame had just left 0x0203 (the high
-    half of the new object''s pointer); the port''s frames leave 0 there. tools/oracle.py now counts such states
+    half of the new object''s pointer); the port''s frames leave 0 there. tools/verify/oracle.py now counts such states
     as out of domain (mgba_run notes the original''s misaligned loads and open-bus reads; entry registers below
     SP are the free stack).'
   refs:
-  - tools/oracle_triage.md
-  - tools/oracle.py
+  - tools/verify/oracle_triage.md
+  - tools/verify/oracle.py
   - tools/mgba_run.c
   reproduce: './wf verify --snapshots build-snapshots
 
@@ -92,7 +92,7 @@ evidence:
   detail: Port built after the register-preservation fixes (build-wf-pa/port-20261206-preserves on the spare, sha1
     7da3acb3) run against the original on every route in tools/traces/routes.tsv.
   reproduce: make -C cport BUILD=build-pa && mkdir -p build-wf-pa/port-20261206-preserves && cp cport/build-pa/bn6f_lifted.gba
-    cport/build-pa/bn6f_lifted.elf build-wf-pa/port-20261206-preserves/ && tools/suite.sh -j 7 --routes <every route
+    cport/build-pa/bn6f_lifted.elf build-wf-pa/port-20261206-preserves/ && tools/verify/suite.sh -j 7 --routes <every route
     in tools/traces/routes.tsv, comma separated> --tag pa-preserves --out check/pa-preserves build-wf-pa/port-20261206-preserves/bn6f_lifted.gba
   result: 0 of 118 routes failed (suite tag pa-preserves)
 changes:

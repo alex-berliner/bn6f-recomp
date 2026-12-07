@@ -45,7 +45,7 @@ evidence:
     8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
     tools/never_run_roots.py --never build/repro/never.tsv --why sprite_makeUnscalableByIndex). A single player
     of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why sprite_makeUnscalableByIndex
+  reproduce: python3 tools/verify/coverage_exclude.py --why sprite_makeUnscalableByIndex
   result: the referrers listed are the gates named in the detail
 open_questions:
 - which argument slot sprite_clearScaleCounterAndMakeUnscalable_804668A actually consumes (r0 byte vs

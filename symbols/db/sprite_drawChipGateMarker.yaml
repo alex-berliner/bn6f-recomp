@@ -43,7 +43,7 @@ evidence:
     a single player stays in sub-states 0 and 4 (both ran) (python3 tools/never_run_roots.py --why sprite_drawChipGateMarker;
     docs/reviews/never-run-roots.md, Proofs (2026-12-05) group 4). A single player of the Falzar version cannot
     run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why sprite_drawChipGateMarker
+  reproduce: python3 tools/verify/coverage_exclude.py --why sprite_drawChipGateMarker
   result: the referrers listed are the gates named in the detail
 open_questions:
 - Which two objects the sub-index 0/1 entries of byte_811B0E0 and byte_811B0EC refer to (e.g. link power,

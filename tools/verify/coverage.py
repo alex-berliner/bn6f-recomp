@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Which functions the runs of the original ROM executed.
 
-  tools/coverage.py PROFILE... [--list FILE]
+  tools/verify/coverage.py PROFILE... [--list FILE]
       PROFILE: profile.txt files written by mgba_run --profile-game on bn6f/bn6f.gba (one line per
       executed PC). Each PC is mapped to the lifted unit (cport/src/lifted header comments)
       containing it. Prints the union coverage; --list writes the names of the executed units.
 
-  tools/coverage.py target [--maps DIR] [--spare] [--by-route] [--list FILE]
+  tools/verify/coverage.py target [--maps DIR] [--spare] [--by-route] [--list FILE]
       The scenario goal's measure (docs/workflows/scenario.md): of the bn6f functions in the
       battle-object and menu source files (TARGET_FILES below), how many no route's execution map
       enters. The maps are build/intervene/exec-maps/ROUTE.json ({pc: first segment}, written by
@@ -25,7 +25,8 @@ import os
 import subprocess
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "tools"))   # funcindex.py, lifter/ (this folder is on the path when run as a script)
 SPARE = "alex@10.67.1.167:recomp/build/intervene/exec-maps/"
 EXCLUDE = os.path.join(ROOT, "symbols", "coverage-exclude.tsv")
 ROUTES_TSV = os.path.join(ROOT, "tools", "traces", "routes.tsv")

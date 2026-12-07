@@ -35,9 +35,9 @@ def test_scripted_input_is_deterministic_and_seeded() -> None:
 
 
 def test_poke_keeps_header_and_early_lines_and_adds_the_scenario_writes() -> None:
-    base = "# needs-sav: python3 tools/traces/split_route.py sav x\n10 0x1=1/1\n11005 0x2=2/1\n"
+    base = "# needs-sav: python3 tools/verify/split_route.py sav x\n10 0x1=1/1\n11005 0x2=2/1\n"
     text = sc.poke_text(make(), base, base_has_sav=True).splitlines()
-    assert text == ["# needs-sav: python3 tools/traces/split_route.py sav x",
+    assert text == ["# needs-sav: python3 tools/verify/split_route.py sav x",
                     "# needs-sav: ln -sfn battles1.sav tools/traces/scn_t.sav",
                     "10 0x1=1/1", "11005 0x2001b9c=0x080AEF30/4"]
 
@@ -98,7 +98,7 @@ def test_build_writes_files_and_the_save_link(tmp_path: Path) -> None:
 
 def test_suite_command_line_for_a_from_route(tmp_path: Path) -> None:
     """suite.sh --dry-run: a whole route as before, a scenario as lockstep.sh --from FROM --to END."""
-    done = subprocess.run([str(REPO / "tools/suite.sh"), "--dry-run", "--routes", "story1,scn_battles1_virus", "/x/port.gba"],
+    done = subprocess.run([str(REPO / "tools/verify/suite.sh"), "--dry-run", "--routes", "story1,scn_battles1_virus", "/x/port.gba"],
                           capture_output=True, text=True, check=True, timeout=60)
     lines = {name: line for line in done.stdout.splitlines() for name in ("story1", "scn_battles1_virus")
              if f"/work/{name} " in line}

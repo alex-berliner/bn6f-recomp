@@ -1,4 +1,4 @@
-# needs-sav: python3 tools/traces/split_route.py sav tools/traces/beastsp.resets.toml
+# needs-sav: python3 tools/verify/split_route.py sav tools/traces/beastsp.resets.toml
 # needs-sav: ln -sfn beastsp_r1.sav tools/traces/scn_w4m_bc.sav
 10300:10301 0x200434c=0x0500/2,0x200435e=0x0601/2
 10923:10924 0x20013f0=0x6959ed56/4

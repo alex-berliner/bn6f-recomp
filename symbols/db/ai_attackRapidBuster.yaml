@@ -40,7 +40,7 @@ evidence:
     in a single-player Falzar game; no chip has these attack families (docs/reviews/never-run-roots.md, Proofs:
     enemy actions and GUI types). A single player of the Falzar version cannot run it, so it is left out of the
     coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why ai_attackRapidBuster
+  reproduce: python3 tools/verify/coverage_exclude.py --why ai_attackRapidBuster
   result: the referrers listed are the gates named in the detail
 open_questions:
 - exact enemy/move this belongs to (which enemies use this AI block) and the meaning of HitElement=8 /

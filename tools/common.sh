@@ -17,7 +17,7 @@
 #
 # A .poke with a "# poke-live" line lands every write by LANDED in every ROM,
 # the original included (mgba_run --poke-live; every line must then be
-# "G:LANDED"): a section of a split route (tools/traces/split_route.py) starts
+# "G:LANDED"): a section of a split route (tools/verify/split_route.py) starts
 # from a save, so the original's lag frames fall elsewhere than in the
 # unsplit run that LANDED was measured on, and its G would land a game frame
 # off where the port's LANDED lands (beastsp_s2: section frame 370463).
@@ -28,7 +28,7 @@
 # .sav that split_route.py sav makes from the original (git-ignored, so absent
 # on a fresh checkout); its .poke names that command on a "# needs-sav:" line,
 # and poke_args stops with it rather than replay from no save (the title would
-# then have no Continue). tools/suite.sh runs the command first.
+# then have no Continue). tools/verify/suite.sh runs the command first.
 #
 # A section of a route cut at a game frame (tools/traces/routes.tsv: a symlink NAME.trace -> ROUTE.trace and a
 # `from`) has no .poke or .sav of its own: they are the route's, found through the link.

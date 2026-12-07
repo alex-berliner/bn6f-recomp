@@ -43,7 +43,7 @@ evidence:
     path never targets these bytes; every index the routes ran is in the set (docs/reviews/never-run-roots.md, Proofs
     2026-12-05); referrers: off_80117D4@0x801191c,off_80117D4@0x8011920. A single player of the Falzar version cannot
     run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why ai_setBoostAttackVars
+  reproduce: python3 tools/verify/coverage_exclude.py --why ai_setBoostAttackVars
   result: the referrers listed are the gates named in the detail
 open_questions:
 - which boss/attack this configures — no callers known, so the attack identity and the meaning of the

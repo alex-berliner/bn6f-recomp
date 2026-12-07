@@ -31,7 +31,7 @@ evidence:
     (excluded link) (python3 tools/never_run_roots.py --why rfu_linkCommandDiffers; docs/reviews/never-run-roots.md,
     Proofs (2026-12-05) group 4). A single player of the Falzar version cannot run it, so it is left out of the
     coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why rfu_linkCommandDiffers
+  reproduce: python3 tools/verify/coverage_exclude.py --why rfu_linkCommandDiffers
   result: the referrers listed are the gates named in the detail
 open_questions:
 - whether rfu_setLinkCommand updates eS200BC50 itself (not shown), which would confirm the 'avoid redundant

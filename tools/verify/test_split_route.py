@@ -1,6 +1,6 @@
 """Tests of the pure parts of split_route.py: key edits, cutting, frame shifting, poke shifting.
 
-    python3 -m pytest tools/traces/test_split_route.py
+    python3 -m pytest tools/verify/test_split_route.py
 """
 import os
 import sys
@@ -238,7 +238,7 @@ def test_needs_sav_marks_sections_that_replay_from_a_generated_save():
     r = dataclasses.replace(b, reset=True)
     assert sr.needs_sav(a, [a, r], True) and not sr.needs_sav(a, [a, r], False)
     line = sr.needs_sav_line(os.path.join(sr.ROOT, "tools", "traces", "x.toml"))
-    assert line == "# needs-sav: python3 tools/traces/split_route.py sav tools/traces/x.toml\n"
+    assert line == "# needs-sav: python3 tools/verify/split_route.py sav tools/traces/x.toml\n"
 
 
 def test_reset_section_edit_answers_a_prompt_at_its_end(tmp_path):

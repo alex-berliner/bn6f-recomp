@@ -51,7 +51,7 @@ the callee never reads that register: latent at most. False positives are expect
 between two loads of the same field, braceless if/else, equivalent arithmetic the normaliser does not
 know); the verdicts are manual (docs/reviews/call-args-sweep.md).
 
-usage: tools/check_call_args.py [ASM_DIR] [--unchecked] [--unresolved] [--reasons] [--verbose]
+usage: tools/verify/check_call_args.py [ASM_DIR] [--unchecked] [--unresolved] [--reasons] [--verbose]
 """
 from __future__ import annotations
 
@@ -62,6 +62,7 @@ import sys
 from typing import Union
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # tools/
 import funcindex  # noqa: E402
 import asmparse  # noqa: E402
 import check_live_regs as clr  # noqa: E402

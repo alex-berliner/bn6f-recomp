@@ -1,4 +1,4 @@
-# The split of beastsp at its first bedtime save prompt (tools/traces/split_route.py says how it is used).
+# The split of beastsp at its first bedtime save prompt (tools/verify/split_route.py says how it is used).
 route = "beastsp"
 
 # Section 2's start: a cold boot, START on the title screen (frames 400-401), A on Continue.

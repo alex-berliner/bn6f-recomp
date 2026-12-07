@@ -40,7 +40,7 @@ evidence:
     the AI''s other setters store 9, 0xB-0xE and the shared hit code 2-7 (docs/reviews/never-run-roots.md, "Status
     effects and battle HUD bits"; python3 tools/never_run_kill.py build/repro/status_hud_kill.json build/repro/never.tsv).
     A single player of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why ai_spawnFrontPanelAttackRegion
+  reproduce: python3 tools/verify/coverage_exclude.py --why ai_spawnFrontPanelAttackRegion
   result: the referrers listed are the gates named in the detail
 open_questions:
 - Meaning of the constants 0x7050104 and 3 passed to object_spawnCollisionRegion (element/visual id and

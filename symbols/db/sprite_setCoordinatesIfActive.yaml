@@ -45,7 +45,7 @@ evidence:
     (python3 tools/never_run_roots.py --why sprite_setCoordinatesIfActive; docs/reviews/never-run-roots.md, Proofs
     (2026-12-05) group 4). A single player of the Falzar version cannot run it, so it is left out of the coverage
     target'
-  reproduce: python3 tools/coverage_exclude.py --why sprite_setCoordinatesIfActive
+  reproduce: python3 tools/verify/coverage_exclude.py --why sprite_setCoordinatesIfActive
   result: the referrers listed are the gates named in the detail
 open_questions:
 - exact meaning of r0/r1 forwarded to sprite_setCoordinates (object pointer vs coordinate values)

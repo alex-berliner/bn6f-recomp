@@ -33,7 +33,7 @@ evidence:
     object_spawnType1/3/4 (and their list-linking variants) with a constant r0, so an object whose spawners are
     unused never exists (tools/never_run_roots.py --unreachable). A single player of the Falzar version cannot run
     it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_anyPhaseWaitFlagSet
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_anyPhaseWaitFlagSet
   result: the referrers listed are the gates named in the detail
 open_questions:
 - what the bytes at r5+0x60 represent (spawned objects? task slots? hit flags?) and who writes them

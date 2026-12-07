@@ -20,7 +20,7 @@ evidence:
   detail: 'Root of 464 never-run coverage-target functions; neither sweep profile (battlesweep.prof, chips.prof)
     has any of them. Largest: 0x16 MstrCros 41, 0x19 SunMoon 37, 0x10 ElementMan 32, 0x14 TwinLdrs 32, 0x15 CrosOver
     30.'
-  reproduce: python3 tools/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
+  reproduce: python3 tools/verify/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_roots.py
     --never build/repro/never.tsv --table off_802CD5C
   result: 464 functions in 29 subfamilies
 related:

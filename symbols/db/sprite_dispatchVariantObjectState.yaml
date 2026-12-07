@@ -35,7 +35,7 @@ evidence:
     4, 8, 0x10, 0x14 (python3 tools/never_run_gates.py lobby; docs/reviews/never-run-roots.md, "Wireless lobby,
     AI 0x17 action 0xE, HUD bits"). A single player of the Falzar version cannot run it, so it is left out of the
     coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why sprite_dispatchVariantObjectState
+  reproduce: python3 tools/verify/coverage_exclude.py --why sprite_dispatchVariantObjectState
   result: the referrers listed are the gates named in the detail
 open_questions:
 - no known callers, so r5's exact object struct and where the state byte is set to 0/1/2 are unconfirmed

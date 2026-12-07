@@ -70,7 +70,7 @@ evidence:
     press per 60 frames, then A every 40) enters 61 never-run target functions; scn_vm_2 (R B L A) takes the Yes
     branch: object_renderSpritePair and battle_advancePhase14Wipe run. L before B does nothing (the first state
     has [r5+2] != 0).'
-  reproduce: './wf scenario build scn_vm_2 && ./wf scenario map scn_vm_2   # then python3 tools/coverage.py target
+  reproduce: './wf scenario build scn_vm_2 && ./wf scenario map scn_vm_2   # then python3 tools/verify/coverage.py target
     --by-route'
   result: 'scn_vm_1: 61 new target functions; scn_vm_2: 2 more (object_renderSpritePair 0x0802AEB8, battle_advancePhase14Wipe
     0x0802AED8); sub_802AD84 and sound_playSfx66 still not reached'

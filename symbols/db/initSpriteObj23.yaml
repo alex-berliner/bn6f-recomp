@@ -47,7 +47,7 @@ evidence:
     writes a record''s type byte (+1) (python3 tools/never_run_roots.py --why initSpriteObj23; docs/reviews/never-run-roots.md,
     Proofs (2026-12-05) group 4). A single player of the Falzar version cannot run it, so it is left out of the
     coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why initSpriteObj23
+  reproduce: python3 tools/verify/coverage_exclude.py --why initSpriteObj23
   result: the referrers listed are the gates named in the detail
 open_questions:
 - Which on-screen GUI element (menu, gauge, cursor) this object represents — callers of sub_811A878 and the meaning

@@ -37,7 +37,7 @@ evidence:
     chip Param2 0x21-0x26, or a copy; the collision InflictedBugs path never targets these bytes; every index the
     routes ran is in the set (docs/reviews/never-run-roots.md, Proofs 2026-12-05); referrers: off_80117D4@0x8011818.
     A single player of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why ai_attackProcUseChipResult
+  reproduce: python3 tools/verify/coverage_exclude.py --why ai_attackProcUseChipResult
   result: the referrers listed are the gates named in the detail
 open_questions:
 - exact meaning of return codes 0x40/0x53/0x54 from useChipRelated_80127C0 and of the 0x41 return value

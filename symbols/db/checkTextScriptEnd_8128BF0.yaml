@@ -69,7 +69,7 @@ evidence:
     the always-loaded slot-4 archive). Scenario scn_w4m_bc (beastsp_r1, jacked in at 131736 with 7460 Z) walks to
     him, buys the BtlrCard (0x02003174 0 -> 1 at 133246, Zenny 7460 -> 5460), then KeyItem > BtlrCard > A: this
     function sets state 8, submenu 0x30 opens (the virus list).'
-  reproduce: ./wf scenario build scn_w4m_bc && ./wf scenario map scn_w4m_bc --spare && python3 tools/coverage.py
+  reproduce: ./wf scenario build scn_w4m_bc && ./wf scenario map scn_w4m_bc --spare && python3 tools/verify/coverage.py
     target --spare --by-route
   result: 'scn_w4m_bc: 23 target functions only here (JumpTable811F7A0 +0x30 subtree, GUI types 0x37/0x41)'
 changes:

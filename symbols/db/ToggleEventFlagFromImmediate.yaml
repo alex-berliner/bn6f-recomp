@@ -31,14 +31,14 @@ evidence:
 
     tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 TestEventFlag setBGTileIdsBlocks1And2_8030628
 
-    python3 tools/oracle.py --base build/repro/snaps --states 24 --out build/repro/oracle ToggleEventFlagFromImmediate
+    python3 tools/verify/oracle.py --base build/repro/snaps --states 24 --out build/repro/oracle ToggleEventFlagFromImmediate
 
     cat build/repro/oracle/report.txt   # ok / fail / ood per function'
   result: ok=9 fail=0 ood=15 (24 states; ood = states outside the function's domain)
 - method: coverage
   date: '2026-10-08'
   detail: 'Not executed by any recorded route or sweep: lockstep does not check it; the CPU oracle is its check.'
-  reproduce: 'python3 tools/coverage.py tools/traces/coverage/*.prof
+  reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
 changes:

@@ -47,7 +47,7 @@ evidence:
     it, reached only by battle_startBattle (link, excluded) and battleSettings_802D2B2 (needs effect 0x400, which
     only battle_startBattle sets) (python3 tools/battle_effect8_sources.py; docs/reviews/never-run-roots.md, Battle
     effect bit 8). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why battle_updateProjectileObject
+  reproduce: python3 tools/verify/coverage_exclude.py --why battle_updateProjectileObject
   result: the referrers listed are the gates named in the detail
 open_questions:
 - Which chip/Navi spawns this projectile (Recov300-style capsule vs. a Navi heal) — need the caller/spawner context

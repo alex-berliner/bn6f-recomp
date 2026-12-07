@@ -30,7 +30,7 @@ evidence:
     any battle layout has id 0, battle_computeEnemyEncounterRarity_800EC80 only adds to a layout id, and the Virus
     Battle machine spawns id 6k+1 (docs/reviews/never-run-roots.md, "Status effects and battle HUD bits"). A single
     player of the Falzar version cannot run it, so it is left out of the coverage target'
-  reproduce: python3 tools/coverage_exclude.py --why ai_dispatchStateHandler
+  reproduce: python3 tools/verify/coverage_exclude.py --why ai_dispatchStateHandler
   result: the referrers listed are the gates named in the detail
 open_questions:
 - No known callers, so which AI objects use this and what states 0/1 mean in game terms is unknown; the
