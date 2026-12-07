@@ -642,6 +642,25 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   | 101-200 bytes | 3 | 78.7k |
   | over 200 bytes | 5 | 111.3k |
 
+- **Retype** (plan step 3): `python3 tools/claude_convert.py run --retype --limit 40 --install` types
+  executed register-form bodies (queue rows in `tools/abi/retype_queue.tsv` first, then bn6f order; one laid-out
+  part, at most 400 bytes, captured calls, one entry). Always pass names to `install`: a bare `install` installs
+  every passed result in build-claude-convert. `finish` drops the queue rows and lowers the lint baseline.
+  14 batches on 2026-12-07 (log: `docs/reviews/2026-12-conversion-log.md`): 600 attempted, 596 passed farm.test,
+  539 installed, every batch 123 of 123 routes on a clean build; 9.24M tokens, 15.4k per function; weekly
+  meter 55% -> 65%:
+
+  | Size | Functions | Tokens per function |
+  |---|---|---|
+  | 32 bytes or less | 275 | 9.2k |
+  | 33-100 bytes | 287 | 19.4k |
+  | 101-200 bytes | 30 | 30.6k |
+  | over 200 bytes | 8 | 27.6k |
+
+  Taken out after installing: 9 that leave r4-r7 or the v flag changed (the gate's preserves check sees them,
+  farm.test does not), 1 that hangs beastsp_r1 at game frame 62720 (`chatbox_80416F0`) and 4 that failed the
+  batch-2 suite. Run suites on a clean build (`rm -rf cport/build` first): incremental builds on the spare kept
+  stale objects and misled a bisect.
 - **Lessons:** farm.test passed `owMapObject_handlePlayerInteract_809D9E0` on 40 of 40 captured calls, and
   the suite failed 21 routes on it (check/claude-ow1): the suite is the gate, not farm.test. Units with a
   second entry point need every entry defined (lift.py refuses the override otherwise); the picker skips
@@ -829,22 +848,33 @@ farms and a local-only repository.
 Numbers: `tools/project_stats.py --suite-spare TAG` (lifted, readable, names, coverage, suite, history);
 the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
 
-- **Readable C:** 3,347 of 13,691 lifted functions (24.4%), all of them written by outside models
-  between 2026-10-07 and 2026-10-26; none since (outside APIs ended 2026-12-03, Claude only from then).
+- **Readable C:** 3,368 of 13,691 lifted functions (24.6%): 2,029 typed C with thin adapters, 1,339 register-form
+  bodies. 539 register-form bodies were typed by Claude on 2026-12-07 (§4, Retype); the rest were written by
+  outside models between 2026-10-07 and 2026-10-26.
+- **Progress** (`tools/project_stats.py`, 119 route maps): executed functions are 2,026 typed C, 1,313 register
+  form (from 1,852 on 2026-12-07) and 6,449 lifted only; 3,874 lifted functions no route runs.
 - **Names (bn6f):** of 13,430 function labels, 5,663 named, 3,241 named with an address suffix, 4,526
-  placeholders (33.7%); symbols/db has 9,214 entries. Discovery batches add about 25 names each.
-- **Coverage:** the 119 route maps enter 9,788 lifted functions (71.5%) and 3,318 of the readable ones;
-  724 battle-object and menu functions no route runs (`tools/verify/coverage.py target --spare`), with 1,642
-  more excluded as unreachable for a single Falzar player (`symbols/coverage-exclude.tsv`).
-- **Suite:** 123 routes in tools/traces/routes.tsv (16 long, 95 starting from a section or scenario
-  base); `tools/verify/suite.sh -j 14` on the build host (spare Linux, `ssh alex@10.67.1.167`, repo `~/recomp`,
-  arm-none-eabi-gcc 13.2.1 in `~/arm13`) passed all 123 in 573 s on 2026-12-07 (check/hw-warm, port
-  0dd5e558 built from master 19d40330), with early handoff (§3).
-- **Plan:** the user adopted the assessment and its 10-step plan on 2026-12-07. Step 1 (the Claude
-  conversion path and a 30-function pilot) is running; step 2 is decided (the 27 tracked `.sav` files stay, as the route saves exception in §1); step 5 (these doc fixes and a repo CLAUDE.md) is done;
-  step 4 is done (project_stats.py's progress table: typed C 1,469 functions, register form 1,878, lifted
-  only 10,344, each split into executed and never); step 8 is done (the gate records the tree it passed
-  and a post-commit hook logs commits that skipped it; `tools/install_hooks.sh` installs both).
+  placeholders (33.7%); symbols/db has 9,214 entries, `python3 tools/symdb.py check` 0 problems.
+- **Coverage:** the 119 route maps enter 9,788 lifted functions (71.5%); 724 battle-object and menu functions
+  no route runs (`tools/verify/coverage.py target --spare`), with 1,642 more excluded as unreachable for a
+  single Falzar player (`symbols/coverage-exclude.tsv`).
+- **Suite:** 123 routes in tools/traces/routes.tsv (16 long, 95 starting from a section or scenario base);
+  `tools/verify/suite.sh -j 14` on the spare (`ssh alex@10.67.1.167`, repo `~/recomp`, arm-none-eabi-gcc 13.2.1
+  in `~/arm13`), clean build, passed all 123 on 2026-12-07 at retype batch 14 (check/retype-14, port 79caf2ac).
+- **Plan** (adopted 2026-12-07), steps done:
+  - 1: `tools/claude_convert.py`, the first batch (21 installed), §4's command and cost table.
+  - 2: the 27 tracked `.sav` files stay (route saves exception, §1).
+  - 3: 14 retype batches; executed register-form bodies 1,852 -> 1,313 (target 1,352).
+  - 4 and 8: project_stats' progress table; the gate records the tree it passed and a post-commit hook logs
+    skips (`tools/install_hooks.sh`; 0 logged).
+  - 5: these doc fixes and the repo CLAUDE.md.
+  - 6: the outside-model pipeline and dead scripts archived in 88c2352b, tag `archive-2026-12` on its parent.
+  - 7: build-wf-runs (except capture-20261008-211107) and stale build folders deleted; free disk 304G -> 325G.
+  - 9: check scripts in `tools/verify/`, data only in `tools/traces`, `docs/reviews/README.md` indexes the reviews.
+- **Next:** 1,313 executed register-form bodies remain; retype batch 15 is converted (40 results in
+  build-claude-convert, not installed). Skipped so far: bodies over 400 bytes, units with a second entry, the 29
+  in files without part markers (event_flags.c, npc_actions.c and others), and 4 with layout conflicts. Moving
+  the preserves check into farm.test would save a rerun per batch. Step 10 (checks frozen) is a standing rule.
 - **Open:** the NPC script actions no route runs; the lifter improvements in §4's history.
 
-Last updated: 2026-12-07 08:14 EST
+Last updated: 2026-12-07 18:26 EST
