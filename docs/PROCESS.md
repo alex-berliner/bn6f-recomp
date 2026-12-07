@@ -632,8 +632,27 @@ test decides (compile, register contract, difftest on captured and random calls,
 one repair round. Batches go by subsystem, executed functions first, and each batch runs the static
 sweeps, then the suite on the spare box. The register-form bodies the routes execute (1,852) are typed
 before new code is converted, starting with `tools/abi/retype_queue.tsv`. The pilot that measured the
-cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07-claude-pilot/`; the
-path's own command goes here when step 1 lands.
+cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07-claude-pilot/`.
+
+- **Command:** `python3 tools/claude_convert.py run --source FILE.s --install` (one bn6f source file per
+  batch; `pick` lists the candidates, `report` gives tokens and failures, `uninstall NAME...` takes a function
+  out after a failed route). The model is `claude -p` with no tools: haiku first, sonnet when haiku fails,
+  one repair round each. Then the sweeps and the full suite on the spare.
+- **Measured on the first batch** (ow_player.s, 2026-12-07, commits 00313061 and 3cb54fc3): 28 attempted,
+  25 passed farm.test, 21 installed (haiku 17, sonnet 4), suite check/claude-ow2 123 of 123 in 571 s.
+  1.05M tokens in all (input, cache writes and output), 37.6k per function; weekly meter 54% -> 55%:
+
+  | Size | Functions | Tokens per function |
+  |---|---|---|
+  | 32 bytes or less | 7 | 7.0k |
+  | 33-100 bytes | 13 | 16.2k |
+  | 101-200 bytes | 3 | 78.7k |
+  | over 200 bytes | 5 | 111.3k |
+
+- **Lessons:** farm.test passed `owMapObject_handlePlayerInteract_809D9E0` on 40 of 40 captured calls, and
+  the suite failed 21 routes on it (check/claude-ow1): the suite is the gate, not farm.test. Units with a
+  second entry point need every entry defined (lift.py refuses the override otherwise); the picker skips
+  them for now (319 units). On the spare, sync `bn6f/` as a directory: `git ls-files` lists only its gitlink.
 
 **History: outside models, 2026-10-07 to 2026-12-03.** Everything below describes the tooling that wrote
 the 3,347 readable functions. It calls outside providers, which are no longer used; plan step 6
