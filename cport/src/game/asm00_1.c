@@ -816,13 +816,25 @@ Next InitializeOverworldNPCObjectStructs(void) {
 }
 
 /* ── InitializeOverworldMapObjectStructs ── */
-/* InitializeOverworldMapObjectStructs: reinitialize every overworld-map
- * object struct (object type 5, the "overworld map object" type).
- * Its r2/r3/r4/r7 arguments are passed straight through to
- * InitializeStructsOfObjectType, which does all the work. */
-Next InitializeOverworldMapObjectStructs(void) {
-    R0 = 5; /* OVERWORLD_MAP_OBJECT */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r7; bool v; } call_InitializeStructsOfObjectType_result_InitializeOverworldMapObjectStructs;
+/* register form: generated wrapper: InitializeStructsOfObjectType has no typed C interface yet */
+static inline call_InitializeStructsOfObjectType_result_InitializeOverworldMapObjectStructs call_InitializeStructsOfObjectType_InitializeOverworldMapObjectStructs(u32 r0) {
+    R0 = r0;
     GUEST_CALL(InitializeStructsOfObjectType);
+    return (call_InitializeStructsOfObjectType_result_InitializeOverworldMapObjectStructs){ R3, R4, R7, OVERFLOW_FLAG() };
+}
+
+/* Clear the overworld map object pool by initializing the structs of the
+ * overworld map object type. */
+static void initialize_overworld_map_object_structs_InitializeOverworldMapObjectStructs(void) {
+    call_InitializeStructsOfObjectType_InitializeOverworldMapObjectStructs(OVERWORLD_MAP_OBJECT);
+}
+
+/* InitializeOverworldMapObjectStructs: no inputs used, no results. The callee
+ * leaves r4 and r7 as they are needed by callers. */
+Next InitializeOverworldMapObjectStructs(void) {
+    initialize_overworld_map_object_structs_InitializeOverworldMapObjectStructs();
     RETURN_TO_CALLER();
 }
 
@@ -969,12 +981,18 @@ Next sub_8003694(void) {
 }
 
 /* ── object_Clear3RAMBytes_800371A ── */
-/* object_Clear3RAMBytes_800371A:
- * zero out the three single-byte flags used to track object state. */
-Next object_Clear3RAMBytes_800371A(void) {
+/* Clear three one-byte game variables (byte_2036778, dword_203CA7C, byte_2036830).
+ * Each store is a single byte, even though dword_203CA7C is named as a dword.
+ * Takes no arguments and returns nothing. */
+static void clear_three_ram_bytes(void) {
     ST8(A_byte_2036778, 0);
     ST8(A_dword_203CA7C, 0);
     ST8(A_byte_2036830, 0);
+}
+
+/* 0800371A: no inputs or outputs. r0 and r1 are clobbered, as in the original. */
+Next object_Clear3RAMBytes_800371A(void) {
+    clear_three_ram_bytes();
     RETURN_TO_CALLER();
 }
 
@@ -1009,15 +1027,26 @@ Next object_800372A(void) {
 }
 
 /* ── ZeroFillObjectInteractionAreas_800378C ── */
-/* ZeroFillObjectInteractionAreas_800378C: clear the overworld object
- * interaction-area pool and reset the number of entries it holds.
- * Flags on return come from ZeroFillByWord's final flag-setting instruction. */
-Next ZeroFillObjectInteractionAreas_800378C(void) {
-    R0 = A_eOWObjectInteractionAreas;
-    R1 = 0x280; /* pool size in bytes */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool v; } call_ZeroFillByWord_result_ZeroFillObjectInteractionAreas_800378C;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_ZeroFillObjectInteractionAreas_800378C call_ZeroFillByWord_ZeroFillObjectInteractionAreas_800378C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_ZeroFillObjectInteractionAreas_800378C){ R2, R3, OVERFLOW_FLAG() };
+}
 
+/* Clear the overworld object interaction area table (0x280 bytes) and reset its entry count to 0.
+ * The ZeroFillByWord call leaves r2/r3 as the callee sets them, and the adapter does not touch them. */
+static void zero_fill_object_interaction_areas(void) {
+    call_ZeroFillByWord_ZeroFillObjectInteractionAreas_800378C(A_eOWObjectInteractionAreas, 0x280);
     ST32(A_eNumOWObjectInteractionAreas, 0);
+}
+
+/* ZeroFillObjectInteractionAreas_800378C(): no register arguments. Leaves r2 as ZeroFillByWord returns it. */
+Next ZeroFillObjectInteractionAreas_800378C(void) {
+    zero_fill_object_interaction_areas();
     RETURN_TO_CALLER();
 }
 
@@ -1119,41 +1148,69 @@ Next checkOWObjectInteractions_80037f4(void) {
 }
 
 /* ── Clear_eStruct2000780 ── */
-/* Clear_eStruct2000780: zero out the 0x48-byte scenario effect state block
- * at eScenarioEffectState2000780. Doesn't touch r2-r7. */
-Next Clear_eStruct2000780(void) {
-    R0 = A_eScenarioEffectState2000780;
-    R1 = 0x48;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result){ R2, R3 };
+}
+
+/* Zero the 0x48-byte scenario effect state block (eScenarioEffectState2000780).
+ * r4-r7 and lr are restored by the original's pop, so they need no handling here. */
+static void clear_scenario_effect_state(void) {
+    call_ZeroFillByWord(A_eScenarioEffectState2000780, 0x48);
+}
+
+/* Clear_eStruct2000780(lr) -> r4 r5 r7 (unchanged from entry) */
+Next Clear_eStruct2000780(void) {
+    clear_scenario_effect_state();
     RETURN_TO_CALLER();
 }
 
 /* ── scenario_initEffectState_8003962 ── */
-/* scenario_initEffectState_8003962: initialize the scenario effect state block at 0x2000780.
- * If the block is not already initialized (byte at +2 is zero), clear its
- * 0x48 bytes, then mark it initialized by storing 1 at byte +3. */
-Next scenario_initEffectState_8003962(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_scenario_initEffectState_8003962;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_scenario_initEffectState_8003962 call_ZeroFillByWord_scenario_initEffectState_8003962(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_scenario_initEffectState_8003962){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* scenario_initEffectState_8003962: clear the effect state block once, then mark it initialized.
+ * The block is zero-filled only when its first flag byte (+2) is clear. The ZeroFillByWord call
+ * leaves r2, r3, c and v as the callee sets them. On the skip path those flags are untouched.
+ * Byte +3 is set to 1 on both paths. */
+static void init_effect_state(void) {
     u32 state = A_eScenarioEffectState2000780;
 
-    if (LD8(state + 2) == 0) {
-        R0 = state;
-        R1 = 0x48;
-        GUEST_CALL(ZeroFillByWord);
-    }
+    if (LD8(state + (A_byte_2000782 - 0x2000780)) == 0)
+        call_ZeroFillByWord_scenario_initEffectState_8003962(state, 0x48);
 
-    ST8(state + 3, 1);
+    ST8(state + (A_byte_2000783 - 0x2000780), 1);
+}
+
+/* scenario_initEffectState_8003962(lr = return address) */
+Next scenario_initEffectState_8003962(void) {
+    init_effect_state();
     RETURN_TO_CALLER();
 }
 
 /* ── scenario_ClearEffectActiveFlag_800399A ── */
-/* scenario_ClearEffectActiveFlag_800399A: clear the top bit of the scenario effect state byte, keeping
- * the low 7 bits (the effect id/state) intact. Clobbers r0/r1 only; the
- * original's r4-r7 push/pop just preserves them, which locals already do. */
+/* Clear the effect-active flag (bit 7) in the scenario effect state byte. */
+static void clear_effect_active_flag(void) {
+    u32 state_addr = A_eScenarioEffectState2000780;
+    u8 state = LD8(state_addr);
+    ST8(state_addr, state & 0x7F);
+}
+
+/* scenario_ClearEffectActiveFlag_800399A(lr) -> none */
 Next scenario_ClearEffectActiveFlag_800399A(void) {
-    u32 state = A_eScenarioEffectState2000780;
-
-    ST8(state, LD8(state) & 0x7F);
-
+    clear_effect_active_flag();
     RETURN_TO_CALLER();
 }
 
@@ -1209,113 +1266,134 @@ Next scenario_runEffectStateJumptable_80039AA(void) {
 }
 
 /* ── battle_ClearEStruct2001010_8003A58 ── */
-/* battle_ClearEStruct2001010_8003A58: clear the eStruct2001010 battle work area (0x48 bytes).
- * Takes no arguments and returns nothing; r2-r7 are untouched. */
-Next battle_ClearEStruct2001010_8003A58(void) {
-    R0 = A_eStruct2001010;
-    R1 = 0x48;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_battle_ClearEStruct2001010_8003A58;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_battle_ClearEStruct2001010_8003A58 call_ZeroFillByWord_battle_ClearEStruct2001010_8003A58(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_battle_ClearEStruct2001010_8003A58){ R2, R3 };
+}
+
+/* Clear the 0x48-byte battle state struct eStruct2001010 by zero-filling it word by word.
+ * The original preserves r4-r7 and lr, so this function writes no result registers. */
+static void clear_battle_estruct2001010(void) {
+    call_ZeroFillByWord_battle_ClearEStruct2001010_8003A58(A_eStruct2001010, 0x48);
+}
+
+/* battle_ClearEStruct2001010_8003A58(lr) -> (r4, r5, r7 unchanged) */
+Next battle_ClearEStruct2001010_8003A58(void) {
+    clear_battle_estruct2001010();
     RETURN_TO_CALLER();
 }
 
 /* ── zeroFill_8003AB2 ── */
-/* zeroFill_8003AB2: clear the eStruct2001010 work block (0x48 bytes) once, then
- * flag it as initialized.
- *
- * The block is only zeroed while the "already filled" flag at +0x02 is still 0;
- * afterwards the flag at +0x03 is set so callers know the fill has happened.
- * Inputs come in via r4-r7 but are only read to satisfy the calling
- * convention; nothing the caller passes is actually used.
- * Leaves r1 = 0x48 (the size argument handed to ZeroFillByWord) and the
- * C/V flags untouched, matching the original's exit state. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_zeroFill_8003AB2;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_zeroFill_8003AB2 call_ZeroFillByWord_zeroFill_8003AB2(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_zeroFill_8003AB2){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Size in bytes of the work area at eStruct2001010. */
+#define STRUCT_2001010_SIZE 0x48
+
+/* Clear the eStruct2001010 work area, unless its byte at +2 is already nonzero,
+ * then set its byte at +3.
+ * The C/V flags and r2/r3 are left as the fill leaves them (or untouched if it is skipped). */
+static void init_struct_2001010(void) {
+    u32 work = A_eStruct2001010;
+
+    if (LD8(work + (A_byte_2001012 - 0x2001010)) == 0)
+        call_ZeroFillByWord_zeroFill_8003AB2(work, STRUCT_2001010_SIZE);
+
+    ST8(work + (A_byte_2001013 - 0x2001010), 1);
+}
+
+/* zeroFill_8003AB2() */
 Next zeroFill_8003AB2(void) {
-    u32 eStruct = A_eStruct2001010;
-
-    if (LD8(eStruct + 2) == 0) {
-        /* First run: wipe the whole block. */
-        R0 = eStruct;
-        R1 = 0x48;
-        GUEST_CALL(ZeroFillByWord);
-    }
-
-    /* Mark the block as filled. */
-    ST8(eStruct + 3, 1);
-
+    init_struct_2001010();
     RETURN_TO_CALLER();
 }
 
 /* ── event_ackNewFlagByte_8003AEA ── */
-/* event_ackNewFlagByte_8003AEA: clear bit 7 of the event-status byte at eStruct2001010.
- * This acknowledges the pending event flag so it no longer reads as "new".
- * Returns r1 = 0x7F (the mask used) with nz flags set from the masked byte. */
+/* Mask that clears the new-flag bit (bit 7) of the flag byte. */
+#define NEW_FLAG_ACK_MASK 0x7F
+
+/* Acknowledge the new-flag event: clear bit 7 of the flag byte at eStruct2001010.
+ * Returns the mask used, which the original leaves in r1. */
+static u32 ack_new_flag_byte(void) {
+    u8 flags = LD8(A_eStruct2001010);
+    ST8(A_eStruct2001010, flags & NEW_FLAG_ACK_MASK);
+    return NEW_FLAG_ACK_MASK;
+}
+
+/* event_ackNewFlagByte_8003AEA(lr) -> r1 */
 Next event_ackNewFlagByte_8003AEA(void) {
-    u32 flags = LD8(A_eStruct2001010) & 0x7F;
-    ST8(A_eStruct2001010, flags);
-    R1 = 0x7F;
-    SET_FLAGS_NZ(flags);
+    R1 = ack_new_flag_byte();
     RETURN_TO_CALLER();
 }
 
 /* ── SpawnOWPlayerObject ── */
-/*
- * Overworld player object pool.
- *
- * eOWPlayerObject holds a pool of fixed 0xC8-byte object slots; the u32 at
- * eActiveOWPlayerObjectBitfield tracks which slots are live, one bit per
- * slot, scanned from bit 31 (first slot) downwards.
- */
-#define OW_PLAYER_SLOT_SIZE 0xC8
+#define OW_PLAYER_OBJECT_SIZE  0xC8
+#define OW_PLAYER_OBJECT_INUSE 9    /* header flags of a freshly spawned object */
 
-/* SpawnOWPlayerObject(r0..r4 = initialiser values for the new object):
- * Claims the first free slot in the overworld player object pool, stores the
- * caller's arguments into it and returns the slot address in r5 (r5 = 0 if
- * the pool is full). r0 = 0 on success; r1-r4 pass through unchanged on both
- * paths. Flags: on failure they come from the final CMP slot/poolEnd
- * (carry set, since the pool end was reached); on success N=0/Z=1 with
- * carry clear (the mask-building LSL and the in-loop CMP both shift/compare
- * out zero bits, and the free-slot TST clears N and sets Z). */
-Next SpawnOWPlayerObject(void) {
-    u32 arg0 = R0, arg1 = R1, arg2 = R2, arg3 = R3, arg4 = R4;
+typedef struct {
+    u32 r0;          /* 0 if spawned, else the type argument unchanged */
+    u32 object;      /* address of the new object, or 0 if every slot is taken */
+    u32 cv_lhs;      /* operands of an addition that yields the final C and V flags */
+    u32 cv_rhs;
+} OWPlayerSpawn;
 
-    u32 bitfieldAddr = A_eActiveOWPlayerObjectBitfield;
-    u32 bits = LD32(bitfieldAddr);
-    u32 mask = 0x80000000u;                          /* r1 = 0x80 << 24 */
-    u32 slot = A_eOWPlayerObject;
-    u32 poolEnd = A_eOWPlayerObjectEnd; /* = eOWPlayerObjectEnd */
+/* Claim the first free overworld player object slot and initialize it with its
+ * type, parameter word and position. Slot n is marked by bit (31 - n) of the
+ * active-object bitfield. */
+static OWPlayerSpawn spawn_ow_player_object(u32 type, u32 x, u32 y, u32 z, u32 param,
+                                            bool overflow_in) {
+    u32 active = LD32(A_eActiveOWPlayerObjectBitfield);
+    u32 slot_bit = 0x80000000u;
+    u32 object = A_eOWPlayerObject;
 
-    /* The LSL that builds the mask shifts a zero bit out, clearing carry;
-       it stays clear through the loop (each LSR shifts out a zero, and the
-       in-loop CMP has slot < poolEnd, which also produces carry = 0). */
-    cpu.c = 0;
-
-    /* Scan the bitfield from the top bit for the first free (clear) slot. */
-    while ((bits & mask) != 0) {
-        mask >>= 1;
-        slot += OW_PLAYER_SLOT_SIZE;
-        SET_FLAGS_CMP(slot, poolEnd);
-        if ((s32)slot >= (s32)poolEnd) {
-            /* Pool exhausted: report failure in r5; the CMP above leaves
-               the flags as the original does (MOV does not touch them). */
-            R5 = 0;
-            RETURN_TO_CALLER();
+    while (active & slot_bit) {
+        slot_bit >>= 1;
+        object += OW_PLAYER_OBJECT_SIZE;
+        if ((s32)object >= (s32)A_eOWPlayerObjectEnd) {
+            /* No free slot: C set, V clear */
+            OWPlayerSpawn full = { type, 0, 0xFFFFFFFFu, 1 };
+            return full;
         }
     }
 
-    /* Mark the slot as in use. */
-    ST32(bitfieldAddr, bits | mask);
+    ST32(A_eActiveOWPlayerObjectBitfield, active | slot_bit);
+    ST8(object, OW_PLAYER_OBJECT_INUSE);
+    ST8(object + 1, type);
+    ST32(object + 0x1C, x);
+    ST32(object + 0x20, y);
+    ST32(object + 0x24, z);
+    ST32(object + 4, param);
+    ST32(object + 8, 0);            /* reset the object's state */
 
-    /* Initialise the new object from the caller's arguments. */
-    ST8(slot, 9);                               /* object kind: overworld player */
-    ST8(slot + 1, arg0);
-    ST32(slot + 4, arg4);
-    ST32(slot + 8, 0);
-    ST32(slot + 0x1C, arg1);
-    ST32(slot + 0x20, arg2);
-    ST32(slot + 0x24, arg3);
+    /* C is clear. V is left as it was if the first slot was free (no bounds
+     * compare ran), and is clear otherwise. */
+    OWPlayerSpawn spawned = { 0, object, 0, 0 };
+    if (object == A_eOWPlayerObject) {
+        spawned.cv_lhs = 0x7FFFFFFFu;    /* adding 1 to this overflows, adding 0 does not */
+        spawned.cv_rhs = overflow_in;
+    }
+    return spawned;
+}
 
-    R0 = 0;
-    R5 = slot;
-    SET_FLAGS_NZ(0);   /* same N/Z the free-bit TST leaves behind */
+/* SpawnOWPlayerObject(r0 = type, r1 = x, r2 = y, r3 = z, r4 = param) -> r5 = object, r0, flags */
+Next SpawnOWPlayerObject(void) {
+    OWPlayerSpawn spawn = spawn_ow_player_object(R0, R1, R2, R3, R4, OVERFLOW_FLAG() != 0);
+    R0 = spawn.r0;
+    R5 = spawn.object;
+    SET_FLAGS_ADD(spawn.cv_lhs, spawn.cv_rhs);   /* C and V */
+    SET_FLAGS_NZ(0);                             /* both paths end on a MOV of 0 */
     RETURN_TO_CALLER();
 }
 
@@ -1474,10 +1552,22 @@ Next owMapObject_renderAll_8003BF4(void) {
 }
 
 /* ── battle_resetSpritePaletteCount_8003C70 ── */
-/* battle_resetSpritePaletteCount_8003C70: reset the something tracked by sprite_recordPaletteCountToGroupSlot_80028C0 (r0 = 0 as its argument). */
-Next battle_resetSpritePaletteCount_8003C70(void) {
-    R0 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_recordPaletteCountToGroupSlot_80028C0 has no typed C interface yet */
+static inline void call_sprite_recordPaletteCountToGroupSlot_80028C0_battle_resetSpritePaletteCount_8003C70(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sprite_recordPaletteCountToGroupSlot_80028C0);
+}
+
+/* Reset the sprite palette count for group slot 0.
+ * The original calls sprite_recordPaletteCountToGroupSlot with r0 = 0. */
+static void reset_sprite_palette_count(void) {
+    call_sprite_recordPaletteCountToGroupSlot_80028C0_battle_resetSpritePaletteCount_8003C70(0);
+}
+
+/* battle_resetSpritePaletteCount_8003C70(lr) -> - */
+Next battle_resetSpritePaletteCount_8003C70(void) {
+    reset_sprite_palette_count();
     RETURN_TO_CALLER();
 }
 
@@ -1590,21 +1680,47 @@ Next scene_perFrame_paletteGroupRecordInit_8003E98(void) {
 }
 
 /* ── sprite_finalizeBattleSpriteGroupQueue_8004298 ── */
-/* sprite_finalizeBattleSpriteGroupQueue_8004298: invoke sprite_recordPaletteCountToGroupSlot_80028C0 with argument 3 and return.
- * (The mov r0, #0x30 / ldr r3 bytes after the pop are dead code from a
- * previous tail of the function and are never executed.) */
-Next sprite_finalizeBattleSpriteGroupQueue_8004298(void) {
-    R0 = 3;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_recordPaletteCountToGroupSlot_80028C0 has no typed C interface yet */
+static inline void call_sprite_recordPaletteCountToGroupSlot_80028C0_sprite_finalizeBattleSpriteGroupQueue_8004298(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sprite_recordPaletteCountToGroupSlot_80028C0);
+}
+
+/* Queues the battle sprite group's palette count into slot 3 and finishes the queue. */
+static void finalize_battle_sprite_group_queue(void) {
+    call_sprite_recordPaletteCountToGroupSlot_80028C0_sprite_finalizeBattleSpriteGroupQueue_8004298(3);
+}
+
+/* sprite_finalizeBattleSpriteGroupQueue_8004298: 08004298-080042A6 THUMB
+ *   inputs:  lr
+ *   outputs: -
+ *   clobbers: nz r0 r1 r2 lr
+ *   preserved: - */
+Next sprite_finalizeBattleSpriteGroupQueue_8004298(void) {
+    finalize_battle_sprite_group_queue();
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_finishGroup_8004590 ── */
-/* sprite_finishGroup_8004590: wrapper that invokes sprite_recordPaletteCountToGroupSlot_80028C0 with argument 4 (tail call:
- * returns directly to our caller, LR is passed through unchanged). */
-Next sprite_finishGroup_8004590(void) {
-    R0 = 4;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_recordPaletteCountToGroupSlot_80028C0 has no typed C interface yet */
+static inline void call_sprite_recordPaletteCountToGroupSlot_80028C0_sprite_finishGroup_8004590(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sprite_recordPaletteCountToGroupSlot_80028C0);
+}
+
+/* Slot argument that sprite_finishGroup passes to the record routine. */
+#define FINISH_GROUP_SLOT 4
+
+/* Record the finished palette count for the group slot. */
+static void finish_sprite_group(void) {
+    call_sprite_recordPaletteCountToGroupSlot_80028C0_sprite_finishGroup_8004590(FINISH_GROUP_SLOT);
+}
+
+/* sprite_finishGroup_8004590(lr = return address) -> - */
+Next sprite_finishGroup_8004590(void) {
+    finish_sprite_group();
     RETURN_TO_CALLER();
 }
 
@@ -1663,44 +1779,59 @@ Next SpawnOverworldNPCObject(void) {
 }
 
 /* ── FreeOverworldNPCObject ── */
-/* FreeOverworldNPCObject(r5 = overworld NPC object header):
- * Frees an overworld NPC's object slot: clears the NPC's bit in the
- * active-overworld-NPC bitfield (the slot number is encoded as a mask with
- * bit (31 - listIndex) set), clears the object's flags byte to mark it
- * unused, and tells the sprite system to stop scaling the NPC's sprite.
- * Ends in a call, so r0-r3 and the flags are whatever the callee leaves. */
-Next FreeOverworldNPCObject(void) {
-    /* Object header offset 3 holds the NPC's index in the object list. */
-    u32 listIndex = LD8(R5 + 3);
-
-    /* Slot mask: bit (31 - listIndex) of the shared bitfield. ARM LSR by a
-     * register >= 32 yields 0, so out-of-range indices clear nothing. */
-    u32 slotMask = (listIndex < 32) ? (0x80000000u >> listIndex) : 0;
-
-    /* Clear this NPC's bit in the active-overworld-NPC bitfield. */
-    u32 bitfieldAddr = A_eActiveOverworldNPCObjectsBitfield;
-    u32 newBits = LD32(bitfieldAddr) & ~slotMask;
-    ST32(bitfieldAddr, newBits);
-
-    /* Mark the object header as unused. */
-    ST8(R5, 0);
-
-    /* Release the sprite's scaler state; the callee's register results and
-     * flags are this function's results, so just pass the live values on. */
-    R0 = slotMask;
-    R1 = 0;
-    R2 = newBits;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sprite_makeUnscalable_result_FreeOverworldNPCObject;
+/* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
+static inline call_sprite_makeUnscalable_result_FreeOverworldNPCObject call_sprite_makeUnscalable_FreeOverworldNPCObject(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_makeUnscalable);
+    return (call_sprite_makeUnscalable_result_FreeOverworldNPCObject){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Clears this object's bit in the active-NPC bitfield, marks the object slot free,
+ * then makes its sprite unscalable. The bit is 0x80000000 >> list index; indices of 32 or more clear it. */
+static void free_overworld_npc_object(u32 object) {
+    u32 list_index = LD8(object + oObjectHeader_ListIndex);
+    u32 slot_bit = 0;
+    if (list_index < 32)
+        slot_bit = 0x80000000u >> list_index;
+
+    u32 active_bits = LD32(A_eActiveOverworldNPCObjectsBitfield) & ~slot_bit;
+    ST32(A_eActiveOverworldNPCObjectsBitfield, active_bits);
+    ST8(object + oObjectHeader_Flags, 0);
+
+    /* register form: sprite_makeUnscalable reads the updated bitfield from r2 on entry,
+     * and no wrapper parameter carries it, so r2 is set before the call. */
+    R2 = active_bits;
+    call_sprite_makeUnscalable_FreeOverworldNPCObject(object);
+}
+
+/* FreeOverworldNPCObject: r5 = object. The original pops the saved lr at the end,
+ * so the caller's return address is restored after the call clobbers LR. */
+Next FreeOverworldNPCObject(void) {
+    u32 return_address = LR;
+    free_overworld_npc_object(R5);
+    LR = return_address;
     RETURN_TO_CALLER();
 }
 
 /* ── gameMode_switchToMode2_80046F8 ── */
-/* gameMode_switchToMode2_80046F8: switch the game into mode 2 by calling sprite_recordPaletteCountToGroupSlot_80028C0.
- * No inputs; sprite_recordPaletteCountToGroupSlot_80028C0 receives r0 = 2. */
-Next gameMode_switchToMode2_80046F8(void) {
-    R0 = 2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_recordPaletteCountToGroupSlot_80028C0 has no typed C interface yet */
+static inline void call_sprite_recordPaletteCountToGroupSlot_80028C0_gameMode_switchToMode2_80046F8(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sprite_recordPaletteCountToGroupSlot_80028C0);
+}
+
+/* Switch the game to mode 2 by recording the palette count into its group slot.
+ * The mode argument is 2, passed to the sprite routine in r0. */
+static void switch_to_mode2(void) {
+    call_sprite_recordPaletteCountToGroupSlot_80028C0_gameMode_switchToMode2_80046F8(2);
+}
+
+/* gameMode_switchToMode2_80046F8: inputs lr, no outputs */
+Next gameMode_switchToMode2_80046F8(void) {
+    switch_to_mode2();
     RETURN_TO_CALLER();
 }
 
@@ -1823,51 +1954,65 @@ Next map_allocObject_8004822(void) {
 }
 
 /* ── FreeOverworldMapObject ── */
-/* FreeOverworldMapObject(r5 = overworld map object):
- * Releases one overworld map object: clears its "active" bit in the global
- * active-objects bitfield, zeroes the object's first byte (its state/slot
- * marker), and tells the sprite system the object is no longer scalable.
- *
- * The bit for a slot is 0x80000000 rotated right by the slot's list index,
- * i.e. index 0 is bit 31 of word 0, index 1 is bit 30, ... index 32 is bit 31
- * of word 1, and so on. R0-R3 come back holding whatever sprite_makeUnscalable
- * left in them. R5 is preserved. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sprite_makeUnscalable_result_FreeOverworldMapObject;
+/* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
+static inline call_sprite_makeUnscalable_result_FreeOverworldMapObject call_sprite_makeUnscalable_FreeOverworldMapObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_makeUnscalable);
+    return (call_sprite_makeUnscalable_result_FreeOverworldMapObject){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-/* The list-index field sits at offset 3 in the object struct; no named macro
- * for it exists in the headers, so spell the offset out. */
-#define oOverworldMapObject_ListIndex 3
+/* Free an overworld map object's slot: clear its bit in the active-objects
+ * bitfield (bit = ListIndex, 32 bits per word), zero the object's first byte,
+ * then make its sprite unscalable. */
+static void free_overworld_map_object(u32 object) {
+    u32 list_index = LD8(object + oOverworldMapObject_ListIndex);
+
+    /* Bit for this slot: the top bit rotated right by list_index (mod 32) */
+    u32 bit = 1u << (31u - (list_index & 31u));
+
+    /* Each 32-bit word of the bitfield covers 32 slots */
+    u32 word_addr = A_eActiveOverworldMapObjectsBitfield + ((list_index >> 5) << 2);
+    u32 word = LD32(word_addr) & ~bit;
+    ST32(word_addr, word);
+
+    ST8(object, 0);
+
+    /* register form: sprite_makeUnscalable's wrapper only sets r5, but the
+     * callee sees r0-r3 as the original leaves them at the bl (r0 = bit,
+     * r1 = 0, r2 = bitfield base, r3 = updated word), so set those first. */
+    R0 = bit;
+    R1 = 0;
+    R2 = A_eActiveOverworldMapObjectsBitfield;
+    R3 = word;
+    call_sprite_makeUnscalable_FreeOverworldMapObject(object);
+}
 
 Next FreeOverworldMapObject(void) {
-    u32 index = LD8(R5 + oOverworldMapObject_ListIndex);
-
-    /* Mask with the single bit owned by this index. ROR by a multiple of 32
-     * (including 0) leaves the mask unchanged. */
-    u32 shift = index & 0xFF;
-    u32 mask  = 0x80000000u;
-    if (shift & 31)
-        mask = (mask >> (shift & 31)) | (mask << (32 - (shift & 31)));
-
-    u32 bitfield   = A_eActiveOverworldMapObjectsBitfield;
-    u32 wordOffset = (index >> 5) << 2;
-    u32 word       = LD32(bitfield + wordOffset) & ~mask;
-    ST32(bitfield + wordOffset, word);
-
-    ST8(R5, 0); /* object slot is now free */
-
-    R0 = mask;
-    R1 = 0;
-    R2 = bitfield;
-    R3 = word;
-    GUEST_CALL(sprite_makeUnscalable);
-
+    free_overworld_map_object(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_finishQueuedSpriteGroup_80049B0 ── */
-/* battleObject_finishQueuedSpriteGroup_80049B0: invoke sprite_recordPaletteCountToGroupSlot_80028C0 with argument 5; result comes back in r2. */
-Next battleObject_finishQueuedSpriteGroup_80049B0(void) {
-    R0 = 5;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_sprite_recordPaletteCountToGroupSlot_80028C0_result;
+/* register form: generated wrapper: sprite_recordPaletteCountToGroupSlot_80028C0 has no typed C interface yet */
+static inline call_sprite_recordPaletteCountToGroupSlot_80028C0_result call_sprite_recordPaletteCountToGroupSlot_80028C0(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sprite_recordPaletteCountToGroupSlot_80028C0);
+    return (call_sprite_recordPaletteCountToGroupSlot_80028C0_result){ R2 };
+}
+
+/* Finishes a queued sprite group by recording its palette count in group slot 5.
+ * The result is left in r2 by the callee, so the adapter writes nothing itself. */
+static void finish_queued_sprite_group(void) {
+    call_sprite_recordPaletteCountToGroupSlot_80028C0(5);
+}
+
+/* battleObject_finishQueuedSpriteGroup_80049B0(lr) -> r2 (set by sprite_recordPaletteCountToGroupSlot_80028C0) */
+Next battleObject_finishQueuedSpriteGroup_80049B0(void) {
+    finish_queued_sprite_group();
     RETURN_TO_CALLER();
 }
 
@@ -3413,37 +3558,128 @@ Next scene_nextOrUpdate_80053E4(void) {
 }
 
 /* ── mainState_resetGameAndGoto28_8005524 ── */
-/* mainState_resetGameAndGoto28_8005524: tear down and re-initialize the current game mode.
- *
- * Frees every object of type 0x21, runs the standard init passes
- * (scene setup, work-area clear, scenario effect state, toolkit
- * pointer randomization, navi stat boost reload), then advances the
- * main jumptable to state 0x28. R10 holds the toolkit pointer on
- * entry; the jumptable index byte lives at offset 0 in the toolkit
- * (oToolkit_MainJumptableIndexPtr), and is reached via r7 = r10. */
-Next mainState_resetGameAndGoto28_8005524(void) {
-    R0 = 0x21; /* object type to free */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result;
+/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
+static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
+    return (call_FreeAllObjectsOfSpecifiedTypes_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
+typedef struct { u32 r2, r3; } call_npc_clearOverworldNpcStateWord_8004702_result;
+/* register form: generated wrapper: npc_clearOverworldNpcStateWord_8004702 has no typed C interface yet */
+static inline call_npc_clearOverworldNpcStateWord_8004702_result call_npc_clearOverworldNpcStateWord_8004702(void) {
     GUEST_CALL(npc_clearOverworldNpcStateWord_8004702);
+    return (call_npc_clearOverworldNpcStateWord_8004702_result){ R2, R3 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_resetAllGraphicsState_8005F40_result;
+/* register form: generated wrapper: resetAllGraphicsState_8005F40 has no typed C interface yet */
+static inline call_resetAllGraphicsState_8005F40_result call_resetAllGraphicsState_8005F40_mainState_resetGameAndGoto28_8005524(void) {
     GUEST_CALL(resetAllGraphicsState_8005F40);
+    return (call_resetAllGraphicsState_8005F40_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_runSetupStepAndClearWorkArea_8005F6C_result;
+/* register form: generated wrapper: runSetupStepAndClearWorkArea_8005F6C has no typed C interface yet */
+static inline call_runSetupStepAndClearWorkArea_8005F6C_result call_runSetupStepAndClearWorkArea_8005F6C_mainState_resetGameAndGoto28_8005524(void) {
     GUEST_CALL(runSetupStepAndClearWorkArea_8005F6C);
+    return (call_runSetupStepAndClearWorkArea_8005F6C_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: sprite_initBattleFadeGfxState_80027C4 has no typed C interface yet */
+static inline void call_sprite_initBattleFadeGfxState_80027C4(void) {
     GUEST_CALL(sprite_initBattleFadeGfxState_80027C4);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_zeroFill_80024A2_result;
+/* register form: generated wrapper: zeroFill_80024A2 has no typed C interface yet */
+static inline call_zeroFill_80024A2_result call_zeroFill_80024A2_mainState_resetGameAndGoto28_8005524(void) {
     GUEST_CALL(zeroFill_80024A2);
+    return (call_zeroFill_80024A2_result){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result;
+/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
+static inline call_scenario_initEffectState_8003962_result call_scenario_initEffectState_8003962_mainState_resetGameAndGoto28_8005524(void) {
     GUEST_CALL(scenario_initEffectState_8003962);
+    return (call_scenario_initEffectState_8003962_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_zeroFill_8003AB2_result;
+/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
+static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2_mainState_resetGameAndGoto28_8005524(void) {
     GUEST_CALL(zeroFill_8003AB2);
+    return (call_zeroFill_8003AB2_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_RandomizeExtraToolkitPointers_result;
+/* register form: generated wrapper: RandomizeExtraToolkitPointers has no typed C interface yet */
+static inline call_RandomizeExtraToolkitPointers_result call_RandomizeExtraToolkitPointers_mainState_resetGameAndGoto28_8005524(void) {
     GUEST_CALL(RandomizeExtraToolkitPointers);
+    return (call_RandomizeExtraToolkitPointers_result){ R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r8, r9, r10, r11, r12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result;
+/* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
+static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStatBoosts_813c3ac(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
     GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
+    return (call_reloadCurNaviStatBoosts_813c3ac_result){ R2, R3, R4, R5, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Advance the main jumptable: r7 = r10 (toolkit), then store the
-     * next state index 0x28 into *(&toolkit + oToolkit_MainJumptableIndexPtr).
-     * That pointer field is at offset 0, so it is simply *toolkit. */
-    R7 = R10;
-    R0 = LD32(R7);
-    R1 = 0x28;
-    SET_FLAGS_NZ(R1); /* movs r1, #0x28 is the last flag-setting instruction */
-    ST8(R0, R1);
+/* Object types freed by the reset (passed in r0 by the original). */
+#define OBJECT_TYPES_TO_FREE 0x21
+/* Main jumptable index for the state the game moves to after a reset. */
+#define MAIN_STATE_AFTER_RESET 0x28
 
+/* Resets object, graphics, scenario and effect state, then points the main
+ * jumptable index at MAIN_STATE_AFTER_RESET. Returns the value written, which
+ * the adapter places in r1. The other output registers are left by the
+ * callees' wrappers, so they are not returned here. */
+static u32 reset_game_and_goto_main_state(u32 r4, u32 r5, u32 r6, u32 r7) {
+    call_FreeAllObjectsOfSpecifiedTypes_result freed =
+        call_FreeAllObjectsOfSpecifiedTypes(OBJECT_TYPES_TO_FREE, r4, r5, r6, r7);
+
+    call_npc_clearOverworldNpcStateWord_8004702();
+    call_resetAllGraphicsState_8005F40_mainState_resetGameAndGoto28_8005524();
+    call_runSetupStepAndClearWorkArea_8005F6C_mainState_resetGameAndGoto28_8005524();
+    call_sprite_initBattleFadeGfxState_80027C4();
+    call_zeroFill_80024A2_mainState_resetGameAndGoto28_8005524();
+    call_scenario_initEffectState_8003962_mainState_resetGameAndGoto28_8005524();
+    call_zeroFill_8003AB2_mainState_resetGameAndGoto28_8005524();
+
+    call_RandomizeExtraToolkitPointers_result randomized =
+        call_RandomizeExtraToolkitPointers_mainState_resetGameAndGoto28_8005524();
+
+    /* r9, r11 and r12 were last set by FreeAllObjectsOfSpecifiedTypes. */
+    call_reloadCurNaviStatBoosts_813c3ac_result reloaded =
+        call_reloadCurNaviStatBoosts_813c3ac(randomized.r4, randomized.r5,
+                                             randomized.r6, randomized.r7,
+                                             freed.r9, freed.r11, freed.r12);
+
+    /* Write the next main state through the toolkit's jumptable index pointer. */
+    u32 toolkit = reloaded.r10;
+    u32 jumptable_index_ptr = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    ST8(jumptable_index_ptr, MAIN_STATE_AFTER_RESET);
+
+    return MAIN_STATE_AFTER_RESET;
+}
+
+/* mainState_resetGameAndGoto28_8005524 (0x08005524): thin adapter. */
+Next mainState_resetGameAndGoto28_8005524(void) {
+    R1 = reset_game_and_goto_main_state(R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -4042,85 +4278,137 @@ Next owMap_checkWarpTrigger_80058D0(void) {
 }
 
 /* ── gameState_beginEndingSequence_800596C ── */
-/* gameState_beginEndingSequence_800596C (self: *GameState in r5): begin the ending sequence.
- *
- * Sets the two Gregar-story event flags, starts a screen fade, ticks the
- * countdown timer table, then hands control to subsystem 0x10 of the game
- * state machine (which drives overworld_owMap_renderAndTickSubsystems_800536E via cbGameState_80050EC).
- *
- * Flag contract: NZ comes from the final `movs r0, #0x10` (R0 = 0x10, so
- * N=0 Z=0); C and V are whatever timer_tickCountdownTable_8035738 left
- * behind.  The subsystem index lives at offset 0 of GameState, so the
- * store goes straight through the r5 pointer. */
-Next gameState_beginEndingSequence_800596C(void) {
-    /* EVENT_1703: flag group 0x17, bit 3 */
-    R0 = 0x17;
-    R1 = 3;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline void call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
+}
 
-    /* EVENT_1738: flag group 0x17, bit 0x38 */
-    R0 = 0x17;
-    R1 = 0x38;
-    GUEST_CALL(SetEventFlagFromImmediate);
-
-    /* fade the screen out (fade kind 0xC, speed 0x10) */
-    R0 = 0xC;
-    R1 = 0x10;
+typedef struct { u32 r1, r2, r5; } call_SetScreenFade_result;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result){ R1, R2, R5 };
+}
 
+typedef struct { u32 r3, r4, r5, r6, r7; bool c, v; } call_timer_tickCountdownTable_8035738_result_gameState_beginEndingSequence_800596C;
+/* register form: generated wrapper: timer_tickCountdownTable_8035738 has no typed C interface yet */
+static inline call_timer_tickCountdownTable_8035738_result_gameState_beginEndingSequence_800596C call_timer_tickCountdownTable_8035738_gameState_beginEndingSequence_800596C(void) {
     GUEST_CALL(timer_tickCountdownTable_8035738);
+    return (call_timer_tickCountdownTable_8035738_result_gameState_beginEndingSequence_800596C){ R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* switch the game state machine over to the ending subsystem */
-    R0 = 0x10;
-    SET_FLAGS_NZ(R0);
-    ST8(R5, R0);
+/* Begin the ending sequence: set the two ending event flags, start the screen fade,
+ * reset the countdown timers, and hand the game state over to the overworld subsystem. */
 
+#define SUBSYSTEM_OVERWORLD_RENDER 0x10   /* picked up by cbGameState_80050EC */
+#define FADE_ARG_0                 0xC
+#define FADE_ARG_1                 0x10
+
+static void gameState_beginEndingSequence(u32 game_state) {
+    call_SetEventFlagFromImmediate(0x17, 3);      /* EVENT_1703 */
+    call_SetEventFlagFromImmediate(0x17, 0x38);   /* EVENT_1738 */
+    call_SetScreenFade(FADE_ARG_0, FADE_ARG_1);
+    call_timer_tickCountdownTable_8035738_gameState_beginEndingSequence_800596C();
+    ST8(game_state + oGameState_SubsystemIndex, SUBSYSTEM_OVERWORLD_RENDER);
+}
+
+Next gameState_beginEndingSequence_800596C(void) {
+    gameState_beginEndingSequence(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── map_onMapWarpCutscene_80059B4 ── */
-/* map_onMapWarpCutscene_80059B4 (self: * GameState in r5): on-map warp handler.
- *
- * Clears EVENT_1703, sets EVENT_1738, then plays the on-map warp cutscene
- * (CutsceneScriptOnMapWarp_8098a02) with parameter 0. Disabling the cutscene
- * call makes warps like the one in Lan's HP stop reacting, though they still
- * animate. */
-
-Next map_onMapWarpCutscene_80059B4(void) {
-    /* ClearEventFlagFromImmediate/SetEventFlagFromImmediate take the event id
-     * split as (bank in r0, index in r1). */
-    R0 = EVENT_1703 >> 8;
-    R1 = EVENT_1703 & 0xFF;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline void call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ClearEventFlagFromImmediate);
+}
 
-    R0 = EVENT_1738 >> 8;
-    R1 = EVENT_1738 & 0xFF;
+typedef struct { u32 r3; } call_SetEventFlagFromImmediate_result;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate_map_onMapWarpCutscene_80059B4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result){ R3 };
+}
 
-    R0 = A_CutsceneScriptOnMapWarp_8098a02;
-    R1 = 0;
+typedef struct { u32 r1, r2, r3, r5; bool z, n; } call_StartCutscene_result_map_onMapWarpCutscene_80059B4;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result_map_onMapWarpCutscene_80059B4 call_StartCutscene_map_onMapWarpCutscene_80059B4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result_map_onMapWarpCutscene_80059B4){ R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
+/* Map-warp cutscene setup: clear EVENT_1703, set EVENT_1738, then start the
+ * on-warp cutscene script with param 0. Returns nothing. */
+#define EVENT_1703_HI 0x17   /* movflag EVENT_1703: r0 */
+#define EVENT_1703_LO 3      /* movflag EVENT_1703: r1 */
+#define EVENT_1738_HI 0x17   /* movflag EVENT_1738: r0 */
+#define EVENT_1738_LO 0x38   /* movflag EVENT_1738: r1 */
+
+static void start_map_warp_cutscene(void) {
+    call_ClearEventFlagFromImmediate(EVENT_1703_HI, EVENT_1703_LO);
+    call_SetEventFlagFromImmediate_map_onMapWarpCutscene_80059B4(EVENT_1738_HI, EVENT_1738_LO);
+
+    /* Disabling this causes warps like in Lan's HP to no longer interact (but they
+     * animate). Reproduces in Lan's HP, but not RoboDogComp, likely because it
+     * applies to HomePages. */
+    call_StartCutscene_map_onMapWarpCutscene_80059B4(A_CutsceneScriptOnMapWarp_8098a02, 0);
+}
+
+/* map_onMapWarpCutscene_80059B4 (0x080059B4): no inputs or outputs. */
+Next map_onMapWarpCutscene_80059B4(void) {
+    start_map_warp_cutscene();
     RETURN_TO_CALLER();
 }
 
 /* ── startInMapWarpCutscene_80059D0 ── */
-/* startInMapWarpCutscene_80059D0: in-map warp handler. Raises the two story event flags that
- * mark the warp event as started, then kicks off the "on in-map warp"
- * cutscene. Event flags live in word 0x17; this sets bits 3 and 0x38. */
-Next startInMapWarpCutscene_80059D0(void) {
-    R0 = 0x17;
-    R1 = 3;
-    GUEST_CALL(SetEventFlagFromImmediate);   /* set EVENT_1703 */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_SetEventFlagFromImmediate_result_startInMapWarpCutscene_80059D0;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_startInMapWarpCutscene_80059D0 call_SetEventFlagFromImmediate_startInMapWarpCutscene_80059D0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_startInMapWarpCutscene_80059D0){ R3 };
+}
 
-    R0 = 0x17;
-    R1 = 0x38;
-    GUEST_CALL(SetEventFlagFromImmediate);   /* set EVENT_1738 */
-
-    R0 = A_CutsceneScriptOnInMapWarp_8098a78;
-    R1 = 0;
+typedef struct { u32 r1, r2, r3, r5; bool z, n; } call_StartCutscene_result_startInMapWarpCutscene_80059D0;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result_startInMapWarpCutscene_80059D0 call_StartCutscene_startInMapWarpCutscene_80059D0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result_startInMapWarpCutscene_80059D0){ R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
+/* Event flag ids for the two flags set on an in-map warp.
+ * The original sets them with movflag, which loads the flag bank
+ * into r0 and the bit into r1. */
+#define WARP_FLAG_BANK         0x17
+#define WARP_FLAG_EVENT_1703   3     /* EVENT_1703 */
+#define WARP_FLAG_EVENT_1738   0x38  /* EVENT_1738 */
+
+/* Mark the in-map warp flags, then start the warp cutscene script with param 0. */
+static void start_in_map_warp_cutscene(void) {
+    call_SetEventFlagFromImmediate_startInMapWarpCutscene_80059D0(WARP_FLAG_BANK, WARP_FLAG_EVENT_1703);
+    call_SetEventFlagFromImmediate_startInMapWarpCutscene_80059D0(WARP_FLAG_BANK, WARP_FLAG_EVENT_1738);
+    call_StartCutscene_startInMapWarpCutscene_80059D0(A_CutsceneScriptOnInMapWarp_8098a78, 0);
+}
+
+/* startInMapWarpCutscene_80059D0: no inputs used, no outputs. */
+Next startInMapWarpCutscene_80059D0(void) {
+    start_in_map_warp_cutscene();
     RETURN_TO_CALLER();
 }
 
@@ -4345,73 +4633,102 @@ Next checkThenStartBattle_8005A8C(void) {
 }
 
 /* ── nullsub_8005B6A ── */
-/* nullsub_8005B6A: an empty stub; it preserves r5 and does nothing else. */
+/* nullsub_8005B6A: does nothing. The push {r5,lr} / pop {r5,pc} pair saves
+ * r5 and lr, then restores r5 and returns through lr, so r5 and the stack
+ * are unchanged on exit. Only the return remains. */
+static void nullsub_8005B6A_body(void) {
+    /* intentionally empty */
+}
+
+/* nullsub_8005B6A: 08005B6A-08005B6E THUMB, bn6f asm00_1.s:5768
+ *   inputs:  lr
+ *   outputs: -
+ *   clobbers: -
+ *   preserved: r5 */
 Next nullsub_8005B6A(void) {
+    nullsub_8005B6A_body();
     RETURN_TO_CALLER();
 }
 
 /* ── StartBattle ── */
-/* StartBattle (0x08005BC8): start a battle from the overworld.
- * r0 = pointer to the battle data for the fight, r1 = flag ("also refresh the
- * player's overworld state"), r10 = toolkit. Preserves r2, r4-r7 and r10.
- *
- * Stores the battle data pointer, snapshots the current map group so the
- * post-battle code can return to the right place, optionally updates the
- * player's game state, switches the state machine to the battle subsystem
- * (index 8) and plays the battle-start jingle. */
-Next StartBattle(void) {
-    u32 battleData = R0;
-    u32 updatePlayerState = R1;
-
-    /* r4-r7 are scratch in the original (pushed/popped), so their entry
-     * values have to be restored before returning. */
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
-
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 workArea = LD32(R10 + oToolkit_S2001c04_Ptr);
-
-    ST32(gameState + oGameState_CurBattleDataPtr, battleData);
-
-    /* Bit 0x4000 of the battle settings' effect mask: the battle data
-     * pointer is also handed to the S2001c04 work area. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffectsFromBattleSettings has no typed C interface yet */
+static inline u32 call_GetBattleEffectsFromBattleSettings(u32 r0) {
+    R0 = r0;
     GUEST_CALL(GetBattleEffectsFromBattleSettings);
-    u32 effects = R0;
-    if (effects & 0x4000)
-        ST32(workArea + oS2001c04_Unk_1c, battleData);
+    return R0;
+}
 
-    /* Remember the map group the battle was started from
-     * (oGameState_MapGroup is at offset 4 of the game state). */
-    u32 mapGroup = LD16(gameState + 4);
-    ST16(gameState + oGameState_LastMapGroup, mapGroup);
+/* register form: generated wrapper: updatePlayerGameState_800107A has no typed C interface yet */
+static inline void call_updatePlayerGameState_800107A(void) {
+    GUEST_CALL(updatePlayerGameState_800107A);
+}
 
-    if (updatePlayerState != 0)
-        GUEST_CALL(updatePlayerGameState_800107A);
-
-    /* Queue the battle init state machine as the next one; the subsystem
-     * index is the first byte of the game state (offset 0). */
-    ST8(gameState, 8);
-
-    /* musicGameState_8000784 also looks at the game state pointer, the
-     * work area pointer and the update flag (r5-r7); it is entered with
-     * r0 = 8 like in the original. */
-    R0 = 8;
-    R5 = gameState;
-    R6 = workArea;
-    R7 = updatePlayerState;
+typedef struct { u32 r1, r3, r4, r5, r6, r7, r10; } call_musicGameState_8000784_result;
+/* register form: generated wrapper: musicGameState_8000784 has no typed C interface yet */
+static inline call_musicGameState_8000784_result call_musicGameState_8000784(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
     GUEST_CALL(musicGameState_8000784);
+    return (call_musicGameState_8000784_result){ R1, R3, R4, R5, R6, R7, R10 };
+}
 
-    R0 = SOUND_BATTLE_START;
-    R5 = gameState;
-    R6 = workArea;
-    R7 = updatePlayerState;
+typedef struct { u32 r1, r2, r3, r10; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
     GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R1, R2, R3, R10 };
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* StartBattle (0x08005BC8, bn6f asm00_1.s:5821).
+ * Records the battle data pointer, copies the map group into the last-map
+ * slot, optionally refreshes the player state, then starts the battle
+ * subsystem with its music and the battle-start sound effect.
+ * Returns the r2, r3 and r10 that PlaySoundEffect left behind. The original's
+ * pop restores r4-r7, so the adapter leaves them alone. */
+
+typedef struct {
+    u32 r2;
+    u32 r3;
+    u32 r10;
+} StartBattleResult;
+
+static StartBattleResult start_battle_StartBattle(u32 battle_data, u32 update_player_state,
+                                      u32 r2, u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 s2001c04 = LD32(toolkit + oToolkit_S2001c04_Ptr);
+    call_PlaySoundEffect_result sfx;
+
+    ST32(game_state + oGameState_CurBattleDataPtr, battle_data);
+
+    /* Flag 0x4000 from the battle settings: also remember the battle data
+     * in the S2001c04 block. */
+    if (call_GetBattleEffectsFromBattleSettings(battle_data) & 0x4000)
+        ST32(s2001c04 + oS2001c04_Unk_1c,
+             LD32(game_state + oGameState_CurBattleDataPtr));
+
+    ST16(game_state + oGameState_LastMapGroup,
+         LD16(game_state + oGameState_MapGroup));
+
+    if (update_player_state != 0)
+        call_updatePlayerGameState_800107A();
+
+    /* Hand control to the battle init subsystem (index 8). */
+    ST8(game_state + oGameState_SubsystemIndex, 8);
+    call_musicGameState_8000784(8, r2);
+
+    sfx = call_PlaySoundEffect(SOUND_BATTLE_START, r2);
+    return (StartBattleResult){ sfx.r2, sfx.r3, sfx.r10 };
+}
+
+/* StartBattle: r0 = battle data, r1 = update player state flag,
+ * r2 passed through, r10 = toolkit base. Outputs r2, r3, r10. */
+Next StartBattle(void) {
+    StartBattleResult res = start_battle_StartBattle(R0, R1, R2, R10);
+    R2 = res.r2;
+    R3 = res.r3;
+    R10 = res.r10;
     RETURN_TO_CALLER();
 }

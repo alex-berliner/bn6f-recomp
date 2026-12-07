@@ -193,45 +193,48 @@ Next map_triggerEnterMapOnWarp_8005C04(void) {
 }
 
 /* ── subsystem_launchShop ── */
-/* subsystem_launchShop (0x08005D28):
- * Leave the current map and hand control over to the shop subsystem.
- * Called with the toolkit in r10; saves the current map group as the
- * "last map group" (so the shop can send the player back), refreshes the
- * player's game state, starts a fade-out, and queues the shop subsystem
- * (index 0x20) to be launched by the game state callback.
- *
- * Note: game.h only defines oGameState_LastMapGroup; the other two field
- * offsets are taken straight from the disassembly (MapGroup = +4,
- * SubsystemIndex = +0). */
-Next subsystem_launchShop(void) {
-    /* Run the pre-transition hook; it takes no arguments and its results
-     * are unused, but it may trash r0-r3 like any ATPCS callee. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_reqBBS_initRequestWorkArea_8046CC8_result;
+/* register form: generated wrapper: reqBBS_initRequestWorkArea_8046CC8 has no typed C interface yet */
+static inline call_reqBBS_initRequestWorkArea_8046CC8_result call_reqBBS_initRequestWorkArea_8046CC8(u32 r0) {
+    R0 = r0;
     GUEST_CALL(reqBBS_initRequestWorkArea_8046CC8);
+    return (call_reqBBS_initRequestWorkArea_8046CC8_result){ R2 };
+}
 
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-
-    /* Remember the map group we are leaving so we can return to it later. */
-    ST16(gameState + oGameState_LastMapGroup,
-         LD16(gameState + 4 /* oGameState_MapGroup */));
-
-    /* The state update and fade below run with r5 pointing at the game
-     * state, matching the original; r5 itself is restored before returning. */
-    u32 savedR5 = R5;
-    R5 = gameState;
-
+/* register form: generated wrapper: updatePlayerGameState_800107A has no typed C interface yet */
+static inline void call_updatePlayerGameState_800107A(void) {
     GUEST_CALL(updatePlayerGameState_800107A);
+}
 
-    /* Begin a screen fade (fade kind 0xC, speed 0x10). */
-    R0 = 0xC;
-    R1 = 0x10;
+typedef struct { u32 r2, r3, r5; bool c, v; } call_SetScreenFade_result_subsystem_launchShop;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_subsystem_launchShop call_SetScreenFade_subsystem_launchShop(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_subsystem_launchShop){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Queue the shop subsystem; the game state handler picks it up.
-     * r1 = 0x20 is also the value this function leaves behind. */
-    R1 = 0x20;
-    ST8(gameState + 0 /* oGameState_SubsystemIndex */, R1);
+/* Switch to the shop subsystem. Remember the map group being left, fade the
+ * screen out, and set the subsystem index so the scenario loop picks up the shop. */
+static void launch_shop(u32 request_arg, u32 toolkit) {
+    call_reqBBS_initRequestWorkArea_8046CC8(request_arg);
 
-    R5 = savedR5;
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u16 map_group = LD16(game_state + oGameState_MapGroup);
+    ST16(game_state + oGameState_LastMapGroup, map_group);
+
+    call_updatePlayerGameState_800107A();
+    call_SetScreenFade_subsystem_launchShop(0xC, 0x10);
+
+    /* 0x20: subsystem index that triggers scenario_finalizeFrameOrRestart_8005642 */
+    ST8(game_state + oGameState_SubsystemIndex, 0x20);
+}
+
+/* subsystem_launchShop: r0 = request argument, r10 = toolkit pointer. No results. */
+Next subsystem_launchShop(void) {
+    launch_shop(R0, R10);
     RETURN_TO_CALLER();
 }
 
@@ -368,160 +371,298 @@ Next subsystem_launchMail(void) {
 }
 
 /* ── warp_ArmPendingTransition_8005EEC ── */
-/* warp_ArmPendingTransition_8005EEC(r0 = warp data ptr, r1 = warp index, r2 = map group transition type,
- *              r10 = toolkit):
- * Arm the warp state machine: point it at the target warp's data, record which
- * warp within the group to load, and what kind of map-group transition to play. */
+/* warp_ArmPendingTransition_8005EEC: arms a pending map warp.
+ * Stores the warp state, the target map index (1-based), the warp data
+ * pointer and the map group transition type into the toolkit's warp block.
+ * Inputs: warp data pointer, 0-based map index, transition type, toolkit pointer. */
+enum { WARP_STATE_PENDING = 1 };
+
+static void arm_pending_transition(u32 warp_data_ptr, u32 map_index,
+                                   u32 transition_type, u32 toolkit) {
+    u32 warp = LD32(toolkit + oToolkit_Warp2011bb0_Ptr);
+
+    ST8(warp + oWarp2011bb0_WarpState, WARP_STATE_PENDING);
+    ST8(warp + oWarp2011bb0_WarpIndex, (u8)(map_index + 1));
+    ST32(warp + oWarp2011bb0_WarpDataPtr, warp_data_ptr);
+    ST8(warp + oWarp2011bb0_MapGroupTransitionType, (u8)transition_type);
+}
+
+/* warp_ArmPendingTransition_8005EEC(r0 = warp data ptr, r1 = map index,
+ * r2 = transition type, r10 = toolkit) -> no outputs */
 Next warp_ArmPendingTransition_8005EEC(void) {
-    u32 warp = LD32(R10 + oToolkit_Warp2011bb0_Ptr);
-
-    ST8(warp + oWarp2011bb0_WarpState, 1);
-    ST8(warp + oWarp2011bb0_WarpIndex, R1 + 1);
-    ST32(warp + oWarp2011bb0_WarpDataPtr, R0);
-    ST8(warp + oWarp2011bb0_MapGroupTransitionType, R2);
-
+    arm_pending_transition(R0, R1, R2, R10);
     RETURN_TO_CALLER();
 }
 
 /* ── warp_setSubsystemIndexTo0x10AndOthers_8005f00 ── */
-/* warp_setSubsystemIndexTo0x10AndOthers_8005f00:
- * Prepares a warp: runs the pre-warp helper (fade-out etc., seeing the
- * caller's arguments unchanged), switches the game state's subsystem index
- * (first byte of the GameState struct) to 0x10 — the warp subsystem — and
- * then hands control to the subsystem runner with R0 = 0x10 and
- * R4 = game state. r4-r7 are preserved for the caller. */
-Next warp_setSubsystemIndexTo0x10AndOthers_8005f00(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-
-    /* pre-warp processing; runs with the caller's registers intact */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: warp_ArmPendingTransition_8005EEC has no typed C interface yet */
+static inline void call_warp_ArmPendingTransition_8005EEC(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(warp_ArmPendingTransition_8005EEC);
+}
 
-    /* point the game state at subsystem 0x10 */
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    R4 = gameState;
-    R0 = 0x10;
-    ST8(gameState, 0x10);   /* GameState->subsystemIndex (offset 0) */
-
-    /* run the (now selected) subsystem */
+typedef struct { u32 r3; } call_timer_tickCountdownTable_8035738_result;
+/* register form: generated wrapper: timer_tickCountdownTable_8035738 has no typed C interface yet */
+static inline call_timer_tickCountdownTable_8035738_result call_timer_tickCountdownTable_8035738(void) {
     GUEST_CALL(timer_tickCountdownTable_8035738);
+    return (call_timer_tickCountdownTable_8035738_result){ R3 };
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* warp_setSubsystemIndexTo0x10AndOthers_8005f00
+ * Arms the pending warp transition, sets the game state's subsystem index to 0x10
+ * (the overworld map loop), then ticks the countdown table. r10 holds the toolkit pointer.
+ * The callee's r3 is left in place by its wrapper, so it is not returned here. */
+static void arm_pending_warp_and_enter_overworld(u32 arg0, u32 arg1, u32 arg2, u32 toolkit) {
+    call_warp_ArmPendingTransition_8005EEC(arg0, arg1, arg2);
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    ST8(game_state + oGameState_SubsystemIndex, 0x10);
+    call_timer_tickCountdownTable_8035738();
+}
+
+/* warp_setSubsystemIndexTo0x10AndOthers_8005f00: r0 r1 r2 r10 -> (r3 from callee) */
+Next warp_setSubsystemIndexTo0x10AndOthers_8005f00(void) {
+    arm_pending_warp_and_enter_overworld(R0, R1, R2, R10);
     RETURN_TO_CALLER();
 }
 
 /* ── warp_setSubsystemIndexTo0x14AndOthers_8005f14 ── */
-/* warp_setSubsystemIndexTo0x14AndOthers_8005f14:
- * Warp-side hook. Runs the pre-warp routine, points the current game state
- * at subsystem 0x14 (the state the warp hands control to next), then runs
- * the follow-up routine. r4-r7 are preserved for the caller; r0-r3 come out
- * as timer_tickCountdownTable_8035738 left them.
- *
- * The pre-warp and follow-up routines are called through the guest, so the
- * saved registers are stashed in C locals (mirroring the original's
- * push {r4-r7,lr} / pop {r4-r7,pc}) rather than trusting the callees. */
-
-/* GameState+0x00 holds the index of the subsystem the main loop should run
- * next. The disassembly names this field oGameState_SubsystemIndex; define
- * it locally if the shared header does not already provide it. */
-
-Next warp_setSubsystemIndexTo0x14AndOthers_8005f14(void) {
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
-
-    /* pre-warp setup */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: warp_ArmPendingTransition_8005EEC has no typed C interface yet */
+static inline void call_warp_ArmPendingTransition_8005EEC_warp_setSubsystemIndexTo0x14AndOthers_8005f14(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(warp_ArmPendingTransition_8005EEC);
+}
 
-    /* queue subsystem 0x14 in the game state */
-    R4 = LD32(R10 + oToolkit_GameStatePtr);
-    R0 = 0x14;
-    ST8(R4 + oGameState_SubsystemIndex, R0);
-
-    /* hand control to the new subsystem */
+typedef struct { u32 r3; } call_timer_tickCountdownTable_8035738_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14;
+/* register form: generated wrapper: timer_tickCountdownTable_8035738 has no typed C interface yet */
+static inline call_timer_tickCountdownTable_8035738_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14 call_timer_tickCountdownTable_8035738_warp_setSubsystemIndexTo0x14AndOthers_8005f14(void) {
     GUEST_CALL(timer_tickCountdownTable_8035738);
+    return (call_timer_tickCountdownTable_8035738_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14){ R3 };
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* Arm the pending warp transition, then set the game state's subsystem index to 0x14
+ * and tick the countdown table. `toolkit` is the toolkit pointer the original keeps in r10. */
+static void arm_warp_and_set_subsystem_0x14(u32 arg0, u32 arg1, u32 arg2, u32 toolkit) {
+    call_warp_ArmPendingTransition_8005EEC_warp_setSubsystemIndexTo0x14AndOthers_8005f14(arg0, arg1, arg2);
+
+    /* Read the game state after arming, as the original does. */
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    ST8(game_state + oGameState_SubsystemIndex, 0x14);
+
+    /* Its result stays in r3 for the caller, so nothing is returned here. */
+    call_timer_tickCountdownTable_8035738_warp_setSubsystemIndexTo0x14AndOthers_8005f14();
+}
+
+/* warp_setSubsystemIndexTo0x14AndOthers_8005f14: r0 r1 r2 r10 -> r3 */
+Next warp_setSubsystemIndexTo0x14AndOthers_8005f14(void) {
+    arm_warp_and_set_subsystem_0x14(R0, R1, R2, R10);
     RETURN_TO_CALLER();
 }
 
 /* ── warp_LoadCurrentAndReadUnk10_8005F28 ── */
-/* warp_LoadCurrentAndReadUnk10_8005F28: load the warp helper struct for the current area (found via the
- * toolkit in r10) and fetch its byte at oWarp2011bb0_WarpState.
- * Returns r0 = warp struct pointer, r1 = that byte; flags reflect (r1 - 0),
- * so callers typically test whether the byte is zero. */
+/* Returns the WarpState byte of the warp object pointed to by the toolkit.
+ * Reads Toolkit->Warp2011bb0_Ptr, then its WarpState byte. */
+static u32 read_warp_state(u32 toolkit) {
+    u32 warp = LD32(toolkit + oToolkit_Warp2011bb0_Ptr);
+    return LD8(warp + oWarp2011bb0_WarpState);
+}
+
+/* warp_LoadCurrentAndReadUnk10_8005F28(r10 = toolkit) -> flags from comparing WarpState with 0 */
 Next warp_LoadCurrentAndReadUnk10_8005F28(void) {
-    R0 = LD32(R10 + oToolkit_Warp2011bb0_Ptr);
-    R1 = LD8(R0 + oWarp2011bb0_WarpState);
-    SET_FLAGS_CMP(R1, 0);
+    u32 warp_state = read_warp_state(R10);
+    SET_FLAGS_CMP(warp_state, 0);
     RETURN_TO_CALLER();
 }
 
 /* ── warp_getCurrentWarpEntry_8005f32 ── */
-/* warp_getCurrentWarpEntry_8005f32: fetch the current warp entry from the warp state (r10 = toolkit).
- * Returns r0 = pointer to the warp data table,
- *         r1 = warp index - 1 (index of the warp being transitioned out of),
- *         r2 = map group transition type. */
+/* Current warp entry from the toolkit's warp state.
+ * warpData:      pointer to the warp data table
+ * warpIndex:     current warp index minus 1 (wraps like the 32-bit subtract)
+ * transitionType: map group transition type, zero-extended */
+typedef struct {
+    u32 warpData;
+    u32 warpIndex;
+    u32 transitionType;
+} WarpEntry;
+
+static WarpEntry get_current_warp_entry(u32 toolkit) {
+    WarpEntry entry;
+    u32 warp = LD32(toolkit + oToolkit_Warp2011bb0_Ptr);
+
+    entry.warpData = LD32(warp + oWarp2011bb0_WarpDataPtr);
+    entry.warpIndex = (u32)LD8(warp + oWarp2011bb0_WarpIndex) - 1;
+    entry.transitionType = LD8(warp + oWarp2011bb0_MapGroupTransitionType);
+    return entry;
+}
+
+/* warp_getCurrentWarpEntry_8005f32(r10 = toolkit) -> r0 r1 r2 */
 Next warp_getCurrentWarpEntry_8005f32(void) {
-    u32 warpState = LD32(R10 + oToolkit_Warp2011bb0_Ptr);
+    WarpEntry entry = get_current_warp_entry(R10);
 
-    R0 = LD32(warpState + oWarp2011bb0_WarpDataPtr);
-    R1 = LD8(warpState + oWarp2011bb0_WarpIndex) - 1;
-    R2 = LD8(warpState + oWarp2011bb0_MapGroupTransitionType);
-
+    R0 = entry.warpData;
+    R1 = entry.warpIndex;
+    R2 = entry.transitionType;
     RETURN_TO_CALLER();
 }
 
 /* ── resetAllGraphicsState_8005F40 ── */
-/* resetAllGraphicsState_8005F40: reset all graphics state for a fresh scene.
- * Clears VRAM and the various work RAM buffers, installs the dummy
- * BG scroll callbacks, clears the extended palettes, and resets the
- * render info structures. Takes no arguments and returns none, but
- * r2-r7 pass through unchanged. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_zeroFillVRAM_result;
+/* register form: generated wrapper: zeroFillVRAM has no typed C interface yet */
+static inline call_zeroFillVRAM_result call_zeroFillVRAM(void) {
+    GUEST_CALL(zeroFillVRAM);
+    return (call_zeroFillVRAM_result){ R2, R3 };
+}
+
+/* register form: generated wrapper: ZeroFill_byte_3001960 has no typed C interface yet */
+static inline void call_ZeroFill_byte_3001960(void) {
+    GUEST_CALL(ZeroFill_byte_3001960);
+}
+
+typedef struct { u32 r2, r3, r4; } call_SetDummyBGScrollCallbacks_result;
+/* register form: generated wrapper: SetDummyBGScrollCallbacks has no typed C interface yet */
+static inline call_SetDummyBGScrollCallbacks_result call_SetDummyBGScrollCallbacks(void) {
+    GUEST_CALL(SetDummyBGScrollCallbacks);
+    return (call_SetDummyBGScrollCallbacks_result){ R2, R3, R4 };
+}
+
+/* register form: generated wrapper: zeroFill_e20094C0 has no typed C interface yet */
+static inline void call_zeroFill_e20094C0(void) {
+    GUEST_CALL(zeroFill_e20094C0);
+}
+
+/* register form: generated wrapper: palette_clearEPalette20097a0_80023A8 has no typed C interface yet */
+static inline void call_palette_clearEPalette20097a0_80023A8(void) {
+    GUEST_CALL(palette_clearEPalette20097a0_80023A8);
+}
+
+typedef struct { u32 r3; } call_zeroFill_e2009740_result;
+/* register form: generated wrapper: zeroFill_e2009740 has no typed C interface yet */
+static inline call_zeroFill_e2009740_result call_zeroFill_e2009740(void) {
+    GUEST_CALL(zeroFill_e2009740);
+    return (call_zeroFill_e2009740_result){ R3 };
+}
+
+typedef struct { u32 r2; } call_zeroFill_e200F3A0_result;
+/* register form: generated wrapper: zeroFill_e200F3A0 has no typed C interface yet */
+static inline call_zeroFill_e200F3A0_result call_zeroFill_e200F3A0(void) {
+    GUEST_CALL(zeroFill_e200F3A0);
+    return (call_zeroFill_e200F3A0_result){ R2 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_zeroFill_80024A2_result;
+/* register form: generated wrapper: zeroFill_80024A2 has no typed C interface yet */
+static inline call_zeroFill_80024A2_result call_zeroFill_80024A2(void) {
+    GUEST_CALL(zeroFill_80024A2);
+    return (call_zeroFill_80024A2_result){ R2, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: renderInfo_8001788 has no typed C interface yet */
+static inline void call_renderInfo_8001788(void) {
+    GUEST_CALL(renderInfo_8001788);
+}
+
+/* register form: generated wrapper: renderInfo_80017A0 has no typed C interface yet */
+static inline void call_renderInfo_80017A0(void) {
+    GUEST_CALL(renderInfo_80017A0);
+}
+
+/* Registers r4-r7 are saved on entry and restored on return, so the
+ * caller sees the values it passed in, whatever the callees left behind. */
+typedef struct {
+    u32 r4, r5, r6, r7;
+} SavedRegs;
+
+/* Reset every graphics subsystem in the order the original does.
+ * Returns the caller's r4-r7 unchanged. r2 is left as the last callee set it. */
+static SavedRegs reset_all_graphics_state_resetAllGraphicsState_8005F40(u32 entry_r4, u32 entry_r5,
+                                          u32 entry_r6, u32 entry_r7) {
+    call_zeroFillVRAM();
+    call_ZeroFill_byte_3001960();
+    call_SetDummyBGScrollCallbacks();
+    call_zeroFill_e20094C0();
+    call_palette_clearEPalette20097a0_80023A8();
+    call_zeroFill_e2009740();
+    call_zeroFill_e200F3A0();
+    call_zeroFill_80024A2();
+    call_renderInfo_8001788();
+    call_renderInfo_80017A0();
+
+    SavedRegs saved = { entry_r4, entry_r5, entry_r6, entry_r7 };
+    return saved;
+}
+
+/* resetAllGraphicsState_8005F40: 08005F40-08005F6C THUMB */
 Next resetAllGraphicsState_8005F40(void) {
-    GUEST_CALL(zeroFillVRAM);                        /* blank out VRAM */
-    GUEST_CALL(ZeroFill_byte_3001960);               /* clear sprite/OAM work area */
-    GUEST_CALL(SetDummyBGScrollCallbacks);           /* no-op BG scroll until a scene sets real ones */
-    GUEST_CALL(zeroFill_e20094C0);                    /* clear EWRAM graphics buffer */
-    GUEST_CALL(palette_clearEPalette20097a0_80023A8); /* clear extended palette RAM */
-    GUEST_CALL(zeroFill_e2009740);                    /* clear second EWRAM buffer */
-    GUEST_CALL(zeroFill_e200F3A0);                    /* clear IWRAM buffer */
-    GUEST_CALL(zeroFill_80024A2);                     /* clear misc render state */
-    GUEST_CALL(renderInfo_8001788);                   /* reset render info block 1 */
-    GUEST_CALL(renderInfo_80017A0);                   /* reset render info block 2 */
+    SavedRegs saved = reset_all_graphics_state_resetAllGraphicsState_8005F40(R4, R5, R6, R7);
+    R4 = saved.r4;
+    R5 = saved.r5;
+    R6 = saved.r6;
+    R7 = saved.r7;
     RETURN_TO_CALLER();
 }
 
 /* ── runSetupStepAndClearWorkArea_8005F6C ── */
-/* runSetupStepAndClearWorkArea_8005F6C: run the sub_802FDB0 setup step, then wipe the associated
- * work memory via cleareMemory_802FF2C. r2/r3 and the overflow flag are
- * whatever cleareMemory_802FF2C leaves behind (callers rely on this). */
-Next runSetupStepAndClearWorkArea_8005F6C(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4; } call_sub_802FDB0_result;
+/* register form: generated wrapper: sub_802FDB0 has no typed C interface yet */
+static inline call_sub_802FDB0_result call_sub_802FDB0(void) {
     GUEST_CALL(sub_802FDB0);
+    return (call_sub_802FDB0_result){ R2, R3, R4 };
+}
+
+typedef struct { u32 r2, r3; } call_cleareMemory_802FF2C_result;
+/* register form: generated wrapper: cleareMemory_802FF2C has no typed C interface yet */
+static inline call_cleareMemory_802FF2C_result call_cleareMemory_802FF2C(void) {
     GUEST_CALL(cleareMemory_802FF2C);
+    return (call_cleareMemory_802FF2C_result){ R2, R3 };
+}
+
+/* runSetupStepAndClearWorkArea_8005F6C: 08005F6C-08005F78 THUMB, bn6f asm00_1.s:6459
+ * Runs the setup step, then clears the work area. Callers rely on the registers
+ * the two callees leave behind; r4-r7 are restored to their entry values. */
+static void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void) {
+    call_sub_802FDB0();
+    call_cleareMemory_802FF2C();
+}
+
+/* runSetupStepAndClearWorkArea_8005F6C: no arguments; returns to the caller */
+Next runSetupStepAndClearWorkArea_8005F6C(void) {
+    run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8005F78 ── */
-/* sub_8005F78: reset/clear routine — runs two memory-clearing helpers in
- * sequence and returns. r1-r3 and the V flag pass through from the last
- * callee; r4-r7 are preserved across the call. */
-Next sub_8005F78(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-
-    GUEST_CALL(loc_802FDB4);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_cleareMemory_802FF2C_result_sub_8005F78;
+/* register form: generated wrapper: cleareMemory_802FF2C has no typed C interface yet */
+static inline call_cleareMemory_802FF2C_result_sub_8005F78 call_cleareMemory_802FF2C_sub_8005F78(void) {
     GUEST_CALL(cleareMemory_802FF2C);
+    return (call_cleareMemory_802FF2C_result_sub_8005F78){ R2, R3 };
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* loc_802FDB4 has no generated wrapper and no A_ macro, so call it through its
+ * code address (THUMB entry 0x0802FDB4). It takes no arguments and its results are unused. */
+static void call_loc_802FDB4(void) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(0x0802FDB4);
+}
+
+/* Runs the setup routine at loc_802FDB4, then clears memory with cleareMemory_802FF2C.
+ * The original's pop restores r4-r7 to their entry values, which the calls preserve,
+ * so nothing is written back. */
+static void run_sub_8005F78(void) {
+    call_loc_802FDB4();
+    call_cleareMemory_802FF2C_sub_8005F78();
+}
+
+/* sub_8005F78: no results. Outputs r5-r7 are left unchanged; lr and the flags are clobbered. */
+Next sub_8005F78(void) {
+    run_sub_8005F78();
     RETURN_TO_CALLER();
 }
 
@@ -582,45 +723,97 @@ Next resetGameStateToOpening_8005F84(void) {
 }
 
 /* ── screenFade_80062C8 ── */
-/* screenFade_80062C8: read the current screen fade state.
- * eScreenFade is the fade controller struct; its +1 byte is the fade mode
- * (returned in r0) and its +3 byte is the current fade level (returned in r1). */
+/* eScreenFade holds the fade state bytes. Byte +1 is returned in r0 and byte +3 in r1. */
+#define SCREEN_FADE_BYTE_R0_OFFSET 0x1
+#define SCREEN_FADE_BYTE_R1_OFFSET 0x3
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+} ScreenFadeBytes;
+
+/* Reads the two fade state bytes (zero-extended, as ldrb does). */
+static ScreenFadeBytes read_screen_fade_bytes(void) {
+    ScreenFadeBytes bytes;
+    bytes.r0 = LD8(A_eScreenFade + SCREEN_FADE_BYTE_R0_OFFSET);
+    bytes.r1 = LD8(A_eScreenFade + SCREEN_FADE_BYTE_R1_OFFSET);
+    return bytes;
+}
+
+/* screenFade_80062C8: returns r0 = eScreenFade[+1], r1 = eScreenFade[+3]. */
 Next screenFade_80062C8(void) {
-    u32 fade = A_eScreenFade;
-
-    R1 = LD8(fade + 3); /* current fade intensity */
-    R0 = LD8(fade + 1); /* fade mode/step */
-
+    ScreenFadeBytes bytes = read_screen_fade_bytes();
+    R0 = bytes.r0;
+    R1 = bytes.r1;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_80062D0 ── */
-/* sub_80062D0: entry stub into the shared routine at loc_80062DA.
- *
- * It saves r5/lr with push {r5,lr} purely so that the shared routine's
- * epilogue (pop {r5,pc}) has matching values on the stack: r5 comes back
- * unchanged and the return goes to this function's caller. The only real
- * work here is setting r0 = 0 before branching; r3 and r5 pass through
- * untouched, everything else is scratch per the contract. */
-Next sub_80062D0(void) {
-    u32 ret = LR;
+/* register form: sub_80062D0 is only an entry stub. It pushes {r5, lr} and
+ * branches into the body at loc_80062DA, which pops that frame itself, so the
+ * guest stack frame has to be built here. No generated wrapper covers the body.
+ * Untested assumption: GUEST_CALL returns correctly when the body pops the
+ * caller's lr from this frame. */
+static void run_shared_body_with_mode(u32 mode) {
+    u32 return_address = LR;
 
-    /* push {r5,lr} — the shared epilogue pops these back */
     SP -= 8;
     ST32(SP, R5);
-    ST32(SP + 4, ret);
+    ST32(SP + 4, return_address);
 
-    R0 = 0;
-    GUEST_CALL(loc_80062DA);
+    R0 = mode;
+    GUEST_CALL(loc_80062DA);   /* restores r5 and releases the frame */
+
+    LR = return_address;
+}
+
+/* sub_80062D0(r5): run the shared routine at loc_80062DA with mode 0 */
+Next sub_80062D0(void) {
+    run_shared_body_with_mode(0);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_80062EC ── */
-/* sub_80062EC: run the two sub-steps sub_80062D0 and sub_80062D6 in order.
- * All caller-visible results (flags, r1, r2, r3, r5) come from the second call. */
-Next sub_80062EC(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_sub_80062D0_result;
+/* register form: generated wrapper: sub_80062D0 has no typed C interface yet */
+static inline call_sub_80062D0_result call_sub_80062D0(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sub_80062D0);
+    return (call_sub_80062D0_result){ R5 };
+}
+
+typedef struct { u32 r2, r5; } call_sub_80062D6_result;
+/* register form: generated wrapper: sub_80062D6 has no typed C interface yet */
+static inline call_sub_80062D6_result call_sub_80062D6(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sub_80062D6);
+    return (call_sub_80062D6_result){ R2, R5 };
+}
+
+/* sub_80062EC: call sub_80062D0 (r5 -> r5), then sub_80062D6 (r5 -> r2, r5).
+ * Returns the r2 and r5 that sub_80062D6 leaves behind. */
+typedef struct {
+    u32 r2;
+    u32 r5;
+} sub_80062EC_result;
+
+static sub_80062EC_result run_sub_80062EC(u32 r5) {
+    sub_80062EC_result out;
+    call_sub_80062D6_result second;
+
+    r5 = call_sub_80062D0(r5).r5;
+    second = call_sub_80062D6(r5);
+    out.r2 = second.r2;
+    out.r5 = second.r5;
+    return out;
+}
+
+/* sub_80062EC(r5 = input, lr = return address) -> r2, r5 */
+Next sub_80062EC(void) {
+    sub_80062EC_result out = run_sub_80062EC(R5);
+    R2 = out.r2;
+    R5 = out.r5;
     RETURN_TO_CALLER();
 }
 
@@ -671,52 +864,77 @@ Next subsystem_triggerTransition_800630A(void) {
 }
 
 /* ── screenFade_StopAndFreePalettes_8006330 ── */
-/* screenFade_StopAndFreePalettes_8006330(r0 = fade slot index): stop the screen fade, then free the two
- * palettes (0x12, 0x13) used by the fade effect. r5 is preserved for callers. */
-Next screenFade_StopAndFreePalettes_8006330(void) {
-    u32 savedR5 = R5;
-
-    /* r5 = eScreenFade + index: point at this fade's control block */
-    R5 = A_eScreenFade + R0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_screenFade_InitFadeBlock_800634C_result;
+/* register form: generated wrapper: screenFade_InitFadeBlock_800634C has no typed C interface yet */
+static inline call_screenFade_InitFadeBlock_800634C_result call_screenFade_InitFadeBlock_800634C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(screenFade_InitFadeBlock_800634C);
+    return (call_screenFade_InitFadeBlock_800634C_result){ R5 };
+}
 
-    /* release the two fade palettes owned by this slot */
-    R0 = LD8(R5 + 0xC) + 0x12;
+typedef struct { u32 r1, r2; } call_Terminate_ePalette20097a0_Transform_result;
+/* register form: generated wrapper: Terminate_ePalette20097a0_Transform has no typed C interface yet */
+static inline call_Terminate_ePalette20097a0_Transform_result call_Terminate_ePalette20097a0_Transform(u32 r0) {
+    R0 = r0;
     GUEST_CALL(Terminate_ePalette20097a0_Transform);
+    return (call_Terminate_ePalette20097a0_Transform_result){ R1, R2 };
+}
 
-    R0 = LD8(R5 + 0xC) + 0x13;
-    GUEST_CALL(Terminate_ePalette20097a0_Transform);
+/* screenFade_StopAndFreePalettes_8006330(r0 = fade index, r5 = caller's r5, lr = return address)
+ *   -> r2, r5 (restored), lr (restored)
+ * Terminates the two palette slots (+0x12, +0x13) that belong to one screen fade.
+ * The fade block's byte at +0xC selects the palette base. */
 
-    R5 = savedR5;
+typedef struct {
+    u32 r2;   /* r2 left by the second Terminate call */
+    u32 r5;   /* the caller's r5, which the original restores from the stack */
+} FadePaletteStopResult;
+
+static FadePaletteStopResult stop_and_free_fade_palettes(u32 fadeIndex, u32 savedR5) {
+    FadePaletteStopResult result;
+    u32 fadeBlock = call_screenFade_InitFadeBlock_800634C(fadeIndex).r5;
+
+    /* Re-read the palette base byte before each call, as the original does. */
+    call_Terminate_ePalette20097a0_Transform((u32)LD8(fadeBlock + 0xC) + 0x12);
+    result.r2 = call_Terminate_ePalette20097a0_Transform((u32)LD8(fadeBlock + 0xC) + 0x13).r2;
+
+    result.r5 = savedR5;
+    return result;
+}
+
+/* Entry point. The original sets r5 = &eScreenFade[r0] before calling InitFadeBlock,
+ * which reads r5 on entry. It pops r5 and lr on return, so both are restored here. */
+Next screenFade_StopAndFreePalettes_8006330(void) {
+    u32 entryR5 = R5;
+    u32 entryLR = LR;
+    R5 = A_eScreenFade + R0;
+    FadePaletteStopResult res = stop_and_free_fade_palettes(R0, entryR5);
+    R2 = res.r2;
+    R5 = res.r5;
+    LR = entryLR;
     RETURN_TO_CALLER();
 }
 
 /* ── screenFade_InitFadeBlock_800634C ── */
-/* screenFade_InitFadeBlock_800634C(r0 = fade block selector): initialize one screen-fade state block.
- *
- * The caller passes an offset into the eScreenFade array (block index * 0x10).
- * The high nibble of r0 is the fade's step count and is stored as the block's
- * speed field; the rest of the block's state bytes are cleared so the fade
- * starts over from the beginning.
- *
- * Outputs: r2 = r0 >> 4. r0 is zeroed and r5 is restored by the epilogue. */
+/* screenFade_InitFadeBlock_800634C: clears the fade block at eScreenFade + fadeOffset.
+ * Sets the fade level from fadeOffset >> 4 at +0xC, and zeroes +0, +2, +3 and +0xD.
+ * r5 is restored by the original's pop, so it is returned as passed in. */
+static u32 init_screen_fade_block(u32 fadeOffset, u32 r5Entry) {
+    u32 block = A_eScreenFade + fadeOffset;
+
+    ST8(block + 0xC, fadeOffset >> 4);  /* fade level from the block offset */
+    ST8(block + 3, 0);
+    ST8(block + 0, 0);
+    ST8(block + 2, 0);
+    ST8(block + 0xD, 0);
+
+    return r5Entry;
+}
+
+/* screenFade_InitFadeBlock_800634C(r0 = fade block offset) -> r5 (unchanged) */
 Next screenFade_InitFadeBlock_800634C(void) {
-    u32 savedR5 = R5;
-    u32 sel = R0;
-
-    u32 fade = A_eScreenFade + sel;
-
-    R2 = sel >> 4;              /* fade step count */
-    ST8(fade + 0xC, R2);        /* speed/steps field */
-
-    ST8(fade + 3, 0);           /* frame counter */
-    ST8(fade + 0, 0);           /* current step */
-    ST8(fade + 2, 0);           /* fade direction/state */
-    ST8(fade + 0xD, 0);         /* pending flag */
-
-    R0 = 0;                     /* epilogue leaves r0 = 0 */
-    R5 = savedR5;               /* pop {r5,pc} restores the caller's r5 */
-
+    R5 = init_screen_fade_block(R0, R5);
     RETURN_TO_CALLER();
 }
 
@@ -820,56 +1038,67 @@ Next sub_8006366(void) {
 }
 
 /* ── sub_800647C ── */
-/* sub_800647C (r5 = effect work area):
- * Adds the step size at +4 to the counter at +6, clamping it at the limit at
- * +0xA (clearing the "active" byte at +3 once the limit is reached). The top
- * bits of the counter are expanded into a 15-bit RGB color (the same shade in
- * every channel) and passed to two sprite/palette updates via sub_8002378.
- *
- * r4-r7 are callee-saved here (pushed/popped by the original), so they must
- * come out unchanged even though we use r4/r6 as call arguments. Note that r1
- * for the second call is read from r6 *after* the first call, exactly as the
- * original does — it relies on whatever sub_8002378 leaves in r6. */
-Next sub_800647C(void) {
-    u32 savedR4 = R4;
-    u32 work = R5;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5, r6, r7; bool z, n, c, v; } call_sub_8002378_result;
+/* register form: generated wrapper: sub_8002378 has no typed C interface yet */
+static inline call_sub_8002378_result call_sub_8002378(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(sub_8002378);
+    return (call_sub_8002378_result){ R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    u32 count = (u32)LD16(work + 6) + (u32)LD16(work + 4);
-    u32 limit = LD16(work + 0xA);
+/* Fields of the fade state that r5 points to */
+enum {
+    FADE_ACTIVE    = 0x03,  /* u8: cleared once the level reaches its limit */
+    FADE_STEP      = 0x04,  /* u16: added to the level on each update */
+    FADE_LEVEL     = 0x06,  /* u16: current level, in 1/16ths of a color step */
+    FADE_ARG0      = 0x08,  /* u16: first argument of both sub_8002378 calls */
+    FADE_LIMIT     = 0x0A,  /* u16: level at which the fade ends */
+    FADE_SLOT      = 0x0C,  /* u8: base of the two slot numbers */
+    FADE_FIRST_R4  = 0x10,  /* u32 */
+    FADE_SECOND_R4 = 0x14,  /* u32 */
+    FADE_FIRST_R2  = 0x18,  /* u16 */
+    FADE_SECOND_R2 = 0x1C   /* u16 */
+};
 
-    if ((s32)count >= (s32)limit) {
-        /* effect finished: deactivate and hold the counter at the limit */
-        ST8(work + 3, 0);
-        count = limit;
+/* Advance the fade by one step (stopping at its limit), then pass the matching
+ * gray color to sub_8002378 for the two slots at FADE_SLOT + 0x12 and + 0x13.
+ * Returns saved_r4 unchanged, since the calls overwrite r4 and the original restores it. */
+static u32 step_gray_fade(u32 fade, u32 saved_r4) {
+    u32 level = LD16(fade + FADE_LEVEL) + LD16(fade + FADE_STEP);
+    u32 limit = LD16(fade + FADE_LIMIT);
+
+    if ((s32)level >= (s32)limit) {
+        ST8(fade + FADE_ACTIVE, 0);
+        level = limit;
     }
-    ST16(work + 6, count);
+    ST16(fade + FADE_LEVEL, level);
 
-    /* replicate the counter's intensity into R, G and B */
-    u32 shade = count >> 4;
-    R6 = shade | (shade << 5) | (shade << 10);
+    /* same intensity in the red, green and blue fields of a 15-bit color */
+    u32 intensity = level >> 4;
+    u32 gray = intensity | (intensity << 5) | (intensity << 10);
 
-    R0 = LD16(work + 8);
-    R1 = R6;
-    R2 = LD16(work + 0x18);
-    R3 = (u32)LD8(work + 0xC) + 0x12;
-    R4 = LD32(work + 0x10);
-    GUEST_CALL(sub_8002378);
+    call_sub_8002378(LD16(fade + FADE_ARG0),
+                     gray,
+                     LD16(fade + FADE_FIRST_R2),
+                     LD8(fade + FADE_SLOT) + 0x12,
+                     LD32(fade + FADE_FIRST_R4));
+    call_sub_8002378(LD16(fade + FADE_ARG0),
+                     gray,
+                     LD16(fade + FADE_SECOND_R2),
+                     LD8(fade + FADE_SLOT) + 0x13,
+                     LD32(fade + FADE_SECOND_R4));
 
-    /* r1 for the second call is whatever the callee left in r6 */
-    R0 = LD16(work + 8);
-    R1 = R6;
-    R2 = LD16(work + 0x1C);
-    R3 = (u32)LD8(work + 0xC) + 0x13;
-    R4 = LD32(work + 0x14);
-    GUEST_CALL(sub_8002378);
+    return saved_r4;
+}
 
-    /* pop {r4-r7}: restore the caller's registers */
-    R4 = savedR4;
-    R5 = work;
-    R6 = savedR6;
-    R7 = savedR7;
+/* sub_800647C(r5 = fade state); r0-r3 and the flags are left as the last call leaves them */
+Next sub_800647C(void) {
+    R4 = step_gray_fade(R5, R4);
     RETURN_TO_CALLER();
 }
 
@@ -1000,14 +1229,20 @@ Next sub_8006580(void) {
 }
 
 /* ── sub_8006910 ── */
-/* sub_8006910: store 0x80 (a "busy/locked" flag) into the byte at 20081B0.
- * Also leaves r0 = 0x80 and r1 = the byte's address, with NZ flags set
- * from r0 (non-zero, positive) as the MOV does. */
+/* Store 0x80 to the byte at byte_20081B0 and return it.
+ * Also reports the address through *address so the adapter can set r1. */
+static u32 set_byte_20081B0_flag(u32 *address) {
+    *address = A_byte_20081B0;
+    ST8(A_byte_20081B0, 0x80);
+    return 0x80;
+}
+
+/* sub_8006910() -> r0 = 0x80, r1 = &byte_20081B0 (flags N/Z from r0) */
 Next sub_8006910(void) {
-    R1 = A_byte_20081B0;
-    R0 = 0x80;
+    u32 address = 0;
+    R0 = set_byte_20081B0_flag(&address);
+    R1 = address;
     SET_FLAGS_NZ(R0);
-    ST8(R1, R0);
     RETURN_TO_CALLER();
 }
 
@@ -1048,13 +1283,24 @@ Next SetPrimaryToolkitPointers(void) {
 }
 
 /* ── SetPrimaryToolkitPointersWrapper ── */
-/* SetPrimaryToolkitPointersWrapper: 08006C18 THUMB
- * A trivial trampoline: it just tail-calls SetPrimaryToolkitPointers, which
- * sets up the primary toolkit pointers (leaving its results in r2/r3/r10),
- * and then returns straight to whoever called this wrapper. r3 passes
- * through untouched. */
-Next SetPrimaryToolkitPointersWrapper(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r10; } call_SetPrimaryToolkitPointers_result;
+/* register form: generated wrapper: SetPrimaryToolkitPointers has no typed C interface yet */
+static inline call_SetPrimaryToolkitPointers_result call_SetPrimaryToolkitPointers(void) {
     GUEST_CALL(SetPrimaryToolkitPointers);
+    return (call_SetPrimaryToolkitPointers_result){ R2, R3, R10 };
+}
+
+/* Calls SetPrimaryToolkitPointers and passes back its r10 result. The original
+ * wrapper only forwards the call and returns to the saved caller. */
+static u32 set_primary_toolkit_pointers_SetPrimaryToolkitPointersWrapper(void) {
+    return call_SetPrimaryToolkitPointers().r10;
+}
+
+/* SetPrimaryToolkitPointersWrapper: 08006C18, bn6f asm00_1.s:7981
+ * inputs: lr; outputs: r10; preserved: r3 */
+Next SetPrimaryToolkitPointersWrapper(void) {
+    R10 = set_primary_toolkit_pointers_SetPrimaryToolkitPointersWrapper();
     RETURN_TO_CALLER();
 }
 
