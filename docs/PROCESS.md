@@ -831,12 +831,21 @@ when asked. Its text:
 
 ## State
 
-`python -m wf status` and the Burr UI show every run; `symbols/SYMBOLS.md`
-lists the readable functions with their evidence. Open: the NPC script
-actions no route runs, the lifter improvements in §4's results, and moving
-small functions from their bn6f-source files into subsystem files as whole
-subsystems are converted.
+Numbers: `tools/project_stats.py --suite-spare TAG` (lifted, readable, names, coverage, suite, history);
+the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
 
-Validated 2026-12-03 on the build host (spare Linux, `ssh alex@10.67.1.167`, repo `~/recomp`): `tools/suite.sh -j 14` on f2b0d364, all 17 routes exit 0, beastsp 92750 checkpoints to game frame 1854980 with no mismatch (end-of-frame digest), 43.5 min wall. The port was built with arm-none-eabi-gcc 13.2.1 (`~/arm13` there, first on PATH); the host's stock 14.2.1 rejected one dead declaration in asm29.c, since removed.
+- **Readable C:** 3,347 of 13,691 lifted functions (24.4%), all of them written by outside models
+  between 2026-10-07 and 2026-10-26; none since (outside APIs ended 2026-12-03, Claude only from then).
+- **Names (bn6f):** of 13,430 function labels, 5,663 named, 3,241 named with an address suffix, 4,526
+  placeholders (33.7%); symbols/db has 9,214 entries. Discovery batches add about 25 names each.
+- **Coverage:** the 119 route maps enter 9,788 lifted functions (71.5%) and 3,318 of the readable ones;
+  724 battle-object and menu functions no route runs (`tools/coverage.py target --spare`), with 1,642
+  more excluded as unreachable for a single Falzar player (`symbols/coverage-exclude.tsv`).
+- **Suite:** 123 routes in tools/traces/routes.tsv (16 long, 95 starting from a section or scenario
+  base); `tools/suite.sh -j 14` on the build host (spare Linux, `ssh alex@10.67.1.167`, repo `~/recomp`,
+  arm-none-eabi-gcc 13.2.1 in `~/arm13`) passed all 123 in 573 s on 2026-12-07 (check/hw-warm, port
+  0dd5e558 built from master 19d40330), with early handoff (§3).
+- **Open:** the ranked plan at the end of the assessment (waits for the user's approval); the NPC script
+  actions no route runs; the lifter improvements in §4's results.
 
-Last updated: 2026-12-04 15:58:12 EST (the suite replays beastsp as its 11 soft-reset sections; saves made on demand).
+Last updated: 2026-12-07 04:16 EST

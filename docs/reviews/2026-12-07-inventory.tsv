@@ -1,0 +1,216 @@
+kind	path	status	tracked	last_commit	referenced_by	note
+top	.claude	used	no	-	.gitignore;docs/orchestration.html;docs/reviews/2026-10-10-2-repo-cleanup.md	local Claude Code settings/memory, untracked by design; newest mtime 2026-12-04, 12K
+top	.gitattributes	used	yes	2026-10-10	-	repo config; 4.0K
+top	.gitignore	used	yes	2026-12-05	docs/PROCESS.md;docs/reviews/2026-10-10-2-repo-cleanup.md;docs/reviews/2026-10-10-4-joint-plan.md	repo config; 4.0K
+top	.gitmodules	used	yes	2026-10-10	-	repo config; 4.0K
+top	.playwright-mcp	dead	no	-	docs/reviews/2026-10-10-2-repo-cleanup.md	empty MCP scratch dir; newest mtime n/a, 4.0K
+top	.pytest_cache	dead	no	-	tools/wf/wf/tools/discover_remote.py	pytest cache from tools/wf tests, regenerable; newest mtime 2026-12-06, 32K
+top	Makefile	used	yes	2026-10-10	cport/Makefile;cport/host/Makefile;docs/PROCESS.md	top-level targets (gate, wf, cport), needed; 4.0K
+top	README.md	stale	yes	2026-10-10	docs/PROCESS.md;docs/orchestration.html;docs/reviews/2026-10-10-1-non-llm-cleanup.md	status paragraph is from October (readable count, 16 routes); corrected by hand 12-07
+top	bn6f	used	yes	2026-12-05	.gitignore;.gitmodules;README.md	git submodule (decomp), not inventoried inside; 95M
+top	build	used	ignored	-	.gitignore;Makefile;README.md	main build output, Makefile/README target, mtime today; newest mtime 2026-12-07, 3.7G
+top	build-abi	stale	ignored	-	.gitignore;docs/C_CALLING_CONVENTION.md;docs/PROCESS.md	ABI capture outputs 10-14, docs only; newest mtime 2026-10-14, 130M
+top	build-blockcov	stale	ignored	-	tools/blockcov/blockcov.py;tools/blockcov/uncovered.py	blockcov outputs 10-14; tools/blockcov regenerates; newest mtime 2026-10-14, 86M
+top	build-checkpoints	stale	ignored	-	.gitignore;docs/workflows/intervene-notes.md;tools/import_route.py	route checkpoints 10-24, import_route reference; newest mtime 2026-10-24, 168M
+top	build-gbarecomp	dead	ignored	-	-	build of dropped gbarecomp; newest mtime 2026-10-07, 40M
+top	build-prereview	dead	ignored	-	tools/convert/prereview.py	prereview outputs of outside-model pipeline (ended 12-03); newest mtime 2026-10-12, 348K
+top	build-rank	dead	ignored	-	tools/sig/rank_meaning.py	sig rank_meaning outputs of outside-model campaign; newest mtime 2026-10-21, 1.6M
+top	build-snapshots	used	ignored	-	docs/orchestration.html;docs/reviews/2026-10-10-2-repo-cleanup.md;docs/reviews/2026-10-11-mutation-survey.md	96G; the captured calls farm.test and the difftest read (tools/wf/wf/repo.py SNAPSHOTS); corrected by hand 12-07
+top	build-tools	used	ignored	-	.gitignore;docs/PROCESS.md;docs/handoff_report.md	built mgba_run/record binaries, PROCESS.md refs; newest mtime 2026-11-01, 136K
+top	build-vidsync	stale	yes	2026-10-16	.gitignore;docs/reviews/2026-10-21-symbol-campaign.md;docs/vidsync/README.md	vidsync progress notes, one tracked file, 10-16; 14M
+top	build-wf-archive	stale	ignored	-	symbols/db/README.md;tools/never_delete.txt;tools/wf/wf/__main__.py	wf archive of removed files 10-10, never_delete.txt guard; newest mtime 2026-10-10, 59M
+top	build-wf-c122	used	ignored	-	symbols/db/battle_releaseObject_80D9532.yaml	wf port worktrees/runs, touched 12-06; newest mtime 2026-12-06, 28M
+top	build-wf-cache	used	ignored	-	docs/PROCESS.md;tools/lockstep.sh;tools/sig/sysfarm.py	lockstep.sh cache, PROCESS.md; newest mtime 2026-10-24, 70M
+top	build-wf-runs	used	ignored	-	docs/orchestration.html;docs/reviews/2026-10-10-1-non-llm-cleanup.md;docs/reviews/2026-10-10-2-repo-cleanup.md	wf run outputs, touched 12-05; newest mtime 2026-12-05, 22G
+top	build-wf-state	used	ignored	-	docs/PROCESS.md;docs/reviews/2026-10-10-2-repo-cleanup.md;docs/reviews/2026-10-10-4-joint-plan.md	wf state, touched 12-06; newest mtime 2026-12-06, 2.2M
+top	build-wf-worktrees	used	ignored	-	docs/reviews/2026-10-12-subsystem-pilot.md;docs/reviews/consolidation-inventory.md;docs/workflows/EFFICIENCY.md	wf worktree dir (empty now), wf code uses it; newest mtime n/a, 4.0K
+top	build.bat	used	yes	2026-10-10	README.md	Windows wrapper that runs build.sh (README "Build the ROM"); corrected by hand 12-07
+top	build.sh	used	yes	2026-10-10	Makefile;README.md;build.bat	called by Makefile; builds toolchain/ROM; 4.0K
+top	cport	used	yes	2026-12-06	.gitignore;Makefile;README.md	repo config; 931M
+top	docs	used	yes	2026-12-07	README.md;cport/include/game.h;cport/src/game/README	repo config; 3.5M
+top	gbarecomp	dead	ignored	-	.gitignore;docs/PROCESS.md;docs/reviews/2026-10-10-2-repo-cleanup.md	PC port via gbarecomp dropped; 80M source; newest mtime 2026-10-07, 80M
+top	generated	dead	ignored	-	.gitignore;README.md;cport/host/difftest.c	gbarecomp lifter output (recompiled_*.cpp), PC port dropped; newest mtime 2026-10-07, 309M
+top	generated_bios	dead	ignored	-	.gitignore	gbarecomp BIOS-lifted output, PC port dropped; newest mtime 2026-10-07, 3.9M
+top	profile.txt	dead	ignored	-	.gitignore;docs/reviews/2026-10-10-2-repo-cleanup.md;docs/workflows/intervene-notes.md	one-off profile output 10-21; newest mtime 2026-10-21, 112K
+top	recomp-ui	dead	ignored	-	.gitignore;docs/reviews/2026-10-10-2-repo-cleanup.md	UI for the PC recomp, dropped; newest mtime 2026-10-07, 16M
+top	recomp_cache	dead	ignored	-	.gitignore;docs/reviews/2026-10-10-2-repo-cleanup.md	gbarecomp cache, empty; newest mtime n/a, 20K
+top	recomp_coverage_BR6E.json	dead	ignored	-	docs/reviews/2026-10-10-2-repo-cleanup.md	gbarecomp coverage file; newest mtime 2026-10-07, 4.0K
+top	roms	used	ignored	-	.gitignore;README.md;build.bat	input ROMs/BIOS, gitignored, needed by every build; newest mtime 2026-12-03, 63M
+top	saves	used	ignored	-	.gitignore;cport/src/game/asm00_0.c;cport/src/game/asm00_1_8005C04.c	empty runtime save dir referenced by cport/src/game; newest mtime n/a, 4.0K
+top	symbols	used	yes	2026-12-06	.gitignore;README.md;build-vidsync/progress.md	repo config; 112M
+top	toolchain	used	ignored	-	.gitignore;build.sh;docs/PROCESS.md	cross toolchain from build_toolchain.sh, build.sh uses it; newest mtime 2026-10-07, 3.9M
+top	tools	used	yes	2026-12-07	.gitattributes;.gitignore;Makefile	repo config; 1006M
+top	wf	used	yes	2026-10-10	.gitignore;Makefile;README.md	launcher script for tools/wf (Makefile, README); 4.0K
+tool	tools/Makefile	used	yes	2026-12-06	Makefile;cport/Makefile;docs/PROCESS.md	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-12-06
+tool	tools/abi	used	yes	2026-12-06	docs/PROCESS.md;tools/gate.py;tools/wf/tests/test_farm_checks.py	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-12-06
+tool	tools/asmcat.py	used	yes	2026-12-03	tools/wf/tests/test_investigate.py;tools/wf/wf/tools/investigate.py;tools/investigate_land.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/asmparse.py	used	yes	2026-11-01	docs/PROCESS.md;tools/check_live_regs.py;tools/check_return_flags.py	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-11-01
+tool	tools/battle_effect8_sources.py	used	yes	2026-12-05	-	active never-run campaign (commits 12-05/06), docs/reviews/never-run-roots.md + symbols/coverage-exclude.tsv
+tool	tools/battle_entity_kinds.py	used	yes	2026-12-06	-	active never-run campaign (commits 12-05/06), docs/reviews/never-run-roots.md + symbols/coverage-exclude.tsv
+tool	tools/battlesweep.sh	used	yes	2026-10-10	docs/PROCESS.md;tools/wf/wf/orchestration.py;tools/wf/wf/tools/battlesweep.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/bisect_handoff.sh	stale	yes	2026-10-29	-	only docs/review inventory refs, 10-29
+tool	tools/bisect_readable.py	stale	yes	2026-10-10	tools/funcindex.py	campaign-era tool, only tests/other old tools reference it
+tool	tools/blockcov	used	yes	2026-12-05	docs/PROCESS.md;tools/wf/wf/routes.py	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-12-05
+tool	tools/bn6f_audit.py	dead	yes	2026-10-07	-	no live reference, last touched 2026-10, one-off tool
+tool	tools/build_lifted.sh	used	yes	2026-10-10	docs/PROCESS.md;tools/abi/gen.py;tools/funcindex.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/build_toolchain.sh	used	yes	2026-10-07	build.sh;docs/PROCESS.md;tools/rename_symbol.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/calib_contrastive.py	stale	yes	2026-10-19	tools/wf/wf/graphs/runtime_evidence.py;tools/wf/wf/tools/runtime_evidence.py	campaign-era tool, only tests/other old tools reference it
+tool	tools/check_call_args.py	used	yes	2026-11-01	docs/PROCESS.md;tools/asmparse.py;tools/check_live_regs.py	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-11-01
+tool	tools/check_live_regs.py	used	yes	2026-11-01	docs/PROCESS.md;tools/asmparse.py	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-11-01
+tool	tools/check_recording.sh	used	yes	2026-10-10	docs/PROCESS.md;tools/wf/wf/orchestration.py;tools/record.c	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/check_return_flags.py	used	yes	2026-11-01	docs/PROCESS.md	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-11-01
+tool	tools/check_shift_carry.py	used	yes	2026-10-30	docs/PROCESS.md	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-10-30
+tool	tools/check_signedness.py	used	yes	2026-11-01	docs/PROCESS.md	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-11-01
+tool	tools/chip_inputs.py	used	yes	2026-12-05	-	active never-run campaign (commits 12-05/06), docs/reviews/never-run-roots.md + symbols/coverage-exclude.tsv
+tool	tools/chip_probe.py	used	yes	2026-12-05	-	active never-run campaign (commits 12-05/06), docs/reviews/never-run-roots.md + symbols/coverage-exclude.tsv
+tool	tools/chip_scenarios.py	used	yes	2026-12-05	-	active never-run campaign (commits 12-05/06), docs/reviews/never-run-roots.md + symbols/coverage-exclude.tsv
+tool	tools/chipsweep.py	used	yes	2026-12-05	docs/PROCESS.md;tools/wf/wf/orchestration.py;tools/wf/wf/tools/scenario.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/claude_usage.sh	used	yes	2026-12-03	-	quota gate for Claude-only subagent runs (12-03), no file ref
+tool	tools/common.sh	used	yes	2026-12-07	build.sh;docs/PROCESS.md;tools/lockstep.sh	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/convert	stale	yes	2026-10-15	docs/PROCESS.md;tools/wf/tests/test_archive.py;tools/wf/tests/test_convert_graph.py	outside-model conversion pipeline (150M incl. data), ended 12-03
+tool	tools/coverage.py	used	yes	2026-12-07	docs/PROCESS.md;tools/wf/wf/orchestration.py;tools/wf/wf/tools/capture.py	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-12-07
+tool	tools/coverage_exclude.py	used	yes	2026-12-05	-	active never-run campaign (commits 12-05/06), docs/reviews/never-run-roots.md + symbols/coverage-exclude.tsv
+tool	tools/dump_in_section.sh	stale	yes	2026-10-29	-	only docs/handoff_report.md refers; early-handoff work superseded by lockstep.sh
+tool	tools/find_hidden_code.py	used	yes	2026-10-30	docs/PROCESS.md	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-10-30
+tool	tools/fix_func_ends.py	dead	yes	2026-10-07	-	no live reference, last touched 2026-10, one-off tool
+tool	tools/fix_ptr_tables.py	dead	yes	2026-10-07	-	no live reference, last touched 2026-10, one-off tool
+tool	tools/fix_rfu_blob.py	dead	yes	2026-10-07	-	no live reference, last touched 2026-10, one-off tool
+tool	tools/flashcart	stale	yes	2026-10-10	build.sh;docs/PROCESS.md;tools/lifter/emit.py	flashcart work paused; build.sh and PROCESS.md still refer
+tool	tools/funcindex.py	used	yes	2026-10-10	tools/wf/wf/graphs/verify.py;tools/wf/wf/tools/entry_counts.py;tools/wf/wf/tools/evidence.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/fuzzplay.py	stale	yes	2026-10-10	tools/fuzzsweep.sh;tools/mapsweep.py	campaign-era tool, only tests/other old tools reference it
+tool	tools/fuzzsweep.sh	used	yes	2026-10-10	docs/PROCESS.md;tools/wf/wf/orchestration.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/gamepaths.py	used	yes	2026-10-13	tools/wf/pyproject.toml;tools/wf/wf/repo.py;tools/wf/wf/tools/entry_counts.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/gate.py	used	yes	2026-12-06	Makefile;tools/install_hooks.sh;tools/wf/wf/tools/retype.py	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-12-06
+tool	tools/gtsweep.sh	dead	yes	2026-10-10	-	no live reference, last touched 2026-10, one-off tool
+tool	tools/gui_spawn_types.py	used	yes	2026-12-05	-	active never-run campaign (commits 12-05/06), docs/reviews/never-run-roots.md + symbols/coverage-exclude.tsv
+tool	tools/handoff_diff.py	used	yes	2026-10-29	docs/PROCESS.md;tools/mgba_run.c	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-10-29
+tool	tools/handoff_location_test.sh	used	yes	2026-12-06	docs/PROCESS.md	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-12-06
+tool	tools/handoff_summary.py	stale	yes	2026-10-29	-	only docs/handoff_report.md refers; early-handoff work superseded by lockstep.sh
+tool	tools/import_route.py	used	yes	2026-10-13	tools/wf/wf/__main__.py;tools/wf/wf/graphs/vidsync_ready.py;tools/wf/wf/repo.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/install_hooks.sh	used	yes	2026-10-10	Makefile;tools/gate.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/investigate_data_land.py	stale	yes	2026-10-20	tools/wf/tests/test_investigate_data_land.py	campaign-era tool, only tests/other old tools reference it
+tool	tools/investigate_land.py	stale	yes	2026-10-21	tools/wf/tests/test_runtime_evidence.py;tools/investigate_data_land.py	campaign-era tool, only tests/other old tools reference it
+tool	tools/label_data.py	dead	yes	2026-10-07	-	no live reference, last touched 2026-10, one-off tool
+tool	tools/layout.py	used	yes	2026-10-12	docs/PROCESS.md;tools/gate.py;tools/wf/tests/test_convert_graph.py	section layout, gate.py and PROCESS.md
+tool	tools/layout.txt	used	yes	2026-10-10	docs/PROCESS.md;tools/gate.py;tools/layout.py	data for layout.py, read by gate.py
+tool	tools/lifter	used	yes	2026-12-05	build.sh;cport/Makefile;docs/PROCESS.md	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-12-05
+tool	tools/lineprof.py	dead	yes	2026-10-08	-	no live reference, last touched 2026-10, one-off tool
+tool	tools/llm.py	stale	yes	2026-10-11	docs/PROCESS.md;tools/wf/tests/test_llm_stream.py;tools/wf/wf/tools/budgets.py	outside-model client, farms ended 12-03; PROCESS.md still mentions
+tool	tools/lockstep.sh	used	yes	2026-12-07	docs/PROCESS.md;tools/suite.sh;tools/wf/tests/test_scenario.py	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-12-07
+tool	tools/mapsweep.py	used	yes	2026-10-10	docs/PROCESS.md;tools/wf/wf/orchestration.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/mgba_run.c	used	yes	2026-12-07	docs/PROCESS.md;tools/Makefile;tools/wf/tests/test_intervene.py	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-12-07
+tool	tools/mkrom.py	used	yes	2026-10-07	cport/Makefile	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/mutate	used	yes	2026-12-05	docs/PROCESS.md;tools/wf/wf/routes.py;tools/blockcov/blockcov.py	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-12-05
+tool	tools/names.py	used	yes	2026-12-03	docs/PROCESS.md;tools/wf/tests/test_names.py;tools/sig/ask.py	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-12-03
+tool	tools/navicust_scenarios.py	used	yes	2026-12-05	tools/wf/wf/tools/scenario.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/navistats_writes.py	used	yes	2026-12-05	-	active never-run campaign (commits 12-05/06), docs/reviews/never-run-roots.md + symbols/coverage-exclude.tsv
+tool	tools/never_delete.txt	used	yes	2026-10-10	tools/wf/wf/tools/archive.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/never_run_gates.py	used	yes	2026-12-05	-	active never-run campaign (commits 12-05/06), docs/reviews/never-run-roots.md + symbols/coverage-exclude.tsv
+tool	tools/never_run_kill.py	used	yes	2026-12-06	-	active never-run campaign (commits 12-05/06), docs/reviews/never-run-roots.md + symbols/coverage-exclude.tsv
+tool	tools/never_run_roots.py	used	yes	2026-12-05	-	active never-run campaign (commits 12-05/06), docs/reviews/never-run-roots.md + symbols/coverage-exclude.tsv
+tool	tools/oracle.py	used	yes	2026-10-12	docs/PROCESS.md;tools/wf/wf/orchestration.py;tools/wf/wf/tools/oracle.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/oracle_triage.md	used	yes	2026-10-12	docs/PROCESS.md;tools/wf/wf/graphs/verify.py;tools/wf/wf/orchestration.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/paths.env	used	yes	2026-10-13	build.sh;docs/PROCESS.md;tools/Makefile	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/play.sh	dead	yes	2026-10-10	-	no live reference, last touched 2026-10, one-off tool
+tool	tools/pre_handoff.sh	stale	yes	2026-10-29	-	only docs/handoff_report.md refers; early-handoff work superseded by lockstep.sh
+tool	tools/pre_handoff_diff.py	stale	yes	2026-12-03	-	only docs/handoff_report.md refers; early-handoff work superseded by lockstep.sh
+tool	tools/profcmp.sh	dead	yes	2026-10-10	-	no live reference, last touched 2026-10, one-off tool
+tool	tools/profile.sh	used	yes	2026-10-10	docs/PROCESS.md	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/ramdiff.py	dead	yes	2026-10-07	-	no live reference, last touched 2026-10, one-off tool
+tool	tools/ramdump.sh	stale	yes	2026-12-03	-	only docs/handoff_report.md refers; early-handoff work superseded by lockstep.sh
+tool	tools/rawdis.sh	dead	yes	2026-10-10	-	no live reference, last touched 2026-10, one-off tool
+tool	tools/record.c	used	yes	2026-10-12	docs/PROCESS.md;tools/Makefile;tools/vidsync/export_trace.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/record.sh	used	yes	2026-10-10	docs/PROCESS.md;tools/Makefile;tools/wf/wf/orchestration.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/record_test.sh	stale	yes	2026-10-10	tools/record.c	only record.c refers; old test
+tool	tools/rename_symbol.py	used	yes	2026-12-05	docs/PROCESS.md;tools/gate.py;tools/wf/tests/test_investigate_data_land.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/rom_refs.py	used	yes	2026-12-06	-	active never-run campaign (commits 12-05/06), docs/reviews/never-run-roots.md + symbols/coverage-exclude.tsv
+tool	tools/sig	stale	yes	2026-10-21	docs/PROCESS.md;tools/wf/tests/test_names.py;tools/abi/gen.py	outside-model signature/subsystem farm (10-21), ended 12-03
+tool	tools/snapshot_names.py	used	yes	2026-10-11	tools/gate.py;tools/wf/wf/tools/discover.py;tools/oracle.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/speed.sh	used	yes	2026-10-10	docs/PROCESS.md	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/stackuse.sh	used	yes	2026-10-10	docs/PROCESS.md;tools/lifter/iwram.txt	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/stamps.py	used	yes	2026-10-11	tools/gate.py;tools/abi/leftovers.py;tools/funcindex.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/submenu_state_writes.py	used	yes	2026-12-06	-	active never-run campaign (commits 12-05/06), docs/reviews/never-run-roots.md + symbols/coverage-exclude.tsv
+tool	tools/suite.sh	used	yes	2026-12-07	docs/PROCESS.md;tools/wf/tests/test_scenario.py;tools/wf/wf/graphs/discover.py	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-12-07
+tool	tools/sym	used	yes	2026-12-03	docs/PROCESS.md;tools/wf/wf/graphs/discover.py;tools/wf/wf/tools/runtime_evidence.py	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-12-03
+tool	tools/symdb.py	used	yes	2026-12-05	docs/PROCESS.md;tools/gate.py;tools/wf/tests/test_discover_graph.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/symdb_rewrite.py	stale	yes	2026-10-10	tools/funcindex.py	campaign-era tool, only tests/other old tools reference it
+tool	tools/symdoc.py	used	yes	2026-10-10	docs/PROCESS.md;tools/wf/tests/test_bn6f_rebuild.py;tools/wf/wf/graphs/discover.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/take_out.py	dead	yes	2026-10-12	-	no live reference, last touched 2026-10, one-off tool
+tool	tools/trace_add.py	stale	yes	2026-12-03	-	only consolidation-inventory refs, 12-03
+tool	tools/traces	used	yes	2026-12-07	docs/PROCESS.md;tools/suite.sh;tools/wf/tests/test_discover_graph.py	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-12-07
+tool	tools/tracesweep.sh	used	yes	2026-10-10	docs/PROCESS.md;tools/wf/tests/test_facts.py;tools/wf/wf/orchestration.py	core infra or listed in PROCESS.md procedure/wf code, still needed
+tool	tools/vidsync	stale	yes	2026-10-23	docs/PROCESS.md;tools/Makefile;tools/wf/tests/test_facts.py	video-to-trace project, last commit 10-23, PROCESS.md refs
+tool	tools/wf	used	yes	2026-12-07	Makefile;docs/PROCESS.md;tools/gate.py	live ref (Makefile/suite/lockstep/gate/wf/PROCESS.md) and committed 2026-12-07
+doc	docs/C_CALLING_CONVENTION.md	used	yes	2026-12-03	README.md;cport/include/game.h;docs/PROCESS.md	ABI rules cited by PROCESS.md and cport headers
+doc	docs/PROCESS.md	used	yes	2026-12-07	README.md;cport/src/game/README;docs/C_CALLING_CONVENTION.md	the process doc, edited 12-07
+doc	docs/handoff_report.md	stale	yes	2026-10-29	docs/reviews/beastsp-blips.md;docs/reviews/consolidation-inventory.md;docs/workflows/scenario.md	10-29 report on early handoff, superseded by PROCESS.md timing notes
+doc	docs/orchestration.html	stale	yes	2026-10-10	README.md;docs/reviews/2026-10-10-briefing.md;docs/reviews/consolidation-inventory.md	10-10 orchestration page of old farms
+doc	docs/orchestration.png	stale	yes	2026-10-10	tools/wf/wf/orchestration.py	image used by wf orchestration.py, old design
+doc	docs/vidsync/BN6F_SYMBOLS.md	stale	yes	2026-10-13	symbols/db/ChipTraderControl.yaml;symbols/db/CompText8738B24.yaml;symbols/db/CompText8784908.yaml	vidsync research notes 10-13
+doc	docs/vidsync/RANDOM_EVENTS.md	stale	yes	2026-10-13	docs/vidsync/BN6F_SYMBOLS.md;docs/vidsync/README.md;docs/vidsync/SYMBOL_DOSSIER.md	vidsync research notes 10-13
+doc	docs/vidsync/README.md	stale	yes	2026-10-23	docs/PROCESS.md;docs/orchestration.html;docs/reviews/2026-10-10-1-non-llm-cleanup.md	vidsync project readme, PROCESS.md links it, last 10-23
+doc	docs/vidsync/SYMBOL_DOSSIER.md	stale	yes	2026-10-13	docs/vidsync/BN6F_SYMBOLS.md;docs/vidsync/README.md;symbols/db/ChipDataArr.yaml	vidsync research notes 10-13
+doc	docs/workflows/EFFICIENCY.md	stale	yes	2026-10-09	docs/PROCESS.md;docs/reviews/2026-10-10-2-repo-cleanup.md	facts/investigate/name-check era notes (10-09 to 10-29)
+doc	docs/workflows/README.md	used	yes	2026-12-05	docs/PROCESS.md;docs/orchestration.html;docs/reviews/2026-10-10-1-non-llm-cleanup.md	workflow index linked from PROCESS.md, 12-05
+doc	docs/workflows/capture.md	stale	yes	2026-10-10	docs/PROCESS.md;docs/workflows/README.md	still in PROCESS.md table but not touched since 10-10
+doc	docs/workflows/capture.png	stale	yes	2026-10-08	docs/workflows/capture.md	still in PROCESS.md table but not touched since 10-10
+doc	docs/workflows/check-names-notes.md	stale	yes	2026-10-29	-	facts/investigate/name-check era notes (10-09 to 10-29)
+doc	docs/workflows/convert.md	dead	yes	2026-10-12	docs/PROCESS.md;docs/workflows/README.md	outside-model farm/convert workflow, ended 12-03
+doc	docs/workflows/convert.png	dead	yes	2026-10-12	docs/workflows/convert.md	outside-model farm/convert workflow, ended 12-03
+doc	docs/workflows/discover-notes.md	used	yes	2026-12-05	docs/PROCESS.md;docs/workflows/discover.md;tools/wf/wf/graphs/discover.py	current workflow doc, committed within 6 weeks, PROCESS.md refs
+doc	docs/workflows/discover.md	used	yes	2026-12-05	docs/PROCESS.md;docs/workflows/README.md;symbols/discovery-progress.md	current workflow doc, committed within 6 weeks, PROCESS.md refs
+doc	docs/workflows/discover.png	used	yes	2026-12-05	docs/workflows/discover.md	current workflow doc, committed within 6 weeks, PROCESS.md refs
+doc	docs/workflows/drafts.md	dead	yes	2026-10-10	docs/PROCESS.md;docs/workflows/README.md	outside-model farm/convert workflow, ended 12-03
+doc	docs/workflows/drafts.png	dead	yes	2026-10-10	docs/workflows/drafts.md	outside-model farm/convert workflow, ended 12-03
+doc	docs/workflows/facts-notes.md	stale	yes	2026-12-03	docs/reviews/consolidation-inventory.md;docs/workflows/README.md;docs/workflows/investigate-facts-notes.md	notes 12-03, only referenced by other notes
+doc	docs/workflows/facts.md	stale	yes	2026-10-21	docs/workflows/README.md	facts/investigate/name-check era notes (10-09 to 10-29)
+doc	docs/workflows/facts.png	stale	yes	2026-10-21	docs/workflows/facts.md	facts/investigate/name-check era notes (10-09 to 10-29)
+doc	docs/workflows/farm-batch.md	dead	yes	2026-10-11	docs/PROCESS.md;docs/workflows/README.md	outside-model farm/convert workflow, ended 12-03
+doc	docs/workflows/farm-batch.png	dead	yes	2026-10-10	docs/workflows/farm-batch.md	outside-model farm/convert workflow, ended 12-03
+doc	docs/workflows/farm.md	dead	yes	2026-10-12	docs/PROCESS.md;docs/workflows/README.md	outside-model farm/convert workflow, ended 12-03
+doc	docs/workflows/farm.png	dead	yes	2026-10-12	docs/workflows/farm.md	outside-model farm/convert workflow, ended 12-03
+doc	docs/workflows/intervene-notes.md	used	yes	2026-12-05	docs/PROCESS.md;tools/wf/tests/test_intervene.py;tools/wf/wf/graphs/intervene.py	current workflow doc, committed within 6 weeks, PROCESS.md refs
+doc	docs/workflows/investigate-facts-notes.md	stale	yes	2026-10-24	-	facts/investigate/name-check era notes (10-09 to 10-29)
+doc	docs/workflows/investigate.md	stale	yes	2026-10-19	-	facts/investigate/name-check era notes (10-09 to 10-29)
+doc	docs/workflows/investigate.png	stale	yes	2026-10-18	docs/workflows/investigate.md	facts/investigate/name-check era notes (10-09 to 10-29)
+doc	docs/workflows/queue.md	dead	yes	2026-10-12	docs/workflows/README.md	outside-model farm/convert workflow, ended 12-03
+doc	docs/workflows/queue.png	dead	yes	2026-10-12	docs/workflows/queue.md	outside-model farm/convert workflow, ended 12-03
+doc	docs/workflows/record.md	used	yes	2026-12-03	docs/PROCESS.md;docs/workflows/README.md	current workflow doc, committed within 6 weeks, PROCESS.md refs
+doc	docs/workflows/record.png	used	yes	2026-12-03	docs/workflows/record.md	current workflow doc, committed within 6 weeks, PROCESS.md refs
+doc	docs/workflows/scenario.md	used	yes	2026-12-06	docs/PROCESS.md;docs/reviews/never-run-roots.md;symbols/db/battle_dispatchBusterAtkHandler.yaml	current workflow doc, committed within 6 weeks, PROCESS.md refs
+doc	docs/workflows/verify.md	stale	yes	2026-10-10	docs/PROCESS.md;docs/workflows/README.md	still in PROCESS.md table but not touched since 10-10
+doc	docs/workflows/verify.png	stale	yes	2026-10-10	docs/workflows/verify.md	still in PROCESS.md table but not touched since 10-10
+doc	docs/workflows/vidsync-ready.md	stale	yes	2026-10-13	docs/PROCESS.md;docs/workflows/README.md	vidsync workflow, last touched before 10-25
+doc	docs/workflows/vidsync-ready.png	stale	yes	2026-10-13	docs/workflows/vidsync-ready.md	vidsync workflow, last touched before 10-25
+doc	docs/workflows/vidsync-repair.md	stale	yes	2026-10-16	docs/PROCESS.md;docs/workflows/README.md	vidsync workflow, last touched before 10-25
+doc	docs/workflows/vidsync-repair.png	stale	yes	2026-10-16	docs/workflows/vidsync-repair.md	vidsync workflow, last touched before 10-25
+doc	docs/workflows/vidsync-run.md	stale	yes	2026-10-23	docs/PROCESS.md;docs/workflows/README.md	vidsync workflow, last touched before 10-25
+doc	docs/workflows/vidsync-run.png	stale	yes	2026-10-13	docs/workflows/vidsync-run.md	vidsync workflow, last touched before 10-25
+doc	docs/workflows/vidsync-tick.md	stale	yes	2026-10-16	docs/PROCESS.md;docs/workflows/README.md	vidsync workflow, last touched before 10-25
+doc	docs/workflows/vidsync-tick.png	stale	yes	2026-10-16	docs/workflows/vidsync-tick.md	vidsync workflow, last touched before 10-25
+doc	docs/reviews/2026-10-10-1-non-llm-cleanup.md	stale	yes	2026-10-10	docs/reviews/2026-10-10-2-repo-cleanup.md;docs/reviews/2026-10-10-3-model-pipeline.md;docs/reviews/2026-10-10-4-joint-plan.md	old cleanup/briefing note 10-10
+doc	docs/reviews/2026-10-10-2-repo-cleanup.md	stale	yes	2026-10-10	docs/reviews/2026-10-10-4-joint-plan.md;tools/never_delete.txt	old cleanup/briefing note 10-10
+doc	docs/reviews/2026-10-10-3-model-pipeline.md	dead	yes	2026-10-10	docs/reviews/2026-10-10-4-joint-plan.md	outside-model pipeline/campaign review, ended 12-03
+doc	docs/reviews/2026-10-10-4-joint-plan.md	dead	yes	2026-10-10	docs/reviews/2026-10-12-knowledge-first.md;symbols/db/README.md;tools/convert/pool.py	outside-model pipeline/campaign review, ended 12-03
+doc	docs/reviews/2026-10-10-benchmark.md	dead	yes	2026-10-11	docs/workflows/README.md;docs/workflows/farm-batch.md;docs/workflows/farm.md	outside-model pipeline/campaign review, ended 12-03
+doc	docs/reviews/2026-10-10-briefing.md	stale	yes	2026-10-10	-	old cleanup/briefing note 10-10
+doc	docs/reviews/2026-10-11-mutation-survey.md	stale	yes	2026-10-11	docs/C_CALLING_CONVENTION.md;docs/PROCESS.md;docs/reviews/2026-10-12-branch-coverage-pilot.md	mutation survey 10-11, PROCESS.md and C_CALLING_CONVENTION cite it
+doc	docs/reviews/2026-10-12-branch-coverage-pilot.md	stale	yes	2026-10-12	-	pilot report 10-12, no refs
+doc	docs/reviews/2026-10-12-knowledge-first.md	dead	yes	2026-10-12	docs/reviews/2026-10-12-subsystem-pilot.md;symbols/db/README.md;tools/wf/wf/tools/work_queue.py	outside-model pipeline/campaign review, ended 12-03
+doc	docs/reviews/2026-10-12-subsystem-pilot.md	dead	yes	2026-10-13	docs/PROCESS.md	outside-model pipeline/campaign review, ended 12-03
+doc	docs/reviews/2026-10-21-minimax-name-audit.md	dead	yes	2026-10-21	docs/reviews/consolidation-inventory.md	outside-model pipeline/campaign review, ended 12-03
+doc	docs/reviews/2026-10-21-minimax-name-audit.tsv	stale	yes	2026-10-21	docs/reviews/consolidation-inventory.md;tools/wf/wf/__main__.py;tools/wf/wf/tools/check_names.py	data read by wf check_names.py (code ref), minimax audit 10-21
+doc	docs/reviews/2026-10-21-symbol-campaign.md	dead	yes	2026-10-21	docs/reviews/consolidation-inventory.md	outside-model pipeline/campaign review, ended 12-03
+doc	docs/reviews/beastsp-blips.md	used	yes	2026-11-01	docs/PROCESS.md;docs/reviews/consolidation-inventory.md	PROCESS.md refs, 11-01 findings still current
+doc	docs/reviews/call-args-sweep.md	used	yes	2026-11-01	docs/reviews/live-reg-sweep.md;tools/check_call_args.py	static sweep result 10-30/11-01, paired with check_* tool
+doc	docs/reviews/chip-inputs.md	used	yes	2026-12-05	symbols/db/ai_busterShotUpdate.yaml;symbols/db/ai_chargeAttackUpdate.yaml;symbols/db/ai_pickAttackChip.yaml	active never-run campaign doc, 12-05/06
+doc	docs/reviews/consolidation-inventory.md	stale	yes	2026-12-03	-	12-03 inventory of tools, not referenced
+doc	docs/reviews/live-reg-sweep.md	used	yes	2026-11-01	-	static sweep result 10-30/11-01, paired with check_* tool
+doc	docs/reviews/never-run-roots.md	used	yes	2026-12-06	docs/workflows/scenario.md;symbols/coverage-exclude.tsv;symbols/db/AIAttackJumptable.yaml	active never-run campaign doc, 12-05/06
+doc	docs/reviews/return-flags-sweep.md	used	yes	2026-11-01	tools/check_return_flags.py	static sweep result 10-30/11-01, paired with check_* tool
+doc	docs/reviews/secondary-entries.md	stale	yes	2026-10-30	-	sweep note 10-30, no refs
+doc	docs/reviews/shift-carry-sweep.md	used	yes	2026-10-30	tools/check_shift_carry.py	static sweep result 10-30/11-01, paired with check_* tool
+doc	docs/reviews/signedness-sweep.md	used	yes	2026-11-01	tools/check_signedness.py	static sweep result 10-30/11-01, paired with check_* tool
+doc	docs/reviews/uncovered-oracle.md	used	yes	2026-11-01	tools/blockcov/uncovered.py	static sweep result 10-30/11-01, paired with check_* tool
+doc	README.md	stale	yes	2026-10-10	docs/PROCESS.md;docs/orchestration.html;docs/reviews/2026-10-10-1-non-llm-cleanup.md	status paragraph is from October (readable count, 16 routes); corrected by hand 12-07
+tool	tools/__pycache__	dead	ignored	-	tools/wf/.gitignore;tools/wf/wf/tools/discover_remote.py;tools/symdb.py	python bytecode cache, ignored

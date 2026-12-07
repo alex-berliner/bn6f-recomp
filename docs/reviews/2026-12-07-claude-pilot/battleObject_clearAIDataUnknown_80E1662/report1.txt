@@ -1,0 +1,3 @@
+FAIL
+captured calls: battleObject_clearAIDataUnknown_80E1662  ok    (40 snapshots, 40 runs, 0 failures, 40 out-of-domain)
+every captured call was out of domain: nothing was compared

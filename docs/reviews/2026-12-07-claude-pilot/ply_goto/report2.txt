@@ -1,0 +1,3 @@
+PASS
+captured calls: ply_goto                                 ok    (40 snapshots, 40 runs, 0 failures, 0 out-of-domain)
+random inputs: ply_goto                                 ok    (300 trials, 0 failures, 300 out-of-domain)

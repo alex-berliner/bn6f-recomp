@@ -1,0 +1,14 @@
+FAIL
+captured calls: ply_goto                                 FAIL  (40 snapshots, 40 runs, 40 failures, 0 out-of-domain)
+ply_goto /home/alex/Code/recomp/build-snapshots/ply_goto/snap_story2_0.bin 0: guest memory differs
+    inputs: r0=0x2010890 r1=0x2008028 r2=0x1 r3=0x2008028 r4=0 r5=0x2008028 r6=0x4 r7=0x2010890 r8=0x30045c0 r9=0x3005ffb r10=0x10 r11=0x1f r12=0
+    first diff at 0x2008068: lifted 68 hand f8
+  ply_goto /home/alex/Code/recomp/build-snapshots/ply_goto/snap_story2_1.bin 1: guest memory differs
+    inputs: r0=0x2010890 r1=0x2007f38 r2=0x1 r3=0x2007f38 r4=0 r5=0x2007f38 r6=0x7 r7=0x2010890 r8=0x30045c0 r9=0x3005ffb r10=0x2 r11=0x3 r12=0x8
+    first diff at 0x2007f79: lifted df hand 08
+  ply_goto /home/alex/Code/recomp/build-snapshots/ply_goto/snap_story2_10.bin 2: guest memory differs
+    inputs: r0=0x2010890 r1=0x2007f88 r2=0x1 r3=0x2007f88 r4=0 r5=0x2007f88 r6=0x6 r7=0x2010890 r8=0x30045c0 r9=0x3005f57 r10=0x4 r11=0x7 r12=0
+    first diff at 0x2007fc8: lifted c1 hand d1
+  ply_goto /home/alex/Code/recomp/build-snapshots/ply_goto/snap_story2_11.bin 3: guest memory differs
+    inputs: r0=0x2010890 r1=0x2007fd8 r2=0x1 r3=0x2007fd8 r4=0 r5=0x2007fd8 r6=0x5 r7=0x2010890 r8=0x30045c0 r9=0x3005f57 r10=0x8 r11=0xf r12=0
+    first diff at 0x2008019: lifted e6 hand 08
