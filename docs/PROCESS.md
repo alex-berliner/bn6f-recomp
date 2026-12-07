@@ -261,6 +261,15 @@ The original's side replays from the route's start to the section's end once and
 (scenarios are based on it) and ends at 190000, then `beastsp_r2c` (190000 to 363000) and `beastsp_r2d`
 (363000 to 536203).
 
+Measured 2026-12-07 on the spare, port 0dd5e558 rebuilt from master (73ac33dc), `tools/suite.sh -j 14`:
+`check/hw-cold` (original replayed, cache empty) 123 of 123 routes passed; `check/hw-warm` 123 of 123 in
+573 s (9.6 min, against 1004 s before the hardware-frame trigger and 19.4 min before early handoff), the
+longest beastsp_r1 573 s, r9 494, r6c 483; every route with a `from` logged its rebase. The scenarios
+based on beastsp_r2 were re-based on beastsp_r2b, the section with a save nearest before them (which took
+196,600 frames off each); a scenario's base must be a route without a `from`, and with early handoff the
+port starts at the scenario's own `from` whatever its base, so cutting r2b and r6 further at plain frames
+shortens none of them (no scenario is based on beastsp_r6).
+
 **The whole grid, `tools/suite.sh`.** It runs `tools/lockstep.sh` on all 27 routes of
 `tools/traces/routes.tsv` (name, end frame, long flag: the one list that `wf/routes.py`,
 `tools/mutate/mutate.py`, `tools/blockcov/uncovered.py` and the suite read; a new route is a
