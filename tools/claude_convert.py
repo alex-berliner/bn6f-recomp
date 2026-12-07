@@ -1,0 +1,433 @@
+#!/usr/bin/env python3
+"""Claude-only conversion of lifted functions to readable typed C (plan step 1 of
+docs/reviews/2026-12-07-project-assessment.md). It replaces the outside-model drivers (tools/wf farm and
+convert, tools/llm.py): the model is the Claude Code CLI (`claude -p`, no tools, one text reply), the
+prompts, the acceptance test and the installed form are tools/convert/farm.py's, unchanged.
+
+  tools/claude_convert.py run --source ow_player.s --install     one batch, end to end
+  tools/claude_convert.py run NAME... [--models haiku,sonnet] [-j 4] [--max-bytes 400] [--limit 30]
+  tools/claude_convert.py pick --source ow_player.s              list the candidates, no model call
+  tools/claude_convert.py install [NAME...]                      install the passed functions (all of them)
+  tools/claude_convert.py report                                 tokens, by model and size band; failures
+
+Candidates: lifted functions that a route executes (build/intervene/exec-maps-spare), that are not readable
+yet, have captured calls in build-snapshots, and are at most --max-bytes long; --source picks one bn6f
+assembly file (`ow_player.s`) and --subsystem-prefix names a prefix of the function name.
+
+Per function, with models tried in order (the first that passes ends it): the farm's first prompt, the
+reply's code through farm.test (captured calls, random inputs, register and leftover checks), one repair
+round with farm.REPAIR when it fails. Files: build-claude-convert/NAME/{prompt.txt, MODEL.attemptN.c,
+MODEL.reportN.txt, usage.jsonl, result.json} (ignored build output). `install` assembles the passed
+functions into the inbox file cport/src/game/inbox_claude.c, lays them out into the files of their bn6f
+sources (tools/layout.py), and deletes the inbox. The static sweeps (tools/gate.py, tools/abi/preserves.py,
+tools/abi/leftovers.py) and the route suite run afterwards, as for any commit.
+
+Tests use cport/build-wf-host/difftest (CLAUDE_CONVERT_DIFFTEST overrides; build-host's is stale).
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures as futures
+import dataclasses
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "convert"))
+import farm  # noqa: E402  # tools/convert/farm.py: prompts, test(), finished()
+import funcindex  # noqa: E402
+import layout  # noqa: E402  # tools/layout.py
+
+CLAUDE = os.environ.get("CLAUDE_BIN", str(Path.home() / ".local/bin/claude"))
+OUT = ROOT / "build-claude-convert"
+SNAPSHOTS = ROOT / "build-snapshots"
+MAPS = ROOT / "build" / "intervene" / "exec-maps-spare"
+GAME = ROOT / "cport" / "src" / "game"
+INBOX = "inbox_claude.c"
+DEFAULT_MODELS = ("haiku", "sonnet")
+CALL_TIMEOUT = 900
+BANDS = ((0, 32, "<=32 B"), (33, 100, "33-100 B"), (101, 200, "101-200 B"), (201, 10**9, ">200 B"))
+
+farm.DIFFTEST = os.path.abspath(os.environ.get("CLAUDE_CONVERT_DIFFTEST", ROOT / "cport/build-wf-host/difftest"))
+
+
+# ── the lookups, indexed once (farm.find_lifted and find_asm read every file on each call) ────────────────
+
+_LIFTED: dict[str, tuple[str, int]] = {}
+_ASM_LABELS: dict[str, tuple[str, int]] = {}
+_ASM_TEXT: dict[str, str] = {}
+
+
+def index_sources() -> None:
+    """Fill the lifted-C and assembly indexes and make farm use them."""
+    header = re.compile(r"^/\* (\w+): ([0-9A-F]{8})-", re.M)
+    for path in sorted((ROOT / "cport" / "src" / "lifted").glob("*.c")):
+        text = path.read_text(errors="replace")
+        for m in header.finditer(text):
+            end = text.find("#undef LOAD", m.start())
+            _LIFTED.setdefault(m[1], (text[m.start(): end + len("#undef LOAD")], int(m[2], 16)))
+    label = re.compile(r"^(\w+)::?\s*(?://.*)?$", re.M)
+    for path in sorted((ROOT / "bn6f" / "asm").glob("*.s")):
+        text = path.read_text(errors="replace")
+        _ASM_TEXT[path.name] = text
+        for m in label.finditer(text):
+            _ASM_LABELS.setdefault(m[1], (path.name, m.start()))
+
+    def find_lifted(name: str) -> tuple[str | None, int | None]:
+        found = _LIFTED.get(name)
+        return found if found else (None, None)
+
+    def find_asm(name: str) -> str | None:
+        found = _ASM_LABELS.get(name)
+        if not found:
+            return None
+        text = _ASM_TEXT[found[0]][found[1]:]
+        end = re.search(rf"^\s*(?:thumb|arm)_func_end {re.escape(name)}\b.*$", text, re.M)
+        return text[: end.end() if end else 3000].strip()
+
+    farm.find_lifted, farm.find_asm = find_lifted, find_asm
+
+
+# ── candidates ────────────────────────────────────────────────────────────────────────────────────────────
+
+@dataclasses.dataclass(frozen=True)
+class Candidate:
+    name: str
+    size: int          # bytes of the lifted function
+    source: str        # bn6f assembly file
+    address: int
+
+
+def candidates(source: str | None = None, prefix: str | None = None, max_bytes: int = 400) -> list[Candidate]:
+    """Executed (by the routes' execution maps), not readable, with captured calls, at most MAX_BYTES long."""
+    import coverage
+    units = funcindex.lifted_units(funcindex.LIFTED_DIR)
+    readable = set(funcindex.readable_functions(funcindex.GAME_DIR))
+    find = funcindex.unit_finder(funcindex.unit_ranges(funcindex.LIFTED_DIR))
+    pcs = set().union(*coverage.load_maps(str(MAPS)).values())
+    executed = {find(pc) for pc in pcs} - {None}
+    have_snapshots = set(os.listdir(SNAPSHOTS))
+    out = []
+    for name in executed:
+        unit = units[name]
+        src = (unit.asm or "?").split(":")[0]
+        if name in readable or name not in have_snapshots or unit.hi - unit.lo > max_bytes:
+            continue
+        if (source and src != source) or (prefix and not name.startswith(prefix)):
+            continue
+        out.append(Candidate(name, unit.hi - unit.lo, src, unit.lo))
+    return sorted(out, key=lambda c: c.address)
+
+
+# ── the model: `claude -p` with no tools ──────────────────────────────────────────────────────────────────
+
+@dataclasses.dataclass
+class Reply:
+    text: str
+    usage: dict[str, Any]
+    seconds: float
+
+
+def ask(model: str, system: str, prompt: str) -> Reply:
+    """One text reply from the Claude Code CLI: no tools, no settings, no session kept; the usage of the call
+    (input, cache writes and reads, output tokens, cost the CLI computes) comes with it."""
+    cmd = [CLAUDE, "-p", "--model", model, "--tools", "", "--disable-slash-commands", "--no-session-persistence",
+           "--setting-sources", "", "--system-prompt", system, "--output-format", "json"]
+    started = time.monotonic()
+    with tempfile.TemporaryDirectory() as cwd:   # outside the repo: no project instructions are read
+        run = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=cwd, timeout=CALL_TIMEOUT)
+    seconds = round(time.monotonic() - started, 1)
+    try:
+        data = json.loads(run.stdout)
+    except json.JSONDecodeError:
+        raise RuntimeError(f"claude -p gave no JSON (exit {run.returncode}): {(run.stderr or run.stdout)[:300]}")
+    if data.get("is_error"):
+        raise RuntimeError(f"claude -p error: {str(data.get('result'))[:300]}")
+    u = data.get("usage", {})
+    usage = {"model": model, "input": u.get("input_tokens", 0), "cache_write": u.get("cache_creation_input_tokens", 0),
+             "cache_read": u.get("cache_read_input_tokens", 0), "output": u.get("output_tokens", 0),
+             "cost_usd": data.get("total_cost_usd"), "seconds": seconds}
+    return Reply(data.get("result", ""), usage, seconds)
+
+
+def tokens(usage: dict[str, Any]) -> int:
+    """Tokens a call spent, cache reads not counted (input + cache writes + output)."""
+    return int(usage["input"]) + int(usage["cache_write"]) + int(usage["output"])
+
+
+# ── one function ──────────────────────────────────────────────────────────────────────────────────────────
+
+def first_prompt(name: str) -> str:
+    lifted, address = farm.find_lifted(name)
+    asm = farm.find_asm(name)
+    if lifted is None or asm is None:
+        raise LookupError(f"{name}: no lifted C or assembly")
+    contract = farm.contract_of(lifted)
+    text = "\n".join(f"  {k}: {' '.join(v) or '-'}" for k, v in contract.items())
+    return farm.TEMPLATE.format(conventions=farm.CONVENTIONS, name=name, addr=address, contract=text, asm=asm,
+                                lifted=lifted, callees=farm.callees_section(name, lifted))
+
+
+def repair_prompt(first: str, report: str, code: str) -> str:
+    return first + "\n\n" + farm.REPAIR.format(failure=report[:3000], code=code, whose="your last attempt", history="")
+
+
+def check(name: str, code: str) -> tuple[bool, str]:
+    with tempfile.TemporaryDirectory() as workdir:
+        lifted, _ = farm.find_lifted(name)
+        return farm.test(name, code, str(SNAPSHOTS), farm.contract_of(lifted), workdir, leftovers=True)
+
+
+def failure_kind(report: str) -> str:
+    """The first failing check of a report, as a word; 'nothing compared' when every captured call was out of domain."""
+    if "every captured call was out of domain" in report:
+        return "nothing compared"
+    kind, _ = farm.first_failure(report)
+    return kind or "other"
+
+
+def convert(name: str, models: tuple[str, ...]) -> dict[str, Any]:
+    """Convert one function, trying MODELS in order (each: first prompt, then one repair round); the result
+    record is written to build-claude-convert/NAME/result.json."""
+    directory = OUT / name
+    directory.mkdir(parents=True, exist_ok=True)
+    first = first_prompt(name)
+    (directory / "prompt.txt").write_text(first)
+    attempts: list[dict[str, Any]] = []
+    passed, winner = False, None
+    for model in models:
+        code, report = "", ""
+        for number in (1, 2):
+            prompt = first if number == 1 else repair_prompt(first, report, code)
+            reply = ask(model, farm.SYSTEM, prompt)
+            extracted = farm.extract_code(reply.text)
+            record = {"model": model, "round": number, **reply.usage, "tokens": tokens(reply.usage)}
+            if extracted is None:
+                ok, report, code = False, "no ```c code block in the reply", ""
+            else:
+                code = extracted
+                (directory / f"{model}.attempt{number}.c").write_text(code + "\n")
+                ok, report = check(name, code)
+            (directory / f"{model}.report{number}.txt").write_text(report + "\n")
+            record.update(passed=ok, failure=None if ok else failure_kind(report))
+            attempts.append(record)
+            with open(directory / "usage.jsonl", "a") as log:
+                log.write(json.dumps(record) + "\n")
+            if ok:
+                passed, winner = True, (model, number)
+                break
+        if passed:
+            break
+    result = {"name": name, "passed": passed, "winner": winner, "attempts": attempts,
+              "tokens": sum(a["tokens"] for a in attempts), "installed": False}
+    (directory / "result.json").write_text(json.dumps(result, indent=1) + "\n")
+    return result
+
+
+def load_result(name: str) -> dict[str, Any] | None:
+    path = OUT / name / "result.json"
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def passed_code(name: str) -> str | None:
+    """The passing attempt's code, as the farm keeps it (finished: wrappers and register-form notes)."""
+    result = load_result(name)
+    if not result or not result["passed"]:
+        return None
+    model, number = result["winner"]
+    return farm.finished(name, (OUT / name / f"{model}.attempt{number}.c").read_text()).strip()
+
+
+# ── install ───────────────────────────────────────────────────────────────────────────────────────────────
+
+_COMMENT_OR_STRING = re.compile(r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
+_DEFINED = (
+    re.compile(r"^static\s+(?:inline\s+)?(?:const\s+)?[\w\s*]*?\b(\w+)\s*\(", re.M),
+    re.compile(r"^static\s+(?:const\s+)?[\w\s*]*?\b(\w+)\s*(?:\[[^\]]*\]\s*)*(?:=|;)", re.M),
+    re.compile(r"^#define\s+(\w+)", re.M),
+    re.compile(r"^typedef\b[^;{]*?\b(\w+)\s*;", re.M),
+    re.compile(r"^(?:typedef\s+)?(?:struct|union|enum)\s+(\w+)\s*\{", re.M),
+    re.compile(r"^}\s*(\w+)\s*;", re.M),
+    re.compile(r"^typedef\s+(?:struct|union|enum)\s*(?:\w+\s*)?\{[^{}\n]*\}\s*(\w+)\s*;", re.M),
+)
+_ENUM_BODY = re.compile(r"\benum\b[^{;]*\{([^}]*)\}", re.S)
+
+
+def defined_names(body: str) -> set[str]:
+    """File-level names a candidate defines (static functions and variables, macros, types, enum constants)."""
+    body = _COMMENT_OR_STRING.sub(lambda m: re.sub(r"[^\n]", " ", m[0]), body)
+    names = {m[1] for pattern in _DEFINED for m in pattern.finditer(body)}
+    for enum in _ENUM_BODY.finditer(body):
+        names |= {i.split("=")[0].strip() for i in enum[1].split(",") if i.split("=")[0].strip().isidentifier()}
+    return names - {"Next"}
+
+
+def kept_apart(bodies: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Two candidates of one file that define the same file-level name (a helper, a generated wrapper's result
+    type, an enum constant) would clash: the later gets the name suffixed with its function's name."""
+    seen: set[str] = set()
+    out = []
+    for name, body in bodies:
+        names = defined_names(body)
+        for clash in sorted(names & seen):
+            body = re.sub(rf"\b{re.escape(clash)}\b", f"{clash}_{name}", body)
+        seen |= names
+        out.append((name, body))
+    return out
+
+
+def install(names: list[str]) -> list[str]:
+    """Install the passed functions among NAMES (default: every passed one that is not installed): assemble the
+    inbox file, lay it out (tools/layout.py), mark the results. A function whose part cannot land is left out
+    and the layout retried; returns the installed names."""
+    todo = [n for n in names if (r := load_result(n)) and r["passed"] and not r["installed"]]
+    bodies = [(n, c) for n in sorted(todo) if (c := passed_code(n)) is not None]
+    dropped: dict[str, str] = {}
+    while bodies:
+        parts = [f"/* ── {n} ── */\n{b}"
+                 for n, b in kept_apart(bodies)]
+        text = ('/*\n * Claude-converted functions (tools/claude_convert.py), each checked against the lifted original\n'
+                ' * before it was kept.\n */\n#include "game.h"\n#include "runtime.h"\n\n' + "\n\n".join(parts) + "\n")
+        files = layout.read_game(game_dir=str(GAME))
+        files[INBOX] = text
+        plan = layout.plan(files, inbox=(INBOX,))
+        if not plan.problems:
+            (GAME / INBOX).write_text(text)
+            layout.write_game(plan, str(GAME))
+            break
+        blamed = {b for c in plan.conflicts for b in c.blame[:1]} & {n for n, _ in bodies}
+        if not blamed:
+            raise RuntimeError("layout problems: " + "; ".join(plan.problems)[:600])
+        for n in blamed:
+            dropped[n] = "; ".join(c.text for c in plan.conflicts if n in c.blame)[:300]
+        bodies = [(n, b) for n, b in bodies if n not in blamed]
+    for n, why in dropped.items():
+        print(f"not installed {n}: {why}")
+    installed = [n for n, _ in bodies]
+    for n in installed:
+        result = load_result(n)
+        assert result is not None
+        result["installed"] = True
+        (OUT / n / "result.json").write_text(json.dumps(result, indent=1) + "\n")
+    return installed
+
+
+# ── commands ──────────────────────────────────────────────────────────────────────────────────────────────
+
+def band(size: int) -> str:
+    return next(label for lo, hi, label in BANDS if lo <= size <= hi)
+
+
+def pick(args: argparse.Namespace) -> list[Candidate]:
+    if args.names:
+        units = funcindex.lifted_units(funcindex.LIFTED_DIR)
+        return [Candidate(n, units[n].hi - units[n].lo, (units[n].asm or "?").split(":")[0], units[n].lo) for n in args.names]
+    found = candidates(args.source, args.prefix, args.max_bytes)
+    if not args.redo:
+        found = [c for c in found if not (r := load_result(c.name)) or not r["passed"] and args.retry_failed]
+    return found[: args.limit] if args.limit else found
+
+
+def cmd_pick(args: argparse.Namespace) -> None:
+    for c in pick(args):
+        print(f"{c.name}\t{c.size}\t{c.source}")
+
+
+def cmd_run(args: argparse.Namespace) -> None:
+    index_sources()
+    farm._units()    # warm farm's caches before the workers start
+    models = tuple(args.models.split(","))
+    todo = pick(args)
+    print(f"{len(todo)} functions, models {models}, difftest {farm.DIFFTEST}", flush=True)
+    results: dict[str, dict[str, Any]] = {}
+    with futures.ThreadPoolExecutor(args.jobs) as pool:
+        jobs = {pool.submit(convert, c.name, models): c for c in todo}
+        for job in futures.as_completed(jobs):
+            c = jobs[job]
+            try:
+                r = job.result()
+            except Exception as error:   # a failed call or lookup: the function stays open
+                print(f"{c.name}: ERROR {error}", flush=True)
+                continue
+            results[c.name] = r
+            how = f"{r['winner'][0]} round {r['winner'][1]}" if r["passed"] else \
+                "FAIL " + ",".join(a["failure"] or "-" for a in r["attempts"][-1:])
+            print(f"{c.name} ({c.size} B): {how}, {r['tokens']} tokens", flush=True)
+    print(f"passed {sum(r['passed'] for r in results.values())} of {len(results)}")
+    if args.install:
+        done = install([n for n, r in results.items() if r["passed"]])
+        print(f"installed {len(done)}: {' '.join(done)}")
+
+
+def cmd_install(args: argparse.Namespace) -> None:
+    index_sources()
+    farm._units()
+    names = args.names or [p.parent.name for p in OUT.glob("*/result.json")]
+    print("installed:", " ".join(install(names)))
+
+
+def cmd_report(args: argparse.Namespace) -> None:
+    rows = [json.loads(p.read_text()) for p in sorted(OUT.glob("*/result.json"))]
+    units = funcindex.lifted_units(funcindex.LIFTED_DIR)
+    size = {r["name"]: units[r["name"]].hi - units[r["name"]].lo for r in rows if r["name"] in units}
+    print(f"{len(rows)} attempted, {sum(r['passed'] for r in rows)} passed, {sum(r['installed'] for r in rows)} installed")
+    by_model: dict[str, list[dict[str, Any]]] = {}
+    for r in rows:
+        for a in r["attempts"]:
+            by_model.setdefault(a["model"], []).append(a)
+    for model, calls in sorted(by_model.items()):
+        print(f"{model}: {len(calls)} calls, {sum(a['tokens'] for a in calls)} tokens "
+              f"(in {sum(a['input'] + a['cache_write'] for a in calls)}, out {sum(a['output'] for a in calls)}, "
+              f"cache reads {sum(a['cache_read'] for a in calls)}), passed {sum(a['passed'] for a in calls)}, "
+              f"${sum(a['cost_usd'] or 0 for a in calls):.2f} at list price")
+    print("by size band (all calls of a function): functions, passed, mean tokens")
+    for lo, hi, label in BANDS:
+        group = [r for r in rows if lo <= size.get(r["name"], -1) <= hi]
+        if group:
+            print(f"  {label}: {len(group)}, {sum(r['passed'] for r in group)}, {sum(r['tokens'] for r in group) // len(group)}")
+    if rows:
+        print(f"mean tokens per function {sum(r['tokens'] for r in rows) // len(rows)}")
+    fails: dict[str, int] = {}
+    for r in rows:
+        if not r["passed"]:
+            kind = r["attempts"][-1]["failure"]
+            fails[kind] = fails.get(kind, 0) + 1
+    print("failures by first failing check of the last attempt:", fails or "none")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name, fn in (("run", cmd_run), ("pick", cmd_pick)):
+        p = sub.add_parser(name)
+        p.add_argument("names", nargs="*")
+        p.add_argument("--source")
+        p.add_argument("--prefix")
+        p.add_argument("--max-bytes", type=int, default=400)
+        p.add_argument("--limit", type=int, default=0)
+        p.add_argument("--redo", action="store_true", help="also functions that already have a passing result")
+        p.add_argument("--retry-failed", action="store_true", help="also functions that failed before")
+        p.set_defaults(fn=fn)
+        if name == "run":
+            p.add_argument("--models", default=",".join(DEFAULT_MODELS))
+            p.add_argument("-j", "--jobs", type=int, default=4)
+            p.add_argument("--install", action="store_true")
+    p = sub.add_parser("install")
+    p.add_argument("names", nargs="*")
+    p.set_defaults(fn=cmd_install)
+    p = sub.add_parser("report")
+    p.set_defaults(fn=cmd_report)
+    args = ap.parse_args()
+    args.fn(args)
+
+
+if __name__ == "__main__":
+    main()
