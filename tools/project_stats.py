@@ -16,6 +16,12 @@
   suite       routes in tools/traces/routes.tsv, and one suite run's wall time and failures: from the
               first replay log's birth to DONE (suite.sh writes no start time); --suite-spare TAG reads
               check/TAG on the build box (ssh alex@10.67.1.167)
+  progress    every lifted function in one of three states, by count and code bytes (funcindex.unit_ranges),
+              split into executed by some route map and never executed: typed (a readable override that
+              lint.py calls a thin adapter over typed C), register form (a readable override that is a
+              register body), lifted (no readable override). Needs the maps (--maps)
+  gate        commits that skipped the commit gate: messages that mention --no-verify or carry a
+              'Gate-skipped:' line, and the post-commit hook's local log (tools/install_hooks.sh)
   history     per month (--weekly: per week) at the last commit before the period's end: readable
               functions, named and placeholder functions in the bn6f commit recorded then, symbols/db entries
 
@@ -105,15 +111,32 @@ def db_entries_at(commit: str) -> int:
         return 0
 
 
+_LINT: dict | None = None
+
+
+def lint_report() -> dict:
+    """tools/abi/lint.py's JSON report of cport/src/game (run once per process)."""
+    global _LINT
+    if _LINT is None:
+        out = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "abi", "lint.py"), "--quiet"],
+                             capture_output=True, text=True, timeout=600).stdout
+        _LINT = json.loads(out) if out.strip() else {"totals": {}, "files": {}}
+    return _LINT
+
+
+def lint_kinds() -> dict[str, str]:
+    """Kind (typed, next, adapter) of every non-static function lint.py sees, by name."""
+    return {fn["name"]: fn["kind"] for fns in lint_report()["files"].values() for fn in fns
+            if not fn.get("static")}
+
+
 def functions() -> dict:
     units = funcindex.lifted_units(funcindex.LIFTED_DIR)
     readable = funcindex.readable_functions(funcindex.GAME_DIR)
     lifted_readable = set(readable) & set(units)
-    lint = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "abi", "lint.py")], capture_output=True,
-                          text=True, timeout=600).stderr
-    m = re.search(r"\((\d+) typed, (\d+) next, (\d+) adapter\)", lint)
-    kinds = {"typed_c_functions": int(m.group(1)), "register_bodies": int(m.group(2)),
-             "thin_adapters": int(m.group(3))} if m else {}
+    by_kind = lint_report()["totals"].get("by_kind", {})
+    kinds = {"typed_c_functions": by_kind["typed"], "register_bodies": by_kind["next"],
+             "thin_adapters": by_kind["adapter"]} if by_kind else {}
     return {"lifted": len(units), "readable": len(lifted_readable), **kinds,
             "readable_share": round(len(lifted_readable) / len(units), 4) if units else 0.0,
             "readable_not_lifted": sorted(set(readable) - set(units))}
@@ -133,6 +156,37 @@ def coverage_stats(maps_dir: str) -> dict:
             "lifted_executed_share": round(len(hit) / len(units), 4) if units else 0.0,
             "readable_executed": len(hit & readable), "readable_never_executed": len(readable - hit),
             "target_never_run": int(target.group(1)) if target else None}
+
+
+def progress(maps_dir: str) -> dict:
+    """Count and bytes of typed, register-form and lifted functions, executed or never (see the docstring)."""
+    ranges = funcindex.unit_ranges(funcindex.LIFTED_DIR)
+    readable = set(funcindex.readable_functions(funcindex.GAME_DIR))
+    kinds = lint_kinds()
+    find = funcindex.unit_finder(ranges)
+    maps = coverage.load_maps(maps_dir)
+    hit = {find(pc) for pc in set().union(*maps.values())} - {None} if maps else set()
+    out = {s: {"functions": 0, "bytes": 0, "executed": 0, "executed_bytes": 0}
+           for s in ("typed", "register", "lifted")}
+    for name, (lo, hi) in ranges.items():
+        state = "lifted" if name not in readable else ("typed" if kinds.get(name) == "adapter" else "register")
+        row = out[state]
+        row["functions"] += 1
+        row["bytes"] += hi - lo
+        if name in hit:
+            row["executed"] += 1
+            row["executed_bytes"] += hi - lo
+    return {"maps": len(maps), **out}
+
+
+def gate_skips() -> dict:
+    """Commits that skipped the gate: self-reported in history, and the post-commit hook's local log."""
+    log = git("log", "--format=%H%x00%B%x01")
+    reported = sum(1 for m in log.split("\x01") if re.search(r"no-verify|^Gate-skipped:", m, re.I | re.M))
+    path = git("rev-parse", "--git-path", "gate-skipped.log").strip()
+    path = path if os.path.isabs(path) else os.path.join(ROOT, path)
+    logged = sum(1 for _ in open(path)) if os.path.exists(path) else 0
+    return {"reported_in_messages": reported, "logged_by_hook": logged}
 
 
 def suite_stats(suite_dir: str | None, spare_tag: str | None) -> dict:
@@ -221,6 +275,8 @@ def main() -> None:
              "names": name_counts(bn6f_function_names("HEAD")),
              "db_entries": len(glob.glob(os.path.join(ROOT, "symbols", "db", "*.yaml"))),
              "coverage": coverage_stats(opt.maps),
+             "progress": progress(opt.maps),
+             "gate": gate_skips(),
              "suite": suite_stats(opt.suite, opt.suite_spare),
              "history": history(opt.weekly)}
     if opt.json:
@@ -237,6 +293,16 @@ def main() -> None:
     print(f"coverage ({c['maps']} maps in {c['maps_dir']}): {c['lifted_executed']} lifted functions executed "
           f"({c['lifted_executed_share']:.1%}); readable: {c['readable_executed']} executed, "
           f"{c['readable_never_executed']} never; target never run: {c['target_never_run']}")
+    pr = stats["progress"]
+    print(f"progress ({pr['maps']} maps):  {'functions':>9} {'KB':>6}   {'executed':>8} {'KB':>6}   {'never':>6} {'KB':>6}")
+    for st, label in (("typed", "typed C"), ("register", "register form"), ("lifted", "lifted only")):
+        r = pr[st]
+        print(f"  {label:<20} {r['functions']:>9} {r['bytes'] / 1024:>6.0f}   {r['executed']:>8} "
+              f"{r['executed_bytes'] / 1024:>6.0f}   {r['functions'] - r['executed']:>6} "
+              f"{(r['bytes'] - r['executed_bytes']) / 1024:>6.0f}")
+    g = stats["gate"]
+    print(f"gate skipped: {g['reported_in_messages']} commits say so in their message; "
+          f"{g['logged_by_hook']} logged by the post-commit hook")
     line = f"suite: {s['routes']} routes ({s['long_routes']} long, {s['routes_with_from']} start from a section)"
     if "wall_s" in s:
         line += f"; {s['run']}: wall {s['wall_s']} s, DONE says '{s['done']}'"

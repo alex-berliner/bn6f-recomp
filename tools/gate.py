@@ -483,11 +483,25 @@ def main() -> int:
     took = time.monotonic() - t0
     ran = ", ".join(f"{r.name} {r.seconds:.1f} s" for r in results) or "nothing to check"
     if failed:
-        print(f"gate: FAILED ({ran}). Fix the above, or commit with --no-verify if it is wrong "
-              "(and say why in the commit message).", file=sys.stderr)
+        print(f"gate: FAILED ({ran}). Fix the above. If the gate is wrong, commit with --no-verify and a "
+              "'Gate-skipped: <why>' line in the message; the post-commit hook logs the skip.", file=sys.stderr)
         return 1
     print(f"gate: ok in {took:.1f} s ({ran})", file=sys.stderr)
+    if hook:
+        mark_passed()
     return 0
+
+
+def mark_passed() -> None:
+    """Record the tree this gate passed (the index), so the post-commit hook can tell a commit the gate
+    checked from one made with --no-verify (tools/install_hooks.sh, plan step 8 of the 2026-12-07
+    assessment)."""
+    tree = subprocess.run(["git", "write-tree"], capture_output=True, text=True).stdout.strip()
+    path = subprocess.run(["git", "rev-parse", "--git-path", "gate-passed"], capture_output=True,
+                          text=True).stdout.strip()
+    if tree and path:
+        with open(path, "w") as f:
+            f.write(tree + "\n")
 
 
 if __name__ == "__main__":

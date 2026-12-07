@@ -839,7 +839,10 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
   arm-none-eabi-gcc 13.2.1 in `~/arm13`) passed all 123 in 573 s on 2026-12-07 (check/hw-warm, port
   0dd5e558 built from master 19d40330), with early handoff (§3).
 - **Plan:** the user adopted the assessment and its 10-step plan on 2026-12-07. Step 1 (the Claude
-  conversion path and a 30-function pilot) is running; step 2 is decided (the 27 tracked `.sav` files stay, as the route saves exception in §1); step 5 (these doc fixes and a repo CLAUDE.md) is done.
+  conversion path and a 30-function pilot) is running; step 2 is decided (the 27 tracked `.sav` files stay, as the route saves exception in §1); step 5 (these doc fixes and a repo CLAUDE.md) is done;
+  step 4 is done (project_stats.py's progress table: typed C 1,469 functions, register form 1,878, lifted
+  only 10,344, each split into executed and never); step 8 is done (the gate records the tree it passed
+  and a post-commit hook logs commits that skipped it; `tools/install_hooks.sh` installs both).
 - **Open:** the NPC script actions no route runs; the lifter improvements in §4's history.
 
-Last updated: 2026-12-07 08:06 EST
+Last updated: 2026-12-07 08:14 EST
