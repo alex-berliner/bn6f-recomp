@@ -1959,6 +1959,54 @@ Next TakeItem(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── CheckKeyItem ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_encryption_navicustMaybe_8006e50_result;
+/* register form: generated wrapper: encryption_navicustMaybe_8006e50 has no typed C interface yet */
+static inline call_encryption_navicustMaybe_8006e50_result call_encryption_navicustMaybe_8006e50(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(encryption_navicustMaybe_8006e50);
+    return (call_encryption_navicustMaybe_8006e50_result){ R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* CheckKeyItem: returns the key item byte at index 'keyIndex' of the toolkit's key-item table.
+ * Returns 0 if encryption_navicustMaybe_8006e50 reports a nonzero result (Z clear),
+ * else the byte. r1 is the table pointer, or the callee's r1 on the early-return path. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} CheckKeyItemResult;
+
+static CheckKeyItemResult check_key_item(u32 keyIndex, u32 toolkit) {
+    call_encryption_navicustMaybe_8006e50_result check =
+        call_encryption_navicustMaybe_8006e50(keyIndex);
+    CheckKeyItemResult out;
+
+    if (!check.z) {
+        /* Early-out path: r0 = 0, r1 is left as the callee returned it. */
+        out.r0 = 0;
+        out.r1 = check.r1;
+        return out;
+    }
+
+    /* Look up the key-item table through the toolkit and read the flag byte. */
+    {
+        u32 keyItems = LD32(toolkit + oToolkit_KeyItemsPtr);
+        out.r0 = LD8(keyItems + keyIndex);
+        out.r1 = keyItems;
+    }
+    return out;
+}
+
+/* CheckKeyItem(r0 = key index, r10 = toolkit) -> r0 = flag byte or 0; Z/N from r0 */
+Next CheckKeyItem(void) {
+    CheckKeyItemResult result = check_key_item(R0, R10);
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── SetCurNaviHPToFull ── */
 /* SetCurNaviHPToFull: set the current PET navi's HP to its maximum.
  * Leaves r0 = 0 and Z set (N clear), matching the original's final "mov r0, #0". */
@@ -2082,6 +2130,54 @@ Next pet_addCurNaviStat0x3ECapped_803CF3C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── pet_updateNaviStatByte9FromKeyItems ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_SetCurPETNaviStatsByte_result;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result call_SetCurPETNaviStatsByte(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result){ R0, R3 };
+}
+
+#define NAVI_STAT_BYTE9 9        /* stat slot written by both SetCurPETNaviStatsByte calls */
+#define NAVI_STAT_MAX   0x63     /* the computed value is clamped to this */
+
+/* Recomputes the navi stat from the key items counters at toolkit->KeyItems + 0x72..0x74.
+ * The value is b0 + 2*b1 + 3*b2 + 4, clamped to NAVI_STAT_MAX. It is written to
+ * stat slot 9 for navi 0 and then to stat slot 9 of the current PET navi. */
+static void update_navi_stat_byte9_from_key_items(u32 toolkit) {
+    u32 key_items = LD32(toolkit + oToolkit_KeyItemsPtr);
+
+    u32 count_a = LD8(key_items + 0x72);
+    u32 count_b = LD8(key_items + 0x73);
+    u32 count_c = LD8(key_items + 0x74);
+
+    s32 stat = (s32)(count_a + count_b * 2 + count_c * 3 + 4);
+    if (stat > NAVI_STAT_MAX)
+        stat = NAVI_STAT_MAX;
+
+    call_SetCurPETNaviStatsByte(0, NAVI_STAT_BYTE9, (u32)stat);
+
+    call_GetCurPETNavi_result current = call_GetCurPETNavi();
+    call_SetCurPETNaviStatsByte(current.r0, NAVI_STAT_BYTE9, (u32)stat);
+}
+
+/* pet_updateNaviStatByte9FromKeyItems: r10 = toolkit -> r1 r2 r3 (left by the last call) */
+Next pet_updateNaviStatByte9FromKeyItems(void) {
+    update_navi_stat_byte9_from_key_items(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── GiveZenny ── */
 #define MAX_ZENNY 999999
 
@@ -2173,6 +2269,69 @@ static void protect_zenny(u32 arg0, u32 arg1, u32 arg2, u32 arg3,
  *   -> r0..r7 preserved, r1 = last callee result, nz/c/v from callee */
 Next protectZenny_803D02C(void) {
     protect_zenny(R0, R1, R2, R3, R4, R5, R6, R7, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── TakeZenny ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_encryption_zenny_8006f78_result;
+/* register form: generated wrapper: encryption_zenny_8006f78 has no typed C interface yet */
+static inline call_encryption_zenny_8006f78_result call_encryption_zenny_8006f78(void) {
+    GUEST_CALL(encryption_zenny_8006f78);
+    return (call_encryption_zenny_8006f78_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_encryption_zenny_8006f54_result;
+/* register form: generated wrapper: encryption_zenny_8006f54 has no typed C interface yet */
+static inline call_encryption_zenny_8006f54_result call_encryption_zenny_8006f54(void) {
+    GUEST_CALL(encryption_zenny_8006f54);
+    return (call_encryption_zenny_8006f54_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* TakeZenny result codes */
+enum {
+    TAKE_ZENNY_OK = 0,
+    TAKE_ZENNY_NONE_OWNED = 1,
+    TAKE_ZENNY_FAILED = 2      /* not enough zenny, or the protection check failed */
+};
+
+/* register form: encryption_zenny_8006f54 has no parameters in its wrapper, but it hands
+ * r0-r3 back to TakeZenny's caller, so the values the original holds in them at the call
+ * must be in the registers. Returns r0 as the callee leaves it. */
+static u32 reencrypt_zenny(u32 status, u32 zenny, u32 game_state) {
+    R0 = status;
+    R1 = zenny;
+    R2 = game_state;
+    R3 = status;
+    return call_encryption_zenny_8006f54().r0;
+}
+
+/* Spend `amount` zenny. The balance is left unchanged if the player cannot afford it. */
+static u32 take_zenny(u32 amount, u32 toolkit) {
+    /* Z clear: the protected zenny value failed its check */
+    if (!call_encryption_zenny_8006f78().z)
+        return TAKE_ZENNY_FAILED;
+
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 zenny = LD32(game_state + oGameState_ProtectedZenny);
+    u32 status;
+
+    if (zenny == 0) {
+        status = TAKE_ZENNY_NONE_OWNED;
+    } else if ((s32)zenny >= (s32)amount) {
+        zenny -= amount;
+        status = TAKE_ZENNY_OK;
+    } else {
+        status = TAKE_ZENNY_FAILED;
+    }
+
+    ST32(game_state + oGameState_ProtectedZenny, zenny);
+    return reencrypt_zenny(status, zenny, game_state);
+}
+
+/* TakeZenny(r0 = amount, r10 = toolkit) -> r0 = result code */
+Next TakeZenny(void) {
+    R0 = take_zenny(R0, R10);
     RETURN_TO_CALLER();
 }
 
@@ -2408,6 +2567,37 @@ Next npc_checkKeyItemTrampoline_803D138(void) {
     R0 = out.r0;
     R2 = out.r2;
     R4 = saved_r4;  /* original: pop {r4, pc} – restore callee-saved r4 */
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_803D148 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_battleObject_getByIndex_813B780_result;
+/* register form: generated wrapper: battleObject_getByIndex_813B780 has no typed C interface yet */
+static inline call_battleObject_getByIndex_813B780_result call_battleObject_getByIndex_813B780(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_getByIndex_813B780);
+    return (call_battleObject_getByIndex_813B780_result){ R0, R2 };
+}
+
+/* Returns table + index for the first of the four battle objects (at
+ * table - 0x90 + index, via battleObject_getByIndex_813B780) whose alliance
+ * byte (offset 3) equals alliance, or 0 if none match. */
+static u32 find_battle_object_by_alliance(u32 table, u32 alliance) {
+    u32 base = table - 0x90;
+    u32 index;
+
+    for (index = 0; index < 4; index++) {
+        u32 object = call_battleObject_getByIndex_813B780(base + index).r0;
+        if (LD8(object + 3) == alliance)
+            return table + index;
+    }
+    return 0;
+}
+
+/* sub_803D148(r0 = table, r1 = alliance) -> r0; r2 is left by the last getByIndex call. */
+Next sub_803D148(void) {
+    R0 = find_battle_object_by_alliance(R0, R1);
     RETURN_TO_CALLER();
 }
 

@@ -862,8 +862,8 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
   `tools/verify/suite.sh -j 14` on the spare (`ssh alex@10.67.1.167`, repo `~/recomp`, arm-none-eabi-gcc 13.2.1
   in `~/arm13`), clean build, passed all 123 on 2026-12-07 at retype batch 14 (check/retype-14, port 79caf2ac).
 - **Plan** (adopted 2026-12-07), steps done:
-  - 1: `tools/claude_convert.py`, the 28-function pilot (21 passed and are installed; 7 failed farm.test or
-    the suite), §4's command and cost table.
+  - 1: `tools/claude_convert.py`, the pilot: 53 functions attempted, 33 installed (ow_player.s 21 of 28;
+    asm03_1_1.s and asm03_1_0.s 12 of 25, suite pilot-2 123 of 123), §4's command and cost table.
   - 2: the 27 tracked `.sav` files stay (route saves exception, §1).
   - 3: 14 retype batches; executed register-form bodies 1,852 -> 1,313 (target 1,352).
   - 4 and 8: project_stats' progress table; the gate records the tree it passed and a post-commit hook logs

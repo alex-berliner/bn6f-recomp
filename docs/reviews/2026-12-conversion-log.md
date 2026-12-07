@@ -10,6 +10,7 @@ runs on the spare after each batch.
 | date | source / chunk | attempted | passed | installed | tokens | quota before -> after | suite | commit |
 |---|---|---|---|---|---|---|---|---|
 | 2026-12-07 | ow_player.s (new functions) | 28 | 25 | 21 | 1.05M | n/a | claude-ow2: 123 of 123 | 00313061, 3cb54fc3 |
+| 2026-12-07 | pilot, part 2: asm03_1_1.s and asm03_1_0.s, up to 100 bytes (new functions) | 25 | 25 | 12 | 410k | 4% / 65% -> 4% / 65% | pilot-2: 123 of 123 (clean build) | this commit |
 | 2026-12-07 | retype: queue rows 1-40 (asm03_1_1, asm03_2, asm00_0, npc and others) | 40 | 40 | 40 | 526k | 8% / 55% -> 11% / 55% | retype-1: 123 of 123 | 88c2352b (the install, swept into another agent's archive commit), 483275b8 (queue, lint baseline, log) |
 | 2026-12-07 | retype: queue rows 41-80 (asm00_1, asm03_0, asm31 and others) | 40 | 40 | 36 | 541k | 11% / 55% -> 17% / 56% (with batches 3 and 4's calls) | retype-2: 6 of 123 failed; 4 functions taken out; retype-2c, full: 123 of 123 | 1fcfc0ba |
 | 2026-12-07 | retype batch 3: queue and source order | 40 | 40 | 40 | 570k | 20% / 56% | retype-3: 123 of 123 | d198dd3b |
@@ -50,3 +51,6 @@ Notes
   changed where the original never writes it); they were taken out and the batch ran again (clean build, full suite).
 - Retype batch 13: the gate's preserves check failed on event_runArmedCallback_80024AE (r4, r6, r7 may change); taken out,
   the batch ran again (clean build, full suite).
+- Pilot, part 2: 12 of the 25 passing functions were not installed: 11 define a callee wrapper (`call_NAME`) that
+  another part of the same file already defines, which the layout check refuses; startScreen_AnimatePressStart_803E938
+  failed the gate's preserves check (r4). The pilot now has 33 installed functions (21 + 12).

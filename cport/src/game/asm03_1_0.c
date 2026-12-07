@@ -527,6 +527,54 @@ Next battleObject_queueRealWorldNaviIconOAM_8033BE8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── internet_tickAlertSoundTimer ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R2, R4, R5, R6, R7, R10 };
+}
+
+/* Alert sound countdown. The byte at +7 counts down once per tick. When it
+ * reaches 1 or below, play the alert sound and reload the counter with 0x60. */
+#define ALERT_SOUND_ID      0x9A
+#define ALERT_SOUND_RELOAD  0x60
+#define OFS_TIMER           7
+
+typedef struct {
+    u32 r2;
+    u32 r5;
+} TimerTickResult;
+
+/* Returns the r2 and r5 values to leave behind. */
+static TimerTickResult tick_alert_sound_timer(u32 r2, u32 r5) {
+    u32 timer = LD8(r5 + OFS_TIMER);
+    TimerTickResult out = { r2, r5 };
+
+    if ((s32)timer > 1) {
+        ST8(r5 + OFS_TIMER, timer - 1);
+        return out;
+    }
+
+    /* The sound call clobbers r2 and r5, so the reload uses the returned r5. */
+    call_PlaySoundEffect_result snd = call_PlaySoundEffect(ALERT_SOUND_ID, r2);
+    out.r2 = snd.r2;
+    out.r5 = snd.r5;
+    ST8(out.r5 + OFS_TIMER, ALERT_SOUND_RELOAD);
+    return out;
+}
+
+/* internet_tickAlertSoundTimer(r2, r5) -> r2 r5 (r4 r6 r7 r10 come from the sound call) */
+Next internet_tickAlertSoundTimer(void) {
+    TimerTickResult t = tick_alert_sound_timer(R2, R5);
+    R2 = t.r2;
+    R5 = t.r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── gfxTransfer_8033DA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_GetCurPETNavi_result;
@@ -1050,6 +1098,36 @@ Next transmission_BeginTransmissionScene_80341F8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ho_8034218 ── */
+/* ho_8034218: per-object state tick. Calls the handler selected by the object's
+ * state byte (+1) through the jump table, then increments its tick counter (+8).
+ * Inputs: r5 = object pointer. Outputs: none (r8-r12 are whatever callees leave).
+ * Flags and r0-r4 are not used by callers. */
+#define OBJ_STATE_INDEX_OFFSET 1
+#define OBJ_TICK_COUNT_OFFSET  8
+
+/* Calls guest code at `address` (Thumb address, low bit set) and returns when it
+ * returns. The handlers are ordinary AAPCS functions, so r5 (the object pointer)
+ * is preserved across the call. */
+static void call_through_address(u32 address) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(address);
+}
+
+static void run_object_state_tick(u32 obj) {
+    /* The state byte is used directly as a byte offset into the table, unscaled. */
+    u32 state_index = LD8(obj + OBJ_STATE_INDEX_OFFSET);
+    u32 handler = LD32(A_jt_8034230 + state_index);
+
+    call_through_address(handler);
+
+    ST32(obj + OBJ_TICK_COUNT_OFFSET, LD32(obj + OBJ_TICK_COUNT_OFFSET) + 1);
+}
+
+Next ho_8034218(void) {
+    run_object_state_tick(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── map_setupEnterMapAfterWarp_803423C ── */
 /* map_setupEnterMapAfterWarp_803423C: begin the enter-map sequence after a warp.
  * Switches the main jumptable to state 4, blanks video memory and the
@@ -1093,6 +1171,92 @@ Next map_setupEnterMapAfterWarp_803423C(void) {
      * the previous call returned, exactly as the original does. */
     GUEST_CALL(musicGameState_8000784);
 
+    RETURN_TO_CALLER();
+}
+
+/* ── initJackInAnimationScreen ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result;
+/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
+static inline call_toolkit_applyOverlayPalette_80015FC_result call_toolkit_applyOverlayPalette_80015FC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
+    return (call_toolkit_applyOverlayPalette_80015FC_result){ R3 };
+}
+
+typedef struct { u32 r2, r3; } call_zeroFillVRAM_result;
+/* register form: generated wrapper: zeroFillVRAM has no typed C interface yet */
+static inline call_zeroFillVRAM_result call_zeroFillVRAM(void) {
+    GUEST_CALL(zeroFillVRAM);
+    return (call_zeroFillVRAM_result){ R2, R3 };
+}
+
+typedef struct { u32 r1, r2, r3; } call_ZeroFillGFX30025c0_result;
+/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
+static inline call_ZeroFillGFX30025c0_result call_ZeroFillGFX30025c0(void) {
+    GUEST_CALL(ZeroFillGFX30025c0);
+    return (call_ZeroFillGFX30025c0_result){ R1, R2, R3 };
+}
+
+typedef struct { u32 r5; } call_decompJackInAnimationGfx_8034314_result;
+/* register form: generated wrapper: decompJackInAnimationGfx_8034314 has no typed C interface yet */
+static inline call_decompJackInAnimationGfx_8034314_result call_decompJackInAnimationGfx_8034314(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(decompJackInAnimationGfx_8034314);
+    return (call_decompJackInAnimationGfx_8034314_result){ R5 };
+}
+
+/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
+static inline void call_SetRenderInfoLCDControl(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetRenderInfoLCDControl);
+}
+
+typedef struct { u32 r5; } call_SetScreenFade_result;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result){ R5 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_80343B0_result;
+/* register form: generated wrapper: sub_80343B0 has no typed C interface yet */
+static inline call_sub_80343B0_result call_sub_80343B0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_80343B0);
+    return (call_sub_80343B0_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+/* Set up the Jack In animation screen: clear VRAM and graphics, load the
+ * animation graphics, set the LCD mode and fade, then run the per-frame
+ * setup sub-routine. state is the screen's state block (r5 on entry). */
+static call_sub_80343B0_result init_jack_in_animation_screen(u32 state) {
+    call_toolkit_applyOverlayPalette_80015FC(9);
+    call_zeroFillVRAM();
+    call_ZeroFillGFX30025c0();
+    state = call_decompJackInAnimationGfx_8034314(state).r5;
+    call_SetRenderInfoLCDControl(0x1341);
+
+    ST16(state + 4, 0x50);
+    ST32(state + 8, 0);
+    state = call_SetScreenFade(0, 4).r5;
+    ST8(state + 1, 4);
+
+    return call_sub_80343B0(state);
+}
+
+/* initJackInAnimationScreen: r5 = state block. Returns r5 and r8-r12 as set by
+ * the per-frame setup sub-routine. */
+Next initJackInAnimationScreen(void) {
+    call_sub_80343B0_result out = init_jack_in_animation_screen(R5);
+    R5 = out.r5;
+    R8 = out.r8;
+    R9 = out.r9;
+    R10 = out.r10;
+    R11 = out.r11;
+    R12 = out.r12;
     RETURN_TO_CALLER();
 }
 
@@ -1141,6 +1305,41 @@ static void fade_timer_tick(u32 fade_state) {
 /* fadeTimerTick_80342A4 (r5 = fade state ptr) → void */
 Next fadeTimerTick_80342A4(void) {
     fade_timer_tick(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_worldMapTick ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_IsScreenFadeActive_result;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_80343B0_result_ow_worldMapTick;
+/* register form: generated wrapper: sub_80343B0 has no typed C interface yet */
+static inline call_sub_80343B0_result_ow_worldMapTick call_sub_80343B0_ow_worldMapTick(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_80343B0);
+    return (call_sub_80343B0_result_ow_worldMapTick){ R5, R8, R9, R10, R11, R12 };
+}
+
+/* ow_worldMapTick: while no screen fade is running, reset the overworld
+ * state (byte 0 = 8, byte 1 = 0), then run the overworld update.
+ * state = the overworld state pointer (r5). */
+static void world_map_tick(u32 state) {
+    if (!call_IsScreenFadeActive().z) {
+        ST8(state, 8);
+        ST8(state + 1, 0);
+    }
+    (void)call_sub_80343B0_ow_worldMapTick(state);
+}
+
+/* ow_worldMapTick: r5 = state pointer, r10 passed through
+ * -> r5 r8 r9 r10 r11 r12 (left by sub_80343B0) */
+Next ow_worldMapTick(void) {
+    world_map_tick(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1922,6 +2121,79 @@ Next maybeStartEntranceCutscene_8034F68(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── map_dispatchInternetGroupHook ── */
+/* map_dispatchInternetGroupHook: 08035028-08035054 THUMB (bn6f asm03_1_0.s:2677).
+ * Calls the per-group hook from the internet map group jump table, if the
+ * current map group has one. r1 and r2 are the results; r4-r7 are preserved. */
+
+struct internet_hook_regs {
+    u32 r1;
+    u32 r2;
+};
+
+/* Calls the hook with the registers the original sets up. Returns r1 and r2 as the
+ * callee leaves them, and restores r4-r7 to their entry values as the original's
+ * pop does. */
+/* register form: the hook is a guest code address reached through a jump table,
+ * and the original's push/pop restores r4-r7 after the call, so they are saved and
+ * restored here. */
+static struct internet_hook_regs call_internet_group_hook(u32 hook, u32 map_index,
+                                                          u32 map_number, u32 game_state,
+                                                          u32 table_offset) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+    struct internet_hook_regs out;
+
+    R0 = map_index;
+    R1 = map_number;
+    R2 = 0xFF;
+    R5 = game_state;
+    R6 = hook;
+    R7 = table_offset;
+    GUEST_CALL_ADDR(hook);
+
+    out.r1 = R1;
+    out.r2 = R2;
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    return out;
+}
+
+/* toolkit: the Toolkit pointer (r10). Returns r1/r2 as the original leaves them. */
+static struct internet_hook_regs dispatch_internet_group_hook(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 saved_map_id = LD32(game_state + oGameState_SavedRealWorldMapId);
+    u32 map_number = saved_map_id >> 8;
+    u32 map_index = saved_map_id & 0xFF;
+    u32 map_group = LD8(game_state + oGameState_MapGroup);
+    struct internet_hook_regs no_hook = { map_number, 0xFF };
+    u32 table_offset;
+    u32 hook;
+
+    /* Only map groups at or above INTERNET_MAP_GROUP_START have a hook. */
+    if ((s32)map_group < (s32)INTERNET_MAP_GROUP_START)
+        return no_hook;
+
+    table_offset = (map_group - INTERNET_MAP_GROUP_START) << 2;
+    hook = LD32(A_UnkInternetMapGroupJumptable_8034784 + table_offset);
+    if (hook == 0)
+        return no_hook;
+
+    return call_internet_group_hook(hook, map_index, map_number, game_state, table_offset);
+}
+
+/* map_dispatchInternetGroupHook: r10 = toolkit pointer; r1, r2 are written back. */
+Next map_dispatchInternetGroupHook(void) {
+    struct internet_hook_regs out = dispatch_internet_group_hook(R10);
+    R1 = out.r1;
+    R2 = out.r2;
+    RETURN_TO_CALLER();
+}
+
 /* ── tryStartNotificationCutscene_8035054 ── */
 /* tryStartNotificationCutscene_8035054: decide whether to start the "notification" cutscene.
  * Returns r0 = 0 if the cutscene was started, r0 = 1 if it was blocked. */
@@ -2056,6 +2328,76 @@ static void npc_spawn_overworld_npc_objects(u32 toolkit) {
 /* npc_spawnOverworldNPCObjectsForMap(r10 = toolkit ptr) -> r0-r3 from callees */
 Next npc_spawnOverworldNPCObjectsForMap(void) {
     npc_spawn_overworld_npc_objects(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── mapObject_spawnMapObjectsForMap ── */
+/* Call one map-object spawn handler from the jump table. The handler expects the
+ * table offset in r0, its own address in r2 (the original's bx target), and the
+ * game state pointer in r3. */
+/* register form: the callee takes its arguments in R0, R2 and R3 and is reached
+ * through a code address loaded from a jump table, so the call cannot be typed. */
+static void call_spawn_handler(u32 handler, u32 table_offset, u32 game_state) {
+    R0 = table_offset;
+    R2 = handler;
+    R3 = game_state;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Spawn the map objects for the current map group. Map groups at or above
+ * INTERNET_MAP_GROUP_START use the internet jump table, which is indexed from
+ * the group's first entry. All other groups use the real-world table. */
+static void spawn_map_objects_for_map(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 map_group = LD8(game_state + oGameState_MapGroup);
+    u32 table;
+    u32 group_index;
+
+    if (map_group >= INTERNET_MAP_GROUP_START) {
+        table = A_InternetSpawnMapObjectJumptable;
+        group_index = map_group - INTERNET_MAP_GROUP_START;
+    } else {
+        table = A_RealWorldSpawnMapObjectJumptable;
+        group_index = map_group;
+    }
+
+    /* Each jump table entry is one 4-byte handler address. */
+    u32 table_offset = group_index << 2;
+    u32 handler = LD32(table + table_offset);
+
+    call_spawn_handler(handler, table_offset, game_state);
+}
+
+/* mapObject_spawnMapObjectsForMap: 0803516C-08035194 THUMB
+ * inputs: r10 (toolkit), lr; the caller's lr is restored on return. */
+Next mapObject_spawnMapObjectsForMap(void) {
+    spawn_map_objects_for_map(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── npc_freeAllObjectsIfDifferentMap_80351b4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_npc_freeAllObjectsThenSpawnObjectsFromList_result;
+/* register form: generated wrapper: npc_freeAllObjectsThenSpawnObjectsFromList has no typed C interface yet */
+static inline call_npc_freeAllObjectsThenSpawnObjectsFromList_result call_npc_freeAllObjectsThenSpawnObjectsFromList(u32 r0, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(npc_freeAllObjectsThenSpawnObjectsFromList);
+    return (call_npc_freeAllObjectsThenSpawnObjectsFromList_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Free every NPC object, then spawn the objects described by the list at dword_80351C4.
+ * r5-r7 are passed through to the callee unchanged. */
+static void reset_npc_objects_from_list(u32 r5, u32 r6, u32 r7) {
+    call_npc_freeAllObjectsThenSpawnObjectsFromList(A_dword_80351C4, r5, r6, r7);
+}
+
+/* npc_freeAllObjectsIfDifferentMap_80351b4: no outputs of its own. The callee's
+ * registers and flags are already left in place by the wrapper call. */
+Next npc_freeAllObjectsIfDifferentMap_80351b4(void) {
+    reset_npc_objects_from_list(R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -2661,6 +3003,36 @@ Next clearWorkBuffer_2000DC0_80356EC(void) {
     R0 = A_dword_2000DC0; /* buffer address */
     R1 = 0x100;           /* size in bytes */
     GUEST_CALL(ZeroFillByWord);
+    RETURN_TO_CALLER();
+}
+
+/* ── req_enqueue ── */
+#define REQ_QUEUE_SLOTS 0x20   /* 32 request slots */
+#define REQ_SLOT_SIZE   8      /* [+0] head word (0 = free), [+4] payload */
+
+/* Store a request in the first free slot of the queue at A_dword_2000DC0.
+ * Returns 0 if a slot was taken. Otherwise returns the head word of the last
+ * slot checked, which is nonzero because the whole queue is full. */
+static u32 enqueue_request(u32 payload, u32 head_word) {
+    u32 slot = A_dword_2000DC0;
+    u32 word = 0;
+
+    for (u32 i = 0; i < REQ_QUEUE_SLOTS; i++) {
+        word = LD32(slot);
+        if (word == 0) {
+            ST32(slot + 4, payload);
+            ST32(slot, head_word);
+            return 0;
+        }
+        slot += REQ_SLOT_SIZE;
+    }
+    return word;
+}
+
+/* req_enqueue(r0 = payload, r1 = head word, lr = return) -> r3.
+ * The original's push/pop restores r4, r5, r7, so the adapter leaves them alone. */
+Next req_enqueue(void) {
+    R3 = enqueue_request(R0, R1);
     RETURN_TO_CALLER();
 }
 
