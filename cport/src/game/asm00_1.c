@@ -9,29 +9,24 @@
 #include "runtime.h"
 
 /* ── clearBattleObjectLinkedLists_800318C ── */
-/* clearBattleObjectLinkedLists_800318C: reset the battle object linked lists
- * to an empty state before a battle is set up.
- *
- * The battle objects form a doubly linked list with a sentinel node:
- *   - eBattleObjectsLinkedListStart holds first / last pointers (0 / sentinel),
- *   - eBattleObjectsLinkedListSentinel_Prev is the sentinel, pointing back to
- *     the start block and having a NULL next pointer.
- * eUnkBattleObjectLinkedList is cleared to NULL as well.
- * Leaves R2 = list head address, R3 = 0 (as the original does). */
+/* Reset the battle object linked lists. The unk list head is cleared. The main
+ * list becomes an empty ring: its head points forward to the sentinel, and the
+ * sentinel points back to the head. Each node's second word is its link. */
+static void clear_battle_object_linked_lists(void) {
+    u32 list_head = A_eBattleObjectsLinkedListStart;
+    u32 sentinel = A_eBattleObjectsLinkedListSentinel;
+    u32 unk_list_head = A_eUnkBattleObjectLinkedList;
+
+    ST32(unk_list_head, 0);      /* unk list: empty */
+    ST32(list_head, 0);          /* head: no previous node */
+    ST32(list_head + 4, sentinel); /* head -> sentinel */
+    ST32(sentinel, list_head);   /* sentinel -> head */
+    ST32(sentinel + 4, 0);       /* sentinel: no next node */
+}
+
+/* clearBattleObjectLinkedLists_800318C() -> () */
 Next clearBattleObjectLinkedLists_800318C(void) {
-    u32 start = A_eBattleObjectsLinkedListStart;      /* list head block */
-    u32 sentinel = A_eBattleObjectsLinkedListSentinel_Prev; /* sentinel node */
-    u32 unk = A_eUnkBattleObjectLinkedList;
-
-    R2 = unk;
-    R3 = 0;
-
-    ST32(unk, R3);        /* eUnkBattleObjectLinkedList = NULL */
-    ST32(start, R3);      /* list start: first object = NULL */
-    ST32(start + 4, sentinel); /* list start: last = sentinel */
-    ST32(sentinel, start);     /* sentinel: prev = list start */
-    ST32(sentinel + 4, R3);    /* sentinel: next = NULL */
-
+    clear_battle_object_linked_lists();
     RETURN_TO_CALLER();
 }
 
@@ -260,93 +255,169 @@ Next SpawnBattleObjectCommon(void) {
 }
 
 /* ── object_spawnType1 ── */
-/* object_spawnType1(r0 = obj_idx, r1 = x, r2 = y, r3 = z, r4 = params)
- * -> r5 = spawned BattleObject (0 if the spawn failed).
- *
- * Spawns a battle object of type 1. The five word arguments are copied into
- * a context block on the stack, which SpawnBattleObjectCommon reads while
- * creating the object. If spawning succeeded, object_attachToEUnkBattleObjectLinkedList_8003400 runs the
- * type-1 specific initialisation on the new object (passed in r5). */
-Next object_spawnType1(void) {
-    /* Frame layout, matching the original push {r7,lr} + 0x14 byte block:
-     *   ctx+0x00..0x10  the five spawn arguments (r0-r4)
-     *   ctx+0x14        saved r7 slot
-     *   ctx+0x18        saved lr slot */
-    u32 ctx = SP -= 0x1C;
-
-    u32 r7_in = R7;
-    u32 objIdx = R0, x = R1, y = R2, z = R3, params = R4;
-
-    ST32(ctx + 0x00, objIdx);
-    ST32(ctx + 0x04, x);
-    ST32(ctx + 0x08, y);
-    ST32(ctx + 0x0C, z);
-    ST32(ctx + 0x10, params);
-    ST32(ctx + 0x14, r7_in);
-    ST32(ctx + 0x18, LR);
-
-    /* While the callees run, r7 points just past the argument block,
-     * exactly as it does in the original. */
-    R7 = ctx + 0x14;
-
-    R0 = 1;              /* object type 1 */
-    R1 = ctx;            /* spawn context block */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_SpawnBattleObjectCommon_result_object_spawnType1;
+/* register form: generated wrapper: SpawnBattleObjectCommon has no typed C interface yet */
+static inline call_SpawnBattleObjectCommon_result_object_spawnType1 call_SpawnBattleObjectCommon_object_spawnType1(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SpawnBattleObjectCommon);
+    return (call_SpawnBattleObjectCommon_result_object_spawnType1){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    u32 obj = R5;
-    if (obj != 0) {
-        /* Type-1 specific initialisation of the new object in r5;
-         * r0-r3 still hold SpawnBattleObjectCommon's results, as in the
-         * original. */
-        GUEST_CALL(object_attachToEUnkBattleObjectLinkedList_8003400);
+typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_attachToEUnkBattleObjectLinkedList_8003400_result;
+/* register form: generated wrapper: object_attachToEUnkBattleObjectLinkedList_8003400 has no typed C interface yet */
+static inline call_object_attachToEUnkBattleObjectLinkedList_8003400_result call_object_attachToEUnkBattleObjectLinkedList_8003400(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_attachToEUnkBattleObjectLinkedList_8003400);
+    return (call_object_attachToEUnkBattleObjectLinkedList_8003400_result){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Operands that reproduce a given N/Z/C/V state. An ADDS of add_lhs and add_rhs sets C and V;
+ * a MOVS-style result of zn_value then sets N and Z and leaves C and V alone. */
+typedef struct {
+    u32 add_lhs;
+    u32 add_rhs;
+    u32 zn_value;
+} spawn_flag_operands;
+
+static spawn_flag_operands operands_for_flags(bool zero, bool negative, bool carry, bool overflow) {
+    spawn_flag_operands ops;
+
+    /* Addends whose sum has exactly this carry and overflow. */
+    if (carry && overflow) {
+        ops.add_lhs = 0x80000000u;
+        ops.add_rhs = 0x80000000u;
+    } else if (carry) {
+        ops.add_lhs = 0xFFFFFFFFu;
+        ops.add_rhs = 1;
+    } else if (overflow) {
+        ops.add_lhs = 0x7FFFFFFFu;
+        ops.add_rhs = 1;
     } else {
-        /* Spawn failed: the original's `tst r5, r5` is the last flag
-         * setting on this path. */
-        SET_FLAGS_NZ(obj);
+        ops.add_lhs = 0;
+        ops.add_rhs = 0;
     }
 
-    R7 = r7_in;
+    /* A result value with this zero and negative state. */
+    if (zero)
+        ops.zn_value = 0;
+    else if (negative)
+        ops.zn_value = 0x80000000u;
+    else
+        ops.zn_value = 1;
+
+    return ops;
+}
+
+/* Writes the five-word argument block, calls SpawnBattleObjectCommon(1, block), and attaches
+ * the spawned object if one came back. Returns the flag state the original leaves behind. */
+static spawn_flag_operands spawn_object_type1_body(u32 obj_idx, u32 x, u32 y, u32 z_pos,
+                                                   u32 params, u32 block) {
+    ST32(block + 0,  obj_idx);
+    ST32(block + 4,  x);
+    ST32(block + 8,  y);
+    ST32(block + 12, z_pos);
+    ST32(block + 16, params);
+
+    call_SpawnBattleObjectCommon_result_object_spawnType1 spawned = call_SpawnBattleObjectCommon_object_spawnType1(1, block);
+
+    /* tst r5, r5 with r5 == 0: Z set, N clear. C and V are still those of the spawn call. */
+    if (spawned.r5 == 0)
+        return operands_for_flags(true, false, spawned.c, spawned.v);
+
+    call_object_attachToEUnkBattleObjectLinkedList_8003400_result attached =
+        call_object_attachToEUnkBattleObjectLinkedList_8003400(spawned.r5);
+    return operands_for_flags(attached.z, attached.n, attached.c, attached.v);
+}
+
+/* object_spawnType1 (0x08003320): the original's push/pop of r7/lr is not reproduced. The
+ * argument block sits 0x1C below the entry SP, which is where the original builds it. */
+Next object_spawnType1(void) {
+    /* register form: the callee reads its argument block through r1, so the block must sit at
+     * a real guest address. SP is moved down to it for the call and restored afterwards. */
+    SP -= 0x1C;
+    spawn_flag_operands ops = spawn_object_type1_body(R0, R1, R2, R3, R4, SP);
     SP += 0x1C;
+    SET_FLAGS_ADD(ops.add_lhs, ops.add_rhs);
+    SET_FLAGS_NZ(ops.zn_value);
     RETURN_TO_CALLER();
 }
 
 /* ── object_spawnType3 ── */
-/* object_spawnType3(r0-r4 = spawn arguments for the new object):
- * Spawns a battle object of type 3. The five arguments (r0-r4) are handed to
- * SpawnBattleObjectCommon through a 5-word block on the stack; r7 points just
- * past that block while the callee runs. If an object was actually created,
- * its type-3 initializer (object_attachToEUnkBattleObjectLinkedList_8003400) runs immediately.
- * Returns the new object pointer in r5; flags come from the initializer when
- * one ran, otherwise from testing the pointer against zero. */
-Next object_spawnType3(void) {
-    u32 savedR7 = R7;
-
-    /* Frame: 0x14 bytes of spawn arguments (r0-r4) at the bottom, the saved
-     * r7/lr pair above them - the same layout the original pushes/stores. */
-    SP -= 0x1C;
-    u32 args = SP;
-    ST32(args, R0);
-    ST32(args + 4, R1);
-    ST32(args + 8, R2);
-    ST32(args + 12, R3);
-    ST32(args + 16, R4);
-    ST32(args + 20, savedR7);
-    ST32(args + 24, LR);
-
-    /* stmia r7! leaves r7 pointing past the argument block */
-    R7 = args + 0x14;
-
-    R0 = 3;                        /* object type 3 */
-    R1 = args;                     /* argument block on the stack */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_SpawnBattleObjectCommon_result_object_spawnType3;
+/* register form: generated wrapper: SpawnBattleObjectCommon has no typed C interface yet */
+static inline call_SpawnBattleObjectCommon_result_object_spawnType3 call_SpawnBattleObjectCommon_object_spawnType3(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SpawnBattleObjectCommon);
+    return (call_SpawnBattleObjectCommon_result_object_spawnType3){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* tst r5, r5: did the spawn succeed? */
-    SET_FLAGS_NZ(R5);
-    if (R5 != 0)
-        GUEST_CALL(object_attachToEUnkBattleObjectLinkedList_8003400);   /* run the new object's initializer */
+typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_attachToEUnkBattleObjectLinkedList_8003400_result_object_spawnType3;
+/* register form: generated wrapper: object_attachToEUnkBattleObjectLinkedList_8003400 has no typed C interface yet */
+static inline call_object_attachToEUnkBattleObjectLinkedList_8003400_result_object_spawnType3 call_object_attachToEUnkBattleObjectLinkedList_8003400_object_spawnType3(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_attachToEUnkBattleObjectLinkedList_8003400);
+    return (call_object_attachToEUnkBattleObjectLinkedList_8003400_result_object_spawnType3){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    SP += 0x1C;
-    R7 = savedR7;
+/* object_spawnType3: 08003358-08003374 THUMB
+ *   inputs:  r0 r1 r2 r3 r4 lr
+ *   outputs: nz c v r0 r1 r2 r3 r4 r5 r6 r7 lr
+ *   preserved: r4 r6 r7
+ *
+ * Spawns a battle object with a 5-word context on the stack. If the spawn
+ * returns a non-null object, it is attached to the battle object list.
+ * Returns the N/Z result that the original's last flag-setting instruction
+ * produces: 0 (Z set) when nothing was attached, otherwise the flags left by
+ * the attach call. The adapter applies it with SET_FLAGS_NZ. */
+
+#define SPAWN_CONTEXT_SIZE 0x14   /* five argument words stored on the stack */
+#define SPAWN_FRAME_SIZE   0x1C   /* saved r7/lr (8 bytes) + context (0x14), as the original's push and sub */
+
+/* Build the N/Z result for SET_FLAGS_NZ: N is bit 31 and Z is value == 0. */
+static u32 nz_result(bool z, bool n) {
+    if (n)
+        return 0x80000000u;
+    if (z)
+        return 0;
+    return 1;
+}
+
+/* Body: arg0..arg4 are the original r0..r4, context is the guest address of the stack buffer. */
+static u32 spawn_type3_body(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 context) {
+    /* Store the five arguments into the context buffer. */
+    ST32(context + 0,  arg0);
+    ST32(context + 4,  arg1);
+    ST32(context + 8,  arg2);
+    ST32(context + 12, arg3);
+    ST32(context + 16, arg4);
+
+    /* Spawn object type 3 using the context. */
+    call_SpawnBattleObjectCommon_result_object_spawnType3 spawn = call_SpawnBattleObjectCommon_object_spawnType3(3, context);
+
+    /* No object was spawned: tst r5, r5 leaves Z set and N clear. */
+    if (spawn.r5 == 0)
+        return nz_result(true, false);
+
+    /* Attach the new object. Its call leaves the flags it sets. */
+    call_object_attachToEUnkBattleObjectLinkedList_8003400_result_object_spawnType3 attach =
+        call_object_attachToEUnkBattleObjectLinkedList_8003400_object_spawnType3(spawn.r5);
+    return nz_result(attach.z, attach.n);
+}
+
+/* object_spawnType3 entry point */
+Next object_spawnType3(void) {
+    /* register form: the spawn context is a stack buffer whose guest address is passed to
+     * SpawnBattleObjectCommon, so SP is moved here, and LR is saved because the calls clobber it. */
+    u32 return_addr = LR;
+    SP -= SPAWN_FRAME_SIZE;
+    u32 nz_value = spawn_type3_body(R0, R1, R2, R3, R4, SP);
+    SP += SPAWN_FRAME_SIZE;
+    LR = return_addr;
+    SET_FLAGS_NZ(nz_value);
     RETURN_TO_CALLER();
 }
 
@@ -399,139 +470,165 @@ Next sub_8003374(void) {
 }
 
 /* ── object_spawnType4 ── */
-/* object_spawnType4(r0-r4 = spawn parameters):
- * Spawns a type-4 battle object. The five parameter words are copied into a
- * context block on the stack, which is what SpawnBattleObjectCommon expects
- * in r1. If an object was actually created (non-zero pointer in r5), its
- * initializer object_attachToEUnkBattleObjectLinkedList_8003400 runs immediately with the spawn results still in
- * the registers.
- * Returns the object pointer; r4, r6 and r7 are preserved. */
-Next object_spawnType4(void) {
-    u32 saved_r7 = R7;
-
-    /* Frame layout as in the original: 8 bytes for the saved r7/lr pair,
-     * then the 0x14-byte parameter block at the bottom. */
-    u32 block = SP - 0x1C;
-    SP = block;
-    ST32(block + 0x14, saved_r7);
-    ST32(block + 0x18, LR);
-
-    /* stmia block!, {r0-r4}: pack the spawn parameters */
-    ST32(block + 0x00, R0);
-    ST32(block + 0x04, R1);
-    ST32(block + 0x08, R2);
-    ST32(block + 0x0C, R3);
-    ST32(block + 0x10, R4);
-
-    R0 = 4;             /* object type 4 */
-    R1 = block;         /* -> parameter block on the stack */
-    R7 = block + 0x14;  /* r7 ends up pointing past the block, as in the original */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_SpawnBattleObjectCommon_result_object_spawnType4;
+/* register form: generated wrapper: SpawnBattleObjectCommon has no typed C interface yet */
+static inline call_SpawnBattleObjectCommon_result_object_spawnType4 call_SpawnBattleObjectCommon_object_spawnType4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SpawnBattleObjectCommon);
+    return (call_SpawnBattleObjectCommon_result_object_spawnType4){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    if (R5 != 0) {
-        /* Object created: run its initializer, which reads r0-r5 and r7. */
-        GUEST_CALL(object_attachToEUnkBattleObjectLinkedList_8003400);
-    } else {
-        /* No object: hand the tst r5, r5 flags to the caller. */
-        SET_FLAGS_NZ(R5);
-    }
+typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_attachToEUnkBattleObjectLinkedList_8003400_result_object_spawnType4;
+/* register form: generated wrapper: object_attachToEUnkBattleObjectLinkedList_8003400 has no typed C interface yet */
+static inline call_object_attachToEUnkBattleObjectLinkedList_8003400_result_object_spawnType4 call_object_attachToEUnkBattleObjectLinkedList_8003400_object_spawnType4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_attachToEUnkBattleObjectLinkedList_8003400);
+    return (call_object_attachToEUnkBattleObjectLinkedList_8003400_result_object_spawnType4){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R7 = saved_r7;      /* pop {r7} */
-    SP += 0x1C;
+/* Spawn a type-4 battle object. The entry registers r0..r4 are copied to a
+ * 20-byte scratch buffer at ctx_stack, which is passed to
+ * SpawnBattleObjectCommon along with obj_type 4. If a non-null object came
+ * back, it is attached to the linked list.
+ * Returns a value whose N and Z match the flags the original leaves behind.
+ * C and V are left as the last call set them. */
+static u32 spawn_type4_object(u32 in_r0, u32 in_r1, u32 in_r2, u32 in_r3, u32 in_r4, u32 ctx_stack) {
+    ST32(ctx_stack + 0, in_r0);
+    ST32(ctx_stack + 4, in_r1);
+    ST32(ctx_stack + 8, in_r2);
+    ST32(ctx_stack + 12, in_r3);
+    ST32(ctx_stack + 16, in_r4);
+
+    call_SpawnBattleObjectCommon_result_object_spawnType4 spawned = call_SpawnBattleObjectCommon_object_spawnType4(4, ctx_stack);
+    u32 battle_object = spawned.r5;
+
+    /* tst r5, r5: a null object skips the attach, leaving N clear and Z set. */
+    if (battle_object == 0)
+        return 0;
+
+    call_object_attachToEUnkBattleObjectLinkedList_8003400_result_object_spawnType4 attached =
+        call_object_attachToEUnkBattleObjectLinkedList_8003400_object_spawnType4(battle_object);
+
+    /* The attach call set the flags last. Return a value with the same N and Z.
+     * One value cannot carry both Z and N set, so Z takes priority there. */
+    if (attached.z)
+        return 0;
+    if (attached.n)
+        return 0x80000000u;
+    return 1;
+}
+
+/* object_spawnType4 (0x080033AC): thin adapter. Reserves the 28-byte frame that
+ * the original builds with push {r7,lr} and sub sp, #0x14, so the scratch buffer
+ * sits at the same guest address as in the original. The push itself is not
+ * reproduced. */
+Next object_spawnType4(void) {
+    SP -= 0x1C;   /* register form: the scratch buffer's guest address (SP) is passed to the callee */
+    u32 flag_source = spawn_type4_object(R0, R1, R2, R3, R4, SP);
+    SP += 0x1C;   /* register form: release the frame */
+    SET_FLAGS_NZ(flag_source);
     RETURN_TO_CALLER();
 }
 
 /* ── UpdateBattleObjectLinkedList ── */
-/* Offsets used by the battle object linked list (fields at the tail of each object,
- * which is why the caller passes r5 = object end address).
- * The sentinel's "prev" field sits at offset 0, like the objects' own prev field. */
-#define oBattleObject_LinkedList_Prev           0
-#define oBattleObject_LinkedList_Next           4
-#define oBattleObjectsLinkedListSentinel_Prev   0
+/* Result of linking a battle object: the object itself (r0), the sentinel (r1),
+ * and the object that was last before it (r2). */
+typedef struct {
+    u32 object;
+    u32 sentinel;
+    u32 prev;
+} BattleObjectLink;
 
-/* UpdateBattleObjectLinkedList (0x08003428):
- * Append the newly created battle object (whose end address the caller left in r5) to
- * the tail of the battle object list, i.e. right before the sentinel that marks the
- * end of the list.
- *   inputs:  r5 = end of the new object (object start = r5 - oBattleObject_LinkedList_Size)
- *   outputs: r0 = new object, r1 = sentinel, r2 = previous last object,
- *            nz/c/v from the subtraction that computed the object address
- * List layout: ... <-> prev <-> new <-> sentinel                             */
+/* Appends the object whose LinkedList field is at linkField to the end of the
+ * battle object list, just before the sentinel. */
+static BattleObjectLink append_battle_object(u32 linkField) {
+    BattleObjectLink link;
+
+    /* The object's base address is the link field minus the field's offset. */
+    link.object = linkField - oBattleObject_LinkedList_Size;
+    link.sentinel = A_eBattleObjectsLinkedListSentinel;
+
+    /* The current last element is the sentinel's previous pointer. */
+    link.prev = LD32(link.sentinel + oBattleObjectsLinkedListSentinel_Prev);
+
+    /* Splice the object in: prev <-> object <-> sentinel. */
+    ST32(link.prev + oBattleObject_LinkedList_Next, link.object);
+    ST32(link.object + oBattleObject_LinkedList_Prev, link.prev);
+    ST32(link.object + oBattleObject_LinkedList_Next, link.sentinel);
+    ST32(link.sentinel + oBattleObjectsLinkedListSentinel_Prev, link.object);
+
+    return link;
+}
+
+/* UpdateBattleObjectLinkedList: r5 = link field of the object to append.
+ * Outputs r0 = object, r1 = sentinel, r2 = previous last element.
+ * Flags are those of the original SUBS r0, r5, #Size (r5 - Size). */
 Next UpdateBattleObjectLinkedList(void) {
-    /* C: the object being inserted (r5 points one object-size past its start) */
-    u32 newObject = R5 - oBattleObject_LinkedList_Size;
+    BattleObjectLink link = append_battle_object(R5);
+    R0 = link.object;
+    R1 = link.sentinel;
+    R2 = link.prev;
     SET_FLAGS_CMP(R5, oBattleObject_LinkedList_Size);
-
-    /* S: the list sentinel; its prev field holds the current last object */
-    u32 sentinel = A_eBattleObjectsLinkedListSentinel_Prev;
-
-    /* P: the object currently last in the list (the sentinel itself if the list is empty) */
-    u32 prev = LD32(sentinel + oBattleObjectsLinkedListSentinel_Prev);
-
-    /* prev <-> new: make the old last object point forward to the new one */
-    ST32(prev + oBattleObject_LinkedList_Next, newObject);
-
-    /* new's backward link goes to the old last object */
-    ST32(newObject + oBattleObject_LinkedList_Prev, prev);
-
-    /* new's forward link goes to the sentinel (it is now the last object) */
-    ST32(newObject + oBattleObject_LinkedList_Next, sentinel);
-
-    /* the sentinel's backward link now points at the new last object */
-    ST32(sentinel + oBattleObjectsLinkedListSentinel_Prev, newObject);
-
-    R0 = newObject;
-    R1 = sentinel;
-    R2 = prev;
     RETURN_TO_CALLER();
 }
 
 /* ── object_freeMemory ── */
-/* object_freeMemory(r5 = battle object):
- * Releases a battle object: clears its flags byte, frees its slot in the
- * per-type allocation bitmap (slots are handed out from the top bit down,
- * so slot n is bit 31-n), unlinks it from the doubly-linked list of active
- * objects, and calls sprite_makeUnscalable on the list node/header.
- *
- * On return, r0-r3 and the flags are whatever sprite_makeUnscalable left;
- * r5 is preserved. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_makeUnscalable_result;
+/* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
+static inline call_sprite_makeUnscalable_result call_sprite_makeUnscalable(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_makeUnscalable);
+    return (call_sprite_makeUnscalable_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-/* Field offsets into a battle object (not yet named in game.h). */
-#define oBattleObject_Flags         0x00  /* byte: status flags           */
-#define oBattleObject_Type          0x02  /* byte: low nibble = type id   */
-#define oBattleObject_ListIndex     0x03  /* byte: slot in the bitmap     */
-#define oBattleObject_LinkedList_Prev 0x00 /* node = object - LinkedList_Size */
-#define oBattleObject_LinkedList_Next 0x04
+/* Clears a battle object's active flag and its bit in the per-type active
+ * bitfield, then unlinks it from its object list. Returns the old next
+ * pointer, which the original leaves in r2 for the callee. */
+static u32 unlink_battle_object(u32 obj) {
+    u32 typeIndex;
+    u32 bitfieldPtr;
+    u32 listIndex;
+    u32 bitMask;
+    u32 node;
+    u32 prev;
+    u32 next;
 
-Next object_freeMemory(void) {
-    u32 obj = R5;
-
-    /* the object is no longer in use */
+    /* Mark the object as inactive. */
     ST8(obj + oBattleObject_Flags, 0);
 
-    /* free the object's slot in its type's allocation bitmap */
-    u32 type = LD8(obj + oBattleObject_Type) & 0xF;
-    u32 bitmap = LD32(A_ActiveObjectBitfieldPointers + type * 4);
-    u32 listIndex = LD8(obj + oBattleObject_ListIndex);
-    u32 slotBit = (listIndex < 32) ? (0x80000000u >> listIndex) : 0;
-    ST32(bitmap, LD32(bitmap) & ~slotBit);
+    /* Find this object type's active bitfield word. */
+    typeIndex = LD8(obj + oBattleObject_Type) & 0xF;
+    bitfieldPtr = LD32(A_ActiveObjectBitfieldPointers + (typeIndex << 2));
 
-    /* unlink the object from the doubly-linked active object list; the
-     * list node sits in the header just before the object proper */
-    u32 node = obj - oBattleObject_LinkedList_Size;
-    u32 prev = LD32(node + oBattleObject_LinkedList_Prev);
-    u32 next = LD32(node + oBattleObject_LinkedList_Next);
+    /* Build this object's bit (MSB-first) and clear it. A register shift
+     * of 32 or more yields zero on the GBA. */
+    listIndex = LD8(obj + oBattleObject_ListIndex);
+    if (listIndex < 32)
+        bitMask = 0x80000000u >> listIndex;
+    else
+        bitMask = 0;
+    ST32(bitfieldPtr, LD32(bitfieldPtr) & ~bitMask);
+
+    /* Unlink the object's list node from its neighbours. */
+    node = obj - oBattleObject_LinkedList_Size;
+    prev = LD32(node + oBattleObject_LinkedList_Prev);
+    next = LD32(node + oBattleObject_LinkedList_Next);
     ST32(prev + oBattleObject_LinkedList_Next, next);
     ST32(next + oBattleObject_LinkedList_Prev, prev);
 
-    /* clear the sprite scaling of the object's header; pass the same
-     * register state the original does at the call */
-    R0 = node;
-    R1 = prev;
-    R2 = next;
-    R3 = slotBit;
-    GUEST_CALL(sprite_makeUnscalable);
+    return next;
+}
 
+/* object_freeMemory: r5 = battle object. The original sets r2 to the old
+ * next pointer before calling sprite_makeUnscalable, which leaves r2 as it
+ * found it, so r2 is written before the call. Results and flags come from
+ * sprite_makeUnscalable. */
+Next object_freeMemory(void) {
+    R2 = unlink_battle_object(R5);
+    call_sprite_makeUnscalable(R5);
     RETURN_TO_CALLER();
 }
 
@@ -605,60 +702,116 @@ Next InitializeStructsOfObjectType(void) {
 }
 
 /* ── InitializeOWPlayerObjectStruct ── */
-/* InitializeOWPlayerObjectStruct:
- * Initializes the player's overworld object struct (object type 0) by
- * forwarding to the generic struct initializer. All other arguments
- * (r2, r3, r4, r7) are passed through unchanged; results and flags come
- * straight from the callee. */
-#define OVERWORLD_PLAYER_OBJECT 0
-
-Next InitializeOWPlayerObjectStruct(void) {
-    R0 = OVERWORLD_PLAYER_OBJECT;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r7; bool z, n, c, v; } call_InitializeStructsOfObjectType_result;
+/* register form: generated wrapper: InitializeStructsOfObjectType has no typed C interface yet */
+static inline call_InitializeStructsOfObjectType_result call_InitializeStructsOfObjectType(u32 r0) {
+    R0 = r0;
     GUEST_CALL(InitializeStructsOfObjectType);
+    return (call_InitializeStructsOfObjectType_result){ R0, R1, R2, R3, R4, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* InitializeOWPlayerObjectStruct (08003534): initialize the overworld player object's structs.
+ * The callee's bl overwrites LR, so the caller's return address is carried through
+ * and restored before returning. The callee leaves r0-r4, r7 and the flags as its own results. */
+static u32 init_ow_player_object_struct(u32 return_addr) {
+    call_InitializeStructsOfObjectType(OVERWORLD_PLAYER_OBJECT);
+    return return_addr;
+}
+
+/* InitializeOWPlayerObjectStruct: inputs lr; outputs nz c v r0 r1 r2 r3 r4 r7 lr */
+Next InitializeOWPlayerObjectStruct(void) {
+    LR = init_ow_player_object_struct(LR);
     RETURN_TO_CALLER();
 }
 
 /* ── InitializeT1BattleObjectStructs ── */
-
-/* InitializeT1BattleObjectStructs(r2, r3, r4, r7 = args passed through):
- * reset all battle object structs of type T1_BATTLE_OBJECT. */
-Next InitializeT1BattleObjectStructs(void) {
-    R0 = T1_BATTLE_OBJECT;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r7; } call_InitializeStructsOfObjectType_result_InitializeT1BattleObjectStructs;
+/* register form: generated wrapper: InitializeStructsOfObjectType has no typed C interface yet */
+static inline call_InitializeStructsOfObjectType_result_InitializeT1BattleObjectStructs call_InitializeStructsOfObjectType_InitializeT1BattleObjectStructs(u32 r0) {
+    R0 = r0;
     GUEST_CALL(InitializeStructsOfObjectType);
+    return (call_InitializeStructsOfObjectType_result_InitializeT1BattleObjectStructs){ R2, R3, R4, R7 };
+}
+
+/* Initialize the object structs of the T1 battle object type.
+ * The wrapper leaves r2, r3, r4 and r7 as its own call sets them. */
+static void initialize_t1_battle_objects(void) {
+    call_InitializeStructsOfObjectType_InitializeT1BattleObjectStructs(T1_BATTLE_OBJECT);
+}
+
+/* InitializeT1BattleObjectStructs: no arguments, no results of its own.
+ * The original tail-returns to the caller after the callee runs. */
+Next InitializeT1BattleObjectStructs(void) {
+    initialize_t1_battle_objects();
     RETURN_TO_CALLER();
 }
 
 /* ── InitializeT3BattleObjectStructs ── */
-/* InitializeT3BattleObjectStructs(r2, r3, r4, r7 = pass-through arguments):
- * Reset all battle object structs of object type 3 (T3_BATTLE_OBJECT); the
- * caller's r2/r3/r4/r7 arguments are forwarded untouched to
- * InitializeStructsOfObjectType. */
-Next InitializeT3BattleObjectStructs(void) {
-    R0 = 3; /* T3_BATTLE_OBJECT */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r7; } call_InitializeStructsOfObjectType_result_InitializeT3BattleObjectStructs;
+/* register form: generated wrapper: InitializeStructsOfObjectType has no typed C interface yet */
+static inline call_InitializeStructsOfObjectType_result_InitializeT3BattleObjectStructs call_InitializeStructsOfObjectType_InitializeT3BattleObjectStructs(u32 r0) {
+    R0 = r0;
     GUEST_CALL(InitializeStructsOfObjectType);
+    return (call_InitializeStructsOfObjectType_result_InitializeT3BattleObjectStructs){ R2, R3, R4, R7 };
+}
+
+/* Initialize the battle object structs for the T3 object type.
+ * The callee's r2, r3, r4 and r7 results are left in place, as the original does. */
+static void init_t3_battle_object_structs(void) {
+    call_InitializeStructsOfObjectType_InitializeT3BattleObjectStructs(T3_BATTLE_OBJECT);
+}
+
+/* InitializeT3BattleObjectStructs: 08003548-08003552 */
+Next InitializeT3BattleObjectStructs(void) {
+    init_t3_battle_object_structs();
     RETURN_TO_CALLER();
 }
 
 /* ── InitializeT4BattleObjectStructs ── */
-/* InitializeT4BattleObjectStructs:
- * Re-initialize every battle object struct of the T4 (tourney battle) object
- * type (type constant 4). The value is passed straight through to
- * InitializeStructsOfObjectType, which does all the work; the caller's
- * arguments in r2/r3 and its saved r4/r7 must reach it untouched, and the
- * outputs are simply whatever that callee leaves behind. */
-Next InitializeT4BattleObjectStructs(void) {
-    R0 = 4; /* T4_BATTLE_OBJECT */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r7; bool v; } call_InitializeStructsOfObjectType_result_InitializeT4BattleObjectStructs;
+/* register form: generated wrapper: InitializeStructsOfObjectType has no typed C interface yet */
+static inline call_InitializeStructsOfObjectType_result_InitializeT4BattleObjectStructs call_InitializeStructsOfObjectType_InitializeT4BattleObjectStructs(u32 r0) {
+    R0 = r0;
     GUEST_CALL(InitializeStructsOfObjectType);
+    return (call_InitializeStructsOfObjectType_result_InitializeT4BattleObjectStructs){ R1, R2, R3, R4, R7, OVERFLOW_FLAG() };
+}
+
+/* InitializeT4BattleObjectStructs: resets the battle-object structs of the T4 object type.
+ * Takes no arguments. The callee's r7 result is left in place, so the adapter writes no outputs. */
+static void init_t4_battle_object_structs(void) {
+    call_InitializeStructsOfObjectType_InitializeT4BattleObjectStructs(T4_BATTLE_OBJECT);
+}
+
+/* InitializeT4BattleObjectStructs(lr) -> r7 (left by the callee) */
+Next InitializeT4BattleObjectStructs(void) {
+    init_t4_battle_object_structs();
     RETURN_TO_CALLER();
 }
 
 /* ── InitializeOverworldNPCObjectStructs ── */
-/* InitializeOverworldNPCObjectStructs: initialize every overworld object struct
- * of object type 2 (NPC). Delegates to InitializeStructsOfObjectType; r0-r3 are
- * that callee's arguments/scratch, r4 and r7 must survive the call. */
-Next InitializeOverworldNPCObjectStructs(void) {
-    R0 = 2; /* OVERWORLD_NPC_OBJECT */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r7; } call_InitializeStructsOfObjectType_result_InitializeOverworldNPCObjectStructs;
+/* register form: generated wrapper: InitializeStructsOfObjectType has no typed C interface yet */
+static inline call_InitializeStructsOfObjectType_result_InitializeOverworldNPCObjectStructs call_InitializeStructsOfObjectType_InitializeOverworldNPCObjectStructs(u32 r0) {
+    R0 = r0;
     GUEST_CALL(InitializeStructsOfObjectType);
+    return (call_InitializeStructsOfObjectType_result_InitializeOverworldNPCObjectStructs){ R2, R3, R4, R7 };
+}
+
+/* InitializeOverworldNPCObjectStructs: 0800355C-08003566 THUMB, bn6f asm00_1.s:794.
+ * Initializes the structs of every overworld NPC object. The callee leaves r7
+ * (and r2-r4) set, so r7 needs no explicit write here. */
+static void init_overworld_npc_object_structs(void) {
+    call_InitializeStructsOfObjectType_InitializeOverworldNPCObjectStructs(OVERWORLD_NPC_OBJECT);
+}
+
+/* InitializeOverworldNPCObjectStructs(lr) -> r7 (left by the callee) */
+Next InitializeOverworldNPCObjectStructs(void) {
+    init_overworld_npc_object_structs();
     RETURN_TO_CALLER();
 }
 

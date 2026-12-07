@@ -2032,180 +2032,282 @@ Next GetRenderInfoLCDControl(void) {
 }
 
 /* ── renderInfo_8001788 ── */
-/* renderInfo_8001788: zero out the sprite attribute fields of the toolkit's
- * RenderInfo block (r10 = toolkit pointer). The pointer sits at offset 8 in
- * the toolkit struct (the disassembly's RenderInfoPtr slot). Clears every
- * halfword counter/offset used when building the render list, so the next
- * frame starts clean. */
+/* renderInfo_8001788: zero the render-entry counts and BG scroll registers
+ * in the RenderInfo block pointed to by the toolkit (r10).
+ * Leaves no results; r0 and r1 are scratch. */
+static void clear_render_info(u32 toolkit) {
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+
+    ST16(render_info + oRenderInfo_RenderEntryCountA, 0);
+    ST16(render_info + oRenderInfo_RenderEntryCountB, 0);
+    ST16(render_info + oRenderInfo_BGScrollXOffset, 0);
+    ST16(render_info + oRenderInfo_BGScrollY, 0);
+    ST16(render_info + oRenderInfo_BG1ScrollXAlt, 0);
+    ST16(render_info + oRenderInfo_BGScrollY2, 0);
+    ST16(render_info + oRenderInfo_BG3ScrollY, 0);
+    ST16(render_info + oRenderInfo_BG2ScrollX, 0);
+}
+
+/* renderInfo_8001788(r10 = toolkit) -> () */
 Next renderInfo_8001788(void) {
-    u32 renderInfo = LD32(R10 + 8);
-
-    ST16(renderInfo + oRenderInfo_RenderEntryCountA, 0);
-    ST16(renderInfo + oRenderInfo_RenderEntryCountB, 0);
-    ST16(renderInfo + oRenderInfo_BGScrollXOffset, 0);
-    ST16(renderInfo + oRenderInfo_BGScrollY, 0);
-    ST16(renderInfo + oRenderInfo_BG1ScrollXAlt, 0);
-    ST16(renderInfo + oRenderInfo_BGScrollY2, 0);
-    /* the original writes 0x1A before 0x18; the order has no visible effect */
-    ST16(renderInfo + oRenderInfo_BG3ScrollY, 0);
-    ST16(renderInfo + oRenderInfo_BG2ScrollX, 0);
-
+    clear_render_info(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── renderInfo_80017A0 ── */
-/* renderInfo_80017A0: clear the halfword render-info counter (offset 2) of the
- * render info block pointed to by the current toolkit's field at offset 8.
- * Inputs: r10 = toolkit. Outputs: r1 = 0. */
+/* Clear the mosaic size in the render info block that the toolkit points to.
+ * Leaves the rest of the render info untouched. */
+static void clear_render_mosaic_size(u32 toolkit) {
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info + oRenderInfo_MosaicSize, 0);
+}
+
+/* renderInfo_80017A0(r10 = toolkit) -> () */
 Next renderInfo_80017A0(void) {
-    u32 renderInfo = LD32(R10 + 8 /* oToolkit_RenderInfoPtr */);
-    R1 = 0;
-    ST16(renderInfo + 2 /* oRenderInfo_MosaicSize */, R1);
+    clear_render_mosaic_size(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── zeroFillVRAM ── */
-/* zeroFillVRAM: clear all of VRAM by zeroing it in four chunks.
- * BG modes use 0x6000000-0x600BFFF (0x40 units each), and the last
- * chunk 0x600C000-0x600DFFF (0x20 units). Leaves r1 = 0x20. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_ZeroFillByEightWords_result_zeroFillVRAM;
+/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
+static inline call_ZeroFillByEightWords_result_zeroFillVRAM call_ZeroFillByEightWords_zeroFillVRAM(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByEightWords);
+    return (call_ZeroFillByEightWords_result_zeroFillVRAM){ R1, R2, R3 };
+}
+
+/* Zero the four VRAM regions, using the word counts the original passes (8-word units). */
+#define VRAM_REGION_0  0x06000000u
+#define VRAM_REGION_1  0x06004000u
+#define VRAM_REGION_2  0x06008000u
+#define VRAM_REGION_3  0x0600C000u
+
+#define VRAM_REGION_0_UNITS  0x40
+#define VRAM_REGION_1_UNITS  0x40
+#define VRAM_REGION_2_UNITS  0x40
+#define VRAM_REGION_3_UNITS  0x20
+
+static void zero_fill_vram(void) {
+    call_ZeroFillByEightWords_zeroFillVRAM(VRAM_REGION_0, VRAM_REGION_0_UNITS);
+    call_ZeroFillByEightWords_zeroFillVRAM(VRAM_REGION_1, VRAM_REGION_1_UNITS);
+    call_ZeroFillByEightWords_zeroFillVRAM(VRAM_REGION_2, VRAM_REGION_2_UNITS);
+    call_ZeroFillByEightWords_zeroFillVRAM(VRAM_REGION_3, VRAM_REGION_3_UNITS);
+}
+
+/* zeroFillVRAM: () -> (); r2/r3 are left as the last ZeroFillByEightWords call returned them. */
 Next zeroFillVRAM(void) {
-    struct { u32 addr; u32 size; } chunks[4] = {
-        { A_vram_6000000, 0x40 },
-        { 0x6004000,      0x40 },
-        { 0x6008000,      0x40 },
-        { 0x600C000,      0x20 },
-    };
-
-    for (int i = 0; i < 4; i++) {
-        R0 = chunks[i].addr;
-        R1 = chunks[i].size;
-        GUEST_CALL(ZeroFillByEightWords);
-    }
-
-    R0 = chunks[3].addr;
-    R1 = chunks[3].size;
+    zero_fill_vram();
     RETURN_TO_CALLER();
 }
 
 /* ── ZeroFill_byte_3001960 ── */
-/* ZeroFill_byte_3001960: clear the 4-byte palette buffer at palette_3001960
- * by filling 2 halfwords. r2/r3 pass through untouched; r1 and the carry/
- * overflow flags are left exactly as ZeroFillByHalfword leaves them. */
-Next ZeroFill_byte_3001960(void) {
-    R0 = A_palette_3001960;
-    R1 = 2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByHalfword_result;
+/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
+static inline call_ZeroFillByHalfword_result call_ZeroFillByHalfword(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByHalfword);
+    return (call_ZeroFillByHalfword_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Zero the 2-unit palette_3001960 buffer by calling ZeroFillByHalfword with count 2. */
+static void zero_fill_palette_3001960(void) {
+    call_ZeroFillByHalfword(A_palette_3001960, 2);
+}
+
+/* ZeroFill_byte_3001960: no inputs or outputs; returns to the caller via lr. */
+Next ZeroFill_byte_3001960(void) {
+    zero_fill_palette_3001960();
     RETURN_TO_CALLER();
 }
 
 /* ── main_zeroFill_80017EC ── */
-/* main_zeroFill_80017EC:
- * Clear the 2-halfword palette buffer at palette_3001960 and the 2-halfword
- * block at 0x5000000 (BG palette memory), halfword by halfword.
- * r2 and r3 are preserved; r3 is the output value. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByHalfword_result_main_zeroFill_80017EC;
+/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
+static inline call_ZeroFillByHalfword_result_main_zeroFill_80017EC call_ZeroFillByHalfword_main_zeroFill_80017EC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByHalfword);
+    return (call_ZeroFillByHalfword_result_main_zeroFill_80017EC){ R2, R3 };
+}
+
+/* Zero two halfwords of the work palette buffer, then two halfwords at palette RAM
+ * (0x05000000, the backdrop color). Each ZeroFillByHalfword call takes (address, count). */
+static void zero_fill_palette_buffers(void) {
+    call_ZeroFillByHalfword_main_zeroFill_80017EC(A_palette_3001960, 2);
+    call_ZeroFillByHalfword_main_zeroFill_80017EC(0x5000000, 2);
+}
+
+/* main_zeroFill_80017EC: no inputs used, no outputs, returns to caller. */
 Next main_zeroFill_80017EC(void) {
-    R0 = A_palette_3001960;
-    R1 = 2;
-    GUEST_CALL(ZeroFillByHalfword);
-
-    R0 = 0x5000000;
-    R1 = 2;
-    GUEST_CALL(ZeroFillByHalfword);
-
+    zero_fill_palette_buffers();
     RETURN_TO_CALLER();
 }
 
 /* ── copyPalletesToIWRAM_8001808 ── */
-/* copyPalletesToIWRAM_8001808:
- * Copy the game's palette table (iPalette3001B60, 0x200 bytes) to the BG
- * palette memory at 0x5000000. r3 is preserved; r0-r2 are scratch. */
-Next copyPalletesToIWRAM_8001808(void) {
-    R0 = A_iPalette3001B60;   /* source: palette data */
-    R1 = 0x5000000;           /* dest: BG palette RAM */
-    R2 = 0x20 << 4;           /* size: 0x200 bytes */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_CopyByEightWords_result_copyPalletesToIWRAM_8001808;
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline call_CopyByEightWords_result_copyPalletesToIWRAM_8001808 call_CopyByEightWords_copyPalletesToIWRAM_8001808(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(CopyByEightWords);
+    return (call_CopyByEightWords_result_copyPalletesToIWRAM_8001808){ R3 };
+}
+
+/* copyPalletesToIWRAM_8001808 copies a 0x200-byte palette buffer into palette RAM at 0x05000000.
+ * The name says IWRAM, but the destination is the GBA palette RAM. */
+#define PALETTE_RAM_ADDR     0x5000000u
+#define PALETTE_COPY_BYTES   (0x20u << 4)   /* 0x200 bytes: 16 palettes of 16 colours? (32 bytes * 16) */
+
+static void copy_palettes_to_palette_ram(void) {
+    call_CopyByEightWords_copyPalletesToIWRAM_8001808(A_iPalette3001B60, PALETTE_RAM_ADDR, PALETTE_COPY_BYTES);
+}
+
+Next copyPalletesToIWRAM_8001808(void) {
+    copy_palettes_to_palette_ram();
     RETURN_TO_CALLER();
 }
 
 /* ── zeroFill_e2009740 ── */
-/* zeroFill_e2009740:
- * Clear the 8-byte scratch struct pointed to by the toolkit's Unk2009740 pointer.
- * Reads the toolkit pointer from the register the caller provides in r10. */
-Next zeroFill_e2009740(void) {
-    R2 = R10;
-    R0 = LD32(R2 + oToolkit_Unk2009740_Ptr);
-    R1 = 8;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_ZeroFillByWord_result_zeroFill_e2009740;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_zeroFill_e2009740 call_ZeroFillByWord_zeroFill_e2009740(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_zeroFill_e2009740){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* zeroFill_e2009740: clears the 8-byte buffer at toolkit->Unk2009740_Ptr.
+ * Calls ZeroFillByWord(buffer, 8 bytes). The original leaves r2 holding the
+ * toolkit pointer it copied from r10, so the adapter restores that value after the call. */
+static u32 zero_fill_toolkit_buffer(u32 toolkit) {
+    u32 buffer = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    call_ZeroFillByWord_zeroFill_e2009740(buffer, 8);
+    return toolkit;
+}
+
+/* zeroFill_e2009740(r10 = toolkit) -> returns to lr; r2 = toolkit */
+Next zeroFill_e2009740(void) {
+    R2 = zero_fill_toolkit_buffer(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── zeroFill_e200F3A0 ── */
-/* zeroFill_e200F3A0: zero-fill the 12-byte block pointed to by the toolkit's
- * oToolkit_Unk200f3a0_Ptr field. As a side effect r2 is left holding the
- * toolkit pointer (r10), r3 passes through unchanged. */
-Next zeroFill_e200F3A0(void) {
-    u32 block = LD32(R10 + oToolkit_Unk200f3a0_Ptr);
-
-    R2 = R10;
-    R0 = block;
-    R1 = 12; /* bytes to clear */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_zeroFill_e200F3A0;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_zeroFill_e200F3A0 call_ZeroFillByWord_zeroFill_e200F3A0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_zeroFill_e200F3A0){ R2, R3 };
+}
 
+/* Zero the 12-byte block whose pointer is stored in the toolkit's
+ * Unk200f3a0 slot. The caller passes the toolkit pointer in r10. */
+static void zero_fill_unk200f3a0_block(u32 toolkit) {
+    u32 block = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
+    call_ZeroFillByWord_zeroFill_e200F3A0(block, 0xC);
+}
+
+/* zeroFill_e200F3A0(r10 = toolkit). r2 and r3 are left as ZeroFillByWord returns them. */
+Next zeroFill_e200F3A0(void) {
+    zero_fill_unk200f3a0_block(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── ZeroFillGFX30025c0 ── */
-/* ZeroFillGFX30025c0 (0800183C): zero out the BG tile ID block buffer.
- * R10 is the toolkit pointer; the buffer address comes from its
- * oToolkit_iBGTileIdBlocks_Ptr field and 0x2000 bytes are cleared.
- * R2/R3 pass through untouched; R1 ends as 0x2000 and the flags are
- * whatever ZeroFillByEightWords left behind. */
-Next ZeroFillGFX30025c0(void) {
-    R0 = LD32(R10 + oToolkit_iBGTileIdBlocks_Ptr);
-    R1 = 0x2000;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool z, n, c, v; } call_ZeroFillByEightWords_result_ZeroFillGFX30025c0;
+/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
+static inline call_ZeroFillByEightWords_result_ZeroFillGFX30025c0 call_ZeroFillByEightWords_ZeroFillGFX30025c0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByEightWords);
+    return (call_ZeroFillByEightWords_result_ZeroFillGFX30025c0){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clear the BG tile ID block table of the toolkit with 0x2000 words of zeros.
+ * Takes the toolkit pointer (the original's r10). */
+static void zero_fill_bg_tile_id_blocks(u32 toolkit) {
+    u32 blocks = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr);
+    call_ZeroFillByEightWords_ZeroFillGFX30025c0(blocks, 0x2000);
+}
+
+/* ZeroFillGFX30025c0: r10 = toolkit -> clears the BG tile ID blocks.
+ * The callee leaves r1-r3 as they are, so nothing is written here. */
+Next ZeroFillGFX30025c0(void) {
+    zero_fill_bg_tile_id_blocks(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── copyMemory_8001850 ── */
-/* copyMemory_8001850:
- * Loads two fixed data blocks with CopyByEightWords:
- *   - 0x800 bytes from dword_86A5520 into VRAM at 0x600D400
- *   - 0x20 bytes from byte_86BEC80 into IWRAM at unk_3001B40
- * Leaves R1/R2/flags as CopyByEightWords left them; R3 is untouched. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool z, n, c; } call_CopyByEightWords_result_copyMemory_8001850;
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline call_CopyByEightWords_result_copyMemory_8001850 call_CopyByEightWords_copyMemory_8001850(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyByEightWords);
+    return (call_CopyByEightWords_result_copyMemory_8001850){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
+}
+
+/* copyMemory_8001850: copies two data blocks during init.
+ * First, a large block from ROM (dword_86A5520) into VRAM at 0x0600D400.
+ * Second, a small block from ROM (byte_86BEC80) into IWRAM buffer unk_3001B40. */
+static void copy_init_data_blocks(void) {
+    call_CopyByEightWords_copyMemory_8001850(A_dword_86A5520, 0x0600D400, 0x800);
+    call_CopyByEightWords_copyMemory_8001850(A_byte_86BEC80, A_unk_3001B40, 0x20);
+}
+
+/* copyMemory_8001850(): no register arguments, no results of its own.
+ * The callee wrappers leave r2/r3 as the original does. */
 Next copyMemory_8001850(void) {
-    R0 = A_dword_86A5520;
-    R1 = 0x600D400;
-    R2 = 0x800;
-    GUEST_CALL(CopyByEightWords);
-
-    R0 = A_byte_86BEC80;
-    R1 = A_unk_3001B40;
-    R2 = 0x20;
-    GUEST_CALL(CopyByEightWords);
-
+    copy_init_data_blocks();
     RETURN_TO_CALLER();
 }
 
 /* ── bgmap_WriteTileIdAtBlock_800187C ── */
-/* bgmap_WriteTileIdAtBlock_800187C(r0 = tile x, r1 = tile y, r2 = 32x32-tile block index, r3 = tile id):
- * Store one tile id (16-bit) into the BG tile-id map at the given position.
- * Address = blocks_base + x*2 + y*64 + block*2048 (each block is a 32x32
- * halfword map, one map row is 32*2 = 64 bytes).
- * Leaves r0 = map offset, r1 = write address, r2 = block*2048, and the
- * nz/c/v flags from the address addition (as the original's ADDS does). */
+/* Results of bgmap_WriteTileIdAtBlock_800187C, returned to the adapter. */
+typedef struct {
+    u32 offset;          /* byte offset of the block inside the tile-ID map */
+    u32 address;         /* guest address the tile ID was written to */
+    u32 screen_offset;   /* screen << 11, left in r2 by the original */
+    u32 map_base;        /* tile-ID block table pointer; used for the flags */
+} TileIdWriteResult;
+
+/* Write a tile ID into the BG tile-ID map at (column, row, screen).
+ * Each entry is 16 bits: 2 bytes per column, 64 bytes per row, 2048 bytes per screen. */
+static TileIdWriteResult write_tile_id_at_block(u32 toolkit, u32 column, u32 row,
+                                                u32 screen, u32 tile_id) {
+    TileIdWriteResult res;
+
+    res.screen_offset = screen << 11;
+    res.offset = (column << 1) + (row << 6) + res.screen_offset;
+    res.map_base = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr);
+    res.address = res.map_base + res.offset;
+    ST16(res.address, tile_id);
+    return res;
+}
+
+/* bgmap_WriteTileIdAtBlock_800187C(r0 = column, r1 = row, r2 = screen, r3 = tile ID, r10 = toolkit)
+ * -> r0 = offset, r1 = address, r2 = screen << 11; flags from the final address add. */
 Next bgmap_WriteTileIdAtBlock_800187C(void) {
-    u32 xOff = R0 << 1;
-    u32 yOff = R1 << 6;
-
-    R2 = R2 << 11;              /* block offset; r2 is left shifted, like the original */
-    R0 = xOff + yOff + R2;      /* total byte offset into the tile-id blocks */
-
-    u32 base = LD32(R10 + oToolkit_iBGTileIdBlocks_Ptr);
-    SET_FLAGS_ADD(base, R0);
-    R1 = base + R0;
-
-    ST16(R1, R3);
+    TileIdWriteResult res = write_tile_id_at_block(R10, R0, R1, R2, R3);
+    R0 = res.offset;
+    R1 = res.address;
+    R2 = res.screen_offset;
+    SET_FLAGS_ADD(res.map_base, res.offset);
     RETURN_TO_CALLER();
 }
 
@@ -2359,63 +2461,80 @@ Next fillOamTileStripes_8001930(void) {
 }
 
 /* ── SetBGScrollCallbacks ── */
-/* SetBGScrollCallbacks(r0 = scroll callback 0, r1 = scroll callback 1,
- *                      r2 = hblank callback):
- * Installs a set of BG scroll callbacks into the eBGScrollCallbacks table
- * (Callback0 at +0, HBlankCallback at +4, Callback1 at +8) and registers the
- * hblank callback as the handler for IRQ 4 (hblank). If callback 0 is NULL,
- * nothing is stored and the interrupt is left alone. On return, r2 still
- * holds the hblank callback and r3 holds the callbacks table address (when
- * the callbacks were installed); c/v are left as the last flag-setting step
- * (the early-out `tst` leaves them untouched). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4; } call_SetInterruptCallback_result;
+/* register form: generated wrapper: SetInterruptCallback has no typed C interface yet */
+static inline call_SetInterruptCallback_result call_SetInterruptCallback(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetInterruptCallback);
+    return (call_SetInterruptCallback_result){ R2, R3, R4 };
+}
+
+/* Registers the BG scroll callbacks and hooks the HBlank interrupt.
+ * If callback0 is zero, nothing changes and the HBlank argument, r3 and r4 come back unchanged. */
+typedef struct {
+    u32 r2, r3, r4;
+} BGScrollRegs;
+
+static BGScrollRegs set_bg_scroll_callbacks(u32 callback0, u32 callback1,
+                                            u32 hblank_callback, u32 r3_in, u32 r4_in) {
+    BGScrollRegs out = { hblank_callback, r3_in, r4_in };
+    call_SetInterruptCallback_result hblank;
+
+    if (callback0 == 0)
+        return out;
+
+    ST32(A_eBGScrollCallbacks + oBGScrollCallbacks_Callback0, callback0);
+    ST32(A_eBGScrollCallbacks + oBGScrollCallbacks_Callback1, callback1);
+    ST32(A_eBGScrollCallbacks + oBGScrollCallbacks_HBlankCallback, hblank_callback);
+
+    /* Interrupt 4 is HBlank. */
+    hblank = call_SetInterruptCallback(4, hblank_callback);
+    out.r2 = hblank.r2;
+    out.r3 = hblank.r3;
+    out.r4 = hblank.r4;
+    return out;
+}
+
 Next SetBGScrollCallbacks(void) {
-    SET_FLAGS_NZ(R0); /* tst r0, r0 */
-
-    if (R0 != 0) {
-        u32 callbacks = A_eBGScrollCallbacks;
-
-        ST32(callbacks, R0);      /* oBGScrollCallbacks_Callback0     */
-        ST32(callbacks + 8, R1);  /* oBGScrollCallbacks_Callback1     */
-        ST32(callbacks + 4, R2);  /* oBGScrollCallbacks_HBlankCallback */
-        R3 = callbacks;
-
-        /* Re-hook interrupt 4 (hblank) to the hblank callback.
-         * `mov r1, r2` decodes as adds r1, r2, #0, so it sets flags. */
-        R0 = 4;
-        R1 = R2;
-        SET_FLAGS_ADD(R2, 0);
-
-        GUEST_CALL(SetInterruptCallback);
-    }
+    BGScrollRegs regs = set_bg_scroll_callbacks(R0, R1, R2, R3, R4);
+    R2 = regs.r2;
+    R3 = regs.r3;
+    R4 = regs.r4;
     RETURN_TO_CALLER();
 }
 
 /* ── SetDummyBGScrollCallbacks ── */
-/* Field offsets within the BG scroll callback table (rooted at 0x200A880).
- * The lifter only exports the table's base symbol, so spell the strides out. */
-#define oBGScrollCallbacks_Callback0      0
-#define oBGScrollCallbacks_HBlankCallback 4
-#define oBGScrollCallbacks_Callback1      8
-
-/* SetDummyBGScrollCallbacks: install no-op handlers for the BG scroll engine
- * (both per-frame callbacks) and for HBlank, then point the HBlank interrupt
- * slot at the dummy handler. Used on screens that manage their own BG updates.
- * Outputs: r1 = HBlank dummy handler, r2 = callback table (as left by the
- * interrupt dispatcher), lr = return link of the SetInterruptCallback call. */
-Next SetDummyBGScrollCallbacks(void) {
-    u32 callbacks = A_eBGScrollCallbacks;
-    u32 bgDummy = A_nullsub_39 | 1;      /* Thumb entry addresses, hence |1 */
-    u32 hblankDummy = A_nullsub_38 | 1;
-
-    ST32(callbacks + oBGScrollCallbacks_Callback0, bgDummy);
-    ST32(callbacks + oBGScrollCallbacks_Callback1, bgDummy);
-    ST32(callbacks + oBGScrollCallbacks_HBlankCallback, hblankDummy);
-
-    R0 = 4; /* interrupt slot: HBlank */
-    R1 = hblankDummy;
-    R2 = callbacks;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4; } call_SetInterruptCallback_result_SetDummyBGScrollCallbacks;
+/* register form: generated wrapper: SetInterruptCallback has no typed C interface yet */
+static inline call_SetInterruptCallback_result_SetDummyBGScrollCallbacks call_SetInterruptCallback_SetDummyBGScrollCallbacks(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SetInterruptCallback);
+    return (call_SetInterruptCallback_result_SetDummyBGScrollCallbacks){ R2, R3, R4 };
+}
 
+/* Points both scroll-callback slots and the HBlank slot at do-nothing
+ * handlers, then registers the HBlank handler with the interrupt system.
+ * Returns the HBlank handler address, which the original leaves in r1. */
+static u32 install_dummy_bg_scroll_callbacks(void) {
+    u32 empty_scroll_handler = A_nullsub_39 + 1;
+    u32 empty_hblank_handler = A_nullsub_38 + 1;
+
+    ST32(A_eBGScrollCallbacks + oBGScrollCallbacks_Callback0, empty_scroll_handler);
+    ST32(A_eBGScrollCallbacks + oBGScrollCallbacks_Callback1, empty_scroll_handler);
+    ST32(A_eBGScrollCallbacks + oBGScrollCallbacks_HBlankCallback, empty_hblank_handler);
+
+    /* Interrupt slot 4 is HBlank. */
+    call_SetInterruptCallback_SetDummyBGScrollCallbacks(4, empty_hblank_handler);
+    return empty_hblank_handler;
+}
+
+/* SetDummyBGScrollCallbacks: installs the dummy BG scroll and HBlank handlers. */
+Next SetDummyBGScrollCallbacks(void) {
+    R1 = install_dummy_bg_scroll_callbacks();
     RETURN_TO_CALLER();
 }
 
@@ -2482,88 +2601,51 @@ Next nullsub_36(void) {
 }
 
 /* ── BGScrollCB_BG1Diagonal3to2Scroll ── */
-/* Field offsets used here (not present in game.h for this build). */
-#define oBGScrollCBCounters_Counter0 0
-#define oBGScrollCBCounters_Counter1 4
-#define oToolkit_RenderInfoPtr       8
-
-/* BGScrollCB_BG1Diagonal3to2Scroll (0x080019B4):
- * Scroll callback for BG1 on the "diagonal 3-to-2" pattern. Both scroll
- * counters are advanced (counter0 by 8, counter1 by 4), each is divided by
- * 16, and the results are written to the render info as the new BG1 scroll
- * offsets. Leaves r1 = render info pointer, r2/r3 = new scroll values and
- * the flags as the final LSR/SUBS of the original leave them. */
-Next BGScrollCB_BG1Diagonal3to2Scroll(void) {
+/* Step the BG1 diagonal scroll: X offset and Y scroll each move by one step
+ * per frame, and both shared counters are stored back to the counter block.
+ * Pixel offsets are the counters divided by 16. */
+static void bg1_diagonal_3to2_scroll_step(u32 toolkit) {
     u32 counters = A_eBGScrollCBCounters;
 
-    /* Horizontal counter: -= 8 (no flag update), store, then /16. */
-    u32 counter0 = LD32(counters + oBGScrollCBCounters_Counter0);
-    counter0 -= 8;
-    ST32(counters + oBGScrollCBCounters_Counter0, counter0);
-    u32 scrollX = counter0 >> 4;
+    u32 x_counter = LD32(counters + oBGScrollCBCounters_Counter0) - 8;
+    ST32(counters + oBGScrollCBCounters_Counter0, x_counter);
 
-    /* Vertical counter: -= 4 (SUBS sets N/Z/C/V), store, then /16. */
-    u32 counter1 = LD32(counters + oBGScrollCBCounters_Counter1);
-    SET_FLAGS_CMP(counter1, 4); /* N/Z/C/V of the subtraction */
-    counter1 -= 4;
-    ST32(counters + oBGScrollCBCounters_Counter1, counter1);
-    u32 scrollY = counter1 >> 4;
+    u32 y_counter = LD32(counters + oBGScrollCBCounters_Counter1) - 4;
+    ST32(counters + oBGScrollCBCounters_Counter1, y_counter);
 
-    /* The LSR #4 re-set C to the last bit shifted out (bit 3 of the
-     * post-subtraction value) and updated N/Z from the result; V is left
-     * as the SUBS left it. */
-    cpu.c = (counter1 >> 3) & 1;
-    SET_FLAGS_NZ(scrollY);
+    /* Push the new scroll offsets into the render info block. */
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info + oRenderInfo_BGScrollXOffset, (u16)(x_counter >> 4));
+    ST16(render_info + oRenderInfo_BGScrollY, (u16)(y_counter >> 4));
+}
 
-    /* r1 = toolkit render info pointer; store both scroll values there. */
-    u32 renderInfo = LD32(R10 + oToolkit_RenderInfoPtr);
-    ST16(renderInfo + oRenderInfo_BGScrollXOffset, scrollX);
-    ST16(renderInfo + oRenderInfo_BGScrollY, scrollY);
-
-    R1 = renderInfo;
-    R2 = scrollX;
-    R3 = scrollY;
+/* BGScrollCB_BG1Diagonal3to2Scroll: inputs r10 = toolkit, lr = return address. No outputs. */
+Next BGScrollCB_BG1Diagonal3to2Scroll(void) {
+    bg1_diagonal_3to2_scroll_step(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── BGScrollCB_BG3Diagonal3to2Scroll ── */
-/* BGScrollCB_BG3Diagonal3to2Scroll: per-frame scroll callback for the BG3 layer
- * during the "diagonal 3-to-2" scroll. Two fixed-point counters (4 fractional
- * bits) count down at different rates -- counter0 by 8, counter1 by 4 -- and
- * their whole-pixel parts (value >> 4) are stored as the BG3 scroll offsets.
- *
- * Flags out: N/Z from `counter1 >> 4`, C from bit 3 of counter1 (the bit shifted
- * out by the final `lsr r3, r3, #4`), V from the `subs r3, #4` subtraction.
- * r1-r3 out: r1 = render info pointer, r2 = X offset, r3 = Y offset. */
-Next BGScrollCB_BG3Diagonal3to2Scroll(void) {
+/* Advance the BG3 diagonal scroll counters by one step: counter 0 moves 8 units
+ * per frame (BG2 X) and counter 1 moves 4 units (BG3 Y). Both scroll values are
+ * the counters divided by 16 and written to the render info block. */
+static void scroll_bg3_diagonal_3to2(u32 toolkit) {
     u32 counters = A_eBGScrollCBCounters;
 
-    /* Step both scroll counters down for this frame. */
-    u32 counter0 = LD32(counters) - 8;
-    ST32(counters, counter0);
+    u32 scroll_x = LD32(counters + oBGScrollCBCounters_Counter0) - 8;
+    ST32(counters + oBGScrollCBCounters_Counter0, scroll_x);
 
-    u32 counter1 = LD32(counters + 4) - 4;
-    ST32(counters + 4, counter1);
+    u32 scroll_y = LD32(counters + oBGScrollCBCounters_Counter1) - 4;
+    ST32(counters + oBGScrollCBCounters_Counter1, scroll_y);
 
-    /* Fixed-point: take the upper 4 bits as the whole-pixel offsets. */
-    u32 offsetX = counter0 >> 4;
-    u32 offsetY = counter1 >> 4;
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info + oRenderInfo_BG2ScrollX, scroll_x >> 4);
+    ST16(render_info + oRenderInfo_BG3ScrollY, scroll_y >> 4);
+}
 
-    u32 renderInfo = LD32(R10 + 8);
-    ST16(renderInfo + oRenderInfo_BG2ScrollX, offsetX);
-    ST16(renderInfo + oRenderInfo_BG3ScrollY, offsetY);
-
-    R1 = renderInfo;
-    R2 = offsetX;
-    R3 = offsetY;
-
-    /* Final flags are those of `lsr r3, r3, #4` (N/Z from the shifted value,
-     * C = bit shifted out), with V carried over from `subs r3, #4`
-     * (overflow only when counter1 is in [0x80000000, 0x80000003]). */
-    SET_FLAGS_NZ(offsetY);
-    cpu.c = (counter1 >> 3) & 1;
-    cpu.v = (counter1 >= 0x80000000u && counter1 < 0x80000004u);
-
+/* BGScrollCB_BG3Diagonal3to2Scroll: r10 = toolkit, no outputs */
+Next BGScrollCB_BG3Diagonal3to2Scroll(void) {
+    scroll_bg3_diagonal_3to2(R10);
     RETURN_TO_CALLER();
 }
 
@@ -2632,61 +2714,99 @@ Next nullsub_39(void) {
 }
 
 /* ── zeroFill_e20094C0 ── */
-/* zeroFill_e20094C0: clear the eGFXAnimStates block (0x1B0 bytes) to zero.
- * Inputs/outputs r2/r3 pass through untouched. */
-Next zeroFill_e20094C0(void) {
-    R0 = A_eGFXAnimStates;
-    R1 = 0x1B0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_zeroFill_e20094C0;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_zeroFill_e20094C0 call_ZeroFillByWord_zeroFill_e20094C0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_zeroFill_e20094C0){ R2, R3 };
+}
+
+/* Clear the eGFX animation state table (0x1B0 bytes) by zero-filling it word by word. */
+static void clear_egfx_anim_states(void) {
+    call_ZeroFillByWord_zeroFill_e20094C0(A_eGFXAnimStates, 0x1B0);
+}
+
+/* zeroFill_e20094C0: no inputs or outputs; clears the eGFX animation state table. */
+Next zeroFill_e20094C0(void) {
+    clear_egfx_anim_states();
     RETURN_TO_CALLER();
 }
 
 /* ── TerminateGFXAnim ── */
-/* TerminateGFXAnim(r0 = eGFXAnimState index):
- * Marks the given graphics-animation state as inactive (clears its state
- * byte) and tears down the palette transform associated with that slot.
- * The animation index is passed on unchanged to
- * Terminate_ePalette20097a0_Transform; its r1/r2 results and carry/overflow
- * flags are handed straight back to our caller. r4-r7 are preserved. */
-Next TerminateGFXAnim(void) {
-    u32 animIndex = R0;
-
-    /* state entry for this animation = eGFXAnimStates[index] */
-    u32 state = A_eGFXAnimStates + animIndex * oGFXAnimState_Size;
-    ST8(state, 0); /* clear the state byte: animation no longer running */
-
-    R0 = animIndex;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_Terminate_ePalette20097a0_Transform_result;
+/* register form: generated wrapper: Terminate_ePalette20097a0_Transform has no typed C interface yet */
+static inline call_Terminate_ePalette20097a0_Transform_result call_Terminate_ePalette20097a0_Transform(u32 r0) {
+    R0 = r0;
     GUEST_CALL(Terminate_ePalette20097a0_Transform);
+    return (call_Terminate_ePalette20097a0_Transform_result){ R1, R2 };
+}
 
+/* Clear the animation state's active byte, then hand the original index to the
+ * palette-terminate routine, which returns its results in r1/r2. */
+static call_Terminate_ePalette20097a0_Transform_result terminate_gfx_anim(u32 anim_index) {
+    u32 state = A_eGFXAnimStates + anim_index * oGFXAnimState_Size;
+    ST8(state, 0);
+    return call_Terminate_ePalette20097a0_Transform(anim_index);
+}
+
+/* TerminateGFXAnim(r0 = anim index, lr = return address) -> r1 r2; r4-r7 preserved */
+Next TerminateGFXAnim(void) {
+    call_Terminate_ePalette20097a0_Transform_result res = terminate_gfx_anim(R0);
+    R1 = res.r1;
+    R2 = res.r2;
     RETURN_TO_CALLER();
 }
 
 /* ── IsGFXAnimActive ── */
-/* IsGFXAnimActive(r0 = animation slot index):
- * Test the state byte of the given graphics animation slot and set the
- * Z/N flags from it, so callers can branch on "animation active".
- * r4-r7 are preserved untouched; r0-r1 are scratch. */
+/* Read the state byte of GFX animation slot `anim_index`: eGFXAnimStates[anim_index].
+ * IsGFXAnimActive returns this byte and sets the flags from it (TST r0, r0). */
+static u32 read_gfx_anim_state(u32 anim_index) {
+    u32 state_addr = A_eGFXAnimStates + anim_index * oGFXAnimState_Size;
+    return LD8(state_addr);
+}
+
+/* IsGFXAnimActive: 08001B84-08001B94 THUMB, bn6f asm00_0.s:3985
+ *   inputs:  r0 = anim index
+ *   outputs: r0 = slot state byte, flags N/Z from it
+ *   clobbers: c v r0 r1
+ *   preserved: r4 r5 r6 r7 */
 Next IsGFXAnimActive(void) {
-    u32 state = LD8(A_eGFXAnimStates + oGFXAnimState_Size * R0);
-    SET_FLAGS_NZ(state);
+    R0 = read_gfx_anim_state(R0);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_QueueAnimFrameGfxUpload_8001C44 ── */
-/* sprite_QueueAnimFrameGfxUpload_8001C44(r0 = pointer to next anim data ptr, r7 = GFXAnimState):
- * Queue an 8-word-aligned VRAM transfer that uploads this animation frame's
- * graphics: source is (*r0) (GFXAnimData.ParamNext), destination and size
- * come from the anim state's Param0/Param1 slots. */
-Next sprite_QueueAnimFrameGfxUpload_8001C44(void) {
-    u32 gfxSrc = LD32(R0);                            /* GFXAnimData.ParamNext */
-    u32 gfxDest = LD32(R7 + oGFXAnimState_Param0);    /* VRAM destination */
-    u32 gfxSize = LD32(R7 + oGFXAnimState_Param1);    /* transfer size */
-
-    R0 = gfxSrc;
-    R1 = gfxDest;
-    R2 = gfxSize;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result_sprite_QueueAnimFrameGfxUpload_8001C44;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_sprite_QueueAnimFrameGfxUpload_8001C44 call_QueueEightWordAlignedGFXTransfer_sprite_QueueAnimFrameGfxUpload_8001C44(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_sprite_QueueAnimFrameGfxUpload_8001C44){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Queue the GFX transfer for one animation frame: the source comes from the
+ * anim data's next-params pointer (field at offset 0), the destination and
+ * size come from the anim state's params 0 and 1. The transfer's flags and
+ * r4/r7 are left as the callee set them, so nothing is returned. */
+static void queue_anim_frame_gfx_upload(u32 anim_data, u32 anim_state) {
+    u32 src_addr = LD32(anim_data);                             /* oGFXAnimData_ParamNext is at offset 0 */
+    u32 dest_addr = LD32(anim_state + oGFXAnimState_Param0);
+    u32 transfer_size = LD32(anim_state + oGFXAnimState_Param1);
+
+    call_QueueEightWordAlignedGFXTransfer_sprite_QueueAnimFrameGfxUpload_8001C44(src_addr, dest_addr, transfer_size);
+}
+
+/* sprite_QueueAnimFrameGfxUpload_8001C44(r0 = anim data, r7 = anim state) */
+Next sprite_QueueAnimFrameGfxUpload_8001C44(void) {
+    queue_anim_frame_gfx_upload(R0, R7);
     RETURN_TO_CALLER();
 }
 
@@ -2796,18 +2916,18 @@ Next gfx_renderAnimTileSheet_8001C94(void) {
 }
 
 /* ── sub_8001D64 ── */
-/* sub_8001D64(r4 = source, r5 = destination):
- * copy a block of 8 words (0x20 bytes) from source to destination.
- * r0 = the last word copied (the value at source + 0x1C). */
-Next sub_8001D64(void) {
-    u32 src = R4;
-    u32 dst = R5;
-
+/* Copy eight consecutive 32-bit words from src to dst, one word at a time.
+ * Each word is read before it is written, as in the original, so overlapping
+ * blocks behave the same. Leaves r0 clobbered, which callers ignore. */
+static void copy_words_8(u32 src, u32 dst) {
     for (u32 i = 0; i < 8; i++) {
         ST32(dst + i * 4, LD32(src + i * 4));
     }
+}
 
-    R0 = LD32(src + 7 * 4);
+/* sub_8001D64(r4 = src, r5 = dst); returns via lr */
+Next sub_8001D64(void) {
+    copy_words_8(R4, R5);
     RETURN_TO_CALLER();
 }
 
@@ -2825,142 +2945,179 @@ Next copyStruct_64bytes_8002000(void) {
 }
 
 /* ── sprite_gfxAnimState_GotoNext_8002310 ── */
-/* sprite_gfxAnimState_GotoNext_8002310(r0 = &GFXAnimData.ParamNext, r4/r5/r6 = scratch passed through,
- * r7 = GFXAnimState):
- * Advance an animation state to its "next" animation: read the linked
- * GFXAnimData slot (top bit cleared as a flag/mask), gather the state's
- * parameters, and hand everything to sub_8002378 to install the new
- * animation. All argument registers are consumed by the callee; r4-r7 are
- * preserved for our caller (the original saves/restores r4 and r7). */
-Next sprite_gfxAnimState_GotoNext_8002310(void) {
-    u32 animDataPtr = R0;
-    u32 savedR4 = R4;
-    u32 state = R7;
-
-    /* GFXAnimData.ParamNext with the top bit stripped (<<1 >>1). */
-    u32 nextState = (LD32(animDataPtr) << 1) >> 1;
-
-    u32 param0 = LD8(state + oGFXAnimState_Param0);
-    u32 param2 = LD8(state + oGFXAnimState_Param2);
-    u32 index  = LD8(state + 1 /* oGFXAnimState_Index */);
-    u32 param1 = LD32(state + oGFXAnimState_Param1);
-
-    R0 = param0;
-    R1 = nextState;
-    R2 = param2;
-    R3 = index;
-    R4 = param1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5, r6; bool z, n, c, v; } call_sub_8002378_result;
+/* register form: generated wrapper: sub_8002378 has no typed C interface yet */
+static inline call_sub_8002378_result call_sub_8002378(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
     GUEST_CALL(sub_8002378);
+    return (call_sub_8002378_result){ R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* The original pops r4/r7 back to their entry values before returning. */
-    R4 = savedR4;
-    R7 = state;
+/* sprite_gfxAnimState_GotoNext_8002310: advance a GFX animation state to its next step.
+ * The next-step value comes from the GFXAnimDataNext block (top bit cleared) and is
+ * passed to sub_8002378 together with fields of the anim state.
+ * sub_8002378 leaves r4 holding the Param1 value, so the caller's r4 is passed in and
+ * returned unchanged for the adapter to restore. */
+static u32 gfxAnimState_gotoNext(u32 animDataNext, u32 animState, u32 savedR4) {
+    /* ParamNext sits at offset 0 of GFXAnimDataNext; the top bit is masked off */
+    u32 nextParam = LD32(animDataNext) & 0x7FFFFFFFu;
+    u32 param0 = LD8(animState + oGFXAnimState_Param0);
+    u32 param2 = LD8(animState + oGFXAnimState_Param2);
+    u32 index = LD8(animState + oGFXAnimState_Index);
+    u32 param1 = LD32(animState + oGFXAnimState_Param1);
+
+    call_sub_8002378(param0, nextParam, param2, index, param1);
+    return savedR4;
+}
+
+/* sprite_gfxAnimState_GotoNext_8002310 (r0 = GFXAnimDataNext, r7 = GFXAnimState; r4 preserved).
+ * The callee's c/v flags are left as they are, so no flag setting is needed here. */
+Next sprite_gfxAnimState_GotoNext_8002310(void) {
+    R4 = gfxAnimState_gotoNext(R0, R7, R4);
     RETURN_TO_CALLER();
 }
 
 /* ── LoadGFXAnims ── */
-/* LoadGFXAnims(r0 = gfx_anim_data_arr: * FFStop32<[GFXAnimScript]>):
- * load every GFX animation script in the NULL-terminated (negative-terminated)
- * array; leaves r0 and the flags as the final CMP leaves them. */
-Next LoadGFXAnims(void) {
-    u32 list = R0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result;
+/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
+static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadGFXAnim);
+    return (call_LoadGFXAnim_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    for (;;) {
-        u32 script = LD32(list);
-        R0 = script;
-        SET_FLAGS_CMP(script, 0);
-        if ((s32)script < 0)
-            break;
+/* LoadGFXAnims: walks a list of GFXAnimScript pointers, loading each one,
+ * until it reaches a negative (terminator) entry. Returns that terminator
+ * so the adapter can set the flags the original's final cmp leaves behind. */
+static u32 load_gfx_anim_list(u32 list) {
+    u32 cursor = list;
+    u32 entry = LD32(cursor);
 
-        GUEST_CALL(LoadGFXAnim); /* (script: * GFXAnimScript) -> () */
-        list += 4;
+    while ((s32)entry >= 0) {
+        call_LoadGFXAnim(entry);
+        cursor += 4;
+        entry = LD32(cursor);
     }
+    return entry;
+}
 
+/* LoadGFXAnims(r0 = gfx_anim_data_arr) */
+Next LoadGFXAnims(void) {
+    R0 = load_gfx_anim_list(R0);
+    SET_FLAGS_CMP(R0, 0);
     RETURN_TO_CALLER();
 }
 
 /* ── zeroFill_e20097A0 ── */
-/* zeroFill_e20097A0: clear the 0x108-byte palette buffer at ePalette20097a0
- * with zeroes (one word at a time, via ZeroFillByWord).
- * Flags on return are whatever ZeroFillByWord leaves. */
-Next zeroFill_e20097A0(void) {
-    R0 = A_ePalette20097a0;
-    R1 = 0x108;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool c, v; } call_ZeroFillByWord_result_zeroFill_e20097A0;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_zeroFill_e20097A0 call_ZeroFillByWord_zeroFill_e20097A0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_zeroFill_e20097A0){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Size of the palette buffer that zeroFill_e20097A0 clears. */
+#define PALETTE_BUFFER_BYTES 0x108
+
+/* Clear the ePalette20097a0 buffer to zero, one word at a time. */
+static void zero_fill_palette_buffer(void) {
+    call_ZeroFillByWord_zeroFill_e20097A0(A_ePalette20097a0, PALETTE_BUFFER_BYTES);
+}
+
+/* zeroFill_e20097A0: no register inputs or outputs; returns to LR. */
+Next zeroFill_e20097A0(void) {
+    zero_fill_palette_buffer();
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8002378 ── */
-/* Field offsets within one entry of the software palette table
- * ePalette20097a0 (the header only exposes the table's base address,
- * so the per-field immediates used by the assembly are defined here). */
-enum { PAL20097A0_00 = 0, PAL20097A0_01 = 1, PAL20097A0_02 = 2, PAL20097A0_04 = 4, PAL20097A0_08 = 8 };
+/* sub_8002378: set one palette slot of ePalette20097a0.
+ * Writes priority, source, color count and palette pointer into the slot, and
+ * activates it only when both source and color count are nonzero. Returns the new
+ * ActiveFlag value (1 if activated, else 0). */
+static u32 set_palette_slot(u32 slot, u32 priority, u32 source, u32 color_count, u32 palette_ptr) {
+    u32 entry = A_ePalette20097a0 + slot * oPalette20097a0_Size;
+    u32 active = 0;
 
-/* sub_8002378(r0, r1 = palette data pointer, r2 = color count,
- *             r3 = palette slot index, r4):
- * Fill slot r3 of the software palette table at ePalette20097a0. The
- * slot is only populated when both the data pointer (r1) and the color
- * count (r2) are nonzero; in that case r0/r1/r2/r4 are stored verbatim
- * into the slot's fields. The slot's flag byte is set to 1 when it was
- * filled and 0 otherwise, and that same value is returned in r3.
- * r5-r7 are preserved. */
-Next sub_8002378(void) {
-    u32 base = A_ePalette20097a0;
-    u32 offset = R3 * oPalette20097a0_Size;
-    u32 filled = 0;
-
-    /* `add r7, r7, r3` is the last instruction on either path that
-     * touches c/v, so they come from this address computation. */
-    SET_FLAGS_ADD(base, offset);
-    u32 entry = base + offset;
-
-    if (R1 != 0 && R2 != 0) {
-        ST8(entry + PAL20097A0_01, R0);
-        ST32(entry + PAL20097A0_04, R1);
-        ST8(entry + PAL20097A0_02, R2);
-        ST32(entry + PAL20097A0_08, R4);
-        filled = 1;
+    if (source != 0 && color_count != 0) {
+        ST8(entry + oPalette20097a0_Priority, priority);
+        ST32(entry + oPalette20097a0_SourceAddress, source);
+        ST8(entry + oPalette20097a0_ColorCountOrDepth, color_count);
+        active = 1;
+        ST32(entry + oPalette20097a0_PalettePointerOrIndex, palette_ptr);
     }
+    ST8(entry + oPalette20097a0_ActiveFlag, active);
+    return active;
+}
 
-    ST8(entry + PAL20097A0_00, filled);
-
-    /* Final n/z: from `mov r3,#1` when the slot was filled, otherwise
-     * from the failing `tst r1,r1` / `tst r2,r2` (a zero operand gives
-     * Z set, N clear) - identical to the flags of `filled`. */
-    SET_FLAGS_NZ(filled);
-    R3 = filled;
+/* sub_8002378(r0 = priority, r1 = source, r2 = color count, r3 = slot, r4 = palette ptr) -> r3
+ * The original's "add r7, r7, r3" is flag-setting, so C and V come from A_ePalette20097a0 +
+ * slot * Size. The later tst/mov set N and Z: N is always 0, Z is set when the slot was not
+ * activated. Set C/V first, then N/Z, so the final flags match the original. */
+Next sub_8002378(void) {
+    SET_FLAGS_ADD(A_ePalette20097a0, R3 * oPalette20097a0_Size);
+    R3 = set_palette_slot(R3, R0, R1, R2, R4);
+    SET_FLAGS_NZ(R3);
     RETURN_TO_CALLER();
 }
 
 /* ── Terminate_ePalette20097a0_Transform ── */
-/* Terminate_ePalette20097a0_Transform(r0 = index into the ePalette20097a0 palette array):
- * zeroes the first byte (the live/active flag) of the selected palette entry.
- * Leaves r0 = 0, r1 = entry size, r2 = address of the cleared byte;
- * nz reflects the stored zero, c/v come from the address computation (ADDS). */
+/* Palette slots are oPalette20097a0_Size bytes each, starting at ePalette20097a0.
+ * Two results come back to the caller: the size of one slot and the address of the
+ * slot that was terminated (the original leaves r1 = size and r2 = slot address). */
+typedef struct {
+    u32 size;
+    u32 slotAddress;
+} PaletteSlot;
+
+/* Mark palette slot `slotIndex` inactive and report its location. */
+static PaletteSlot terminate_palette_slot(u32 slotIndex) {
+    PaletteSlot slot;
+    slot.size = oPalette20097a0_Size;
+    slot.slotAddress = A_ePalette20097a0 + slotIndex * oPalette20097a0_Size;
+    ST8(slot.slotAddress + oPalette20097a0_ActiveFlag, 0);
+    return slot;
+}
+
+/* Terminate_ePalette20097a0_Transform(r0 = slot index) -> r1 = slot size, r2 = slot address */
 Next Terminate_ePalette20097a0_Transform(void) {
-    u32 base = A_ePalette20097a0;
-    u32 offset = R0 * oPalette20097a0_Size;
-
-    u32 entry = base + offset;
-    SET_FLAGS_ADD(base, offset);   /* flags of the ADDS that formed the address */
-
-    ST8(entry, 0);                 /* terminate the palette entry */
-
-    R0 = 0;
-    R1 = oPalette20097a0_Size;
-    R2 = entry;
-    SET_FLAGS_NZ(R0);              /* flags of the final "mov r0, #0" */
+    PaletteSlot slot = terminate_palette_slot(R0);
+    R1 = slot.size;
+    R2 = slot.slotAddress;
     RETURN_TO_CALLER();
 }
 
 /* ── palette_clearEPalette20097a0_80023A8 ── */
-/* palette_clearEPalette20097a0_80023A8: zero-fill the palette object at ePalette20097a0
- * (0xD8 bytes, cleared word by word).
- * r0/r1 are scratch; r2/r3 and LR are untouched. */
-Next palette_clearEPalette20097a0_80023A8(void) {
-    R0 = A_ePalette20097a0;
-    R1 = 0xD8;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_palette_clearEPalette20097a0_80023A8;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_palette_clearEPalette20097a0_80023A8 call_ZeroFillByWord_palette_clearEPalette20097a0_80023A8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_palette_clearEPalette20097a0_80023A8){ R2, R3 };
+}
+
+/* Clear the 0xD8-byte ePalette20097a0 buffer. Its size is passed as
+ * the number of bytes to ZeroFillByWord. */
+#define EPALETTE20097A0_SIZE 0xD8
+
+static void clear_ePalette20097a0(void) {
+    call_ZeroFillByWord_palette_clearEPalette20097a0_80023A8(A_ePalette20097a0, EPALETTE20097A0_SIZE);
+}
+
+/* palette_clearEPalette20097a0_80023A8: no inputs used, no outputs. */
+Next palette_clearEPalette20097a0_80023A8(void) {
+    clear_ePalette20097a0();
     RETURN_TO_CALLER();
 }
 
@@ -3048,13 +3205,29 @@ Next run_eStruct200a6a0_Callback_8002484(void) {
 }
 
 /* ── zeroFill_80024A2 ── */
-/* zeroFill_80024A2:
- * Clear the 0x50-byte struct at eStruct200a6a0 by filling it with zero words.
- * R1 and the c/v flags on return are whatever ZeroFillByWord leaves behind. */
-Next zeroFill_80024A2(void) {
-    R0 = A_eStruct200a6a0;
-    R1 = 0x50;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_zeroFill_80024A2;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_zeroFill_80024A2 call_ZeroFillByWord_zeroFill_80024A2(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_zeroFill_80024A2){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* zeroFill_80024A2: clears the 0x50-byte block at eStruct200a6a0.
+ * ZeroFillByWord's result is not needed; the caller only relies on the
+ * registers the wrapper leaves behind, which the adapter does not touch. */
+#define ZERO_FILL_BLOCK_BYTES 0x50
+
+static void zero_fill_struct200a6a0(void) {
+    call_ZeroFillByWord_zeroFill_80024A2(A_eStruct200a6a0, ZERO_FILL_BLOCK_BYTES);
+}
+
+/* zeroFill_80024A2: no register inputs; outputs and preserved registers are
+ * left exactly as the callee and the push/pop pair leave them. */
+Next zeroFill_80024A2(void) {
+    zero_fill_struct200a6a0();
     RETURN_TO_CALLER();
 }
 
@@ -3157,12 +3330,28 @@ Next resetOverworldScene_800260C(void) {
 }
 
 /* ── copyPalletesToIWRAM_8002650 ── */
-/* copyPalletesToIWRAM_8002650: copy the 0x200-byte palette at iPallete3001750
- * to the BG palette memory at 0x05000200 via CopyByEightWords. */
-Next copyPalletesToIWRAM_8002650(void) {
-    R0 = A_iPallete3001750;
-    R1 = 0x5000200;
-    R2 = 0x20 << 4; /* 512 bytes = 32 words * 16 */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_CopyByEightWords_result_copyPalletesToIWRAM_8002650;
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline call_CopyByEightWords_result_copyPalletesToIWRAM_8002650 call_CopyByEightWords_copyPalletesToIWRAM_8002650(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(CopyByEightWords);
+    return (call_CopyByEightWords_result_copyPalletesToIWRAM_8002650){ R3 };
+}
+
+/* copyPalletesToIWRAM_8002650: copies the 0x200-byte palette block at
+ * iPallete3001750 into the OBJ palette area at 0x05000200.
+ * The name says IWRAM, but the destination is palette RAM. */
+#define OBJ_PALETTE_DEST  0x05000200u
+#define OBJ_PALETTE_SIZE  (0x20u << 4)   /* 0x200 bytes */
+
+static void copy_palettes_to_obj_ram(void) {
+    call_CopyByEightWords_copyPalletesToIWRAM_8002650(A_iPallete3001750, OBJ_PALETTE_DEST, OBJ_PALETTE_SIZE);
+}
+
+Next copyPalletesToIWRAM_8002650(void) {
+    copy_palettes_to_obj_ram();
     RETURN_TO_CALLER();
 }
