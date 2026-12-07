@@ -1853,30 +1853,35 @@ Next pet_prepareMenuOnReturn_811F6C0(void) {
 }
 
 /* ── sub_811F6E0 ── */
-Next sub_811F6E0(void) {
-    /* Open the PET submenu: clear its 0x80-byte buffer, seed default state,
-     * and remember the current map group so it can be restored on close. */
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-
-    u32 submenu = LD32(R10 + oToolkit_SubmenuPtr);
-    u32 game_state_ptr_addr = R10 + oToolkit_GameStatePtr;
-
-    R0 = submenu;
-    R1 = 0x80;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool c, v; } call_ZeroFillByWord_result_sub_811F6E0;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_sub_811F6E0 call_ZeroFillByWord_sub_811F6E0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_sub_811F6E0){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R5 = A_ePETMenuData;
+/* Clears the submenu block, sets its header bytes (0x10 at offset 0, 1 at offset 0xD),
+ * and copies the current map group into the last-map-group field of the game state.
+ * toolkit: the battle toolkit pointer (r10).
+ * The original saves r4/r5 on entry and restores them before returning, so they are
+ * left unchanged; the adapter therefore does not write R4 or R5. */
+static void init_pet_menu(u32 toolkit) {
+    u32 submenu = LD32(toolkit + oToolkit_SubmenuPtr);
+    call_ZeroFillByWord_sub_811F6E0(submenu, 0x80);
 
     ST8(submenu, 0x10);
     ST8(submenu + 0xD, 1);
 
-    u32 game_state = LD32(game_state_ptr_addr);
-    u16 map_group = LD16(game_state + oGameState_MapGroup);
-    ST16(game_state + oGameState_LastMapGroup, map_group);
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    ST16(game_state + oGameState_LastMapGroup, LD16(game_state + oGameState_MapGroup));
+}
 
-    R4 = saved_r4;
-    R5 = saved_r5;
+/* sub_811F6E0(r10 = toolkit) -> nothing; r4 and r5 are restored to their entry values */
+Next sub_811F6E0(void) {
+    init_pet_menu(R10);
     RETURN_TO_CALLER();
 }
 

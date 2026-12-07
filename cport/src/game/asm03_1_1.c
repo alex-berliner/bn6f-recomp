@@ -2800,10 +2800,14 @@ Next eStruct200BC30_getJumpOffset00_pushpop(void) {
 }
 
 /* ── eStruct200BC30_setJumpOffset00 ── */
-/* eStruct200BC30_setJumpOffset00: store the given byte as the "jump offset 00"
- * field of the eStruct200BC30 control byte at A_eStruct200BC30. */
+/* Store the low byte of value into the eStruct200BC30 jump-offset byte. */
+static void eStruct200BC30_store_jump_offset00(u8 offset) {
+    ST8(A_eStruct200BC30, offset);
+}
+
+/* eStruct200BC30_setJumpOffset00(r0 = offset). Takes no results; r1 is clobbered. */
 Next eStruct200BC30_setJumpOffset00(void) {
-    ST8(A_eStruct200BC30, R0);
+    eStruct200BC30_store_jump_offset00((u8)R0);
     RETURN_TO_CALLER();
 }
 

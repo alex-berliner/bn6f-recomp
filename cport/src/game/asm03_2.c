@@ -161,13 +161,41 @@ Next sub_8046154(void) {
 }
 
 /* ── sub_804634C ── */
-Next sub_804634C(void) {
-    /* Tail-call: do the work in sub_8046356, then clear r3 and return.
-     * sub_8046356 preserves nothing we care about here, so just invoke it
-     * directly and let its return path bring us back to the caller with
-     * r3 already zeroed. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r4, r6, r7; bool c, v; } call_sub_8046356_result;
+/* register form: generated wrapper: sub_8046356 has no typed C interface yet */
+static inline call_sub_8046356_result call_sub_8046356(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sub_8046356);
-    R3 = 0;
+    return (call_sub_8046356_result){ R0, R1, R2, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sub_804634C: calls sub_8046356 and returns its r0, r4 and r6, with r3 set to 0.
+ * The original's push/pop of lr is replaced by the adapter's RETURN_TO_CALLER(). */
+typedef struct {
+    u32 r0;
+    u32 r3;
+    u32 r4;
+    u32 r6;
+} sub_804634C_result;
+
+static sub_804634C_result sub_804634C_body(u32 r0) {
+    call_sub_8046356_result callee = call_sub_8046356(r0);
+    sub_804634C_result result;
+    result.r0 = callee.r0;
+    result.r3 = 0;
+    result.r4 = callee.r4;
+    result.r6 = callee.r6;
+    return result;
+}
+
+/* sub_804634C(r0 = input) -> r0 r3 r4 r6 */
+Next sub_804634C(void) {
+    sub_804634C_result result = sub_804634C_body(R0);
+    R0 = result.r0;
+    R3 = result.r3;
+    R4 = result.r4;
+    R6 = result.r6;
     RETURN_TO_CALLER();
 }
 
@@ -1739,19 +1767,46 @@ Next background_LoadAreaTiles_8047800(void) {
 }
 
 /* ── sub_80478B8 ── */
-/* sub_80478B8:
- *   inputs:  lr
- *   outputs: r2 r5 r7
- *   clobbers (unused by callers): nz c v r0 r1 r3 lr
- *   preserved: r4 r5 r6 r7
- *
- * Initializes chapter/area state by calling sub_8046696 four times with
- * indices 0..3, then returns to the address saved in LR. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_8046696_result;
+/* register form: generated wrapper: sub_8046696 has no typed C interface yet */
+static inline call_sub_8046696_result call_sub_8046696(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_8046696);
+    return (call_sub_8046696_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+/* Entry values of r4-r7, which the original restores from its stack on return.
+ * The sub_8046696 calls overwrite them, so they are passed in and handed back. */
+typedef struct {
+    u32 r4, r5, r6, r7;
+} CalleeSavedRegs;
+
+/* Run sub_8046696 for slots 0..3. Its results are not needed, so the last
+ * call's r2 is left in place for the caller. Returns the entry r4-r7 values. */
+static CalleeSavedRegs poll_four_slots(u32 r4, u32 r5, u32 r6, u32 r7) {
+    CalleeSavedRegs saved;
+
+    call_sub_8046696(0);
+    call_sub_8046696(1);
+    call_sub_8046696(2);
+    call_sub_8046696(3);
+
+    saved.r4 = r4;
+    saved.r5 = r5;
+    saved.r6 = r6;
+    saved.r7 = r7;
+    return saved;
+}
+
+/* sub_80478B8: calls sub_8046696 for slots 0..3, then restores r4-r7. r2 is
+ * left by the last sub_8046696 call. */
 Next sub_80478B8(void) {
-    for (u32 i = 0; i < 4; i++) {
-        R0 = i;
-        GUEST_CALL(sub_8046696);
-    }
+    CalleeSavedRegs saved = poll_four_slots(R4, R5, R6, R7);
+    R4 = saved.r4;
+    R5 = saved.r5;
+    R6 = saved.r6;
+    R7 = saved.r7;
     RETURN_TO_CALLER();
 }
 
@@ -2819,61 +2874,150 @@ Next sub_804971C(void) {
 }
 
 /* ── sub_8049770 ── */
-/* sub_8049770: scene/transition entry point.
- * Called as part of a screen/state change. Performs LCD/replay state setup,
- * configures the screen fade, clears several state bytes in the r5 struct,
- * runs the standard sub_803A740/sub_803A752/sub_803A764 object-link trio,
- * then enables chatbox displays 0 and 1 and writes state byte 4 to the
- * struct at [r5 + 1]. */
-Next sub_8049770(void) {
-    /* SetRenderInfoLCDControl(0x1F40) */
-    R0 = 0x1F40;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
+static inline void call_SetRenderInfoLCDControl_sub_8049770(u32 r0) {
+    R0 = r0;
     GUEST_CALL(SetRenderInfoLCDControl);
+}
 
-    /* Run the render-info refresh pair. */
+/* register form: generated wrapper: renderInfo_8001788 has no typed C interface yet */
+static inline void call_renderInfo_8001788(void) {
     GUEST_CALL(renderInfo_8001788);
+}
+
+/* register form: generated wrapper: renderInfo_80017A0 has no typed C interface yet */
+static inline void call_renderInfo_80017A0(void) {
     GUEST_CALL(renderInfo_80017A0);
+}
 
-    /* toolkit_applyOverlayPalette_80015FC(0x13) */
-    R0 = 0x13;
+typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result;
+/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
+static inline call_toolkit_applyOverlayPalette_80015FC_result call_toolkit_applyOverlayPalette_80015FC(u32 r0) {
+    R0 = r0;
     GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
+    return (call_toolkit_applyOverlayPalette_80015FC_result){ R3 };
+}
 
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_battle_resetEStructRecords_8046664_result;
+/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
+static inline call_battle_resetEStructRecords_8046664_result call_battle_resetEStructRecords_8046664(void) {
     GUEST_CALL(battle_resetEStructRecords_8046664);
+    return (call_battle_resetEStructRecords_8046664_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r5; } call_copyData_8049A18_result;
+/* register form: generated wrapper: copyData_8049A18 has no typed C interface yet */
+static inline call_copyData_8049A18_result call_copyData_8049A18(void) {
     GUEST_CALL(copyData_8049A18);
+    return (call_copyData_8049A18_result){ R5 };
+}
 
-    /* SetScreenFade(8, 0x10) -- fade-in: 8 frames, 0x10 step. */
-    R0 = 8;
-    R1 = 0x10;
+typedef struct { u32 r5; } call_SetScreenFade_result_sub_8049770;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_sub_8049770 call_SetScreenFade_sub_8049770(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_sub_8049770){ R5 };
+}
 
-    /* Zero out a handful of state bytes in the struct pointed to by r5. */
-    R0 = 0;
-    ST8(R5 + 0x08, R0);
-    ST8(R5 + 0x12, R0);
-    ST8(R5 + 0x1C, R0);
-    ST8(R5 + 0x1D, R0);
-    ST8(R5 + 0x13, R0);
-
+typedef struct { u32 r4, r5, r6, r7; } call_sub_803BEC0_result;
+/* register form: generated wrapper: sub_803BEC0 has no typed C interface yet */
+static inline call_sub_803BEC0_result call_sub_803BEC0(void) {
     GUEST_CALL(sub_803BEC0);
+    return (call_sub_803BEC0_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_sub_8049CBC_result;
+/* register form: generated wrapper: sub_8049CBC has no typed C interface yet */
+static inline call_sub_8049CBC_result call_sub_8049CBC(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sub_8049CBC);
+    return (call_sub_8049CBC_result){ R1, R2, R3, R5 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_803A740_result;
+/* register form: generated wrapper: sub_803A740 has no typed C interface yet */
+static inline call_sub_803A740_result call_sub_803A740(u32 r1, u32 r2, u32 r3) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(sub_803A740);
+    return (call_sub_803A740_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5; } call_sub_803A752_result;
+/* register form: generated wrapper: sub_803A752 has no typed C interface yet */
+static inline call_sub_803A752_result call_sub_803A752(void) {
     GUEST_CALL(sub_803A752);
+    return (call_sub_803A752_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_sub_803A764_result;
+/* register form: generated wrapper: sub_803A764 has no typed C interface yet */
+static inline call_sub_803A764_result call_sub_803A764(void) {
     GUEST_CALL(sub_803A764);
+    return (call_sub_803A764_result){ R5 };
+}
 
-    /* sub_803BE30(0) then sub_803BE30(1): enable chatbox layers 0 and 1. */
-    R0 = 0;
+typedef struct { u32 r1, r2, r3, r5, r8, r9, r10, r11, r12; bool c, v; } call_sub_803BE30_result;
+/* register form: generated wrapper: sub_803BE30 has no typed C interface yet */
+static inline call_sub_803BE30_result call_sub_803BE30(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sub_803BE30);
-    R0 = 1;
-    GUEST_CALL(sub_803BE30);
+    return (call_sub_803BE30_result){ R1, R2, R3, R5, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+typedef struct { u32 r1, r2, r5; } call_chatbox_8040818_result_sub_8049770;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result_sub_8049770 call_chatbox_8040818_sub_8049770(void) {
     GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result_sub_8049770){ R1, R2, R5 };
+}
 
-    /* Write the state value (4) to byte +1 of the r5 struct.
-     * The MOV sets nz; preserve it per the contract. */
-    R0 = 4;
-    SET_FLAGS_NZ((u32)R0);
-    ST8(R5 + 0x01, R0);
+/* Battle screen setup, the body of sub_8049770. `state` is r5 (the battle state struct).
+ * Each callee that returns r5 may hand back a different pointer, so every later store
+ * uses the most recent value. The caller's r5 is restored by the original's pop, so the
+ * adapter does not return it. Flags c/v and the other registers come from the last
+ * callee, as in the original, so this function sets no flags itself. */
+static void run_battle_screen_setup(u32 state) {
+    call_SetRenderInfoLCDControl_sub_8049770(0x1F40);
+    call_renderInfo_8001788();
+    call_renderInfo_80017A0();
+    call_toolkit_applyOverlayPalette_80015FC(0x13);
 
+    state = call_battle_resetEStructRecords_8046664().r5;
+    state = call_copyData_8049A18().r5;
+    state = call_SetScreenFade_sub_8049770(8, 0x10).r5;
+
+    /* Clear the five state flags. */
+    ST8(state + 0x08, 0);
+    ST8(state + 0x12, 0);
+    ST8(state + 0x1C, 0);
+    ST8(state + 0x1D, 0);
+    ST8(state + 0x13, 0);
+
+    state = call_sub_803BEC0().r5;
+
+    /* sub_8049CBC's r1-r3 results are the inputs to sub_803A740. */
+    call_sub_8049CBC_result cbc = call_sub_8049CBC(state);
+    state = cbc.r5;
+    state = call_sub_803A740(cbc.r1, cbc.r2, cbc.r3).r5;
+    state = call_sub_803A752().r5;
+    state = call_sub_803A764().r5;
+
+    state = call_sub_803BE30(0).r5;
+    state = call_sub_803BE30(1).r5;
+    state = call_chatbox_8040818_sub_8049770().r5;
+
+    /* Mark the setup as done (state byte +1 = 4). */
+    ST8(state + 0x01, 4);
+}
+
+/* sub_8049770: battle screen setup entry point. Thin adapter. */
+Next sub_8049770(void) {
+    run_battle_screen_setup(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3563,21 +3707,29 @@ Next chatbox_initTextLineBuffer_8049CF8(void) {
 }
 
 /* ── sub_8049D3A ── */
+/* Set the byte at byte_2001802 to 1 (the game's flag byte, two bytes past word_2001800).
+ * Returns the value written, which the caller reads back in r1. */
+static u32 set_flag_byte_2001802(void) {
+    ST8(A_byte_2001802, 1);
+    return 1;
+}
+
+/* sub_8049D3A(lr = return address) -> r1 = 1 */
 Next sub_8049D3A(void) {
-    /* Write 1 to byte_2001802 (the "enable" flag at offset 2 of the
-     * word_2001800 block). Returns the written value in r1, per contract. */
-    ST8(A_word_2001800 + 2, 1);
-    R0 = A_word_2001800;
-    R1 = 1;
+    R1 = set_flag_byte_2001802();
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8049D42 ── */
+/* Reads the byte at 0x2001802 (the byte at offset 2 of word_2001800). */
+static u32 load_status_byte(void) {
+    return LD8(A_byte_2001802);
+}
+
+/* sub_8049D42(lr) -> r0 = byte at 0x2001802, flags N/Z set from r0 (tst r0, r0) */
 Next sub_8049D42(void) {
-    /* Read the per-battle state byte at 0x2001802 and return it (preserving NZ). */
-    u32 state = LD8(A_word_2001800 + (A_byte_2001802 - 0x2001800));
-    SET_FLAGS_NZ(state);
-    R0 = state;
+    R0 = load_status_byte();
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3607,15 +3759,24 @@ Next sub_8049D4A(void) {
 }
 
 /* ── sub_8049D70 ── */
-/* sub_8049D70: store the next RNG value into the global RNG seed (word_2001800).
- * inputs:  lr
- * outputs: r4 r5 r6 r7
- * clobbers: nz c v r0 r1 r2 r3 lr */
-Next sub_8049D70(void) {
-    /* Draw a fresh random u32 from the RNG and stash the low 16 bits as the
-     * next RNG seed used by the rest of the game. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_GetRNG_result_sub_8049D70;
+/* register form: generated wrapper: GetRNG has no typed C interface yet */
+static inline call_GetRNG_result_sub_8049D70 call_GetRNG_sub_8049D70(void) {
     GUEST_CALL(GetRNG);
-    ST16((u32)A_word_2001800, (u16)R0);
+    return (call_GetRNG_result_sub_8049D70){ R0 };
+}
+
+/* Store the low 16 bits of a fresh RNG value to word_2001800.
+ * The original leaves r4-r7 untouched, so nothing else is returned. */
+static void store_random_seed(void) {
+    u32 random_value = call_GetRNG_sub_8049D70().r0;   /* GetRNG: () -> r0 */
+    ST16(A_word_2001800, (u16)random_value);
+}
+
+/* sub_8049D70(void) -> r4-r7 preserved */
+Next sub_8049D70(void) {
+    store_random_seed();
     RETURN_TO_CALLER();
 }
 
@@ -4207,101 +4368,136 @@ Next chatbox_dispatchTable_804C058(void) {
 }
 
 /* ── sub_804C074 ── */
-/* sub_804C074: clear flag EVENT_4FE (flag id 4, bit 0xFE), then clear the 0x400 bit
- * in the toolkit's render-info word (dismisses a render/info state in the battle UI).
- * inputs:  r10, lr
- * outputs: r2, r3, r5
- * clobbers: nz, c, v, r0, r1, lr */
-Next sub_804C074(void) {
-    /* ClearEventFlagFromImmediate(flag_id = 4, bit = 0xFE) */
-    R0 = 4;
-    R1 = 0xFE;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool c, v; } call_ClearEventFlagFromImmediate_result;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Edit the toolkit's render-info flags: clear bit 0x400.
-     * (Original loads the 0x400 mask into r2 and leaves it there as the
-     * function's r2 output; keep r2 = 0x400 on return.) */
-    u32 toolkit = R10;
-    u32 render_info_ptr = LD32(toolkit + oToolkit_RenderInfoPtr);
-    u32 flags = LD16(render_info_ptr);
-    R2 = 0x400;
-    flags &= ~R2;
-    ST16(render_info_ptr, (u16)flags);
+/* Clear event flag EVENT_4FE, then clear bit 0x400 in the render-info
+ * flags halfword of the toolkit. Returns 0x400, the mask the original
+ * leaves in r2. */
+#define RENDER_INFO_FLAG_0400 0x400u
 
+static u32 clear_render_info_flag(u32 toolkit) {
+    /* movflag EVENT_4FE: flag 0x4FE, passed as r0 = 4, r1 = 0xFE */
+    call_ClearEventFlagFromImmediate(4, 0xFE);
+
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u16 flags = LD16(render_info);
+    ST16(render_info, flags & ~RENDER_INFO_FLAG_0400);
+    return RENDER_INFO_FLAG_0400;
+}
+
+Next sub_804C074(void) {
+    R2 = clear_render_info_flag(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_804C08C ── */
-/* sub_804C08C: initialize the battle toolkit/HUD for a request.
- * Loads palette/tilemap GFX, configures render info and an internal palette
- * blob, zeroes several HUD fields on r5, optionally calls sub_804C2D0 based
- * on event flags, then finalizes by calling sub_804C144/chatbox_stepIfGatesOpen_804C11C and
- * setting the EVENT_4FE flag.
- *   inputs:  r5 (HUD/battle object ptr), r10 (toolkit ptr), lr
- *   outputs: r2
- *   clobbers: nz c v r0 r1 r3 lr
- *   preserved: r4 r5 r6 r7
- */
-Next sub_804C08C(void) {
-    /* Queue the main palette/tilemap GFX transfer into VRAM. */
-    R0 = (u32)A_byte_869D76C;
-    R1 = 0x0600CC00;
-    R2 = 0xC0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_sub_804C08C;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_sub_804C08C call_QueueEightWordAlignedGFXTransfer_sub_804C08C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_sub_804C08C){ R4, R5, R6, R7 };
+}
 
-    /* Queue the secondary tile/palette transfer. */
-    R0 = (u32)A_byte_869D74C;
-    R1 = (u32)A_byte_3001B00;
-    R2 = 0x20;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+typedef struct { u32 r1; bool z, n; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* Configure the toolkit's render info. */
-    u32 toolkit = R10;
+typedef struct { u32 r5; } call_sub_804C2D0_result;
+/* register form: generated wrapper: sub_804C2D0 has no typed C interface yet */
+static inline call_sub_804C2D0_result call_sub_804C2D0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_804C2D0);
+    return (call_sub_804C2D0_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_sub_804C144_result_sub_804C08C;
+/* register form: generated wrapper: sub_804C144 has no typed C interface yet */
+static inline call_sub_804C144_result_sub_804C08C call_sub_804C144_sub_804C08C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_804C144);
+    return (call_sub_804C144_result_sub_804C08C){ R5 };
+}
+
+typedef struct { u32 r3; bool c, v; } call_SetEventFlagFromImmediate_result;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2; } call_chatbox_stepIfGatesOpen_804C11C_result;
+/* register form: generated wrapper: chatbox_stepIfGatesOpen_804C11C has no typed C interface yet */
+static inline call_chatbox_stepIfGatesOpen_804C11C_result call_chatbox_stepIfGatesOpen_804C11C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(chatbox_stepIfGatesOpen_804C11C);
+    return (call_chatbox_stepIfGatesOpen_804C11C_result){ R2 };
+}
+
+/* Tests one event flag through the bank-4 helper. The Z flag is clear when the flag is set. */
+static bool chatbox_event_flag_set(u32 flag) {
+    return !call_TestEventFlagFromImmediate(4, flag).z;
+}
+
+/* Sets up the chatbox object (chatbox = r5) using the toolkit (toolkit = r10).
+ * Returns the value the chatbox step leaves in r2. */
+static u32 chatbox_setup(u32 chatbox, u32 toolkit) {
+    /* Queue the two graphics transfers. */
+    call_QueueEightWordAlignedGFXTransfer_sub_804C08C(A_byte_869D76C, 0x600CC00, 0xC0);
+    call_QueueEightWordAlignedGFXTransfer_sub_804C08C(A_byte_869D74C, A_byte_3001B00, 0x20);
+
+    /* Render info: set +0x08 to 0x1E09, clear +0x16 and +0x14. */
     u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + 8, 0x1E09);
+    ST16(render_info + 0x08, 0x1E09);
     ST16(render_info + 0x16, 0);
     ST16(render_info + 0x14, 0);
 
-    /* Write the 4-byte palette setup to the unk2009740 blob. */
-    u32 palette = LD32(toolkit + oToolkit_Unk2009740_Ptr);
-    ST8(palette + 0, 0x44);
-    ST8(palette + 1, 0x3B);
-    ST8(palette + 2, 0x00);
-    ST8(palette + 3, 0x10);
+    /* Four setup bytes in the auxiliary buffer. */
+    u32 aux = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    ST8(aux + 0, 0x44);
+    ST8(aux + 1, 0x3B);
+    ST8(aux + 2, 0x00);
+    ST8(aux + 3, 0x10);
 
-    /* Clear HUD fields and set initial state on the r5 battle object. */
-    u32 hud = R5;
-    ST8(hud + 0x14, 0x0A);
-    ST8(hud + 0x13, 0);
-    ST8(hud + 0x15, 0);
-    ST8(hud + 0x16, 0);
-    ST8(hud + 0x17, 0);
-    ST8(hud + 0x11, 0);
-    ST8(hud + 0x18, 2);
+    /* Chatbox object fields. */
+    ST8(chatbox + 0x14, 0x0A);
+    ST8(chatbox + 0x13, 0);
+    ST8(chatbox + 0x15, 0);
+    ST8(chatbox + 0x16, 0);
+    ST8(chatbox + 0x17, 0);
+    ST8(chatbox + 0x11, 0);
+    ST8(chatbox + 0x18, 2);
 
-    /* If both EVENT_4FB and EVENT_4FE are unset, do the extra setup. */
-    R0 = 4;
-    R1 = 0xFB;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    if (!ZERO_FLAG()) {
-        R0 = 4;
-        R1 = 0xFE;
-        GUEST_CALL(TestEventFlagFromImmediate);
-        if (!ZERO_FLAG()) {
-            GUEST_CALL(sub_804C2D0);
-        }
-    }
+    /* sub_804C2D0 runs only when both gate flags are set. */
+    if (chatbox_event_flag_set(EVENT_4FB) && chatbox_event_flag_set(EVENT_4FE))
+        call_sub_804C2D0(chatbox);
 
-    GUEST_CALL(sub_804C144);
+    call_sub_804C144_sub_804C08C(chatbox);
+    ST8(chatbox + 0x10, 4);
+    call_SetEventFlagFromImmediate(4, EVENT_4FE);
+    return call_chatbox_stepIfGatesOpen_804C11C(chatbox).r2;
+}
 
-    ST8(hud + 0x10, 4);
-
-    R0 = 4;
-    R1 = 0xFE;
-    GUEST_CALL(SetEventFlagFromImmediate);
-
-    GUEST_CALL(chatbox_stepIfGatesOpen_804C11C);
-
+Next sub_804C08C(void) {
+    R2 = chatbox_setup(R5, R10);
     RETURN_TO_CALLER();
 }
 
@@ -4395,82 +4591,111 @@ Next chatbox_stepIfGatesOpen_804C11C(void) {
 }
 
 /* ── sub_804C144 ── */
-/* sub_804C144: handle the screen-flash / background-fill sequence used while a
- * battle intro or special effect is running. Reads/writes a small state block
- * pointed to by r5 (timers and frame index), reads a counter at word_2013974
- * to decide which sub-effect is active, and copies a 32x32 tile block. */
-Next sub_804C144(void) {
-    /* The original saves {r4-r7, lr} on entry; reproduce that on the guest
-     * stack so the toolkit/state pointers survive the helper calls below. */
-    u32 sp = SP;
-    SP -= 20;
-    ST32(SP + 0,  R4);
-    ST32(SP + 4,  R5);
-    ST32(SP + 8,  R6);
-    ST32(SP + 12, R7);
-    ST32(SP + 16, LR);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: tickActionTimer_804C214 has no typed C interface yet */
+static inline void call_tickActionTimer_804C214(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(tickActionTimer_804C214);
+}
 
-    /* Pull the render-info pointer out of the toolkit. */
-    u32 render_info = LD32(R10 + oToolkit_RenderInfoPtr);
-    R4 = render_info;
-    ST16(render_info, LD16(render_info) | 0x400);
+typedef struct { u32 r5; } call_battle_flashTickFrames_result;
+/* register form: generated wrapper: battle_flashTickFrames has no typed C interface yet */
+static inline call_battle_flashTickFrames_result call_battle_flashTickFrames(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_flashTickFrames);
+    return (call_battle_flashTickFrames_result){ R5 };
+}
 
-    u32 state_base = A_unk_2013960;
-    R6 = state_base;
-    u16 effect_counter = LD16(state_base + 0x14);
-
-    if ((s32)effect_counter > 0x24) {
-        GUEST_CALL(tickActionTimer_804C214);
-    } else if ((s32)effect_counter > 0) {
-        GUEST_CALL(battle_flashTickFrames);
-    } else {
-        /* Counter has reached 0: tear down the effect. */
-        R4 = LD32(R10 + oToolkit_RenderInfoPtr);
-        ST8(R4, 4);
-        ST8(R5 + 0x11, 0);
-
-        /* Epilogue: restore the saved registers and return. */
-        R4 = LD32(SP + 0);
-        R5 = LD32(SP + 4);
-        R6 = LD32(SP + 8);
-        R7 = LD32(SP + 12);
-        u32 ret = LD32(SP + 16);
-        SP = sp;
-        RETURN_TO_CALLER();
-    }
-
-    /* Frame-advance: hand off to the per-frame helper. */
+typedef struct { u32 r5; } call_applyScrollOffset_804C1D4_result;
+/* register form: generated wrapper: applyScrollOffset_804C1D4 has no typed C interface yet */
+static inline call_applyScrollOffset_804C1D4_result call_applyScrollOffset_804C1D4(u32 r5) {
+    R5 = r5;
     GUEST_CALL(applyScrollOffset_804C1D4);
+    return (call_applyScrollOffset_804C1D4_result){ R5 };
+}
 
-    /* Frame-index / per-frame timer handling, then copy the 32x32 tile block
-     * for the current frame into character block 2. */
-    u8 frame_index = LD8(R5 + 0x13);
-    u8 timer       = LD8(R5 + 0x14) - 1;
-    ST8(R5 + 0x14, timer);
+typedef struct { u32 r1, r2; bool z, n, c, v; } call_CopyBackgroundTiles_result;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Battle-field background animation. Keeps the render flag set, runs the
+ * timer-driven scroll/tick step, and advances the tile-animation frame when
+ * its countdown reaches zero. Returns the object pointer (r5) unchanged. */
+
+#define RENDER_FLAG_ANIM   0x400   /* bit 10 of the render-info flags */
+#define RENDER_MODE_IDLE   4       /* render mode written when nothing animates */
+#define OBJ_FRAME          0x13    /* u8: index into the tile-set pointer table */
+#define OBJ_COUNTDOWN      0x14    /* u8: frames left before the next frame */
+#define OBJ_IDLE_FLAG      0x11    /* u8: cleared when nothing animates */
+#define COUNTDOWN_RELOAD   10      /* countdown value after a frame change */
+#define FRAME_LAST         7       /* frame wraps to 0 after this one */
+#define TIMER_HIGH         0x24    /* timer above this triggers the tick helper */
+
+static u32 tick_background_animation(u32 object, u32 toolkit) {
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u32 current = object;
+    u32 timer;
+    u32 frame;
+    u8 countdown;
+    u32 tile_ids;
+
+    /* Set bit 10 of the render flags. */
+    ST16(render_info, LD16(render_info) | RENDER_FLAG_ANIM);
+
+    timer = LD16(A_unk_2013960 + 0x14);   /* word_2013974: animation timer */
+
+    /* Nothing to animate: switch render mode and clear the idle flag. */
     if (timer == 0) {
-        ST8(R5 + 0x14, 0xA);
-        if (frame_index < 7)
-            frame_index++;
-        else
-            frame_index = 0;
-        ST8(R5 + 0x13, frame_index);
+        ST8(render_info, RENDER_MODE_IDLE);
+        ST8(object + OBJ_IDLE_FLAG, 0);
+        return object;
     }
 
-    R0 = 0;
-    R1 = 0;
-    R2 = 2;
-    R3 = LD32(A_off_804C1B4 + frame_index * 4);
-    R4 = 0x20;
-    R5 = 0x20;
-    GUEST_CALL(CopyBackgroundTiles);
+    if (timer > TIMER_HIGH)
+        call_tickActionTimer_804C214(current);
+    else
+        current = call_battle_flashTickFrames(current).r5;
 
-    /* Epilogue: restore the saved registers and return. */
-    R4 = LD32(SP + 0);
-    R5 = LD32(SP + 4);
-    R6 = LD32(SP + 8);
-    R7 = LD32(SP + 12);
-    u32 ret = LD32(SP + 16);
-    SP = sp;
+    current = call_applyScrollOffset_804C1D4(current).r5;
+
+    /* Count down; on expiry, reload and advance the frame (wrapping). */
+    frame = LD8(current + OBJ_FRAME);
+    countdown = (u8)(LD8(current + OBJ_COUNTDOWN) - 1);
+    ST8(current + OBJ_COUNTDOWN, countdown);
+
+    if (countdown == 0) {
+        ST8(current + OBJ_COUNTDOWN, COUNTDOWN_RELOAD);
+        if (frame >= FRAME_LAST)
+            frame = 0;
+        else
+            frame = frame + 1;
+        ST8(current + OBJ_FRAME, frame);
+    }
+
+    /* Copy the tile block for the current frame into the background layer. */
+    tile_ids = LD32(A_off_804C1B4 + (frame << 2));
+    call_CopyBackgroundTiles(0, 0, 2, tile_ids, 0x20, 0x20);
+
+    return object;
+}
+
+Next sub_804C144(void) {
+    /* register form: call_CopyBackgroundTiles overwrites guest r4 (its 5th
+     * argument), but the original restores the caller's r4 on exit with its pop.
+     * Only the adapter can read and write the guest register, so it saves r4
+     * on entry and restores it here. */
+    u32 saved_r4 = R4;
+    R5 = tick_background_animation(R5, R10);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 

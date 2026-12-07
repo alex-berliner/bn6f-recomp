@@ -9,20 +9,51 @@
 #include "runtime.h"
 
 /* ── sub_810D970 ── */
-/* sub_810D970: Battle object per-phase hook.
- * On phase 0, clear the +0xC extra-var slot; if the +8 extra-var pointer is
- * non-null, reset the object's frame timer. Then dispatch the standard
- * per-phase update. */
-Next sub_810D970(void) {
-    if ((u8)LD8(R5 + oBattleObject_CurPhase) == 0) {
-        ST32(R5 + oBattleObject_ExtraVars + 0xC, 0);
-        R0 = LD32(R5 + oBattleObject_ExtraVars + 8);
-        SET_FLAGS_NZ(R0);
-        if (!ZERO_FLAG()) {
-            GUEST_CALL(battle_ResetObjectTimerTo8_80C4072);
-        }
-    }
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_ResetObjectTimerTo8_80C4072 has no typed C interface yet */
+static inline void call_battle_ResetObjectTimerTo8_80C4072_sub_810D970(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_ResetObjectTimerTo8_80C4072);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result_sub_810D970;
+/* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
+static inline call_battle_objectUpdateDispatchPhase_80165C2_result_sub_810D970 call_battle_objectUpdateDispatchPhase_80165C2_sub_810D970(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
     GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result_sub_810D970){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Object update for sub_810D970. On the first phase (CurPhase == 0), clear
+ * ExtraVars+0xC and, if ExtraVars+8 holds a timer, reset it to 8. Then run
+ * the phase dispatcher. The dispatcher receives the same registers as the
+ * caller passed in, with the object pointer in r5. */
+static void update_battle_object_phase(u32 r2, u32 r3, u32 r4, u32 object,
+                                       u32 r6, u32 r7, u32 r8, u32 r9,
+                                       u32 r11, u32 r12) {
+    if (LD8(object + oBattleObject_CurPhase) == 0) {
+        ST32(object + oBattleObject_ExtraVars + 0xC, 0);
+        u32 timer = LD32(object + oBattleObject_ExtraVars + 8);
+        if (timer != 0)
+            call_battle_ResetObjectTimerTo8_80C4072_sub_810D970(timer);
+    }
+    call_battle_objectUpdateDispatchPhase_80165C2_sub_810D970(r2, r3, r4, object, r6, r7,
+                                                  r8, r9, r11, r12);
+}
+
+/* sub_810D970: object update entry point. The dispatcher's results are already
+ * left in the guest registers by its wrapper, so there is nothing to write back. */
+Next sub_810D970(void) {
+    update_battle_object_phase(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -109,40 +140,49 @@ Next sub_810D998(void) {
 }
 
 /* ── sub_810DA00 ── */
-/* sub_810DA00: AI helper that runs a forward probe from an object.
- * Inputs:  r5 = battle object pointer, r6 = AI state pointer
- * Outputs: r1, r5
- * If the probe succeeds (sub_8109708 returns nonzero), the AI sets
- * state 0->0xC. Otherwise it writes 0 to state+2 and 8 to state+0. */
-Next sub_810DA00(void) {
-    /* SP/PC bookkeeping left to the caller (the original here pushes {lr}
-     * and pops into PC; the readable harness returns via RETURN_TO_CALLER()). */
-
-    /* object_getFrontDirection() -> forward panel delta */
-    R0 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getFrontDirection_result_sub_810DA00;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_sub_810DA00 call_object_getFrontDirection_sub_810DA00(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_getFrontDirection);
-    u32 forward = R0;
+    return (call_object_getFrontDirection_result_sub_810DA00){ R0 };
+}
 
-    /* panel X/Y of the object, plus the ExtraVars+4 word */
-    u32 panelX  = LD8(R5 + oBattleObject_PanelX);
-    u32 panelY  = LD8(R5 + oBattleObject_PanelY);
-    u32 extra4  = LD32(R5 + oBattleObject_ExtraVars + 4);
-
-    /* probe (panelX + forward, panelY, extra4) */
-    R0 = panelX + forward;
-    R1 = panelY;
-    R2 = extra4;
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_sub_8109708_result_sub_810DA00;
+/* register form: generated wrapper: sub_8109708 has no typed C interface yet */
+static inline call_sub_8109708_result_sub_810DA00 call_sub_8109708_sub_810DA00(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
     GUEST_CALL(sub_8109708);
+    return (call_sub_8109708_result_sub_810DA00){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    if (R0 != 0) {
-        /* probe hit: move to AI state 0x0C */
-        ST8(R6 + oAIState_ScriptId, 0x0C);
+/* Front-panel check for sub_810DA00: read the panel ahead of the object, ask
+ * sub_8109708 whether it is blocked, then set the AI state's next script.
+ * Blocked (non-zero): script 0x0C. Free: clear SubState and use script 0x08.
+ * The callee's r1, r3 and r5 are left in place by the wrapper call. */
+static void choose_script_for_front_panel(u32 object, u32 aiState) {
+    u32 frontDirection = call_object_getFrontDirection_sub_810DA00(object).r0;
+    u32 panelX = LD8(object + oBattleObject_PanelX);
+    u32 targetX = frontDirection + panelX;
+    u32 panelY = LD8(object + oBattleObject_PanelY);
+    u32 extraVar = LD32(object + (oBattleObject_ExtraVars + 4));
+    u32 blocked = call_sub_8109708_sub_810DA00(targetX, panelY, extraVar, object).r0;
+
+    if (blocked != 0) {
+        ST8(aiState + oAIState_ScriptId, 0x0C);
     } else {
-        /* probe missed: clear state+2, transition to state 0x08 */
-        ST8(R6 + oAIState_SubState, (u8)R0);
-        ST8(R6 + oAIState_ScriptId, 0x08);
+        ST8(aiState + oAIState_SubState, 0);
+        ST8(aiState + oAIState_ScriptId, 0x08);
     }
+}
 
+/* sub_810DA00(r5 = object, r6 = AI state); r1, r3, r5 come from the callee. */
+Next sub_810DA00(void) {
+    choose_script_for_front_panel(R5, R6);
     RETURN_TO_CALLER();
 }
 

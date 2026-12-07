@@ -1845,29 +1845,63 @@ Next submenu_subchip_dispatch_8124144(void) {
 }
 
 /* ── submenu_subchip_81242D8 ── */
-/* submenu_subchip_81242D8: handles the sub-chip submenu when the player selects a sub-chip. */
-Next submenu_subchip_81242D8(void) {
-    /* If the chatbox is busy with flag 0x80, skip straight to the post-action call. */
-    R0 = 0x80;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_chatbox_mask_eFlags2009F38_result;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
+    R0 = r0;
     GUEST_CALL(chatbox_mask_eFlags2009F38);
-    SET_FLAGS_NZ(R0);
-    if (ZERO_FLAG()) {
-        /* Player actually picked a sub-chip: set state to 4 and take one from the inventory. */
-        ST8(R5 + 2, 4);
-        R0 = LD16(R5 + 0x10);
-        R1 = 1;
-        GUEST_CALL(TakeItem);
-        GUEST_CALL(buildKeyItemFlagsTable_8124384);
+    return (call_chatbox_mask_eFlags2009F38_result){ R0 };
+}
 
-        /* Decrement the cursor index by one; clamp so it doesn't exceed the new (lower) count. */
-        u32 new_cursor = (u32)LD8(R5 + 0xC) - 1;
-        u32 old_cursor = (u32)LD8(R5 + 0x14);
-        SET_FLAGS_CMP((s32)new_cursor, (s32)old_cursor);
-        if (NEGATIVE_FLAG()) {
-            ST8(R5 + 0x14, (u8)new_cursor);
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_TakeItem_result;
+/* register form: generated wrapper: TakeItem has no typed C interface yet */
+static inline call_TakeItem_result call_TakeItem(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TakeItem);
+    return (call_TakeItem_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_buildKeyItemFlagsTable_8124384_result;
+/* register form: generated wrapper: buildKeyItemFlagsTable_8124384 has no typed C interface yet */
+static inline call_buildKeyItemFlagsTable_8124384_result call_buildKeyItemFlagsTable_8124384(void) {
+    GUEST_CALL(buildKeyItemFlagsTable_8124384);
+    return (call_buildKeyItemFlagsTable_8124384_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r5; } call_sub_8124870_result;
+/* register form: generated wrapper: sub_8124870 has no typed C interface yet */
+static inline call_sub_8124870_result call_sub_8124870(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8124870);
+    return (call_sub_8124870_result){ R5 };
+}
+
+/* Submenu subchip update. If the chatbox mask flag 0x80 is clear, set the
+ * submenu state to 4, take the selected item, and step the cursor index down
+ * by one unless it would drop below the stored limit. Then run the closing
+ * update. Returns the state pointer as the final update leaves it in r5. */
+static u32 submenu_subchip_update(u32 state) {
+    if (call_chatbox_mask_eFlags2009F38(0x80).r0 == 0) {
+        ST8(state + 2, 4);
+
+        u32 selectedItem = LD16(state + 0x10);
+        state = call_TakeItem(selectedItem, 1).r5;
+        state = call_buildKeyItemFlagsTable_8124384().r5;
+
+        s32 cursor = (s32)LD8(state + 0xC) - 1;
+        s32 limit = (s32)LD8(state + 0x14);
+        if (cursor < limit) {
+            ST8(state + 0x14, (u8)cursor);
         }
     }
-    GUEST_CALL(sub_8124870);
+    return call_sub_8124870(state).r5;
+}
+
+/* submenu_subchip_81242D8: r5 = state pointer -> r5 */
+Next submenu_subchip_81242D8(void) {
+    R5 = submenu_subchip_update(R5);
     RETURN_TO_CALLER();
 }
 

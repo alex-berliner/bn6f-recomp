@@ -195,16 +195,47 @@ Next timer_IsEnabled_8144CE0(void) {
 }
 
 /* ── rfu_handleVBlank_81453D4 ── */
-/* rfu_handleVBlank_81453D4: Sync VBlank; if rfu_syncVBlank returned non-zero,
- * call rfu_fireConnCallbackAndClearState with r0=0xF1, r1=0, then rfu_reqEndConnection. */
-Next rfu_handleVBlank_81453D4(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r12; } call_rfu_syncVBlank_result;
+/* register form: generated wrapper: rfu_syncVBlank has no typed C interface yet */
+static inline call_rfu_syncVBlank_result call_rfu_syncVBlank(void) {
     GUEST_CALL(rfu_syncVBlank);
-    if ((s32)R0 != 0) {
-        R0 = 0xF1;
-        R1 = 0;
-        GUEST_CALL(rfu_fireConnCallbackAndClearState);
-        GUEST_CALL(rfu_reqEndConnection);
+    return (call_rfu_syncVBlank_result){ R0, R4, R5, R6, R7, R8, R12 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_fireConnCallbackAndClearState_result;
+/* register form: generated wrapper: rfu_fireConnCallbackAndClearState has no typed C interface yet */
+static inline call_rfu_fireConnCallbackAndClearState_result call_rfu_fireConnCallbackAndClearState(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_fireConnCallbackAndClearState);
+    return (call_rfu_fireConnCallbackAndClearState_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_reqEndConnection_result;
+/* register form: generated wrapper: rfu_reqEndConnection has no typed C interface yet */
+static inline call_rfu_reqEndConnection_result call_rfu_reqEndConnection(void) {
+    GUEST_CALL(rfu_reqEndConnection);
+    return (call_rfu_reqEndConnection_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* rfu_handleVBlank_81453D4: 081453D4-081453F0 THUMB, bn6f libs.s:2766
+ * Called every VBlank. Polls the RFU sync; if its status halfword is
+ * nonzero, fires the connection callback with code 0xF1 and then requests
+ * the end of the connection. The registers the callees leave behind are
+ * the function's outputs. */
+static void handle_rfu_vblank_connection(void) {
+    u16 sync_status = (u16)call_rfu_syncVBlank().r0;
+
+    if (sync_status != 0) {
+        call_rfu_fireConnCallbackAndClearState(0xF1, 0);
+        call_rfu_reqEndConnection();
     }
+}
+
+/* Entry point: returns to the caller saved in LR. */
+Next rfu_handleVBlank_81453D4(void) {
+    handle_rfu_vblank_connection();
     RETURN_TO_CALLER();
 }
 

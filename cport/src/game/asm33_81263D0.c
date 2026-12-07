@@ -4350,33 +4350,61 @@ Next battle_object_advanceState3_8129738(void) {
 }
 
 /* ── sub_8129758 ── */
-/* sub_8129758(r5 = entity ptr)
- * Reads entity field at offset 0x1D and asks battleObject_advanceChipAnimFrames_812B318 what to do with it.
- * If battleObject_advanceChipAnimFrames_812B318 signals a follow-up (r1 != 0), call sub_812B218.
- * If the chosen action is 3, set the entity's state byte to 0x14 and call
- * sprite_setEntityAnimation(0, 0).
- * Outputs: r4 = battleObject_advanceChipAnimFrames_812B318's r2 (the action), r5/r6 preserved. */
-Next sub_8129758(void) {
-    /* Ask battleObject_advanceChipAnimFrames_812B318 what to do with entity[0x1D]. */
-    R0 = (u32)LD8(R5 + 0x1D);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; } call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129758;
+/* register form: generated wrapper: battleObject_advanceChipAnimFrames_812B318 has no typed C interface yet */
+static inline call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129758 call_battleObject_advanceChipAnimFrames_812B318_sub_8129758(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battleObject_advanceChipAnimFrames_812B318);
-    /* r4 = action returned in r2 */
-    R4 = R2;
+    return (call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129758){ R0, R1, R2, R3, R5, R6, R7 };
+}
 
-    /* If battleObject_advanceChipAnimFrames_812B318 set r1, follow up with sub_812B218. */
-    if (R1 != 0) {
-        GUEST_CALL(sub_812B218);
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_sub_812B218_result_sub_8129758;
+/* register form: generated wrapper: sub_812B218 has no typed C interface yet */
+static inline call_sub_812B218_result_sub_8129758 call_sub_812B218_sub_8129758(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_812B218);
+    return (call_sub_812B218_result_sub_8129758){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r4, r5; bool v; } call_sprite_setEntityAnimation_result_sub_8129758;
+/* register form: generated wrapper: sprite_setEntityAnimation has no typed C interface yet */
+static inline call_sprite_setEntityAnimation_result_sub_8129758 call_sprite_setEntityAnimation_sub_8129758(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sprite_setEntityAnimation);
+    return (call_sprite_setEntityAnimation_result_sub_8129758){ R2, R4, R5, OVERFLOW_FLAG() };
+}
+
+/* Battle object fields used here */
+#define OBJECT_STATE_OFFSET      0x03
+#define OBJECT_ANIM_ARG_OFFSET   0x1D
+
+#define ANIM_STEP_FINISHED       3
+#define OBJECT_STATE_AFTER_ANIM  0x14
+
+/* Advance the object's chip animation by one tick. When it reaches its final
+ * step, move the object to its next state and switch the sprite to animation 0.
+ * Returns the animation step (left in r4 for the caller). */
+static u32 update_chip_anim(u32 object) {
+    call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129758 anim =
+        call_battleObject_advanceChipAnimFrames_812B318_sub_8129758(LD8(object + OBJECT_ANIM_ARG_OFFSET), object);
+    u32 step = anim.r2;
+
+    if (anim.r1 != 0)
+        call_sub_812B218_sub_8129758(object);
+
+    if (step == ANIM_STEP_FINISHED) {
+        ST8(object + OBJECT_STATE_OFFSET, OBJECT_STATE_AFTER_ANIM);
+        call_sprite_setEntityAnimation_sub_8129758(0, 0);
     }
+    return step;
+}
 
-    /* Action 3: enter state 0x14 and call sprite_setEntityAnimation(0, 0). */
-    if (R4 == 3) {
-        R0 = 0x14;
-        ST8(R5 + 3, (u8)R0);
-        R0 = 0;
-        R1 = 0;
-        GUEST_CALL(sprite_setEntityAnimation);
-    }
-
+/* sub_8129758(r5 = battle object) -> r4 = animation step */
+Next sub_8129758(void) {
+    R4 = update_chip_anim(R5);
     RETURN_TO_CALLER();
 }
 
@@ -4507,32 +4535,63 @@ Next sub_81297DC(void) {
 }
 
 /* ── sub_8129808 ── */
-/* sub_8129808: takes r5 = some battle object pointer (has a byte at +0x1d and +3),
- * reads its state index byte, calls battleObject_advanceChipAnimFrames_812B318, and based on results either
- * does nothing or flips the object's state to 4 and calls sprite_setEntityAnimation(1,0).
- * Preserves r4/r5/r6 for the caller; clobbers r0-r3 and lr internally. */
-Next sub_8129808(void) {
-    u8 state_index = LD8(R5 + 0x1D);
-
-    R0 = state_index;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; } call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129808;
+/* register form: generated wrapper: battleObject_advanceChipAnimFrames_812B318 has no typed C interface yet */
+static inline call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129808 call_battleObject_advanceChipAnimFrames_812B318_sub_8129808(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battleObject_advanceChipAnimFrames_812B318);
-    u32 r4_save = R2;          /* battleObject_advanceChipAnimFrames_812B318's result in r2 -> cached in r4 */
+    return (call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129808){ R0, R1, R2, R3, R5, R6, R7 };
+}
 
-    if (R1 != 0) {
-        GUEST_CALL(sub_812B218);
-    }
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_sub_812B218_result_sub_8129808;
+/* register form: generated wrapper: sub_812B218 has no typed C interface yet */
+static inline call_sub_812B218_result_sub_8129808 call_sub_812B218_sub_8129808(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_812B218);
+    return (call_sub_812B218_result_sub_8129808){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    if (r4_save != 3) {
-        RETURN_TO_CALLER();
-    }
-
-    /* r4 == 3: advance the object to the next animation/state step */
-    u32 new_state = 4;
-    ST8(R5 + 3, new_state);
-    R0 = 1;
-    R1 = 0;
+typedef struct { u32 r2, r5; bool v; } call_sprite_setEntityAnimation_result_sub_8129808;
+/* register form: generated wrapper: sprite_setEntityAnimation has no typed C interface yet */
+static inline call_sprite_setEntityAnimation_result_sub_8129808 call_sprite_setEntityAnimation_sub_8129808(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(sprite_setEntityAnimation);
+    return (call_sprite_setEntityAnimation_result_sub_8129808){ R2, R5, OVERFLOW_FLAG() };
+}
 
+/* Advance the chip animation of the battle object at `obj`. If the new state is 3,
+ * switch the object's animation sprite to entry 1 and set its anim field to 4.
+ * Callees leave their own r5/r6 results in place, and the adapter restores r4. */
+static void tick_chip_animation(u32 obj) {
+    /* Frame byte at obj+0x1D is the first argument to the chip animation step. */
+    call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129808 anim =
+        call_battleObject_advanceChipAnimFrames_812B318_sub_8129808((u32)LD8(obj + 0x1D), obj);
+
+    u32 state = anim.r2;
+    u32 current_obj = anim.r5;
+
+    /* The step reports a nonzero r1 when extra work is needed. */
+    if (anim.r1 != 0) {
+        call_sub_812B218_result_sub_8129808 extra = call_sub_812B218_sub_8129808(current_obj);
+        state = extra.r4;
+        current_obj = extra.r5;
+    }
+
+    if (state == 3) {
+        ST8(current_obj + 3, 4);
+        call_sprite_setEntityAnimation_sub_8129808(1, 0);
+    }
+}
+
+/* sub_8129808(r5 = battle object) -> r4 preserved, r5/r6 as left by the callees */
+Next sub_8129808(void) {
+    /* The original pops r4 on exit, so r4 is restored to its entry value. */
+    u32 entry_r4 = R4;
+    tick_chip_animation(R5);
+    R4 = entry_r4;
     RETURN_TO_CALLER();
 }
 
@@ -4696,57 +4755,93 @@ Next sub_8129870(void) {
 }
 
 /* ── battleObj_setCanceledPose_81298D4 ── */
-/* battleObj_setCanceledPose_81298D4(r5 = object):
- *   Initialize a battle object to the "battle-canceled / show-fingers / etc."
- *   state if preconditions are met, then return.
- *
- *   Inputs:  r5 (object pointer, caller-saved)
- *   Outputs: r4, r5, r6 (preserved across the call)
- *   Clobbers: r0, r1, r2, r3, lr, nz, c, v */
-Next battleObj_setCanceledPose_81298D4(void) {
-    /* First, ask the toolkit/engine whether this update path is even
-     * permitted right now (mode 3 = whatever the bsy check is). */
-    R0 = 3;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battleObject_advanceChipAnimFrames_812B318_result_battleObj_setCanceledPose_81298D4;
+/* register form: generated wrapper: battleObject_advanceChipAnimFrames_812B318 has no typed C interface yet */
+static inline call_battleObject_advanceChipAnimFrames_812B318_result_battleObj_setCanceledPose_81298D4 call_battleObject_advanceChipAnimFrames_812B318_battleObj_setCanceledPose_81298D4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battleObject_advanceChipAnimFrames_812B318);
-    if (R0 != 0)
-        RETURN_TO_CALLER();             /* not allowed -> bail, leave object alone */
+    return (call_battleObject_advanceChipAnimFrames_812B318_result_battleObj_setCanceledPose_81298D4){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    /* Otherwise, stamp the object into the "post-event" pose:
-     *   +0x1D = 3   (state byte)
-     *   +0x20 = 2   (sub-state / pose index) */
-    ST8(R5 + 0x1D, 3);
-    ST8(R5 + 0x20, 2);
-
-    /* Look up the correct sprite index for whatever frame/state byte
-     * is at +0x12, then store it as the current animation frame. */
-    R0 = LD8(R5 + 0x12);
+typedef struct { u32 r0, r1; } call_sub_81325F4_result;
+/* register form: generated wrapper: sub_81325F4 has no typed C interface yet */
+static inline call_sub_81325F4_result call_sub_81325F4(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sub_81325F4);
-    ST8(R5 + 2, (u8)R0);
+    return (call_sub_81325F4_result){ R0, R1 };
+}
 
-    /* Frame counter at +0x03 is reset to 0. */
-    ST8(R5 + 3, 0);
+/* battleObj_setCanceledPose_81298D4: 081298D4-081298F8 THUMB, bn6f asm33.s:13462
+ *
+ * Advances the chip animation by 3 frames. Once it has finished (returns 0),
+ * puts the object into the canceled pose: sets the state fields and copies
+ * the pose value looked up from the object's byte at +0x12 into +2. Clears +3.
+ * r4 is restored on every path (the original pops it). r5 and r6 are the
+ * values the advance call left behind.
+ */
 
-    SET_FLAGS_NZ(0);
+typedef struct {
+    u32 r4, r5, r6;
+} CanceledPoseRegs;
+
+static CanceledPoseRegs set_canceled_pose(u32 r4, u32 r5) {
+    call_battleObject_advanceChipAnimFrames_812B318_result_battleObj_setCanceledPose_81298D4 adv =
+        call_battleObject_advanceChipAnimFrames_812B318_battleObj_setCanceledPose_81298D4(3, r5);
+    u32 obj = adv.r5;
+
+    /* Animation finished: switch the object to the canceled pose. */
+    if (adv.r0 == 0) {
+        ST8(obj + 0x1D, 3);
+        ST8(obj + 0x20, 2);
+
+        /* Pose lookup from the object's byte at +0x12. */
+        u32 pose = call_sub_81325F4(LD8(obj + 0x12)).r0;
+        ST8(obj + 2, pose);
+        ST8(obj + 3, 0);
+    }
+
+    return (CanceledPoseRegs){ r4, adv.r5, adv.r6 };
+}
+
+/* battleObj_setCanceledPose_81298D4: inputs r5 (lr unused), outputs r4 r5 r6 */
+Next battleObj_setCanceledPose_81298D4(void) {
+    CanceledPoseRegs out = set_canceled_pose(R4, R5);
+    R4 = out.r4;
+    R5 = out.r5;
+    R6 = out.r6;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_81298F8 ── */
-/* sub_81298F8(r5 = battle object pointer, lr = return address)
- * Initialize a battle object's visual/animation state to its "selected"/attack pose:
- * battleObject_advanceChipAnimFrames_812B318 must allow it (r0 != 0 -> skip); on success set r5[0x1D]=3, r5[2]=4,
- * r5[3]=0x10, r5[0x12]=r5[0x13]=0. */
-Next sub_81298F8(void) {
-    R0 = 3;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battleObject_advanceChipAnimFrames_812B318_result_sub_81298F8;
+/* register form: generated wrapper: battleObject_advanceChipAnimFrames_812B318 has no typed C interface yet */
+static inline call_battleObject_advanceChipAnimFrames_812B318_result_sub_81298F8 call_battleObject_advanceChipAnimFrames_812B318_sub_81298F8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battleObject_advanceChipAnimFrames_812B318);
-    if (R0 != 0) {
-        /* battleObject_advanceChipAnimFrames_812B318 refused; leave the object untouched. */
-    } else {
-        ST8(R5 + 0x1D, 3);
-        ST8(R5 + 2,    4);
-        ST8(R5 + 3,    0x10);
-        ST8(R5 + 0x12, 0);
-        ST8(R5 + 0x13, 0);
-    }
+    return (call_battleObject_advanceChipAnimFrames_812B318_result_sub_81298F8){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* Advance the object's chip animation by 3 frames. While that is still
+ * running (non-zero result), leave the object alone. Once it finishes,
+ * reset the object's animation and state fields. */
+static void finish_chip_anim_and_reset_state(u32 battleObject) {
+    if (call_battleObject_advanceChipAnimFrames_812B318_sub_81298F8(3, battleObject).r0 != 0)
+        return;
+
+    ST8(battleObject + 0x1D, 3);   /* anim/state id */
+    ST8(battleObject + 0x02, 4);   /* field at +2 */
+    ST8(battleObject + 0x03, 0x10);/* field at +3 */
+    ST8(battleObject + 0x12, 0);   /* clear */
+    ST8(battleObject + 0x13, 0);   /* clear */
+}
+
+/* sub_81298F8(r5 = battle object) -> no results; r5 is preserved. */
+Next sub_81298F8(void) {
+    finish_chip_anim_and_reset_state(R5);
     RETURN_TO_CALLER();
 }
 
@@ -4837,30 +4932,73 @@ Next sub_8129918(void) {
 }
 
 /* ── sub_8129948 ── */
-/* sub_8129948(r5 = some struct):
- * Reads the byte at r5+0x1D and passes it to battleObject_advanceChipAnimFrames_812B318.
- * Saves battleObject_advanceChipAnimFrames_812B318's r2 in r4. If its r1 is nonzero, also calls sub_812B218.
- * If r4 == 3, sets state byte at r5+3 to 4 and calls sprite_setEntityAnimation(3, 0). */
-Next sub_8129948(void) {
-    u8 slot = LD8(R5 + 0x1D);
-
-    R0 = slot;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; } call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129948;
+/* register form: generated wrapper: battleObject_advanceChipAnimFrames_812B318 has no typed C interface yet */
+static inline call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129948 call_battleObject_advanceChipAnimFrames_812B318_sub_8129948(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battleObject_advanceChipAnimFrames_812B318);
+    return (call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129948){ R0, R1, R2, R3, R5, R6, R7 };
+}
 
-    R4 = R2;
-    SET_FLAGS_NZ(R1);
-    if (R1) {
-        GUEST_CALL(sub_812B218);
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_sub_812B218_result_sub_8129948;
+/* register form: generated wrapper: sub_812B218 has no typed C interface yet */
+static inline call_sub_812B218_result_sub_8129948 call_sub_812B218_sub_8129948(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_812B218);
+    return (call_sub_812B218_result_sub_8129948){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r4, r5; bool v; } call_sprite_setEntityAnimation_result_sub_8129948;
+/* register form: generated wrapper: sprite_setEntityAnimation has no typed C interface yet */
+static inline call_sprite_setEntityAnimation_result_sub_8129948 call_sprite_setEntityAnimation_sub_8129948(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sprite_setEntityAnimation);
+    return (call_sprite_setEntityAnimation_result_sub_8129948){ R2, R4, R5, OVERFLOW_FLAG() };
+}
+
+/* Advance the chip animation of the battle object at obj (r5). When the first
+ * step reports a nonzero r1, refresh the object too. When the resulting state
+ * is 3, mark the object with 4 and switch its sprite to animation 3.
+ * Returns the state the original leaves in r4. */
+static u32 chip_anim_step(u32 obj) {
+    call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129948 frames;
+    call_sub_812B218_result_sub_8129948 refresh;
+    call_sprite_setEntityAnimation_result_sub_8129948 anim;
+    u32 state;
+
+    /* Byte at object+0x1D selects the animation being advanced. */
+    frames = call_battleObject_advanceChipAnimFrames_812B318_sub_8129948(LD8(obj + 0x1D), obj);
+    obj = frames.r5;
+    state = frames.r2;
+
+    /* The second step runs only when the first one left a nonzero r1. */
+    if (frames.r1 != 0) {
+        /* register form: sub_812B218 works on the state the caller left in r4 and
+         * returns it there; its generated wrapper takes no r4 argument, so r4 must
+         * hold the state when the call is made. */
+        R4 = state;
+        refresh = call_sub_812B218_sub_8129948(obj);
+        obj = refresh.r5;
+        state = refresh.r4;
     }
 
-    SET_FLAGS_CMP(R4, 3);
-    if (R4 == 3) {
-        ST8(R5 + 3, 4);
-        R0 = 3;
-        R1 = 0;
-        GUEST_CALL(sprite_setEntityAnimation);
+    if (state == 3) {
+        ST8(obj + 3, 4);
+        /* register form: sprite_setEntityAnimation passes r4 through, and its
+         * wrapper takes no r4 argument, so r4 must hold the state at the call. */
+        R4 = state;
+        anim = call_sprite_setEntityAnimation_sub_8129948(3, 0);
+        state = anim.r4;
     }
+    return state;
+}
 
+/* sub_8129948(r5 = battle object) -> r4 (r5 and r6 are left by the callees) */
+Next sub_8129948(void) {
+    R4 = chip_anim_step(R5);
     RETURN_TO_CALLER();
 }
 
@@ -5158,32 +5296,72 @@ Next sub_8129A98(void) {
 }
 
 /* ── decideBattleAction_8129AC8 ── */
-/* decideBattleAction_8129AC8(r5 = entity, lr = return):
- *   Picks a battle-side action for the entity at r5: asks battleObject_advanceChipAnimFrames_812B318 what
- *   kind to do (r2 = kind, r1 = valid). If valid and kind == 2 we mark the
- *   entity's action byte (r5+3 = 4) and trigger the move event (sprite_setEntityAnimation);
- *   otherwise we delegate to battleObject_advanceChipAnimFrames_812B318's sibling sub_812B218.
- *   outputs: r4 r5 r6  preserved: r4 r5 r6 r7 */
-Next decideBattleAction_8129AC8(void) {
-    /* Ask the battle-side helper which action this entity should take. */
-    R0 = LD8(R5 + 0x1D);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; } call_battleObject_advanceChipAnimFrames_812B318_result_decideBattleAction_8129AC8;
+/* register form: generated wrapper: battleObject_advanceChipAnimFrames_812B318 has no typed C interface yet */
+static inline call_battleObject_advanceChipAnimFrames_812B318_result_decideBattleAction_8129AC8 call_battleObject_advanceChipAnimFrames_812B318_decideBattleAction_8129AC8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battleObject_advanceChipAnimFrames_812B318);
-    /* r1 = valid, r2 = kind. Match the original: r4 picks up r2, then we
-     * test r1 with TST/SUBS so the Z flag reflects it. */
-    u32 kind = R2;
+    return (call_battleObject_advanceChipAnimFrames_812B318_result_decideBattleAction_8129AC8){ R0, R1, R2, R3, R5, R6, R7 };
+}
 
-    if (R1 == 0)
-        RETURN_TO_CALLER();
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; } call_sub_812B218_result;
+/* register form: generated wrapper: sub_812B218 has no typed C interface yet */
+static inline call_sub_812B218_result call_sub_812B218(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_812B218);
+    return (call_sub_812B218_result){ R0, R1, R2, R3, R5, R6, R7 };
+}
 
-    if (kind == 2) {
-        ST8(R5 + 3, 4);
-        R0 = 2;
-        R1 = 0;
-        GUEST_CALL(sprite_setEntityAnimation);
+typedef struct { u32 r2, r5; bool v; } call_sprite_setEntityAnimation_result;
+/* register form: generated wrapper: sprite_setEntityAnimation has no typed C interface yet */
+static inline call_sprite_setEntityAnimation_result call_sprite_setEntityAnimation(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sprite_setEntityAnimation);
+    return (call_sprite_setEntityAnimation_result){ R2, R5, OVERFLOW_FLAG() };
+}
+
+/* Caller-visible result registers of decideBattleAction_8129AC8. */
+typedef struct {
+    u32 r5;
+    u32 r6;
+} BattleActionRegs;
+
+/* Advances the chip animation of a battle object. If the chip has finished and
+ * the advance reports state 2, marks the object as done and plays the entity
+ * animation. Otherwise runs the follow-up update. The original's push/pop
+ * restores r4 on return, so r4 is not part of the result. */
+static BattleActionRegs decide_battle_action(u32 battleObject) {
+    call_battleObject_advanceChipAnimFrames_812B318_result_decideBattleAction_8129AC8 advance =
+        call_battleObject_advanceChipAnimFrames_812B318_decideBattleAction_8129AC8(LD8(battleObject + 0x1D), battleObject);
+    BattleActionRegs out;
+
+    out.r5 = advance.r5;
+    out.r6 = advance.r6;
+
+    /* Nothing more to do unless the advance reported a result. */
+    if (advance.r1 == 0)
+        return out;
+
+    if (advance.r2 == 2) {
+        /* Mark the object as finished and play the entity animation. */
+        ST8(advance.r5 + 3, 4);
+        out.r5 = call_sprite_setEntityAnimation(2, 0).r5;
     } else {
-        GUEST_CALL(sub_812B218);
+        call_sub_812B218_result follow_up = call_sub_812B218(advance.r5);
+        out.r5 = follow_up.r5;
+        out.r6 = follow_up.r6;
     }
+    return out;
+}
 
+/* decideBattleAction_8129AC8: r5 -> r5, r6 (r4 is restored by the original's pop) */
+Next decideBattleAction_8129AC8(void) {
+    BattleActionRegs regs = decide_battle_action(R5);
+    R5 = regs.r5;
+    R6 = regs.r6;
     RETURN_TO_CALLER();
 }
 
@@ -5247,38 +5425,38 @@ Next sub_8129B34(void) {
 }
 
 /* ── chipSelectInit_8129B90 ── */
-/* chipSelectInit_8129B90(r5 = control struct pointer):
- *   Ask battleObject_advanceChipAnimFrames_812B318 for state 2; if granted, initialise the chip-selection
- *   counter fields on the struct. Preserves r4/r5/r6.
- *   inputs:  r5, lr
- *   outputs: r4, r5, r6 (preserved)
- *   clobbers: r0-r3, lr, nz/c/v
- *
- *   Struct fields touched (offsets from r5):
- *     +0x1D  selection slot            = 3
- *     +0x02  ??                        = 4
- *     +0x03  ??                        = 0x10
- *     +0x12  counter low               = 0
- *     +0x13  counter high              = 0
- */
-Next chipSelectInit_8129B90(void) {
-    /* battleObject_advanceChipAnimFrames_812B318(r0 = 2): request chip-use state 2. */
-    R0 = 2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battleObject_advanceChipAnimFrames_812B318_result_chipSelectInit_8129B90;
+/* register form: generated wrapper: battleObject_advanceChipAnimFrames_812B318 has no typed C interface yet */
+static inline call_battleObject_advanceChipAnimFrames_812B318_result_chipSelectInit_8129B90 call_battleObject_advanceChipAnimFrames_812B318_chipSelectInit_8129B90(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battleObject_advanceChipAnimFrames_812B318);
+    return (call_battleObject_advanceChipAnimFrames_812B318_result_chipSelectInit_8129B90){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    /* tst r0, r0 — bne locret: bail out if it refused. */
-    SET_FLAGS_NZ(R0);
-    if (ZERO_FLAG()) {
-        ST8(R5 + 0x1D, 3);
-        ST8(R5 + 0x02, 4);
-        ST8(R5 + 0x03, 0x10);
-        ST8(R5 + 0x12, 0);
-        ST8(R5 + 0x13, 0);
+/* chipSelectInit_8129B90: 08129B90-08129BB0 THUMB, bn6f asm33.s:13898 */
 
-        /* Final flag-setter is `mov r0, #0` before the last two strbs. */
-        SET_FLAGS_NZ(0);
-    }
+/* Ask the battle object's chip animation for one frame (argument 2). If that
+ * returns nonzero, the animation is still running and the object is left
+ * alone. Otherwise, set up the chip-select fields on the object. */
+static void chip_select_init(u32 battle_object) {
+    call_battleObject_advanceChipAnimFrames_812B318_result_chipSelectInit_8129B90 anim =
+        call_battleObject_advanceChipAnimFrames_812B318_chipSelectInit_8129B90(2, battle_object);
 
+    if (anim.r0 != 0)
+        return;
+
+    ST8(anim.r5 + 0x1D, 3);
+    ST8(anim.r5 + 2, 4);
+    ST8(anim.r5 + 3, 0x10);
+    ST8(anim.r5 + 0x12, 0);
+    ST8(anim.r5 + 0x13, 0);
+}
+
+/* chipSelectInit_8129B90: inputs r5; outputs r4 r5 r6 (left by the callee wrapper) */
+Next chipSelectInit_8129B90(void) {
+    chip_select_init(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6041,56 +6219,61 @@ Next bg_LoadFullScreenTilesAndSetup_812AFB0(void) {
 }
 
 /* ── loadEntryPairTable_812B1DC ── */
-/* loadEntryPairTable_812B1DC: load a 4-byte entry pair table into a scratch buffer.
- *
- * Walks a small packed array starting at *r0 of records of the form
- * { u8 a, u8 b, u16 c }; the array ends with a sentinel byte 0xFF.
- * Each record is decoded via battle_initEmotionTableEntry_8046670(a, b, c) and the result is
- * stored into the 4-slot scratch buffer at unk_20251A0, indexed by slot
- * number (0..3). The scratch buffer is zeroed up to 0x10 bytes first.
- *
- * inputs:  r0 = pointer to the entry table
- * outputs: none meaningful (r4/r5/r6 left as the index walker state)
- */
-Next loadEntryPairTable_812B1DC(void) {
-    u32 entries = R0;
-    u32 scratch = (u32)A_unk_20251A0;
-
-    /* ZeroFillByWord(unk_20251A0, 0x10) */
-    R0 = scratch;
-    R1 = 0x10;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_ZeroFillByWord_result;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result){ R3 };
+}
 
-    /* The first record is decoded into the top half of the entry. */
-    u32 r2 = (u32)LD16(entries + 2);
-    u32 r1 = (u32)LD8(entries + 1);
-    u32 r0 = (u32)LD8(entries);
-    R0 = r0; R1 = r1; R2 = r2;
+typedef struct { u32 r0, r4, r5, r6, r7; } call_battle_initEmotionTableEntry_8046670_result;
+/* register form: generated wrapper: battle_initEmotionTableEntry_8046670 has no typed C interface yet */
+static inline call_battle_initEmotionTableEntry_8046670_result call_battle_initEmotionTableEntry_8046670(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(battle_initEmotionTableEntry_8046670);
+    return (call_battle_initEmotionTableEntry_8046670_result){ R0, R4, R5, R6, R7 };
+}
 
-    /* Walk the rest of the table; each record's result lands in the
-     * scratch buffer at slot i. The loop terminates when the byte at
-     * the next record's offset 0 reads 0xFF. */
-    u32 walker = entries + 4;
+#define ENTRY_SIZE_loadEntryPairTable_812B1DC      4
+#define ENTRY_LIST_END  0xFF
+
+/* Run one 4-byte list entry { u8, u8, u16 } through the emotion table setup.
+ * `slot` goes in the upper half of the third argument. Returns the callee's r0. */
+static u32 init_emotion_entry(u32 entry, u32 slot) {
+    u32 id = LD8(entry);
+    u32 param = LD8(entry + 1);
+    u32 value = LD16(entry + 2) | (slot << 16);
+
+    return call_battle_initEmotionTableEntry_8046670(id, param, value).r0;
+}
+
+/* Set up the emotion table entries from a list terminated by an 0xFF id byte.
+ * The first entry's result is discarded; the results of the following entries
+ * are stored in order in the table at unk_20251A0, which is cleared first.
+ * At least one entry after the first is always processed. */
+static void load_entry_pair_table(u32 list) {
     u32 slot = 0;
-    for (;;) {
-        r2 = (u32)LD16(walker + 2);
-        r2 |= slot << 16;
-        r1 = (u32)LD8(walker + 1);
-        r0 = (u32)LD8(walker);
-        R0 = r0; R1 = r1; R2 = r2;
-        GUEST_CALL(battle_initEmotionTableEntry_8046670);
-        ST32(scratch + (slot << 2), R0);
 
-        slot += 1;
-        walker += 4;
+    call_ZeroFillByWord(A_unk_20251A0, 0x10);
+    init_emotion_entry(list, 0);
+    list += ENTRY_SIZE_loadEntryPairTable_812B1DC;
 
-        R0 = (u32)LD8(walker);
-        if (R0 != 0xFF) {
-            continue;
-        }
-        break;
-    }
+    do {
+        u32 result = init_emotion_entry(list, slot);
+        ST32(A_unk_20251A0 + slot * 4, result);
+        slot++;
+        list += ENTRY_SIZE_loadEntryPairTable_812B1DC;
+    } while (LD8(list) != ENTRY_LIST_END);
+}
+
+/* loadEntryPairTable_812B1DC(r0 = entry list) */
+Next loadEntryPairTable_812B1DC(void) {
+    load_entry_pair_table(R0);
     RETURN_TO_CALLER();
 }
 
@@ -6279,26 +6462,34 @@ Next sub_812B3FC(void) {
 }
 
 /* ── battle_selectTarget_812B414 ── */
-/* battle_selectTarget_812B414(r5 = battle object, r10 = ?, lr = return address):
- * mark the battle object as the active target, clear its counters, flag it
- * for selection, then trigger chatbox script 0x23.
- * outputs: r4 r5 r6; clobbers r0 r1 r2 r3 lr nz cv. */
-Next battle_selectTarget_812B414(void) {
-    /* Battle state byte = 0x0C (some "selected"/"active" marker). */
-    ST8(R5 + 1, 0x0C);
-
-    /* Clear the per-object counter bytes. */
-    ST8(R5 + 2, 0);
-    ST8(R5 + 3, 0);
-
-    /* OR the 0x01 bit into the existing flag byte at offset 0x1B. */
-    u8 flags = LD8(R5 + 0x1B);
-    ST8(R5 + 0x1B, flags | 0x01);
-
-    /* Run chatbox script index 0x23 (the "selection" dialogue line). */
-    R0 = 0x23;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_battle_selectTarget_812B414;
+/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_battle_selectTarget_812B414 call_chatbox_runScript_803FD9C_on_eTextScript201BA20_battle_selectTarget_812B414(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
+    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_battle_selectTarget_812B414){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Script ID for the target-selection prompt. */
+#define SELECT_TARGET_SCRIPT 0x23u
+
+/* Prepares the battle object at battle_obj for target selection, then runs the
+ * prompt script. The script call leaves r4..r6 as the callee sets them, so
+ * nothing is written back for them here. */
+static void battle_selectTarget(u32 r4_arg, u32 battle_obj) {
+    ST8(battle_obj + 1, 0x0C);
+    ST8(battle_obj + 2, 0);
+    ST8(battle_obj + 3, 0);
+    ST8(battle_obj + 0x1B, LD8(battle_obj + 0x1B) | 1);
+    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_battle_selectTarget_812B414(SELECT_TARGET_SCRIPT, r4_arg, battle_obj);
+}
+
+/* battle_selectTarget_812B414: inputs r4 r5, outputs r4 r5 r6 (set by callee) */
+Next battle_selectTarget_812B414(void) {
+    battle_selectTarget(R4, R5);
     RETURN_TO_CALLER();
 }
 
@@ -6445,29 +6636,54 @@ Next sprite_drawIfFlagSet_812B504(void) {
 }
 
 /* ── loadEntityJumpOffset00Gfx_812B530 ── */
-/* loadEntityJumpOffset00Gfx_812B530(r5 = entity):
- *  - Ask the entity for its jump-table offset 0 entry (function pointer / index).
- *  - Use that as an index into an array of LZ77-compressed graphics blob pointers.
- *  - Decompress the chosen blob into the LZ77 decompression buffer.
- *  - DMA 0x100 bytes of the decompressed graphics (skipping the 4-byte LZ77 header)
- *    into VRAM at 0x06014700.
- *  - Set the entity's flag byte at offset 0x1B (OR-in 0x10).
- */
-Next loadEntityJumpOffset00Gfx_812B530(void) {
-    u32 entity = R5;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_eStruct200BC30_getJumpOffset00_result;
+/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
+static inline call_eStruct200BC30_getJumpOffset00_result call_eStruct200BC30_getJumpOffset00(void) {
     GUEST_CALL(eStruct200BC30_getJumpOffset00);
+    return (call_eStruct200BC30_getJumpOffset00_result){ R0 };
+}
 
-    const void *src = (const void *)LD32(A_off_812B55C + R0);
-    R0 = (u32)src;
-    R1 = (u32)A_eDecompBuffer2013A00;
+/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
+static inline void call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+}
 
-    R0 = (u32)A_eDecompBuffer2013A00 + 4;
-    R1 = 0x06014700;
-    R2 = 0x100;
+typedef struct { u32 r3, r4, r5, r6, r7; bool c, v; } call_QueueEightWordAlignedGFXTransfer_result;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result){ R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    ST8(entity + 0x1B, LD8(entity + 0x1B) | 0x10);
+/* Byte offset of the entity's flags byte that this routine updates. */
+#define ENTITY_FLAGS_OFFSET 0x1B
+/* Bit set in the flags byte once the jump-offset-00 graphics are queued. */
+#define ENTITY_FLAG_JUMP00_GFX 0x10
+
+/* Looks up the jump-offset-00 graphics source, decompresses it into the shared
+ * decompression buffer, queues it for upload to VRAM, and sets the flag bit
+ * in the entity's flags byte. */
+static void load_entity_jump_offset00_gfx(u32 entity) {
+    u32 table_index = call_eStruct200BC30_getJumpOffset00().r0;
+    u32 src = LD32(A_off_812B55C + table_index);
+    u32 decomp_buf = A_eDecompBuffer2013A00;
+
+    call_SWI_LZ77UnCompReadNormalWrite8bit(src, decomp_buf);
+    /* The decompressed data starts 4 bytes into the buffer; upload 0x100 bytes to 0x6014700. */
+    call_QueueEightWordAlignedGFXTransfer(decomp_buf + 4, 0x6014700, 0x100);
+
+    u8 flags = LD8(entity + ENTITY_FLAGS_OFFSET);
+    ST8(entity + ENTITY_FLAGS_OFFSET, flags | ENTITY_FLAG_JUMP00_GFX);
+}
+
+/* loadEntityJumpOffset00Gfx_812B530: entity pointer in r5, no result registers. */
+Next loadEntityJumpOffset00Gfx_812B530(void) {
+    load_entity_jump_offset00_gfx(R5);
     RETURN_TO_CALLER();
 }

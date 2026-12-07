@@ -315,36 +315,54 @@ Next battle_initFullSetup_8005DBE(void) {
 }
 
 /* ── subsystem_launchMail ── */
-/* subsystem_launchMail(r0 = ?, r10 = toolkit, lr = ret):
- *   inputs:  r0 r10 lr
- *   outputs: r2 r3 r4 r5
- *   clobbers: nz c v r0 r1 lr
- *   preserved: r4 r5
- *
- * Hand off the player's current overworld position to the mail subsystem:
- * copy X/Y/Z and facing from the overworld player object into the game
- * state, then request the mail subsystem (0x34) and a screen fade. Returns 0. */
-Next subsystem_launchMail(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_sub_8127990_result;
+/* register form: generated wrapper: sub_8127990 has no typed C interface yet */
+static inline call_sub_8127990_result call_sub_8127990(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sub_8127990);
+    return (call_sub_8127990_result){ R2 };
+}
 
-    u32 toolkit = R10;
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 playerObj = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
-
-    /* mirror player position/heading into the game state */
-    ST32(gameState + oGameState_PlayerX,      LD32(playerObj + 0x1C));
-    ST32(gameState + oGameState_PlayerY,      LD32(playerObj + 0x20));
-    ST32(gameState + oGameState_PlayerZ,      LD32(playerObj + 0x24));
-    ST32(gameState + oGameState_FacingDirectionAfterWarp, LD8(playerObj + 0x10));   /* asm: ldrb; str (a u32 field) */
-
-    /* ask the game loop to switch to subsystem 0x34 (mail) */
-    ST8(gameState + oGameState_SubsystemIndex, 0x34);
-
-    /* fade the screen out (palette target 0xC, frames 0x10) */
-    R0 = 0x0C;
-    R1 = 0x10;
+typedef struct { u32 r1, r2, r3; bool c, v; } call_SetScreenFade_result;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* subsystem_launchMail (0x08005EC0): copies the overworld player's position and
+ * facing into the game state, requests the mail subsystem, and starts a fade.
+ * Callers set r0 (passed through to sub_8127990) and r10 (the toolkit pointer).
+ * Returns nothing; r4/r5 are untouched, and r2/r3 come from the calls below. */
+static void launch_mail(u32 arg0, u32 toolkit) {
+    u32 game_state;
+    u32 player;
+
+    call_sub_8127990(arg0);
+
+    game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+
+    /* Copy the player's position and facing so the mail scene starts where the player stands */
+    ST32(game_state + oGameState_PlayerX, LD32(player + 0x1C));
+    ST32(game_state + oGameState_PlayerY, LD32(player + 0x20));
+    ST32(game_state + oGameState_PlayerZ, LD32(player + 0x24));
+    ST32(game_state + oGameState_FacingDirectionAfterWarp, LD8(player + 0x10));
+
+    /* Select the mail subsystem (handled by mainState_runFrame_8005814 via cbGameState_80050EC) */
+    ST8(game_state + oGameState_SubsystemIndex, 0x34);
+
+    /* Fade out with parameters (0xC, 0x10); the return values are not needed here */
+    call_SetScreenFade(0xC, 0x10);
+}
+
+/* subsystem_launchMail: r0 = argument for sub_8127990, r10 = toolkit pointer.
+ * Outputs: none computed here; r2/r3 are left by the callees, r4/r5 are preserved, r0 = 0. */
+Next subsystem_launchMail(void) {
+    launch_mail(R0, R10);
     R0 = 0;
     RETURN_TO_CALLER();
 }

@@ -221,42 +221,90 @@ Next sub_81325F4(void) {
 }
 
 /* ── sub_8132614 ── */
-/* sub_8132614: Initialize the menu/state record pointed to by R5.
- * inputs:  R5 = object pointer
- * outputs: writes [R5+1] = 8, [R5+2] = dispatch result, [R5+3] = 4
- *
- * Calls sub_803EBB8 first, then dispatches on menu_dispatchStateHandler's return value:
- *   0x18 / 0x1C -> replace field with sub_81325F4(LD8(R5+0x12))
- *   0x20 / 0x24 -> field = 0x0C
- *   default     -> field = 0x10
- */
-Next sub_8132614(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_803EBB8 has no typed C interface yet */
+static inline void call_sub_803EBB8(void) {
     GUEST_CALL(sub_803EBB8);
-    ST8(R5 + 1, 8);
+}
 
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_menu_dispatchStateHandler_result;
+/* register form: generated wrapper: menu_dispatchStateHandler has no typed C interface yet */
+static inline call_menu_dispatchStateHandler_result call_menu_dispatchStateHandler(u32 r5) {
+    R5 = r5;
     GUEST_CALL(menu_dispatchStateHandler);
-    u32 result = R0;
+    return (call_menu_dispatchStateHandler_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    /* Pick the value written to [R5+2] from the dispatch table. */
-    if (result == 0x18 || result == 0x1C) {
-        SET_FLAGS_CMP(result, (result == 0x18) ? 0x18 : 0x1C);
-        R0 = LD8(R5 + 0x12);
-        GUEST_CALL(sub_81325F4);
-    } else if (result == 0x20 || result == 0x24) {
-        SET_FLAGS_CMP(result, (result == 0x20) ? 0x20 : 0x24);
-        R0 = 0x0C;
+typedef struct { u32 r0, r1; } call_sub_81325F4_result;
+/* register form: generated wrapper: sub_81325F4 has no typed C interface yet */
+static inline call_sub_81325F4_result call_sub_81325F4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_81325F4);
+    return (call_sub_81325F4_result){ R0, R1 };
+}
+
+/* Result of update_menu_sub_state. r0 is the value left in R0. cmpLhs and cmpRhs are the
+ * operands of the last CMP the original runs, so the adapter can reproduce its C and V flags. */
+typedef struct {
+    u32 r0;
+    u32 cmpLhs;
+    u32 cmpRhs;
+} SubStateResult;
+
+/* Sets the menu object's sub-state codes and returns the flag operands.
+ * Byte +1 is set to 8 before the dispatch. After it, byte +2 gets a code chosen by the
+ * dispatch result: 0x0C for states 0x20 and 0x24, the value returned by sub_81325F4 for
+ * states 0x18 and 0x1C, and 0x10 otherwise. Byte +3 is set to 4 last. */
+static SubStateResult update_menu_sub_state(u32 obj) {
+    call_menu_dispatchStateHandler_result dispatch;
+    u32 state;
+    u32 subCode;
+    SubStateResult result;
+
+    call_sub_803EBB8();
+    ST8(obj + 1, 8);
+
+    /* The dispatch returns the object pointer in r5, which the later stores use. */
+    dispatch = call_menu_dispatchStateHandler(obj);
+    state = dispatch.r0;
+
+    if (state == 0x18 || state == 0x1C) {
+        /* KNOWN GAP: on this path the original's C and V come from the last flag-setting
+         * instruction inside sub_81325F4, and its wrapper does not return flags. The
+         * operands below are a placeholder, so C and V will differ here until that
+         * wrapper exposes .c and .v. */
+        subCode = call_sub_81325F4(LD8(dispatch.r5 + 0x12)).r0;
+        result.cmpLhs = state;
+        result.cmpRhs = 0x18;
+    } else if (state == 0x20) {
+        subCode = 0x0C;
+        result.cmpLhs = state;   /* the last CMP is against 0x20 */
+        result.cmpRhs = 0x20;
     } else {
-        SET_FLAGS_CMP(result, 0x24);
-        R0 = 0x10;
+        /* Both the 0x24 case and the default case end on CMP r0, #0x24. */
+        if (state == 0x24) {
+            subCode = 0x0C;
+        } else {
+            subCode = 0x10;
+        }
+        result.cmpLhs = state;
+        result.cmpRhs = 0x24;
     }
 
-    ST8(R5 + 2, R0);
-    /* The original ends with `mov r0, #4` followed by `strb r0, [r5,#3]`,
-     * so R0 leaves as 4 (not the last dispatch value). */
-    R0 = 4;
-    SET_FLAGS_NZ(R0);
-    ST8(R5 + 3, R0);
+    ST8(dispatch.r5 + 2, subCode);
+    ST8(dispatch.r5 + 3, 4);
 
+    result.r0 = 4;
+    return result;
+}
+
+/* sub_8132614(r5 = menu object) -> r0 = 4. The original's final MOV r0, #4 sets N and Z,
+ * while its last CMP sets C and V, so the flags are set in that order. */
+Next sub_8132614(void) {
+    SubStateResult result = update_menu_sub_state(R5);
+    R0 = result.r0;
+    SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1887,44 +1935,170 @@ Next battleObject_submenuFolderEditTick_81338D4(void) {
 }
 
 /* ── battleObject_submenuLoopStep_8133944 ── */
-Next battleObject_submenuLoopStep_8133944(void) {
-    /* State-query gate: if battleObject_submenuHandleExitStartOrB_8133C0C returns non-zero (state mismatch), skip the
-     * input-handling block and go straight to the tail-end draws/updates. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7, r10; bool z, n; } call_battleObject_submenuHandleExitStartOrB_8133C0C_result;
+/* register form: generated wrapper: battleObject_submenuHandleExitStartOrB_8133C0C has no typed C interface yet */
+static inline call_battleObject_submenuHandleExitStartOrB_8133C0C_result call_battleObject_submenuHandleExitStartOrB_8133C0C(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
     GUEST_CALL(battleObject_submenuHandleExitStartOrB_8133C0C);
-    if (ZERO_FLAG()) {
-        /* battleObject_selectAIDataHandler_81347A4 gates the joypad cursor movement block. If non-zero, skip it. */
-        GUEST_CALL(battleObject_selectAIDataHandler_81347A4);
-        if (ZERO_FLAG()) {
-            u32 toolkit   = R10;
-            u32 joypadPtr = LD32(toolkit + oToolkit_JoypadPtr);
-            u32 held      = LD16(joypadPtr + oJoypad_LowSensitivityHeld);
-            u32 cursor    = LD16(R5 + 0x34);
-            R0 = held;
-            R1 = 7;
-            R2 = 1;
-            R3 = cursor;
-            GUEST_CALL(menu_moveCursorUpDown_811FA22);
-            ST16(R5 + 0x34, (u16)R0);
+    return (call_battleObject_submenuHandleExitStartOrB_8133C0C_result){ R2, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_battleObject_selectAIDataHandler_81347A4_result;
+/* register form: generated wrapper: battleObject_selectAIDataHandler_81347A4 has no typed C interface yet */
+static inline call_battleObject_selectAIDataHandler_81347A4_result call_battleObject_selectAIDataHandler_81347A4(u32 r2, u32 r5, u32 r8) {
+    R2 = r2;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(battleObject_selectAIDataHandler_81347A4);
+    return (call_battleObject_selectAIDataHandler_81347A4_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7, r10; } call_menu_moveCursorUpDown_811FA22_result;
+/* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
+static inline call_menu_moveCursorUpDown_811FA22_result call_menu_moveCursorUpDown_811FA22(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(menu_moveCursorUpDown_811FA22);
+    return (call_menu_moveCursorUpDown_811FA22_result){ R0, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r5; } call_copyBackgroundTiles_sub_813471C_result;
+/* register form: generated wrapper: copyBackgroundTiles_sub_813471C has no typed C interface yet */
+static inline call_copyBackgroundTiles_sub_813471C_result call_copyBackgroundTiles_sub_813471C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(copyBackgroundTiles_sub_813471C);
+    return (call_copyBackgroundTiles_sub_813471C_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_battleObject_submenuRenderAngerGauge_8134740_result;
+/* register form: generated wrapper: battleObject_submenuRenderAngerGauge_8134740 has no typed C interface yet */
+static inline call_battleObject_submenuRenderAngerGauge_8134740_result call_battleObject_submenuRenderAngerGauge_8134740(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_submenuRenderAngerGauge_8134740);
+    return (call_battleObject_submenuRenderAngerGauge_8134740_result){ R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_submenu_clearBgIfClosed_8134594_result_battleObject_submenuLoopStep_8133944;
+/* register form: generated wrapper: submenu_clearBgIfClosed_8134594 has no typed C interface yet */
+static inline call_submenu_clearBgIfClosed_8134594_result_battleObject_submenuLoopStep_8133944 call_submenu_clearBgIfClosed_8134594_battleObject_submenuLoopStep_8133944(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(submenu_clearBgIfClosed_8134594);
+    return (call_submenu_clearBgIfClosed_8134594_result_battleObject_submenuLoopStep_8133944){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battleObject_runBeastStatusEffect_81345B0_result_battleObject_submenuLoopStep_8133944;
+/* register form: generated wrapper: battleObject_runBeastStatusEffect_81345B0 has no typed C interface yet */
+static inline call_battleObject_runBeastStatusEffect_81345B0_result_battleObject_submenuLoopStep_8133944 call_battleObject_runBeastStatusEffect_81345B0_battleObject_submenuLoopStep_8133944(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_runBeastStatusEffect_81345B0);
+    return (call_battleObject_runBeastStatusEffect_81345B0_result_battleObject_submenuLoopStep_8133944){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_object_resolveTableEntryByIndex_8134538_result_battleObject_submenuLoopStep_8133944;
+/* register form: generated wrapper: object_resolveTableEntryByIndex_8134538 has no typed C interface yet */
+static inline call_object_resolveTableEntryByIndex_8134538_result_battleObject_submenuLoopStep_8133944 call_object_resolveTableEntryByIndex_8134538_battleObject_submenuLoopStep_8133944(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_resolveTableEntryByIndex_8134538);
+    return (call_object_resolveTableEntryByIndex_8134538_result_battleObject_submenuLoopStep_8133944){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_object_resolveTableEntryWrapper_8134548_result_battleObject_submenuLoopStep_8133944;
+/* register form: generated wrapper: object_resolveTableEntryWrapper_8134548 has no typed C interface yet */
+static inline call_object_resolveTableEntryWrapper_8134548_result_battleObject_submenuLoopStep_8133944 call_object_resolveTableEntryWrapper_8134548_battleObject_submenuLoopStep_8133944(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_resolveTableEntryWrapper_8134548);
+    return (call_object_resolveTableEntryWrapper_8134548_result_battleObject_submenuLoopStep_8133944){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r5; } call_battleObject_submenuRenderFolderAndChips_81341A0_result_battleObject_submenuLoopStep_8133944;
+/* register form: generated wrapper: battleObject_submenuRenderFolderAndChips_81341A0 has no typed C interface yet */
+static inline call_battleObject_submenuRenderFolderAndChips_81341A0_result_battleObject_submenuLoopStep_8133944 call_battleObject_submenuRenderFolderAndChips_81341A0_battleObject_submenuLoopStep_8133944(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_submenuRenderFolderAndChips_81341A0);
+    return (call_battleObject_submenuRenderFolderAndChips_81341A0_result_battleObject_submenuLoopStep_8133944){ R5 };
+}
+
+typedef struct { u32 r5; } call_battleObject_drawFolderEditScreenGfx_8134310_result_battleObject_submenuLoopStep_8133944;
+/* register form: generated wrapper: battleObject_drawFolderEditScreenGfx_8134310 has no typed C interface yet */
+static inline call_battleObject_drawFolderEditScreenGfx_8134310_result_battleObject_submenuLoopStep_8133944 call_battleObject_drawFolderEditScreenGfx_8134310_battleObject_submenuLoopStep_8133944(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_drawFolderEditScreenGfx_8134310);
+    return (call_battleObject_drawFolderEditScreenGfx_8134310_result_battleObject_submenuLoopStep_8133944){ R5 };
+}
+
+typedef struct { u32 r4, r5; } call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battleObject_submenuLoopStep_8133944;
+/* register form: generated wrapper: battleObject_alignRowOffsetCheckSN3_81353DC has no typed C interface yet */
+static inline call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battleObject_submenuLoopStep_8133944 call_battleObject_alignRowOffsetCheckSN3_81353DC_battleObject_submenuLoopStep_8133944(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_alignRowOffsetCheckSN3_81353DC);
+    return (call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battleObject_submenuLoopStep_8133944){ R4, R5 };
+}
+
+typedef struct { u32 r2, r5, r6; } call_battle_aiRunTurnHandler_81353F0_result_battleObject_submenuLoopStep_8133944;
+/* register form: generated wrapper: battle_aiRunTurnHandler_81353F0 has no typed C interface yet */
+static inline call_battle_aiRunTurnHandler_81353F0_result_battleObject_submenuLoopStep_8133944 call_battle_aiRunTurnHandler_81353F0_battleObject_submenuLoopStep_8133944(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_aiRunTurnHandler_81353F0);
+    return (call_battle_aiRunTurnHandler_81353F0_result_battleObject_submenuLoopStep_8133944){ R2, R5, R6 };
+}
+
+/* Moves the submenu cursor from the held direction keys. The cursor row lives at +0x34.
+ * Returns the object pointer as the menu call left it. */
+static u32 submenu_stepCursorFromJoypad(u32 obj, u32 toolkit, u32 extra4, u32 extra6, u32 extra7) {
+    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+    u32 heldKeys = LD16(joypad + oJoypad_LowSensitivityHeld);
+    u32 cursorRow = LD16(obj + 0x34);
+
+    call_menu_moveCursorUpDown_811FA22_result moved =
+        call_menu_moveCursorUpDown_811FA22(heldKeys, 7, 1, cursorRow, extra4, obj, extra6, extra7);
+    ST16(moved.r5 + 0x34, (u16)moved.r0);
+    return moved.r5;
+}
+
+/* Per-frame update for the battle submenu. Start/B closes it; otherwise the AI data step
+ * may move the cursor, and the rendering and battle-turn steps run either way. */
+static void battleObject_submenuLoopStep(u32 ctxA, u32 obj, u32 aiArg) {
+    call_battleObject_submenuHandleExitStartOrB_8133C0C_result exitResult =
+        call_battleObject_submenuHandleExitStartOrB_8133C0C(ctxA, obj);
+    obj = exitResult.r5;
+
+    if (exitResult.z) {
+        call_battleObject_selectAIDataHandler_81347A4_result aiResult =
+            call_battleObject_selectAIDataHandler_81347A4(exitResult.r2, exitResult.r5, aiArg);
+        obj = aiResult.r5;
+
+        if (aiResult.z) {
+            obj = submenu_stepCursorFromJoypad(obj, aiResult.r10, aiResult.r4, aiResult.r6, aiResult.r7);
         }
-        GUEST_CALL(copyBackgroundTiles_sub_813471C);
-        GUEST_CALL(battleObject_submenuRenderAngerGauge_8134740);
+
+        obj = call_copyBackgroundTiles_sub_813471C(obj).r5;
+        obj = call_battleObject_submenuRenderAngerGauge_8134740(obj).r5;
     }
 
-    /* Always-run scene updates. */
-    GUEST_CALL(submenu_clearBgIfClosed_8134594);
-    GUEST_CALL(battleObject_runBeastStatusEffect_81345B0);
-    GUEST_CALL(object_resolveTableEntryByIndex_8134538);
-    GUEST_CALL(object_resolveTableEntryWrapper_8134548);
-    GUEST_CALL(battleObject_submenuRenderFolderAndChips_81341A0);
-    GUEST_CALL(battleObject_drawFolderEditScreenGfx_8134310);
-    GUEST_CALL(battleObject_alignRowOffsetCheckSN3_81353DC);
+    obj = call_submenu_clearBgIfClosed_8134594_battleObject_submenuLoopStep_8133944(obj).r5;
+    obj = call_battleObject_runBeastStatusEffect_81345B0_battleObject_submenuLoopStep_8133944(obj).r5;
+    obj = call_object_resolveTableEntryByIndex_8134538_battleObject_submenuLoopStep_8133944(obj).r5;
+    obj = call_object_resolveTableEntryWrapper_8134548_battleObject_submenuLoopStep_8133944(obj).r5;
+    obj = call_battleObject_submenuRenderFolderAndChips_81341A0_battleObject_submenuLoopStep_8133944(obj).r5;
+    obj = call_battleObject_drawFolderEditScreenGfx_8134310_battleObject_submenuLoopStep_8133944(obj).r5;
+    obj = call_battleObject_alignRowOffsetCheckSN3_81353DC_battleObject_submenuLoopStep_8133944(obj).r5;
+    obj = call_battle_aiRunTurnHandler_81353F0_battleObject_submenuLoopStep_8133944(5, 0, obj).r5;
+    call_battle_aiRunTurnHandler_81353F0_battleObject_submenuLoopStep_8133944(6, 1, obj);
+}
 
-    /* Two palette/OBJ-bank setups: slot 5 in low (0), slot 6 in high (1). */
-    R0 = 5; R1 = 0;
-    GUEST_CALL(battle_aiRunTurnHandler_81353F0);
-    R0 = 6; R1 = 1;
-    GUEST_CALL(battle_aiRunTurnHandler_81353F0);
-
+/* battleObject_submenuLoopStep_8133944(r2 = ctx, r5 = object, r8 = AI argument) */
+Next battleObject_submenuLoopStep_8133944(void) {
+    battleObject_submenuLoopStep(R2, R5, R8);
     RETURN_TO_CALLER();
 }
 
@@ -2890,39 +3064,41 @@ Next sub_81345FC(void) {
 }
 
 /* ── copyBackgroundTiles_sub_813471C ── */
-/* copyBackgroundTiles_sub_813471C: Copy background tiles for an object. The flag byte at r5+0xD
- * selects between a small (2x2) and large (0x15x2) source rectangle; the
- * destination tile block, tile id source, and the call's own j/i sizes are
- * fixed.
- *
- * inputs:  r5
- * outputs: r5 (preserved across the call via push/pop)
- * clobbers: nz c v r0 r1 r2 r3 lr
- * preserved: r4 r5 r6 r7 */
-Next copyBackgroundTiles_sub_813471C(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-
-    u32 j_size, i_size;
-    if (LD8(R5 + 0xD) != 0) {
-        j_size = 0x15;
-        i_size = 2;
-    } else {
-        j_size = 2;
-        i_size = 2;
-    }
-
-    R0 = j_size;
-    R1 = i_size;
-    R2 = 0;                       /* which_tile_block_32x32 */
-    R3 = A_unk_203486C;           /* tile_ids */
-    R4 = 8;
-    R5 = 0x11;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline void call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
+}
 
-    /* Restore the caller's r4/r5 (CopyBackgroundTiles clobbers them). */
-    R4 = saved_r4;
-    R5 = saved_r5;
+/* copyBackgroundTiles_sub_813471C: 0813471C-08134740 THUMB, bn6f asm36.s:9397 */
+
+/* Copies a 32x32 background tile block. The byte at +0xD of the block selects
+ * the wider 0x15-column source; the row count is always 2. The block pointer
+ * is returned unchanged, since the original restores r5 on return. */
+static u32 copy_background_tiles_813471C(u32 block_ptr) {
+    u32 columns = 2;
+    u32 rows = 2;
+
+    if (LD8(block_ptr + 0xD) != 0)
+        columns = 0x15;
+
+    call_CopyBackgroundTiles(columns, rows, 0, A_unk_203486C, 8, 0x11);
+    return block_ptr;
+}
+
+/* copyBackgroundTiles_sub_813471C(r5 = block pointer) -> r5 (unchanged).
+ * The original pushes and pops r4, so r4 is restored to its entry value
+ * after the call, even though the call's arguments overwrote it. */
+Next copyBackgroundTiles_sub_813471C(void) {
+    u32 entry_r4 = R4;
+    R5 = copy_background_tiles_813471C(R5);
+    R4 = entry_r4;
     RETURN_TO_CALLER();
 }
 
