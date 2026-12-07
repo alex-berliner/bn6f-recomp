@@ -35,7 +35,7 @@ dropped in October; its leftovers go in plan step 6.
 | What | Detail |
 |---|---|
 | Goal | Since 2026-12-07 (the assessment, adopted by the user): typed C for every function a route or scenario executes; named lifted C for the rest, with the reason it can't be tested. Conversion comes before check tooling, which is frozen unless a conversion batch needs it. |
-| Git | Public on GitHub (alex-berliner/bn6f-recomp). Commit on master; push only when the user says "push". Commits go through the gate, without `--no-verify`. Never commit ROMs, BIOS, keys, `.sav` files or memory dumps. |
+| Git | Public on GitHub (alex-berliner/bn6f-recomp). Commit on master; push only when the user says "push". Commits go through the gate, without `--no-verify`. Never commit ROMs, BIOS, keys, `.sav` files or memory dumps; the exception (2026-12-07) is a route's start and end saves in tools/traces (`NAME.sav`, `NAME.end.sav`), which `tools/common.sh` and `tools/check_recording.sh` read. |
 | BIOS | Use the real GBA BIOS (`roms/gba_bios.bin`, `GBA_BIOS` in `tools/paths.env`) for both ports and all tests. |
 | Disassembly | Fix bn6f defects on its local branch `recomp-fixes`; the built ROM must stay byte-identical (bn6f's `make` checks `bn6f.sha1`). |
 | Evidence | Wants a reliable test method, not "does the title screen boot" (the verify workflow). |
@@ -839,8 +839,7 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
   arm-none-eabi-gcc 13.2.1 in `~/arm13`) passed all 123 in 573 s on 2026-12-07 (check/hw-warm, port
   0dd5e558 built from master 19d40330), with early handoff (§3).
 - **Plan:** the user adopted the assessment and its 10-step plan on 2026-12-07. Step 1 (the Claude
-  conversion path and a 30-function pilot) is running; step 2 (the 27 tracked `.sav` files) waits for the
-  user's decision; step 5 (these doc fixes and a repo CLAUDE.md) is done.
+  conversion path and a 30-function pilot) is running; step 2 is decided (the 27 tracked `.sav` files stay, as the route saves exception in §1); step 5 (these doc fixes and a repo CLAUDE.md) is done.
 - **Open:** the NPC script actions no route runs; the lifter improvements in §4's history.
 
 Last updated: 2026-12-07 08:06 EST

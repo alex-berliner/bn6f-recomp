@@ -27,6 +27,8 @@ Readable-C port of Mega Man Battle Network 6 Falzar (GBA). The process, decision
   `git -c credential.helper='!gh auth git-credential' push origin master`.
 - The bn6f submodule takes fixes only on its `recomp-fixes` branch; its ROM must stay byte-identical.
 - Never commit ROMs, BIOS dumps, keys, `.sav` files or memory dumps. Never print keys.
+  Exception (user, 2026-12-07): a route's start save `tools/traces/NAME.sav` and end save
+  `tools/traces/NAME.end.sav` are tracked; tools find them by the route name.
 - Do not copy or edit `.credentials.json`.
 
 ## Symbols
