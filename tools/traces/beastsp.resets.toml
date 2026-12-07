@@ -24,19 +24,40 @@
 # resume's joypad update; the + 1 dump has the next frame's).
 route = "beastsp"
 
+# Section 2 of a bedtime split (beastsp_r2b): a cold boot, START on the title screen, A on Continue (see beastsp.split.toml).
+bringup = ["0,0x3FF", "400,0x3F7", "402,0x3FF", "462,0x3FE", "464,0x3FF"]
+
 [[section]]
 name = "beastsp_r1"
 cut = 312623
 end = 312623
 
 [[section]]
-name = "beastsp_r2"
+name = "beastsp_r2a"
 reset = true
 resume = 312622
-cut = 994955
-fixes = "beastsp_r2.fix"
+cut = 475925
+fixes = "beastsp_r2a.fix"
 seed = ["0x020013f0+4", "0x02001120+4", "0x02001064+4", "0x0203cbe4+4", "0x0203f4a4+4", "0x0200a484+4",
         "0x0200a270+0x14@0"]
+# The bedtime prompt "Do you want to save what happened today?" in Lan's room at route frame ~475830 (section
+# frame 213690 of beastsp_r2), answered Yes here (the recorded player said No: Right at 475843-475848 moves the
+# cursor to No). The save is the next section's .sav.
+[[section.edit]]
+start = 475843
+stop = 475849
+release = ["Right"]
+
+[[section]]
+name = "beastsp_r2b"
+resume = 475774
+l = 17022
+cut = 994955
+end = 536203
+fixes = "beastsp_r2b.fix"
+seed = ["0x020013f0+4", "0x02001120+4", "0x02001064+4", "0x0203cbe4+4", "0x0203f4a4+4",
+        "0x02001c1c+4", "0x02001c14+4", "0x02001c70+0x14", "0x02001f68+4"]
+key_repeat_phase = true
 
 [[section]]
 name = "beastsp_r3"

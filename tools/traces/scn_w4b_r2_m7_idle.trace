@@ -1,5 +1,5 @@
 # gbarecomp-keyinput-v1
-# scenario scn_w4b_r2_m7_idle (scn_w4b_r2_m7_idle.toml): beastsp_r2.trace before game frame 75660, then key_script input (seed 1, 6000 frames); written by `wf scenario build`
+# scenario scn_w4b_r2_m7_idle (scn_w4b_r2_m7_idle.toml): beastsp_r2a.trace before game frame 75660, then key_script input (seed 1, 6000 frames); written by `wf scenario build`
 0,0x3FF
 50478,0x3F0
 50480,0x3F8

@@ -1,5 +1,5 @@
 # beastsp_r2's battle as TomahawkMan against Tuby (0xB5), battle mode 7 record 0x080af5a0, written at 75650: no input at all from game frame 75660, so the battle ends by the custom gauge or by the player's deletion (battle mode tables off_800896C / off_8008D7C states 0xC-0x18). docs/workflows/scenario.md
-base = "beastsp_r2"
+base = "beastsp_r2a"
 kind = "battle"
 from = 75660
 to = 81660

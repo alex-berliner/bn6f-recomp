@@ -199,8 +199,12 @@ def apply_edits(events: list[KeyEvent], edits: list[Edit], end: int) -> list[Key
     active low) and the pressed keys down. `end` bounds the walk (the last frame that matters)."""
     boundaries = {ev.frame for ev in events} | {e.start for e in edits} | {e.stop for e in edits}
     out: list[KeyEvent] = []
+    held, i = IDLE, 0  # walk the sorted events once: the keys held at `frame` are the last event at or before it
     for frame in sorted(b for b in boundaries if b < end):
-        keys = keys_at(events, frame)
+        while i < len(events) and events[i].frame <= frame:
+            held = events[i].keys
+            i += 1
+        keys = held
         for e in edits:
             if e.start <= frame < e.stop:
                 keys = (keys | mask(e.release)) & ~mask(e.press) & IDLE
@@ -376,6 +380,10 @@ def reset_section(index: int, sp: dict, base: str, last: bool) -> Section:
         l=l,
         cut=sp["cut"],
         end=sp["cut"] - (resume - l),
+        edits=[
+            Edit(e["start"], e["stop"], tuple(e.get("release", ())), tuple(e.get("press", ())))
+            for e in sp.get("edit", [])
+        ],
         bringup=[KeyEvent(0, IDLE)],
         fixes=read_fixes(fixes_path),
         fixes_path=fixes_path,
@@ -418,7 +426,10 @@ def key_repeat_phase_poke(resume: int, l: int) -> Poke:
 def build_section(sec: Section, trace: list[KeyEvent], pokes: list[Poke], route_end: int) -> tuple[str, str]:
     """(trace text, poke text) of one section."""
     if sec.reset:
-        src = trace if sec.last else cut_trace(trace, sec.cut)
+        # `edit`s answer a save prompt of the section's own end (the section after it starts from that save)
+        src = apply_edits(trace, sec.edits, sec.cut) if sec.edits else trace
+        if not sec.last:
+            src = cut_trace(src, sec.cut)
         events = reset_trace(src, sec.resume, sec.shift)
         out_pokes = section_pokes(pokes, sec.first, sec.cut, sec.shift, [frame_counter_poke(sec.l)] + sec.fixes)
         comment = (
@@ -686,9 +697,10 @@ def cmd_write(spec_path: str) -> int:
     return 0
 
 
-def cmd_sav(spec_path: str, upto: int | None) -> int:
+def cmd_sav(spec_path: str, upto: int | None, only: list[str] | None = None) -> int:
     route, sections = load_spec(spec_path)
-    resets = [s for s in sections if s.reset and (upto is None or s.index <= upto + 1)]
+    resets = [s for s in sections if s.reset and (upto is None or s.index <= upto + 1)
+              and (only is None or s.name in only)]
     if resets:
         # A soft-reset section's save is the unsplit run's save memory at its reset (the reboot does not
         # touch it; the title's Continue loads it): one replay of the route per section, to the frame after
@@ -711,7 +723,7 @@ def cmd_sav(spec_path: str, upto: int | None) -> int:
             shutil.copyfile(route + ".sav", trace_path(route, sections[0], ".sav"))
             print(f"{sections[0].name}.sav: a copy of {os.path.basename(route)}.sav")
     for sec, nxt in zip(sections, sections[1:]):
-        if nxt.reset or (upto is not None and sec.index > upto):
+        if nxt.reset or (upto is not None and sec.index > upto) or (only is not None and nxt.name not in only):
             continue
         out = trace_path(route, nxt, ".sav")
         run_original(trace_path(route, sec, ".trace"), sec.end, ["--dump-save", out])
@@ -820,6 +832,7 @@ def main(argv: list[str]) -> int:
     s = sub.add_parser("sav")
     s.add_argument("spec")
     s.add_argument("--upto", type=int)
+    s.add_argument("--only", nargs="+", help="make only these sections' .sav (names)")
     g = sub.add_parser("seed")
     g.add_argument("spec")
     g.add_argument("section", type=int, nargs="*")
@@ -841,7 +854,7 @@ def main(argv: list[str]) -> int:
     if a.cmd == "write":
         return cmd_write(a.spec)
     if a.cmd == "sav":
-        return cmd_sav(a.spec, a.upto)
+        return cmd_sav(a.spec, a.upto, a.only)
     if a.cmd == "seed":
         return cmd_seed(a.spec, a.section)
     if a.cmd == "stale":

@@ -1,5 +1,5 @@
 # gbarecomp-keyinput-v1
-# scenario scn_nv_r2_tom2 (scn_nv_r2_tom2.toml): beastsp_r2.trace before game frame 77574, then chip_use input (seed 7, 6966 frames); written by `wf scenario build`
+# scenario scn_nv_r2_tom2 (scn_nv_r2_tom2.toml): beastsp_r2a.trace before game frame 77574, then chip_use input (seed 7, 6966 frames); written by `wf scenario build`
 0,0x3FF
 50478,0x3F0
 50480,0x3F8

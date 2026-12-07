@@ -1,16 +1,16 @@
 # NaviCust shop 7 (the Bug Frag trader of Undernet 2): R on a NaviCust program shows its description, GUI type 0x0B. docs/workflows/scenario.md
-base = "beastsp_r2"
+base = "beastsp_r2b"
 kind = "menu"
-from = 567296
-to = 571600
-note = "beastsp_r2: own input to 569125 (MegaMan stands next to the trader NPC byte_807E301, 0x95/2, text 0x32 of the slot-4 archive, shop 7); face UP+RIGHT, talk, Look, buy, then R (Description) on three programs; input only"
+from = 370680
+to = 374992
+note = "beastsp_r2b: own input to 372517 (569125 of the unsplit beastsp_r2 numbering, r2b = r2 - 196608) (MegaMan stands next to the trader NPC byte_807E301, 0x95/2, text 0x32 of the slot-4 archive, shop 7); face UP+RIGHT, talk, Look, buy, then R (Description) on three programs; input only"
 
 [inputs]
 generator = "key_script"
 seed = 1
 length = 2400
-start = 569126
-script_from = 569127
+start = 372518
+script_from = 372519
 step = 50
 tail = ""
 tail_every = 0

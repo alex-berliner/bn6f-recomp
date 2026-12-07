@@ -1,8 +1,9 @@
 # The recorded routes: the one list tools/wf/wf/routes.py, tools/suite.sh, tools/mutate/mutate.py and
 # tools/blockcov/uncovered.py read. Tab separated: name, end frame (game frames), long.
 # long = 1: lockstep takes minutes (beastsp's sections), so verify and the short sets leave it out.
-# beastsp itself (1855000 frames, 43.5 min) is replayed as its 11 soft-reset sections, beastsp_r1..r11
-# (tools/traces/beastsp.resets.toml, docs/PROCESS.md "Soft-reset split"), which run side by side;
+# beastsp itself (1855000 frames, 43.5 min) is replayed as its soft-reset sections, beastsp_r1, r2a, r2b, r3..r11
+# (tools/traces/beastsp.resets.toml, docs/PROCESS.md "Soft-reset split"; r2a/r2b are one reset section cut at a bedtime
+# prompt), which run side by side;
 # frames is the section's own end frame.
 # from (4th column, empty for the other routes) marks a scenario (tools/traces/scenarios/NAME.toml, `wf scenario
 # build`, docs/workflows/scenario.md): a route that lockstep replays from game frame `from` (RAM handoff) to frames.
@@ -25,7 +26,8 @@ story9	38715	0
 title_mash_a	8000	0
 wander	8000	0
 beastsp_r1	312623	1
-beastsp_r2	732811	1
+beastsp_r2a	213781	1
+beastsp_r2b	536203	1
 beastsp_r3	17225	1
 beastsp_r4	96086	1
 beastsp_r5	39598	1
@@ -90,7 +92,7 @@ scn_bx_tom	72820	0	65840
 scn_bx_tengu	72820	0	65840
 scn_bx_dust	72820	0	65840
 scn_nv_r2_tom2	84540	0	77540
-scn_nv_r2_dust2	478680	0	471680
+scn_nv_r2_dust2	282072	0	275060
 scn_st_r11_ed	60900	0	54900
 scn_st_r11_gs	60900	0	54900
 scn_st_r11_ke	60900	0	54900
@@ -115,8 +117,8 @@ scn_w4b_r9_c121	218080	0	209080
 scn_w4b_r9_tier	218080	0	209080
 scn_w4b_r9_c122	218080	0	209080
 scn_w4b_r2_m7_idle	81660	0	75660
-scn_w4b_r2_dust_b	476680	0	471680
-scn_w4m_ncs	571600	0	567296
+scn_w4b_r2_dust_b	280072	0	275060
+scn_w4m_ncs	374992	0	370680
 scn_w4b_bxa_dustf3	75820	0	65840
 scn_w4b_r11_erase	60900	0	54900
 scn_w4b_r9_bomb	216080	0	209080

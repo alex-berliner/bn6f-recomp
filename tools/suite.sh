@@ -50,8 +50,10 @@ ROM=$(realpath -m "$ROM")
 OUT_DIR=$(realpath -m "$OUT_DIR")
 
 # the route list: "name frames long from" from routes.tsv (from: - for a whole route), longest first (a scenario
-# by the frames it replays); filtered
-LIST=$(awk -F'\t' '!/^#/ && NF >= 3 && $1 != "name" { f = ($4 == "" ? "-" : $4); print $2 - ($4 == "" ? 0 : $4), $1, $2, $3, f }' "$TRACES/routes.tsv" | sort -rn | awk '{ print $2, $3, $4, $5 }')
+# by its end frame: the port replays from a cold boot up to FROM, and the original too unless it is cached, so the
+# frames before FROM cost as much as the ones after; measured 2026-12-06: scn_w4m_ncs, from 370680, ordered by
+# the 4312 frames after it, started at 795 s and ended the suite at 1337 s); filtered
+LIST=$(awk -F'\t' '!/^#/ && NF >= 3 && $1 != "name" { f = ($4 == "" ? "-" : $4); print $2, $1, $2, $3, f }' "$TRACES/routes.tsv" | sort -rn | awk '{ print $2, $3, $4, $5 }')
 if [ -n "$SELECT" ]; then
   for r in ${SELECT//,/ }; do
     echo "$LIST" | awk -v r="$r" '$1 == r { f = 1 } END { exit !f }' || { echo "suite.sh: no route $r in routes.tsv" >&2; exit 2; }

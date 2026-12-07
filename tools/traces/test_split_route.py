@@ -239,3 +239,38 @@ def test_needs_sav_marks_sections_that_replay_from_a_generated_save():
     assert sr.needs_sav(a, [a, r], True) and not sr.needs_sav(a, [a, r], False)
     line = sr.needs_sav_line(os.path.join(sr.ROOT, "tools", "traces", "x.toml"))
     assert line == "# needs-sav: python3 tools/traces/split_route.py sav tools/traces/x.toml\n"
+
+
+def test_reset_section_edit_answers_a_prompt_at_its_end(tmp_path):
+    # r2 ends at a save prompt whose answer (Right at 70050-70054) is changed to Yes; the edit is in route frames
+    (tmp_path / "r.trace").write_text("0,0x3FF\n69998,0x3F0\n70003,0x3FF\n70050,0x3EF\n70054,0x3FF\n")
+    (tmp_path / "r.poke").write_text("")
+    spec = tmp_path / "r.toml"
+    spec.write_text('''route = "r"
+[[section]]
+name = "r1"
+cut = 70001
+end = 70001
+[[section]]
+name = "r2"
+reset = true
+resume = 70000
+cut = 70100
+[[section.edit]]
+start = 70050
+stop = 70054
+release = ["Right"]
+[[section]]
+name = "r3"
+reset = true
+resume = 70099
+cut = 70200
+''')
+    route, secs = sr.load_spec(str(spec))
+    assert secs[1].edits == [sr.Edit(70050, 70054, ("Right",), ())]
+    trace = sr.parse_trace((tmp_path / "r.trace").read_text())
+    t, _ = sr.build_section(secs[1], trace, [], 70200)
+    ev = sr.parse_trace(t)
+    assert sr.keys_at(ev, 70051 - 65536) == 0x3FF and sr.keys_at(ev, 70060 - 65536) == 0x3FF
+    t2, _ = sr.build_section(__import__("dataclasses").replace(secs[1], edits=[]), trace, [], 70200)
+    assert sr.keys_at(sr.parse_trace(t2), 70051 - 65536) == 0x3EF

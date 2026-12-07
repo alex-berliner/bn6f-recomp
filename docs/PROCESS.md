@@ -234,7 +234,7 @@ layout mismatch directly, compile `printf("%zu", sizeof(struct mCore))` with and
 **The whole grid, `tools/suite.sh`.** It runs `tools/lockstep.sh` on all 27 routes of
 `tools/traces/routes.tsv` (name, end frame, long flag: the one list that `wf/routes.py`,
 `tools/mutate/mutate.py`, `tools/blockcov/uncovered.py` and the suite read; a new route is a
-line there). `beastsp` is listed as its 11 soft-reset sections `beastsp_r1`..`beastsp_r11` (see
+line there). `beastsp` is listed as its soft-reset sections `beastsp_r1`, `beastsp_r2a`, `beastsp_r2b`, `beastsp_r3`..`beastsp_r11` (see
 "Soft-reset split" below), which replay side by side: with `-j 11` or more the long routes take
 as long as the longest section, r2 (17 min), instead of 43.5 min. They start from saves that
 `split_route.py sav` makes from the original (git-ignored): each section's `.poke` names that
@@ -515,6 +515,41 @@ only a VRAM write (not allowed: graphics are never copied from the unsplit run) 
 Wall time: the 11 lockstep runs together took 17.3 min (11:24-11:41), set by the longest section, r2
 (1037 s), against 43.5 min unsplit; the next longest are r6 (694 s), r1 (499 s) and r9 (445 s). r2 is 37% of
 the route; the bedtime prompts inside it would cut it further.
+
+r2 cut at its bedtime prompt (2026-12-06; `beastsp_r2a`, `beastsp_r2b` in `beastsp.resets.toml`, replacing
+`beastsp_r2` in `routes.tsv`; the `beastsp_r2` files stay for the symbol database's `--route beastsp_r2`
+reproduce lines and `boss_owned.tsv`). The soft-reset section r2a (route frames 312623-475925, section frames
+50479-213781, shift 262144) runs to the first bedtime prompt in Lan's room, "Do you want to save what happened
+today?" (route frame ~475830, section frame 213690 of the old r2), with the answer changed to Yes by an
+`[[section.edit]]` (Right released in 475843-475848; `edit` now works on a `reset = true` section too) and ends
+after "All saved!". `split_route.py sav SPEC --only beastsp_r2b` runs r2a on the original and dumps the save
+as r2b's `.sav` (4 min), `seed SPEC 3` copies the game variables at `resume` (7.5 min: one replay of the unsplit
+route), `check SPEC 3 REF4.txt` is the digest test (reference: `mgba_run --digest-every 4` of the unsplit route
+to 995000). r2b is the bedtime-split kind (`beastsp.split.toml`'s section 2: cold boot, START, Continue,
+`bringup`; `resume` 475774 = the route frame the walk to the bed starts, 12 frames before the A press, as in
+s2, found by the same pattern of keys; l = 17022 = resume mod 65536, shift 458752 = 7 * 65536), then the route's
+inputs to the next reset (cut 994955, `end` 536203), with the s2 seed list and `key_repeat_phase`. r2b's section
+frame f is route frame f + 458752 (old r2 frame f + 196608). Digest test of r2b against the unsplit run
+(25959 checkpoints at every 20th section frame, 17040-536200): OAM equal at all of them, palette from 36480 on,
+VRAM never (stale tiles that nothing writes before r3's reset, as in s2). Not every save prompt works as a cut:
+r2 has a second one at route frame ~569240, but it is a save point in Undernet 2, not Lan's room. The section
+loads there (the game restores the net position), but its palette and sprites never match the unsplit run's
+(OAM and palette differ at every checkpoint: 184 of 184 compared for resume 568620, 79 of 79 for 569211): net palette animation state and similar
+timers are not in the save and not seeded. r6 has no bedtime prompt (a screenshot template of the prompt text,
+checked every 2 hardware frames over the whole section); its saves are the post-battle autosaves of the net
+(`battle_endBattleSave`), whose loads put MegaMan back in the net at the saved spot, with the same stale-state
+problem.
+
+Suite wall time with r2a/r2b (spare box, 16 cores, port 656320a9 from master, `tools/suite.sh -j 14`, 119 routes, every
+one exit 0): the cold-cache run took about 54 min (the mgba_run hash had just changed, so the original cache
+was empty), the second run 1337 s with the old scenario order and 1165 s (19.4 min) after the order change
+below. Per route in that run (s): r2b 1164, r2a 887, r6 834, r1 688, r9 540, scenarios 545-862. So the 16 min
+target is not met: r2b (519k frames) and r6 (410k) are the two longest routes, and with 14 lockstep
+jobs (two emulators each) on 16 cores each runs about 1.25 times slower than alone. The second bedtime
+prompt of r2 cannot cut r2b and r6 has none (above); r6 stays whole. Order: `tools/suite.sh` used to start
+scenarios by the frames after `from`, but the port (and an uncached original) replays from a cold boot to
+`from`, so scn_w4m_ncs (from 370680) started at 795 s and ended the run at 1337 s; it now sorts every route by
+its end frame.
 
 Game RAM (`tools/traces/ramcheck_sections.py run`, then `analyze`; original only, dumps in
 $RAMCHECK_DIR, default ~/ramcheck): each section's EWRAM and IWRAM at route frame P - 3 (P the press that

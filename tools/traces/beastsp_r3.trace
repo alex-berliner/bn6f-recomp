@@ -1,5 +1,5 @@
 # gbarecomp-keyinput-v1
-# section 3 of a split of the route at its soft resets: cold boot with the route's save at its reboot in route frame 994954, frame 0's counter set to 11914 = the route's mod 65536 (shift 983040), route frames 994955..1000264
+# section 4 of a split of the route at its soft resets: cold boot with the route's save at its reboot in route frame 994954, frame 0's counter set to 11914 = the route's mod 65536 (shift 983040), route frames 994955..1000264
 0,0x3FF
 11914,0x3F0
 11917,0x3FC

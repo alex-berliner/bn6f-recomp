@@ -1,5 +1,5 @@
 # beastsp_r2 random battle of game frame 77573 as TomahawkMan (CurPETNavi 7; the base input goes on to the frame after the roll): eBattleFolder replaced after the fill at 77656 by 30 ETomahwk (0x196, code T, attack family 0xA = row 7 action 0xA of PlayerObjectAIAttackJumptables) plus its ownership byte; chip_use with bmix docs/workflows/scenario.md
-base = "beastsp_r2"
+base = "beastsp_r2a"
 kind = "boss"
 from = 77540
 to = 84540
