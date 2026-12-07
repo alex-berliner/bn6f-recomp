@@ -59,6 +59,7 @@ while [ "${1:-}" = --from ] || [ "${1:-}" = --to ]; do
 done
 ROM=$1
 TRACE=${2:-$TRACES/wander.trace}
+TRACE=$(readlink -f "$TRACE")   # a section's NAME.trace links to its route's: the route's .sav and .poke go with it
 N=${3:-8000}
 EVERY=${4:-20}
 HW=$(( N * 2 > 200000 ? N * 2 : 200000 ))   # hardware frames a replay may take (long routes need more)
@@ -136,8 +137,13 @@ if [ -n "$SECTION_FROM" ]; then
       mv -T "$ENTRY.part.$$" "$ENTRY" 2>/dev/null || rm -rf "$ENTRY.part.$$"
     fi
   fi
-  echo "port: cold boot, --handoff at $SECTION_FROM (orig state), replay to $SEC_TO"
-  "$MGBA" "$ROM" $RUN_ARGS --bios "$BIOS" --input "$TRACE" --until-game-frame "$((SEC_TO + 1))" --digest-every "$EVERY" --dump-save "$OUT/port.txt.sav" --handoff "$OUT" "$SECTION_FROM" $(poke_args "$ROM" "$TRACE") | grep digest > "$OUT/port.txt"
+  # the port takes the original's state at its own game frame HANDOFF_AT (mgba_run --handoff-at) and counts
+  # on from SECTION_FROM, instead of replaying the route up to SECTION_FROM first
+  # (LOCKSTEP_HANDOFF_AT=off: replay up to SECTION_FROM as before; docs/PROCESS.md, "Early handoff")
+  HANDOFF_AT=${LOCKSTEP_HANDOFF_AT:-10}
+  [ "$HANDOFF_AT" != off ] && [ "$HANDOFF_AT" -lt "$SECTION_FROM" ] || HANDOFF_AT=
+  echo "port: cold boot, --handoff at $SECTION_FROM (orig state)${HANDOFF_AT:+ applied at its frame $HANDOFF_AT}, replay to $SEC_TO"
+  "$MGBA" "$ROM" $RUN_ARGS --bios "$BIOS" --input "$TRACE" --until-game-frame "$((SEC_TO + 1))" --digest-every "$EVERY" --dump-save "$OUT/port.txt.sav" --handoff "$OUT" "$SECTION_FROM" ${HANDOFF_AT:+--handoff-at "$HANDOFF_AT"} $(poke_args "$ROM" "$TRACE") | grep digest > "$OUT/port.txt"
   # Filter/comparison: only the [SECTION_FROM, SEC_TO] window.
   STATUS=0
   export LS_HW="$HW" LS_ORIG="$ORIG" LS_MGBA="$MGBA" LS_BIOS="$BIOS" LS_FRAME_ADDR="$GAME_FRAME_ADDR" LS_ROM="$ROM" LS_TRACE="$TRACE"
@@ -165,15 +171,16 @@ oi, ti = index(o2), index(t2)
 def vis(row):
     return tuple(v for v in row if v.split('=', 1)[0] in ('pal', 'vram', 'oam'))
 common = sorted(set(oi) & set(ti))
-expected = set(range(sec_from, sec_to + 1, every))
+expected = {g for g in range(sec_from, sec_to + 1) if g % every == 0}   # digests fall on multiples of EVERY
 miss_o = sorted(g for g in expected if g not in oi)
 miss_t = sorted(g for g in expected if g not in ti)
 if miss_o:
     print(f"note: orig missing digests at {miss_o[:10]}{'...' if len(miss_o) > 10 else ''}"
           " (likely the original crashed before reaching this section end)")
 if miss_t:
-    print(f"note: port missing digests at {miss_t[:10]}{'...' if len(miss_t) > 10 else ''}"
-          " (likely the port had already left its handoff window)")
+    print(f"FAIL: port missing digests at {miss_t[:10]}{'...' if len(miss_t) > 10 else ''}"
+          " (the port did not reach them: crashed or stalled, or the handoff never fired)")
+    sys.exit(1)
 bad = [g for g in common if vis(oi[g]) != vis(ti[g])]
 print(f"section result: {len(common)} checkpoints (pal/vram/oam only), {len(bad)} mismatches")
 if bad:

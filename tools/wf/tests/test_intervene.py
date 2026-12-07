@@ -656,11 +656,11 @@ def test_pick_route_uses_the_facts_layer() -> None:
 
 
 def test_state_stride_keeps_the_state_count_bounded() -> None:
-    """A route's cached states must stay bounded whatever its length: `beastsp_r2` is
-    732,811 frames and one state every 32 frames would be 22,900 x 380 KB."""
-    from wf.routes import route_named
-    for name in ("battles1", "beastsp_r2"):
-        route = route_named(RouteName(name))
+    """A route's cached states must stay bounded whatever its length: the longest long route
+    (beastsp_r1, 312,623 frames) at one state every 32 frames would be 9,800 x 380 KB."""
+    from wf.routes import LONG_ROUTES, route_named
+    longest = max(LONG_ROUTES, key=lambda r: int(r.length))
+    for route in (route_named(RouteName("battles1")), longest):
         stride = it.state_stride(route)
         assert stride >= it.STATE_STRIDE_MIN
         assert int(route.length) // stride <= it.STATE_STRIDE_TARGET
@@ -959,7 +959,7 @@ def test_state_paths_line_up_with_the_bulk_pass() -> None:
     `ensure_route_states` reported one cached state, every probe fell back to a
     full-route run and a one-function pilot took minutes instead of seconds."""
     from wf.routes import route_named
-    for route_name, frames in (("wander", 8000), ("battles1", 20111), ("beastsp_r2", 732811)):
+    for route_name, frames in (("wander", 8000), ("battles1", 20111), ("beastsp_r1", 312623)):
         route = route_named(RouteName(route_name))
         stride = it.state_stride(route)
         assert it.state_path_at(route, stride).name == f"{route_name}_{stride:07d}.state"

@@ -29,8 +29,12 @@
 # on a fresh checkout); its .poke names that command on a "# needs-sav:" line,
 # and poke_args stops with it rather than replay from no save (the title would
 # then have no Continue). tools/suite.sh runs the command first.
+#
+# A section of a route cut at a game frame (tools/traces/routes.tsv: a symlink NAME.trace -> ROUTE.trace and a
+# `from`) has no .poke or .sav of its own: they are the route's, found through the link.
 poke_args() {
-  local rom=$1 trace=$2 p="${2%.trace}.poke" elf g spec pc live= mk
+  local rom=$1 trace p elf g spec pc live= mk
+  trace=$(readlink -f "$2"); p="${trace%.trace}.poke"
   [ -f "${trace%.trace}.sav" ] && echo --save "${trace%.trace}.sav"
   [ -f "$p" ] || return 0
   mk=$(sed -n 's/^# needs-sav: //p' "$p")

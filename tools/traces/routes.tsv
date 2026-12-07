@@ -4,7 +4,9 @@
 # beastsp itself (1855000 frames, 43.5 min) is replayed as its soft-reset sections, beastsp_r1, r2a, r2b, r3..r11
 # (tools/traces/beastsp.resets.toml, docs/PROCESS.md "Soft-reset split"; r2a/r2b are one reset section cut at a bedtime
 # prompt), which run side by side;
-# frames is the section's own end frame.
+# frames is the section's own end frame. Longer ones are cut further at plain game frames (docs/PROCESS.md, "Early
+# handoff"): beastsp_r6 into r6a (cold boot to 225000) and r6b (from 225000), r2b into r2b (to 190000), r2c and r2d;
+# a cut section's NAME.trace is a symlink to its route's trace (whose .poke and .sav it uses) and `from` its start.
 # from (4th column, empty for the other routes) marks a scenario (tools/traces/scenarios/NAME.toml, `wf scenario
 # build`, docs/workflows/scenario.md): a route that lockstep replays from game frame `from` (RAM handoff) to frames.
 # A new route is a line here (tools/import_route.py sets the frame count for a long one).
@@ -27,11 +29,14 @@ title_mash_a	8000	0
 wander	8000	0
 beastsp_r1	312623	1
 beastsp_r2a	213781	1
-beastsp_r2b	536203	1
+beastsp_r2b	190000	1
+beastsp_r2c	363000	1	190000
+beastsp_r2d	536203	1	363000
 beastsp_r3	17225	1
 beastsp_r4	96086	1
 beastsp_r5	39598	1
-beastsp_r6	450132	1
+beastsp_r6a	225000	1
+beastsp_r6b	450132	1	225000
 beastsp_r7	74170	1
 beastsp_r8	63710	1
 beastsp_r9	303709	1

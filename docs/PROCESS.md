@@ -231,6 +231,28 @@ layout mismatch directly, compile `printf("%zu", sizeof(struct mCore))` with and
 `-include mgba/flags.h` and compare with the last offset `GBACoreCreate` stores to
 (`objdump -d libmgba.so.0.10`).
 
+**Early handoff.** In section mode the port used to replay the route from its cold boot up to G and
+only then take the original's state, so a scenario 4312 frames long at game frame 370680 of beastsp_r2b
+(`scn_w4m_ncs`) cost the port 375000 frames, 862 s of a 19-minute suite, and a section could not be cut
+from a route without a save to start from. Since 2026-12-06 lockstep passes `mgba_run --handoff DIR G
+--handoff-at 10`: the port takes the state when its own counter reads 10 (hardware frame 30 of the cold
+boot, already in `main_`'s loop), and mgba_run rebases its unwrapped game counter on the restored one
+(the original's at G), consumes the trace's keys up to G-1 for the rest of that frame and goes on by G's
+timeline (keys, pokes, digests), so the port runs only the frames it is compared on. The port's IWRAM
+runtime and stacks are kept as before (`do_handoff`); the I/O registers it does not restore were set by
+the port's own cold boot, and the checks found no difference: scn_vm_1 (722 checkpoints), scn_w4m_ncs
+(216) and beastsp_r6 from 225000 to 450132 (11257) all with 0 mismatches and equal end saves.
+`LOCKSTEP_HANDOFF_AT=off` gives the old replay, any other number another frame. A port digest missing in
+the compared window now fails the section (it meant the port crashed or the handoff never fired).
+
+It lets a long route be cut at any game frame: a section is a line in `routes.tsv` with a `from`, whose
+`NAME.trace` is a symlink to the route's trace (`poke_args`, lockstep and the suite follow the link to the
+route's `.poke` and `.sav`; `tools/coverage.py` counts the route's execution map for its sections, once).
+The original's side replays from the route's start to the section's end once and is cached. beastsp_r6 is
+`beastsp_r6a` (cold boot to 225000) and `beastsp_r6b` (225000 to 450132); beastsp_r2b keeps its name
+(scenarios are based on it) and ends at 190000, then `beastsp_r2c` (190000 to 363000) and `beastsp_r2d`
+(363000 to 536203).
+
 **The whole grid, `tools/suite.sh`.** It runs `tools/lockstep.sh` on all 27 routes of
 `tools/traces/routes.tsv` (name, end frame, long flag: the one list that `wf/routes.py`,
 `tools/mutate/mutate.py`, `tools/blockcov/uncovered.py` and the suite read; a new route is a

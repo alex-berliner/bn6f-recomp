@@ -74,6 +74,13 @@ def load_maps(directory: str) -> dict[str, set[int]]:
     """{route: executed PCs (THUMB bit cleared)} for the complete maps of routes in routes.tsv."""
     maps = {}
     for route in route_names():
+        # a section of a route cut at a game frame (NAME.trace a symlink to ROUTE.trace) runs part of ROUTE: its
+        # sections together run all of it, so they count as ROUTE's map, once
+        trace = os.path.join(os.path.dirname(ROUTES_TSV), f"{route}.trace")
+        if os.path.islink(trace):
+            route = os.path.basename(os.path.realpath(trace))[:-len(".trace")]
+            if route in maps:
+                continue
         path = os.path.join(directory, f"{route}.json")
         if not os.path.exists(path):
             print(f"coverage: no map for {route}", file=sys.stderr)

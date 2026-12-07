@@ -618,6 +618,11 @@ int main(int argc, char **argv) {
      * mid-way from the original. */
     const char *handoff_dir = NULL;
     unsigned long handoff_g = 0;
+    /* --handoff-at H (with --handoff DIR G): apply the handoff when this ROM's
+     * own counter reads H (H < G: early in its cold boot) instead of G, then
+     * count on from G: the counter, keys and pokes go by G's timeline, so the
+     * replay skips the frames H..G-1 it would otherwise run first. */
+    unsigned long handoff_at = 0;
     int handoff_done = 0;
     /* --profile-game G0 G1: cycle profile from game frame G0 to G1 (needs
      * --game-frame-addr); input keeps following the trace while profiling. */
@@ -754,6 +759,9 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--handoff")) {            /* DIR G: write into the game state at game frame G */
             handoff_dir = argv[++i];
             handoff_g = strtoul(argv[++i], 0, 0);
+        }
+        else if (!strcmp(argv[i], "--handoff-at")) {         /* H: apply --handoff's state when this ROM's counter reads H, then count from G */
+            handoff_at = strtoul(argv[++i], 0, 0);
         }
         else if (!strcmp(argv[i], "--dump-pre-handoff")) {  /* PREFIX: dump the destination's bus state at the moment do_handoff fires, BEFORE the overwrite */
             dump_pre_handoff_prefix = argv[++i];
@@ -1242,7 +1250,7 @@ int main(int argc, char **argv) {
         /* --handoff G: at the start of the first HW frame whose game counter
          * reads G, overwrite the game's regions from handoff_dir.  Pokes
          * before G are skipped from here on (next_poke is advanced). */
-        if (handoff_dir && !handoff_done && when == handoff_g && game_frame_addr) {
+        if (handoff_dir && !handoff_done && when == (handoff_at ? handoff_at : handoff_g) && game_frame_addr) {
             /* --dump-pre-handoff PREFIX: write the destination's bus state to
              * PREFIX_<G>.region.bin BEFORE do_handoff modifies anything, so we
              * can diff the destination's own state against what handoff is
@@ -1282,6 +1290,21 @@ int main(int argc, char **argv) {
             fprintf(stderr, "handoff: applying at game=%u hw=%u from %s\n", when, fr, handoff_dir);
             do_handoff(core, handoff_dir);
             handoff_done = 1;
+            if (handoff_at && handoff_at != handoff_g) {
+                /* The restored counter is the original's at G (the dump was
+                 * taken where it had just become G): rebase the unwrapped count
+                 * on it, and give the rest of this frame frame G-1's keys, as
+                 * the original had (`resumed` below makes `when` G-1). */
+                gc_last = core->busRead16(core, core->busRead32(core, game_frame_addr));
+                gc_base = (unsigned)handoff_g - gc_last;
+                g_dg.ctr = core->busRead32(core, game_frame_addr);
+                when = (unsigned)handoff_g;
+                stall_game = when;
+                stall_since = fr;
+                while (evi < nev && evs[evi].frame + 1 <= handoff_g)
+                    keyinput = evs[evi++].keyinput;
+                fprintf(stderr, "handoff: counter rebased to %lu (hw=%u)\n", handoff_g, fr);
+            }
             while (next_poke < npokes && poke_gs[next_poke] < handoff_g) {
                 fprintf(stderr, "handoff: skip poke game=%lu spec=%s\n", poke_gs[next_poke], poke_specs[next_poke]);
                 next_poke++;
@@ -1372,7 +1395,7 @@ int main(int argc, char **argv) {
         if (game_frame_addr) {
             for (unsigned k = 0; k < ndump_mem_at; k++)
                 if (!((dumped_mem_at >> k) & 1) && dump_mem_at[k] == when + 1) trig_t = when + 1;
-            if (handoff_dir && !handoff_done && handoff_g == when + 1) trig_t = when + 1;
+            if (handoff_dir && !handoff_done && (handoff_at ? handoff_at : handoff_g) == when + 1) trig_t = when + 1;
         }
         int ww_step = ww_len && game_frame_addr && when >= ww_from && when <= ww_to;
         if (pg_active || poke_step || ce_out || cnt_active || trig_t || ww_step) {
