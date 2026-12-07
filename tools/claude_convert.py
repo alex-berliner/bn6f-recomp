@@ -8,6 +8,7 @@ prompts, the acceptance test and the installed form are tools/convert/farm.py's,
   tools/claude_convert.py run NAME... [--models haiku,sonnet] [-j 4] [--max-bytes 400] [--limit 30]
   tools/claude_convert.py pick --source ow_player.s              list the candidates, no model call
   tools/claude_convert.py install [NAME...]                      install the passed functions (all of them)
+  tools/claude_convert.py uninstall NAME...                      take functions out again (a failed route)
   tools/claude_convert.py report                                 tokens, by model and size band; failures
 
 Candidates: lifted functions that a route executes (build/intervene/exec-maps-spare), that are not readable
@@ -165,6 +166,14 @@ def tokens(usage: dict[str, Any]) -> int:
 
 # ── one function ──────────────────────────────────────────────────────────────────────────────────────────
 
+def extra_entries(name: str) -> list[str]:
+    """The other entry points of the function's lifted unit (`Next loc_X(void)` lines): the lifter refuses an
+    override that does not define every entry of its unit, and farm.test does not check it."""
+    lifted, _ = farm.find_lifted(name)
+    entries = re.findall(r"^Next (\w+)\(void\)", lifted or "", re.M)
+    return [e for e in entries if e != name]
+
+
 def first_prompt(name: str) -> str:
     lifted, address = farm.find_lifted(name)
     asm = farm.find_asm(name)
@@ -199,6 +208,12 @@ def convert(name: str, models: tuple[str, ...]) -> dict[str, Any]:
     record is written to build-claude-convert/NAME/result.json."""
     directory = OUT / name
     directory.mkdir(parents=True, exist_ok=True)
+    others = extra_entries(name)
+    if others:
+        result = {"name": name, "passed": False, "winner": None, "installed": False, "tokens": 0, "attempts": [],
+                  "skipped": f"the unit has other entries ({' '.join(others)}): an override must define them all"}
+        (directory / "result.json").write_text(json.dumps(result, indent=1) + "\n")
+        return result
     first = first_prompt(name)
     (directory / "prompt.txt").write_text(first)
     attempts: list[dict[str, Any]] = []
@@ -288,7 +303,7 @@ def install(names: list[str]) -> list[str]:
     """Install the passed functions among NAMES (default: every passed one that is not installed): assemble the
     inbox file, lay it out (tools/layout.py), mark the results. A function whose part cannot land is left out
     and the layout retried; returns the installed names."""
-    todo = [n for n in names if (r := load_result(n)) and r["passed"] and not r["installed"]]
+    todo = [n for n in names if (r := load_result(n)) and r["passed"] and not r["installed"] and not extra_entries(n)]
     bodies = [(n, c) for n in sorted(todo) if (c := passed_code(n)) is not None]
     dropped: dict[str, str] = {}
     while bodies:
@@ -320,6 +335,23 @@ def install(names: list[str]) -> list[str]:
     return installed
 
 
+def uninstall(names: list[str]) -> list[str]:
+    """Take the parts of NAMES out of the game files (the lifted originals run again; for a route the suite
+    fails on, after bisecting) and mark their results; returns the names taken out."""
+    gone: list[str] = []
+    for file, text in layout.read_game(game_dir=str(GAME)).items():
+        head, parts = layout.parts_of(file, text)
+        kept = [p for p in parts if p.owner not in names]
+        if len(kept) != len(parts):
+            gone += [p.owner for p in parts if p.owner in names]
+            (GAME / file).write_text(head + "\n\n".join(p.text for p in kept) + "\n")
+    for n in gone:
+        if (result := load_result(n)) is not None:
+            result.update(installed=False, passed=False, taken_out="the route suite failed with it installed")
+            (OUT / n / "result.json").write_text(json.dumps(result, indent=1) + "\n")
+    return gone
+
+
 # ── commands ──────────────────────────────────────────────────────────────────────────────────────────────
 
 def band(size: int) -> str:
@@ -330,13 +362,14 @@ def pick(args: argparse.Namespace) -> list[Candidate]:
     if args.names:
         units = funcindex.lifted_units(funcindex.LIFTED_DIR)
         return [Candidate(n, units[n].hi - units[n].lo, (units[n].asm or "?").split(":")[0], units[n].lo) for n in args.names]
-    found = candidates(args.source, args.prefix, args.max_bytes)
+    found = [c for c in candidates(args.source, args.prefix, args.max_bytes) if not extra_entries(c.name)]
     if not args.redo:
         found = [c for c in found if not (r := load_result(c.name)) or not r["passed"] and args.retry_failed]
     return found[: args.limit] if args.limit else found
 
 
 def cmd_pick(args: argparse.Namespace) -> None:
+    index_sources()
     for c in pick(args):
         print(f"{c.name}\t{c.size}\t{c.source}")
 
@@ -358,7 +391,7 @@ def cmd_run(args: argparse.Namespace) -> None:
                 print(f"{c.name}: ERROR {error}", flush=True)
                 continue
             results[c.name] = r
-            how = f"{r['winner'][0]} round {r['winner'][1]}" if r["passed"] else \
+            how = f"{r['winner'][0]} round {r['winner'][1]}" if r["passed"] else r.get("skipped") or \
                 "FAIL " + ",".join(a["failure"] or "-" for a in r["attempts"][-1:])
             print(f"{c.name} ({c.size} B): {how}, {r['tokens']} tokens", flush=True)
     print(f"passed {sum(r['passed'] for r in results.values())} of {len(results)}")
@@ -372,6 +405,10 @@ def cmd_install(args: argparse.Namespace) -> None:
     farm._units()
     names = args.names or [p.parent.name for p in OUT.glob("*/result.json")]
     print("installed:", " ".join(install(names)))
+
+
+def cmd_uninstall(args: argparse.Namespace) -> None:
+    print("taken out:", " ".join(uninstall(args.names)))
 
 
 def cmd_report(args: argparse.Namespace) -> None:
@@ -398,7 +435,7 @@ def cmd_report(args: argparse.Namespace) -> None:
     fails: dict[str, int] = {}
     for r in rows:
         if not r["passed"]:
-            kind = r["attempts"][-1]["failure"]
+            kind = r["attempts"][-1]["failure"] if r["attempts"] else "skipped"
             fails[kind] = fails.get(kind, 0) + 1
     print("failures by first failing check of the last attempt:", fails or "none")
 
@@ -423,6 +460,9 @@ def main() -> None:
     p = sub.add_parser("install")
     p.add_argument("names", nargs="*")
     p.set_defaults(fn=cmd_install)
+    p = sub.add_parser("uninstall")
+    p.add_argument("names", nargs="+")
+    p.set_defaults(fn=cmd_uninstall)
     p = sub.add_parser("report")
     p.set_defaults(fn=cmd_report)
     args = ap.parse_args()
