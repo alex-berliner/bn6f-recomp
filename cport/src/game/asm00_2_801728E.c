@@ -332,29 +332,29 @@ Next battle_endTurnMarkActed_8017888(void) {
 }
 
 /* ── sub_80178B6 ── */
-/* sub_80178B6(r5 = battle object):
- * Trampoline/dispatcher: reads the object's handler selector (oBattleObject_MoveSubState,
- * which stores a byte offset into the jump table) and tail-calls the matching
- * handler battleObject_initMoveStep_80178D4 / battleObject_applyVerticalMovement_8017992 / sub_8017A38. The original pushes lr, sets
- * lr = pc and branches through the table, so the callee returns straight back
- * to our caller: this is a tail call and the callee's results are ours.
- * On entry to the handler, r0 holds the selector byte and r1 holds the table
- * entry (the Thumb handler pointer), exactly as the bx r1 sequence leaves them. */
+/* Table of move-substate handlers, indexed by oBattleObject_MoveSubState.
+ * Each entry is a Thumb code address (bit 0 set). */
+
+/* Enters one handler through its code address, as the original does with
+ * r1 = handler, r0 = substate and r5 = battle object before bx r1. The handler
+ * can leave any register behind, so the caller's outputs come from the handler. */
+static void call_move_substate_handler(u32 handler, u32 substate, u32 battle_object) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = substate;
+    R1 = handler;
+    R5 = battle_object;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Runs the handler for this battle object's current move substate. */
+static void dispatch_move_substate(u32 battle_object) {
+    u32 substate = LD8(battle_object + oBattleObject_MoveSubState);
+    u32 handler = LD32(A_off_80178C8 + substate);
+    call_move_substate_handler(handler, substate, battle_object);
+}
+
+/* sub_80178B6: r5 = battle object. Returns to the caller after the handler runs. */
 Next sub_80178B6(void) {
-    u32 kind = LD8(R5 + oBattleObject_MoveSubState);
-
-    /* r1 at handler entry is the raw jump-table entry, as loaded by `ldr r1, [r1,r0]`. */
-    R0 = kind;
-    R1 = LD32(A_off_80178C8 + kind);
-
-    switch (kind) {
-    case 0: GUEST_CALL(battleObject_initMoveStep_80178D4); break;
-    case 4: GUEST_CALL(battleObject_applyVerticalMovement_8017992); break;
-    case 8: GUEST_CALL(sub_8017A38); break;
-    /* Any other selector would send the original to a garbage address; the game
-     * never stores one, so there is nothing to do here. */
-    }
-
+    dispatch_move_substate(R5);
     RETURN_TO_CALLER();
 }
 

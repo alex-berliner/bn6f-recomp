@@ -1691,69 +1691,87 @@ Next reqBBS_8140984(void) {
 }
 
 /* ── reqBBS_81409D0 ── */
-/* reqBBS_81409D0: divide the incoming argument by a random byte via BIOS svc 6
- * (Div, with r0 = denominator, r1 = numerator) and return the remainder in r0.
- *
- *   inputs:  r0 = dividend, lr
- *   outputs: r0 = remainder, r1 = remainder, r2, r3, r6, r7, lr
- *   clobbers: nz, c, v
- *   preserved: r6, r7
- */
-Next reqBBS_81409D0(void) {
-    u32 arg = R0;
-    u32 saved_r6 = R6;
-
-    /* bl GetRNG -- random 32-bit value returned in r0 */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r7; } call_GetRNG_result;
+/* register form: generated wrapper: GetRNG has no typed C interface yet */
+static inline call_GetRNG_result call_GetRNG(void) {
     GUEST_CALL(GetRNG);
+    return (call_GetRNG_result){ R0, R2, R3, R7 };
+}
 
-    /* mov r1, #0xff / and r0, r1 -- mask to a 0..255 divisor */
-    R0 = R0 & 0xFFu;
+/* Result of the random byte divided by the divisor, as the original leaves it:
+ * remainder goes to r0 and r1, abs(quotient) goes to r3. */
+typedef struct {
+    u32 remainder;
+    u32 abs_quotient;
+} DivideResult;
 
-    /* mov r1, r6 -- r1 = original argument (numerator) */
-    R1 = arg;
-
-    /* svc 6: BIOS Div. r0 = denominator (random byte), r1 = numerator (arg).
-     * Returns: r0 = quotient, r1 = remainder. */
+/* register form: SWI 6 (Divide) takes its operands in r0 and r1 and returns the quotient in r0.
+ * The BIOS defines the result for a zero divisor, so the division is delegated to it. */
+static s32 bios_divide_quotient(s32 numerator, s32 divisor) {
+    R0 = (u32)numerator;
+    R1 = (u32)divisor;
     swi_call(6);
+    return (s32)R0;
+}
 
-    /* mov r0, r1 -- surface the remainder to the caller */
-    R0 = R1;
+/* register form: SWI 6 (Divide) leaves the remainder in r1. */
+static s32 bios_divide_remainder(s32 numerator, s32 divisor) {
+    R0 = (u32)numerator;
+    R1 = (u32)divisor;
+    swi_call(6);
+    return (s32)R1;
+}
 
-    /* Restore caller's r6. The push {r6,lr} / pop {r6,pc} pair originally saved
-     * r6 on entry and restored the same value on exit, so r6 ends up unchanged. */
-    R6 = saved_r6;
+/* Random byte modulo the divisor, with the sign rules of the BIOS Divide. */
+static DivideResult random_byte_divide(u32 divisor_raw) {
+    s32 divisor = (s32)divisor_raw;
+    s32 numerator = (s32)(call_GetRNG().r0 & 0xFF);
+    s32 quotient = bios_divide_quotient(numerator, divisor);
+    s32 remainder = bios_divide_remainder(numerator, divisor);
+    DivideResult result;
 
+    if (quotient < 0)
+        quotient = -quotient;
+    result.remainder = (u32)remainder;
+    result.abs_quotient = (u32)quotient;
+    return result;
+}
+
+/* reqBBS_81409D0(r0 = divisor) -> r0 = r1 = remainder of (rng & 0xFF) / divisor
+ * r3 = abs(quotient); r2 and r7 are left as the GetRNG call leaves them. r6 is preserved. */
+Next reqBBS_81409D0(void) {
+    DivideResult division = random_byte_divide(R0);
+    R0 = division.remainder;
+    R1 = division.remainder;
+    R3 = division.abs_quotient;
     RETURN_TO_CALLER();
 }
 
 /* ── reqBBS_81409E4 ── */
-/* reqBBS_81409E4: trigger-request dispatcher for the overworld player.
- *
- * Asks the overworld player's NPC-script array whether a coordinate
- * trigger fires (e.g. an "on touch" BBS script).
- *
- *   inputs:  r10 lr
- *   outputs: r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr
- *   clobbers: nz c v
- *   preserved: r4 r5 r6 r7 r8 r9 r12
- */
-Next reqBBS_81409E4(void) {
-    /* push {lr} — save the caller's return address on the guest stack. */
-    u32 ret_addr = LR;
-    SP -= 4;
-    ST32(SP, ret_addr);
-
-    /* Toolkit -> GameState -> OverworldPlayerObject + 0x1C (NPC.scriptArrayOffset). */
-    R0 = LD32(R10 + oToolkit_GameStatePtr);
-    R0 = LD32(R0  + oGameState_OverworldPlayerObjectPtr);
-    R0 = R0 + 0x1C;
-
-    /* bl checkCoordinateTrigger_8031a7a — leaves its results in R0..R3 etc. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkCoordinateTrigger_8031a7a_result;
+/* register form: generated wrapper: checkCoordinateTrigger_8031a7a has no typed C interface yet */
+static inline call_checkCoordinateTrigger_8031a7a_result call_checkCoordinateTrigger_8031a7a(u32 r0) {
+    R0 = r0;
     GUEST_CALL(checkCoordinateTrigger_8031a7a);
+    return (call_checkCoordinateTrigger_8031a7a_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    /* pop {pc} — restore LR to the caller's return address and return to it. */
-    LR = LD32(SP);
-    SP += 4;
+/* Trigger check for the overworld player's NPC script slot.
+ * Walks toolkit -> game state -> player object, then checks the coordinate
+ * trigger at the NPC script-array offset. Returns the callee's r0. */
+#define NPC_SCRIPT_ARRAY_OFFSET 0x1C
+
+static u32 check_player_script_trigger(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 player_object = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    return call_checkCoordinateTrigger_8031a7a(player_object + NPC_SCRIPT_ARRAY_OFFSET).r0;
+}
+
+/* reqBBS_81409E4(r10 = toolkit) -> r0. The other registers are left by the callee. */
+Next reqBBS_81409E4(void) {
+    R0 = check_player_script_trigger(R10);
     RETURN_TO_CALLER();
 }
 
@@ -1772,11 +1790,25 @@ Next reqBBS_81409F4(void) {
 }
 
 /* ── reqBBS_setFlag_e17b0f7_8140A00 ── */
-Next reqBBS_setFlag_e17b0f7_8140A00(void) {
-    /* entry 17, byte 0, flag 7: set the corresponding event flag. */
-    R0 = 0x17;
-    R1 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_reqBBS_setFlag_e17b0f7_8140A00;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_reqBBS_setFlag_e17b0f7_8140A00 call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_reqBBS_setFlag_e17b0f7_8140A00){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Set event flag 0x17/0 (entry 17, byte 0, flag 7) via SetEventFlagFromImmediate.
+ * The callee's result registers and flags are left as the wrapper call leaves them. */
+static void set_event_flag_e17_b0_f7(void) {
+    call_SetEventFlagFromImmediate(0x17, 0);
+}
+
+/* reqBBS_setFlag_e17b0f7_8140A00(): no inputs beyond r10, which the callee preserves. */
+Next reqBBS_setFlag_e17b0f7_8140A00(void) {
+    set_event_flag_e17_b0_f7();
     RETURN_TO_CALLER();
 }
 

@@ -2631,63 +2631,85 @@ Next palette_clearEPalette20097a0_80023A8(void) {
 }
 
 /* ── Initialize_eStruct200a6a0 ── */
-/* Initialize_eStruct200a6a0(r0 = param1, r1 = param2, r2 = param3):
- * Clears the 0x50-byte struct at eStruct200a6a0, stores the three arguments
- * into its parameter fields at +4/+8/+C, and sets its "in use" byte to 1.
- * r1..r7 must come out unchanged, so the parameters are saved across the
- * ZeroFillByWord call (which may clobber the low registers). The flags are
- * whatever ZeroFillByWord leaves behind. */
-Next Initialize_eStruct200a6a0(void) {
-    /* The callee may clobber the low registers, so keep the parameters aside. */
-    u32 param1 = R0;
-    u32 param2 = R1;
-    u32 param3 = R2;
-    u32 eStruct = A_eStruct200a6a0;
-
-    /* ZeroFillByWord(eStruct, 0x50): clear the whole struct. */
-    R0 = eStruct;
-    R1 = 0x50;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool c, v; } call_ZeroFillByWord_result;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Reinstall the caller's parameters and mark the struct as active. */
-    ST32(eStruct + 0x4, param1);  /* dword_200A6A4 */
-    ST32(eStruct + 0x8, param2);  /* dword_200A6A8 */
-    ST32(eStruct + 0xC, param3);  /* dword_200A6AC */
-    ST8(eStruct, 1);
+/* Initialize_eStruct200a6a0 (08002468): zero the 0x50-byte eStruct, store the three
+ * argument words after its first byte, and set the enable byte to 1.
+ * r1 and r2 are restored to their entry values (the original pops them back from
+ * the stack after the call). r5 is left as it was on entry (the original pops it back too). */
+typedef struct {
+    u32 r1;
+    u32 r2;
+} InitEStructResult;
 
-    /* Restore the registers the original pops back (r0 is free to clobber,
-     * but match the original's mov r0, #1 anyway). */
-    R0 = 1;
-    R1 = param2;
-    R2 = param3;
+static InitEStructResult init_eStruct200a6a0(u32 first_word, u32 second_word, u32 third_word) {
+    u32 s = A_eStruct200a6a0;
 
+    call_ZeroFillByWord(s, 0x50);           /* clear the whole struct first */
+
+    ST32(s + 0x4, first_word);              /* dword_200A6A4 */
+    ST32(s + 0x8, second_word);             /* dword_200A6A8 */
+    ST32(s + 0xC, third_word);              /* dword_200A6AC */
+    ST8(s, 1);                              /* mark the struct as initialized */
+
+    return (InitEStructResult){ second_word, third_word };
+}
+
+/* Initialize_eStruct200a6a0: r0, r1, r2 are the three words. */
+Next Initialize_eStruct200a6a0(void) {
+    InitEStructResult res = init_eStruct200a6a0(R0, R1, R2);
+    R1 = res.r1;
+    R2 = res.r2;
     RETURN_TO_CALLER();
 }
 
 /* ── run_eStruct200a6a0_Callback_8002484 ── */
-/* run_eStruct200a6a0_Callback_8002484:
- * If the eStruct200a6a0 block is armed (flag byte at +0 non-zero and a callback
- * installed at +8), invoke that callback (with R5 still pointing at the struct,
- * as the original does), then zero-fill the whole 0x50-byte block. */
-Next run_eStruct200a6a0_Callback_8002484(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    u32 callback;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_ZeroFillByWord_result_run_eStruct200a6a0_Callback_8002484;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_run_eStruct200a6a0_Callback_8002484 call_ZeroFillByWord_run_eStruct200a6a0_Callback_8002484(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_run_eStruct200a6a0_Callback_8002484){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    if (LD8(A_eStruct200a6a0) != 0
-            && (callback = LD32(A_eStruct200a6a0 + 8)) != 0) {
-        R0 = callback;
-        R5 = A_eStruct200a6a0;
-        GUEST_CALL_ADDR(callback);
+/* run_eStruct200a6a0_Callback_8002484: if the eStruct200a6a0 slot is active and
+ * has a callback registered, run that callback. Then zero the 0x50-byte block. */
+
+#define ESTRUCT_SIZE_BYTES        0x50
+#define ESTRUCT_CALLBACK_OFFSET   (A_dword_200A6A8 - 0x200A6A0)
+
+/* Calls the guest function at target. The callee receives target in r0,
+ * matching the original's `bx r0`. */
+static void run_guest_callback(u32 target) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(target);
+}
+
+/* Callback first (only if the slot is active and has one), then clear the block. */
+static void run_eStruct_callback_and_clear(void) {
+    u32 estruct = A_eStruct200a6a0;
+
+    bool slot_active = LD8(estruct) != 0;
+    if (slot_active) {
+        u32 callback = LD32(estruct + ESTRUCT_CALLBACK_OFFSET);
+        if (callback != 0)
+            run_guest_callback(callback);
     }
 
-    R0 = A_eStruct200a6a0;
-    R1 = 0x50;
-    GUEST_CALL(ZeroFillByWord);
+    call_ZeroFillByWord_run_eStruct200a6a0_Callback_8002484(estruct, ESTRUCT_SIZE_BYTES);
+}
 
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+Next run_eStruct200a6a0_Callback_8002484(void) {
+    run_eStruct_callback_and_clear();
     RETURN_TO_CALLER();
 }
 

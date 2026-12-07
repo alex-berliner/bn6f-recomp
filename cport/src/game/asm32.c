@@ -5005,25 +5005,51 @@ Next sub_81130E4(void) {
 }
 
 /* ── sub_81130F0 ── */
-Next sub_81130F0(void) {
-    /* Wrapper that updates internal state then dispatches the battle
-     * object's state machine for this frame. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_8113114 has no typed C interface yet */
+static inline void call_sub_8113114_sub_81130F0(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(sub_8113114);
+}
+
+typedef struct { u32 r1, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObjectStateDispatcher_8016CE8_result;
+/* register form: generated wrapper: battleObjectStateDispatcher_8016CE8 has no typed C interface yet */
+static inline call_battleObjectStateDispatcher_8016CE8_result call_battleObjectStateDispatcher_8016CE8(u32 r4, u32 r5, u32 r7, u32 r8) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
     GUEST_CALL(battleObjectStateDispatcher_8016CE8);
+    return (call_battleObjectStateDispatcher_8016CE8_result){ R1, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* sub_81130F0: call sub_8113114, then battleObjectStateDispatcher_8016CE8 with the
+ * same argument registers. The second callee leaves its results in r1 r3 r5 r8 r9
+ * r10 r11 r12, so this function returns nothing and the adapter sets no outputs.
+ * Assumes sub_8113114 leaves r4 r5 r7 r8 unchanged, as the register contract implies. */
+static void dispatch_battle_object_state(u32 r4, u32 r5, u32 r7, u32 r8) {
+    call_sub_8113114_sub_81130F0(r4, r5);
+    call_battleObjectStateDispatcher_8016CE8(r4, r5, r7, r8);
+}
+
+/* sub_81130F0: thin adapter. Inputs r4 r5 r7 r8 (r10 passes through to the callees). */
+Next sub_81130F0(void) {
+    dispatch_battle_object_state(R4, R5, R7, R8);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8113114 ── */
-/* sub_8113114: clears BattleObject.RelatedObject1Ptr to 0.
- * inputs: r4 = AIData pointer, r5 = BattleObject pointer
- * clobbers: r0, r1, nz */
+/* Clears the related-object-1 pointer of a battle object. The original reads the
+ * AI data version bit and branches, but both branches go to the same store, so
+ * the bit does not change the result. */
+static void clear_related_object1(u32 battle_object) {
+    ST32(battle_object + oBattleObject_RelatedObject1Ptr, 0);
+}
+
+/* sub_8113114(r4 = AI data, r5 = battle object) -> no outputs */
 Next sub_8113114(void) {
-    u32 r0 = LD8(R4 + oAIData_Version_16);
-    r0 = r0 & 1;
-    (void)r0; /* bit 0 of AI version, result unused beyond flag setting */
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
-    ST32(R5 + oBattleObject_RelatedObject1Ptr, R0);
+    clear_related_object1(R5);
     RETURN_TO_CALLER();
 }
 
@@ -8579,40 +8605,97 @@ Next sprite_slotInitKind23_81178FC(void) {
 }
 
 /* ── sub_811794C ── */
-Next sub_811794C(void) {
-    /* Frame-update step for the in-battle HP/shield bar UI tile. Picks the
-     * tile variant (r4 = 0x21 = max, 0x23 = normal) based on the current
-     * battle-chip art, places the sprite, advances its animation, then
-     * writes back the new frame. */
-
-    u32 variant = 0x23;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r7; } call_sub_8047D84_result;
+/* register form: generated wrapper: sub_8047D84 has no typed C interface yet */
+static inline call_sub_8047D84_result call_sub_8047D84(void) {
     GUEST_CALL(sub_8047D84);
-    if ((s32)R0 != 0) {
-        u8 first = LD8(R0);
-        if (first == 1 && LD16(R0 + 2) == 0x70) {
-            variant = 0x21;
-        }
-    }
-    ST8(R5, (u8)variant);
+    return (call_sub_8047D84_result){ R0, R4, R5, R7 };
+}
 
-    /* Place sprite: x = 0x24 + ((0x1E - (sprite_palette_slot - 0xC)) << 3), y = 0x38 */
-    u32 palette_idx = LD8(R7 + 8);
-    R0 = 0x24 + ((0x1E - (palette_idx - 0xC)) << 3);
-    R1 = 0x38;
+typedef struct { u32 r3; } call_sprite_setCoordinates_result;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result call_sprite_setCoordinates(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
     GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result){ R3 };
+}
 
-    /* Advance the tile animation by one step. */
+typedef struct { u32 r0, r5, r7; } call_sub_8117998_result;
+/* register form: generated wrapper: sub_8117998 has no typed C interface yet */
+static inline call_sub_8117998_result call_sub_8117998_sub_811794C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sub_8117998);
+    return (call_sub_8117998_result){ R0, R5, R7 };
+}
 
-    /* If the frame index changed, push it to the sprite engine. */
-    u32 frame = R0;
-    if (frame != (u32)LD8(R5 + 5)) {
-        ST8(R5 + 5, (u8)frame);
-        GUEST_CALL(sprite_setAnimation);
-        GUEST_CALL(sprite_loadAnimationData);
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sub_811794C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r4, r5; } call_sprite_loadAnimationData_result;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result call_sprite_loadAnimationData_sub_811794C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result){ R4, R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result call_sprite_update(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define SPRITE_ANIM_DEFAULT  0x23u
+#define SPRITE_ANIM_ALT      0x21u
+#define SPRITE_CHECK_TYPE    1u     /* byte at the probed record must be 1 */
+#define SPRITE_CHECK_VALUE   0x70u  /* halfword at +2 must be 0x70 */
+
+/* Refresh one object's sprite.
+ * anim_ptr: sprite record (r5). obj_ptr: owning object (r7).
+ * Picks the animation from a probe record, places the sprite from the
+ * object's height, and restarts the animation when its index changes. */
+static void refresh_sprite_animation(u32 anim_ptr, u32 obj_ptr) {
+    call_sub_8047D84_result probe = call_sub_8047D84();
+    anim_ptr = probe.r5;
+    obj_ptr = probe.r7;
+
+    u32 anim_id = SPRITE_ANIM_DEFAULT;
+    if (LD8(probe.r0) == SPRITE_CHECK_TYPE &&
+        LD16(probe.r0 + 2) == SPRITE_CHECK_VALUE)
+        anim_id = SPRITE_ANIM_ALT;
+    ST8(anim_ptr, anim_id);
+
+    /* Screen position from the object's height byte at +8. */
+    u32 height = LD8(obj_ptr + 8) - 0xC;
+    u32 x = ((0x1E - height) << 3) + 0x24;
+    call_sprite_setCoordinates(x, 0x38, anim_ptr);
+
+    /* Animation index for this sprite; switch only when it changed. */
+    call_sub_8117998_result pick = call_sub_8117998_sub_811794C(anim_ptr);
+    anim_ptr = pick.r5;
+    u32 new_anim = pick.r0;
+    if (new_anim != LD8(anim_ptr + 5)) {
+        ST8(anim_ptr + 5, new_anim);
+        call_sprite_setAnimation_sub_811794C(new_anim, anim_ptr);
+        anim_ptr = call_sprite_loadAnimationData_sub_811794C(anim_ptr).r5;
     }
 
-    GUEST_CALL(sprite_update);
+    call_sprite_update(anim_ptr);
+}
+
+/* sub_811794C: 0811794C-0811798E THUMB, bn6f asm32.s:20191
+ * inputs: r5 r7 lr | outputs: r2 r3 r5 | clobbers: nz c v r0 r1 r4 lr */
+Next sub_811794C(void) {
+    refresh_sprite_animation(R5, R7);
     RETURN_TO_CALLER();
 }
 
@@ -9399,38 +9482,79 @@ Next battle_refreshObjectSprite_8117E20(void) {
 }
 
 /* ── sub_8117E60 ── */
-/* sub_8117E60: update a battle sprite's animation/animation data.
- * Inputs:  r5 = battle sprite struct ptr, r7 = object/base state ptr
- * Outputs: r2 r3 r5 (r2/r3 from the tail call; r5 untouched)
- * Clobbers: r0 r1
- */
-Next sub_8117E60(void) {
-    u8 sprite_dir  = LD8(R5 + 3);                 /* [r5+3] = facing direction */
-    u8 sprite_base = LD8(R5 + 4);                 /* [r5+4] = base anim index  */
-    u8 obj_dir_raw = LD8(R7 + 0xD);               /* [r7+0xD] = object facing  */
-    u8 target_anim;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sub_8117E60(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
 
-    if ((obj_dir_raw >> 1) == sprite_dir) {
-        /* Same lane as the sprite: maybe bump from base anim. */
-        target_anim = sprite_base;
-        if (obj_dir_raw != 2 && obj_dir_raw != 0)
-            target_anim = sprite_base + 1;
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_8117E60;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sub_8117E60 call_sprite_loadAnimationData_sub_8117E60(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_sub_8117E60){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_sub_8117E60(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sub_8117E60;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sub_8117E60 call_sprite_update_sub_8117E60(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sub_8117E60){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Local offsets used by the animation selector. Names describe their role in this
+ * routine; they are not game-wide field names. */
+#define ANIM_OWNER_STATE_OFS      0x0D   /* owner byte: state, bit 1 matched against sprite key */
+#define ANIM_OWNER_FLAG_OFS       0x21   /* owner byte: nonzero adds 1 to the animation index */
+#define ANIM_SPRITE_KEY_OFS       0x03   /* sprite byte: must equal owner state >> 1 */
+#define ANIM_SPRITE_BASE_OFS      0x04   /* sprite byte: base animation index */
+#define ANIM_SPRITE_CURRENT_OFS   0x0C   /* sprite byte: currently playing animation */
+
+/* Picks the sprite's animation index from its owner's state and reloads the
+ * animation when the index changes, then runs the per-frame sprite update.
+ * sprite = r5 (sprite object), owner = r7 (owning object). */
+static void update_sprite_animation(u32 sprite, u32 owner) {
+    u32 ownerState = LD8(owner + ANIM_OWNER_STATE_OFS);
+    u32 baseAnim = LD8(sprite + ANIM_SPRITE_BASE_OFS);
+    u32 anim;
+
+    if ((ownerState >> 1) == LD8(sprite + ANIM_SPRITE_KEY_OFS)) {
+        /* Matching key: add 1 unless the state is 0 or 2. */
+        anim = baseAnim;
+        if (ownerState != 0 && ownerState != 2)
+            anim += 1;
     } else {
-        /* Opposite lane: use ranged anim, +5 base, +1 if 2-lanes-or-same-row. */
-        target_anim = sprite_base + 5;
-        if (obj_dir_raw >= 2 && LD8(R7 + 0x21) != 0)
-            target_anim = sprite_base + 6;
+        /* Other key: add 1 for states >= 2 with the owner flag set, then add 5. */
+        anim = baseAnim;
+        if (ownerState >= 2 && LD8(owner + ANIM_OWNER_FLAG_OFS) != 0)
+            anim += 1;
+        anim += 5;
     }
 
-    if (target_anim != LD8(R5 + 0xC)) {
-        ST8(R5 + 0xC, target_anim);
-        R0 = target_anim;
-        GUEST_CALL(sprite_setAnimation);
-        GUEST_CALL(sprite_loadAnimationData);
-        GUEST_CALL(sprite_noShadow);
+    /* Reload only when the animation actually changes. */
+    if (anim != LD8(sprite + ANIM_SPRITE_CURRENT_OFS)) {
+        ST8(sprite + ANIM_SPRITE_CURRENT_OFS, anim);
+        call_sprite_setAnimation_sub_8117E60(anim, sprite);
+        call_sprite_loadAnimationData_sub_8117E60(sprite);
+        call_sprite_noShadow_sub_8117E60(sprite);
     }
 
-    GUEST_CALL(sprite_update);   /* R2/R3 outputs come from this leaf */
+    call_sprite_update_sub_8117E60(sprite);
+}
+
+/* sub_8117E60(r5 = sprite, r7 = owner); outputs are left by the callees */
+Next sub_8117E60(void) {
+    update_sprite_animation(R5, R7);
     RETURN_TO_CALLER();
 }
 

@@ -1505,23 +1505,22 @@ Next cutscene_checkOriginalCutsceneScriptPos_8036F40(void) {
 }
 
 /* ── cutscene_checkOriginalCutsceneScriptPos_8036F58 ── */
-/* cutscene_checkOriginalCutsceneScriptPos_8036F58(r10 = toolkit ptr)
- *
- * Checks whether the cutscene state's original script position is the
- * "AskJackOut" script (CutsceneScriptAskJackOut_80988E4).
- *
- * Outputs: r2 = TRUE if it matches, FALSE otherwise; NZ flags reflect r2.
- */
+/* Returns TRUE if the toolkit's cutscene is still at the AskJackOut script
+ * position (the original script position matches CutsceneScriptAskJackOut),
+ * else FALSE. */
+static u32 cutscene_checkOriginalCutsceneScriptPos(u32 toolkit) {
+    u32 cutsceneState = LD32(toolkit + oToolkit_CutsceneStatePtr);
+    u32 originalScriptPos = LD32(cutsceneState + oCutsceneState_originalCutsceneScriptPos_40);
+
+    if (originalScriptPos == A_CutsceneScriptAskJackOut_80988E4)
+        return TRUE;
+    return FALSE;
+}
+
+/* cutscene_checkOriginalCutsceneScriptPos_8036F58(r10 = toolkit) -> r2, sets N/Z from r2 */
 Next cutscene_checkOriginalCutsceneScriptPos_8036F58(void) {
-    u32 toolkit      = R10;
-    u32 cutscene     = LD32(toolkit + oToolkit_CutsceneStatePtr);
-    u32 origScript   = LD32(cutscene + oCutsceneState_originalCutsceneScriptPos_40);
-    u32 askJackOut   = A_CutsceneScriptAskJackOut_80988E4;
-
-    u32 matches = (origScript == askJackOut) ? TRUE : FALSE;
-
-    R2 = matches;
-    SET_FLAGS_NZ(matches);
+    R2 = cutscene_checkOriginalCutsceneScriptPos(R10);
+    SET_FLAGS_NZ(R2);
     RETURN_TO_CALLER();
 }
 
@@ -1643,61 +1642,50 @@ Next cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(void) {
 }
 
 /* ── RunCutsceneCameraCommand ── */
-Next RunCutsceneCameraCommand(void) {
-    u32 info = A_eCutsceneCameraInfo;
+/* Calls a cutscene camera command handler through its jump-table address. The handler
+ * takes the script pointer in r1, the command byte in r2 and the camera info in r5, and
+ * leaves the advanced script pointer in r1, which is stored back into the camera info.
+ * Returns the handler's r0. The handler may change r4-r7; the original restores them from
+ * its stack, so they are saved before the call and written back after it.
+ * register form: the handler is reached through a jump-table code address, and its r1
+ * result and the r4-r7 it may clobber must be handled as guest registers, which typed C
+ * cannot express. */
+static u32 call_camera_command_handler(u32 handler, u32 script_ptr, u32 command, u32 info) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
 
-    /* The command handler is dispatched via `bx r0` and may clobber r4-r7,
-     * so the original wraps the dispatch in push/pop {r4-r7}. Save them now
-     * and restore them before returning so callers see them unchanged. */
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
-
-    u32 scriptPtr = LD32(info + oCutsceneCameraInfo_CutsceneCameraScriptPtr);
-    u8 command = LD8(scriptPtr);
-
-    /* Handler receives the script pointer in r1, the command byte in r2,
-     * and (as in the original) the camera-info base in r5. */
-    R1 = scriptPtr;
+    R0 = handler;
+    R1 = script_ptr;
     R2 = command;
     R5 = info;
+    GUEST_CALL_ADDR(handler);
 
-    switch (command) {
-    case 0x00: GUEST_CALL(CutsceneCameraCmd_set_camera_pos); break;
-    case 0x04: GUEST_CALL(CutsceneCameraCmd_simple_scroll); break;
-    case 0x08: GUEST_CALL(CutsceneCameraCmd_end); break;
-    case 0x0C: GUEST_CALL(CutsceneCameraCmd_wait); break;
-    case 0x10: GUEST_CALL(CutsceneCameraCmd_init_shake_effect); break;
-    case 0x14: GUEST_CALL(CutsceneCameraCmd_auto_scroll_to_player); break;
-    case 0x18: GUEST_CALL(CutsceneCameraCmd_smooth_auto_scroll_to_pos); break;
-    case 0x1C: GUEST_CALL(CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player); break;
-    case 0x20: GUEST_CALL(CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor); break;
-    case 0x24: GUEST_CALL(CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec); break;
-    case 0x28: GUEST_CALL(CutsceneCameraCmd_run_text_script); break;
-    case 0x2C: GUEST_CALL(CutsceneCameraCmd_wait_chatbox); break;
-    case 0x30: GUEST_CALL(CutsceneCameraCmd_call_sub_8001B1C); break;
-    case 0x34: GUEST_CALL(CutsceneCameraCmd_call_sub_8001B6C); break;
-    case 0x38: GUEST_CALL(CutsceneCameraCmd_set_screen_fade); break;
-    case 0x3C: GUEST_CALL(CutsceneCameraCmd_wait_screen_fade); break;
-    case 0x40: GUEST_CALL(CutsceneCameraCmd_set_event_flag); break;
-    case 0x44: GUEST_CALL(CutsceneCameraCmd_clear_event_flag); break;
-    case 0x48: GUEST_CALL(CutsceneCameraCmd_sound_cmd_80373fc); break;
-    case 0x4C: GUEST_CALL(CutsceneCameraCmd_play_music); break;
-    case 0x50: GUEST_CALL(CutsceneCameraCmd_write_camera_field_03_14); break;
-    default: break;
-    }
-
-    /* The handler advanced the script pointer in r1; store it back. */
     ST32(info + oCutsceneCameraInfo_CutsceneCameraScriptPtr, R1);
 
-    /* pop {r4-r7}: undo any clobbering the handler did. */
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    return R0;
+}
 
-    /* tst r0, r0 : N/Z from the handler's status, C/V untouched. */
+/* Reads the next command byte of the cutscene camera script, runs its handler and
+ * returns the handler's result. */
+static u32 run_cutscene_camera_command(void) {
+    u32 info = A_eCutsceneCameraInfo;
+    u32 script_ptr = LD32(info + oCutsceneCameraInfo_CutsceneCameraScriptPtr);
+    u32 command = LD8(script_ptr);
+    /* Command bytes are already byte offsets (0x00, 0x04, ...) into the 4-byte jump table. */
+    u32 handler = LD32(A_CutsceneCameraCommandJumptable + command);
+    return call_camera_command_handler(handler, script_ptr, command, info);
+}
+
+/* RunCutsceneCameraCommand: runs one command of the cutscene camera script.
+ * Returns the handler's r0 with N and Z set from it. */
+Next RunCutsceneCameraCommand(void) {
+    R0 = run_cutscene_camera_command();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

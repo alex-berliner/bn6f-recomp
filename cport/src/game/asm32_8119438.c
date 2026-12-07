@@ -1678,99 +1678,151 @@ Next sub_811A414(void) {
 }
 
 /* ── sub_811A434 ── */
-/* sub_811A434 — initialise a slot-list icon sprite.
- *
- * Inputs:  r5 = slot state pointer, r10 = caller scratch, lr
- * Outputs: r2, r3, r5, r10, r11
- *
- * Writes the sprite-id byte (0x23) at the start of the slot struct, then picks
- * a sprite/animation pair based on a global submenu mode byte and the slot's
- * flag byte, builds the GUI sprite with palette/priority tweaks, runs the
- * per-slot helpers, then schedules the next-step handler.
- */
-
-/* Offsets into the slot-state struct (relative to r5). */
-#define SLOT_STATE_KIND      0   /* sprite-id byte written at the start    */
-#define SLOT_STATE_FLAG      4   /* non-zero → use the "flagged" art pair  */
-#define SLOT_STATE_ANIM      5   /* animation index to load                */
-#define SLOT_STATE_FLAGS2    8   /* written 4 here at the end              */
-#define SLOT_STATE_ANIMCOPY  0xC /* mirror of the animation byte           */
-
-Next sub_811A434(void) {
-    u32 slot = R5;
-
-    /* First action of the original: write the sprite-id byte 0x23 at slot+0. */
-    ST8(slot + SLOT_STATE_KIND, 0x23);
-
-    /* Choose the sprite id and GUI descriptor. Both `sSubmenu[1] == 0x1C`
-     * aliases assign the same address — kept for control-flow fidelity. */
-    u32 kind = 0x24;
-    u32 art  = (u32)A_byte_20231A0;
-    if (LD8((u32)A_sSubmenu + 1) == 0x1C)
-        art = (u32)A_byte_20231A0;
-
-    if (LD8(slot + SLOT_STATE_FLAG) != 0) {
-        kind = 0x23;
-        art  = (u32)A_eGuiSprite2022AA0;
-        if (LD8((u32)A_sSubmenu + 1) == 0x1C)
-            art = (u32)A_eGuiSprite2022AA0;
-    }
-
-    /* Build the GUI sprite. */
-    R0 = kind;
-    R1 = art;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6; } call_initGuiSprite_8002770_result_sub_811A434;
+/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
+static inline call_initGuiSprite_8002770_result_sub_811A434 call_initGuiSprite_8002770_sub_811A434(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
     GUEST_CALL(initGuiSprite_8002770);
+    return (call_initGuiSprite_8002770_result_sub_811A434){ R4, R5, R6 };
+}
 
-    /* Mirror the animation byte into the secondary slot and load it. */
-    u32 anim = LD8(slot + SLOT_STATE_ANIM);
-    ST8(slot + SLOT_STATE_ANIMCOPY, (u8)anim);
-    R0 = (u8)anim;
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sub_811A434(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_811A434;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sub_811A434 call_sprite_loadAnimationData_sub_811A434(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_sub_811A434){ R2, R4, R5 };
+}
+
+typedef struct { u32 r1; } call_sprite_noShadow_result;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline call_sprite_noShadow_result call_sprite_noShadow_sub_811A434(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_noShadow);
+    return (call_sprite_noShadow_result){ R1 };
+}
 
-    /* Palette 0, priority 2. */
-    R0 = 0;
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline void call_sprite_setPalette_sub_811A434(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setPalette);
-    R0 = 2;
+}
+
+typedef struct { u32 r2; } call_sprite_setPriority_8002E14_result_sub_811A434;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_sub_811A434 call_sprite_setPriority_8002E14_sub_811A434(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_sub_811A434){ R2 };
+}
 
-    /* Halfword-from-ROM-table → slotList store.
-     * ROM table at byte_811A4BC is loaded into R1 as a u32 pointer; the
-     * index is the slot's flag byte (which is 0 or 1 here), shifted left 2. */
-    R1 = (u32)A_byte_811A4BC;
-    {
-        u32 idx   = LD8(slot + SLOT_STATE_FLAG);
-        u32 entry = LD32((u32)A_byte_811A4BC + (idx << 2));
-        R0 = entry;
-    }
+/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
+static inline void call_slotList_storeHalfwordAndClearField_800306C_sub_811A434(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
+}
 
-    /* Sub-entry palette bank. ROM table at 0x100 (off_811A4D8) holds:
-     *   00 01 00 00 (little-endian 0x100), indexed by the slot flag byte. */
-    {
-        u32 idx   = LD8(slot + SLOT_STATE_FLAG);
-        u32 entry = LD8((u32)A_off_811A4D8 + idx);
-        R1 = (u32)A_off_811A4D8;
-        R0 = entry;
-    }
+typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_sub_811A434;
+/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
+static inline call_sprite_setSubEntryPaletteBank_800304A_result_sub_811A434 call_sprite_setSubEntryPaletteBank_800304A_sub_811A434(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
+    return (call_sprite_setSubEntryPaletteBank_800304A_result_sub_811A434){ R2 };
+}
 
-    /* Record field A = 3. */
-    R0 = 3;
+/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
+static inline void call_sprite_setSubRecordFieldA_8003060_sub_811A434(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setSubRecordFieldA_8003060);
+}
 
-    /* Per-slot base setup. */
+/* register form: generated wrapper: sprite_setPositionByFlags_811A5BC has no typed C interface yet */
+static inline void call_sprite_setPositionByFlags_811A5BC(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_setPositionByFlags_811A5BC);
+}
 
-    /* Flagged slots get an extra init pass. */
-    if (LD8(slot + SLOT_STATE_FLAG) != 0)
-        GUEST_CALL(sub_811A640);
+typedef struct { u32 r5, r10, r11; } call_sub_811A640_result;
+/* register form: generated wrapper: sub_811A640 has no typed C interface yet */
+static inline call_sub_811A640_result call_sub_811A640(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_811A640);
+    return (call_sub_811A640_result){ R5, R10, R11 };
+}
 
-    /* Mark slot ready (4) and tail-call the next-step handler. */
-    ST8(slot + SLOT_STATE_FLAGS2, 4);
+typedef struct { u32 r2, r3, r10, r11; } call_sub_811A4DC_result;
+/* register form: generated wrapper: sub_811A4DC has no typed C interface yet */
+static inline call_sub_811A4DC_result call_sub_811A4DC(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sub_811A4DC);
+    return (call_sub_811A4DC_result){ R2, R3, R10, R11 };
+}
 
+/* sub_811A434 (0811A434): set up the submenu sprite object at r5.
+ * The object's byte +4 selects the init slot and graphics table. The
+ * sSubmenu == 0x1C checks in the original pick the same address either
+ * way, so they are dropped. The chain ends with sub_811A4DC, whose results
+ * (r2, r3, r10, r11) the wrapper call leaves in the registers.
+ * Returns the object pointer unchanged (the original pops r5). */
+static u32 setup_submenu_sprite(u32 entry_sprite) {
+    u32 sprite = entry_sprite;
+    u32 init_slot = 0x24;
+    u32 gfx_table = A_byte_20231A0;
+    u32 anim;
+
+    ST8(sprite, 0x23);
+
+    if (LD8(sprite + 4) != 0) {
+        init_slot = 0x23;
+        gfx_table = A_eGuiSprite2022AA0;
+    }
+    sprite = call_initGuiSprite_8002770_sub_811A434(init_slot, gfx_table, sprite).r5;
+
+    anim = LD8(sprite + 5);
+    ST8(sprite + 0xC, anim);
+    call_sprite_setAnimation_sub_811A434(anim, sprite);
+
+    sprite = call_sprite_loadAnimationData_sub_811A434(sprite).r5;
+    call_sprite_noShadow_sub_811A434(sprite);
+    call_sprite_setPalette_sub_811A434(0, sprite);
+    call_sprite_setPriority_8002E14_sub_811A434(2, sprite);
+
+    /* Table lookups re-read byte +4, since the calls above may change it. */
+    call_slotList_storeHalfwordAndClearField_800306C_sub_811A434(
+        LD32(A_byte_811A4BC + (LD8(sprite + 4) << 2)), sprite);
+    call_sprite_setSubEntryPaletteBank_800304A_sub_811A434(
+        LD8(A_off_811A4D8 + LD8(sprite + 4)), sprite);
+
+    call_sprite_setSubRecordFieldA_8003060_sub_811A434(3, sprite);
+    call_sprite_setPositionByFlags_811A5BC(sprite);
+
+    if (LD8(sprite + 4) != 0)
+        sprite = call_sub_811A640(sprite).r5;
+
+    ST8(sprite + 8, 4);
+    call_sub_811A4DC(sprite);   /* leaves r2, r3, r10, r11 as the original does */
+
+    return entry_sprite;
+}
+
+/* sub_811A434(r5 = sprite object) -> r5 unchanged, r2 r3 r10 r11 from sub_811A4DC */
+Next sub_811A434(void) {
+    R5 = setup_submenu_sprite(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1797,9 +1849,15 @@ Next sub_811A4DC(void) {
 }
 
 /* ── sub_811A4FC ── */
-/* sub_811A4FC:
- * Trivial wrapper that pushes LR and pops it into PC, i.e. a no-op tail return. */
+/* sub_811A4FC: a bare return stub. The original pushes LR and pops it straight
+ * into PC, so it does no work and returns to the caller with SP unchanged. */
+static void return_to_caller_stub(void) {
+    /* Nothing to do: the saved return address is passed through unchanged. */
+}
+
+/* sub_811A4FC (inputs: lr, outputs: none) */
 Next sub_811A4FC(void) {
+    return_to_caller_stub();
     RETURN_TO_CALLER();
 }
 
@@ -1888,15 +1946,24 @@ Next sprite_updatePositionAndClamp_811A57C(void) {
 }
 
 /* ── sub_811A5B4 ── */
-/* sub_811A5B4: wrapper that clears a sprite's scale counter and marks it
- * unscalable, then returns to caller.
- *   inputs:  r5 lr
- *   outputs: r2 r3 r5
- *   clobbers: nz c v r0 r1 lr
- *   preserved: r4 r5 r6 r7
- */
-Next sub_811A5B4(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result;
+/* register form: generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A has no typed C interface yet */
+static inline call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result call_sprite_clearScaleCounterAndMakeUnscalable_804668A(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_clearScaleCounterAndMakeUnscalable_804668A);
+    return (call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clear the sprite's scale counter and make it unscalable (sprite_clearScaleCounterAndMakeUnscalable_804668A).
+ * The callee's results in r2, r3 and r5 stay in the guest registers, so nothing is returned here. */
+static void clear_sprite_scale_and_unscalable(u32 r5) {
+    call_sprite_clearScaleCounterAndMakeUnscalable_804668A(r5);
+}
+
+/* sub_811A5B4(r5) -> r2 r3 r5 (as left by the callee). Original: push {lr}; bl ...; pop {pc}. */
+Next sub_811A5B4(void) {
+    clear_sprite_scale_and_unscalable(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2002,52 +2069,120 @@ Next sub_811A640(void) {
 }
 
 /* ── sub_811A68C ── */
-/* sub_811A68C
- * inputs:   r1 (index into byte table), r10, lr
- * outputs:  r10, r11
- * reads an unsigned byte from a small table, passes it to sub_811A718.
- */
-Next sub_811A68C(void) {
-    u32 index_byte = LD8(A_dword_811A69C + R1);
-    R0 = index_byte;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r10, r11; } call_sub_811A718_result_sub_811A68C;
+/* register form: generated wrapper: sub_811A718 has no typed C interface yet */
+static inline call_sub_811A718_result_sub_811A68C call_sub_811A718_sub_811A68C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(sub_811A718);
-    /* r10/r11 are left as sub_811A718 set them; original tail is `pop {pc}`. */
+    return (call_sub_811A718_result_sub_811A68C){ R10, R11 };
+}
+
+/* sub_811A68C: 0811A68C-0811A6A0 THUMB, bn6f asm32.s:26597.
+ * Looks up a byte in the small table at dword_811A69C (bytes 0x13, 0x14, 0x15, 0x00)
+ * at the index in r1, then passes that byte and the index to sub_811A718.
+ * r10 and r11 come back from sub_811A718. */
+
+typedef struct {
+    u32 r10;
+    u32 r11;
+} sub_811A68C_result;
+
+static sub_811A68C_result lookup_and_call_811A718(u32 index) {
+    u8 entry = LD8(A_dword_811A69C + index);      /* ldrb r0, [r4, r1] */
+    call_sub_811A718_result_sub_811A68C callee = call_sub_811A718_sub_811A68C(entry, index);
+
+    sub_811A68C_result out;
+    out.r10 = callee.r10;
+    out.r11 = callee.r11;
+    return out;
+}
+
+/* sub_811A68C(r1 = index, r10 in/out) -> r10, r11 */
+Next sub_811A68C(void) {
+    sub_811A68C_result res = lookup_and_call_811A718(R1);
+    R10 = res.r10;
+    R11 = res.r11;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_811A6A0 ── */
-/* sub_811A6A0(r1 = index): look up a byte in the 0x181716 table at index r1,
- * then call sub_811A718 with that byte in r0.
- *   inputs:  r1 r10 lr
- *   outputs: r10 r11
- *   clobbers: r0 r1 r2 r3 r4 r12 lr, flags nz/c/v
- *   preserved: r5 r6 r7 r8 r9 */
-Next sub_811A6A0(void) {
-    u8 table = LD8(A_dword_811A6B0 + R1);
-    R0 = table;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r10, r11; } call_sub_811A718_result_sub_811A6A0;
+/* register form: generated wrapper: sub_811A718 has no typed C interface yet */
+static inline call_sub_811A718_result_sub_811A6A0 call_sub_811A718_sub_811A6A0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(sub_811A718);
+    return (call_sub_811A718_result_sub_811A6A0){ R10, R11 };
+}
+
+/* Table of 8-bit entries at dword_811A6B0 (0x181716). Looks up the entry for
+ * `index`, then calls sub_811A718 with that entry as r0 and the index as r1.
+ * The callee's r10/r11 results are left in the guest registers by the wrapper. */
+static void lookup_and_call_sub_811A718(u32 index) {
+    u32 entry = LD8(A_dword_811A6B0 + index);
+    call_sub_811A718_sub_811A6A0(entry, index);
+}
+
+/* sub_811A6A0(r1 = index) -> r10 r11 (set by sub_811A718) */
+Next sub_811A6A0(void) {
+    lookup_and_call_sub_811A718(R1);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_811A6B4 ── */
-Next sub_811A6B4(void) {
-    /* inputs:  r1, r10, lr
-     * outputs: r10, r11
-     * Fetches a byte from the lookup table at dword_811A6C4 indexed by r1
-     * and dispatches to sub_811A718 with it as the argument. */
-    u8 index_byte = LD8(A_dword_811A6C4 + R1);
-    R0 = index_byte;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r10, r11; } call_sub_811A718_result_sub_811A6B4;
+/* register form: generated wrapper: sub_811A718 has no typed C interface yet */
+static inline call_sub_811A718_result_sub_811A6B4 call_sub_811A718_sub_811A6B4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(sub_811A718);
+    return (call_sub_811A718_result_sub_811A6B4){ R10, R11 };
+}
+
+/* Table lookup, then hand off to sub_811A718.
+ * Reads one byte from the table at dword_811A6C4, indexed by r1, and passes that byte
+ * and the index on to sub_811A718. The returned r10 and r11 are the results. */
+static call_sub_811A718_result_sub_811A6B4 call_with_table_byte(u32 index) {
+    u8 tableByte = LD8(A_dword_811A6C4 + index);
+    return call_sub_811A718_sub_811A6B4(tableByte, index);
+}
+
+/* sub_811A6B4(r1 = index, r10 preserved into the callee) -> r10, r11 */
+Next sub_811A6B4(void) {
+    call_sub_811A718_result_sub_811A6B4 result = call_with_table_byte(R1);
+    R10 = result.r10;
+    R11 = result.r11;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_811A6C8 ── */
-/* sub_811A6C8(r1 = index): look up a packed value from a 3-byte table and call sub_811A718
- * with the indexed byte as argument. */
-Next sub_811A6C8(void) {
-    /* Table at 0x0811A6D8 holds 0x1F1E1D (3 bytes). The index r1 selects one of them. */
-    R0 = LD8(0x0811A6D8 + R1);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r10, r11; } call_sub_811A718_result_sub_811A6C8;
+/* register form: generated wrapper: sub_811A718 has no typed C interface yet */
+static inline call_sub_811A718_result_sub_811A6C8 call_sub_811A718_sub_811A6C8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(sub_811A718);
+    return (call_sub_811A718_result_sub_811A6C8){ R10, R11 };
+}
+
+/* Table of 8-bit codes at dword_811A6D8, indexed by r1. The code is passed to
+ * sub_811A718 as its first argument, and the index itself is passed through as
+ * its second. r10 is forwarded by the generated wrapper. */
+static call_sub_811A718_result_sub_811A6C8 call_table_entry(u32 index) {
+    u8 code = LD8(A_dword_811A6D8 + index);
+    return call_sub_811A718_sub_811A6C8(code, index);
+}
+
+/* sub_811A6C8(r1 = index) -> r10, r11 (from sub_811A718) */
+Next sub_811A6C8(void) {
+    call_sub_811A718_result_sub_811A6C8 res = call_table_entry(R1);
+    R10 = res.r10;
+    R11 = res.r11;
     RETURN_TO_CALLER();
 }
 

@@ -2535,40 +2535,55 @@ Next battle_bumpTimerAndReloadSubcount_800AE44(void) {
 }
 
 /* ── sub_800AE54 ── */
-/* sub_800AE54(r0 = key A, r1 = key B, r2 = list selector):
- * Search one of the battle state's object-pointer lists for an object whose
- * bytes 0x12/0x13 match r0/r1. The selector picks an entry of the descriptor
- * table dword_800AE8C, whose two bytes are {offset into battle state, entry
- * count}; the list itself is an array of object pointers at that offset.
- * Returns the matching object, or 0 if none matches. On return r2 holds the
- * remaining count (0 when nothing was found), r3 the address of the slot
- * examined last (found: the match itself; not found: one past the end).
- * r4, r6, r7 are preserved. */
-Next sub_800AE54(void) {
-    u32 battle = LD32(R10 + oToolkit_BattleStatePtr);
-    u32 desc = A_dword_800AE8C + (R2 << 1);
-    u32 slot = battle + LD8(desc);
-    u32 remaining = LD8(desc + 1);
+/* Battle-state entry lookup.
+ *
+ * The table at dword_800AE8C has one 2-byte record per index: a byte offset
+ * into the battle-state pointer list, then a count of slots to scan. Each
+ * slot holds a pointer to an entry (or 0). Returns the first entry whose
+ * tag bytes match (tag_a, tag_b); otherwise found is 0 and the cursor is
+ * past the last slot. Also returns the remaining count and cursor position,
+ * which the original leaves in r2 and r3. */
+#define ENTRY_TAG_A_OFFSET 0x12
+#define ENTRY_TAG_B_OFFSET 0x13
 
-    for (;;) {
-        u32 obj = LD32(slot);
-        if (obj != 0
-                && LD8(obj + 0x12) == R0
-                && LD8(obj + 0x13) == R1) {
-            R0 = obj;
-            R2 = remaining;
-            R3 = slot;
-            break;
+typedef struct {
+    u32 found;      /* r0: matching entry address, or 0 */
+    u32 remaining;  /* r2: slots left to scan */
+    u32 cursor;     /* r3: address of the slot being examined */
+} BattleEntryScan;
+
+static BattleEntryScan find_battle_entry(u32 tag_a, u32 tag_b, u32 table_index, u32 toolkit) {
+    BattleEntryScan scan;
+    u32 record = A_dword_800AE8C + table_index * 2;
+    u32 slot = LD32(toolkit + oToolkit_BattleStatePtr) + LD8(record);
+    u32 remaining = LD8(record + 1);
+
+    do {
+        u32 entry = LD32(slot);
+        if (entry != 0 &&
+            LD8(entry + ENTRY_TAG_A_OFFSET) == tag_a &&
+            LD8(entry + ENTRY_TAG_B_OFFSET) == tag_b) {
+            scan.found = entry;
+            scan.remaining = remaining;
+            scan.cursor = slot;
+            return scan;
         }
         slot += 4;
         remaining -= 1;
-        if (remaining == 0) {
-            R0 = 0;
-            R2 = 0;
-            R3 = slot;
-            break;
-        }
-    }
+    } while (remaining != 0);
+
+    scan.found = 0;
+    scan.remaining = remaining;
+    scan.cursor = slot;
+    return scan;
+}
+
+/* sub_800AE54(r0 = tag_a, r1 = tag_b, r2 = table index, r10 = toolkit) -> r0, r2, r3 */
+Next sub_800AE54(void) {
+    BattleEntryScan scan = find_battle_entry(R0, R1, R2, R10);
+    R0 = scan.found;
+    R2 = scan.remaining;
+    R3 = scan.cursor;
     RETURN_TO_CALLER();
 }
 

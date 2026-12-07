@@ -971,20 +971,16 @@ Next NPCCommand_set_layer_priority_override_to_2(void) {
 }
 
 /* ── NPCCommand_set_layer_priority_override_to_3 ── */
-/* NPCCommand_set_layer_priority_override_to_3: 0809EF58-0809EF60 THUMB
- * NPC command: set this NPC's layer-priority override to 3, then advance the script cursor.
- *   inputs:  r5 = NPC object, r6 = script pointer
- *   outputs: r6 = script pointer + 1
- *   clobbers: nz c v r0
- *   preserved: -
- */
+/* NPCCommand_set_layer_priority_override_to_3: store 3 as the NPC's layer priority
+ * override, then advance the command cursor (r6) past this one-byte command. */
+static u32 set_layer_priority_override_to_3(u32 npc, u32 command_cursor) {
+    ST32(npc + oOverworldNPCObject_LayerPriorityOverride, 3);
+    return command_cursor + 1;
+}
+
+/* NPCCommand_set_layer_priority_override_to_3(r5 = NPC object, r6 = command cursor) -> r6 */
 Next NPCCommand_set_layer_priority_override_to_3(void) {
-    /* Override the per-NPC layer priority with 3 (front of layer 3). */
-    ST32(R5 + oOverworldNPCObject_LayerPriorityOverride, 3);
-
-    /* Consume this opcode and move to the next one. */
-    R6 = R6 + 1;
-
+    R6 = set_layer_priority_override_to_3(R5, R6);
     RETURN_TO_CALLER();
 }
 
@@ -1359,36 +1355,79 @@ Next NPCCommand_wait_anim_frame(void) {
 }
 
 /* ── NPCCommand_set_animation_force_update ── */
-/* NPCCommand_set_animation_force_update(r5 = NPC object, r6 = script cursor):
- * Reads the animation index from the script, forces an animation update by writing
- * the bitwise complement to AnimationSelectUpdate, and advances r6 past the 2-byte
- * instruction. Returns the advanced script cursor in r6. */
+/* Copy the animation selection from the script byte at script+1 into the NPC object,
+ * and store its bitwise complement in the update field so the animation is forced to refresh.
+ * Advances the script pointer past the two-byte command. Returns the new script pointer. */
+static u32 set_animation_force_update(u32 npc, u32 script_ptr) {
+    u8 animation = LD8(script_ptr + 1);
+    ST8(npc + oOverworldNPCObject_AnimationSelect, animation);
+    ST8(npc + oOverworldNPCObject_AnimationSelectUpdate, (u8)~animation);
+    return script_ptr + 2;
+}
+
+/* NPCCommand_set_animation_force_update: 0809F12C-0809F138 THUMB, bn6f npc.s:2215
+ *   inputs:  r5 r6 lr
+ *   outputs: r6
+ *   clobbers (unused by callers): nz c v r0
+ *   preserved: - */
 Next NPCCommand_set_animation_force_update(void) {
-    u8 animation = LD8(R6 + 1);
-    ST8(R5 + oOverworldNPCObject_AnimationSelect, animation);
-    ST8(R5 + oOverworldNPCObject_AnimationSelectUpdate, (u8)~animation);
-    R6 += 2;
-    SET_FLAGS_NZ(R6);
+    R6 = set_animation_force_update(R5, R6);
     RETURN_TO_CALLER();
 }
 
 /* ── NPCCommand_set_transform ── */
-Next NPCCommand_set_transform(void) {
-    /* The NPC command stream stores three scale parameter bytes starting at
-     * r6+1 (r6 itself is the command opcode, skipped). After dispatching them
-     * to sprite_setScaleParameters we advance the script pointer by 4 bytes. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r5; } call_sprite_makeUnscalable_result;
+/* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
+static inline call_sprite_makeUnscalable_result call_sprite_makeUnscalable(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_makeUnscalable);
+    return (call_sprite_makeUnscalable_result){ R2, R5 };
+}
+
+typedef struct { u32 r5, r7; } call_sprite_makeScalable_result;
+/* register form: generated wrapper: sprite_makeScalable has no typed C interface yet */
+static inline call_sprite_makeScalable_result call_sprite_makeScalable(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_makeScalable);
+    return (call_sprite_makeScalable_result){ R5, R7 };
+}
 
-    R0 = LD8(R6 + 1);
-    R1 = LD8(R6 + 2);
-    R2 = LD8(R6 + 3);
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sprite_setScaleParameters_result;
+/* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
+static inline call_sprite_setScaleParameters_result call_sprite_setScaleParameters(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
     GUEST_CALL(sprite_setScaleParameters);
+    return (call_sprite_setScaleParameters_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    /* Original ends with `add r6, #4` which sets nz and c flags. nz is a
-     * clobber here, but c is preserved and must reflect the addition. */
-    SET_FLAGS_ADD(R6, 4);
-    R6 += 4;
+/* NPCCommand_set_transform (0809F138): make the sprite unscalable, then scalable,
+ * then apply the three scale bytes that follow the command opcode.
+ * Returns the command pointer advanced past this 4-byte command (r6 + 4).
+ * r2 and r5 are left by the callees' wrappers. */
+static u32 npc_command_set_transform(u32 sprite, u32 command) {
+    call_sprite_makeUnscalable_result unscalable = call_sprite_makeUnscalable(sprite);
+    call_sprite_makeScalable_result scalable = call_sprite_makeScalable(unscalable.r5);
+
+    /* The scale bytes are read after the two transform calls, as in the original. */
+    u8 scale_x = LD8(command + 1);
+    u8 scale_y = LD8(command + 2);
+    u8 scale_z = LD8(command + 3);
+
+    call_sprite_setScaleParameters_result scaled =
+        call_sprite_setScaleParameters(scale_x, scale_y, scale_z, scalable.r5);
+
+    /* Advance using the r6 that sprite_setScaleParameters returned. */
+    return scaled.r6 + 4;
+}
+
+/* Thin adapter. Assumes the generated wrappers hand LR back unchanged,
+ * so RETURN_TO_CALLER returns to the original caller (the original pop {pc}). */
+Next NPCCommand_set_transform(void) {
+    R6 = npc_command_set_transform(R5, R6);
     RETURN_TO_CALLER();
 }
 

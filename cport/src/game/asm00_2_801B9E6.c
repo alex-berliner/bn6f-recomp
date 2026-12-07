@@ -2572,45 +2572,39 @@ Next sub_801DC7C(void) {
 }
 
 /* ── sub_801DD34 ── */
-/* sub_801DD34(r5 = search id):
- * Scan the four 0x14-byte records at byte_203EB50 and clear the first
- * record that is active (bit 0 of its flag byte set) and whose id field
- * at +0x0C matches r5.  Returns r0 = 0 when a record was cleared, or
- * r0 = 1 when no record matched.  r1 (probe bit), r2 (record pointer)
- * and r3 (records remaining) are left in the scan's final state. */
-Next sub_801DD34(void) {
-    u32 id = R5;
-    u32 record = A_byte_203EB50;
+/* Scan the four 20-byte slots at byte_203EB50 for an active one (bit 0 of its
+ * first byte set) whose word at +0xC equals target. If found, clear the slot's
+ * active byte and return 0. Otherwise return 1.
+ * Either way, *slot_out gets the last slot address examined (base + 0x14 * index)
+ * and *remaining_out gets the countdown (4 - index on a match, 0 otherwise). */
+static u32 release_matching_slot(u32 target, u32 *slot_out, u32 *remaining_out) {
+    u32 slot = A_byte_203EB50;
     u32 remaining = 4;
 
-    R1 = 1;
     while (remaining != 0) {
-        R2 = record;
-        R3 = remaining;
-
-        if (LD8(record) & 1) {
-            u32 recId = LD32(record + 0xC);
-            SET_FLAGS_CMP(recId, id);
-            if (recId == id) {
-                /* matched: deactivate the record and report success */
-                ST8(record, 0);
-                R0 = 0;
-                SET_FLAGS_NZ(0);
-                RETURN_TO_CALLER();
-            }
+        if ((LD8(slot) & 1) && LD32(slot + 0xC) == target) {
+            ST8(slot, 0);
+            *slot_out = slot;
+            *remaining_out = remaining;
+            return 0;
         }
-
-        record += 0x14;
+        slot += 0x14;
         remaining--;
     }
+    *slot_out = slot;
+    *remaining_out = 0;
+    return 1;
+}
 
-    /* no record matched */
-    R2 = record;
+/* sub_801DD34(r5 = target) -> r0 = 0 if a slot was released else 1; r1 = 1;
+ * r2 = slot pointer; r3 = remaining count. Flags: Z = (r0 == 0), N = 0, C = 1, V = 0. */
+Next sub_801DD34(void) {
+    u32 slot, remaining;
+    R0 = release_matching_slot(R5, &slot, &remaining);
+    R1 = 1;
+    R2 = slot;
     R3 = remaining;
-    R0 = 1;
-    /* c/v as left by the final "sub r3, #1" (1 - 1), then "mov r0, #1" sets N/Z */
-    SET_FLAGS_CMP(1, 1);
-    SET_FLAGS_NZ(1);
+    SET_FLAGS_CMP(R0, 0);
     RETURN_TO_CALLER();
 }
 

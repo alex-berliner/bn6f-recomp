@@ -625,33 +625,48 @@ Next sub_80062EC(void) {
 }
 
 /* ── subsystem_triggerTransition_800630A ── */
-/* subsystem_triggerTransition_800630A: tick the two screen-fade slots.
- * Each slot is 0x20 bytes starting at eScreenFade. If a slot is active
- * (byte 0 == 1), byte 1 selects a handler from the table at off_8005FB4,
- * which is entered with r1 = 1 and r2 = the selected index. */
-Next subsystem_triggerTransition_800630A(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
+#define SCREEN_FADE_SLOTS      2
+#define SCREEN_FADE_SLOT_SIZE  0x20
+#define SCREEN_FADE_ACTIVE     1
 
-    for (s32 i = 0; i < 2; i++) {
-        u32 slot = A_eScreenFade + i * 0x20;
+/* register form: the fade handler is called through a code address and takes its
+ * slot in r5 (slot number in r4).  The original saves r4-r7 and its return
+ * address around the whole loop, so they are restored after the handler. */
+static void run_fade_handler(u32 handler, u32 stateOffset, u32 slotIndex, u32 slot) {
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedLR = LR;
 
-        R1 = 1;
-        if (LD8(slot) == 1) {
-            u32 mode = LD8(slot + 1);
-            u32 handler = LD32(A_off_8005FB4 + mode);
+    R0 = handler;
+    R1 = SCREEN_FADE_ACTIVE;
+    R2 = stateOffset;
+    R4 = slotIndex;
+    R5 = slot;
+    GUEST_CALL_ADDR(handler);
 
-            R0 = handler;
-            R2 = mode;
-            R4 = i;
-            R5 = slot;
-            GUEST_CALL_ADDR(handler);
-        }
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
+    R7 = savedR7;
+    LR = savedLR;
+}
+
+/* Advance every active screen fade/transition by running the handler for its
+ * current state. */
+static void update_screen_fades(void) {
+    for (u32 i = 0; i < SCREEN_FADE_SLOTS; i++) {
+        u32 slot = A_eScreenFade + i * SCREEN_FADE_SLOT_SIZE;
+
+        if (LD8(slot) != SCREEN_FADE_ACTIVE)
+            continue;
+
+        /* byte 1 of the slot is a byte offset into the handler table */
+        u32 stateOffset = LD8(slot + 1);
+        run_fade_handler(LD32(A_off_8005FB4 + stateOffset), stateOffset, i, slot);
     }
+}
 
-    R4 = saved_r4;
-    R5 = saved_r5;
-    SET_FLAGS_CMP(2, 2);
+/* subsystem_triggerTransition_800630A() */
+Next subsystem_triggerTransition_800630A(void) {
+    update_screen_fades();
     RETURN_TO_CALLER();
 }
 

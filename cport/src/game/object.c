@@ -672,62 +672,72 @@ Next battle_getPanelDataPtr_800C6E0(void) {
 }
 
 /* ── sub_800C6F0 ── */
-/* sub_800C6F0(r0 = object):
- *   For each panel column 1..3 owned by `object`, look up its panel data.
- *   If a panel exists and its alliance byte differs from its teammate byte:
- *     - increment r6 (count of such panels)
- *     - OR (1 << col) into the bitmask at [sp+0]
- *     - if the panel's oPanelData_Flags does NOT have any of the bits in 0x00F880080:
- *         - increment r7 (count of panels also satisfying the flags check)
- *         - OR (1 << col) into the bitmask at [sp+4]
- *   Returns:
- *     r0 = total panel count (r6)
- *     r1 = flags-clean panel count (r7)
- *     r2 = bitmask of all counted panels (1..3 bits)
- *     r3 = bitmask of flags-clean panels (1..3 bits)
- */
-Next sub_800C6F0(void) {
-    u32 object = R0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getPanelDataOffset_result;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result call_object_getPanelDataOffset(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result){ R0 };
+}
 
-    u32 buf = SP;
-    SP -= 8;
+/* Panel scan results. The original's push/pop restores r4 and r7 on exit, so the
+ * adapter passes their entry values in and writes them back unchanged. */
+typedef struct {
+    u32 mismatchCount;   /* r0: panels whose alliance differs from their status/variant */
+    u32 unflaggedCount;  /* r1: mismatched panels with none of the blocking flags set */
+    u32 mismatchSlots;   /* r2: bit n set when slot n counted in mismatchCount */
+    u32 unflaggedSlots;  /* r3: bit n set when slot n counted in unflaggedCount */
+    u32 keptR4;
+    u32 keptR7;
+} PanelScanResult;
 
-    ST32(SP + 0, 0);  /* bitmask of all counted panels */
-    ST32(SP + 4, 0);  /* bitmask of flags-clean panels */
+#define PANEL_BLOCKING_FLAGS 0x0F880080u
 
-    u32 total_mask = 0;
-    u32 clean_mask = 0;
-    u32 total = 0;
-    u32 clean = 0;
+/* Scan panel slots 1..3 of the object, counting alliance mismatches and the
+ * subset of those with no blocking flag set. */
+static PanelScanResult scan_panel_slots(u32 object, u32 keptR4, u32 keptR7) {
+    u32 mismatchCount = 0;
+    u32 unflaggedCount = 0;
+    u32 mismatchSlots = 0;
+    u32 unflaggedSlots = 0;
 
-    for (u32 col = 1; (s32)col <= 3; col++) {
-        R0 = object;
-        R1 = col;
-        GUEST_CALL(object_getPanelDataOffset);
+    for (u32 slot = 1; slot <= 3; slot++) {
+        u32 panel = call_object_getPanelDataOffset(object, slot).r0;
+        if (panel == 0)
+            continue;
 
-        if (R0 == 0) continue;
-        u32 panel = R0;
+        u8 alliance = LD8(panel + oPanelData_Alliance);
+        u8 status = LD8(panel + oPanelData_StatusOrVariant);
+        if (alliance == status)
+            continue;
 
-        u32 alliance = LD8(panel + oPanelData_Alliance);
-        u32 unk04    = LD8(panel + oPanelData_StatusOrVariant);
-        if (alliance == unk04) continue;
-
-        total++;
-        total_mask |= (1u << col);
+        mismatchCount++;
+        mismatchSlots |= 1u << slot;
 
         u32 flags = LD32(panel + oPanelData_Flags);
-        if ((flags & 0x00F880080u) != 0) continue;
+        if (flags & PANEL_BLOCKING_FLAGS)
+            continue;
 
-        clean++;
-        clean_mask |= (1u << col);
+        unflaggedCount++;
+        unflaggedSlots |= 1u << slot;
     }
 
-    SP = buf;
+    return (PanelScanResult){
+        mismatchCount, unflaggedCount, mismatchSlots, unflaggedSlots, keptR4, keptR7
+    };
+}
 
-    R0 = total;
-    R1 = clean;
-    R2 = total_mask;
-    R3 = clean_mask;
+/* sub_800C6F0(r0 = object) -> r0 r1 r2 r3; r4 and r7 are restored unchanged */
+Next sub_800C6F0(void) {
+    PanelScanResult scan = scan_panel_slots(R0, R4, R7);
+    R0 = scan.mismatchCount;
+    R1 = scan.unflaggedCount;
+    R2 = scan.mismatchSlots;
+    R3 = scan.unflaggedSlots;
+    R4 = scan.keptR4;
+    R7 = scan.keptR7;
     RETURN_TO_CALLER();
 }
 
@@ -1334,38 +1344,48 @@ Next object_getPanelsIgnoreColumnFiltered(void) {
 }
 
 /* ── object_getPanelsInColumnFiltered ── */
-/* object_getPanelsInColumnFiltered(r0 = panel base id, r2/r3 = filter params,
- *                                 r7 = output buffer):
- * Scans panel columns 1..3; for each column whose panel is accepted by
- * object_checkPanelParameters, appends the encoded panel byte
- * (base | column << 4) to the output buffer.
- * Returns r0 = number of panels appended. */
-Next object_getPanelsInColumnFiltered(void) {
-    u32 panelBase = R0;
-    u32 param0 = R2;
-    u32 param1 = R3;
-    u32 buffer = R7;
-    u32 count = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_object_checkPanelParameters_result_object_getPanelsInColumnFiltered;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_object_getPanelsInColumnFiltered call_object_checkPanelParameters_object_getPanelsInColumnFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_object_getPanelsInColumnFiltered){ R0, R1, R2, R3, R4, R5 };
+}
 
-    for (u32 column = 1; column <= 3; column++) {
-        R0 = panelBase;
-        R1 = column;
-        R2 = param0;
-        R3 = param1;
-        GUEST_CALL(object_checkPanelParameters);
-        if (R0 != 0) {
-            R0 = panelBase;
-            R1 = column << 4;
-            R0 |= R1;
-            ST8(buffer + count, R0);
-            count++;
+/* Result of a column scan: the number of panel entries written, and the
+ * value the original leaves in r1. That is the last checked row's r1 from the
+ * callee, or row << 4 when that row's entry was written. */
+typedef struct {
+    u32 count;
+    u32 last_r1;
+} PanelColumnScan;
+
+/* Checks rows 1..3 of the column for this object. Each row that passes the
+ * check appends one byte, (object | row << 4), at out + count. */
+static PanelColumnScan scan_panel_column(u32 object, u32 out, u32 param2, u32 param3) {
+    PanelColumnScan scan = {0, 0};
+    for (s32 row = 1; row <= 3; row++) {
+        call_object_checkPanelParameters_result_object_getPanelsInColumnFiltered check =
+            call_object_checkPanelParameters_object_getPanelsInColumnFiltered(object, (u32)row, param2, param3);
+        scan.last_r1 = check.r1;
+        if (check.r0 != 0) {
+            ST8(out + scan.count, object | ((u32)row << 4));
+            scan.count++;
+            scan.last_r1 = (u32)row << 4;
         }
     }
+    return scan;
+}
 
-    R0 = count;
-    /* Final `mov r0, r6` is encoded as ADD r0, r6, #0, so it sets all flags:
-     * C = 0 (no carry out), V = 0, N/Z from the count. */
-    SET_FLAGS_ADD(count, 0);
+/* object_getPanelsInColumnFiltered(r0 = object, r2, r3, r7 = out list) -> r0 = count */
+Next object_getPanelsInColumnFiltered(void) {
+    PanelColumnScan scan = scan_panel_column(R0, R7, R2, R3);
+    R0 = scan.count;
+    R1 = scan.last_r1;
     RETURN_TO_CALLER();
 }
 
@@ -1869,14 +1889,21 @@ Next object_subtractHP(void) {
 }
 
 /* ── object_addHP ── */
-Next object_addHP(void) {
-    u32 new_hp = (u32)LD16(R5 + oBattleObject_HP) + R0;
-    u32 max_hp = (u32)LD16(R5 + oBattleObject_MaxHP);
-    SET_FLAGS_CMP(new_hp, max_hp);
-    if ((s32)new_hp > (s32)max_hp)
+/* Adds amount to a battle object's HP and clamps the result to its max HP.
+ * The original compares as signed values (ble), so the comparison is signed too. */
+static void object_add_hp(u32 object, s32 amount) {
+    u32 hp = LD16(object + oBattleObject_HP);
+    s32 new_hp = (s32)(hp + (u32)amount);
+    s32 max_hp = (s32)LD16(object + oBattleObject_MaxHP);
+
+    if (new_hp > max_hp)
         new_hp = max_hp;
-    ST16(R5 + oBattleObject_HP, (u16)new_hp);
-    R1 = new_hp;
+    ST16(object + oBattleObject_HP, (u16)new_hp);
+}
+
+/* object_addHP(r0 = amount, r5 = battle object). No results or flags. */
+Next object_addHP(void) {
+    object_add_hp(R5, (s32)R0);
     RETURN_TO_CALLER();
 }
 

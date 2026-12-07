@@ -4260,35 +4260,113 @@ Next battleObject_updateSprite_8016E64(void) {
 }
 
 /* ── battleObject_destroy_80170E4 ── */
-/* battleObject_destroy_80170E4: tear down a battle object's active state and move it to phase 4.
- * r5 = battle object. Clears collision/collision results and AI data, releases
- * the object's chip slot, resets its held-chip/current-chip fields, reapplies
- * its sprite flip, then (unless Param2 says otherwise) marks the battle as
- * possibly over, and finally sets the object's phase to 4. */
-Next battleObject_destroy_80170E4(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline void call_object_clearCollisionRegion(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_clearCollisionRegion);
+}
+
+/* register form: generated wrapper: battle_ClearObjectCollisionResult_801A5E2 has no typed C interface yet */
+static inline void call_battle_ClearObjectCollisionResult_801A5E2(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battle_ClearObjectCollisionResult_801A5E2);
+}
+
+typedef struct { u32 r2; } call_battle_resetCollisionState_80101C4_result;
+/* register form: generated wrapper: battle_resetCollisionState_80101C4 has no typed C interface yet */
+static inline call_battle_resetCollisionState_80101C4_result call_battle_resetCollisionState_80101C4(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battle_resetCollisionState_80101C4);
+    return (call_battle_resetCollisionState_80101C4_result){ R2 };
+}
+
+/* register form: generated wrapper: battleObject_clearPwrAtkState_8012EA8 has no typed C interface yet */
+static inline void call_battleObject_clearPwrAtkState_8012EA8(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battleObject_clearPwrAtkState_8012EA8);
+}
+
+typedef struct { u32 r2, r3, r4, r6, r7; } call_releaseSlotByValue_801DC36_result;
+/* register form: generated wrapper: releaseSlotByValue_801DC36 has no typed C interface yet */
+static inline call_releaseSlotByValue_801DC36_result call_releaseSlotByValue_801DC36(u32 r5) {
+    R5 = r5;
     GUEST_CALL(releaseSlotByValue_801DC36);
+    return (call_releaseSlotByValue_801DC36_result){ R2, R3, R4, R6, R7 };
+}
 
-    /* No chips held; current chip index = -1 (none selected). */
-    ST8(R5 + oBattleObject_ChipsHeld, 0);
-    ST16(R5 + oBattleObject_Chip, 0xFFFF);
+typedef struct { u32 r0; } call_object_getFlip_result;
+/* register form: generated wrapper: object_getFlip has no typed C interface yet */
+static inline call_object_getFlip_result call_object_getFlip(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlip);
+    return (call_object_getFlip_result){ R0 };
+}
 
-    /* Re-apply the object's horizontal flip to its sprite. */
-    GUEST_CALL(object_getFlip);   /* r0 = flip state */
+typedef struct { u32 r2, r3; bool c, v; } call_sprite_setFlip_result;
+/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
+static inline call_sprite_setFlip_result call_sprite_setFlip(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setFlip);
+    return (call_sprite_setFlip_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* register form: generated wrapper: battle_clearAIDataAndBarrier_801A7F4 has no typed C interface yet */
+static inline void call_battle_clearAIDataAndBarrier_801A7F4(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battle_clearAIDataAndBarrier_801A7F4);
+}
 
-    /* Only check for battle end when Param2 is 0. */
-    if (LD8(R5 + oBattleObject_Param2) == 0)
-        GUEST_CALL(relatedToIsBattleOver_800A11C);
+typedef struct { u32 r2; } call_relatedToIsBattleOver_800A11C_result;
+/* register form: generated wrapper: relatedToIsBattleOver_800A11C has no typed C interface yet */
+static inline call_relatedToIsBattleOver_800A11C_result call_relatedToIsBattleOver_800A11C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(relatedToIsBattleOver_800A11C);
+    return (call_relatedToIsBattleOver_800A11C_result){ R2 };
+}
 
+typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_battle_dispatchDestroyEvents_802EF5C_result;
+/* register form: generated wrapper: battle_dispatchDestroyEvents_802EF5C has no typed C interface yet */
+static inline call_battle_dispatchDestroyEvents_802EF5C_result call_battle_dispatchDestroyEvents_802EF5C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battle_dispatchDestroyEvents_802EF5C);
+    return (call_battle_dispatchDestroyEvents_802EF5C_result){ R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Tear down a battle object: clear its collision and attack state, release its
+ * slot, clear its held chips and chip id, reapply its flip, clear AI data, fire
+ * destroy events, and set its phase to 4. */
+static void battleObject_destroy(u32 battleObject) {
+    call_object_clearCollisionRegion(battleObject);
+    call_battle_ClearObjectCollisionResult_801A5E2(battleObject);
+    call_battle_resetCollisionState_80101C4(battleObject);
+    call_battleObject_clearPwrAtkState_8012EA8(battleObject);
+    call_releaseSlotByValue_801DC36(battleObject);
+
+    /* No chips held; chip id becomes -1 (no chip selected). */
+    ST8(battleObject + oBattleObject_ChipsHeld, 0);
+    ST16(battleObject + oBattleObject_Chip, 0xFFFF);
+
+    /* Reapply the object's current flip to its sprite. */
+    {
+        u32 flip = call_object_getFlip(battleObject).r0;
+        call_sprite_setFlip(flip, battleObject);
+    }
+
+    call_battle_clearAIDataAndBarrier_801A7F4(battleObject);
+
+    /* Param2 == 0 (the original's bge skips for values >= 1): run the battle-over check. */
+    if (LD8(battleObject + oBattleObject_Param2) == 0)
+        call_relatedToIsBattleOver_800A11C(battleObject);
+
+    call_battle_dispatchDestroyEvents_802EF5C(battleObject);
+    ST16(battleObject + oBattleObject_CurPhaseAndPhaseInitialized, 4);
+}
+
+/* battleObject_destroy_80170E4(r5 = battle object) -> r0 = 4 (the original's last write to r0) */
+Next battleObject_destroy_80170E4(void) {
+    battleObject_destroy(R5);
     R0 = 4;
-    ST16(R5 + oBattleObject_CurPhaseAndPhaseInitialized, 4);
     RETURN_TO_CALLER();
 }
