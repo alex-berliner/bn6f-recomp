@@ -7,7 +7,7 @@
    compiled back into a GBA ROM that plays the same game.
 2. **Rewrite.** The lifted functions are replaced one by one with readable, typed C. Each
    replacement is tested against the original and kept only if it behaves identically.
-   Most are written by language models in volume and checked automatically.
+   Language models write them; automatic checks decide what is kept.
 3. **Record.** Everything learned along the way goes back into the disassembly (names,
    comments) and into a symbol database with the evidence behind each finding.
 
@@ -15,10 +15,12 @@ The goals: a version of the game that is readable C rather than assembly, that s
 faithful to the original frame by frame, could eventually run faster than it, and whose
 method could be reused for other GBA games with a disassembly.
 
-**Status (October 2026):** the C ROM plays identically to the original on all 16 recorded
-gameplay routes (43% of the game's code exercised). About 1,435 of 14,000 functions are
-readable C, most of them still being moved from register-level C to typed C. On an
-emulator the port runs at about 90-99% of the original's speed.
+**Status (December 2026):** the C ROM plays identically to the original on all 123 recorded
+and scripted routes, which execute 71.5% of its 13,691 functions. 3,347 functions (24.4%) are
+readable C: 1,470 thin adapters over typed C and 1,883 register-level bodies still to be typed.
+The current goal is typed C for all the code the routes execute, written by Claude and checked
+automatically ([assessment](docs/reviews/2026-12-07-project-assessment.md)). Numbers:
+`tools/project_stats.py`.
 
 ## Build the ROM
 
@@ -48,7 +50,7 @@ The first build also compiles the binutils fork the disassembly needs (a few min
 | `tools/lifter/` | the ARM/Thumb-to-C lifter |
 | `cport/` | the port: generated lifted C, readable functions in `src/game/`, the test harness in `host/` |
 | `tools/wf/` | the workflows that capture test inputs, convert functions, verify and record ([map](docs/orchestration.html)) |
-| `tools/convert/` | the model farm that converts small functions |
+| `tools/convert/` | the October model farm; its test (`farm.py`) still decides every conversion |
 | `tools/abi/` | calling-convention tools ([target convention](docs/C_CALLING_CONVENTION.md)) |
 | `symbols/db/` | one record per discovered symbol: meaning, evidence, how to reproduce it |
 | `tools/traces/` | recorded gameplay routes, keyed to the game's own frame counter |

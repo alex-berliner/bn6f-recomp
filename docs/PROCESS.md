@@ -10,11 +10,11 @@ port 7241). `./wf status` says where every run is.
 
 | Workflow | Does |
 |---|---|
-| [verify](workflows/verify.md) | lift and build, difftest (random and captured calls), CPU oracle, lockstep on the 16 short routes (`beastsp`'s 11 sections run through `tools/suite.sh`, §3), battle sweep (§3) |
+| [verify](workflows/verify.md) | lift and build, difftest (random and captured calls), CPU oracle, lockstep on the 16 short routes (`beastsp`'s 16 sections and the scenarios run through `tools/suite.sh`, §3), battle sweep (§3) |
 | [capture](workflows/capture.md) | the original's own calls of functions, on as few routes as possible, in parallel |
-| [farm](workflows/farm.md), [farm-batch](workflows/farm-batch.md) | cheap models convert small functions one at a time and draft their symbol entries (§4) |
-| [drafts](workflows/drafts.md) | symbol entries for accepted farm candidates that have none |
-| [convert](workflows/convert.md) | strong models write a subsystem's file (or farm candidates go in as a group); quick test, full verify, review, commit (§4) |
+| [farm](workflows/farm.md), [farm-batch](workflows/farm-batch.md) | outside models only, not used since 2026-12-03, to be archived (plan step 6): cheap models convert small functions one at a time and draft their symbol entries |
+| [drafts](workflows/drafts.md) | outside models only, to be archived: symbol entries for accepted farm candidates that have none |
+| [convert](workflows/convert.md) | outside models only, to be archived: strong models write a subsystem's file (or farm candidates go in as a group); quick test, full verify, review, commit. Its Claude replacement is §4 |
 | [record](workflows/record.md) | symbols/db, renames and comments into bn6f, re-verify, commit (§6) |
 | [discover](workflows/discover.md) | one whole symbol-discovery batch (§6, "Discovery batches"): pick, draft (Claude), intervene on the spare box, judge (Claude), stage bn6f and the recomp commit on branches, suite on the spare box, land by fast-forward; nothing moves master or bn6f's recomp-fixes before the last step ([notes](workflows/discover-notes.md)) |
 | [scenario](workflows/scenario.md) | scripted test routes (`wf scenario build`, `map`): start mid-route just before a battle, poke one thing, play deterministic input; run by suite.sh with the RAM handoff, mapped for [from, to] only, so code no recorded route runs is compared and pickable by intervene |
@@ -25,21 +25,17 @@ port 7241). `./wf status` says where every run is.
 
 What running them taught about cost and speed: [EFFICIENCY.md](workflows/EFFICIENCY.md).
 
-Two ports share this repository:
-
-- **PC port** (`gbarecomp`, C++): see `README.md`.
-- **GBA C port** (`cport/`): the game as C, compiled back to a GBA ROM. First
-  *lifted* C (a mechanical translation of every function, done), then
-  progressively *readable* C that replaces it function by function, each
-  verified against the original game. This is the project's main goal; the
-  user chose "lifted C, then readable".
+The project is the **GBA C port** (`cport/`): the game as C, compiled back to a GBA ROM. First
+*lifted* C (a mechanical translation of every function, done), then *typed* C that replaces it
+function by function, each verified against the original game. The PC port (`gbarecomp`) was
+dropped in October; its leftovers go in plan step 6.
 
 ## 1. Decisions and preferences (from the user)
 
 | What | Detail |
 |---|---|
-| Goal | Readable C. Prioritise conversion work over side quests. |
-| Git | Local only. Never push (GitHub "not yet"). Commit on branches. |
+| Goal | Since 2026-12-07 (the assessment, adopted by the user): typed C for every function a route or scenario executes; named lifted C for the rest, with the reason it can't be tested. Conversion comes before check tooling, which is frozen unless a conversion batch needs it. |
+| Git | Public on GitHub (alex-berliner/bn6f-recomp). Commit on master; push only when the user says "push". Commits go through the gate, without `--no-verify`. Never commit ROMs, BIOS, keys, `.sav` files or memory dumps. |
 | BIOS | Use the real GBA BIOS (`roms/gba_bios.bin`, `GBA_BIOS` in `tools/paths.env`) for both ports and all tests. |
 | Disassembly | Fix bn6f defects on its local branch `recomp-fixes`; the built ROM must stay byte-identical (bn6f's `make` checks `bn6f.sha1`). |
 | Evidence | Wants a reliable test method, not "does the title screen boot" (the verify workflow). |
@@ -47,11 +43,11 @@ Two ports share this repository:
 | Recordings | The user records gameplay sessions; ask for recordings rather than scripting inputs blindly (`tools/traces/SESSIONS.md`). |
 | Symbols | **Every discovery about a symbol goes back into the disassembly (names, comments) and into the symbol database with evidence and reproduction steps** (section 6; the record workflow). |
 | Coverage | Prefer converting functions the recorded routes execute, so lockstep checks them; mark exceptions "oracle only". |
-| Conversion split | Outside models write all the code: strong models (deepseek-v4-pro, then kimi-k3, then glm-5.3, 3 attempts each) whole subsystems, cheap models (Hyper glm-5.3-flash) small functions in volume. Claude orchestrates: picks the work, reviews (approve, request changes, reject) and decides what to do when every model gives up; it does not edit the code. |
+| Models | Since 2026-12-03, Claude only: no outside APIs. Claude subagents (or `claude -p`) with the cheapest model that fits; pause at 80% of the 5-hour or weekly quota (`tools/claude_usage.sh`). Until then outside models wrote all the code (§4, history). |
 | C semantics | Models move each function out of its registers-as-arguments origin: typed C functions with real parameters and results, `Next NAME(void)` only as a thin register adapter. Where C cannot work they say so in a `/* register form: why */` comment, which review and symbols/db carry forward (future work: `docs/C_CALLING_CONVENTION.md`). |
 | Workflows | The process lives in small typed Burr graphs (pydantic models, NewTypes, readable step names), observable in the Burr UI on the LAN; not in prose. |
-| Model cost | Cost per converted function is the most important factor; test all models over time. glm-5.3-flash gave the user good results. |
-| Pacers | The local API pacers (`pi-pacer@{minimax,zai,opencode}.service`) are the user's setup. Change their settings when the work needs it (the user, 2026-10-09: "whatever works, I don't care"); keep a backup of `api_pacer.py` and note the change. |
+| Model cost | Cost per converted function is the most important factor; measure it in Claude quota points and tokens per function. |
+| Heavy runs | Suites, intervene runs and other long jobs run on the spare Linux box (`ssh alex@10.67.1.167`, repo `~/recomp`), not on the main machine. |
 | Flash cart | Paused ("done with flash cart stuff for now"); speed is to be looked at holistically later (section 8). |
 | Secrets | Never print API keys. |
 
@@ -630,6 +626,19 @@ Other tools: `tools/speed.sh` (speed vs the original), `tools/profile.sh`
 
 ## 4. Converting functions
 
+**Now (from 2026-12-07):** one Claude conversion path, plan step 1 of the assessment. Claude writes each
+function from farm.py's prompt (conventions, contract, callee wrappers, assembly, lifted C); farm.py's
+test decides (compile, register contract, difftest on captured and random calls, leftovers lint), with
+one repair round. Batches go by subsystem, executed functions first, and each batch runs the static
+sweeps, then the suite on the spare box. The register-form bodies the routes execute (1,852) are typed
+before new code is converted, starting with `tools/abi/retype_queue.tsv`. The pilot that measured the
+cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07-claude-pilot/`; the
+path's own command goes here when step 1 lands.
+
+**History: outside models, 2026-10-07 to 2026-12-03.** Everything below describes the tooling that wrote
+the 3,347 readable functions. It calls outside providers, which are no longer used; plan step 6
+archives it.
+
 - **Subsystems:** `wf convert --subsystem WHAT --file X.c FUNCTION...` (the
   [convert](workflows/convert.md) workflow). Claude picks the subsystem from
   functions the routes execute and answers the review pause; the review sheet
@@ -679,17 +688,9 @@ design, hard cases and review.
 
 ## 5. Readable code so far
 
-46 functions in `cport/src/game/` when written: sound (m4a mixer, music
-player, init), sprites (OAM building and queueing, projection, graphics
-residency), palette effects, frame pacing, event flags (all 16), battle
-helpers (6, model-written), overworld object layers and interaction areas
-(7, model-written), the NPC update loop and sprite pass, and the NPC state
-machine core. Each is listed with its evidence in `symbols/SYMBOLS.md`.
-Batch 3 of the model farm added 32 more (84 in all): NPC script plumbing
-(`npc_commands.c`), the object sprite API (`sprite_api.c`), and leaves
-grouped by bn6f file. The farm's later groups (1,340 functions in
-`leaves_farm_*.c` and `leaves_misc.c` by 2026-10-10) were regrouped by
-bn6f source on 2026-10-10 (`tools/layout.py`, §2 Layout).
+Counted, not listed: `tools/project_stats.py` prints readable functions split into thin adapters over
+typed C and register-form bodies (from `tools/abi/lint.py`), and how many of them the routes execute.
+Each function's evidence is in symbols/db; the State section below has the latest numbers.
 
 ## 6. The symbol database and the disassembly
 
@@ -815,19 +816,11 @@ from current source (version unknown). Hardware probes: `tools/flashcart/probe/`
 grid, then boots the port; `mktiming.py`: which WAITCNT settings the cart
 handles; results never reported, work paused).
 
-## 9. The self-scheduled loop
+## 9. Recurring prompts
 
-During a session the user asked for a recurring prompt (session-only cron,
-every 20 minutes while idle) that tells Claude to keep working. The user had
-it cancelled on 2026-10-08 ahead of an all-hands refactor; recreate it only
-when asked. Its text:
-
-> Recomp keep-working check (self-scheduled loop; the user asked for it). If you are already mid-task, finish it. Otherwise pick the highest-value item with no blocker and do it end to end: implement, verify (host difftest, CPU oracle, lockstep on all tools/traces routes, battle sweep when battle code changes), commit locally (never push), then give the user a 2-4 line summary.
-> Focus: readable C (the project goal). Flash-cart/Supercard work is paused by the user. Do not keep polishing the CPU-oracle harness unless a run finds something that could change game behaviour.
-> Rule (user, mandatory): every discovery about a symbol goes back into the bn6f disassembly and the symbol database (...).
-> Blockers: anything that needs the user (recordings, decisions). If the only remaining work is blocked, say so in one line and stop until the next check.
-> Backlog: 1. readable conversion of whole subsystems; 2. model farms for small leaf functions, one per provider, tracking cost per converted function; 3. coverage growth when it lets lockstep check more converted code; 4. keep notes and SESSIONS.md current.
-> Constraints: real BIOS, local git only, bn6f fixes on recomp-fixes with the ROM byte-identical, never print API keys. (Pacers: changed when the work needs it, since 2026-10-09.)
+Session crons are made only when the user asks for one (an hourly status during a goal, for example)
+and are deleted when the goal ends. The October keep-working loop is retired: it assumed outside model
+farms and a local-only repository.
 
 ## State
 
@@ -845,7 +838,9 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
   base); `tools/suite.sh -j 14` on the build host (spare Linux, `ssh alex@10.67.1.167`, repo `~/recomp`,
   arm-none-eabi-gcc 13.2.1 in `~/arm13`) passed all 123 in 573 s on 2026-12-07 (check/hw-warm, port
   0dd5e558 built from master 19d40330), with early handoff (§3).
-- **Open:** the ranked plan at the end of the assessment (waits for the user's approval); the NPC script
-  actions no route runs; the lifter improvements in §4's results.
+- **Plan:** the user adopted the assessment and its 10-step plan on 2026-12-07. Step 1 (the Claude
+  conversion path and a 30-function pilot) is running; step 2 (the 27 tracked `.sav` files) waits for the
+  user's decision; step 5 (these doc fixes and a repo CLAUDE.md) is done.
+- **Open:** the NPC script actions no route runs; the lifter improvements in §4's history.
 
-Last updated: 2026-12-07 04:16 EST
+Last updated: 2026-12-07 08:06 EST
