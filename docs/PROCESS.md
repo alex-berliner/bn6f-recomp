@@ -549,7 +549,9 @@ jobs (two emulators each) on 16 cores each runs about 1.25 times slower than alo
 prompt of r2 cannot cut r2b and r6 has none (above); r6 stays whole. Order: `tools/suite.sh` used to start
 scenarios by the frames after `from`, but the port (and an uncached original) replays from a cold boot to
 `from`, so scn_w4m_ncs (from 370680) started at 795 s and ended the run at 1337 s; it now sorts every route by
-its end frame.
+its end frame. Coverage: execution maps made on the spare for beastsp_r2a (6 min) and beastsp_r2b (18 min incl. states) and
+for the five re-based scenarios; `tools/coverage.py target --spare` reads 724 never-run target functions, the same as
+before the cut (goal 3: at most 734).
 
 Game RAM (`tools/traces/ramcheck_sections.py run`, then `analyze`; original only, dumps in
 $RAMCHECK_DIR, default ~/ramcheck): each section's EWRAM and IWRAM at route frame P - 3 (P the press that
