@@ -5,7 +5,8 @@
 # (tools/traces/beastsp.resets.toml, docs/PROCESS.md "Soft-reset split"; r2a/r2b are one reset section cut at a bedtime
 # prompt), which run side by side;
 # frames is the section's own end frame. Longer ones are cut further at plain game frames (docs/PROCESS.md, "Early
-# handoff"): beastsp_r6 into r6a (cold boot to 225000) and r6b (from 225000), r2b into r2b (to 190000), r2c and r2d;
+# handoff"): beastsp_r6 into r6a (cold boot to 225000), r6b (225000 to 248000, which lags: as many hardware frames as
+# the rest) and r6c (from 248000), r2b into r2b (to 190000), r2c and r2d;
 # a cut section's NAME.trace is a symlink to its route's trace (whose .poke and .sav it uses) and `from` its start.
 # from (4th column, empty for the other routes) marks a scenario (tools/traces/scenarios/NAME.toml, `wf scenario
 # build`, docs/workflows/scenario.md): a route that lockstep replays from game frame `from` (RAM handoff) to frames.
@@ -36,7 +37,8 @@ beastsp_r3	17225	1
 beastsp_r4	96086	1
 beastsp_r5	39598	1
 beastsp_r6a	225000	1
-beastsp_r6b	450132	1	225000
+beastsp_r6b	248000	1	225000
+beastsp_r6c	450132	1	248000
 beastsp_r7	74170	1
 beastsp_r8	63710	1
 beastsp_r9	303709	1

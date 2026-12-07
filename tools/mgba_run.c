@@ -618,11 +618,16 @@ int main(int argc, char **argv) {
      * mid-way from the original. */
     const char *handoff_dir = NULL;
     unsigned long handoff_g = 0;
-    /* --handoff-at H (with --handoff DIR G): apply the handoff when this ROM's
-     * own counter reads H (H < G: early in its cold boot) instead of G, then
-     * count on from G: the counter, keys and pokes go by G's timeline, so the
-     * replay skips the frames H..G-1 it would otherwise run first. */
+    /* --handoff-at H (with --handoff DIR G): apply the handoff at the first
+     * counter increment after this ROM's hardware frame H (early in its cold
+     * boot) instead of when the counter reads G, then count on from G: the
+     * counter, keys and pokes go by G's timeline, so the replay skips the
+     * frames it would otherwise run up to G. H is in hardware frames because a
+     * route that starts from a save sets the counter in frame 0 (a section's
+     * .poke: 0 -> 63709), so a counter value would never come. The increment
+     * is the program point the original's state was dumped at. */
     unsigned long handoff_at = 0;
+    unsigned long handoff_when = 0;   /* the counter value the handoff fires at: G, or the increment after hw frame H */
     int handoff_done = 0;
     /* --profile-game G0 G1: cycle profile from game frame G0 to G1 (needs
      * --game-frame-addr); input keeps following the trace while profiling. */
@@ -760,7 +765,7 @@ int main(int argc, char **argv) {
             handoff_dir = argv[++i];
             handoff_g = strtoul(argv[++i], 0, 0);
         }
-        else if (!strcmp(argv[i], "--handoff-at")) {         /* H: apply --handoff's state when this ROM's counter reads H, then count from G */
+        else if (!strcmp(argv[i], "--handoff-at")) {         /* H: apply --handoff's state at the first counter increment after hardware frame H, then count from G */
             handoff_at = strtoul(argv[++i], 0, 0);
         }
         else if (!strcmp(argv[i], "--dump-pre-handoff")) {  /* PREFIX: dump the destination's bus state at the moment do_handoff fires, BEFORE the overwrite */
@@ -1250,7 +1255,8 @@ int main(int argc, char **argv) {
         /* --handoff G: at the start of the first HW frame whose game counter
          * reads G, overwrite the game's regions from handoff_dir.  Pokes
          * before G are skipped from here on (next_poke is advanced). */
-        if (handoff_dir && !handoff_done && when == (handoff_at ? handoff_at : handoff_g) && game_frame_addr) {
+        if (handoff_dir && !handoff_done && !handoff_at) handoff_when = handoff_g;
+        if (handoff_dir && !handoff_done && handoff_when && when == handoff_when && game_frame_addr) {
             /* --dump-pre-handoff PREFIX: write the destination's bus state to
              * PREFIX_<G>.region.bin BEFORE do_handoff modifies anything, so we
              * can diff the destination's own state against what handoff is
@@ -1290,7 +1296,7 @@ int main(int argc, char **argv) {
             fprintf(stderr, "handoff: applying at game=%u hw=%u from %s\n", when, fr, handoff_dir);
             do_handoff(core, handoff_dir);
             handoff_done = 1;
-            if (handoff_at && handoff_at != handoff_g) {
+            if (handoff_at) {
                 /* The restored counter is the original's at G (the dump was
                  * taken where it had just become G): rebase the unwrapped count
                  * on it, and give the rest of this frame frame G-1's keys, as
@@ -1395,7 +1401,9 @@ int main(int argc, char **argv) {
         if (game_frame_addr) {
             for (unsigned k = 0; k < ndump_mem_at; k++)
                 if (!((dumped_mem_at >> k) & 1) && dump_mem_at[k] == when + 1) trig_t = when + 1;
-            if (handoff_dir && !handoff_done && (handoff_at ? handoff_at : handoff_g) == when + 1) trig_t = when + 1;
+            if (handoff_dir && !handoff_done && handoff_at && !handoff_when && fr >= handoff_at)
+                handoff_when = when + 1;    /* the next increment */
+            if (handoff_dir && !handoff_done && handoff_when == when + 1) trig_t = when + 1;
         }
         int ww_step = ww_len && game_frame_addr && when >= ww_from && when <= ww_to;
         if (pg_active || poke_step || ce_out || cnt_active || trig_t || ww_step) {
@@ -1690,5 +1698,10 @@ done:
         fprintf(stderr, "%lu illegal opcodes executed in all\n", g_illegal);
     printf("ran %u frames\n", frames);
     core->deinit(core);
+    if (handoff_dir && !handoff_done) {   /* the run compared nothing it was handed: say so */
+        fprintf(stderr, "handoff: never applied (no counter increment reached %lu)\n",
+                handoff_when ? handoff_when : handoff_g);
+        return 3;
+    }
     return 0;
 }

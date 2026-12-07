@@ -137,12 +137,12 @@ if [ -n "$SECTION_FROM" ]; then
       mv -T "$ENTRY.part.$$" "$ENTRY" 2>/dev/null || rm -rf "$ENTRY.part.$$"
     fi
   fi
-  # the port takes the original's state at its own game frame HANDOFF_AT (mgba_run --handoff-at) and counts
-  # on from SECTION_FROM, instead of replaying the route up to SECTION_FROM first
-  # (LOCKSTEP_HANDOFF_AT=off: replay up to SECTION_FROM as before; docs/PROCESS.md, "Early handoff")
-  HANDOFF_AT=${LOCKSTEP_HANDOFF_AT:-10}
-  [ "$HANDOFF_AT" != off ] && [ "$HANDOFF_AT" -lt "$SECTION_FROM" ] || HANDOFF_AT=
-  echo "port: cold boot, --handoff at $SECTION_FROM (orig state)${HANDOFF_AT:+ applied at its frame $HANDOFF_AT}, replay to $SEC_TO"
+  # the port takes the original's state at its first frame-counter increment after its hardware frame
+  # HANDOFF_AT (mgba_run --handoff-at) and counts on from SECTION_FROM, instead of replaying the route up to
+  # SECTION_FROM first (LOCKSTEP_HANDOFF_AT=off: replay up to SECTION_FROM as before; docs/PROCESS.md, "Early handoff")
+  HANDOFF_AT=${LOCKSTEP_HANDOFF_AT:-30}
+  [ "$HANDOFF_AT" != off ] || HANDOFF_AT=
+  echo "port: cold boot, --handoff at $SECTION_FROM (orig state)${HANDOFF_AT:+ applied after its hardware frame $HANDOFF_AT}, replay to $SEC_TO"
   "$MGBA" "$ROM" $RUN_ARGS --bios "$BIOS" --input "$TRACE" --until-game-frame "$((SEC_TO + 1))" --digest-every "$EVERY" --dump-save "$OUT/port.txt.sav" --handoff "$OUT" "$SECTION_FROM" ${HANDOFF_AT:+--handoff-at "$HANDOFF_AT"} $(poke_args "$ROM" "$TRACE") | grep digest > "$OUT/port.txt"
   # Filter/comparison: only the [SECTION_FROM, SEC_TO] window.
   STATUS=0

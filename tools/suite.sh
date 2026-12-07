@@ -51,7 +51,7 @@ OUT_DIR=$(realpath -m "$OUT_DIR")
 
 # the route list: "name frames long from" from routes.tsv (from: - for a whole route), longest first: a route with
 # a `from` (a scenario or a section) by the frames after FROM, since lockstep hands the port the original's state at
-# its own frame 10 (LOCKSTEP_HANDOFF_AT) instead of replaying it up to FROM; filtered
+# its first counter increment after hardware frame 30 (LOCKSTEP_HANDOFF_AT) instead of replaying it up to FROM; filtered
 LIST=$(awk -F'\t' '!/^#/ && NF >= 3 && $1 != "name" { f = ($4 == "" ? "-" : $4); print $2 - ($4 == "" ? 0 : $4), $1, $2, $3, f }' "$TRACES/routes.tsv" | sort -rn | awk '{ print $2, $3, $4, $5 }')
 if [ -n "$SELECT" ]; then
   for r in ${SELECT//,/ }; do

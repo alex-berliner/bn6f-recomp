@@ -234,22 +234,30 @@ layout mismatch directly, compile `printf("%zu", sizeof(struct mCore))` with and
 **Early handoff.** In section mode the port used to replay the route from its cold boot up to G and
 only then take the original's state, so a scenario 4312 frames long at game frame 370680 of beastsp_r2b
 (`scn_w4m_ncs`) cost the port 375000 frames, 862 s of a 19-minute suite, and a section could not be cut
-from a route without a save to start from. Since 2026-12-06 lockstep passes `mgba_run --handoff DIR G
---handoff-at 10`: the port takes the state when its own counter reads 10 (hardware frame 30 of the cold
-boot, already in `main_`'s loop), and mgba_run rebases its unwrapped game counter on the restored one
-(the original's at G), consumes the trace's keys up to G-1 for the rest of that frame and goes on by G's
-timeline (keys, pokes, digests), so the port runs only the frames it is compared on. The port's IWRAM
-runtime and stacks are kept as before (`do_handoff`); the I/O registers it does not restore were set by
-the port's own cold boot, and the checks found no difference: scn_vm_1 (722 checkpoints), scn_w4m_ncs
-(216) and beastsp_r6 from 225000 to 450132 (11257) all with 0 mismatches and equal end saves.
-`LOCKSTEP_HANDOFF_AT=off` gives the old replay, any other number another frame. A port digest missing in
-the compared window now fails the section (it meant the port crashed or the handoff never fired).
+from a route without a save to start from. Since 2026-12-07 lockstep passes `mgba_run --handoff DIR G
+--handoff-at 30`: the port takes the state at its first frame-counter increment after its hardware frame
+30 (already in `main_`'s loop; the increment is the program point the original's state was dumped at),
+and mgba_run rebases its unwrapped game counter on the restored one (the original's at G), consumes the
+trace's keys up to G-1 for the rest of that frame and goes on by G's timeline (keys, pokes, digests), so
+the port runs only the frames it is compared on. H counts hardware frames, not counter values: the first
+version (2026-12-06, `--handoff-at 10` as a counter value) never fired on routes that start from a save,
+whose `.poke` sets the counter in frame 0 (0 -> 63709 on beastsp_r9's sections), so those runs replayed
+from frame 0 as before, matched, and passed without the speed-up (beastsp_r6b/r6c 886 and 944 s, each r9
+scenario about 300 s of a 1004-s suite). mgba_run now exits 3 when a `--handoff` was never applied, which
+fails the section. Checked with the hardware-frame trigger (the port rebased at hardware frame 31 in each),
+0 mismatches and equal end saves: scn_vm_1 (722 checkpoints), scn_bo_r9_1 (451, from a save whose
+`.poke` sets the counter) and beastsp_r6c (10107). The port's IWRAM runtime and stacks are kept as before (`do_handoff`); the I/O
+registers it does not restore were set by the port's own cold boot. `LOCKSTEP_HANDOFF_AT=off` gives the
+old replay, any other number another hardware frame. A port digest missing in the compared window (at
+the multiples of EVERY) now fails the section too.
 
 It lets a long route be cut at any game frame: a section is a line in `routes.tsv` with a `from`, whose
 `NAME.trace` is a symlink to the route's trace (`poke_args`, lockstep and the suite follow the link to the
 route's `.poke` and `.sav`; `tools/coverage.py` counts the route's execution map for its sections, once).
 The original's side replays from the route's start to the section's end once and is cached. beastsp_r6 is
-`beastsp_r6a` (cold boot to 225000) and `beastsp_r6b` (225000 to 450132); beastsp_r2b keeps its name
+`beastsp_r6a` (cold boot to 225000), `beastsp_r6b` (225000 to 248000) and `beastsp_r6c` (248000 to
+450132): uncut, r6b (225000 to 450132) took 886 s of a 995-s suite, since its first 23,000 game frames lag
+(262,614 of its 525,199 hardware frames come before game frame 248260); beastsp_r2b keeps its name
 (scenarios are based on it) and ends at 190000, then `beastsp_r2c` (190000 to 363000) and `beastsp_r2d`
 (363000 to 536203).
 
