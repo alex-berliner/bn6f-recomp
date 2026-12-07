@@ -20,7 +20,8 @@ runs on the spare after each batch.
 | 2026-12-07 | retype batch 8: queue and source order | 40 | 37 | 36 | 696k | 44% / 64% | retype-8: 123 of 123 | 270af716 |
 | 2026-12-07 | retype batch 9: queue and source order | 40 | 39 | 39 | 816k | 46% / 64% | retype-9: 123 of 123 | 925709e5 |
 | 2026-12-07 | retype batch 10: queue and source order | 40 | 40 | 39 | 957k | 46% / 64% | retype-10: 123 of 123 | 026b1b4d |
-| 2026-12-07 | retype batch 11: queue and source order | 40 | 36 | 34 | 781k | 48% / 64% | retype-11: 123 of 123 | next commit |
+| 2026-12-07 | retype batch 11: queue and source order | 40 | 36 | 34 | 781k | 48% / 64% | retype-11: 123 of 123 | 9fb15b30 |
+| 2026-12-07 | retype batch 12: queue and source order | 40 | 38 | 38 | 413k | 49% / 64% | retype-12: 123 of 123 | next commit |
 
 Notes
 - The ow_player pilot: owMapObject_handlePlayerInteract_809D9E0 passed its 40 captured calls and failed 21 routes; it was taken out.
@@ -43,3 +44,5 @@ Notes
 - Retype batch 11: the gate's preserves check failed on battle_main_8007800, chatbox_event163Progress_81273B4,
   paintMapEventTileBlock_81273F0 and sub_813CBCC (typed forms that leave r4 to r6 changed, which farm.py's test does not
   see); they were taken out and the batch ran again (clean build, full suite).
+- Retype batch 12: the gate's preserves check failed on CopyWords and CopyByEightWords (the typed forms may leave the v flag
+  changed where the original never writes it); they were taken out and the batch ran again (clean build, full suite).

@@ -194,41 +194,33 @@ Next sound_dispatchTask_8000630(void) {
 }
 
 /* ── sound_dispatchSoundRequest_8000642 ── */
-/* sound_dispatchSoundRequest_8000642(r0 = sound id, r1/r2 = parameters):
- * Dispatch a sound request. The handler routine for the given sound id is
- * looked up in the table at off_8000704 and passed, together with the shared
- * sound callback battle_smashApplyState, to the dispatcher sound_8000808.
- *
- * On return: r3 = the incoming r10 (the original stashes r10 across the call
- * and hands it back in r3), r4-r7 and r10 are preserved, and c/v are whatever
- * sound_8000808 last left them as. */
-Next sound_dispatchSoundRequest_8000642(void) {
-    /* The original pushes r4-r7/r10 around the call; sound_8000808 may
-     * clobber r7 and r10, so keep caller values in locals to restore them. */
-    u32 caller_r4  = R4;
-    u32 caller_r5  = R5;
-    u32 caller_r6  = R6;
-    u32 caller_r7  = R7;
-    u32 caller_r10 = R10;
-
-    /* Fetch the handler pointer for this sound id. */
-    R7 = A_off_8000704;                 /* handler table base */
-    R0 = LD32(R7 + (R0 << 2));          /* handler for sound id in r0 */
-
-    /* sound_8000808 receives the handler in r0, the raw parameters in r1/r2,
-     * the shared callback in r3, and keeps the table pointer in r7. */
-    R3 = A_battle_smashApplyState | 1;             /* Thumb entry of the callback */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool c, v; } call_sound_8000808_result_sound_dispatchSoundRequest_8000642;
+/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
+static inline call_sound_8000808_result_sound_dispatchSoundRequest_8000642 call_sound_8000808_sound_dispatchSoundRequest_8000642(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(sound_8000808);
+    return (call_sound_8000808_result_sound_dispatchSoundRequest_8000642){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Hand the saved r10 back in r3 and restore everything the dispatcher
-     * may have disturbed. These moves do not touch the flags, so c/v from
-     * the call pass straight through to the caller. */
-    R3  = caller_r10;
-    R10 = caller_r10;
-    R7  = caller_r7;
-    R6  = caller_r6;
-    R5  = caller_r5;
-    R4  = caller_r4;
+/* Dispatch sound request `request_idx` through the handler table at
+ * A_off_8000704. Each entry is a 32-bit handler pointer; the handler is
+ * run by sound_8000808 with the battle_smashApplyState+1 callback. */
+static void sound_dispatch_request(u32 request_idx, u32 arg1, u32 arg2) {
+    u32 handler = LD32(A_off_8000704 + (request_idx << 2));
+    call_sound_8000808_sound_dispatchSoundRequest_8000642(handler, arg1, arg2, A_battle_smashApplyState + 1);
+}
+
+/* sound_dispatchSoundRequest_8000642(r0 = request index, r1, r2) -> r3 = r10 (unchanged).
+ * r4-r7 and r10 are preserved. The original loads the table base into r7 only
+ * as scratch and pops the caller's r7 back, so r7 is not written here. */
+Next sound_dispatchSoundRequest_8000642(void) {
+    u32 saved_r10 = R10;
+    sound_dispatch_request(R0, R1, R2);
+    R3 = saved_r10;
     RETURN_TO_CALLER();
 }
 
@@ -267,27 +259,34 @@ Next sound_dispatchSmashHandler_8000672(void) {
 }
 
 /* ── sound_dispatchCueHandler_800068A ── */
-/* sound_dispatchCueHandler_800068A(r0 = sound cue index, r1 = argument, r10 = context):
- * Look up the handler word for a sound cue in the cue table at off_8000704
- * and dispatch it through sound_8000808 together with the caller's context
- * (r10) and the shared sound callback battle_smashFx_SetParams_814E87C. sound_8000808 uses r10
- * as scratch, so this wrapper saves it around the call; the restored value
- * is handed back to the caller in both r10 and r2. */
-Next sound_dispatchCueHandler_800068A(void) {
-    u32 cueIndex = R0;
-    u32 savedContext = R10;
-
-    R0 = LD32(A_off_8000704 + cueIndex * 4);   /* handler for this cue */
-    R2 = savedContext;                         /* context passed as a2  */
-    R3 = A_battle_smashFx_SetParams_814E87C | 1;                    /* shared callback       */
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n, c, v; } call_sound_8000808_result_sound_dispatchCueHandler_800068A;
+/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
+static inline call_sound_8000808_result_sound_dispatchCueHandler_800068A call_sound_8000808_sound_dispatchCueHandler_800068A(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(sound_8000808);
+    return (call_sound_8000808_result_sound_dispatchCueHandler_800068A){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* sound_8000808 clobbers r10; the original pops its saved copy back
-     * and leaves the restored value in r2 as well. */
-    R10 = savedContext;
-    R2 = savedContext;
+/* sound_dispatchCueHandler_800068A: look up a cue's handler pointer in the table at
+ * off_8000704 and pass it to sound_8000808 with the fixed battle_smashFx parameter block.
+ * r1 and the saved r10 are forwarded as arguments. The original restores r10 through a
+ * push/pop, so the result is r10 itself, which the adapter writes to r2. */
+#define SOUND_CUE_HANDLER_TABLE A_off_8000704
+#define SOUND_CUE_HANDLER_ARG   (A_battle_smashFx_SetParams_814E87C + 1)
 
+static u32 dispatch_cue(u32 cueIndex, u32 r1Arg, u32 r10Value) {
+    /* Table of u32 handler pointers, indexed by cue index * 4. */
+    u32 handler = LD32(SOUND_CUE_HANDLER_TABLE + (cueIndex << 2));
+    call_sound_8000808_sound_dispatchCueHandler_800068A(handler, r1Arg, r10Value, SOUND_CUE_HANDLER_ARG);
+    return r10Value;
+}
+
+Next sound_dispatchCueHandler_800068A(void) {
+    R2 = dispatch_cue(R0, R1, R10);
     RETURN_TO_CALLER();
 }
 
@@ -335,215 +334,228 @@ Next sound_80006A2(void) {
 }
 
 /* ── musicGameState_8000784 ── */
-/* musicGameState_8000784(r0, r2 = sound-driver args, r10 = Toolkit):
- * Forward a music-state request to the sound driver (sound_8000808) with the
- * callback sound_tickAllMusicPlayers_814EA58 in r3, keeping r10 safe across the call. Afterwards,
- * flag the game state so the engine treats background music as switched off
- * (bgMusicIndicator = 0xFF).
- * r0 ends as 0xFF (NZ set by the "mov r0,#0xFF"), r1 = incoming r10,
- * r3 = callback address; r4/r5/r6/r7/r10 pass through untouched. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6; bool c, v; } call_sound_8000808_result_musicGameState_8000784;
+/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
+static inline call_sound_8000808_result_musicGameState_8000784 call_sound_8000808_musicGameState_8000784(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sound_8000808);
+    return (call_sound_8000808_result_musicGameState_8000784){ R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Music tick for the game-state update: hand the tick to the sound driver, then
+ * clear the background-music indicator to 0xFF (no track). The driver call
+ * leaves the carry and overflow flags set; the caller's NZ update does not touch them.
+ * Returns the toolkit pointer, which the original leaves in r1. */
+static u32 music_game_state_tick(u32 r0_in, u32 r2_in, u32 toolkit) {
+    call_sound_8000808_musicGameState_8000784(r0_in, toolkit, r2_in, A_sound_tickAllMusicPlayers_814EA58 + 1);
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    ST8(game_state + oGameState_BGMusicIndicator, 0xFF);
+    return toolkit;
+}
+
+/* musicGameState_8000784(r0, r2) -> r0 = 0xFF, r1 = r10 (restored), NZ from 0xFF */
 Next musicGameState_8000784(void) {
-    u32 toolkit = R10;
-
-    R1 = toolkit;                    /* saved r10, passed as arg to the driver */
-    R3 = A_sound_tickAllMusicPlayers_814EA58 | 1;          /* music-state handler callback (thumb) */
-    GUEST_CALL(sound_8000808);       /* r0 and r2 pass through unchanged */
-
-    /* restore the values the original keeps across the call */
-    R10 = toolkit;
-    R1 = toolkit;
-
-    /* original loads the gamestate pointer into r7 here, but r7 is then
-     * restored from the stack by "pop {r7,pc}" -- it must stay unchanged. */
-    u32 gamestate = LD32(toolkit + oToolkit_GameStatePtr);
-
-    R0 = 0xFF;                       /* Thumb "mov r0,#0xFF" sets NZ */
+    R1 = music_game_state_tick(R0, R2, R10);
+    R0 = 0xFF;
     SET_FLAGS_NZ(R0);
-    ST8(gamestate + oGameState_BGMusicIndicator, R0);
-
     RETURN_TO_CALLER();
 }
 
 /* ── zeroFill_80007B2 ── */
-/* zeroFill_80007B2: zero-fill the work memBlock (whose address is held at
- * dword_200A490) with 0x20C bytes of zeroes. Preserves r2/r3; the c and v
- * flags are whatever ZeroFillByWord leaves behind. */
-Next zeroFill_80007B2(void) {
-    R0 = A_dword_200A490;
-    R1 = 0x20C; /* numWords */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool c, v; } call_ZeroFillByWord_result_zeroFill_80007B2;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_zeroFill_80007B2 call_ZeroFillByWord_zeroFill_80007B2(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_zeroFill_80007B2){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clear the shared 0x20C-unit block at dword_200A490 (ZeroFillByWord's size argument). */
+static void clear_shared_block(void) {
+    call_ZeroFillByWord_zeroFill_80007B2(A_dword_200A490, 0x20C);
+}
+
+/* zeroFill_80007B2: inputs lr; outputs none; clobbers nz c v r0 r1 lr; preserves r2 r3 */
+Next zeroFill_80007B2(void) {
+    clear_shared_block();
     RETURN_TO_CALLER();
 }
 
 /* ── sound_8000808 ── */
-/* sound_8000808(r0-r3 = sound request):
- * Append a 16-byte sound request (the four words in r0-r3) to the request
- * queue whose address is stored at dword_200A490. The queue header word
- * (offset 0) is the number of pending requests; request slots are 16 bytes
- * each, starting at offset 0xC. If the queue already holds 0x20 requests,
- * the new request is silently dropped.
+/* sound_8000808: appends one 16-byte entry (r0..r3) to the sound queue at
+ * A_dword_200A490. The first word is the entry count, entries start at +0x0C,
+ * and the queue holds at most 0x20 entries (checked as a signed value).
  *
- * Flag behaviour matches the original: when the queue is full the caller
- * sees the flags of "CMP count, #0x20"; otherwise those of the ADDS that
- * forms the slot address. r4-r7 are preserved. */
-Next sound_8000808(void) {
+ * The flags follow the original's last flag-setting instruction, which differs
+ * by path. Both paths are expressed as ADDS(lhs, rhs):
+ *   full queue: CMP count, #0x20 equals ADDS count, -0x20 (same NZCV)
+ *   queued:     the final ADDS of (count << 4) + 0x0C and the queue base
+ */
+#define SOUND_QUEUE_CAPACITY    0x20
+#define SOUND_QUEUE_HEADER      0x0C
+#define SOUND_QUEUE_ENTRY_SIZE  16
+
+typedef struct {
+    u32 lhs;
+    u32 rhs;
+} FlagOperands;
+
+static FlagOperands sound_queue_push(u32 a0, u32 a1, u32 a2, u32 a3) {
     u32 queue = A_dword_200A490;
     u32 count = LD32(queue);
+    FlagOperands flags;
 
-    if ((s32)count >= 0x20) {
-        /* Queue full: drop the request. */
-        SET_FLAGS_CMP(count, 0x20);
-        RETURN_TO_CALLER();
+    if ((s32)count >= SOUND_QUEUE_CAPACITY) {
+        /* Queue full: nothing is written. */
+        flags.lhs = count;
+        flags.rhs = (u32)-SOUND_QUEUE_CAPACITY;   /* 0xFFFFFFE0 */
+        return flags;
     }
 
-    /* Claim the next slot. */
+    /* Bump the count, then write the entry after the header. */
     ST32(queue, count + 1);
+    u32 entry_offset = (count << 4) + SOUND_QUEUE_HEADER;
+    flags.lhs = entry_offset;
+    flags.rhs = queue;
 
-    /* Slot address: queue base + count * 16 + 0xC (flags come from the
-     * final add, as in the original's `adds r7, r7, r5`). */
-    u32 slot = (count << 4) + 0xC;
-    SET_FLAGS_ADD(slot, queue);
-    u32 entry = queue + slot;
+    u32 entry = entry_offset + queue;
+    ST32(entry, a0);
+    ST32(entry + 4, a1);
+    ST32(entry + 8, a2);
+    ST32(entry + 12, a3);
+    return flags;
+}
 
-    ST32(entry + 0,  R0);
-    ST32(entry + 4,  R1);
-    ST32(entry + 8,  R2);
-    ST32(entry + 12, R3);
-
+/* sound_8000808(r0..r3 = entry words) -> flags only; r4..r7 are preserved. */
+Next sound_8000808(void) {
+    FlagOperands flags = sound_queue_push(R0, R1, R2, R3);
+    SET_FLAGS_ADD(flags.lhs, flags.rhs);
     RETURN_TO_CALLER();
 }
 
 /* ── ZeroFillByByte ── */
-/* ZeroFillByByte(r0 = destination, r1 = byte count): fill the given range
- * with zero bytes, one byte per iteration, walking backwards from the end.
- * r0-r2 and LR are preserved; the flags left behind are those of the final
- * loop-counter decrement (SUBS r1, #1), which callers may branch on. */
-Next ZeroFillByByte(void) {
-    u32 dest = R0;
-    u32 count = R1;
-
+/* Zero num_bytes bytes starting at dst, filling from the end backwards.
+ * Leaves r0-r2 as they came in; the final decrement leaves Z set, N clear, C set, V clear. */
+static void zero_fill_bytes(u32 dst, u32 num_bytes) {
+    u32 offset = num_bytes;
     do {
-        /* SUBS count, #1: decrement first, and leave the flags from this
-         * subtraction behind (they are what the caller sees on exit). */
-        SET_FLAGS_CMP(count, 1);
-        count -= 1;
-        ST8(dest + count, 0);
-    } while (count != 0);
+        offset -= 1;
+        ST8(dst + offset, 0);
+    } while (offset != 0);
+}
 
+/* ZeroFillByByte(r0 = dst, r1 = num_bytes); r0-r2 preserved, flags as after SUBS 1, 1 */
+Next ZeroFillByByte(void) {
+    zero_fill_bytes(R0, R1);
+    SET_FLAGS_CMP(1u, 1u);
     RETURN_TO_CALLER();
 }
 
 /* ── ZeroFillByWord ── */
-/* ZeroFillByWord(r0 = dest, r1 = size in bytes):
- * Clears `size` bytes at `dest` to zero, a word at a time, via BIOS CpuSet.
- * The zero source word is kept in a stack slot and passed with the "fixed
- * source" mode bit so only the destination is written.
- * Preserves r0-r3 and LR; flags are left by the `adds r1, r0, #0` (the
- * encoding of `mov r1, r0`) followed by `movs r0, #0`:
- * N=0, Z=1, C=0 (dest + 0 never carries), V=0 (no overflow possible). */
-
-/* CpuSet control word: 32-bit transfer with fixed (non-incrementing) source;
- * the low bits hold the transfer length in words. */
-#define CPUSET_MODE_FIXED_SRC_32BIT 0x5000000u
-
-Next ZeroFillByWord(void) {
-    u32 dest = R0;
-    u32 size_bytes = R1;
-    u32 saved_r2 = R2;
-    u32 saved_r3 = R3;
-
-    /* mov r1, r0 is encoded as adds r1, r0, #0: copy dest into r1 while
-     * setting the flags (C and V are cleared, since dest + 0 can neither
-     * carry out of bit 31 nor overflow). */
-    SET_FLAGS_ADD(dest, 0);
-
-    /* Reserve one word of stack to hold the fill value. */
-    u32 zero_word = SP -= 4;
-    ST32(zero_word, 0);
-    SET_FLAGS_NZ(0);            /* movs r0,#0: Z set, N clear; C/V unchanged */
-
-    R0 = zero_word;             /* src  = the zero word on the stack */
-    R1 = dest;                  /* dest = caller's buffer */
-    R2 = CPUSET_MODE_FIXED_SRC_32BIT | (size_bytes >> 2); /* word count */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
+static inline void call_SWI_CpuSet_ZeroFillByWord(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(SWI_CpuSet);
+}
 
+/* Zero-fill num_bytes at dest with BIOS CpuSet (fixed source, 32-bit units).
+ * The source is one zero word on the guest stack. */
+static void zero_fill_by_word(u32 dest, u32 num_bytes) {
+    u32 word_count = num_bytes >> 2;
+    u32 control = 0x5000000u | word_count;   /* bit 24: fixed source, bit 26: 32-bit */
+
+    /* register form: the CpuSet source word lives in the guest stack frame,
+     * so its guest address is the stack pointer itself. */
+    SP -= 4;
+    ST32(SP, 0);
+    call_SWI_CpuSet_ZeroFillByWord(SP, dest, control);
     SP += 4;
+}
 
-    /* pop {r0-r3,pc}: the argument registers survive the call unchanged. */
-    R0 = dest;
-    R1 = size_bytes;
-    R2 = saved_r2;
-    R3 = saved_r3;
+/* ZeroFillByWord(r0 = dest, r1 = num_bytes) -> nothing.
+ * The original pushes and pops r0-r3 and lr around the BIOS call, so they
+ * come back to their entry values. The wrapper call clobbers them, so the
+ * entry values are saved in locals and restored after the call.
+ * Flags end as Z=1 N=0 C=0 V=0 (as in the previous version). */
+Next ZeroFillByWord(void) {
+    u32 entry_r0 = R0, entry_r1 = R1, entry_r2 = R2, entry_r3 = R3, entry_lr = LR;
+    zero_fill_by_word(entry_r0, entry_r1);
+    R0 = entry_r0, R1 = entry_r1, R2 = entry_r2, R3 = entry_r3, LR = entry_lr;
+    SET_FLAGS_ADD(0, 0);
     RETURN_TO_CALLER();
 }
 
 /* ── ZeroFillByEightWords ── */
-/* CpuFastSet mode bit 24: fill the destination with the single source word
- * instead of copying. */
-#define CPUFILL_MODE 0x1000000u
-
-/* ZeroFillByEightWords(r0 = destination, r1 = length in bytes):
- * Zero a buffer through the BIOS CpuFastSet in fill mode (the BIOS copies
- * eight words per burst, hence the name). A single zero word kept briefly
- * on the stack serves as the fill source. r0-r3 and LR are preserved for
- * the caller.
- *
- * Flag behaviour: the last flag-setting instruction before the BIOS call is
- * `mov r0, #0` (encoded MOVS), so the call is entered with N=0, Z=1; C/V are
- * whatever the preceding `mov r1, r0` (encoded ADDS r1, r0, #0) left, i.e.
- * clear for any pointer. The BIOS call itself leaves the flags untouched, so
- * the caller sees N=0, Z=1, C=0, V=0. */
-Next ZeroFillByEightWords(void) {
-    u32 dest = R0;
-    u32 savedR0 = R0, savedR1 = R1, savedR2 = R2, savedR3 = R3;
-
-    /* r2 = fill mode | length in words (the original computed this from
-     * `lsr r1, r1, #2` + `orr r2, r1`; its flag side effects are dead). */
-    R2 = CPUFILL_MODE | (R1 >> 2);
-    R1 = dest;                      /* BIOS destination pointer */
-
-    /* Flags as left by `mov r1, r0` (ADDS r1, r0, #0): C/V clear for any
-     * address; N/Z are immediately overwritten below but modelled anyway. */
-    SET_FLAGS_ADD(dest, 0);
-
-    /* One zero word on the stack is the fill source. */
-    SP -= 4;
-    ST32(SP, 0);
-
-    /* `mov r0, #0` (MOVS) is the final flag-setting instruction: N=0, Z=1. */
-    SET_FLAGS_NZ(0);
-    R0 = SP;                        /* BIOS source pointer */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SWI_CpuFastSet has no typed C interface yet */
+static inline void call_SWI_CpuFastSet_ZeroFillByEightWords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(SWI_CpuFastSet);
+}
 
-    SP += 4;
+/* CpuFastSet mode bit: keep reading the same source word (fill instead of copy). */
+#define CPUFASTSET_FILL_MODE 0x1000000
 
-    /* The BIOS call clobbers r0-r3; the original pushed them and pops them
-     * back, so hand the caller's values through untouched. */
-    R0 = savedR0;
-    R1 = savedR1;
-    R2 = savedR2;
-    R3 = savedR3;
+/* The original's frame: r0-r3 and lr (20 bytes) plus the zero word below them. */
+#define ZERO_FILL_FRAME_SIZE 24
+
+/* Zero `size` bytes at `dest` with the BIOS fast fill, which works in blocks of
+ * eight words. All of r0-r3 are left as the caller had them. */
+/* register form: the BIOS reads the fill value through the guest address of a
+ * stack word, and the caller's r0-r3 must survive the call */
+static void zero_fill(u32 dest, u32 size) {
+    u32 caller_r2 = R2;
+    u32 caller_r3 = R3;
+
+    SP -= ZERO_FILL_FRAME_SIZE;
+    ST32(SP, 0);
+    call_SWI_CpuFastSet_ZeroFillByEightWords(SP, dest, CPUFASTSET_FILL_MODE | (size >> 2));
+    SP += ZERO_FILL_FRAME_SIZE;
+
+    R0 = dest;
+    R1 = size;
+    R2 = caller_r2;
+    R3 = caller_r3;
+}
+
+/* ZeroFillByEightWords(r0 = destination, r1 = size in bytes) */
+Next ZeroFillByEightWords(void) {
+    zero_fill(R0, R1);
+    SET_FLAGS_ADD(0, 0);
     RETURN_TO_CALLER();
 }
 
 /* ── CopyBytes ── */
-/* CopyBytes(r0 = source end, r1 = destination end, r2 = byte count):
- * Copies r2 bytes backwards, from src[count-1] down to src[0]. Copying in
- * decreasing address order makes this safe for overlapping regions where
- * dst > src (e.g. shifting a buffer's contents towards higher addresses).
- *
- * Outputs: r2 = 0, r3 = the last byte copied (i.e. src[0]).
- * Flags come from the final "subs r2, #1", which is the decrement that
- * produced the 0 that ended the loop — that decrement always started from
- * r2 == 1, so: Z=1, C=1 (no borrow), V=0. */
-Next CopyBytes(void) {
+/* Copy `count` bytes from src to dst, walking from the last byte down to the first,
+ * as the original loop does. Returns the last byte copied (the one at src[0]).
+ * With count == 0 the original wraps around and copies 2^32 times, and so does this loop. */
+static u8 copy_bytes_backward(u32 src, u32 dst, u32 count) {
+    u8 last = 0;
+    u32 index = count;
     do {
-        R2 = R2 - 1;
-        R3 = LD8(R0 + R2);
-        ST8(R1 + R2, R3);
-    } while (R2 != 0);
+        index--;
+        last = LD8(src + index);
+        ST8(dst + index, last);
+    } while (index != 0);
+    return last;
+}
 
-    /* Equivalent to the last "subs r2, #1" (1 - 1 == 0). */
+/* CopyBytes(r0 = src, r1 = dst, r2 = count) -> r2 = 0, r3 = last byte copied */
+Next CopyBytes(void) {
+    R3 = copy_bytes_backward(R0, R1, R2);
+    R2 = 0;
+    /* The final SUBS r2, #1 goes 1 -> 0: Z=1, N=0, C=1 (no borrow), V=0, which is CMP 1, 1. */
     SET_FLAGS_CMP(1, 1);
     RETURN_TO_CALLER();
 }
@@ -636,77 +648,93 @@ Next CopyByEightWords(void) {
 }
 
 /* ── HalfwordFill ── */
-/* HalfwordFill(r0 = dest, r1 = byte count, r2 = halfword value):
- * fill r1 bytes at dest with the halfword in r2 by handing CpuSet a
- * halfword-mode fill (0x1000000 | count/2). CpuSet reads the fill value
- * through a source pointer, so the value is parked on the stack for the
- * duration of the call.
- * r0-r3 are restored to their incoming values (the original pushes/pops
- * them); the returned flags are those of the Thumb "mov r1, r0" (LSLS
- * r1, r0, #0), i.e. the same NZCV as computing dest + 0. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
+static inline void call_SWI_CpuSet_HalfwordFill(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SWI_CpuSet);
+}
+
+/* HalfwordFill(r0 = dest, r1 = halfword count, r2 = fill value) -> r2
+ * Fills dest with halfword_count halfwords of fill_value using BIOS CpuSet in fill mode.
+ * The fill word is staged in a stack slot because CpuSet reads its source from memory. */
+static u32 fill_halfwords(u32 dest, u32 halfword_count, u32 fill_value) {
+    /* register form: the fill word lives in a stack slot whose guest address is passed to CpuSet.
+     * The original's 20-byte register save area is not reproduced; the slot sits at the same address. */
+    SP -= 24;
+    ST32(SP, fill_value);
+    /* CpuSet counts words; bit 24 selects fill mode */
+    call_SWI_CpuSet_HalfwordFill(SP, dest, 0x1000000 | (halfword_count >> 1));
+    SP += 24;
+    return fill_value;
+}
 
 Next HalfwordFill(void) {
+    /* The BIOS call clobbers r0, r1 and r3; the original restores them on return, so keep copies */
     u32 dest = R0;
-    u32 byteCount = R1;
-    u32 value = R2;
-    u32 savedR3 = R3;
-
-    u32 mode = 0x1000000u | (byteCount >> 1); /* halfword transfer, unit count = bytes/2 */
-
-    u32 slot = SP -= 4;
-    ST32(slot, value);
-
-    R0 = slot;   /* src: pointer to the fill value */
-    R1 = dest;
-    R2 = mode;
-    R3 = value;
-    GUEST_CALL(SWI_CpuSet);
-
-    SP = slot + 4;
-
-    /* pop {r0-r3}: everything back as it arrived */
+    u32 halfword_count = R1;
+    u32 saved_r3 = R3;
+    R2 = fill_halfwords(dest, halfword_count, R2);
     R0 = dest;
-    R1 = byteCount;
-    R2 = value;
-    R3 = savedR3;
-
-    SET_FLAGS_ADD(dest, 0); /* flags of "mov r1, r0": n/z from dest, c/v cleared */
-
+    R1 = halfword_count;
+    R3 = saved_r3;
     RETURN_TO_CALLER();
 }
 
 /* ── FillByEightWords ── */
-/* FillByEightWords(r0 = destination address, r1 = length in bytes, r2 = fill word):
- * Fills memory via the BIOS CpuFastSet in fixed-source (fill) mode: the word in r2
- * is written to r0 for r1/4 words. The fill word is passed through a slot on the
- * guest stack because CpuFastSet takes its source by pointer. r0-r3 are preserved. */
-Next FillByEightWords(void) {
-    u32 dest = R0;
-    u32 length = R1;
-    u32 fill = R2;
-    u32 savedR3 = R3;
-
-    u32 fillOnStack = SP -= 4;
-    ST32(fillOnStack, fill);
-
-    R0 = fillOnStack;                    /* src: pointer to the fill word */
-    R1 = dest;                           /* dst: address to fill */
-    R2 = 0x1000000 | (length >> 2);      /* fixed-source mode, count in words */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SWI_CpuFastSet has no typed C interface yet */
+static inline void call_SWI_CpuFastSet_FillByEightWords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(SWI_CpuFastSet);
+}
 
-    SP += 4;
+/* FillByEightWords: fill (byte_count / 4) words at dest with value, using the
+ * CpuFastSet fill mode. The original pushes r0-r3 and lr onto the stack, stages
+ * value in the word just below that frame, and calls CpuFastSet with that word
+ * as the source. The pop restores r0-r3 on return, so the adapter restores them too.
+ * The stack frame is written from the SP passed in, so no guest register is used
+ * in the typed code. */
+static void fill_by_eight_words(u32 dest, u32 byte_count, u32 value,
+                                u32 saved_r3, u32 return_addr, u32 sp) {
+    /* push {r0-r3,lr}: the saved values sit in the 20 bytes below the entry SP */
+    ST32(sp - 20, dest);
+    ST32(sp - 16, byte_count);
+    ST32(sp - 12, value);
+    ST32(sp - 8, saved_r3);
+    ST32(sp - 4, return_addr);
 
-    R0 = dest;
-    R1 = length;
-    R2 = fill;
-    R3 = savedR3;
+    /* sub sp, #4; str value, [sp]: the fill source word, then CpuFastSet with fill mode */
+    ST32(sp - 24, value);
+    call_SWI_CpuFastSet_FillByEightWords(sp - 24, dest, 0x01000000u | (byte_count >> 2));
+}
+
+/* FillByEightWords(r0 = dest, r1 = byte count, r2 = fill value) -> r1 unchanged.
+ * The wrapper call clobbers r0-r3, so they are restored from the entry values. */
+Next FillByEightWords(void) {
+    u32 entry_r0 = R0, entry_r1 = R1, entry_r2 = R2, entry_r3 = R3;
+    fill_by_eight_words(entry_r0, entry_r1, entry_r2, entry_r3, LR, SP);
+    R0 = entry_r0;
+    R1 = entry_r1;
+    R2 = entry_r2;
+    R3 = entry_r3;
     RETURN_TO_CALLER();
 }
 
 /* ── clearWord_e200AC1C ── */
-/* clearWord_e200AC1C: clear the word at eGfxTransferQueueCount (set it to 0). */
-Next clearWord_e200AC1C(void) {
+/* Zero the GFX transfer queue counter. */
+static void clear_gfx_transfer_queue_count(void) {
     ST32(A_eGfxTransferQueueCount, 0);
+}
+
+/* clearWord_e200AC1C: 08000A3C-08000A44 THUMB, bn6f asm00_0.s:918
+ * inputs: lr; outputs: none; clobbers: nz r0 r1 */
+Next clearWord_e200AC1C(void) {
+    clear_gfx_transfer_queue_count();
     RETURN_TO_CALLER();
 }
 
@@ -818,136 +846,167 @@ Next QueueGFXTransfersInList(void) {
 }
 
 /* ── memory_bcdConvert ── */
-/* memory_bcdConvert: convert the value in r0 to packed BCD (8 decimal digits,
- * 4 bits each, most significant digit in the top nibble).
- * If the CMP against 99999999 says the value is not below the limit (N clear),
- * the sentinel 0x99999999 is returned instead and r2/r3 are left untouched.
- * On success r2 holds the packed BCD result, r1 the last divisor used (1) and
- * r3 the wound-down loop counter (0). Flags report on the returned value.
- * r4/r7 are saved and restored. */
-#define BCD_MAX_VALUE 99999999u   /* = 0x05F5E0FF, largest convertible value */
-#define BCD_SENTINEL  0x99999999u /* "out of range" marker, all BCD 9s */
+/* memory_bcdConvert: packs r0 into 8 BCD nibbles, saturating at 99999999.
+ * Inputs: r0 = value. r2 and r3 are passed through (the saturated path leaves them unchanged;
+ * the loop path leaves them as the final digits and 0).
+ * Flags: the original's last flag-setting op is either CMP value, 99999999 (saturated path)
+ * or ADDS digits, 0 (conversion path). Both are returned as ADDS operands, since
+ * ADDS value, -99999999 yields the same NZCV as CMP value, 99999999. */
 
-Next memory_bcdConvert(void) {
-    u32 value = R0;
+typedef struct {
+    u32 r0, r1, r2, r3;   /* results written back to the registers */
+    u32 flag_a, flag_b;   /* operands for SET_FLAGS_ADD in the adapter */
+} BcdResult;
 
-    /* The original branches on the N flag of value - limit, so replicate the
-     * subtraction (with wraparound) rather than doing a plain signed compare. */
-    u32 diff = value - BCD_MAX_VALUE;
-    SET_FLAGS_CMP(value, BCD_MAX_VALUE);
+static BcdResult bcd_convert(u32 value, u32 r2_in, u32 r3_in) {
+    BcdResult res;
 
-    if ((s32)diff >= 0) {
-        /* Out of range: return the sentinel, leave r2/r3 as the caller set them. */
-        R0 = BCD_SENTINEL;
-        R1 = BCD_MAX_VALUE;
-        RETURN_TO_CALLER();
+    /* Saturate when value - 99999999 is non-negative (signed N flag clear). */
+    if ((s32)(value - 99999999u) >= 0) {
+        res.r0 = 0x99999999;
+        res.r1 = 99999999u;
+        res.r2 = r2_in;
+        res.r3 = r3_in;
+        res.flag_a = value;
+        res.flag_b = 0u - 99999999u;   /* -99999999: same NZCV as CMP value, 99999999 */
+        return res;
     }
 
-    u32 result = 0;
-    u32 table = A_off_8000C34; /* {10000000, 1000000, ..., 10, 1} */
+    /* Convert: for each decimal place (10^7 down to 1), count how many times
+     * it fits by repeated subtraction, and pack the count into one nibble. */
+    u32 digits = 0;
+    u32 remainder = value;
     u32 divisor = 0;
-
-    R3 = 8;
-    do {
-        result <<= 4;
-        divisor = LD32(table);
-        table += 4;
-
-        u32 digit = 0;
-        while ((s32)value >= (s32)divisor) {
-            value -= divisor;
-            digit++;
+    for (u32 i = 0; i < 8; i++) {
+        digits <<= 4;
+        divisor = LD32(A_off_8000C34 + 4 * i);
+        u32 count = 0;
+        while ((s32)(remainder - divisor) >= 0) {
+            remainder -= divisor;
+            count++;
         }
-        result |= digit;
-    } while (--R3 != 0);
+        digits |= count;
+    }
 
-    R0 = result;
-    R1 = divisor; /* always 1 after the last pass */
-    R2 = result;
-    /* mov r0, r2 is encoded as ADDS r0, r2, #0 in Thumb, so it sets N/Z from
-     * the result and clears C/V. */
-    SET_FLAGS_ADD(result, 0);
+    res.r0 = digits;
+    res.r1 = divisor;     /* last table entry (1) */
+    res.r2 = digits;
+    res.r3 = 0;           /* loop counter ends at zero */
+    res.flag_a = digits;
+    res.flag_b = 0;       /* ADDS digits, 0: N/Z from digits, C = V = 0 */
+    return res;
+}
+
+Next memory_bcdConvert(void) {
+    BcdResult res = bcd_convert(R0, R2, R3);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    SET_FLAGS_ADD(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
 
 /* ── countHexDigits_8000C5C ── */
-/* countHexDigits_8000C5C(r0 = value):
- * Count how many hexadecimal digits (4-bit nibbles) the value needs,
- * where 0 counts as one digit. Returns the count in r0 (and r1);
- * flags are set from the result, as the original's final
- * "mov r0, r1" (encoded as adds r0, r1, #0) does. */
-Next countHexDigits_8000C5C(void) {
-    u32 value = R0;
-
+/* Number of hex digits in value, with 0 counting as one digit.
+ * Each loop pass drops the lowest nibble, so the loop runs once per digit. */
+static u32 count_hex_digits(u32 value) {
     u32 digits;
-    if (value == 0) {
-        digits = 1;
-    } else {
-        digits = 0;
-        while (value != 0) {
-            digits++;
-            value >>= 4;
-        }
-    }
 
-    R1 = digits;
-    R0 = digits;
-    SET_FLAGS_ADD(digits, 0);
+    if (value == 0)
+        return 1;
+
+    digits = 0;
+    while (value != 0) {
+        digits++;
+        value >>= 4;
+    }
+    return digits;
+}
+
+/* countHexDigits_8000C5C(r0 = value) -> r0 = r1 = digit count.
+ * The original ends with `mov r0, r1`, which is assembled as `adds r0, r1, #0`,
+ * so the flags come from an add of zero: C and V clear, N and Z from the count. */
+Next countHexDigits_8000C5C(void) {
+    u32 count = count_hex_digits(R0);
+    R0 = count;
+    R1 = count;
+    SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
 
 /* ── ShuffleByteList_PrimaryRNG ── */
-/* ShuffleByteList_PrimaryRNG(r0 = byte array, r1 = array length, r2 = swap count):
- * Shuffle the byte list by performing r2 random swaps. Each swap draws two
- * independent random numbers and reduces each to an array index with the BIOS
- * Div call (rand % length, remainder left in r1). r0-r2 come back unchanged,
- * r3 holds the first index of the last swap, and r4-r7 are preserved. */
-Next ShuffleByteList_PrimaryRNG(void) {
-    u32 array = R0;
-    u32 count = R1;
-    u32 swapsLeft = R2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result){ R0, R2, R3, R7 };
+}
+
+/* BIOS Div (svc 6): signed r0 / r1. Returns the quotient in r0. The BIOS also
+ * leaves the remainder in r1, so callers must restore r1 themselves. */
+static u32 bios_div_ShuffleByteList_PrimaryRNG(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R0;
+}
+
+/* Index in [0, modulus) for one RNG draw: value % modulus, computed from the
+ * BIOS quotient so the result matches the BIOS remainder. */
+static u32 rng_index(u32 rng_value, u32 modulus) {
+    u32 quotient = bios_div_ShuffleByteList_PrimaryRNG(rng_value, modulus);
+    return rng_value - quotient * modulus;
+}
+
+/* What the original leaves in registers on exit. */
+typedef struct {
+    u32 base;         /* r0: byte list pointer, unchanged */
+    u32 modulus;      /* r1: unchanged */
+    u32 count;        /* r2: 0 after the final pass */
+    u32 last_index;   /* r3: first index of the final swap */
+    u32 last_rng_r7;  /* r7: left by the final RNG call */
+} ShuffleState;
+
+/* Swap random pairs of bytes in the list, count times. Each pass draws two
+ * indices in [0, modulus) and swaps the bytes at those indices. */
+static ShuffleState shuffle_byte_list(u32 base, u32 modulus, u32 count) {
+    ShuffleState state;
+    u32 index_a, index_b, byte_a, byte_b;
+    call_GetPositiveSignedRNG_result rng;
 
     do {
-        /* First index: draw a random number, then divide it by the array
-         * length with BIOS Div (svc 6); the remainder in r1 is the index. */
-        R0 = array;
-        R1 = count;
-        R2 = swapsLeft;
-        GUEST_CALL(GetPositiveSignedRNG);
-        R1 = count;                 /* Div divisor (the RNG call may clobber r1) */
-        swi_call(6);                /* Div: R0 = quotient, R1 = remainder */
-        u32 first = R1;
-        R3 = first;
+        rng = call_GetPositiveSignedRNG();
+        index_a = rng_index(rng.r0, modulus);
+        rng = call_GetPositiveSignedRNG();
+        index_b = rng_index(rng.r0, modulus);
 
-        /* Second index, drawn the same way. R0 still holds the first
-         * division's quotient here, exactly as in the original. */
-        R2 = swapsLeft;
-        GUEST_CALL(GetPositiveSignedRNG);
-        R1 = count;
-        swi_call(6);
-        u32 second = R1;
+        byte_a = LD8(base + index_a);
+        byte_b = LD8(base + index_b);
+        ST8(base + index_a, byte_b);
+        ST8(base + index_b, byte_a);
 
-        /* Swap the two selected bytes. */
-        u8 firstByte = LD8(array + first);
-        u8 secondByte = LD8(array + second);
-        ST8(array + first, secondByte);
-        ST8(array + second, firstByte);
+        count--;
+    } while (count != 0);
 
-        /* The original pops r0-r3 back from its stack around here; r1/r3 are
-         * already correct, so restore the remaining two. */
-        R0 = array;
-        R2 = swapsLeft;
-        R3 = first;
+    state.base = base;
+    state.modulus = modulus;
+    state.count = count;
+    state.last_index = index_a;
+    state.last_rng_r7 = rng.r7;
+    return state;
+}
 
-        /* Count this swap down. The flags come from this decrement (the
-         * original's SUBS r2, #1); the loop ends once it reaches zero. */
-        SET_FLAGS_CMP(swapsLeft, 1);
-        swapsLeft--;
-    } while (swapsLeft != 0);
-
-    R0 = array;
-    R1 = count;
-    R2 = 0;                         /* the final decrement left r2 at zero */
+/* ShuffleByteList_PrimaryRNG(r0 = list, r1 = modulus, r2 = count) */
+Next ShuffleByteList_PrimaryRNG(void) {
+    ShuffleState state = shuffle_byte_list(R0, R1, R2);
+    R0 = state.base;
+    R1 = state.modulus;
+    R2 = state.count;
+    R3 = state.last_index;
+    R7 = state.last_rng_r7;
+    SET_FLAGS_CMP(1, 1);   /* final SUBS r2, #1 took r2 from 1 to 0 */
     RETURN_TO_CALLER();
 }
 
@@ -1033,57 +1092,57 @@ Next memory_bcd_8000D84(void) {
 }
 
 /* ── clock_breakPlayTimeIntoHMSF_8000DE0 ── */
-/* Frame counts used by the in-game clock: the play-time counter is measured
- * in frames at 60 fps, so one second is 60 frames, one minute 3600 and
- * one hour 216000. */
-#define FRAMES_PER_SECOND   0x3Cu     /*  60 frames */
-#define FRAMES_PER_MINUTE   0xE10u    /*  60 * 60 frames */
-#define FRAMES_PER_HOUR     0x34BC0u  /*  60 * 60 * 60 frames */
+/* Ticks per unit of play time: 60 frames/s, so an hour is 60*60*60 frames. */
+#define PLAY_TICKS_PER_HOUR    0x34BC0  /* 216000 */
+#define PLAY_TICKS_PER_MINUTE  0xE10    /* 3600 */
+#define PLAY_TICKS_PER_SECOND  0x3C     /* 60 */
 
-/* clock_breakPlayTimeIntoHMSF_8000DE0(r0 = frame counter):
- * Breaks the play-time frame counter down into clock units with three
- * chained divisions (BIOS Div, svc 6, quotient in r0 / remainder in r1):
- *   counter / 216000                -> hours
- *   (counter % 216000) / 3600       -> minutes
- *   (counter % 216000) % 3600 / 60  -> seconds
- *   ... % 60                        -> leftover frames
- * The r2/r3 values the caller passes in are irrelevant; Div only reads
- * r0/r1 and the function overwrites r2/r3 with the last division's
- * quotient and remainder. */
+typedef struct {
+    u32 hours;
+    u32 minutes;
+    u32 seconds;
+    u32 frames;
+} PlayTimeHMSF;
+
+/* Split a play-time tick count into hours, minutes, seconds and leftover frames.
+ * Signed division and remainder match the BIOS Div (SWI 6) the original uses. */
+static PlayTimeHMSF break_play_time(u32 play_ticks) {
+    s32 remaining = (s32)play_ticks;
+    PlayTimeHMSF t;
+
+    t.hours = (u32)(remaining / PLAY_TICKS_PER_HOUR);
+    remaining %= PLAY_TICKS_PER_HOUR;
+
+    t.minutes = (u32)(remaining / PLAY_TICKS_PER_MINUTE);
+    remaining %= PLAY_TICKS_PER_MINUTE;
+
+    t.seconds = (u32)(remaining / PLAY_TICKS_PER_SECOND);
+    t.frames = (u32)(remaining % PLAY_TICKS_PER_SECOND);
+    return t;
+}
+
+/* clock_breakPlayTimeIntoHMSF_8000DE0(r0 = play ticks) -> r0 = hours, r1 = minutes, r2 = seconds, r3 = frames */
 Next clock_breakPlayTimeIntoHMSF_8000DE0(void) {
-    u32 totalFrames = R0;
-
-    R0 = totalFrames;
-    R1 = FRAMES_PER_HOUR;
-    swi_call(6);
-    u32 hours = R0;
-    u32 rem   = R1;
-
-    R0 = rem;
-    R1 = FRAMES_PER_MINUTE;
-    swi_call(6);
-    u32 minutes = R0;
-    rem = R1;
-
-    R0 = rem;
-    R1 = FRAMES_PER_SECOND;
-    swi_call(6);
-    u32 seconds = R0;
-    u32 frames  = R1;
-
-    R0 = hours;
-    R1 = minutes;
-    R2 = seconds;
-    R3 = frames;
+    PlayTimeHMSF t = break_play_time(R0);
+    R0 = t.hours;
+    R1 = t.minutes;
+    R2 = t.seconds;
+    R3 = t.frames;
     RETURN_TO_CALLER();
 }
 
 /* ── stub_returnZero_8000E30 ── */
-/* stub_returnZero_8000E30: a stub that simply returns 0 in r0.
- * The original saves r4-r7, clears r4, moves it to r0, and immediately
- * restores r4-r7, so the only observable effect is R0 = 0. */
+/* stub_returnZero_8000E30 (08000E30): does nothing and returns 0 in r0.
+ * The original saves r4-r7 and lr, clears r4, copies it to r0, sets flags
+ * from r0 and restores the saved registers, so r6 and the rest of the
+ * register state come back unchanged. */
+static u32 stub_return_zero(void) {
+    return 0;
+}
+
+/* stub_returnZero_8000E30: outputs r0 = 0. r6 is restored to its entry value, so it is not written here. */
 Next stub_returnZero_8000E30(void) {
-    R0 = 0;
+    R0 = stub_return_zero();
     RETURN_TO_CALLER();
 }
 
@@ -1257,19 +1316,21 @@ Next GetTitleScreenIconCount(void) {
 }
 
 /* ── updatePlayerGameState_800107A ── */
-/* updatePlayerGameState_800107A: copy the overworld player object's position
- * (and facing direction) into the game state, e.g. to record where the player
- * stands before a warp. r10 = toolkit; returns r3 = game state pointer. */
+/* Copy the overworld player's position and facing from its object into the
+ * game state. Position fields are 32-bit fixed-point values. */
+static void copy_overworld_player_to_game_state(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 player_object = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+
+    ST32(game_state + oGameState_PlayerX, LD32(player_object + 0x1C));
+    ST32(game_state + oGameState_PlayerY, LD32(player_object + 0x20));
+    ST32(game_state + oGameState_PlayerZ, LD32(player_object + 0x24));
+    ST32(game_state + oGameState_FacingDirectionAfterWarp, LD8(player_object + 0x10));
+}
+
+/* updatePlayerGameState_800107A(r10 = toolkit) -> nothing; clobbers r0 r1 r3 */
 Next updatePlayerGameState_800107A(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
-
-    ST32(gameState + oGameState_PlayerX, LD32(player + 0x1C));
-    ST32(gameState + oGameState_PlayerY, LD32(player + 0x20));
-    ST32(gameState + oGameState_PlayerZ, LD32(player + 0x24));
-    ST32(gameState + oGameState_FacingDirectionAfterWarp, LD8(player + 0x10));
-
-    R3 = gameState;
+    copy_overworld_player_to_game_state(R10);
     RETURN_TO_CALLER();
 }
 
@@ -1292,64 +1353,98 @@ Next sub_8001092(void) {
 }
 
 /* ── GetCurPETNavi ── */
-/* GetCurPETNavi: () -> u8
- * Returns the navi currently active on the PET. As a side effect, r3 is
- * left holding the game state pointer, which some callers make use of. */
+/* GetCurPETNavi: returns the currently equipped PET navi (u8) and leaves the
+ * game-state pointer in r3, as the original does. */
+typedef struct {
+    u8 navi;
+    u32 game_state;
+} CurPETNaviInfo;
+
+/* toolkit: address of the toolkit struct (the original's r10). */
+static CurPETNaviInfo read_cur_pet_navi(u32 toolkit) {
+    CurPETNaviInfo info;
+    info.game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    info.navi = LD8(info.game_state + oGameState_CurPETNavi);
+    return info;
+}
+
+/* GetCurPETNavi() -> r0 = navi, r3 = game-state pointer */
 Next GetCurPETNavi(void) {
-    u32 *gameState = (u32 *)LD32(R10 + oToolkit_GameStatePtr);
-
-    R3 = (u32)gameState;
-    R0 = LD8((u32)gameState + 1); /* + oGameState_CurPETNavi */
-
+    CurPETNaviInfo info = read_cur_pet_navi(R10);
+    R0 = info.navi;
+    R3 = info.game_state;
     RETURN_TO_CALLER();
 }
 
 /* ── SetCurPETNavi ── */
-/* SetCurPETNavi(r0 = navi index): store the selected PET navi in the game
- * state. r3 returns the game state pointer (the last value r3 held). */
+/* Store the current PET Navi index in the game state.
+ * The game state pointer is reached through the toolkit at r10.
+ * Returns the game state pointer (the original leaves it in r3). */
+static u32 set_cur_pet_navi(u32 toolkit, u8 navi) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    ST8(game_state + oGameState_CurPETNavi, navi);
+    return game_state;
+}
+
+/* SetCurPETNavi: r0 = navi index, r10 = toolkit -> r3 = game state pointer */
 Next SetCurPETNavi(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-
-    /* oGameState_CurPETNavi is at offset 1 */
-    ST8(gameState + 1, R0);
-
-    R3 = gameState;
+    R3 = set_cur_pet_navi(R10, (u8)R0);
     RETURN_TO_CALLER();
 }
 
 /* ── writeCurPETNaviToS2001c04_Unk07_80010c6 ── */
-/* writeCurPETNaviToS2001c04_Unk07_80010c6:
- * Store the current PET navi ID into the S2001c04 struct's Unk_07 byte.
- * Outputs: r0 = navi ID (as returned by GetCurPETNavi), r3 = S2001c04 pointer. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_GetCurPETNavi_result;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result){ R0 };
+}
+
+/* Store the current PET navi id into the S2001c04 block of the toolkit.
+ * The toolkit pointer is passed in r10; GetCurPETNavi leaves r10 unchanged. */
+static void write_cur_pet_navi_to_s2001c04(u32 toolkit) {
+    u8 navi_id = (u8)call_GetCurPETNavi().r0;
+    u32 s2001c04 = LD32(toolkit + oToolkit_S2001c04_Ptr);
+    ST8(s2001c04 + oS2001c04_CurPETNaviId, navi_id);
+}
+
+/* writeCurPETNaviToS2001c04_Unk07_80010c6(r10 = toolkit) -> no results */
 Next writeCurPETNaviToS2001c04_Unk07_80010c6(void) {
-    GUEST_CALL(GetCurPETNavi); /* -> r0 = current PET navi ID */
-
-    u32 s2001c04 = LD32(R10 + oToolkit_S2001c04_Ptr);
-    R3 = s2001c04;
-    ST8(s2001c04 + 7 /* oS2001c04_CurPETNaviId */, R0);
-
+    write_cur_pet_navi_to_s2001c04(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── GetMaxAndCurHPForCurPETNavi_80010D4 ── */
-/* GetMaxAndCurHPForCurPETNavi_80010D4(r0 = which_navi) -> r0 = current HP,
- * r1 = max HP of the navi currently equipped in the PET.
- * Flags (c, v) come from the final "mov r1, r6" (encoded as ADDS r1, r6, #0),
- * so c = v = 0 and nz reflect max HP. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsHword_result_GetMaxAndCurHPForCurPETNavi_80010D4;
+/* register form: generated wrapper: GetCurPETNaviStatsHword has no typed C interface yet */
+static inline call_GetCurPETNaviStatsHword_result_GetMaxAndCurHPForCurPETNavi_80010D4 call_GetCurPETNaviStatsHword_GetMaxAndCurHPForCurPETNavi_80010D4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsHword);
+    return (call_GetCurPETNaviStatsHword_result_GetMaxAndCurHPForCurPETNavi_80010D4){ R0, R3 };
+}
+
+/* GetMaxAndCurHPForCurPETNavi: returns the Navi's current HP (r0) and max HP (r1).
+ * Flags and r3 are left as the second stat read left them. */
+typedef struct {
+    u32 cur_hp;
+    u32 max_hp;
+} NaviHp;
+
+static NaviHp get_max_and_cur_hp(u32 which_navi) {
+    NaviHp hp;
+    hp.max_hp = call_GetCurPETNaviStatsHword_GetMaxAndCurHPForCurPETNavi_80010D4(which_navi, oNaviStats_MaxHP).r0;
+    hp.cur_hp = call_GetCurPETNaviStatsHword_GetMaxAndCurHPForCurPETNavi_80010D4(which_navi, oNaviStats_CurHP).r0;
+    return hp;
+}
+
+/* GetMaxAndCurHPForCurPETNavi_80010D4(r0 = which_navi) -> r0 = CurHP, r1 = MaxHP */
 Next GetMaxAndCurHPForCurPETNavi_80010D4(void) {
-    u32 which_navi = R0;
-
-    R0 = which_navi;
-    R1 = oNaviStats_MaxHP;
-    GUEST_CALL(GetCurPETNaviStatsHword);   /* r0 = max HP */
-    u32 maxHP = R0;
-
-    R0 = which_navi;
-    R1 = oNaviStats_CurHP;
-    GUEST_CALL(GetCurPETNaviStatsHword);   /* r0 = current HP */
-
-    R1 = maxHP;
-    SET_FLAGS_ADD(maxHP, 0);               /* flags of "adds r1, r6, #0" */
+    NaviHp hp = get_max_and_cur_hp(R0);
+    R0 = hp.cur_hp;
+    R1 = hp.max_hp;
     RETURN_TO_CALLER();
 }
 
@@ -1391,280 +1486,403 @@ Next sub_80010EC(void) {
 }
 
 /* ── gameState_setUnk09_8001172 ── */
-/* gameState_setUnk09_8001172(r0 = value, r10 = toolkit):
- * Store the byte value into the game state at offset 9 (field after
- * oGameState_SavedByte's group; no named macro exists for this offset),
- * with the game state pointer read from the toolkit struct.
- * Leaves the game state pointer in r3. */
+/* Store the jack-out lock state in the game state that the toolkit points to.
+ * Returns the game state pointer, which the original leaves in r3. */
+static u32 set_jack_out_lock_state(u32 toolkit, u8 lock_state) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    ST8(game_state + oGameState_JackOutLockState, lock_state);
+    return game_state;
+}
+
+/* gameState_setUnk09_8001172(r0 = lock state, r10 = toolkit) -> r3 = game state */
 Next gameState_setUnk09_8001172(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-
-    ST8(gameState + 9, R0);
-
-    R3 = gameState;
+    R3 = set_jack_out_lock_state(R10, (u8)R0);
     RETURN_TO_CALLER();
 }
 
 /* ── calcAngle_800117C ── */
-/* calcAngle_800117C(r0, r1 = vector components as fixed-point values whose
- * meaningful part is the upper 16 bits):
- * computes the angle of that vector via the BIOS ArcTan2 call (swi 0xA) and
- * returns it in r0 as a single byte (0..255 over a full turn). The two
- * components are swapped on the way into the BIOS call (r0 gets r1's upper
- * half, r1 gets r0's), and r2 ends up holding r0's upper half, exactly as
- * the original leaves it. r1 is scratch afterwards. */
+/* calcAngle_800117C: angle from two packed fixed-point vectors.
+ * Takes the high halfword of each argument, runs the BIOS ArcTan2 (SWI 0x0A),
+ * and returns the angle shifted down to 8 bits. r2 gets the first argument's
+ * sign-extended high halfword. */
+
+/* BIOS ArcTan2 (SWI 0x0A): R0 = x, R1 = y, result in R0 (16-bit angle). */
+static u32 bios_arctan2(u32 x, u32 y) { /* register form: a BIOS call (svc 0xA) (noted by the tool) */
+    R0 = x;
+    R1 = y;
+    swi_call(0xA);
+    return R0;
+}
+
+typedef struct {
+    u32 angle;   /* r0: 8-bit angle */
+    u32 first_hi; /* r2: sign-extended high halfword of the first argument */
+} AngleResult;
+
+static AngleResult calc_angle(u32 first, u32 second) {
+    s32 first_hi = (s32)first >> 16;
+    s32 second_hi = (s32)second >> 16;
+    u32 raw = bios_arctan2((u32)second_hi, (u32)first_hi);
+
+    AngleResult result;
+    result.angle = raw >> 8;
+    result.first_hi = (u32)first_hi;
+    return result;
+}
+
+/* calcAngle_800117C(r0 = first, r1 = second) -> r0 = angle, r2 = first high halfword */
 Next calcAngle_800117C(void) {
-    R2 = (u32)((s32)R0 >> 16);
-    R0 = (u32)((s32)R1 >> 16);
-    R1 = R2;
-
-    swi_call(0xA);  /* BIOS ArcTan2 -> r0 = angle (0x8000 = half turn) */
-
-    R0 >>= 8;       /* rescale the 16-bit angle to a 0..255 byte */
+    AngleResult res = calc_angle(R0, R1);
+    R0 = res.angle;
+    R2 = res.first_hi;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_orStateFlags5c_8001382 ── */
-/* battle_orStateFlags5c_8001382(r0 = flag bits): set the given bits in the current battle
- * state's word at oBattleState_AlliancePermissionFlags.
- * Leaves r1 = battle state pointer and r2 = updated word. */
+/* Set bits in the battle state's alliance permission flags.
+ * bits: flag bits to OR in (r0); toolkit: battle toolkit pointer (r10). */
+static void or_alliance_permission_flags(u32 bits, u32 toolkit) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 flags_addr = battle_state + oBattleState_AlliancePermissionFlags;
+    u32 flags = LD32(flags_addr);
+    ST32(flags_addr, flags | bits);
+}
+
+/* battle_orStateFlags5c_8001382(r0 = bits, r10 = toolkit); no outputs */
 Next battle_orStateFlags5c_8001382(void) {
-    u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-
-    R1 = battleState;
-    R2 = LD32(battleState + oBattleState_AlliancePermissionFlags) | R0;
-    ST32(battleState + oBattleState_AlliancePermissionFlags, R2);
-
+    or_alliance_permission_flags(R0, R10);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_getStateUnk5c_800139A ── */
-/* battle_getStateUnk5c_800139A: return the value of battleState->Unk_5c.
- * (r10 holds the toolkit pointer on entry.) */
+/* Reads the alliance permission flags from the battle state that the toolkit
+ * (passed in r10) points to. */
+static u32 read_alliance_permission_flags(u32 toolkit) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    return LD32(battle_state + oBattleState_AlliancePermissionFlags);
+}
+
+/* battle_getStateUnk5c_800139A(r10 = toolkit) -> r0 = alliance permission flags */
 Next battle_getStateUnk5c_800139A(void) {
-    u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-    R0 = LD32(battleState + oBattleState_AlliancePermissionFlags);
+    R0 = read_alliance_permission_flags(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_SetStateUnk5c_80013A2 ── */
-/* battle_SetStateUnk5c_80013A2(r0 = value, r10 = toolkit):
- * store a value into the current battle state (oBattleState_AlliancePermissionFlags).
- * Returns the battle state pointer in r1. */
+/* Store the alliance permission flags into the current battle state.
+ * Returns the battle state pointer (the original leaves it in r1). */
+static u32 set_alliance_permission_flags(u32 flags, u32 toolkit) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    ST32(battle_state + oBattleState_AlliancePermissionFlags, flags);
+    return battle_state;
+}
+
+/* battle_SetStateUnk5c_80013A2(r0 = flags, r10 = toolkit) -> r1 = battle state */
 Next battle_SetStateUnk5c_80013A2(void) {
-    u32 battle = LD32(R10 + oToolkit_BattleStatePtr);
-    ST32(battle + oBattleState_AlliancePermissionFlags, R0);
-    R1 = battle;
+    R1 = set_alliance_permission_flags(R0, R10);
     RETURN_TO_CALLER();
 }
 
 /* ── copyWords_80014EC ── */
-/* copyWords_80014EC(r0 = source, r1 = destination, r2 = byte count):
- * word-aligned memmove. Copies forwards normally, or backwards when the
- * source sits below the destination (overlapping copy). r0-r7 and lr are
- * all preserved; the flags reflect the final loop-counter subtraction. */
-Next copyWords_80014EC(void) {
-    u32 src = R0;
-    u32 dst = R1;
-    u32 size = R2;
-
-    if ((s32)src < (s32)dst) {
-        /* Destination is above the source: start from the last word and
-         * walk backwards so the overlap is copied correctly. */
+/* Copy `size` bytes (a multiple of 4) of words from src to dst, one word at a time,
+ * for a non-overlapping or forward-safe copy. Returns the count before the final decrement,
+ * which is what the original's last SUBS compared against 4. */
+static u32 copy_words_forward(u32 src, u32 dst, u32 size) {
+    u32 before;
+    do {
+        ST32(dst, LD32(src));
+        src += 4;
+        dst += 4;
+        before = size;
         size -= 4;
-        src += size;
-        dst += size;
-        do {
-            ST32(dst, LD32(src));
-            src -= 4;
-            dst -= 4;
-            SET_FLAGS_CMP(size, 4);
-            size -= 4;
-        } while ((s32)size >= 0);
-    } else {
-        /* Safe to copy from the first word upwards. */
-        do {
-            ST32(dst, LD32(src));
-            src += 4;
-            dst += 4;
-            SET_FLAGS_CMP(size, 4);
-            size -= 4;
-        } while ((s32)size > 0);
-    }
+    } while ((s32)before > 4);   /* bgt: continue while old size > 4 */
+    return before;
+}
 
+/* Copy words from the end backwards, for when dst is above src and the ranges overlap.
+ * Returns the count before the final decrement, as above. */
+static u32 copy_words_backward(u32 src, u32 dst, u32 size) {
+    u32 before;
+    size -= 4;
+    src += size;
+    dst += size;
+    do {
+        ST32(dst, LD32(src));
+        src -= 4;
+        dst -= 4;
+        before = size;
+        size -= 4;
+    } while ((s32)before >= 4);  /* bge: continue while old size >= 4 */
+    return before;
+}
+
+/* Copy `size` bytes of words from src to dst, choosing the direction the original picks
+ * (signed src < dst means copy backwards). Returns the count before the final decrement. */
+static u32 copy_words_copyWords_80014EC(u32 src, u32 dst, u32 size) {
+    if ((s32)src < (s32)dst)
+        return copy_words_backward(src, dst, size);
+    return copy_words_forward(src, dst, size);
+}
+
+/* copyWords_80014EC(r0 = src, r1 = dst, r2 = size) -> r0..r7 unchanged, flags from the last size - 4 */
+Next copyWords_80014EC(void) {
+    u32 before = copy_words_copyWords_80014EC(R0, R1, R2);
+    SET_FLAGS_CMP(before, 4);
     RETURN_TO_CALLER();
 }
 
 /* ── SeedRNG ── */
-/* SeedRNG: reset the primary RNG seed to its fixed initial value. */
+/* Seed the primary RNG with the fixed constant 0xA338244F.
+ * Writes only the seed; no registers are returned. */
+static void seed_primary_rng(void) {
+    ST32(A_ePrimaryRngSeed, 0xA338244Fu);
+}
+
+/* SeedRNG: () -> () */
 Next SeedRNG(void) {
-    ST32(A_ePrimaryRngSeed, 0xA338244F);
+    seed_primary_rng();
     RETURN_TO_CALLER();
 }
 
 /* ── GetRNG ── */
-/* GetRNG (0x0800151C): advance the primary RNG seed.
- * new seed = ((seed << 1) + (seed >> 31) + 1) ^ 0x873CA9E5, written back to
- * ePrimaryRngSeed. Leaves r0 = new seed, r1 = XOR constant, r2 = seed << 1,
- * r3 = seed >> 31; r7 is preserved (the original only borrows it as the
- * seed pointer behind its push/pop). Flags: n/z from the final EOR,
- * c/v from the "+1" add (the EOR leaves them untouched). */
-#define RNG_SEED_XOR 0x873CA9E5u
+/* GetRNG: advance the primary RNG seed (one step of a xorshift-style LCG).
+ * Returns the new seed in r0. Leaves r2 = old << 1, r3 = old >> 31 and the
+ * C/V flags from the final add of (r2 + r3) + 1. r7 is restored by the
+ * original, so it is not written here. */
 
+#define RNG_SCRAMBLE 0x873CA9E5u
+
+typedef struct {
+    u32 result;   /* new seed (r0) */
+    u32 shifted;  /* old seed << 1 (r2) */
+    u32 signBit;  /* old seed >> 31 (r3) */
+    u32 sum;      /* shifted + signBit, the input to the final flag-setting add */
+} RngStep;
+
+static RngStep advance_rng(void) {
+    RngStep step;
+    u32 seed = LD32(A_ePrimaryRngSeed);
+
+    step.shifted = seed << 1;
+    step.signBit = seed >> 31;
+    step.sum = step.shifted + step.signBit;
+
+    /* Add 1 and scramble; the stored seed is the result. */
+    step.result = (step.sum + 1u) ^ RNG_SCRAMBLE;
+    ST32(A_ePrimaryRngSeed, step.result);
+    return step;
+}
+
+/* GetRNG(): () -> r0 = new seed; flags C/V from (r2 + r3) + 1 */
 Next GetRNG(void) {
-    u32 seedPtr = A_ePrimaryRngSeed;
-
-    u32 seed = LD32(seedPtr);             /* ldr r0, [r7] */
-
-    u32 doubled = seed << 1;              /* lsl r2, r0, #1 */
-    u32 topBit  = seed >> 31;             /* lsr r3, r0, #31 */
-    u32 sum     = doubled + topBit;       /* add r0, r2, r3 (flags overwritten below) */
-    u32 bumped  = sum + 1;                /* add r0, #1 */
-    SET_FLAGS_ADD(sum, 1);
-
-    u32 next = bumped ^ RNG_SEED_XOR;     /* eor r0, r1 */
-    SET_FLAGS_NZ(next);
-
-    ST32(seedPtr, next);                  /* str r0, [r7] */
-
-    R0 = next;
-    R1 = RNG_SEED_XOR;
-    R2 = doubled;
-    R3 = topBit;
+    RngStep step = advance_rng();
+    R0 = step.result;
+    R2 = step.shifted;
+    R3 = step.signBit;
+    SET_FLAGS_ADD(step.sum, 1);
     RETURN_TO_CALLER();
 }
 
-#undef RNG_SEED_XOR
-
 /* ── GetPositiveSignedRNG ── */
-/* GetPositiveSignedRNG: advance the primary RNG seed (ePrimaryRngSeed).
+/* GetPositiveSignedRNG: 08001532-0800154C THUMB, bn6f asm00_0.s:2891
  *
- * The seed is rotated left by one bit, incremented by one, XORed with a
- * fixed constant and stored back.  The returned value is the new seed with
- * its sign bit cleared, i.e. always non-negative (the LSL #1 / LSR #1 pair
- * simply clears bit 31 and drops the old bit 31 into the carry flag — which
- * is bit 0 of the shifted operand, hence always 0 here).
+ * Advances the primary RNG seed: rotate left by one, add one, XOR with a
+ * fixed constant, store back. Returns the new seed with its top bit cleared.
  *
- * Outputs: r0 = new seed with bit 31 cleared
- *          r2 = old seed << 1, r3 = old seed >> 31 (rotation temporaries)
- *          c  = 0 (bit shifted out of the final LSR #1 is bit 0 of seed<<1)
- *          v  = 0 (cleared by the final LSR #1)
- * Clobbers: nz, r1
- * Preserves: r7 (pushed/popped by the original) */
-Next GetPositiveSignedRNG(void) {
+ * The original's last flag-setting ADDS (add r0, #1) overflows only when its
+ * operand is 0x7FFFFFFF, and the following LSL/LSR pair leaves C clear. The
+ * adapter reproduces that with SET_FLAGS_ADD(sum, overflow_probe), where the
+ * probe is 1 only when sum == 0x7FFFFFFF, so the carry stays clear and the
+ * overflow flag matches.
+ *
+ *   inputs:  lr
+ *   outputs: c v r0 r2 r3 r7
+ *   clobbers (unused by callers): nz r1
+ *   preserved: r7 */
+
+#define RNG_XOR_CONSTANT 0x873CA9E5u
+
+typedef struct {
+    u32 value;          /* r0: new seed with the top bit cleared */
+    u32 seed_shl1;      /* r2: old seed << 1 */
+    u32 seed_sign;      /* r3: old seed >> 31 */
+    u32 flag_lhs;       /* SET_FLAGS_ADD left operand (C/V source) */
+    u32 flag_rhs;       /* SET_FLAGS_ADD right operand (C/V source) */
+} PositiveRngResult;
+
+static PositiveRngResult step_positive_rng(void) {
+    PositiveRngResult out;
     u32 seed = LD32(A_ePrimaryRngSeed);
 
-    /* rotate the seed left by one bit, then increment it */
-    u32 rotated = (seed << 1) | (seed >> 31);
-    rotated = rotated + 1;
+    /* Rotate left by one: the old top bit lands in bit 0. */
+    out.seed_shl1 = seed << 1;
+    out.seed_sign = seed >> 31;
+    u32 sum = out.seed_shl1 + out.seed_sign;
 
-    u32 newSeed = rotated ^ 0x873CA9E5;
-    ST32(A_ePrimaryRngSeed, newSeed);
+    /* Advance the seed and store it. */
+    u32 next_seed = (sum + 1) ^ RNG_XOR_CONSTANT;
+    ST32(A_ePrimaryRngSeed, next_seed);
 
-    R2 = seed << 1;
-    R3 = seed >> 31;
+    /* Return the seed with its top bit cleared. */
+    out.value = next_seed & 0x7FFFFFFFu;
 
-    /* LSL #1 followed by LSR #1: clear the sign bit (the LSR's shifted-out
-     * bit — and therefore the carry flag — is bit 0 of seed<<1, i.e. 0) */
-    u32 result = (newSeed << 1) >> 1;
-    R0 = result;
-    SET_FLAGS_NZ(result);
-    cpu.c = 0;
-    cpu.v = 0;
+    /* Flag operands: carry always clear, overflow only when sum == INT_MAX. */
+    out.flag_lhs = sum;
+    out.flag_rhs = (sum == 0x7FFFFFFFu) ? 1u : 0u;
+    return out;
+}
 
+/* GetPositiveSignedRNG(lr) -> r0, r2, r3, flags c/v */
+Next GetPositiveSignedRNG(void) {
+    PositiveRngResult res = step_positive_rng();
+    R0 = res.value;
+    R2 = res.seed_shl1;
+    R3 = res.seed_sign;
+    SET_FLAGS_ADD(res.flag_lhs, res.flag_rhs);
     RETURN_TO_CALLER();
 }
 
 /* ── GetRNGSecondary ── */
-/* GetRNGSecondary: advance the secondary RNG seed (eSecondaryRngSeed) by one step:
- *   seed = ((seed << 1) + (seed >> 31) + 1) ^ 0x873CA9E5
- * The new seed is left in r0; r1-r3 hold intermediates from the original's
- * register allocation. r7 (and lr) are preserved. */
+/* Constant XORed into the secondary RNG seed on every step (the original's rng_80015A0). */
+#define RNG_SECONDARY_XOR 0x873CA9E5u
+
+/* Results of one RNG step: the new seed (r0), the XOR constant (r1), and the
+ * old seed's top bit (r3). */
+typedef struct {
+    u32 new_seed;
+    u32 xor_constant;
+    u32 old_sign_bit;
+} RngStepResult;
+
+/* Advance the secondary RNG seed: shift left by one, add the old top bit back
+ * in as the low bit, add one, then XOR with the constant. Stores the new seed. */
+static RngStepResult advance_secondary_rng_GetRNGSecondary(void) {
+    u32 old_seed = LD32(A_eSecondaryRngSeed);
+    u32 old_sign_bit = old_seed >> 31;
+    u32 shifted = old_seed << 1;
+    u32 new_seed = ((shifted + old_sign_bit) + 1) ^ RNG_SECONDARY_XOR;
+
+    ST32(A_eSecondaryRngSeed, new_seed);
+
+    RngStepResult result;
+    result.new_seed = new_seed;
+    result.xor_constant = RNG_SECONDARY_XOR;
+    result.old_sign_bit = old_sign_bit;
+    return result;
+}
+
+/* GetRNGSecondary: 0800154C-08001562 THUMB
+ *   inputs:  lr
+ *   outputs: r0 r1 r3 r7 (r7 is restored by the original, so it is not written here)
+ *   clobbers: nz c v r2
+ *   preserved: r7 */
 Next GetRNGSecondary(void) {
-    u32 seed = LD32(A_eSecondaryRngSeed);
-    u32 doubled = seed << 1;   /* lsl r2, r0, #1 */
-    u32 carry   = seed >> 31;  /* lsr r3, r0, #31 */
-    u32 next    = doubled + carry;
-
-    SET_FLAGS_ADD(next, 1);    /* adds r0, #1 — sets c/v */
-    next = next + 1;
-    next ^= 0x873CA9E5;        /* eor r0, r1 — sets n/z, leaves c/v */
-    SET_FLAGS_NZ(next);
-
-    ST32(A_eSecondaryRngSeed, next);
-
-    R0 = next;
-    R1 = 0x873CA9E5;
-    R2 = doubled;
-    R3 = carry;
+    RngStepResult result = advance_secondary_rng_GetRNGSecondary();
+    R0 = result.new_seed;
+    R1 = result.xor_constant;
+    R3 = result.old_sign_bit;
     RETURN_TO_CALLER();
 }
 
 /* ── GetPositiveSignedRNGSecondary ── */
-/* GetPositiveSignedRNGSecondary: advance the secondary RNG seed and return it
- * with the sign bit cleared, so callers always get a non-negative value.
- *   r0 = new positive seed
- *   r2 = old seed << 1, r3 = old seed >> 31 (intermediates kept for callers)
- *   r1 is scratch; r7 is preserved (the original saves/restores it).
- */
+/* Advance the secondary RNG: rotate the seed left by one bit, add one, then XOR
+ * with the feedback constant. The new seed is stored back. The value returned is
+ * the new seed with bit 31 cleared, so it is never negative. */
+#define SECONDARY_RNG_FEEDBACK 0x873CA9E5u
+
+static u32 advance_secondary_rng(void) {
+    u32 seed = LD32(A_eSecondaryRngSeed);
+    u32 rotated = (seed << 1) + (seed >> 31);   /* rotate left by 1 */
+    u32 next_seed = (rotated + 1) ^ SECONDARY_RNG_FEEDBACK;
+    ST32(A_eSecondaryRngSeed, next_seed);
+    return next_seed & 0x7FFFFFFFu;             /* clear the sign bit */
+}
+
+/* GetPositiveSignedRNGSecondary(): r0 = positive random value.
+ * r7 is saved and restored by the original, so it is not touched here. */
 Next GetPositiveSignedRNGSecondary(void) {
-    u32 *seedPtr = (u32 *)A_eSecondaryRngSeed;
-    u32 seed = *seedPtr;
-
-    /* seed = ((seed * 2) + carry-out) + 1, then XOR the RNG constant */
-    R2 = seed << 1;
-    R3 = seed >> 31;
-    seed = (R2 + R3) + 1;
-    seed ^= 0x873CA9E5;
-    *seedPtr = seed;
-
-    /* Clear the top bit so the result is a positive signed value */
-    R0 = (seed << 1) >> 1;
-
+    R0 = advance_secondary_rng();
     RETURN_TO_CALLER();
 }
 
 /* ── bg_ClearTilesAndReloadGraphics_80015B4 ── */
-/* bg_ClearTilesAndReloadGraphics_80015B4: clear the BG tile VRAM area (0x600E000..0x600FFFF) and rebuild it.
- * Takes no real arguments; r2/r3/r10 are untouched pass-through state. */
-Next bg_ClearTilesAndReloadGraphics_80015B4(void) {
-    /* Fill the BG tile IDs region in VRAM with zeros, 8 words at a time. */
-    R0 = A_vBGTileIds;
-    R1 = 0x2000;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByEightWords_result;
+/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
+static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByEightWords);
+    return (call_ZeroFillByEightWords_result){ R2, R3 };
+}
 
-    /* Reset the palette/graphics block at 0x30025c0. */
+typedef struct { u32 r3; } call_ZeroFillGFX30025c0_result;
+/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
+static inline call_ZeroFillGFX30025c0_result call_ZeroFillGFX30025c0(void) {
     GUEST_CALL(ZeroFillGFX30025c0);
+    return (call_ZeroFillGFX30025c0_result){ R3 };
+}
 
-    /* Reload the BG tile graphics from ROM. */
+typedef struct { u32 r2, r3; } call_copyMemory_8001850_result;
+/* register form: generated wrapper: copyMemory_8001850 has no typed C interface yet */
+static inline call_copyMemory_8001850_result call_copyMemory_8001850(void) {
     GUEST_CALL(copyMemory_8001850);
+    return (call_copyMemory_8001850_result){ R2, R3 };
+}
 
+/* Clear 0x2000 bytes of BG tile VRAM at 0x0600E000, then reload the
+ * graphics that depend on it. */
+static void clear_bg_tiles_and_reload_graphics(void) {
+    call_ZeroFillByEightWords(0x600E000, 0x2000);
+    call_ZeroFillGFX30025c0();
+    call_copyMemory_8001850();
+}
+
+/* bg_ClearTilesAndReloadGraphics_80015B4(): no arguments, no results, flags untouched. */
+Next bg_ClearTilesAndReloadGraphics_80015B4(void) {
+    clear_bg_tiles_and_reload_graphics();
     RETURN_TO_CALLER();
 }
 
 /* ── copyToVRAMAndClear_iBGTileIdBlocks_Ptr ── */
-/* copyToVRAMAndClear_iBGTileIdBlocks_Ptr: 080015D0-080015FC THUMB, bn6f asm00_0.s:2851
- * inputs:  r3 r10 lr   outputs: -   clobbers: nz c v r0 r1 r2 lr   preserved: r3
- *
- * Uploads the toolkit's iBG tile-id block table to the BG tile-id area of VRAM
- * (0x0600E000, 0x2000 bytes), then resets the in-memory table to 0x2FF
- * ("no tile" entries) so the next frame starts from a clean state.
- */
-Next copyToVRAMAndClear_iBGTileIdBlocks_Ptr(void) {
-    u32 *tileIdBlocks = (u32 *)LD32(R10 + oToolkit_iBGTileIdBlocks_Ptr);
-
-    /* Copy the current tile-id block table into VRAM. */
-    R0 = (u32)tileIdBlocks;
-    R1 = A_vBGTileIds;      /* 0x0600E000 */
-    R2 = 0x2000;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_CopyByEightWords_result;
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline call_CopyByEightWords_result call_CopyByEightWords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(CopyByEightWords);
+    return (call_CopyByEightWords_result){ R3 };
+}
 
-    /* Clear the in-memory table, marking every entry as 0x2FF. */
-    R0 = (u32)tileIdBlocks;
-    R1 = 0x800;
-    R2 = 0x2FF02FF;
+/* register form: generated wrapper: FillByEightWords has no typed C interface yet */
+static inline void call_FillByEightWords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(FillByEightWords);
+}
 
+/* Tile-ID block copy: CopyByEightWords(blocks, 0x600E000, 0x2000) into BG VRAM,
+ * then FillByEightWords(blocks, 0x800, 0x02FF02FF) on the same buffer. */
+#define BG_TILE_ID_VRAM_DEST  0x600E000u
+#define BG_TILE_ID_COPY_SIZE  0x2000u
+#define BG_TILE_ID_FILL_SIZE  0x800u
+#define BG_TILE_ID_FILL_VALUE 0x02FF02FFu
+
+static void copy_and_clear_bg_tile_blocks(u32 toolkit) {
+    /* The buffer pointer is read from the toolkit before each call, as the original does. */
+    u32 blocks = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr);
+    call_CopyByEightWords(blocks, BG_TILE_ID_VRAM_DEST, BG_TILE_ID_COPY_SIZE);
+
+    blocks = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr);
+    call_FillByEightWords(blocks, BG_TILE_ID_FILL_SIZE, BG_TILE_ID_FILL_VALUE);
+}
+
+/* copyToVRAMAndClear_iBGTileIdBlocks_Ptr: r10 = toolkit pointer. No outputs. */
+Next copyToVRAMAndClear_iBGTileIdBlocks_Ptr(void) {
+    copy_and_clear_bg_tile_blocks(R10);
     RETURN_TO_CALLER();
 }
 
@@ -1692,27 +1910,44 @@ Next toolkit_applyOverlayPalette_80015FC(void) {
 }
 
 /* ── map_lookupMapIdByGroupAndNumber_8001708 ── */
-/* map_lookupMapIdByGroupAndNumber_8001708(R0 = map group, R1 = map number):
- * Selects the real-world group table for groups below INTERNET_MAP_GROUP_START
- * and the internet table for the rest (subtracting the base so the index fits),
- * then loads the byte for (group, number) and hands it to toolkit_applyOverlayPalette_80015FC.
- * Flags and r2/r3 on return are whatever toolkit_applyOverlayPalette_80015FC leaves. */
-Next map_lookupMapIdByGroupAndNumber_8001708(void) {
-    u32 group = R0;
-    u32 table;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool c, v; } call_toolkit_applyOverlayPalette_80015FC_result;
+/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
+static inline call_toolkit_applyOverlayPalette_80015FC_result call_toolkit_applyOverlayPalette_80015FC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
+    return (call_toolkit_applyOverlayPalette_80015FC_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    if ((s32)group >= INTERNET_MAP_GROUP_START) {
-        table = A_off_8033878;              /* [const u8 *; REAL_WORLD_NUM_GROUPS] for internet groups */
-        group -= INTERNET_MAP_GROUP_START;
+/* Look up the map ID for a (group, number) pair and pass it to the overlay palette routine.
+ * Groups below INTERNET_MAP_GROUP_START index the real-world table. Higher groups index the
+ * internet table, with the start subtracted first. Parameters are full 32-bit register values
+ * because the original compares and indexes with all of them. */
+static void map_lookupMapIdByGroupAndNumber(u32 map_group, u32 map_number) {
+    u32 table;
+    u32 index;
+    u32 group_row;
+    u32 map_id;
+
+    if ((s32)map_group >= (s32)INTERNET_MAP_GROUP_START) {
+        table = A_off_8033878;
+        index = map_group - INTERNET_MAP_GROUP_START;
     } else {
-        table = A_off_803385C;              /* [const u8 *; REAL_WORLD_NUM_GROUPS] for real-world groups */
+        table = A_off_803385C;
+        index = map_group;
     }
 
-    /* Each group entry is a pointer to a per-map-number byte. */
-    R3 = LD32(table + group * 4) + R1;
-    R0 = LD8(R3);
+    /* Each table entry is a pointer to that group's array of map IDs. */
+    group_row = LD32(table + (index << 2));
+    map_id = LD8(group_row + map_number);
 
-    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
+    call_toolkit_applyOverlayPalette_80015FC(map_id);
+}
+
+/* map_lookupMapIdByGroupAndNumber_8001708(r0 = map group, r1 = map number) -> (none)
+ * The outputs r3, c and v are left by the applyOverlayPalette call. */
+Next map_lookupMapIdByGroupAndNumber_8001708(void) {
+    map_lookupMapIdByGroupAndNumber(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -1768,29 +2003,31 @@ Next render_flushDisplayRegisters_800172C(void) {
 }
 
 /* ── SetRenderInfoLCDControl ── */
-/* SetRenderInfoLCDControl(r0 = LCD control value, r10 = toolkit):
- * store the halfword into the render info's LCD control field.
- * Returns the render info pointer in r1. */
+/* SetRenderInfoLCDControl: stores the LCD control value into the render info
+ * block that the toolkit points to. Returns that render info pointer. */
+static u32 set_render_info_lcd_control(u16 lcd_control, u32 toolkit) {
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info + oRenderInfo_LCDControl, lcd_control);
+    return render_info;
+}
 
-/* offset of the render-info pointer within the toolkit struct */
-#define oToolkit_RenderInfoPtr 8
-
+/* SetRenderInfoLCDControl(r0 = LCD control, r10 = toolkit) -> r1 = render info */
 Next SetRenderInfoLCDControl(void) {
-    u32 renderInfo = LD32(R10 + oToolkit_RenderInfoPtr);
-    ST16(renderInfo, R0);
-    R1 = renderInfo;
+    R1 = set_render_info_lcd_control((u16)R0, R10);
     RETURN_TO_CALLER();
 }
 
 /* ── GetRenderInfoLCDControl ── */
-/* GetRenderInfoLCDControl: read the LCD control value (u16) that the render
- * info block tracks; the toolkit pointer comes in via r10.
- * (Offset 8 in the toolkit struct is its RenderInfo pointer; field 0x00 of
- * RenderInfo is the LCD control halfword.) */
-Next GetRenderInfoLCDControl(void) {
-    u32 renderInfo = LD32(R10 + 8 /* oToolkit_RenderInfoPtr */);
+/* Read the LCD control value from the render info block that the toolkit
+ * points to (oToolkit_RenderInfoPtr). */
+static u16 get_render_info_lcd_control(u32 toolkit) {
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    return LD16(render_info + oRenderInfo_LCDControl);
+}
 
-    R0 = LD16(renderInfo + 0 /* oRenderInfo_LCDControl */);
+/* GetRenderInfoLCDControl(r10 = toolkit) -> r0 = LCD control. Clobbers r1 only. */
+Next GetRenderInfoLCDControl(void) {
+    R0 = get_render_info_lcd_control(R10);
     RETURN_TO_CALLER();
 }
 
