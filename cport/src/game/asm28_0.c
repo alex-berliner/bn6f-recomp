@@ -603,57 +603,72 @@ Next pet_exitToPetMenuReturnZero_809ADA8(void) {
 }
 
 /* ── sub_809AF7C ── */
-/* sub_809AF7C: Prepare the overworld player for the CopyBot tutorial cutscene.
- *
- * Looks up a per-area entry in a 0x3C-byte table at byte_809ADB4 indexed by the
- * current map, optionally adds 0x10 if the CopyBot event flag is NOT set (so the
- * tutorial scene runs before the player has the CopyBot item), then stores the
- * selected entry pointer in the work area at r5+0x34 and uses it to position
- * and pose the player.
- */
-Next sub_809AF7C(void) {
-    /* Pointer to the CopyBot scene entry table; each entry is 0x3C bytes. */
-    u32 table = A_byte_809ADB4;
-
-    /* The map state pointer lives at r10+0x3C; the scene index is the byte
-     * at offset 0x12 of that struct. */
-    u32 map_state_ptr = LD32(R10 + 0x3C);
-    u32 scene_index   = LD8(map_state_ptr + 0x12);
-
-    /* Select the base entry for this map. */
-    u32 entry = table + scene_index * 0x3C;
-
-    /* If the CopyBot event flag (0x1729) hasn't been set yet, advance to the
-     * "before CopyBot" variant of the scene by skipping one extra entry. */
-    u32 variant_offset = 0;
-    R0 = 0x17;          /* event flag bank */
-    R1 = 0x29;          /* event flag bit: EVENT_COPYBOT_ACTIVE */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    if (ZERO_FLAG()) {
-        variant_offset = 0x10;
-    }
-    entry += variant_offset;
+    return (call_TestEventFlagFromImmediate_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* Hand the selected entry off to the caller via the work struct at r5. */
-    ST32(R5 + 0x34, entry);
-
-    /* Move the player to the entry's saved (x, y, z) coordinates. */
-    R0 = LD32(entry + 4);
-    R1 = LD32(entry + 8);
-    R2 = LD32(entry + 0xC);
+/* register form: generated wrapper: owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4 has no typed C interface yet */
+static inline void call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4);
+}
 
-    /* Apply the entry's facing direction and animation pose (byte 3 of entry). */
-    R0 = LD8(entry + 3);
+/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
+static inline void call_SetOWPlayerFacingDirection(u32 r0) {
+    R0 = r0;
     GUEST_CALL(SetOWPlayerFacingDirection);
+}
 
-    R0 = LD8(entry + 3);
+typedef struct { u32 r1; bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_809AF7C;
+/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
+static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_809AF7C call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_809AF7C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
+    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_809AF7C){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Clear the Navi palette slot. */
+typedef struct { u32 r3; } call_ZeroOWPlayerNaviPaletteIndex_result;
+/* register form: generated wrapper: ZeroOWPlayerNaviPaletteIndex has no typed C interface yet */
+static inline call_ZeroOWPlayerNaviPaletteIndex_result call_ZeroOWPlayerNaviPaletteIndex(void) {
     GUEST_CALL(ZeroOWPlayerNaviPaletteIndex);
+    return (call_ZeroOWPlayerNaviPaletteIndex_result){ R3 };
+}
 
-    /* Result 0 (AND with itself -> NZ clear) just to publish a known NZ state. */
+/* Chooses the OW player state entry from byte_809ADB4 (0x3C bytes per entry, indexed by
+ * the owner's form byte at +0x12). The entry at +0x10 is used unless EVENT_COPYBOT_ACTIVE
+ * is set. Stores the chosen entry at out_addr+0x34, then applies its position, facing and
+ * animation to the OW player. The original pops r4-r7 on exit, so r7 is left as it was on
+ * entry; the adapter does not write it. */
+static void apply_ow_player_state(u32 owner, u32 out_addr) {
+    u32 player_data = LD32(owner + 0x3C);
+    u32 form_index = LD8(player_data + 0x12);
+    u32 entry = A_byte_809ADB4 + 0x3C * form_index;
+
+    /* Z is clear when EVENT_COPYBOT_ACTIVE is set. */
+    bool copybot_active = !call_TestEventFlagFromImmediate(0x17, 0x29).z;
+    if (!copybot_active)
+        entry += 0x10;
+
+    ST32(out_addr + 0x34, entry);
+
+    call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(
+        LD32(entry + 0x4), LD32(entry + 0x8), LD32(entry + 0xC));
+    call_SetOWPlayerFacingDirection(LD8(entry + 0x3));
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_809AF7C(LD8(entry + 0x3));
+    call_ZeroOWPlayerNaviPaletteIndex();
+}
+
+/* sub_809AF7C(r5 = out address, r10 = owner object) -> flags from r0 = 0 */
+Next sub_809AF7C(void) {
+    apply_ow_player_state(R10, R5);
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

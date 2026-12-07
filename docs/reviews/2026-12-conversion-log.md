@@ -13,7 +13,8 @@ runs on the spare after each batch.
 | 2026-12-07 | retype: queue rows 1-40 (asm03_1_1, asm03_2, asm00_0, npc and others) | 40 | 40 | 40 | 526k | 8% / 55% -> 11% / 55% | retype-1: 123 of 123 | 88c2352b (the install, swept into another agent's archive commit), 483275b8 (queue, lint baseline, log) |
 | 2026-12-07 | retype: queue rows 41-80 (asm00_1, asm03_0, asm31 and others) | 40 | 40 | 36 | 541k | 11% / 55% -> 17% / 56% (with batches 3 and 4's calls) | retype-2: 6 of 123 failed; 4 functions taken out; retype-2c, full: 123 of 123 | 1fcfc0ba |
 | 2026-12-07 | retype batch 3: queue and source order | 40 | 40 | 40 | 570k | 20% / 56% | retype-3: 123 of 123 | d198dd3b |
-| 2026-12-07 | retype batch 4: queue and source order | 40 | 40 | 40 | 880k | 25% / 56% | retype-4: 123 of 123 | next commit |
+| 2026-12-07 | retype batch 4: queue and source order | 40 | 40 | 40 | 880k | 25% / 56% | retype-4: 123 of 123 | f355475f |
+| 2026-12-07 | retype batch 5: queue and source order | 40 | 40 | 40 | 294k | 29% / 56% | retype-5: 123 of 123 | next commit |
 
 Notes
 - The ow_player pilot: owMapObject_handlePlayerInteract_809D9E0 passed its 40 captured calls and failed 21 routes; it was taken out.

@@ -1332,9 +1332,24 @@ Next battle_clearIncompatibleChipSlot_813CEA0(void) {
 }
 
 /* ── sub_813D5DC ── */
-/* sub_813D5DC: tail-call to sub_814692C. */
-Next sub_813D5DC(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_814692C_result;
+/* register form: generated wrapper: sub_814692C has no typed C interface yet */
+static inline call_sub_814692C_result call_sub_814692C(void) {
     GUEST_CALL(sub_814692C);
+    return (call_sub_814692C_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Runs sub_814692C. Its results (r4-r12) stay in the guest registers,
+ * so this function only needs to make the call. */
+static void run_sub_814692C(void) {
+    call_sub_814692C();
+}
+
+/* sub_813D5DC: no arguments. Calls sub_814692C and returns to the caller,
+ * leaving whatever registers sub_814692C set. */
+Next sub_813D5DC(void) {
+    run_sub_814692C();
     RETURN_TO_CALLER();
 }
 

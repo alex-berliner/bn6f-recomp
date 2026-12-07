@@ -805,63 +805,147 @@ Next sub_80A5428(void) {
 }
 
 /* ── sub_80A5448 ── */
-/* sub_80A5448: initialize a battle cursor / cursor-like sprite.
- *   r5 = sprite state struct, r10 = ???, lr = return address
- *   outputs: r2, r5 */
-Next sub_80A5448(void) {
-    u32 sprite_info;
-    u32 data_ptr;
-
-    /* mark sprite state as type 3 */
-    ST8(R5, 3);
-
-    /* fetch the sprite info + animation data pointer */
-    R0 = R5;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_lookupMapEntryPair_80A54A4_result;
+/* register form: generated wrapper: lookupMapEntryPair_80A54A4 has no typed C interface yet */
+static inline call_lookupMapEntryPair_80A54A4_result call_lookupMapEntryPair_80A54A4(u32 r5) {
+    R5 = r5;
     GUEST_CALL(lookupMapEntryPair_80A54A4);
-    sprite_info = R0;
-    data_ptr = R1;
+    return (call_lookupMapEntryPair_80A54A4_result){ R0, R1 };
+}
 
-    /* initial X / Y positions, given as fixed-point halves (h << 16) */
-    ST32(R5 + 0x0C, (u32)LD16(data_ptr) << 16);
-    ST32(R5 + 0x10, (u32)LD16(data_ptr + 2) << 16);
-    ST32(R5 + 0x14, 0);
-
-    /* load the tile graphics for this sprite */
-    R0 = 0x80;
-    R1 = LD8(sprite_info);
-    R2 = LD8(sprite_info + 1);
+typedef struct { u32 r4, r5; } call_sprite_load_result_sub_80A5448;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_sub_80A5448 call_sprite_load_sub_80A5448(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
     GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_sub_80A5448){ R4, R5 };
+}
 
-    /* apply animation 0 (idle / default) */
-    ST8(R5 + 5, LD8(sprite_info + 2));
-    R0 = LD8(R5 + 5);
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sub_80A5448(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result call_sprite_loadAnimationData_sub_80A5448(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_sub_80A5448(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_noShadow);
+}
 
-    /* sprite priority 2 (in front of most background layers) */
-    R0 = 2;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline void call_sprite_setPriority_8002E14(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setPriority_8002E14);
+}
 
-    /* palette slot for this sprite */
-    ST8(R5 + 5, LD8(sprite_info + 3));
-    ST8(R5 + 8, 4);
-
-    /* tail call into the per-frame handler */
+typedef struct { u32 r2; } call_sub_80A5494_result;
+/* register form: generated wrapper: sub_80A5494 has no typed C interface yet */
+static inline call_sub_80A5494_result call_sub_80A5494(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sub_80A5494);
+    return (call_sub_80A5494_result){ R2 };
+}
+
+/* Results of sub_80A5448 that the adapter writes back to guest registers. */
+typedef struct {
+    u32 r2, r4, r5, r6;
+} SpriteSetupResult;
+
+/* Sets up a battle object's sprite from its map entry pair.
+ * r2 is the result of the final sub_80A5494 call. r4 and r6 come back as they went in,
+ * and r5 comes back as the caller passed it, since the original pops them from the stack.
+ * Callees may leave r5 changed, so later steps use the value sprite_load returned. */
+static SpriteSetupResult setup_sprite_from_map(u32 object, u32 saved_r4, u32 saved_r6) {
+    SpriteSetupResult result;
+    u32 cur;                /* r5 as the callees leave it */
+    u32 table;              /* r7: map entry table */
+    u32 entry;              /* r4: map entry pair */
+    u32 anim_id;
+    call_lookupMapEntryPair_80A54A4_result lookup;
+    call_sprite_load_result_sub_80A5448 loaded;
+    call_sprite_loadAnimationData_result anim;
+    call_sub_80A5494_result last;
+
+    ST8(object, 3);
+    lookup = call_lookupMapEntryPair_80A54A4(object);
+    table = lookup.r0;
+    entry = lookup.r1;
+
+    /* Store the entry's two 16-bit values, shifted to the top half of each word. */
+    ST32(object + 0x0C, (u32)LD16(entry) << 16);
+    ST32(object + 0x10, (u32)LD16(entry + 2) << 16);
+    ST32(object + 0x14, 0);
+
+    loaded = call_sprite_load_sub_80A5448(0x80, LD8(table), LD8(table + 1), object);
+    cur = loaded.r5;
+
+    anim_id = LD8(table + 2);
+    ST8(cur + 5, anim_id);
+    call_sprite_setAnimation_sub_80A5448(anim_id, cur);
+
+    anim = call_sprite_loadAnimationData_sub_80A5448(cur);
+    cur = anim.r5;
+    call_sprite_noShadow_sub_80A5448(cur);
+    call_sprite_setPriority_8002E14(2, cur);
+
+    ST8(cur + 5, LD8(table + 3));
+    ST8(cur + 8, 4);
+
+    last = call_sub_80A5494(cur);
+
+    result.r2 = last.r2;
+    result.r4 = saved_r4;
+    result.r5 = object;
+    result.r6 = saved_r6;
+    return result;
+}
+
+/* sub_80A5448: r5 = object, returns r2 = result of sub_80A5494. r4 and r6 are passed
+ * in and returned unchanged, because the wrapper calls overwrite them. */
+Next sub_80A5448(void) {
+    SpriteSetupResult res = setup_sprite_from_map(R5, R4, R6);
+    R2 = res.r2;
+    R4 = res.r4;
+    R5 = res.r5;
+    R6 = res.r6;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_80A5494 ── */
-/* sub_80A5494:
- *   inputs:  r5 lr
- *   outputs: r2 r5
- *   clobbers: nz c v r0 r1 r3 lr
- *   preserved: r4 r5
- *
- * Thin trampoline that tail-calls sprite_update. */
-Next sub_80A5494(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sub_80A5494;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sub_80A5494 call_sprite_update_sub_80A5494(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sub_80A5494){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sub_80A5494: 080A5494-080A549C (bn6f asm29.s:856).
+ * Tail-calls sprite_update with r5 unchanged. The callee leaves its results in
+ * r0-r5 and the flags, so nothing is returned here. */
+static void sprite_update_tail(u32 r5) {
+    (void)call_sprite_update_sub_80A5494(r5);
+}
+
+/* inputs: r5, lr; outputs: r2 r4 r5; preserved: r4 r5 */
+Next sub_80A5494(void) {
+    sprite_update_tail(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1307,18 +1391,26 @@ Next sub_80A5690(void) {
 }
 
 /* ── owMap_getHotspotBoundaryForMapGroup_80A5724 ── */
-/* owMap_getHotspotBoundaryForMapGroup_80A5724: look up two bytes from ROM tables indexed by a one-byte selector at r6+5.
- *   inputs:  r6 = pointer to some object/struct whose byte at offset 5 is a selector
- *   outputs: r0 = table_A[selector], r1 = table_B[selector]
- *   preserved: r4 */
-Next owMap_getHotspotBoundaryForMapGroup_80A5724(void) {
-    u32 selector = LD8(R6 + 5);
+/* Two boundary values for a map group. The group's byte at +5 indexes two
+ * 4-entry tables: the first table's entry goes to r0, the second's to r1. */
+typedef struct {
+    u32 first;
+    u32 second;
+} HotspotBoundary;
 
-    /* dword_80A573C packs four selector bytes (0x18, 0x0C, 0x20, 0x0C) into a u32;
-     * dword_80A5740 packs four more (0x0C, 0x20, 0x0C, 0x20). The code reads them one
-     * byte at a time, indexed by selector. */
-    R0 = LD8((u32)A_dword_80A573C + selector);
-    R1 = LD8((u32)A_dword_80A5740 + selector);
+static HotspotBoundary get_hotspot_boundary_for_map_group(u32 map_group) {
+    u32 index = LD8(map_group + 5);
+    HotspotBoundary boundary;
+    boundary.first = LD8(A_dword_80A573C + index);
+    boundary.second = LD8(A_dword_80A5740 + index);
+    return boundary;
+}
+
+/* owMap_getHotspotBoundaryForMapGroup_80A5724(r6 = map group) -> r0, r1; r4 preserved */
+Next owMap_getHotspotBoundaryForMapGroup_80A5724(void) {
+    HotspotBoundary boundary = get_hotspot_boundary_for_map_group(R6);
+    R0 = boundary.first;
+    R1 = boundary.second;
     RETURN_TO_CALLER();
 }
 

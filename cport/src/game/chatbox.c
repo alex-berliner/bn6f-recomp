@@ -80,24 +80,41 @@ Next chatbox_runScript_202da04(void) {
 }
 
 /* ── chatbox_runScript_803FD78 ── */
-/* chatbox_runScript_803FD78(archive = *TextScriptArchive, script_idx = u8) -> void
- *
- * Runs the chatbox script at archive[script_idx], then seeds chatbox->Unk_68
- * with the four-halfword next-script jump block from byte_803FD94 so subsequent
- * ticks fall through to the queued next command.
- */
-Next chatbox_runScript_803FD78(void) {
-    /* run the script with the incoming archive/script_idx in R0/R1 */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_chatbox_runScript_result;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result){ R3, R4, R5, R6, R7 };
+}
 
-    /* src  = byte_803FD94 (four fixed halfwords in code memory)
-     * dst  = &chatbox->Unk_68, where chatbox = R10->ChatboxPtr
-     * copy 8 bytes (4 halfwords) */
-    R0 = A_byte_803FD94;
-    R1 = LD32(R10 + oToolkit_ChatboxPtr) + oChatbox_NextScriptDesc;
-    R2 = 8;
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c; } call_CopyHalfwords_result;
+/* register form: generated wrapper: CopyHalfwords has no typed C interface yet */
+static inline call_CopyHalfwords_result call_CopyHalfwords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(CopyHalfwords);
+    return (call_CopyHalfwords_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
+}
 
+/* Run the chatbox script at (archive, scriptIdx), then copy the four-halfword
+ * script descriptor (0x7E, 0x83, 0x7F, 0x81) into the chatbox's next-script slot.
+ * The copy destination is read from the toolkit's chatbox pointer after the
+ * script runs, since the script may change it. */
+static void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx, u32 toolkit) {
+    call_chatbox_runScript(archive, scriptIdx);
+    u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
+    u32 nextScriptDesc = chatbox + oChatbox_NextScriptDesc;
+    call_CopyHalfwords(A_byte_803FD94, nextScriptDesc, 8);
+}
+
+/* chatbox_runScript_803FD78(r0 = archive, r1 = scriptIdx, r10 = toolkit).
+ * Outputs r1 r2 r3 r5 are left by the two callees, so nothing is written here. */
+Next chatbox_runScript_803FD78(void) {
+    chatbox_run_and_queue_next(R0, R1, R10);
     RETURN_TO_CALLER();
 }
 
@@ -1075,17 +1092,26 @@ Next chatbox_clearWorkBuffers_8040DDC(void) {
 }
 
 /* ── chatbox_E5_nop ── */
-/* chatbox_E5_nop(script) -> 2
- * No-op script opcode (0xE5): advance the script pointer past the opcode byte,
- * then return 2 so the chatbox driver knows to keep executing.
- *   inputs:  r4 = script pointer, lr
- *   outputs: r0 = 2, r4 = script pointer + 1
- *   clobbers: nz, c, v
- */
+/* chatbox_E5_nop: 08040E90-08040E98 THUMB, bn6f chatbox.s:2529
+ * Script opcode E5 is a no-op that only advances the script cursor past its
+ * operand byte. Returns r0 = 2 (the opcode's operand length in the caller's
+ * convention) and r4 = the advanced cursor. Flags are clobbered, so none are set. */
+typedef struct {
+    u32 r0;
+    u32 script_cursor;
+} ChatboxNopResult;
+
+static ChatboxNopResult chatbox_E5_nop_body(u32 script_cursor) {
+    ChatboxNopResult result;
+    result.script_cursor = script_cursor + 1;  /* cur++ */
+    result.r0 = 2;
+    return result;
+}
+
 Next chatbox_E5_nop(void) {
-    R4 = R4 + 1;
-    R0 = 2;
-    SET_FLAGS_NZ(R0);
+    ChatboxNopResult result = chatbox_E5_nop_body(R4);
+    R0 = result.r0;
+    R4 = result.script_cursor;
     RETURN_TO_CALLER();
 }
 
@@ -3010,17 +3036,30 @@ Next chatbox_scriptCmdSetFlags3e80_8042350(void) {
 }
 
 /* ── chatbox_8042370 ── */
-/* chatbox_8042370:
- * Read a 2-byte (sound_id, ???) pair from r4+2, play it as a SE with priority 0x1F,
- * advance r4 by 4, and return 1 (the entry was consumed). */
-Next chatbox_8042370(void) {
-    u32 sound_id = LD8(R4 + 2);
-    u32 param    = LD8(R4 + 3);
-    R0 = sound_id;
-    R1 = param;
-    R2 = 0x1F;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r12; } call_sound_80006A2_result;
+/* register form: generated wrapper: sound_80006A2 has no typed C interface yet */
+static inline call_sound_80006A2_result call_sound_80006A2(u32 r0, u32 r1, u32 r2, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R12 = r12;
     GUEST_CALL(sound_80006A2);
-    R4 += 4;
+    return (call_sound_80006A2_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R12 };
+}
+
+/* chatbox_8042370: sends the two bytes at record+2 and record+3 to sound_80006A2
+ * on channel 0x1F, then steps the record pointer past the 4-byte entry.
+ * Returns the advanced pointer. */
+static u32 chatbox_skip_record(u32 record, u32 r12) {
+    u32 first = LD8(record + 2);
+    u32 second = LD8(record + 3);
+    return call_sound_80006A2(first, second, 0x1F, r12).r4 + 4;
+}
+
+/* chatbox_8042370(r4 = record, r12) -> r0 = 1, r4 = advanced record */
+Next chatbox_8042370(void) {
+    R4 = chatbox_skip_record(R4, R12);
     R0 = 1;
     RETURN_TO_CALLER();
 }
@@ -3344,29 +3383,47 @@ Next chatbox_initFromScriptEntry_80428C0(void) {
 }
 
 /* ── sub_80428EC ── */
-/* sub_80428EC(r4 = source ptr, r5 = chatbox ptr):
- * copy cursor index and an adjacent byte from the source into the chatbox,
- * advance the source pointer by 4, and return 1 in r0. */
+/* Copy one 4-byte cursor entry into the chatbox cursor fields.
+ * Byte 2 goes to CursorIdx and byte 3 to CursorX.
+ * Returns the address just past the entry. */
+static u32 copy_cursor_entry(u32 entry, u32 chatbox) {
+    ST8(chatbox + oChatbox_CursorIdx, LD8(entry + 2));
+    ST8(chatbox + oChatbox_CursorX, LD8(entry + 3));
+    return entry + 4;
+}
+
+/* sub_80428EC(r4 = entry, r5 = chatbox) -> r0 = 1, r4 = next entry */
 Next sub_80428EC(void) {
-    u8 cursor = LD8(R4 + 2);
-    ST8(R5 + oChatbox_CursorIdx, cursor);
-    ST8(R5 + oChatbox_CursorX, LD8(R4 + 3));
-    R4 += 4;
+    R4 = copy_cursor_entry(R4, R5);
     R0 = 1;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_80428FC ── */
-/* sub_80428FC(r4 = source ptr, r5 = dest struct, lr):
- *   Copy two bytes from the source at offsets 2 and 3 into
- *   the destination at offsets 0x84 and 0x88 (32-bit stores),
- *   advance the source pointer by 4, and return 1 in r0. */
+/* Copies byte 2 and byte 3 of the source record into two 32-bit fields of the
+ * target structure (at +0x84 and +0x88), then advances the record cursor by 4.
+ * Returns r0 = 1 and the advanced cursor (r4). */
+typedef struct {
+    u32 result;   /* r0 */
+    u32 cursor;   /* r4 */
+} CopyStep;
+
+static CopyStep copy_record_bytes(u32 record, u32 target) {
+    CopyStep step;
+    u32 first = LD8(record + 2);
+    ST32(target + 0x84, first);
+    u32 second = LD8(record + 3);
+    ST32(target + 0x88, second);
+    step.result = 1;
+    step.cursor = record + 4;
+    return step;
+}
+
+/* sub_80428FC(r4 = record cursor, r5 = target) -> r0 = 1, r4 = advanced cursor */
 Next sub_80428FC(void) {
-    ST32(R5 + 0x84, LD8(R4 + 2));
-    ST32(R5 + 0x88, LD8(R4 + 3));
-    R4 += 4;
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+    CopyStep step = copy_record_bytes(R4, R5);
+    R0 = step.result;
+    R4 = step.cursor;
     RETURN_TO_CALLER();
 }
 

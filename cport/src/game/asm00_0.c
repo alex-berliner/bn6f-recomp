@@ -1206,20 +1206,20 @@ Next updatePlayerGameState_800107A(void) {
 }
 
 /* ── sub_8001092 ── */
-/* sub_8001092: Save the current player's real-world coordinates, Z layer, facing
- * direction and map id into the game state so they can be restored later
- * (e.g. when returning from Cyberworld to the real world).
- *   inputs:  r0 = x, r1 = y, r2 = z, r3 = facing direction, r4 = map id
- *   outputs: -
- *   preserved: r4 r5 r6 r7
- */
+/* Store the real-world position, facing and map id into the game state.
+ * The game state pointer is reached through the toolkit at r10. */
+static void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id, u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    ST32(game_state + oGameState_SavedRealWorldX, x);
+    ST32(game_state + oGameState_SavedRealWorldY, y);
+    ST32(game_state + oGameState_SavedRealWorldZ, z);
+    ST32(game_state + oGameState_SavedRealWorldFacingDirection, facing);
+    ST32(game_state + oGameState_SavedRealWorldMapId, map_id);
+}
+
+/* sub_8001092(r0 = x, r1 = y, r2 = z, r3 = facing, r4 = map id, r10 = toolkit) */
 Next sub_8001092(void) {
-    u32 *gamestate = (u32 *)LD32(R10 + oToolkit_GameStatePtr);
-    ST32((u32)gamestate + oGameState_SavedRealWorldX, R0);
-    ST32((u32)gamestate + oGameState_SavedRealWorldY, R1);
-    ST32((u32)gamestate + oGameState_SavedRealWorldZ, R2);
-    ST32((u32)gamestate + oGameState_SavedRealWorldFacingDirection, R3);
-    ST32((u32)gamestate + oGameState_SavedRealWorldMapId, R4);
+    save_real_world_position(R0, R1, R2, R3, R4, R10);
     RETURN_TO_CALLER();
 }
 

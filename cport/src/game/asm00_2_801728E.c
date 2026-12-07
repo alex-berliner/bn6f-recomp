@@ -628,57 +628,87 @@ Next battleObject_initMoveStep_80178D4(void) {
 }
 
 /* ── sub_8017A38 ── */
-/* sub_8017A38: Battle object tick.
- * Decrement the object's Timer field; when it hits zero, branch on a flag
- * to either clear a "stuck" bitmask and reset CurAction=4, or else run the
- * full "knock down / recover" cleanup (clear several AI/object flags,
- * reset animation fields, call sub_8011450, then set CurAction=8).
- *   inputs:  r5 = object pointer, lr
- *   outputs: r1 r5 r8 r9 r10 r11 r12
- *   clobbers: r0 r2 r3 r4 r6 r7 lr, nz c v
- */
-Next sub_8017A38(void) {
-    u32 timer = LD16(R5 + oBattleObject_Timer);
-    timer -= 1;
-    ST16(R5 + oBattleObject_Timer, timer);
-
-    /* BGE locret — timer still positive, nothing else to do. */
-    if ((s32)timer >= 0)
-        RETURN_TO_CALLER();
-
-    /* Timer expired: peek at object flag 0x800 (bit 11). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_sub_8017A38(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_getFlag);
-    u32 flags = R0;
-    if ((flags & 0x800) != 0) {
-        /* Branch A — just clear the high bit and snap to action 4. */
-        R0 = 0x100000;
-        GUEST_CALL(object_clearFlag);
-        ST8(R5 + oBattleObject_CurAction, 4);
-        ST16(R5 + oBattleObject_CurPhaseAndPhaseInitialized, 0);
-        RETURN_TO_CALLER();
+    return R0;
+}
+
+typedef struct { u32 r1, r2; } call_object_clearFlag_result;
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline call_object_clearFlag_result call_object_clearFlag(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag);
+    return (call_object_clearFlag_result){ R1, R2 };
+}
+
+/* register form: generated wrapper: ClearAIData_Unk_44_Flag has no typed C interface yet */
+static inline void call_ClearAIData_Unk_44_Flag(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ClearAIData_Unk_44_Flag);
+}
+
+typedef struct { u32 r3; } call_ClearAIDataUnk0x48Flag_result;
+/* register form: generated wrapper: ClearAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_ClearAIDataUnk0x48Flag_result call_ClearAIDataUnk0x48Flag(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ClearAIDataUnk0x48Flag);
+    return (call_ClearAIDataUnk0x48Flag_result){ R3 };
+}
+
+/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
+static inline void call_object_clearFlag2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag2);
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8011450_result_sub_8017A38;
+/* register form: generated wrapper: sub_8011450 has no typed C interface yet */
+static inline call_sub_8011450_result_sub_8017A38 call_sub_8011450_sub_8017A38(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8011450);
+    return (call_sub_8011450_result_sub_8017A38){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* sub_8017A38: count down the object's action timer. When it runs out, pick the
+ * next action: if flag bit 11 was set, go to action 4 and clear the flag; otherwise
+ * clear the AI state, reset the animation, run sub_8011450, and go to action 8. */
+static void battle_object_tick_timer(u32 obj) {
+    s32 timer = (s32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, (u16)timer);
+    if (timer >= 0)
+        return;
+
+    u32 flags = call_object_getFlag_sub_8017A38(obj);
+    if (flags & (1u << 11)) {
+        call_object_clearFlag(0x100000, obj);
+        ST8(obj + oBattleObject_CurAction, 4);
+        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        return;
     }
 
-    /* Branch B — full recovery sequence. */
-    R0 = 0x501800;
-    GUEST_CALL(object_clearFlag);
+    call_object_clearFlag(0x501800, obj);
+    call_ClearAIData_Unk_44_Flag(0x1000043F, obj);
+    call_ClearAIDataUnk0x48Flag(0x200000, obj);
+    call_object_clearFlag2(0x10, obj);
+    ST8(obj + oBattleObject_AIType, 0);
+    ST8(obj + oBattleObject_CurAnim, 0);
+    ST8(obj + oBattleObject_CurAnimCopy, 0xFF);
+    /* sub_8011450 may hand back a different object pointer in r5. */
+    obj = call_sub_8011450_sub_8017A38(obj).r5;
+    ST8(obj + oBattleObject_CurAction, 8);
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+}
 
-    R0 = 0x1000043F;
-    GUEST_CALL(ClearAIData_Unk_44_Flag);
-
-    R0 = 0x200000;
-    GUEST_CALL(ClearAIDataUnk0x48Flag);
-
-    R0 = 0x10;
-    GUEST_CALL(object_clearFlag2);
-
-    ST8(R5 + oBattleObject_AIType, 0);
-    ST8(R5 + oBattleObject_CurAnim, 0);
-    ST8(R5 + oBattleObject_CurAnimCopy, 0xFF);
-
-    GUEST_CALL(sub_8011450);
-
-    ST8(R5 + oBattleObject_CurAction, 8);
-    ST16(R5 + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+/* sub_8017A38(r5 = object) */
+Next sub_8017A38(void) {
+    battle_object_tick_timer(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1328,14 +1358,17 @@ Next object_getFlag2(void) {
 }
 
 /* ── object_setCollisionStatusEffect1 ── */
-/* object_setCollisionStatusEffect1: 0801A258-0801A25E THUMB
- * Sets the status effect byte on the collision data attached to a battle object.
- *   inputs:  r0 = status effect base value, r5 = battle object pointer
- *   outputs: r3 = pointer to the object's collision data
- *   clobbers/preserved: - */
+/* Store the low byte of `status` into the collision data that `object` points to.
+ * Returns that collision data pointer, which the original leaves in r3. */
+static u32 set_collision_status_effect(u8 status, u32 object) {
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    ST8(collision + oCollisionData_StatusEffectBase, status);
+    return collision;
+}
+
+/* object_setCollisionStatusEffect1(r0 = status, r5 = object) -> r3 = collision data */
 Next object_setCollisionStatusEffect1(void) {
-    R3 = LD32(R5 + oBattleObject_CollisionDataPtr);
-    ST8(R3 + oCollisionData_StatusEffectBase, R0);
+    R3 = set_collision_status_effect((u8)R0, R5);
     RETURN_TO_CALLER();
 }
 

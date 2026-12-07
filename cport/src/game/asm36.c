@@ -25,40 +25,69 @@ Next chatbox_runScript_803FD9C_on_eTextScript201BA20(void) {
 }
 
 /* ── sub_81322B8 ── */
-/* sub_81322B8(r5 = pointer, returns table byte):
- * Reads r5->offset 0x12 as an index, returns byte_81322C4[index] in R0.
- * R1 is set to the base address of the lookup table (byte_81322C4). */
+/* Reads the byte at offset 0x12 of the object in r5 and uses it as an index
+ * into the 4-byte table at byte_81322C4. Returns the table entry. */
+static u32 lookup_table_by_object_index(u32 object) {
+    u32 index = LD8(object + 0x12);
+    return LD8(A_byte_81322C4 + index);
+}
+
+/* sub_81322B8(r5 = object) -> r0 = table entry, r1 = table address */
 Next sub_81322B8(void) {
-    u32 index = LD8(R5 + 0x12);
+    R0 = lookup_table_by_object_index(R5);
     R1 = A_byte_81322C4;
-    R0 = LD8(R1 + index);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_81322C8 ── */
-/* sub_81322C8:
- *   inputs:  r5
- *   outputs: r0, r1
- *   Reads a field of the object pointed to by r5 and looks up a byte in a
- *   small table; r0 gets the indexed byte and r1 points at the table base. */
+/* Result of the table lookup: r0 = looked-up byte, r1 = table address. */
+typedef struct {
+    u32 value;
+    u32 table;
+} TableLookup;
+
+/* Reads the byte at offset 0x12 of the object, uses it as an index into the
+ * byte table at A_byte_81322D4, and returns the entry together with the
+ * table address (the original leaves that address in r1). */
+static TableLookup lookup_table_byte(u32 object) {
+    TableLookup result;
+    u32 table = A_byte_81322D4;
+    u32 index = LD8(object + 0x12);
+
+    result.table = table;
+    result.value = LD8(table + index);
+    return result;
+}
+
+/* sub_81322C8(r5 = object) -> r0 = table entry, r1 = table address */
 Next sub_81322C8(void) {
-    u8 idx = LD8(R5 + 0x12);
-    R1 = A_byte_81322D4;
-    R0 = LD8(R1 + idx);
+    TableLookup lookup = lookup_table_byte(R5);
+    R0 = lookup.value;
+    R1 = lookup.table;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_81322D8 ── */
-/* sub_81322D8(r5 = object):
- *   Reads byte at offset 0x12 of the caller's struct (some kind of
- *   small int / sub-index), then uses it to index into a 4-entry
- *   constant table at byte_81322E8. Returns the table byte in r0
- *   and the base address of the table in r1.
- */
+/* Table lookup: r0 = byte_81322E4[*(u8 *)(object + 0x12)], r1 = byte_81322E4.
+ * The original leaves r1 holding the table address, so both are returned. */
+typedef struct {
+    u32 r0;   /* table entry selected by the object's byte at +0x12 */
+    u32 r1;   /* address of the table */
+} TableLookupResult;
+
+static TableLookupResult lookup_table_byte_sub_81322D8(u32 object) {
+    TableLookupResult res;
+    u32 index = LD8(object + 0x12);      /* index byte stored in the object */
+    res.r1 = A_byte_81322E4;             /* table base address */
+    res.r0 = LD8(res.r1 + index);        /* unsigned byte load */
+    return res;
+}
+
+/* sub_81322D8(r5 = object) -> r0 = table entry, r1 = table address */
 Next sub_81322D8(void) {
-    u32 index = LD8(R5 + 0x12);
-    R1 = (u32)A_byte_81322E4;
-    R0 = LD8(R1 + index);
+    TableLookupResult res = lookup_table_byte_sub_81322D8(R5);
+    R0 = res.r0;
+    R1 = res.r1;
     RETURN_TO_CALLER();
 }
 
@@ -146,77 +175,119 @@ Next sub_8132310(void) {
 }
 
 /* ── sub_8132330 ── */
-/* sub_8132330(r2 = dest, r5 = src):
- * Copy src[0x13] (an index, treated as u8) into a u16 lookup table entry, written to dest+0xA. */
+/* Lookup table at A_byte_8132340: 16-bit entries, indexed by a byte at obj+0x13 (scaled by 2).
+ * Stores the selected entry at dest+0xA. */
+static void store_table_halfword(u32 dest, u32 obj) {
+    u32 index = LD8(obj + 0x13);
+    u16 value = (u16)LD16(A_byte_8132340 + index * 2);
+    ST16(dest + 0xA, value);
+}
+
+/* sub_8132330(r2 = dest, r5 = obj) */
 Next sub_8132330(void) {
-    u32 index = LD8(R5 + 0x13);
-    u32 lookup = LD16(A_byte_8132340 + (index << 1));
-    ST16(R2 + 0xA, lookup);
+    store_table_halfword(R2, R5);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8132344 ── */
-/* sub_8132344(r2 = dst field offset 0xA, r5 = struct pointer):
- * reads byte at r5+0x13, uses it as index (scaled by 2) into table byte_8132354,
- * and stores the resulting u16 at dst+0xA. */
+/* Copies a halfword from a small two-entry table into dest+0x0A.
+ * The table index is the byte at obj+0x13, scaled by 2 (halfword entries). */
+static void copy_table_halfword_to_field(u32 obj, u32 dest) {
+    u32 index = (u32)LD8(obj + 0x13);
+    u16 entry = LD16(A_byte_8132354 + (index << 1));
+    ST16(dest + 0xA, entry);
+}
+
+/* sub_8132344(r2 = dest, r5 = object) -> no results; r0/r1 are clobbered */
 Next sub_8132344(void) {
-    const u32 tbl = A_byte_8132354;
-    u32 idx = LD8(R5 + 0x13);
-    u32 entry = LD16(tbl + (idx << 1));
-    ST16(R2 + 0xA, entry);
+    copy_table_halfword_to_field(R5, R2);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8132358 ── */
-/* sub_8132358: Look up a halfword from a small table indexed by a byte
- * field of the object pointed to by r5, and store it at offset 0xA in
- * the structure pointed to by r2. */
+/* Copy the 16-bit table entry selected by obj's byte at +0x13 into dest+0xA.
+ * The table is indexed by byte * 2 (halfword entries). */
+static void copy_table_halfword(u32 obj, u32 dest) {
+    u32 table_index = LD8(obj + 0x13);
+    u16 entry = LD16(A_byte_8132368 + table_index * 2);
+    ST16(dest + 0xA, entry);
+}
+
+/* sub_8132358(r2 = dest, r5 = obj) -> no outputs; clobbered flags are not used by callers */
 Next sub_8132358(void) {
-    u32 index = LD8(R5 + 0x13);
-    u32 entry = LD16(A_byte_8132368 + (index << 1));
-    ST16(R2 + 0xA, entry);
+    copy_table_halfword(R5, R2);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_813236C ── */
-/* sub_813236C(r2 = dst, r5 = src):
- * read a u8 from src+0x12, use it as an index into a 2-byte-per-entry table at byte_813237C,
- * and store the resulting u16 at dst+0xa. */
+/* Store a halfword from a fixed table into the object at offset 0xA.
+ * The table index is the byte at offset 0x12 of the source struct, doubled
+ * because each table entry is a halfword. The original leaves all registers
+ * alone except the flags and r0/r1, which are clobbered. */
+static void store_table_value(u32 object, u32 source) {
+    u32 index = LD8(source + 0x12);
+    u16 value = LD16(A_byte_813237C + index * 2);
+    ST16(object + 0xA, value);
+}
+
+/* sub_813236C(r2 = object, r5 = source struct) -> nothing */
 Next sub_813236C(void) {
-    u8 index = LD8(R5 + 0x12);
-    u16 value = LD16(A_byte_813237C + (index << 1));
-    ST16(R2 + 0xa, value);
+    store_table_value(R2, R5);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8132380 ── */
-/* sub_8132380(r2 = destination addr, r5 = source struct):
- *   Read a byte from source+0x12, use it as an index into the lookup table
- *   at byte_8132390 (each entry is a halfword), and store the resulting
- *   halfword at destination+0xA. */
+/* Look up a 16-bit value in a small table, indexed by the byte at obj+0x12
+ * (two bytes per entry), and store it at dest+0xA. */
+static void store_table_value_sub_8132380(u32 obj, u32 dest) {
+    u32 index = LD8(obj + 0x12);
+    u16 value = LD16(A_byte_8132390 + index * 2);
+    ST16(dest + 0xA, value);
+}
+
+/* sub_8132380(r2 = dest, r5 = object) -> no outputs */
 Next sub_8132380(void) {
-    u32 index = LD8(R5 + 0x12);
-    u32 table = A_byte_8132390;
-    u32 value = LD16(table + index * 2);
-    ST16(R2 + 0xA, value);
+    store_table_value_sub_8132380(R5, R2);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_81325E4 ── */
-/* sub_81325E4(r0 = index): fetch a byte from the lookup table at dword_81325F0. */
+/* Table of bytes at dword_81325F0 (the disassembly's name for it is
+ * off-by-label; the data is the words 0x08 0x0C 0x10 0x00 in byte order).
+ * Returns the byte at table[index], zero-extended, as the original's ldrb does. */
+static u32 lookup_table_byte_sub_81325E4(u32 index) {
+    return LD8(A_dword_81325F0 + index);
+}
+
+/* sub_81325E4(r0 = index) -> r0 = table byte, r1 = table base address */
 Next sub_81325E4(void) {
+    R0 = lookup_table_byte_sub_81325E4(R0);
     R1 = A_dword_81325F0;
-    R0 = LD8(R1 + R0);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_81325F4 ── */
-/* sub_81325F4(r0 = index, lr):
- *   Look up a byte from the table at byte_8132600 indexed by r0.
- *   Returns the byte in r0. r1 ends up pointing at the table base. */
+/* Byte lookup table at byte_8132600 (0x14, 0x18, 0x1C, 0x00, 0x01, ...). */
+
+/* Result of the lookup: the byte at table[index] and the table's address. */
+typedef struct {
+    u32 value;
+    u32 table;
+} TableLookup_sub_81325F4;
+
+/* Reads one byte of the table at byte_8132600, indexed by 'index'. */
+static TableLookup_sub_81325F4 lookup_table_byte_sub_81325F4(u32 index) {
+    TableLookup_sub_81325F4 result;
+    result.table = A_byte_8132600;
+    result.value = LD8(result.table + index);
+    return result;
+}
+
+/* sub_81325F4(r0 = index) -> r0 = table byte, r1 = table address */
 Next sub_81325F4(void) {
-    R1 = A_byte_8132600;
-    R0 = LD8(R1 + R0);
+    TableLookup_sub_81325F4 lookup = lookup_table_byte_sub_81325F4(R0);
+    R0 = lookup.value;
+    R1 = lookup.table;
     RETURN_TO_CALLER();
 }
 

@@ -340,18 +340,43 @@ Next callback_noop_8033A7C(void) {
 }
 
 /* ── battle_initBattleStartOverlay_8033A80 ── */
-Next battle_initBattleStartOverlay_8033A80(void) {
-    /* battle_initBattleStartOverlay_8033A80: initialize/resume the three rendering sub-systems with argument 0.
-     * Calls sprite_queueOamByFrameIndex_8033B80, battle_drawBattleStartOverlay_8033F80 and gfxTransfer_8033DA0 in sequence, each with r0 = 0. */
-    R0 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamByFrameIndex_8033B80_result;
+/* register form: generated wrapper: sprite_queueOamByFrameIndex_8033B80 has no typed C interface yet */
+static inline call_sprite_queueOamByFrameIndex_8033B80_result call_sprite_queueOamByFrameIndex_8033B80(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_queueOamByFrameIndex_8033B80);
+    return (call_sprite_queueOamByFrameIndex_8033B80_result){ R4, R5, R6, R7 };
+}
 
-    R0 = 0;
+typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result;
+/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
+static inline call_battle_drawBattleStartOverlay_8033F80_result call_battle_drawBattleStartOverlay_8033F80(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
+    return (call_battle_drawBattleStartOverlay_8033F80_result){ R2, R4, R5, R6, R7 };
+}
 
-    R0 = 0;
+typedef struct { u32 r2, r3, r5; bool c, v; } call_gfxTransfer_8033DA0_result;
+/* register form: generated wrapper: gfxTransfer_8033DA0 has no typed C interface yet */
+static inline call_gfxTransfer_8033DA0_result call_gfxTransfer_8033DA0(u32 r0) {
+    R0 = r0;
     GUEST_CALL(gfxTransfer_8033DA0);
+    return (call_gfxTransfer_8033DA0_result){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Set up the battle-start overlay: queue its OAM frame (frame index 0),
+ * draw the overlay (index 0), then transfer its graphics (index 0). */
+static void init_battle_start_overlay(u32 oam_r5) {
+    call_sprite_queueOamByFrameIndex_8033B80(0, oam_r5);
+    call_battle_drawBattleStartOverlay_8033F80(0);
+    call_gfxTransfer_8033DA0(0);
+}
+
+/* battle_initBattleStartOverlay_8033A80(r5 = caller's r5) -> () */
+Next battle_initBattleStartOverlay_8033A80(void) {
+    init_battle_start_overlay(R5);
     RETURN_TO_CALLER();
 }
 

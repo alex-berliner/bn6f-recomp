@@ -30,15 +30,19 @@ Next resetPaletteScratch_802F2C8(void) {
 }
 
 /* ── sprite_queueOamEntryThunk_802FE28 ── */
-/* sprite_queueOamEntryThunk_802FE28(r0..r3 = args for sprite_queueOamEntry, lr = return):
- *   Thumb trampoline that tail-calls sprite_queueOamEntry in ARM mode while
- *   passing the same r0..r3 and lr unchanged, so the callee returns directly
- *   to this function's caller. */
+/* sprite_queueOamEntryThunk_802FE28 (0802FE28): forwards every argument and the
+ * return address to sprite_queueOamEntry. The original pushes r4/lr, calls the
+ * target through a literal-pool pointer (sprite_queueOamEntry+1, Thumb bit set),
+ * then pops and returns. The callee's results and flags pass straight through. */
+
+/* Calls sprite_queueOamEntry with the caller's registers untouched. */
+static void forward_to_sprite_queueOamEntry(void) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(A_sprite_queueOamEntry + 1);
+}
+
+/* sprite_queueOamEntryThunk_802FE28: forwards to sprite_queueOamEntry, then returns. */
 Next sprite_queueOamEntryThunk_802FE28(void) {
-    /* The original switches to sprite_queueOamEntry's ARM entry (+1 for Thumb
-     * bit) by setting LR = return_pc and BXing there, which makes the callee's
-     * normal `pop {pc}` return straight to sprite_queueOamEntryThunk_802FE28's caller. */
-    GUEST_CALL(sprite_queueOamEntry);
+    forward_to_sprite_queueOamEntry();
     RETURN_TO_CALLER();
 }
 
@@ -451,29 +455,43 @@ Next GetCameraXYZ(void) {
 }
 
 /* ── SetCameraXYZ ── */
-/* SetCameraXYZ(r0 = x, r1 = y, r2 = z, r10 = toolkit):
- * write the camera position to the camera object held by the toolkit. */
+/* Camera position offsets within the camera object. */
+#define CAMERA_X_OFFSET 0x30
+#define CAMERA_Y_OFFSET 0x34
+#define CAMERA_Z_OFFSET 0x38
+
+/* Store a new X/Y/Z camera position into the camera object that the
+ * toolkit points to. Returns the camera object pointer (the original
+ * leaves it in r3). */
+static u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z, u32 toolkit) {
+    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
+
+    ST32(camera + CAMERA_X_OFFSET, camera_x);
+    ST32(camera + CAMERA_Y_OFFSET, camera_y);
+    ST32(camera + CAMERA_Z_OFFSET, camera_z);
+    return camera;
+}
+
+/* SetCameraXYZ(r0 = x, r1 = y, r2 = z, r10 = toolkit) -> r3 = camera pointer */
 Next SetCameraXYZ(void) {
-    u32 camera = LD32(R10 + oToolkit_CameraPtr);
-    ST32(camera + 0x30, R0);
-    ST32(camera + 0x34, R1);
-    ST32(camera + 0x38, R2);
-    R3 = camera;
+    R3 = set_camera_xyz(R0, R1, R2, R10);
     RETURN_TO_CALLER();
 }
 
 /* ── camera_initShakeEffect_80302a8 ── */
-/* camera_initShakeEffect_80302a8:
- *   Triggers a camera shake effect.
- *   r0 = shake magnitude (stored at oCamera_ShakeMagnitude)
- *   r1 = shake duration/period (stored at oCamera_ShakeDuration)
- *   Output: r2 holds the camera struct pointer (loaded from r10).
- */
+/* Start a camera shake: the camera is reached through the toolkit pointer.
+ * Stores the shake magnitude and duration into the camera struct.
+ * Returns the camera pointer, which the original leaves in r2. */
+static u32 camera_initShakeEffect(u32 toolkit, u16 magnitude, u16 duration) {
+    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
+    ST16(camera + oCamera_ShakeMagnitude, magnitude);
+    ST16(camera + oCamera_ShakeDuration, duration);
+    return camera;
+}
+
+/* camera_initShakeEffect_80302a8(r0 = magnitude, r1 = duration, r10 = toolkit) -> r2 */
 Next camera_initShakeEffect_80302a8(void) {
-    u32 camera = LD32(R10 + oToolkit_CameraPtr);
-    ST16(camera + oCamera_ShakeMagnitude, R0);
-    ST16(camera + oCamera_ShakeDuration, R1);
-    R2 = camera;
+    R2 = camera_initShakeEffect(R10, (u16)R0, (u16)R1);
     RETURN_TO_CALLER();
 }
 

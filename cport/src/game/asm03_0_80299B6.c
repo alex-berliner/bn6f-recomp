@@ -219,45 +219,40 @@ Next battle_getObjectStatusCode_8029AAA(void) {
 }
 
 /* ── entity_getActionIndex_8029ADA ── */
-/* entity_getActionIndex_8029ADA: pick an animation/action index for an entity.
- *
- * Inputs:  r5 = pointer to the entity struct (reads bytes at offsets 7 and 8).
- * Outputs: r0 = the chosen action index.
- *
- * The entity's state at byte 7 selects a major branch; byte 8 then refines the
- * choice. Anything that doesn't match a known case falls through to 0. */
-Next entity_getActionIndex_8029ADA(void) {
-    u8 state  = LD8(R5 + 7);
-    u8 detail = LD8(R5 + 8);
-    u32 result;
+/* Maps an entity's two state bytes to an action index.
+ * kind = byte at entity+7, sub = byte at entity+8 (read only on the paths that use it).
+ * Returns 0 when no case matches. */
+static u32 action_index_for_entity(u32 entity) {
+    u32 kind = LD8(entity + 7);
 
-    switch (state) {
-    case 0:
-        /* state 0 only maps to action 5 when detail == 1, otherwise fall through. */
-        result = (detail == 1) ? 5 : 0;
-        break;
-
-    case 1:
-        if (detail == 2)        result = 0xA;
-        else if (detail < 2)    result = 6;
-        else                    result = 0;
-        break;
-
-    case 0xA:
-        result = 0xF;
-        break;
-
-    default:
-        /* Other primary states: action 7 if detail < 2, otherwise 0. */
-        result = (detail < 2) ? 7 : 0;
-        break;
+    if (kind == 0) {
+        /* Only sub == 1 gives an action; anything else gives 0. */
+        if (LD8(entity + 8) == 1)
+            return 5;
+        return 0;
     }
 
-    R0 = result;
-    /* Return preserves the flags the last comparison left. The default branch
-     * ends on the "detail < 2" check; every other branch ends on a MOV of a
-     * small positive constant. Set NZ to match the final value returned. */
-    SET_FLAGS_NZ(R0);
+    if (kind == 1) {
+        u32 sub = LD8(entity + 8);
+        if (sub < 2)
+            return 6;
+        if (sub == 2)
+            return 0xA;
+        return 0;
+    }
+
+    if (kind == 0xA)
+        return 0xF;
+
+    /* Any other kind: sub >= 2 gives no action, otherwise 7. */
+    if (LD8(entity + 8) >= 2)
+        return 0;
+    return 7;
+}
+
+/* entity_getActionIndex_8029ADA: r5 = entity pointer -> r0 = action index */
+Next entity_getActionIndex_8029ADA(void) {
+    R0 = action_index_for_entity(R5);
     RETURN_TO_CALLER();
 }
 

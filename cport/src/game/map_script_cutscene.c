@@ -1039,33 +1039,37 @@ Next MapScriptCutsceneCmd_load_gfx_anim(void) {
 }
 
 /* ── MapScriptCutsceneCmd_load_gfx_anims ── */
-/* MapScriptCutsceneCmd_load_gfx_anims: 08035F3E
- * Cutscene opcode: load GFX anim scripts into the GFX anim pool.
- *
- *   ReadMapScriptWord(r7 = script ptr, r6 = 1)
- *       -> writes the FFStop32<[GFXAnimScript]> pointer into r4
- *   LoadGFXAnims(r0 = r4)
- *   advance r7 by 5 (1 opcode byte + u32 payload)
- *   return 1 (keep dispatching) with NZ set
- *
- * Inputs:  r7  cutscene stream pointer (just past the opcode byte)
- * Outputs: r1 r2 r4 r5 r7..r12 preserved from caller
- *          r0 = 1 with NZ set
- * Clobbers: r0, r3, r6, LR
- */
-Next MapScriptCutsceneCmd_load_gfx_anims(void) {
-    /* Pull the u32 payload following this opcode into r4. */
-    R6 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r6, r7; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anims;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anims call_ReadMapScriptWord_MapScriptCutsceneCmd_load_gfx_anims(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anims){ R4, R6, R7 };
+}
 
-    /* Hand the FFStop32<[GFXAnimScript]> pointer off to the loader. */
-    R0 = R4;
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnims_result;
+/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
+static inline call_LoadGFXAnims_result call_LoadGFXAnims(u32 r0) {
+    R0 = r0;
     GUEST_CALL(LoadGFXAnims);
+    return (call_LoadGFXAnims_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    /* Skip the 1-byte opcode + 4-byte payload in the cutscene stream. */
-    R7 = R7 + 5;
+/* MapScriptCutsceneCmd_load_gfx_anims (08035F3E, bn6f map_script_cutscene.s:1281).
+ * Reads one script word (the GFX anim data pointer), loads those anims, then
+ * advances the script cursor past the 5-byte command. Returns the new cursor.
+ * LoadGFXAnims leaves the cursor in r7, and the original adds 5 to that value. */
+static u32 cutscene_load_gfx_anims_step(u32 script_cursor) {
+    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anims word = call_ReadMapScriptWord_MapScriptCutsceneCmd_load_gfx_anims(1, script_cursor);
+    call_LoadGFXAnims_result anims = call_LoadGFXAnims(word.r4);
+    return anims.r7 + 5;
+}
 
-    /* Tell the dispatcher to keep going. */
+/* Thin adapter: r7 = script cursor in, r7 = advanced cursor out, r0 = 1 (flags NZ from r0). */
+Next MapScriptCutsceneCmd_load_gfx_anims(void) {
+    R7 = cutscene_load_gfx_anims_step(R7);
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1482,17 +1486,20 @@ Next IsCutsceneScriptNonNull(void) {
 }
 
 /* ── cutscene_checkOriginalCutsceneScriptPos_8036F40 ── */
+/* Returns TRUE when the cutscene's saved original script position is the
+ * L-message cutscene script, else FALSE. toolkit is the toolkit pointer (r10). */
+static u32 cutscene_isAtOriginalScriptPos(u32 toolkit) {
+    u32 cutsceneState = LD32(toolkit + oToolkit_CutsceneStatePtr);
+    u32 originalScriptPos = LD32(cutsceneState + oCutsceneState_originalCutsceneScriptPos_40);
+
+    if (originalScriptPos == A_CutsceneScriptLMessage_80991F4)
+        return TRUE;
+    return FALSE;
+}
+
+/* cutscene_checkOriginalCutsceneScriptPos_8036F40: r10 = toolkit -> r2 = TRUE/FALSE, flags from r2 */
 Next cutscene_checkOriginalCutsceneScriptPos_8036F40(void) {
-    /* Read the cutscene state's saved script pointer and compare it against
-     * the L-Message cutscript sentinel. Result: nz reflects whether r2 == TRUE. */
-    u32 cs   = LD32(R10 + oToolkit_CutsceneStatePtr);
-    u32 prev = LD32(cs + oCutsceneState_originalCutsceneScriptPos_40);
-
-    if (prev == A_CutsceneScriptLMessage_80991F4)
-        R2 = TRUE;
-    else
-        R2 = FALSE;
-
+    R2 = cutscene_isAtOriginalScriptPos(R10);
     SET_FLAGS_NZ(R2);
     RETURN_TO_CALLER();
 }

@@ -4970,21 +4970,37 @@ Next ai_8113038(void) {
 }
 
 /* ── sub_81130E4 ── */
-/* sub_81130E4:
- *   inputs:  r4 r5 r10 lr
- *   outputs: r1 r5 r8 r9 r10 r11 r12
- *   clobbers (unused by callers): nz c v r0 r2 r3 r4 r6 r7 lr
- *   preserved: -
- *
- * Trivial two-call tail sequence: call sub_8113114, then call battleObject_initAndRunAI_8016B02,
- * and return to the caller. The original uses a `pop {pc}` to do the
- * return, but since battleObject_initAndRunAI_8016B02 does not consume LR from the stack, the
- * net effect on guest-visible state is identical to a normal call-return
- * followed by RETURN_TO_CALLER().
- */
-Next sub_81130E4(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_8113114 has no typed C interface yet */
+static inline void call_sub_8113114(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(sub_8113114);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battleObject_initAndRunAI_8016B02_result;
+/* register form: generated wrapper: battleObject_initAndRunAI_8016B02 has no typed C interface yet */
+static inline call_battleObject_initAndRunAI_8016B02_result call_battleObject_initAndRunAI_8016B02(u32 r4, u32 r5, u32 r7, u32 r8) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
     GUEST_CALL(battleObject_initAndRunAI_8016B02);
+    return (call_battleObject_initAndRunAI_8016B02_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the setup step, then initialise and run the battle object's AI.
+ * Assumes sub_8113114 leaves r4, r5, r7 and r8 as they were on entry, since the
+ * original passes those same registers to the second call. */
+static void run_battle_object_setup_and_ai(u32 r4, u32 r5, u32 r7, u32 r8) {
+    call_sub_8113114(r4, r5);
+    call_battleObject_initAndRunAI_8016B02(r4, r5, r7, r8);
+}
+
+/* sub_81130E4: the callees leave their results in the registers, so the adapter
+ * writes nothing itself. */
+Next sub_81130E4(void) {
+    run_battle_object_setup_and_ai(R4, R5, R7, R8);
     RETURN_TO_CALLER();
 }
 

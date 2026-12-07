@@ -43,20 +43,35 @@ Next spawnChargeShotChargeObject_80E0F02(void) {
 }
 
 /* ── sub_80E0F22 ── */
-/* sub_80E0F22: clear the field at r0+0x64. */
+/* Zero the 32-bit field at offset 0x64 of the object at `obj`.
+ * Returns 0, the value the original leaves in r1. */
+static u32 clear_object_field_64(u32 obj) {
+    const u32 zero = 0;
+    ST32(obj + 0x64, zero);
+    return zero;
+}
+
+/* sub_80E0F22(r0 = object) -> r1 = 0; flags are clobbered, not set */
 Next sub_80E0F22(void) {
-    R1 = 0;
-    ST32(R0 + 0x64, R1);
+    R1 = clear_object_field_64(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_80E0F28 ── */
-/* sub_80E0F28(r0 = object):
- * Set the object's "active/visible" flag (offset 0x64) to 1.
- * Returns the flag value (1) in r1 per the caller's contract. */
+/* Object flag word lives at +0x64 in the object struct; the field name is not yet known. */
+#define OBJ_FLAG_OFFSET 0x64
+
+/* Set the flag word of the object at base to 1. The original leaves the
+ * object pointer in r0 and returns the stored value in r1. */
+static u32 set_object_flag(u32 base) {
+    const u32 value = 1;
+    ST32(base + OBJ_FLAG_OFFSET, value);
+    return value;
+}
+
+/* sub_80E0F28(r0 = object) -> r1 = 1 */
 Next sub_80E0F28(void) {
-    R1 = 1;
-    ST32(R0 + 0x64, R1);
+    R1 = set_object_flag(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1008,27 +1023,19 @@ Next sub_80E18F8(void) {
 }
 
 /* ── sub_80E199A ── */
-/* sub_80E199A: maps an attack-bait slot index to a byte offset in the bait table.
- * inputs:  r0 = slot index
- * outputs: r0 = byte offset
- * clobbers: r1, nz, c
- *
- * Each entry is 3 bytes. The masked slot is shifted left by 17, then shifted
- * back right by 16 or 17 depending on bit 15 (the bit LSL #17 shifts out into
- * the carry flag, which BCC then tests), and the result is multiplied by 3. */
+/* Scales the low 11 bits of lr into a 3-byte record offset.
+ * Bit 15 selects the second half of the index range, which doubles it.
+ * Returns index * 3. */
+static u32 record_offset_from_lr(u32 lr) {
+    u32 index = lr & 0x7FF;
+    if (lr & 0x8000)
+        index <<= 1;
+    return index * 3;
+}
+
+/* sub_80E199A(r0 = lr) -> r0. Clobbers nz, c, r1. */
 Next sub_80E199A(void) {
-    u32 slot = R0 & 0x87FF;
-    u32 shifted = slot << 17;
-    /* LSL #17 shifts bit 15 of the source out into carry; BCC uses that to
-     * choose between the LSR #16 and LSR #17 paths. */
-    if (slot & 0x8000) {
-        R0 = (shifted >> 16) * 3;
-    } else {
-        R0 = (shifted >> 17) * 3;
-    }
-    R1 = 3;
-    /* MUL sets NZ from the product; C is preserved from the preceding LSR. */
-    SET_FLAGS_NZ(R0);
+    R0 = record_offset_from_lr(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1129,15 +1136,19 @@ Next battle_spawnLinkedObject_80E1A6A(void) {
 }
 
 /* ── sub_80E1A86 ── */
-/* sub_80E1A86(r0 = object pointer):
- *   If r0 is non-NULL, set the object's field at offset 8 to 8.
- *   Returns the written value (8) in r1 if the object existed, otherwise
- *   leaves r1 unchanged from the caller. */
+/* Stores 8 at offset 8 of the object at `obj` when it is non-null.
+ * Returns 8 in that case; otherwise returns `r1_in` unchanged
+ * (the original leaves r1 alone when r0 is zero). */
+static u32 set_field8_if_present(u32 obj, u32 r1_in) {
+    if (obj == 0)
+        return r1_in;
+    ST32(obj + 8, 8);
+    return 8;
+}
+
+/* sub_80E1A86(r0 = object pointer, r1 = value in) -> r1 */
 Next sub_80E1A86(void) {
-    if (R0 != 0) {
-        R1 = 8;
-        ST32(R0 + 8, R1);
-    }
+    R1 = set_field8_if_present(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -1229,27 +1240,30 @@ Next sub_80E1AFA(void) {
 }
 
 /* ── sub_80E1B0A ── */
-/* sub_80E1B0A:
- *   inputs:  r5 lr
- *   outputs: r5
- *   clobbers: nz c v r0 r1 r2 r3 lr
- *   preserved: r5
- *
- * Frees the given battle object's memory. If the object is currently the
- * "extra vars" head, clear that head pointer before releasing the memory.
- */
-Next sub_80E1B0A(void) {
-    u32 extra_vars = LD32(R5 + oBattleObject_ExtraVars);
-
-    if (LD32(extra_vars) == R5) {
-        ST32(extra_vars, 0);
-    }
-
-    R0 = R5;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_sub_80E1B0A;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_sub_80E1B0A call_object_freeMemory_sub_80E1B0A(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_sub_80E1B0A){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* The original does `pop {pc}`, but the function's caller-return is handled
-     * by our convention via RETURN_TO_CALLER(); r5 is preserved by the contract. */
+/* Detach the object from its ExtraVars owner slot, if this object owns it,
+ * then free the object's memory. The owner slot is only cleared when it still
+ * points at this object. Registers r0-r3 and r5 are left as object_freeMemory leaves them. */
+static void clear_extra_owner_and_free(u32 object) {
+    u32 extra_vars = LD32(object + oBattleObject_ExtraVars);
+
+    if (LD32(extra_vars) == object)
+        ST32(extra_vars, 0);
+
+    call_object_freeMemory_sub_80E1B0A(object);
+}
+
+/* sub_80E1B0A: r5 = object. Frees the object. Returns to the caller. */
+Next sub_80E1B0A(void) {
+    clear_extra_owner_and_free(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1289,12 +1303,17 @@ Next sub_80E1B1E(void) {
 }
 
 /* ── sub_80E1B3C ── */
-/* sub_80E1B3C(r0 = object):
- * If r0 is non-null, write 8 at offset +8 of the object (set its state/value to 8). */
+/* Store 8 into the word at offset +8 of the object at r0, unless r0 is NULL (0).
+ * Callers pass the object pointer in r0; no result is returned. */
+static void set_object_field8_if_valid(u32 object) {
+    if (object == 0)
+        return;
+    ST32(object + 8, 8);
+}
+
+/* sub_80E1B3C(r0 = object) -> (none); clobbers nz and r1 */
 Next sub_80E1B3C(void) {
-    if (R0 != 0) {
-        ST32(R0 + 8, 8);
-    }
+    set_object_field8_if_valid(R0);
     RETURN_TO_CALLER();
 }
 
