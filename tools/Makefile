@@ -13,6 +13,12 @@ ROOT := $(abspath $(CURDIR)/..)
 include paths.env
 
 CFLAGS ?= -O2
+# libmgba's headers lay out struct mCore by its build flags (USE_DEBUGGERS adds 7 function
+# pointers before savedataRestore), and they do not include the flags.h the library was built
+# with. Without it every field after that block is read at the wrong offset: core->savedataRestore
+# called the library's cliDebuggerSystem, and the "success" it returned was the low byte of a
+# pointer, which varied with the ROM's path (docs/PROCESS.md, "The handoff save").
+MGBA_CFLAGS := -include mgba/flags.h
 
 .PHONY: all mgba_run record emu_server
 all: mgba_run record
@@ -22,12 +28,12 @@ emu_server: $(EMU_SERVER)
 
 $(MGBA_RUN): mgba_run.c
 	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) -o $@ $< -lmgba
+	$(CC) $(CFLAGS) $(MGBA_CFLAGS) -o $@ $< -lmgba
 
 $(RECORD): record.c paths.env
 	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) -DGAME_FRAME_ADDR=$(GAME_FRAME_ADDR)u -o $@ $< -lmgba $$(sdl2-config --cflags --libs)
+	$(CC) $(CFLAGS) $(MGBA_CFLAGS) -DGAME_FRAME_ADDR=$(GAME_FRAME_ADDR)u -o $@ $< -lmgba $$(sdl2-config --cflags --libs)
 
 $(EMU_SERVER): vidsync/emu_server.c vidsync/syms.py $(wildcard $(ORIG_ELF))
 	@mkdir -p $(@D)
-	flags=$$(python3 vidsync/syms.py --cflags) && $(CC) $(CFLAGS) -march=native $$flags -o $@ $< -lmgba -lm
+	flags=$$(python3 vidsync/syms.py --cflags) && $(CC) $(CFLAGS) $(MGBA_CFLAGS) -march=native $$flags -o $@ $< -lmgba -lm

@@ -449,29 +449,24 @@ static void do_handoff(struct mCore *core, const char *dir) {
             free(buf); fclose(f); continue;
         }
         fclose(f);
-        /* For SAVE (0x0E000000..) the cart's storage is FLASH (BN6 uses
-         * FLASH1M, 128 KB).  libmgba routes every byte written through
-         * GBASavedataWriteFlash's command state machine: a 32-KB byte-by-byte
-         * busWrite8 stream from this dump will see any 0xAA / 0x55 / 0xA0 /
-         * 0x10 / 0x30 / 0x90 / 0xB0 / 0xF0 byte trigger unlock / erase /
-         * program commands, corrupting the underlying buffer before all of
-         * the 32 KB is written.  Use core->savedataRestore, which copies the
-         * raw buffer in directly and leaves the FSM idle, so the game's
-         * normal 0xAA/0x55/byte write sequence works correctly from this
-         * point on. (libmgba 0.10 returns false on cold boot because the
-         * cart's savedata struct isn't allocated yet; we then fall back to
-         * byte-by-byte busWrite8 which works for sections whose game state
-         * doesn't diverge strongly enough to drive the FSM differently.) */
-        if (rg[r].base == 0x0E000000u && core->savedataRestore) {
-            if (core->savedataRestore(core, buf, rg[r].size, 0)) {
-                fprintf(stderr, "handoff: %s restored %lu bytes via savedataRestore\n",
+        /* SAVE (0x0E000000, BN6's 32 KB of SRAM): core->savedataRestore with
+         * writeback 1 (GBASavedataLoad) copies the dump into the cart's save
+         * buffer, where the game's later writes land as usual. It fails only
+         * when the cart has no save buffer, so a failure stops the run.
+         * (Writeback 0 only masks the save, and a byte stream through
+         * busWrite8 would work for SRAM but not for a flash cart.) Until
+         * 2026-12-06 this file was built without libmgba's flags.h and read
+         * core->savedataRestore 56 bytes early: it called cliDebuggerSystem,
+         * whose pointer's low byte made the restore "fail" or "succeed" by the
+         * ROM's path; docs/PROCESS.md, "The handoff save". */
+        if (rg[r].base == 0x0E000000u) {
+            if (!core->savedataRestore || !core->savedataRestore(core, buf, rg[r].size, 1)) {
+                fprintf(stderr, "handoff: %s savedataRestore(%lu) failed\n",
                         rg[r].suffix, (unsigned long)rg[r].size);
-            } else {
-                fprintf(stderr, "handoff: %s savedataRestore(%lu) failed, falling back\n",
-                        rg[r].suffix, (unsigned long)rg[r].size);
-                for (unsigned a = 0; a < rg[r].size; a++)
-                    core->busWrite8(core, rg[r].base + a, buf[a]);
+                exit(1);
             }
+            fprintf(stderr, "handoff: %s restored %lu bytes via savedataRestore\n",
+                    rg[r].suffix, (unsigned long)rg[r].size);
             free(buf);
             continue;
         }
@@ -1205,8 +1200,16 @@ int main(int argc, char **argv) {
                 snprintf(path, sizeof path, "%s_%lu.%s.bin", dump_mem_at_prefix, g, rg[r].suffix);
                 FILE *o = fopen(path, "wb");
                 if (!o) { perror(path); break; }
+                /* SRAM has an 8-bit bus: a 32-bit read of it returns one byte
+                 * four times (0x0E000154 "bb 0e c0 c9" read as "bb bb bb bb"),
+                 * so the save is read a byte at a time. */
                 for (unsigned a = 0; a < rg[r].size; a += 4) {
-                    uint32_t v = core->busRead32(core, rg[r].base + a);
+                    uint32_t v;
+                    if (rg[r].base == 0x0E000000u)
+                        v = core->busRead8(core, rg[r].base + a) | core->busRead8(core, rg[r].base + a + 1) << 8 |
+                            core->busRead8(core, rg[r].base + a + 2) << 16 | (uint32_t)core->busRead8(core, rg[r].base + a + 3) << 24;
+                    else
+                        v = core->busRead32(core, rg[r].base + a);
                     fwrite(&v, 4, 1, o);
                 }
                 fclose(o);

@@ -199,6 +199,38 @@ first hardware frame that reads the counter as G. Section mode,
 hands it the original's state at game frame G and compares only G to G2 (the original's side is
 cached too); `--cached TRACE` exits 0 when the original's side of a replay is cached.
 
+**The handoff save.** Until 2026-12-06 a section run's result could depend on where the tested ROM
+file sat: on the spare, one port ROM failed `scn_vm_1` with "save memory differs at the end of
+section" from `~/lo/cport/build-lo/` and passed from `~/recomp/build-wf-*/` and from `/tmp`, and the
+log showed `handoff: save savedataRestore(32768) failed, falling back` in the failing runs only. Two
+bugs in `tools/mgba_run.c` made it:
+
+- Wrong struct layout. libmgba's headers lay out `struct mCore` by the library's build flags
+  (`USE_DEBUGGERS` adds 7 function pointers before `savedataRestore`), but they do not include the
+  `mgba/flags.h` that records those flags, and mgba_run was built without it: its `struct mCore` was
+  5424 bytes against the library's 5480, and `core->savedataRestore` (offset 5360 instead of 5416)
+  called the library's `cliDebuggerSystem`. The "success" it returned was the low byte of the
+  pointer that function returns, which varied with the run's earlier allocations, the ROM path's
+  among them (not traced further: the fix removes the call). On a "success" nothing was restored and the port kept its own save, which matched; on a
+  "failure" mgba_run wrote the dumped save in byte by byte. `savedataRestore` was the only field past
+  the shifted block that mgba_run used (`tools/record.c` and `tools/vidsync/emu_server.c` use none).
+- A corrupt dump. `--dump-mem-at-when` (the original's state for the handoff) read the save region
+  with 32-bit loads. BN6's save is 32 KB of SRAM on an 8-bit bus, where a 32-bit load returns one byte
+  four times: the boot save's `bb 0e c0 c9` at 0x0E000154 was dumped as `bb bb bb bb`. So whenever
+  the restore did run, it wrote a wrong save, and the end-of-section check (which reads bytes) failed.
+
+Fixes: `tools/Makefile` compiles mgba_run, record and emu_server with `-include mgba/flags.h`; the
+save dump reads bytes; the restore calls `savedataRestore` with writeback 1 (`GBASavedataLoad`, a copy
+into the cart's save buffer) and stops the run if it fails instead of falling back. Since every
+handoff before this restored a corrupt save or none, sections that pass now are the first to check
+the port against the original's real save at the handoff. The regression check is
+`tools/handoff_location_test.sh ROM DIR1 DIR2 DIR3`: it copies one ROM into each directory (use one
+`cport/build-*` directory outside the repo), runs the suite on `scn_vm_1` from each, and passes when
+every copy passed, restored the save, and left identical port digests and end saves. To see a
+layout mismatch directly, compile `printf("%zu", sizeof(struct mCore))` with and without
+`-include mgba/flags.h` and compare with the last offset `GBACoreCreate` stores to
+(`objdump -d libmgba.so.0.10`).
+
 **The whole grid, `tools/suite.sh`.** It runs `tools/lockstep.sh` on all 27 routes of
 `tools/traces/routes.tsv` (name, end frame, long flag: the one list that `wf/routes.py`,
 `tools/mutate/mutate.py`, `tools/blockcov/uncovered.py` and the suite read; a new route is a
