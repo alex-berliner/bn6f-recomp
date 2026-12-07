@@ -11,6 +11,16 @@ prompts, the acceptance test and the installed form are tools/convert/farm.py's,
   tools/claude_convert.py uninstall NAME...                      take functions out again (a failed route)
   tools/claude_convert.py report                                 tokens, by model and size band; failures
 
+Retype mode (plan step 3: executed register-form bodies into typed C with a thin adapter): `pick --retype`,
+`run --retype [--source FILE.s] [--limit N] [--install]`, `finish`. Candidates are readable overrides that
+tools/abi/lint.py calls kind "next" (register bodies), that a route executes, whose part is the only function of
+its laid-out file part, up to --max-bytes, with captured calls and no extra entries; the rows of
+tools/abi/retype_queue.tsv come first, then bn6f source order. The model and the test are the same (the lifted
+function and the assembly are converted; --show-existing adds the register body as context). `install` replaces the
+function's whole part (its body and its static helpers) in its laid-out file, keeps the old part in
+build-claude-convert/NAME/old_part.c, and `uninstall` puts it back; `finish` takes the installed functions out of
+the retype queue and writes the lint baseline down (the gate lets it only go down).
+
 Candidates: lifted functions that a route executes (build/intervene/exec-maps-spare), that are not readable
 yet, have captured calls in build-snapshots, and are at most --max-bytes long; --source picks one bn6f
 assembly file (`ow_player.s`) and --subsystem-prefix names a prefix of the function name.
@@ -30,6 +40,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures as futures
 import dataclasses
+import functools
 import json
 import os
 import re
@@ -44,6 +55,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "verify"))  # coverage.py
 sys.path.insert(0, str(ROOT / "tools" / "convert"))
+try:   # farm.py imports tools/llm.py without using it, and the outside-model driver is archived
+    import llm  # noqa: E402,F401
+except ImportError:
+    import types
+    sys.modules["llm"] = types.ModuleType("llm")
 import farm  # noqa: E402  # tools/convert/farm.py: prompts, test(), finished()
 import funcindex  # noqa: E402
 import layout  # noqa: E402  # tools/layout.py
@@ -108,9 +124,38 @@ class Candidate:
     address: int
 
 
-def candidates(source: str | None = None, prefix: str | None = None, max_bytes: int = 400) -> list[Candidate]:
-    """Executed (by the routes' execution maps), not readable, with captured calls, at most MAX_BYTES long."""
+@functools.cache
+def register_parts() -> dict[str, tuple[str, layout.Part]]:
+    """Function -> (laid-out file, part) for every register-form body (lint kind "next", not static) that sits
+    alone in a part of a laid-out file; the files of whole subsystems (no part lines) are left out."""
+    import subprocess as sp
+    out = sp.run([sys.executable, str(ROOT / "tools" / "abi" / "lint.py"), "--quiet"], capture_output=True, text=True,
+                 timeout=900).stdout
+    report = json.loads(out)["files"]
+    next_kind = {fn["name"] for fns in report.values() for fn in fns if fn["kind"] == "next" and not fn.get("static")}
+    found: dict[str, tuple[str, layout.Part]] = {}
+    for file, text in layout.read_game(game_dir=str(GAME)).items():
+        if not layout.PART.search(text):
+            continue
+        for part in layout.parts_of(file, text)[1]:
+            if part.owner in next_kind and part.functions == (part.owner,):
+                found[part.owner] = (file, part)
+    return found
+
+
+def queue_order() -> list[str]:
+    """The functions of tools/abi/retype_queue.tsv, in the file's order."""
+    path = ROOT / "tools" / "abi" / "retype_queue.tsv"
+    lines = [l for l in path.read_text().splitlines() if l and not l.startswith("#")][1:]
+    return [l.split("\t")[0] for l in lines]
+
+
+def candidates(source: str | None = None, prefix: str | None = None, max_bytes: int = 400,
+               retype: bool = False) -> list[Candidate]:
+    """Executed (by the routes' execution maps), not readable, with captured calls, at most MAX_BYTES long.
+    With RETYPE: the executed register-form bodies instead (queue rows first, then bn6f source order)."""
     import coverage
+    parts = register_parts() if retype else {}
     units = funcindex.lifted_units(funcindex.LIFTED_DIR)
     readable = set(funcindex.readable_functions(funcindex.GAME_DIR))
     find = funcindex.unit_finder(funcindex.unit_ranges(funcindex.LIFTED_DIR))
@@ -121,11 +166,16 @@ def candidates(source: str | None = None, prefix: str | None = None, max_bytes: 
     for name in executed:
         unit = units[name]
         src = (unit.asm or "?").split(":")[0]
-        if name in readable or name not in have_snapshots or unit.hi - unit.lo > max_bytes:
+        if (name in readable) != retype or name not in have_snapshots or unit.hi - unit.lo > max_bytes:
+            continue
+        if retype and name not in parts:
             continue
         if (source and src != source) or (prefix and not name.startswith(prefix)):
             continue
         out.append(Candidate(name, unit.hi - unit.lo, src, unit.lo))
+    if retype:
+        queued = {n: i for i, n in enumerate(queue_order())}
+        return sorted(out, key=lambda c: (c.name not in queued, queued.get(c.name, 0), c.source, c.address))
     return sorted(out, key=lambda c: c.address)
 
 
@@ -172,10 +222,29 @@ def extra_entries(name: str) -> list[str]:
     override that does not define every entry of its unit, and farm.test does not check it."""
     lifted, _ = farm.find_lifted(name)
     entries = re.findall(r"^Next (\w+)\(void\)", lifted or "", re.M)
-    return [e for e in entries if e != name]
+    return [e for e in entries if e not in (name, f"L_{name}")]   # a function with an override is lifted as L_NAME
+
+
+RETYPE = False          # run --retype: results are marked, install replaces the register-form part
+SHOW_EXISTING = False   # run --show-existing: the register body is added to the prompt as context
+
+EXISTING = """
+Existing readable-port version (register form, correct but untyped; for reference only, convert the function as asked):
+```c
+{code}
+```
+"""
 
 
 def first_prompt(name: str) -> str:
+    text = _first_prompt(name)
+    if SHOW_EXISTING:
+        _, part = register_parts()[name]
+        text += EXISTING.format(code=part.text)
+    return text
+
+
+def _first_prompt(name: str) -> str:
     lifted, address = farm.find_lifted(name)
     asm = farm.find_asm(name)
     if lifted is None or asm is None:
@@ -211,7 +280,7 @@ def convert(name: str, models: tuple[str, ...]) -> dict[str, Any]:
     directory.mkdir(parents=True, exist_ok=True)
     others = extra_entries(name)
     if others:
-        result = {"name": name, "passed": False, "winner": None, "installed": False, "tokens": 0, "attempts": [],
+        result = {"name": name, "passed": False, "winner": None, "installed": False, "tokens": 0, "attempts": [], "retype": RETYPE,
                   "skipped": f"the unit has other entries ({' '.join(others)}): an override must define them all"}
         (directory / "result.json").write_text(json.dumps(result, indent=1) + "\n")
         return result
@@ -243,7 +312,7 @@ def convert(name: str, models: tuple[str, ...]) -> dict[str, Any]:
         if passed:
             break
     result = {"name": name, "passed": passed, "winner": winner, "attempts": attempts,
-              "tokens": sum(a["tokens"] for a in attempts), "installed": False}
+              "tokens": sum(a["tokens"] for a in attempts), "installed": False, "retype": RETYPE}
     (directory / "result.json").write_text(json.dumps(result, indent=1) + "\n")
     return result
 
@@ -286,10 +355,10 @@ def defined_names(body: str) -> set[str]:
     return names - {"Next"}
 
 
-def kept_apart(bodies: list[tuple[str, str]]) -> list[tuple[str, str]]:
+def kept_apart(bodies: list[tuple[str, str]], seen: set[str] | None = None) -> list[tuple[str, str]]:
     """Two candidates of one file that define the same file-level name (a helper, a generated wrapper's result
     type, an enum constant) would clash: the later gets the name suffixed with its function's name."""
-    seen: set[str] = set()
+    seen = set(seen or ())
     out = []
     for name, body in bodies:
         names = defined_names(body)
@@ -304,7 +373,8 @@ def install(names: list[str]) -> list[str]:
     """Install the passed functions among NAMES (default: every passed one that is not installed): assemble the
     inbox file, lay it out (tools/layout.py), mark the results. A function whose part cannot land is left out
     and the layout retried; returns the installed names."""
-    todo = [n for n in names if (r := load_result(n)) and r["passed"] and not r["installed"] and not extra_entries(n)]
+    todo = [n for n in names if (r := load_result(n)) and r["passed"] and not r["installed"] and not r.get("retype")
+            and not extra_entries(n)]
     bodies = [(n, c) for n in sorted(todo) if (c := passed_code(n)) is not None]
     dropped: dict[str, str] = {}
     while bodies:
@@ -336,16 +406,59 @@ def install(names: list[str]) -> list[str]:
     return installed
 
 
+def install_retype(names: list[str]) -> list[str]:
+    """Replace the register-form part of each passed retype among NAMES by the typed one (the whole part: the
+    old body and its static helpers). The old part is kept in build-claude-convert/NAME/old_part.c. A part that
+    clashes with its file or does not lay out is left out; returns the installed names."""
+    todo = [n for n in names if (r := load_result(n)) and r["passed"] and not r["installed"] and r.get("retype")
+            and not extra_entries(n)]
+    where = register_parts()
+    todo = [n for n in todo if n in where]
+    files = layout.read_game(game_dir=str(GAME))
+    for name in sorted(todo):
+        code = passed_code(name)
+        if code is None:
+            continue
+        file = where[name][0]
+        head, parts = layout.parts_of(file, files[file])
+        old = next(p for p in parts if p.owner == name)
+        others = set().union(*(defined_names(p.text) for p in parts if p.owner != name))
+        _, body = kept_apart([(name, code)], others)[0]
+        new_text = f"/* ── {name} ── */\n{body}"
+        trial = dict(files)
+        trial[file] = head + "\n\n".join(new_text if p.owner == name else p.text for p in parts) + "\n"
+        plan = layout.plan(trial)
+        if plan.problems or plan.files:
+            print(f"not installed {name}: {'; '.join(plan.problems)[:300] or 'the layout would move parts'}")
+            continue
+        files = trial
+        (OUT / name / "old_part.c").write_text(old.text + "\n")
+        result = load_result(name)
+        assert result is not None
+        result["installed"] = True
+        (OUT / name / "result.json").write_text(json.dumps(result, indent=1) + "\n")
+        (GAME / file).write_text(trial[file])
+    return [n for n in todo if (r := load_result(n)) and r["installed"]]
+
+
 def uninstall(names: list[str]) -> list[str]:
     """Take the parts of NAMES out of the game files (the lifted originals run again; for a route the suite
     fails on, after bisecting) and mark their results; returns the names taken out."""
     gone: list[str] = []
     for file, text in layout.read_game(game_dir=str(GAME)).items():
         head, parts = layout.parts_of(file, text)
-        kept = [p for p in parts if p.owner not in names]
-        if len(kept) != len(parts):
-            gone += [p.owner for p in parts if p.owner in names]
-            (GAME / file).write_text(head + "\n\n".join(p.text for p in kept) + "\n")
+        texts = []
+        for p in parts:
+            result = load_result(p.owner) if p.owner in names else None
+            if result and result.get("retype") and (OUT / p.owner / "old_part.c").exists():
+                texts.append((OUT / p.owner / "old_part.c").read_text().rstrip())   # the register-form part again
+                gone.append(p.owner)
+            elif p.owner in names:
+                gone.append(p.owner)
+            else:
+                texts.append(p.text)
+        if len(texts) != len(parts) or any(t != p.text for t, p in zip(texts, parts)):
+            (GAME / file).write_text(head + "\n\n".join(texts) + "\n")
     for n in gone:
         if (result := load_result(n)) is not None:
             result.update(installed=False, passed=False, taken_out="the route suite failed with it installed")
@@ -363,7 +476,7 @@ def pick(args: argparse.Namespace) -> list[Candidate]:
     if args.names:
         units = funcindex.lifted_units(funcindex.LIFTED_DIR)
         return [Candidate(n, units[n].hi - units[n].lo, (units[n].asm or "?").split(":")[0], units[n].lo) for n in args.names]
-    found = [c for c in candidates(args.source, args.prefix, args.max_bytes) if not extra_entries(c.name)]
+    found = [c for c in candidates(args.source, args.prefix, args.max_bytes, args.retype) if not extra_entries(c.name)]
     if not args.redo:
         found = [c for c in found if not (r := load_result(c.name)) or not r["passed"] and args.retry_failed]
     return found[: args.limit] if args.limit else found
@@ -376,6 +489,8 @@ def cmd_pick(args: argparse.Namespace) -> None:
 
 
 def cmd_run(args: argparse.Namespace) -> None:
+    global RETYPE, SHOW_EXISTING
+    RETYPE, SHOW_EXISTING = args.retype, args.show_existing
     index_sources()
     farm._units()    # warm farm's caches before the workers start
     models = tuple(args.models.split(","))
@@ -397,7 +512,8 @@ def cmd_run(args: argparse.Namespace) -> None:
             print(f"{c.name} ({c.size} B): {how}, {r['tokens']} tokens", flush=True)
     print(f"passed {sum(r['passed'] for r in results.values())} of {len(results)}")
     if args.install:
-        done = install([n for n, r in results.items() if r["passed"]])
+        names = [n for n, r in results.items() if r["passed"]]
+        done = install_retype(names) if args.retype else install(names)
         print(f"installed {len(done)}: {' '.join(done)}")
 
 
@@ -405,7 +521,22 @@ def cmd_install(args: argparse.Namespace) -> None:
     index_sources()
     farm._units()
     names = args.names or [p.parent.name for p in OUT.glob("*/result.json")]
-    print("installed:", " ".join(install(names)))
+    print("installed:", " ".join(install(names) + install_retype(names)))
+
+
+def cmd_finish(args: argparse.Namespace) -> None:
+    """After a retype batch passed the suite: take the retyped functions out of the queue, write the lint baseline."""
+    done = {p.parent.name for p in OUT.glob("*/result.json")
+            if (r := json.loads(p.read_text())).get("retype") and r["installed"]}
+    path = ROOT / "tools" / "abi" / "retype_queue.tsv"
+    lines = path.read_text().splitlines()
+    kept = [l for l in lines if l.startswith("#") or l.split("\t")[0] not in done]
+    path.write_text("\n".join(kept) + "\n")
+    print(f"{len(lines) - len(kept)} rows out of the retype queue")
+    baseline = ROOT / "tools" / "abi" / "lint_baseline.json"
+    run = subprocess.run([sys.executable, str(ROOT / "tools" / "abi" / "lint.py"), "--write-baseline", str(baseline)],
+                         capture_output=True, text=True, timeout=900)
+    print((run.stdout + run.stderr).strip()[-400:])
 
 
 def cmd_uninstall(args: argparse.Namespace) -> None:
@@ -452,15 +583,19 @@ def main() -> None:
         p.add_argument("--max-bytes", type=int, default=400)
         p.add_argument("--limit", type=int, default=0)
         p.add_argument("--redo", action="store_true", help="also functions that already have a passing result")
+        p.add_argument("--retype", action="store_true", help="the executed register-form bodies, not lifted functions")
         p.add_argument("--retry-failed", action="store_true", help="also functions that failed before")
         p.set_defaults(fn=fn)
         if name == "run":
             p.add_argument("--models", default=",".join(DEFAULT_MODELS))
             p.add_argument("-j", "--jobs", type=int, default=4)
             p.add_argument("--install", action="store_true")
+            p.add_argument("--show-existing", action="store_true", help="retype: the register body goes in the prompt")
     p = sub.add_parser("install")
     p.add_argument("names", nargs="*")
     p.set_defaults(fn=cmd_install)
+    p = sub.add_parser("finish")
+    p.set_defaults(fn=cmd_finish)
     p = sub.add_parser("uninstall")
     p.add_argument("names", nargs="+")
     p.set_defaults(fn=cmd_uninstall)

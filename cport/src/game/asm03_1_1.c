@@ -662,32 +662,64 @@ Next jackInPetMenuSelectState_803AAA0(void) {
 }
 
 /* ── shopBuyMenu_confirm_803ABB4 ── */
-/* shopBuyMenu_confirm_803ABB4(r2, r5 = some object pointer, lr):
- * Shop/buy-menu confirm handler. If the object's current cursor index
- * (offset 0x10) is below its stored count (offset 0x24), play the menu
- * select sound, clear offset 0x13, then run the menu-flow callbacks
- * sub_803BF70(0x10, 0x30) and sub_803A85C. Otherwise delegate to
- * markBattleObjCurDone_803ABDC. Returns nothing on the guest stack; output register r10
- * is preserved by the caller contract. */
-Next shopBuyMenu_confirm_803ABB4(void) {
-    u8  cursor     = LD8(R5 + 0x10);
-    u16 totalSlots = LD16(R5 + 0x24);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_shopBuyMenu_confirm_803ABB4;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_shopBuyMenu_confirm_803ABB4 call_PlaySoundEffect_shopBuyMenu_confirm_803ABB4(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_shopBuyMenu_confirm_803ABB4){ R2, R3, R4, R5, R6, R7, R10 };
+}
 
-    if (cursor < totalSlots) {
-        R0 = SOUND_MENU_SELECT;
-        GUEST_CALL(PlaySoundEffect);
+typedef struct { u32 r5; } call_sub_803BF70_result_shopBuyMenu_confirm_803ABB4;
+/* register form: generated wrapper: sub_803BF70 has no typed C interface yet */
+static inline call_sub_803BF70_result_shopBuyMenu_confirm_803ABB4 call_sub_803BF70_shopBuyMenu_confirm_803ABB4(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sub_803BF70);
+    return (call_sub_803BF70_result_shopBuyMenu_confirm_803ABB4){ R5 };
+}
 
-        ST8(R5 + 0x13, 0);
+typedef struct { u32 r0; bool z, n; } call_sub_803A85C_result;
+/* register form: generated wrapper: sub_803A85C has no typed C interface yet */
+static inline call_sub_803A85C_result call_sub_803A85C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_803A85C);
+    return (call_sub_803A85C_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-        R0 = 0x10;
-        R1 = 0x30;
-        GUEST_CALL(sub_803BF70);
+typedef struct { u32 r0, r1, r2, r3, r10; bool z, n, c, v; } call_markBattleObjCurDone_803ABDC_result;
+/* register form: generated wrapper: markBattleObjCurDone_803ABDC has no typed C interface yet */
+static inline call_markBattleObjCurDone_803ABDC_result call_markBattleObjCurDone_803ABDC(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(markBattleObjCurDone_803ABDC);
+    return (call_markBattleObjCurDone_803ABDC_result){ R0, R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-        GUEST_CALL(sub_803A85C);
+/* Shop buy menu confirm: if the buy count (byte at +0x10) is below the limit
+ * (halfword at +0x24), play the select sound, clear the flag at +0x13, run the
+ * menu-close helper, and restart the UI state. Otherwise mark the current
+ * battle object done. */
+static void shop_buy_menu_confirm(u32 r2, u32 r5) {
+    u32 count = LD8(r5 + 0x10);
+    u32 limit = LD16(r5 + 0x24);
+
+    if ((s32)count < (s32)limit) {
+        r5 = call_PlaySoundEffect_shopBuyMenu_confirm_803ABB4(SOUND_MENU_SELECT, r2).r5;
+        ST8(r5 + 0x13, 0);
+        r5 = call_sub_803BF70_shopBuyMenu_confirm_803ABB4(0x10, 0x30, r5).r5;
+        call_sub_803A85C(r5);
     } else {
-        GUEST_CALL(markBattleObjCurDone_803ABDC);
+        call_markBattleObjCurDone_803ABDC(r2, r5);
     }
+}
 
+/* shopBuyMenu_confirm_803ABB4(r2, r5) -> r10 (r10 is left by the callees) */
+Next shopBuyMenu_confirm_803ABB4(void) {
+    shop_buy_menu_confirm(R2, R5);
     RETURN_TO_CALLER();
 }
 
@@ -702,101 +734,170 @@ Next sub_803ABF4(void) {
 }
 
 /* ── chipSelect_dispatchState_803AD20 ── */
-/* chipSelect_dispatchState_803AD20: dispatcher for "battle chip select" sub-states.
- *
- *   The chip-slot state byte at r5+8 selects one of seven handlers via
- *   the table at off_803AD60; any unrecognised value falls through to
- *   the last entry (menuSelectElement_803AE98). The original tail-calls the chosen
- *   handler, so we save the real caller's LR (which GUEST_CALL will
- *   clobber) and restore it before returning. r4-r7 are preserved by the
- *   handlers themselves (AAPCS callee-saved).
- */
-Next chipSelect_dispatchState_803AD20(void) {
-    u32 caller_lr = LR;
-    u8  state = LD8(R5 + 8);
+/* Battle-object state byte (obj+8) selects one of eight handlers in the
+ * table at A_off_803AD60. These seven states map to slots 0..6 in order;
+ * any other state uses the last slot (7). */
+static const u8 chip_dispatch_states[7] = { 0x3F, 0x40, 0x3C, 0x3A, 0x3B, 0x3D, 0x3E };
+#define CHIP_DISPATCH_DEFAULT_SLOT 7
 
-    /* Tail-dispatch to the handler chosen by the state byte. */
-    switch (state) {
-    case 0x3F: GUEST_CALL(handleMenuAction90_803AD80); break;
-    case 0x40: GUEST_CALL(submenu_showScriptAndSetPhase2C); break;
-    case 0x3C: GUEST_CALL(sub_803ADDA); break;
-    case 0x3A: GUEST_CALL(battle_tryConfirmAction); break;
-    case 0x3B: GUEST_CALL(sub_803AE2A); break;
-    case 0x3D: GUEST_CALL(menuSelectNextElement); break;
-    case 0x3E: GUEST_CALL(submenu_moveCursorBack); break;
-    default:   GUEST_CALL(menuSelectElement_803AE98); break;
+/* Byte offset into the handler table for a state: 4 * matching index. */
+static u32 chip_dispatch_slot_offset(u8 state) {
+    for (u32 i = 0; i < 7; i++) {
+        if (state == chip_dispatch_states[i])
+            return i * 4;
     }
+    return CHIP_DISPATCH_DEFAULT_SLOT * 4;
+}
 
-    /* Restore the real caller's return address before returning. */
-    LR = caller_lr;
+/* Calls the handler at handler_address. R0 is the handler address and R1
+ * the slot offset, as the original leaves them before its bx. */
+static void call_chip_dispatch_handler(u32 handler_address, u32 slot_offset) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(handler_address);
+}
+
+/* Looks up the handler for this battle object's state and runs it. */
+static void dispatch_chip_state(u32 battle_object) {
+    u8 state = LD8(battle_object + 8);
+    u32 slot_offset = chip_dispatch_slot_offset(state);
+    u32 handler_address = LD32(A_off_803AD60 + slot_offset);
+    call_chip_dispatch_handler(handler_address, slot_offset);
+}
+
+/* chipSelect_dispatchState_803AD20(r5 = battle object) */
+Next chipSelect_dispatchState_803AD20(void) {
+    dispatch_chip_state(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── handleMenuAction90_803AD80 ── */
-/* handleMenuAction90_803AD80: menu-input handler.
- * Tries to perform action 0x90 (sub_803C248). On success, plays the menu-select cue,
- * triggers a related menu command (0x17), writes sub-menu coords (0x90, 0xD0, 0x20),
- * and sets r5[1] = 0x34. On failure, plays the can't-jack-in cue, triggers 0x15,
- * and sets r5[1] = 0x38.
- *
- *   inputs:  r2 r4 r5 r10 lr
- *   outputs: r10
- *   clobbers (unused by callers): nz c v r0 r1 r2 r3 lr
- *   preserved: r4 r5 r6 r7 r10
- */
-Next handleMenuAction90_803AD80(void) {
-    R0 = 0x90;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; bool z, n; } call_sub_803C248_result_handleMenuAction90_803AD80;
+/* register form: generated wrapper: sub_803C248 has no typed C interface yet */
+static inline call_sub_803C248_result_handleMenuAction90_803AD80 call_sub_803C248_handleMenuAction90_803AD80(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sub_803C248);
-    if (ZERO_FLAG()) {
-        /* Action 0x90 succeeded: confirm and advance the menu. */
-        R0 = SOUND_MENU_SELECT;
-        GUEST_CALL(PlaySoundEffect);
+    return (call_sub_803C248_result_handleMenuAction90_803AD80){ R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-        R0 = 0x17;
-        GUEST_CALL(sub_803BB2C);
+typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_handleMenuAction90_803AD80;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_handleMenuAction90_803AD80 call_PlaySoundEffect_handleMenuAction90_803AD80(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_handleMenuAction90_803AD80){ R2, R4, R5, R6, R7, R10 };
+}
 
-        R0 = 0x90;
-        R1 = 0xD0;
-        R2 = 0x20;
-        GUEST_CALL(sub_803C0F6);
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_803BB2C_result_handleMenuAction90_803AD80;
+/* register form: generated wrapper: sub_803BB2C has no typed C interface yet */
+static inline call_sub_803BB2C_result_handleMenuAction90_803AD80 call_sub_803BB2C_handleMenuAction90_803AD80(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(sub_803BB2C);
+    return (call_sub_803BB2C_result_handleMenuAction90_803AD80){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-        ST8(R5 + 1, 0x34);
-    } else {
-        /* Action 0x90 failed: deny. */
-        R0 = SOUND_CANT_JACK_IN;
-        GUEST_CALL(PlaySoundEffect);
+typedef struct { u32 r5; } call_sub_803C0F6_result_handleMenuAction90_803AD80;
+/* register form: generated wrapper: sub_803C0F6 has no typed C interface yet */
+static inline call_sub_803C0F6_result_handleMenuAction90_803AD80 call_sub_803C0F6_handleMenuAction90_803AD80(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sub_803C0F6);
+    return (call_sub_803C0F6_result_handleMenuAction90_803AD80){ R5 };
+}
 
-        R0 = 0x15;
-        GUEST_CALL(sub_803BB2C);
+/* Menu action 0x90 (jack in). If the check passes, play the select sound, run the
+ * follow-up step, and set the menu state to 0x34. Otherwise play the refusal sound,
+ * run the follow-up step, and set the menu state to 0x38. */
+static void handle_menu_action_90(u32 sound_arg_r2, u32 menu_r5) {
+    call_sub_803C248_result_handleMenuAction90_803AD80 check = call_sub_803C248_handleMenuAction90_803AD80(0x90, menu_r5);
 
-        ST8(R5 + 1, 0x38);
+    if (!check.z) {
+        /* Jack-in refused: play the error sound and mark the menu entry */
+        call_PlaySoundEffect_result_handleMenuAction90_803AD80 snd = call_PlaySoundEffect_handleMenuAction90_803AD80(SOUND_CANT_JACK_IN, sound_arg_r2);
+        call_sub_803BB2C_result_handleMenuAction90_803AD80 bb = call_sub_803BB2C_handleMenuAction90_803AD80(0x15, snd.r4, snd.r5);
+        ST8(bb.r5 + 1, 0x38);
+        return;
     }
-    SET_FLAGS_NZ(0);
+
+    /* Jack-in accepted: play the select sound and mark the menu entry */
+    call_PlaySoundEffect_result_handleMenuAction90_803AD80 snd = call_PlaySoundEffect_handleMenuAction90_803AD80(SOUND_MENU_SELECT, sound_arg_r2);
+    call_sub_803BB2C_result_handleMenuAction90_803AD80 bb = call_sub_803BB2C_handleMenuAction90_803AD80(0x17, snd.r4, snd.r5);
+    call_sub_803C0F6_result_handleMenuAction90_803AD80 pos = call_sub_803C0F6_handleMenuAction90_803AD80(0x90, 0xD0, 0x20, bb.r5);
+    ST8(pos.r5 + 1, 0x34);
+}
+
+/* handleMenuAction90_803AD80: inputs r2 r5, no register results.
+ * The callees' returned registers (r10 included) are left by their wrappers. */
+Next handleMenuAction90_803AD80(void) {
+    handle_menu_action_90(R2, R5);
     RETURN_TO_CALLER();
 }
 
 /* ── menuSelectElement_803AE98 ── */
-/* menuSelectElement_803AE98: Menu "select" handler for some list element (R5 = element).
- * If element->field_0x11 < element->field_0x26, play a select sound, clear
- * field_0x13, then call sub_803BF70(0x11, 0x90) and sub_803A878().
- * Otherwise, fall through to menuClearElementSelection().
- * Outputs r10 (preserved by this function's preserved set). */
-Next menuSelectElement_803AE98(void) {
-    u8  current = LD8(R5 + 0x11);
-    u16 target  = LD16(R5 + 0x26);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_menuSelectElement_803AE98;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_menuSelectElement_803AE98 call_PlaySoundEffect_menuSelectElement_803AE98(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_menuSelectElement_803AE98){ R2, R3, R4, R5, R6, R7, R10 };
+}
 
-    if (current < target) {
-        R0 = SOUND_MENU_SELECT;
-        GUEST_CALL(PlaySoundEffect);
-        ST8(R5 + 0x13, 0);
-        R0 = 0x11;
-        R1 = 0x90;
-        GUEST_CALL(sub_803BF70);
-        GUEST_CALL(sub_803A878);
-    } else {
-        GUEST_CALL(menuClearElementSelection);
+typedef struct { u32 r5; } call_sub_803BF70_result;
+/* register form: generated wrapper: sub_803BF70 has no typed C interface yet */
+static inline call_sub_803BF70_result call_sub_803BF70(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sub_803BF70);
+    return (call_sub_803BF70_result){ R5 };
+}
+
+typedef struct { u32 r0; bool z, n; } call_sub_803A878_result;
+/* register form: generated wrapper: sub_803A878 has no typed C interface yet */
+static inline call_sub_803A878_result call_sub_803A878(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_803A878);
+    return (call_sub_803A878_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r10; bool z, n, c, v; } call_menuClearElementSelection_result;
+/* register form: generated wrapper: menuClearElementSelection has no typed C interface yet */
+static inline call_menuClearElementSelection_result call_menuClearElementSelection(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(menuClearElementSelection);
+    return (call_menuClearElementSelection_result){ R0, R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* menuSelectElement_803AE98 (0803AE98): select action for a menu element.
+ * If the element's index is still below its count, play the select sound,
+ * clear the flag at +0x13, then run the two follow-up steps on the element.
+ * Otherwise clear the element's selection instead. */
+static void select_menu_element(u32 aux, u32 element) {
+    u8 index = LD8(element + 0x11);
+    u16 count = LD16(element + 0x26);
+
+    if ((s32)index >= (s32)count) {
+        call_menuClearElementSelection(aux, element);
+        return;
     }
 
+    call_PlaySoundEffect_menuSelectElement_803AE98(SOUND_MENU_SELECT, aux);
+    ST8(element + 0x13, 0);
+    element = call_sub_803BF70(0x11, 0x90, element).r5;
+    call_sub_803A878(element);
+}
+
+/* menuSelectElement_803AE98(r2 = aux, r5 = element); r10 is left by the callee. */
+Next menuSelectElement_803AE98(void) {
+    select_menu_element(R2, R5);
     RETURN_TO_CALLER();
 }
 
@@ -1248,35 +1349,24 @@ Next sub_803BEC0(void) {
 }
 
 /* ── sub_803BF70 ── */
-/* sub_803BF70(r0 = offset, r1 = ?, r5 = obj, lr)
- *   outputs: r5
- *   clobbers: nz c v r0 r1
- *   preserved: r4 r6 r7
- *
- * Appends one 16-bit entry to an animation/frame script for the object at r5.
- * r0 selects which field of r5 holds the write index (low byte), and r1 is an
- * additional base offset added to r5 when writing the halfword.
- */
+/* Look up a 16-bit value from the table row selected by two header bytes of the
+ * object at `base`, store it at (base + dest_offset) indexed by the byte at
+ * (base + slot), then advance that index byte by one. */
+static void store_table_value(u32 base, u32 slot, u32 dest_offset) {
+    u32 table = A_off_803C208;
+    u32 row = LD32(table + LD8(base + 0x12) * 0x10);
+    u32 value = LD16(row + LD8(base + 8) * 8 + 2);
+    u32 index = LD8(base + slot);
+
+    ST16(index * 2 + base + dest_offset, value);
+    /* Re-read the index: the halfword store may have overwritten it. */
+    ST8(base + slot, LD8(base + slot) + 1);
+}
+
+/* sub_803BF70(r0 = slot, r1 = dest_offset, r5 = base) -> r5 unchanged.
+ * r0 and r1 are clobbered; flags are clobbered. */
 Next sub_803BF70(void) {
-    u32 offset = R0;
-    u32 base = R1;
-    u32 obj = R5;
-
-    /* Pointer table at off_803C208: indexed by [r5+0x12] * 0x10, then a row
-     * picked by [r5+8] * 8; the value we want is at +2 in that row. */
-    u32 row = LD8(obj + 0x12);
-    u32 tbl = LD32(A_off_803C208 + row * 0x10);
-    u32 col = LD8(obj + 8);
-    u16 entry = LD16(tbl + col * 8 + 2);
-
-    /* Write the entry as a halfword at (r5 + r1) + ([r5+r0] << 1). */
-    u8 idx = LD8(obj + offset);
-    ST16((u32)idx * 2 + obj + base, entry);
-
-    /* Bump the index. */
-    u8 newIdx = idx + 1;
-    ST8(obj + offset, newIdx);
-
+    store_table_value(R5, R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -1390,29 +1480,26 @@ Next sub_803C132(void) {
 }
 
 /* ── sub_803C248 ── */
-/* sub_803C248(r0 = table base, r5 = index):
- * Walk a two-byte-stride table starting at r0+r5, examining the first byte
- * of each entry until a 0xE6 terminator is reached.
- *  - 0x00 and 0xE5 entries are treated as empty and skipped.
- *  - Any other byte marks the slot as occupied and stops the scan.
- *  - On exit, R0 is 1 if all visited entries were empty, 0 otherwise.
- * R4 and R5 must end with their original values (caller contract). */
-Next sub_803C248(void) {
-    u32 cursor = (u32)R0 + (u32)R5;
-    u32 result = 1;
-
+/* Scans 2-byte-stride entries starting at base + offset. Bytes 0xE5 and 0x00
+ * are skipped. The scan ends on 0xE6 (returns 1) or on any other byte (returns 0). */
+static u32 scan_list_terminator(u32 base, u32 offset) {
+    u32 entry_addr = base + offset;
     for (;;) {
-        u8 b = LD8(cursor);
-        cursor += 2;
-        if (b == 0xE6) break;
-        if (b == 0xE5) continue;
-        if (b == 0x00) continue;
-        result = 0;
-        break;
+        u8 entry = LD8(entry_addr);
+        entry_addr += 2;
+        if (entry == 0xE6)
+            return 1;
+        if (entry != 0xE5 && entry != 0)
+            return 0;
     }
+}
 
-    SET_FLAGS_NZ(result);
-    R0 = result;
+/* sub_803C248(r0 = offset, r5 = list base) -> r0 = 1 or 0, with N/Z set from it.
+ * The original's pop restores r4 and r5 to their entry values, so the adapter
+ * leaves them untouched. */
+Next sub_803C248(void) {
+    R0 = scan_list_terminator(R5, R0);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2895,43 +2982,30 @@ Next sub_803EF84(void) {
 }
 
 /* ── battle_clearScratchBuffers_803EFCC ── */
-/* battle_clearScratchBuffers_803EFCC:
- *   Clear four small scratch/working buffers used by the battle state
- *   machinery (a 0x20-byte struct at 0x0200AC20, a 0x40-byte one at
- *   0x02009AC0, and two 0x200-byte ones at 0x0200BC70 and 0x0200A010)
- *   by ZeroFillByWord.
- *   No register inputs; clobbers r0, r1, nz. Preserves r2, r3 and the
- *   carry/overflow flags. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool c, v; } call_ZeroFillByWord_result;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Zero-fill the four scratch buffers (byte_200AC20 and unk_2009AC0 for 0x20 and
+ * 0x40 bytes, byte_200BC70 and word_200A010 for 0x200 bytes each).
+ * The last ZeroFillByWord call leaves r2, r3, C and V behind, as the original does. */
+static void clear_scratch_buffers(void) {
+    call_ZeroFillByWord(A_byte_200AC20, 0x20);
+    call_ZeroFillByWord(A_unk_2009AC0, 0x40);
+    call_ZeroFillByWord(A_byte_200BC70, 0x200);
+    call_ZeroFillByWord(A_word_200A010, 0x200);
+}
+
+/* battle_clearScratchBuffers_803EFCC: no arguments; returns with the flags and
+ * r2/r3 left by the final ZeroFillByWord call. */
 Next battle_clearScratchBuffers_803EFCC(void) {
-    /* The original does push {lr} / pop {pc}; no stack reservation is
-     * used (the buffer is only stored below SP after the call returns),
-     * so we just leave the stack alone and return via LR. */
-
-    /* Clear 0x20-byte buffer at byte_200AC20. */
-    R0 = (u32)A_byte_200AC20;
-    R1 = 0x20;
-    GUEST_CALL(ZeroFillByWord);
-
-    /* Clear 0x40-byte buffer at unk_2009AC0. */
-    R0 = (u32)A_unk_2009AC0;
-    R1 = 0x40;
-    GUEST_CALL(ZeroFillByWord);
-
-    /* Clear 0x200-byte buffer at byte_200BC70. */
-    R0 = (u32)A_byte_200BC70;
-    R1 = 0x200;
-    GUEST_CALL(ZeroFillByWord);
-
-    /* Clear 0x200-byte buffer at word_200A010. */
-    R0 = (u32)A_word_200A010;
-    R1 = 0x200;
-    GUEST_CALL(ZeroFillByWord);
-
-    /* ZeroFillByWord is a leaf that leaves r2, r3 and the C/V flags
-     * untouched (it only writes memory). The last call is the last
-     * flag-affecting operation, so c/v and r2/r3 are preserved as the
-     * callers expect. */
-
+    clear_scratch_buffers();
     RETURN_TO_CALLER();
 }
 

@@ -2281,61 +2281,76 @@ teardown:
 }
 
 /* ── battle_BDT_update2_80c950c ── */
-/* battle_BDT_update2_80c950c:
- *   inputs:  r5 lr
- *   outputs: r5
- *   clobbers: nz c v r0 r1 r2 r3 lr
- *   preserved: r4 r5 r6 r7
- *
- * Per-frame update for a battle object (BDT entry): apply velocity to
- * position, refresh panel/collision state, tick down a timer, and when the
- * timer expires decrement a sub-counter. When that counter reaches zero,
- * advance the animation, clear the collision region and mark the object for
- * destruction; otherwise hand off to battle_BDT_80c956c for the next phase.
- */
-Next battle_BDT_update2_80c950c(void) {
-    /* Integrate X velocity into position. */
-    s32 x      = (s32)LD32(R5 + oBattleObject_X);
-    s32 x_vel  = (s32)LD32(R5 + oBattleObject_XVelocity);
-    ST32(R5 + oBattleObject_X, x + x_vel);
-
-    /* Integrate Y velocity into position. */
-    s32 y      = (s32)LD32(R5 + oBattleObject_Y);
-    s32 y_vel  = (s32)LD32(R5 + oBattleObject_YVelocity);
-    ST32(R5 + oBattleObject_Y, y + y_vel);
-
-    /* Re-derive the panels the object occupies and update its collision map. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6; } call_object_setPanelsFromCoordinates_result_battle_BDT_update2_80c950c;
+/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
+static inline call_object_setPanelsFromCoordinates_result_battle_BDT_update2_80c950c call_object_setPanelsFromCoordinates_battle_BDT_update2_80c950c(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_setPanelsFromCoordinates);
+    return (call_object_setPanelsFromCoordinates_result_battle_BDT_update2_80c950c){ R5, R6 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r6; } call_object_updateCollisionPanels_result_battle_BDT_update2_80c950c;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result_battle_BDT_update2_80c950c call_object_updateCollisionPanels_battle_BDT_update2_80c950c(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result_battle_BDT_update2_80c950c){ R1, R2, R3, R4, R6 };
+}
 
-    /* Tick the per-frame timer; bail out if it hasn't elapsed yet. */
-    u32 timer = LD16(R5 + oBattleObject_Timer) - 1;
-    ST16(R5 + oBattleObject_Timer, (u16)timer);
-    SET_FLAGS_NZ(timer);
-    if (!ZERO_FLAG()) {
-        RETURN_TO_CALLER();
-    }
-
-    /* Timer elapsed: decrement the remaining-hit counter. */
-    u32 remaining = LD8(R5 + oBattleObject_Param2) - 1;
-    ST8(R5 + oBattleObject_Param2, (u8)remaining);
-    SET_FLAGS_NZ(remaining);
-    if (!ZERO_FLAG()) {
-        /* More hits left: kick off the next phase. */
-        GUEST_CALL(battle_BDT_80c956c);
-        RETURN_TO_CALLER();
-    }
-
-    /* Last hit consumed: bump the animation, drop the collision region,
-     * and queue the object for destruction at the next state transition. */
-    u32 anim = LD8(R5 + oBattleObject_CurAnim) + 1;
-    ST8(R5 + oBattleObject_CurAnim, (u8)anim);
-
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_battle_BDT_update2_80c950c;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_battle_BDT_update2_80c950c call_object_clearCollisionRegion_battle_BDT_update2_80c950c(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_battle_BDT_update2_80c950c){ R1 };
+}
 
-    ST32(R5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized,
-         CUR_STATE_DESTROY);
+typedef struct { u32 r2, r7; } call_battle_BDT_80c956c_result;
+/* register form: generated wrapper: battle_BDT_80c956c has no typed C interface yet */
+static inline call_battle_BDT_80c956c_result call_battle_BDT_80c956c(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_BDT_80c956c);
+    return (call_battle_BDT_80c956c_result){ R2, R7 };
+}
 
+/* Advance a battle object by its velocity, refresh its collision panels, then count
+ * down its timer. When the timer runs out, either step to the next animation frame
+ * and switch the object to its destroy state, or run the per-frame routine
+ * battle_BDT_80c956c. Returns the object pointer unchanged. */
+static u32 battle_BDT_update2(u32 object) {
+    u32 x_velocity = LD32(object + oBattleObject_XVelocity);
+    u32 y_velocity = LD32(object + oBattleObject_YVelocity);
+    ST32(object + oBattleObject_X, LD32(object + oBattleObject_X) + x_velocity);
+    ST32(object + oBattleObject_Y, LD32(object + oBattleObject_Y) + y_velocity);
+
+    call_object_setPanelsFromCoordinates_battle_BDT_update2_80c950c(object);
+    call_object_updateCollisionPanels_battle_BDT_update2_80c950c(object);
+
+    /* Tick the 16-bit frame timer; keep going until it reaches zero. */
+    u16 timer = (u16)(LD16(object + oBattleObject_Timer) - 1);
+    ST16(object + oBattleObject_Timer, timer);
+    if (timer != 0)
+        return object;
+
+    /* Tick the 8-bit phase counter; while it is still running, run the per-phase routine. */
+    u8 phase_count = (u8)(LD8(object + oBattleObject_Param2) - 1);
+    ST8(object + oBattleObject_Param2, phase_count);
+    if (phase_count != 0) {
+        call_battle_BDT_80c956c(object);
+        return object;
+    }
+
+    /* Phase finished: advance the animation, drop the collision region,
+     * and move the object into its destroy state. */
+    ST8(object + oBattleObject_CurAnim, LD8(object + oBattleObject_CurAnim) + 1);
+    call_object_clearCollisionRegion_battle_BDT_update2_80c950c(object);
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    return object;
+}
+
+Next battle_BDT_update2_80c950c(void) {
+    R5 = battle_BDT_update2(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2525,31 +2540,58 @@ Next FindOpponentPanelXYForThunderObject(void) {
 }
 
 /* ── CheckIfThunderObjectFindsOpponentByGoingRight ── */
-/* CheckIfThunderObjectFindsOpponentByGoingRight(r4 = opponent mask, r5 = battleObject):
- * scans rightward from the object's current panelX, checking Y from 3 down to 0;
- * returns the panelX where the opponent mask matches (or 0 if none found in x=panelX..6).
- *   inputs:  r4 r5 lr
- *   outputs: r4 r6 r7
- *   clobbers: nz c v r0 r1 r2 r3 lr
- *   preserved: r4 */
-Next CheckIfThunderObjectFindsOpponentByGoingRight(void) {
-    u32 x = LD8(R5 + oBattleObject_PanelX);
-    u32 y;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; } call_object_getPanelParameters_result_CheckIfThunderObjectFindsOpponentByGoingRight;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result_CheckIfThunderObjectFindsOpponentByGoingRight call_object_getPanelParameters_CheckIfThunderObjectFindsOpponentByGoingRight(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result_CheckIfThunderObjectFindsOpponentByGoingRight){ R0, R2, R3 };
+}
 
-    for (;;) {
-        for (y = 3;; y--) {
-            R0 = x;
-            R1 = y;
-            GUEST_CALL(object_getPanelParameters);
-            if (R0 & R4) goto found;
-            if (y == 0) break;
-        }
-        x++;
-        if (x == 7) { x = 0; break; }
-    }
-found:
-    R6 = x;
-    R7 = y;
+/* Results of the thunder-target search: the mask and the panel where it was found
+ * (or 0, 0 when no panel matched), returned as r4, r6 and r7. */
+typedef struct {
+    u32 targetMask;
+    u32 panelX;
+    u32 row;
+} ThunderSearchResult;
+
+/* Scan panels from the object's X position toward the right edge (x = 6), checking
+ * rows 3, 2, 1 at each column. Stops at the first panel whose parameters match
+ * targetMask. If none match, returns panelX = 0 and row = 0. */
+static ThunderSearchResult find_thunder_target_going_right(u32 targetMask, u32 battleObject) {
+    ThunderSearchResult result;
+    u32 panelX = LD8(battleObject + oBattleObject_PanelX);
+
+    do {
+        u32 row = 3;
+        do {
+            if ((call_object_getPanelParameters_CheckIfThunderObjectFindsOpponentByGoingRight(panelX, row).r0 & targetMask) != 0) {
+                result.targetMask = targetMask;
+                result.panelX = panelX;
+                result.row = row;
+                return result;
+            }
+            row--;
+        } while (row != 0);
+        panelX++;
+    } while (panelX != 7);
+
+    result.targetMask = targetMask;
+    result.panelX = 0;
+    result.row = 0;
+    return result;
+}
+
+/* CheckIfThunderObjectFindsOpponentByGoingRight (0x080c9620): inputs r4 = target mask,
+ * r5 = battle object; outputs r4 (unchanged), r6 = panel X, r7 = row. */
+Next CheckIfThunderObjectFindsOpponentByGoingRight(void) {
+    ThunderSearchResult found = find_thunder_target_going_right(R4, R5);
+    R4 = found.targetMask;
+    R6 = found.panelX;
+    R7 = found.row;
     RETURN_TO_CALLER();
 }
 

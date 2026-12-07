@@ -3512,29 +3512,204 @@ Next scenario_finalizeFrameOrRestart_8005642(void) {
 }
 
 /* ── mainState_runFrame_8005814 ── */
-/* mainState_runFrame_8005814: per-frame main loop dispatch for the current game state.
- * Calls the state handlers in order; if a screen fade is not active, also
- * runs the chatbox/overlay updates and the "reset game and go to state 28"
- * path (e.g. title -> title). */
-Next mainState_runFrame_8005814(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_80339CC_result;
+/* register form: generated wrapper: dispatch_80339CC has no typed C interface yet */
+static inline call_dispatch_80339CC_result call_dispatch_80339CC_mainState_runFrame_8005814(void) {
     GUEST_CALL(dispatch_80339CC);
+    return (call_dispatch_80339CC_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_scenario_runEffectStateJumptable_80039AA_result;
+/* register form: generated wrapper: scenario_runEffectStateJumptable_80039AA has no typed C interface yet */
+static inline call_scenario_runEffectStateJumptable_80039AA_result call_scenario_runEffectStateJumptable_80039AA(void) {
     GUEST_CALL(scenario_runEffectStateJumptable_80039AA);
+    return (call_scenario_runEffectStateJumptable_80039AA_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_object_dispatchByType_8003AFA_result;
+/* register form: generated wrapper: object_dispatchByType_8003AFA has no typed C interface yet */
+static inline call_object_dispatchByType_8003AFA_result call_object_dispatchByType_8003AFA(u32 r4, u32 r6) {
+    R4 = r4;
+    R6 = r6;
     GUEST_CALL(object_dispatchByType_8003AFA);
+    return (call_object_dispatchByType_8003AFA_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: sprite_setRenderFlushState_80027B4 has no typed C interface yet */
+static inline void call_sprite_setRenderFlushState_80027B4(void) {
     GUEST_CALL(sprite_setRenderFlushState_80027B4);
+}
+
+/* register form: generated wrapper: sprite_resetPaletteCount_800286C has no typed C interface yet */
+static inline void call_sprite_resetPaletteCount_800286C(void) {
     GUEST_CALL(sprite_resetPaletteCount_800286C);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_owMapObject_renderAll_8003BF4_result;
+/* register form: generated wrapper: owMapObject_renderAll_8003BF4 has no typed C interface yet */
+static inline call_owMapObject_renderAll_8003BF4_result call_owMapObject_renderAll_8003BF4(void) {
     GUEST_CALL(owMapObject_renderAll_8003BF4);
+    return (call_owMapObject_renderAll_8003BF4_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: scene_perFrame_paletteGroupRecordInit_8003E98 has no typed C interface yet */
+static inline void call_scene_perFrame_paletteGroupRecordInit_8003E98(void) {
     GUEST_CALL(scene_perFrame_paletteGroupRecordInit_8003E98);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_drawSprites_800467C_result;
+/* register form: generated wrapper: npc_drawSprites_800467C has no typed C interface yet */
+static inline call_npc_drawSprites_800467C_result call_npc_drawSprites_800467C_mainState_runFrame_8005814(void) {
     GUEST_CALL(npc_drawSprites_800467C);
+    return (call_npc_drawSprites_800467C_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: sprite_finalizeBattleSpriteGroupQueue_8004298 has no typed C interface yet */
+static inline void call_sprite_finalizeBattleSpriteGroupQueue_8004298(void) {
     GUEST_CALL(sprite_finalizeBattleSpriteGroupQueue_8004298);
+}
+
+/* register form: generated wrapper: sprite_finishGroup_8004590 has no typed C interface yet */
+static inline void call_sprite_finishGroup_8004590(void) {
     GUEST_CALL(sprite_finishGroup_8004590);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_owMapObject_queueSprites_8004934_result;
+/* register form: generated wrapper: owMapObject_queueSprites_8004934 has no typed C interface yet */
+static inline call_owMapObject_queueSprites_8004934_result call_owMapObject_queueSprites_8004934(void) {
     GUEST_CALL(owMapObject_queueSprites_8004934);
+    return (call_owMapObject_queueSprites_8004934_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_event_runArmedCallback_80024AE_result;
+/* register form: generated wrapper: event_runArmedCallback_80024AE has no typed C interface yet */
+static inline call_event_runArmedCallback_80024AE_result call_event_runArmedCallback_80024AE_mainState_runFrame_8005814(u32 r4, u32 r6, u32 r7) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(event_runArmedCallback_80024AE);
+    return (call_event_runArmedCallback_80024AE_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     GUEST_CALL(IsScreenFadeActive);
-    if (!ZERO_FLAG()) {
-        GUEST_CALL(chatbox_8040818);
-        GUEST_CALL(sub_811F6E0);
-        GUEST_CALL(mainState_resetGameAndGoto28_8005524);
+    return (call_IsScreenFadeActive_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r5; } call_chatbox_8040818_result;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result call_chatbox_8040818(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result){ R2, R5 };
+}
+
+typedef struct { u32 r4, r5; } call_sub_811F6E0_result;
+/* register form: generated wrapper: sub_811F6E0 has no typed C interface yet */
+static inline call_sub_811F6E0_result call_sub_811F6E0(void) {
+    GUEST_CALL(sub_811F6E0);
+    return (call_sub_811F6E0_result){ R4, R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r8, r9, r10, r11, r12; } call_mainState_resetGameAndGoto28_8005524_result;
+/* register form: generated wrapper: mainState_resetGameAndGoto28_8005524 has no typed C interface yet */
+static inline call_mainState_resetGameAndGoto28_8005524_result call_mainState_resetGameAndGoto28_8005524(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(mainState_resetGameAndGoto28_8005524);
+    return (call_mainState_resetGameAndGoto28_8005524_result){ R1, R2, R3, R5, R8, R9, R10, R11, R12 };
+}
+
+/* Registers the frame loop hands back to its caller. */
+typedef struct {
+    u32 r8, r9, r10, r11, r12;
+} FrameRegs;
+
+/* One frame of the main state. Each callee's returned registers are carried
+ * into the next call, as the original leaves them in r4-r12. */
+static FrameRegs mainState_runFrame(u32 r4, u32 r5, u32 r6, u32 r7,
+                                    u32 r9, u32 r10, u32 r11, u32 r12) {
+    u32 r8 = 0;   /* not an input; every full-return call below sets it */
+
+    /* Update the world, effects, and objects. */
+    {
+        call_dispatch_80339CC_result s = call_dispatch_80339CC_mainState_runFrame_8005814();
+        r4 = s.r4; r5 = s.r5; r6 = s.r6; r7 = s.r7; r8 = s.r8;
+        r9 = s.r9; r10 = s.r10; r11 = s.r11; r12 = s.r12;
     }
+    {
+        call_scenario_runEffectStateJumptable_80039AA_result s =
+            call_scenario_runEffectStateJumptable_80039AA();
+        r4 = s.r4; r5 = s.r5; r6 = s.r6; r7 = s.r7; r8 = s.r8;
+        r9 = s.r9; r10 = s.r10; r11 = s.r11; r12 = s.r12;
+    }
+    {
+        call_object_dispatchByType_8003AFA_result s =
+            call_object_dispatchByType_8003AFA(r4, r6);
+        r4 = s.r4; r5 = s.r5; r6 = s.r6; r7 = s.r7; r8 = s.r8;
+        r9 = s.r9; r10 = s.r10; r11 = s.r11; r12 = s.r12;
+    }
+
+    /* Render the map and sprites for this frame. */
+    call_sprite_setRenderFlushState_80027B4();
+    call_sprite_resetPaletteCount_800286C();
+    {
+        call_owMapObject_renderAll_8003BF4_result s = call_owMapObject_renderAll_8003BF4();
+        r4 = s.r4; r5 = s.r5; r6 = s.r6; r7 = s.r7; r8 = s.r8;
+        r9 = s.r9; r10 = s.r10; r11 = s.r11; r12 = s.r12;
+    }
+    call_scene_perFrame_paletteGroupRecordInit_8003E98();
+    {
+        call_npc_drawSprites_800467C_result s = call_npc_drawSprites_800467C_mainState_runFrame_8005814();
+        r4 = s.r4; r5 = s.r5; r6 = s.r6; r7 = s.r7; r8 = s.r8;
+        r9 = s.r9; r10 = s.r10; r11 = s.r11; r12 = s.r12;
+    }
+    call_sprite_finalizeBattleSpriteGroupQueue_8004298();
+    call_sprite_finishGroup_8004590();
+    {
+        call_owMapObject_queueSprites_8004934_result s = call_owMapObject_queueSprites_8004934();
+        r4 = s.r4; r5 = s.r5; r6 = s.r6; r7 = s.r7; r8 = s.r8;
+        r9 = s.r9; r10 = s.r10; r11 = s.r11; r12 = s.r12;
+    }
+    {
+        call_event_runArmedCallback_80024AE_result s =
+            call_event_runArmedCallback_80024AE_mainState_runFrame_8005814(r4, r6, r7);
+        r4 = s.r4; r5 = s.r5; r6 = s.r6; r7 = s.r7; r8 = s.r8;
+        r9 = s.r9; r10 = s.r10; r11 = s.r11; r12 = s.r12;
+    }
+
+    /* While a screen fade runs, the chatbox and the map-reset path also run. */
+    if (!call_IsScreenFadeActive().z) {
+        call_chatbox_8040818();
+        {
+            call_sub_811F6E0_result s = call_sub_811F6E0();
+            r4 = s.r4; r5 = s.r5;
+        }
+        {
+            call_mainState_resetGameAndGoto28_8005524_result s =
+                call_mainState_resetGameAndGoto28_8005524(r4, r5, r6, r7, r9, r11, r12);
+            r8 = s.r8; r9 = s.r9; r10 = s.r10; r11 = s.r11; r12 = s.r12;
+        }
+    }
+
+    return (FrameRegs){ r8, r9, r10, r11, r12 };
+}
+
+/* mainState_runFrame_8005814: inputs r4-r7 r9-r12 lr; outputs r8-r12. */
+Next mainState_runFrame_8005814(void) {
+    FrameRegs out = mainState_runFrame(R4, R5, R6, R7, R9, R10, R11, R12);
+    R8 = out.r8;
+    R9 = out.r9;
+    R10 = out.r10;
+    R11 = out.r11;
+    R12 = out.r12;
     RETURN_TO_CALLER();
 }
 

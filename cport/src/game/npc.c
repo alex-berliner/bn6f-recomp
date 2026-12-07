@@ -1636,28 +1636,34 @@ Next NPCCommand_write_cutscene_var(void) {
 }
 
 /* ── NPCCommand_jump_if_cutscene_var_equals ── */
-/* NPCCommand_jump_if_cutscene_var_equals(r6 = script ptr, r10 = toolkit):
- *   Read the cutscene-state byte at the script's index (offset +1) and compare it
- *   to the script's expected value (offset +2). If they match, jump the NPC script
- *   to the word at (script + 3) (a relative offset via ReadNPCScriptWord).
- *   Otherwise skip past the 7-byte instruction (fall through).
- *   outputs: r6 = new script position, r2 unchanged. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; } call_ReadNPCScriptWord_result_NPCCommand_jump_if_cutscene_var_equals;
+/* register form: generated wrapper: ReadNPCScriptWord has no typed C interface yet */
+static inline call_ReadNPCScriptWord_result_NPCCommand_jump_if_cutscene_var_equals call_ReadNPCScriptWord_NPCCommand_jump_if_cutscene_var_equals(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ReadNPCScriptWord);
+    return (call_ReadNPCScriptWord_result_NPCCommand_jump_if_cutscene_var_equals){ R0, R1, R2, R3 };
+}
+
+/* Script command: if the cutscene variable selected by byte +1 equals the byte at +2,
+ * continue at the 32-bit word that follows (script +3). Otherwise skip this 7-byte command.
+ * Returns the new script pointer. */
+static u32 jump_if_cutscene_var_equals(u32 cutscene_toolkit, u32 script_ptr) {
+    u32 cutscene_state = LD32(cutscene_toolkit + oToolkit_CutsceneStatePtr);
+    u8 var_index = LD8(script_ptr + 1);
+    u8 expected = LD8(script_ptr + 2);
+    u8 actual = LD8(cutscene_state + var_index);
+
+    if (actual != expected)
+        return script_ptr + 7;
+
+    return call_ReadNPCScriptWord_NPCCommand_jump_if_cutscene_var_equals(script_ptr + 3).r0;
+}
+
+/* NPCCommand_jump_if_cutscene_var_equals: 0809F2A2-0809F2C0 THUMB
+ * inputs: r6 (script pointer), r10 (toolkit); outputs: r6 */
 Next NPCCommand_jump_if_cutscene_var_equals(void) {
-    u32 cutscene_state = LD32(R10 + oToolkit_CutsceneStatePtr);
-    u8 var_index = LD8(R6 + 1);
-    u8 expected  = LD8(R6 + 2);
-    u8 actual    = LD8(cutscene_state + var_index);
-
-    if (actual == expected) {
-        /* Match: jump to the offset stored at script+3. */
-        R0 = R6 + 3;
-        GUEST_CALL(ReadNPCScriptWord);
-        R6 = R0;
-    } else {
-        /* No match: skip past this 7-byte instruction. */
-        R6 += 7;
-    }
-
+    R6 = jump_if_cutscene_var_equals(R10, R6);
     RETURN_TO_CALLER();
 }
 

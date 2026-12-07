@@ -1779,65 +1779,88 @@ Next spawnEnemy_80073E2(void) {
 }
 
 /* ── spawnMetalCube_800748A ── */
-/* spawnMetalCube_800748A: maybe-spawn a MetalCube into the slot table
- * pointed to by r5, based on the EnemySetup panel at r6.
- *
- *   r5 = spawn slot table; slot at +0xB8 is the primary handle,
- *        slot at +0xBC is the secondary.
- *   r6 = *EnemySetup; field1 is a packed byte (high nibble = col,
- *        low 3 bits = row). Bit 5 of the panel parameter word marks
- *        a "metal cube hole" tile.
- *
- * Spawns into [r7] when *either* slot is empty; only skips when both
- * are already populated. The chosen slot pointer is held in r7 and
- * passed (implicitly) into sub_80D85F0.
- */
-Next spawnMetalCube_800748A(void) {
-    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_object_getPanelParameters_result;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result call_object_getPanelParameters(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result){ R0, R3 };
+}
 
-    /* r7 = r5 + 0xB8 (primary slot). R7 carries through the callees. */
-    u32 r7 = R5 + 0xB8;
+typedef struct { u32 r0, r5, r7; } call_sub_80D85F0_result;
+/* register form: generated wrapper: sub_80D85F0 has no typed C interface yet */
+static inline call_sub_80D85F0_result call_sub_80D85F0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
     R7 = r7;
+    GUEST_CALL(sub_80D85F0);
+    return (call_sub_80D85F0_result){ R0, R5, R7 };
+}
 
-    /* If primary is occupied, peek at secondary (+0xBC). Return only
-     * when both are populated; otherwise fall through with r7 pointing
-     * at the empty slot to fill. */
-    if (LD32(r7) != 0) {
-        if (LD32(r7 + 4) != 0) {
-            R4 = entry_r4;
-            R5 = entry_r5;
-            R6 = entry_r6;
-            R7 = entry_r7;
-            RETURN_TO_CALLER();
-        }
-        r7 += 4;
-        R7 = r7;
+/* spawnMetalCube_800748A: 0800748A-080074C4 THUMB (bn6f asm00_1.s:9394)
+ *
+ * Spawns a metal cube into this enemy's two-slot pair at 0xB8 + r5
+ * (slot 0 at +0, slot 1 at +4). Nothing happens if both slots are in use.
+ * Otherwise the cube is created with the panel-derived flag and its handle
+ * is stored in the first free slot. r4, r6 and r7 are restored on return.
+ */
+
+#define METAL_CUBE_SLOT_BASE_OFFSET 0xB8
+#define METAL_CUBE_INIT_PARAM       0x64   /* r6 passed to sub_80D85F0 */
+#define PANEL_FLAG_MASK             0x20
+
+typedef struct {
+    u32 r4, r5, r6, r7;
+} MetalCubeRegs;
+
+static MetalCubeRegs spawn_metal_cube(u32 entry_r4, u32 r5, u32 r6, u32 entry_r7) {
+    MetalCubeRegs out = { entry_r4, r5, r6, entry_r7 };
+    u32 slot_base = r5 + METAL_CUBE_SLOT_BASE_OFFSET;
+    u32 free_slot;
+
+    /* Use slot 0 if free, else slot 1 if free, else leave everything alone. */
+    if (LD32(slot_base) == 0) {
+        free_slot = slot_base;
+    } else if (LD32(slot_base + 4) == 0) {
+        free_slot = slot_base + 4;
+    } else {
+        return out;
     }
 
-    /* Unpack (col, row) from EnemySetup.field1 and ask the panel system. */
-    u32 packed = LD8(R6 + 1);
-    R0 = (packed << 29) >> 29;     /* low 3 bits -> row */
-    R1 = packed >> 4;              /* high nibble -> col */
-    GUEST_CALL(object_getPanelParameters);
+    /* Panel index and row come from the byte at [r6 + 1]. */
+    u32 panel_index = LD8(r6 + 1) & 7;
+    u32 panel_row = LD8(r6 + 1) >> 4;
+    call_object_getPanelParameters_result panel =
+        call_object_getPanelParameters(panel_index, panel_row);
 
-    /* "Hole" tile test = bit 5 of the returned panel parameter word. */
-    R4 = (R0 & 0x20) >> 5;
+    /* The cube flag is bit 5 of the panel's returned r0. */
+    u32 cube_flag = (panel.r0 & PANEL_FLAG_MASK) >> 5;
 
-    /* Rebuild (row, col) -- R0/R1 were clobbered -- and set spawn args. */
-    packed = LD8(R6 + 1);
-    R0 = (packed << 29) >> 29;
-    R1 = packed >> 4;
-    R2 = 0;
-    R6 = 0x64;
-    /* R7 already holds r7. */
+    u32 cube_index = LD8(r6 + 1) & 7;
+    u32 cube_row = LD8(r6 + 1) >> 4;
+    call_sub_80D85F0_result cube =
+        call_sub_80D85F0(cube_index, cube_row, 0, panel.r3,
+                         cube_flag, METAL_CUBE_INIT_PARAM, free_slot);
 
-    GUEST_CALL(sub_80D85F0);
-    ST32(r7, R0);
+    /* Store the new handle at the slot the callee returned in r7. */
+    ST32(cube.r7, cube.r0);
+    out.r5 = cube.r5;
+    return out;
+}
 
-    R4 = entry_r4;
-    R5 = entry_r5;
-    R6 = entry_r6;
-    R7 = entry_r7;
+/* Thin entry adapter. Inputs: r5, r6, lr. Outputs: r4-r7. */
+Next spawnMetalCube_800748A(void) {
+    MetalCubeRegs out = spawn_metal_cube(R4, R5, R6, R7);
+    R4 = out.r4;
+    R5 = out.r5;
+    R6 = out.r6;
+    R7 = out.r7;
     RETURN_TO_CALLER();
 }
 

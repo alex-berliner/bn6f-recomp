@@ -349,27 +349,19 @@ Next lookupValueForIdInTableAt_200DCA0_8002986(void) {
 }
 
 /* ── sprite_clearSlot_8002BCC ── */
-/* sprite_clearSlot_8002BCC(r5 = sprite base):
- * Reset a sprite entry: mark its OAM attribute as hidden (0x7FFF) and its
- * link field as -1 (free slot marker). r0 is preserved from the caller
- * (the push/pop pair restores r0..r7 and pc).
- *   inputs:  r5 lr
- *   outputs: r0 r5
- *   clobbers: nz c v
- *   preserved: r0 r1 r2 r3 r4 r5 r6 r7 */
+/* Reset one sprite slot. The byte at `base` is the slot index. The 16-bit entry
+ * at base + 4 + 2*index is set to 0x7FFF, and the 32-bit entry at
+ * base + 0x1C + 4*index is set to 0xFFFFFFFF. */
+static void sprite_clear_slot(u32 base) {
+    u32 index = LD8(base);
+    ST16(base + 4 + (index << 1), 0x7FFF);
+    ST32(base + 0x1C + (index << 2), 0xFFFFFFFF);
+}
+
+/* r5 = slot base. r0 and r5 come back unchanged (the original pops them),
+ * and the flags are clobbered, so no outputs are set. */
 Next sprite_clearSlot_8002BCC(void) {
-    u32 index = LD8(R5);
-
-    /* Sprite attribute table: (u16 attr[index]) at offset (index*2 + 4). */
-    ST16(R5 + ((index << 1) + 4), 0x7FFF);
-
-    /* Sprite link/extra table: (u32 link[index]) at offset (index*4 + 0x1C). */
-    ST32(R5 + ((index << 2) + 0x1C), 0xFFFFFFFFU);
-
-    /* Flags from the last flag-setting op (strh does not affect flags; the
-     * meaningful flag-setter is the implicit OR that built 0x7FFF). Use the
-     * final stored value as the flags source. */
-    SET_FLAGS_NZ(0x7FFF);
+    sprite_clear_slot(R5);
     RETURN_TO_CALLER();
 }
 

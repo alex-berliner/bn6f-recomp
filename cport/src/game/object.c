@@ -1406,61 +1406,82 @@ Next object_getPanelsInRowFiltered(void) {
 }
 
 /* ── object_getClosestPanelMatchingRowFiltered ── */
-/* object_getClosestPanelMatchingRowFiltered(r0 = row):
- * Scan rows starting from a panel six steps behind this object's row, walking in the
- * direction opposite to the object's facing side. Return the first row whose panel passes
- * both object_checkPanelParameters() and object_isValidPanel(); return 0 if none qualify.
- * R1, R2, R3, R4, R5 are preserved across the call.
- *
- *   inputs:  r0 lr
- *   outputs: nz c v r0 r1 r2 r3 r4 r5 lr
- *   clobbers: -
- *   preserved: r1 r2 r3 r4 r5
- */
-Next object_getClosestPanelMatchingRowFiltered(void) {
-    u32 saved_row = R0;
-    u32 saved_r1 = R1, saved_r2 = R2, saved_r3 = R3;
-
-    /* bl object_getAllianceDirection -- step direction (1 toward alliance, -1 away). */
-    R0 = saved_row;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getAllianceDirection_result;
+/* register form: generated wrapper: object_getAllianceDirection has no typed C interface yet */
+static inline call_object_getAllianceDirection_result call_object_getAllianceDirection(u32 r0) {
+    R0 = r0;
     GUEST_CALL(object_getAllianceDirection);
-    u32 step = 0 - R0;
-    SET_FLAGS_NZ(step);
+    return (call_object_getAllianceDirection_result){ R0 };
+}
 
-    /* r0 = -5 * saved_row + 6: starting row offset for the scan. */
-    u32 row = 6 - 5 * saved_row;
+typedef struct { u32 r0, r4, r5; bool c, v; } call_object_checkPanelParameters_result_object_getClosestPanelMatchingRowFiltered;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_object_getClosestPanelMatchingRowFiltered call_object_checkPanelParameters_object_getClosestPanelMatchingRowFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_object_getClosestPanelMatchingRowFiltered){ R0, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; bool c, v; } call_object_isValidPanel_result_object_getClosestPanelMatchingRowFiltered;
+/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
+static inline call_object_isValidPanel_result_object_getClosestPanelMatchingRowFiltered call_object_isValidPanel_object_getClosestPanelMatchingRowFiltered(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_isValidPanel);
+    return (call_object_isValidPanel_result_object_getClosestPanelMatchingRowFiltered){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Result of the panel search. Besides the position and the flag source, it
+ * carries the entry values of r1..r5, which the original restores on every path. */
+typedef struct {
+    u32 position;
+    u32 flagValue;   /* Z is clear when a panel was found */
+    u32 r1, r2, r3, r4, r5;
+} PanelSearchResult;
+
+/* Walks outward from the object's row, stepping by the negated alliance
+ * direction, until checkPanelParameters reports a match. Returns the matching
+ * position, or 0 once isValidPanel reports the search has ended. */
+static PanelSearchResult find_closest_panel(u32 object, u32 arg1, u32 arg2, u32 arg3,
+                                            u32 savedR4, u32 savedR5) {
+    /* The step stays -direction for the whole search: the original never reloads
+     * r5 from the check call's result. */
+    u32 step = 0 - call_object_getAllianceDirection(object).r0;
+    u32 pos = 6 - 5 * object;
+    u32 position = 0;
+    u32 flagValue = 0;
 
     for (;;) {
-        /* Restore R1..R3 in case the callee clobbered them, then call. */
-        R0 = row; R1 = saved_r1; R2 = saved_r2; R3 = saved_r3;
-        GUEST_CALL(object_checkPanelParameters);
-        u32 params_ok = R0;
-        if (params_ok) {
-            /* Parameters match at this row: return the row, with R1..R3 caller-preserved. */
-            R0 = row;
-            R1 = saved_r1; R2 = saved_r2; R3 = saved_r3;
-            SET_FLAGS_NZ(R0);
-            RETURN_TO_CALLER();
+        call_object_checkPanelParameters_result_object_getClosestPanelMatchingRowFiltered check =
+            call_object_checkPanelParameters_object_getClosestPanelMatchingRowFiltered(pos, arg1, arg2, arg3);
+        if (check.r0 != 0) {
+            position = pos;
+            flagValue = check.r0;
+            break;
         }
 
-        /* row += step: move to the next row in the opposite-facing direction. */
-        row = row + step;
-
-        /* Restore R1..R3 before calling object_isValidPanel. */
-        R0 = row; R1 = saved_r1; R2 = saved_r2; R3 = saved_r3;
-        GUEST_CALL(object_isValidPanel);
-        u32 valid = R0;
-        if (valid) {
-            /* Still a valid panel: re-check parameters at the new row. */
-            continue;
-        }
-
-        /* Panel invalid: give up, R1..R3 caller-preserved. */
-        R0 = 0;
-        R1 = saved_r1; R2 = saved_r2; R3 = saved_r3;
-        SET_FLAGS_NZ(R0);
-        RETURN_TO_CALLER();
+        pos += step;
+        if (call_object_isValidPanel_object_getClosestPanelMatchingRowFiltered(pos, arg1).r0 == 0)
+            break;   /* search over: not found, so position and flagValue stay 0 */
     }
+
+    PanelSearchResult result = { position, flagValue, arg1, arg2, arg3, savedR4, savedR5 };
+    return result;
+}
+
+/* object_getClosestPanelMatchingRowFiltered(r0 = object, r1..r3 = filter args) -> r0
+ * Z is clear when a panel was found. c and v are left by the last wrapper call,
+ * as in the original. r1..r5 are restored to their entry values. */
+Next object_getClosestPanelMatchingRowFiltered(void) {
+    PanelSearchResult found = find_closest_panel(R0, R1, R2, R3, R4, R5);
+    R0 = found.position;
+    R1 = found.r1, R2 = found.r2, R3 = found.r3, R4 = found.r4, R5 = found.r5;
+    SET_FLAGS_NZ(found.flagValue);
+    RETURN_TO_CALLER();
 }
 
 /* ── battle_collectAdjacentPanelsByFlags ── */

@@ -3116,29 +3116,42 @@ Next chatbox_textScriptAction_openShop_80424BC(void) {
 }
 
 /* ── chatbox_launchMailOption_80425F0 ── */
-/* chatbox_launchMailOption_80425F0: launch the mail subsystem for a chatbox reply option.
- * inputs:  r4 (chatbox object), r5 (text-script state), r10, lr
- * outputs: r0 = 0 (with nz from it), r2/r3 unchanged, r4/r5 preserved
- *
- * First tick: marks FLAGS_3E_UNK_0001, reads the mail index from [r4+2], launches
- * the mail subsystem, and sets the guard byte at [r5+4] so it only runs once. */
-Next chatbox_launchMailOption_80425F0(void) {
-    /* mark FLAGS_3E_UNK_0001 */
-    R0 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_chatbox_setflags_3e_result;
+/* register form: generated wrapper: chatbox_setflags_3e has no typed C interface yet */
+static inline call_chatbox_setflags_3e_result call_chatbox_setflags_3e(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(chatbox_setflags_3e);
+    return (call_chatbox_setflags_3e_result){ R1 };
+}
 
-    if (LD8(R5 + oChatbox_TextScriptState_04) == 0) {
-        /* first tick: launch the mail subsystem with the index stored at [r4+2] */
-        R0 = LD8(R4 + 2);
-        GUEST_CALL(subsystem_launchMail);
+typedef struct { u32 r2, r3, r4, r5; } call_subsystem_launchMail_result;
+/* register form: generated wrapper: subsystem_launchMail has no typed C interface yet */
+static inline call_subsystem_launchMail_result call_subsystem_launchMail(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(subsystem_launchMail);
+    return (call_subsystem_launchMail_result){ R2, R3, R4, R5 };
+}
 
-        /* mark the chatbox text-script state as having launched so we don't repeat */
-        ST8(R5 + oChatbox_TextScriptState_04, 1);
-    }
+/* Mail menu option: on first use, set the chatbox mask and send the mail.
+ * The option is marked done only on the send path, so later calls do nothing. */
+static void chatbox_launchMailOption(u32 chatbox, u32 optionPtr) {
+    call_chatbox_setflags_3e(FLAGS_3E_UNK_0001, chatbox);
 
-    /* tail: r0 = 0, flags from that mov (nz set from the value) */
+    if (LD8(chatbox + oChatbox_TextScriptState_04) != 0)
+        return;
+
+    /* The callee returns r5, and the original stores through that value. */
+    call_subsystem_launchMail_result mail =
+        call_subsystem_launchMail(LD8(optionPtr + 2));
+    ST8(mail.r5 + oChatbox_TextScriptState_04, 1);
+}
+
+/* chatbox_launchMailOption_80425F0: r4 = option pointer, r5 = chatbox. Always returns r0 = 0. */
+Next chatbox_launchMailOption_80425F0(void) {
+    chatbox_launchMailOption(R5, R4);
     R0 = 0;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3277,29 +3290,56 @@ Next chatbox_F7_move(void) {
 }
 
 /* ── chatbox_initFromScriptEntry_80428C0 ── */
-/* chatbox_initFromScriptEntry_80428C0: Initialize chatbox state from a script entry.
- *  inputs:  r4 = script entry pointer, r5 = chatbox struct pointer, lr
- *  outputs: r0 = 1, r2 = 0xC * entry[4], r3 = entry[4], r4 = original r4 + 5
- *  clobbers: r1, nz, c, v */
+/* chatbox_initFromScriptEntry_80428C0 (0x080428C0):
+ * Copies the text-script fields from a script entry (r4) into the chatbox (r5),
+ * computes the cursor position, and advances the script pointer past the entry.
+ * Results: r0 = 1, r2 = 12 * column, r3 = column byte, r4 = entry + 5. */
+typedef struct {
+    u32 r0;
+    u32 r2;
+    u32 r3;
+    u32 r4;
+} ChatboxInitResult;
+
+static ChatboxInitResult chatbox_init_from_script_entry(u32 scriptEntry, u32 chatbox) {
+    ChatboxInitResult res;
+
+    /* Entry byte 2: text script character index. */
+    u8 charIdx = LD8(scriptEntry + 2);
+    ST8(chatbox + oChatbox_TextScriptCharIdx, charIdx);
+
+    /* Cursor index is the character index offset by 0xAF. */
+    u8 cursorIdx = (u8)(charIdx + 0xAF);
+    ST8(chatbox + oChatbox_CursorIdx, cursorIdx);
+
+    /* Entry byte 3: cursor row. */
+    u8 cursorRow = LD8(scriptEntry + 3);
+    ST8(chatbox + oChatbox_CursorY, cursorRow);
+
+    /* Entry byte 4: cursor column; each column is 12 units wide. */
+    u8 cursorCol = LD8(scriptEntry + 4);
+    u32 colOffset = 12u * (u32)cursorCol;
+    u8 cursorX = (u8)(cursorRow + colOffset);
+    ST8(chatbox + oChatbox_CursorX, cursorX);
+
+    /* Re-read the stored character index (as the original does) and copy it to chatbox+0x94. */
+    u8 storedCharIdx = LD8(chatbox + oChatbox_TextScriptCharIdx);
+    ST8(chatbox + 0x94, storedCharIdx);
+
+    res.r0 = 1;
+    res.r2 = colOffset;
+    res.r3 = cursorCol;
+    res.r4 = scriptEntry + 5;   /* advance past the 5-byte entry */
+    return res;
+}
+
+/* chatbox_initFromScriptEntry_80428C0(r4 = script entry, r5 = chatbox) -> r0, r2, r3, r4 */
 Next chatbox_initFromScriptEntry_80428C0(void) {
-    u8 charIdx = LD8(R4 + 2);
-    ST8(R5 + oChatbox_TextScriptCharIdx, charIdx);
-    ST8(R5 + oChatbox_CursorIdx, (u8)(charIdx + 0xAF));
-
-    u8 row = LD8(R4 + 3);
-    ST8(R5 + oChatbox_CursorY, row);
-
-    u8 stride = LD8(R4 + 4);
-    ST8(R5 + oChatbox_CursorX, (u8)(row + 0xC * stride));
-
-    ST8(R5 + 0x94, charIdx);
-
-    R4 += 5;
-    R2 = 0xC * stride;
-    R3 = stride;
-
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+    ChatboxInitResult res = chatbox_init_from_script_entry(R4, R5);
+    R0 = res.r0;
+    R2 = res.r2;
+    R3 = res.r3;
+    R4 = res.r4;
     RETURN_TO_CALLER();
 }
 
@@ -3475,50 +3515,44 @@ Next chatbox_centerTextX(void) {
 }
 
 /* ── sub_80429D8 ── */
-/* sub_80429D8(r4 = ?, r5 = chatbox struct):
- *   Internal chatbox helper. Computes a half-width offset (r2/r8), writes
- *   the next script slot index at chatbox + 0x94, bumps an internal
- *   pointer by an 8-byte-aligned slot, and advances r4 by 3. Returns 1.
- *
- *   inputs:  r4 r5 lr
- *   outputs: r0 r2 r3 r4 r6 r7 r8
- *   clobbers: nz c v r1
- *   preserved: r6 r7
- */
+/* Results of one chatbox text-advance step, mapped to the output registers. */
+typedef struct {
+    u32 half;      /* r8: half of the remaining width (also stored as the char slot base) */
+    u32 scaled;    /* r2: byte offset added to the chatbox accumulator */
+    u32 char_sum;  /* r3: half + current script char index */
+    u32 next_ptr;  /* r4: script pointer advanced past the 3-byte header */
+} ChatboxStep;
+
+/* Advances the chatbox text cursor for one script command.
+ * Width = 0xAC - (11 * (columns - 1) + 16), halved; the byte at +0x94 gets
+ * the new char slot, and the accumulator at oChatbox_Unk_7C grows by 8 * (half / 2). */
+static ChatboxStep advance_chatbox_text(u32 script_ptr, u32 chatbox) {
+    const u32 base_width = 0x79 + 0x33;                       /* 0xAC */
+    u32 columns = (u32)LD8(script_ptr + 2) - 1;
+    u32 indent = 0xB * columns + 8 * 2;
+    u32 half = (base_width - indent) >> 1;
+
+    u32 char_idx = LD8(chatbox + oChatbox_TextScriptCharIdx);
+    u32 char_sum = half + char_idx;
+    ST8(chatbox + 0x94, char_sum);
+
+    u32 scaled = (half >> 1) << 3;   /* (half >> 1), then << 1, then << 2 */
+    u32 accum = LD32(chatbox + oChatbox_Unk_7C) + scaled;
+    ST32(chatbox + oChatbox_Unk_7C, accum);
+
+    ChatboxStep step = { half, scaled, char_sum, script_ptr + 3 };
+    return step;
+}
+
+/* sub_80429D8(r4 = script pointer, r5 = chatbox) -> r0 = 1, r2, r3, r4, r8.
+ * r6/r7 are pushed and popped by the original, so they are left untouched. */
 Next sub_80429D8(void) {
-    /* Total vertical region (0xAC): the baseline the per-row offset is taken against. */
-    u32 region = 0x79 + 0x33;
-
-    /* 0-based row index from r4, used to scale row size. */
-    u32 row = LD8(R4 + 2) - 1;
-
-    /* Combined row advance: row * 0xB + (8 * 2). */
-    u32 base = row * 0xB + (8 * 2);
-
-    /* Half of (region - base); reused as the script cursor offset. */
-    u32 half = (region - base) >> 1;
-    R8 = half;
-
-    /* Current script cursor (character index). */
-    u32 cursor = LD8(R5 + oChatbox_TextScriptCharIdx);
-
-    /* Write the new cursor at chatbox + 0x94. */
-    ST8(R5 + 0x94, (u8)(half + cursor));
-
-    /* Bump the chatbox's working pointer by one 8-byte-aligned slot. */
-    u32 step = ((half >> 1) << 1) << 2;     /* (half / 2, rounded down) * 8 */
-    ST32(R5 + oChatbox_Unk_7C, LD32(R5 + oChatbox_Unk_7C) + step);
-
-    /* Output registers that callers branch on. R2 is the final scaled step. */
-    R2 = step;
-    R3 = half + cursor;
-
-    /* Step the caller's iterator forward by 3 entries. */
-    R4 += 3;
-
-    /* Result = 1. */
-    SET_FLAGS_NZ(1);
+    ChatboxStep step = advance_chatbox_text(R4, R5);
     R0 = 1;
+    R2 = step.scaled;
+    R3 = step.char_sum;
+    R4 = step.next_ptr;
+    R8 = step.half;
     RETURN_TO_CALLER();
 }
 

@@ -2610,28 +2610,21 @@ Next battle_ClearAllianceTargetSlotIfSelf_802CDD0(void) {
 }
 
 /* ── battleObject_DetachFromAllianceSlot_802CDE6 ── */
-/* battleObject_DetachFromAllianceSlot_802CDE6: Detach the BattleObject pointed to by r5 from whatever
- * battle-state slot is currently holding it (so it stops being tracked).
- * r5 = BattleObject pointer, lr = return address.
- *
- * Two slots live back-to-back in the arena array at 0x203CFB0:
- *   [0x00] alliance 0's slot      [0x0C] alliance 1's slot
- * Each slot has a pointer at +4 (the current owner) and a flag/field at +8.
- * If r5 is the current owner of its alliance's slot, both the pointer and
- * the secondary field are cleared. */
+/* Detach a battle object from its alliance slot. Alliance 0 uses the slot at +0x0C
+ * of the table, other alliances use the table base. The slot is cleared only if it
+ * still holds this object. */
+static void detach_from_alliance_slot(u32 battle_object) {
+    u32 slot = A_dword_203CFB0;
+    if (LD8(battle_object + oBattleObject_Alliance) == 0)
+        slot += 0xC;
+    if (LD32(slot + 4) != battle_object)
+        return;
+    ST32(slot + 4, 0);
+    ST32(slot + 8, 0);
+}
+
 Next battleObject_DetachFromAllianceSlot_802CDE6(void) {
-    u32 slot_base = A_dword_203CFB0;
-    u8 alliance = LD8(R5 + oBattleObject_Alliance);
-
-    if ((s32)alliance == 0) {
-        slot_base += 0xC;
-    }
-
-    if (LD32(slot_base + 4) == R5) {
-        ST32(slot_base + 4, 0);
-        ST32(slot_base + 8, 0);
-    }
-
+    detach_from_alliance_slot(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2677,16 +2670,23 @@ Next battleObject_accumulateFinalDamageUpperBound_802CE10(void) {
 }
 
 /* ── checkBattleOrderMatch_802CE30 ── */
+/* Returns 1 if the battle-order slot for this object's side names this object
+ * and has a non-zero follow-up field, else 0. Alliance 0 uses the second slot
+ * (+0xC). */
+static u32 battle_order_matches(u32 object) {
+    u32 slot = A_dword_203CFB0;
+    if (LD8(object + oBattleObject_Alliance) == 0)
+        slot += 0xC;
+    if (LD32(slot + 4) != object)
+        return 0;
+    if (LD32(slot + 8) == 0)
+        return 0;
+    return 1;
+}
+
+/* checkBattleOrderMatch_802CE30(r5 = object) -> r0 = 1 or 0, flags from r0 */
 Next checkBattleOrderMatch_802CE30(void) {
-    u32 base = A_dword_203CFB0;
-    if (!((u32)LD8(R5 + oBattleObject_Alliance) & 0xFF))
-        base += 0xc;
-
-    if (LD32(base + 4) == R5 && LD32(base + 8) != 0)
-        R0 = 1;
-    else
-        R0 = 0;
-
+    R0 = battle_order_matches(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

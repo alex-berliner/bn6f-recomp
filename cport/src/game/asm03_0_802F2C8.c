@@ -1671,55 +1671,81 @@ Next sub_80311F4(void) {
 }
 
 /* ── camera_initAndActivate_803123E ── */
-/* camera_initAndActivate_803123E: initialize camera and mark it as ready/active.
- * inputs:  r0 r5 r12 lr
- * outputs: r0 r1 r2 r3 r5 r12
- * clobbers: r4 r6 r7 r8 r9 lr, nz c v
- * preserved: r0 r1 r2 r5
- *
- * Captures caller-saved regs (r0, r1, r2, r5, lr) onto the stack, lets
- * sub_8031122 set up the camera context, queries the current X/Y position
- * via camera_computeScrollDelta_8030E8C with a (0, 0x20, 0x20, 1) window, halves both coordinates
- * and feeds the delta into camera_moveByDelta_80310B0. Finally ORs 3 into
- * r12 (bit 0 = active, bit 1 = ready) and restores the original r0..r2, r5. */
-Next camera_initAndActivate_803123E(void) {
-    /* Snapshot r0..r2, r5, lr on the guest stack so the pop can restore them. */
-    u32 saved_lr = LR;
-    u32 saved_r0 = R0;
-    u32 saved_r1 = R1;
-    u32 saved_r2 = R2;
-    u32 saved_r5 = R5;
-
-    /* sub_8031122: prepare / init the camera context for this caller. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_8031122 has no typed C interface yet */
+static inline u32 call_sub_8031122(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sub_8031122);
+    return R0;
+}
 
-    /* Query the current camera/scene coordinates with a small window:
-     *   result_x = r0, result_y = r1, args: r2=0, r3=0x20, r5=0x20, r6=1. */
-    R2 = 0;
-    R4 = 0;
-    R3 = 0x20;
-    R5 = 0x20;
-    R6 = 1;
+typedef struct { u32 r0, r1, r4, r6, r7, r8, r9; } call_camera_computeScrollDelta_8030E8C_result;
+/* register form: generated wrapper: camera_computeScrollDelta_8030E8C has no typed C interface yet */
+static inline call_camera_computeScrollDelta_8030E8C_result call_camera_computeScrollDelta_8030E8C(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
     GUEST_CALL(camera_computeScrollDelta_8030E8C);
+    return (call_camera_computeScrollDelta_8030E8C_result){ R0, R1, R4, R6, R7, R8, R9 };
+}
 
-    /* Halve the returned X (unsigned) and Y (signed) to get the per-frame delta. */
-    R0 = (u32)((u32)R0 >> 1);
-    R1 = (u32)((s32)R1 >> 1);
-
-    /* Apply that delta to the camera position. */
+typedef struct { u32 r3, r4, r6; bool c, v; } call_camera_moveByDelta_80310B0_result_camera_initAndActivate_803123E;
+/* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
+static inline call_camera_moveByDelta_80310B0_result_camera_initAndActivate_803123E call_camera_moveByDelta_80310B0_camera_initAndActivate_803123E(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(camera_moveByDelta_80310B0);
+    return (call_camera_moveByDelta_80310B0_result_camera_initAndActivate_803123E){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Mark r12 (camera state word): set bits 0 and 1 (active + ready). */
-    u32 state = R12 | 3;
-    SET_FLAGS_NZ(state);
-    R12 = state;
+/* Result registers of camera_initAndActivate_803123E. r0, r1, r2, r5 are
+ * restored from the stack on exit, so they come back as they went in. */
+typedef struct {
+    u32 r0, r1, r2, r3, r5, r12;
+} CameraInitResult;
 
-    /* Restore caller's r0..r2 and r5, then return via the saved lr. */
-    R0 = saved_r0;
-    R1 = saved_r1;
-    R2 = saved_r2;
-    R5 = saved_r5;
-    LR = saved_lr;
+/* Start the camera with a centered scroll, then flag it active.
+ * r0 and r5 seed sub_8031122. The scroll delta is halved and applied to the
+ * camera. Bit 0 and bit 1 of the status word in r12 are set on the way out. */
+static CameraInitResult camera_initAndActivate(u32 in_r0, u32 in_r1, u32 in_r2,
+                                               u32 in_r5, u32 in_r12) {
+    CameraInitResult out;
+
+    u32 scrollBase = call_sub_8031122(in_r0, in_r5);
+
+    /* Centered scroll: zero origin, 0x20 extents, step of 1 */
+    call_camera_computeScrollDelta_8030E8C_result delta =
+        call_camera_computeScrollDelta_8030E8C(scrollBase, 0, 0x20, 0, 0x20, 1);
+
+    u32 deltaX = delta.r0 >> 1;
+    s32 deltaY = (s32)delta.r1 >> 1;
+
+    call_camera_moveByDelta_80310B0_result_camera_initAndActivate_803123E moved =
+        call_camera_moveByDelta_80310B0_camera_initAndActivate_803123E(deltaX, (u32)deltaY);
+
+    /* r0, r1, r2, r5 are restored from the stack on the original's exit */
+    out.r0 = in_r0;
+    out.r1 = in_r1;
+    out.r2 = in_r2;
+    out.r3 = moved.r3;
+    out.r5 = in_r5;
+    out.r12 = in_r12 | 3;
+    return out;
+}
+
+/* camera_initAndActivate_803123E(r0, r5, r12) -> r0 r1 r2 r3 r5 r12 */
+Next camera_initAndActivate_803123E(void) {
+    CameraInitResult result = camera_initAndActivate(R0, R1, R2, R5, R12);
+    R0 = result.r0;
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
+    R5 = result.r5;
+    R12 = result.r12;
     RETURN_TO_CALLER();
 }
 

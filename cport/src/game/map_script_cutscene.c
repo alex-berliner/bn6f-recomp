@@ -582,54 +582,57 @@ Next MapScriptCmd_jump_if_player_z_not_equal(void) {
 }
 
 /* ── MapScriptCmd_jump_if_map_group_compare_last_map_group ── */
-/* MapScriptCmd_jump_if_map_group_compare_last_map_group: 08035C6E-08035CA0 THUMB, bn6f map_script_cutscene.s:675
- *   inputs:  r7 r10 lr
- *   outputs: nz r7
- *   clobbers: c v r0 r1 r4 r6 lr
- *   preserved: -
- *
- * Map-script opcode that compares the current map group against the last map group.
- * ReadMapScriptByte is called to fetch the comparison mode (R6 = 1 means "equal",
- * anything else means "not equal"). On a match the script jumps forward by the offset
- * given in the next two bytes (R6 = 2 for ReadMapScriptWord); otherwise execution just
- * falls through the next 6-byte instruction.
- */
-Next MapScriptCmd_jump_if_map_group_compare_last_map_group(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 currentMapGroup = LD16(gameState + oGameState_MapGroup);
-    u32 lastMapGroup    = LD16(gameState + oGameState_LastMapGroup);
-
-    /* Read the comparison mode byte; the result ends up in R4. */
-    R6 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCmd_jump_if_map_group_compare_last_map_group;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_MapScriptCmd_jump_if_map_group_compare_last_map_group call_ReadMapScriptByte_MapScriptCmd_jump_if_map_group_compare_last_map_group(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_MapScriptCmd_jump_if_map_group_compare_last_map_group){ R4, R7 };
+}
 
-    bool equal;
-    {
-        u32 r4 = R4;
-        if (r4 == 1) {
-            /* equal-branch: match when current == last */
-            SET_FLAGS_CMP(R0, R1);
-            equal = (currentMapGroup == lastMapGroup);
-        } else {
-            /* not-equal-branch: match when current != last */
-            equal = (currentMapGroup != lastMapGroup);
-        }
-    }
+typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_MapScriptCmd_jump_if_map_group_compare_last_map_group;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_map_group_compare_last_map_group call_ReadMapScriptWord_MapScriptCmd_jump_if_map_group_compare_last_map_group(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_MapScriptCmd_jump_if_map_group_compare_last_map_group){ R4, R6 };
+}
 
-    if (equal) {
-        /* Take the jump: read the 16-bit offset and put it in R7. */
-        R6 = 2;
-        GUEST_CALL(ReadMapScriptWord);
-        R7 = R4;
-    } else {
-        /* No jump: skip past the 2-byte mode + 2-byte offset + 2-byte opcode = 6 bytes. */
-        R7 = R7 + 6;
-    }
+/* Map script command: read a compare mode byte and the two map groups.
+ * Mode 1 jumps when the current map group equals the last map group.
+ * Any other mode jumps when they differ. On a jump, the cursor moves to the
+ * word that follows; otherwise it skips past that word (cursor + 6).
+ * Returns the new script cursor. */
+static u32 jump_if_map_group_compare_last_map_group(u32 cursor, u32 toolkit) {
+    call_ReadMapScriptByte_result_MapScriptCmd_jump_if_map_group_compare_last_map_group modeRead = call_ReadMapScriptByte_MapScriptCmd_jump_if_map_group_compare_last_map_group(1, cursor);
+    u32 compareMode = modeRead.r4;
+    cursor = modeRead.r7;
 
-    /* Both return paths leave R0 = 1, so nz is set. */
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 currentGroup = LD16(gameState + oGameState_MapGroup);
+    u32 lastGroup = LD16(gameState + oGameState_LastMapGroup);
 
+    bool groupsEqual = (currentGroup == lastGroup);
+    bool shouldJump;
+    if (compareMode == 1)
+        shouldJump = groupsEqual;
+    else
+        shouldJump = !groupsEqual;
+
+    if (!shouldJump)
+        return cursor + 6;
+
+    call_ReadMapScriptWord_result_MapScriptCmd_jump_if_map_group_compare_last_map_group targetRead = call_ReadMapScriptWord_MapScriptCmd_jump_if_map_group_compare_last_map_group(2, cursor);
+    return targetRead.r4;
+}
+
+/* MapScriptCmd_jump_if_map_group_compare_last_map_group(r7 = script cursor, r10 = toolkit) -> r7, nz */
+Next MapScriptCmd_jump_if_map_group_compare_last_map_group(void) {
+    R7 = jump_if_map_group_compare_last_map_group(R7, R10);
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
@@ -3881,46 +3884,84 @@ Next MapScriptCutsceneCmd_sound_cmd_803810e(void) {
 }
 
 /* ── MapScriptCutsceneCmd_give_or_take_item ── */
-/* MapScriptCutsceneCmd_give_or_take_item:
- *   inputs:  r5 r7 r8 r9 r10 r11 r12 lr
- *   outputs: nz r1 r2 r4 r5 r7 r8 r9 r10 r11 r12
- *   clobbers (unused by callers): c v r0 r3 r6 lr
- *   preserved: r5
- *
- * Reads three script bytes (item id, count, and a mode flag), then either
- * gives or takes the item based on the mode byte. r7 is advanced past the
- * three-byte command header. Returns 1 in r0 (also sets nz).
- *
- * r7 on entry points at the cutscene command stream. The command layout is:
- *   [op] [item] [count] [mode]
- * r7 is bumped by 4 at the end to skip past it. */
-Next MapScriptCutsceneCmd_give_or_take_item(void) {
-    /* Read the item id (script byte 1). */
-    R6 = 2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_give_or_take_item;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_give_or_take_item call_ReadMapScriptByte_MapScriptCutsceneCmd_give_or_take_item(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_give_or_take_item){ R4, R7 };
+}
 
-    /* Read the count (script byte 2) into r1. */
-    R0 = R4;
-    R6 = 3;
-    GUEST_CALL(ReadMapScriptByte);
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_GiveItem_result;
+/* register form: generated wrapper: GiveItem has no typed C interface yet */
+static inline call_GiveItem_result call_GiveItem(u32 r0, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(GiveItem);
+    return (call_GiveItem_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    /* Read the mode (script byte 3) into r4, then give or take. */
-    R1 = R4;
-    R6 = 1;
-    GUEST_CALL(ReadMapScriptByte);
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_TakeItem_result;
+/* register form: generated wrapper: TakeItem has no typed C interface yet */
+static inline call_TakeItem_result call_TakeItem(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TakeItem);
+    return (call_TakeItem_result){ R2, R3, R4, R5, R6, R7 };
+}
 
-    if (R4 == 1) {
-        /* takeItem branch: r0 = item id, r1 = count. */
-        GUEST_CALL(TakeItem);
+/* Script command: read item id, quantity and mode bytes from the map script.
+ * Mode 1 takes the item, any other value gives it. Then skip the 4 bytes of
+ * command arguments. Returns the item action's result in .r0 (always 1) and
+ * the advanced script cursor in .r7. */
+typedef struct {
+    u32 r0;
+    u32 r7;
+} GiveTakeResult;
+
+static GiveTakeResult give_or_take_item(u32 r5, u32 script_cursor, u32 r9, u32 r11, u32 r12) {
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_give_or_take_item rd;
+    u32 item_id, quantity, mode;
+
+    rd = call_ReadMapScriptByte_MapScriptCutsceneCmd_give_or_take_item(2, script_cursor);
+    script_cursor = rd.r7;
+    item_id = rd.r4;
+
+    rd = call_ReadMapScriptByte_MapScriptCutsceneCmd_give_or_take_item(3, script_cursor);
+    script_cursor = rd.r7;
+    quantity = rd.r4;
+
+    rd = call_ReadMapScriptByte_MapScriptCutsceneCmd_give_or_take_item(1, script_cursor);
+    script_cursor = rd.r7;
+    mode = rd.r4;
+
+    if (mode == 1) {
+        call_TakeItem_result taken = call_TakeItem(item_id, quantity);
+        script_cursor = taken.r7;
     } else {
-        /* giveItem branch: r0 = item id, r1 = count. */
-        GUEST_CALL(GiveItem);
+        call_GiveItem_result given = call_GiveItem(item_id, quantity, r5, script_cursor, r9, r11, r12);
+        script_cursor = given.r7;
     }
 
-    /* Skip past the 4-byte command header and signal success. */
-    R7 = R7 + 4;
-    SET_FLAGS_NZ(1);
-    R0 = 1;
+    /* Skip the command's argument bytes. */
+    script_cursor += 4;
+
+    return (GiveTakeResult){ 1, script_cursor };
+}
+
+/* MapScriptCutsceneCmd_give_or_take_item: 0803813E-0803816A THUMB */
+Next MapScriptCutsceneCmd_give_or_take_item(void) {
+    GiveTakeResult res = give_or_take_item(R5, R7, R9, R11, R12);
+    R0 = res.r0;
+    R7 = res.r7;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4106,49 +4147,39 @@ Next MapScriptCutsceneCmd_run_eStruct200a6a0_callback(void) {
 }
 
 /* ── CutsceneCmd_do_camera_shake ── */
-/* CutsceneCmd_do_camera_shake: 0803822A-08038246 THUMB
- * Reads two bytes from the current map script: the shake magnitude and
- * the shake duration, then kicks off the camera shake effect and advances
- * the script pointer by 4. Returns 1.
- *
- * Contract:
- *   inputs:  r7 r10 lr
- *   outputs: nz r1 r2 r4 r7
- *   clobbers: c v r0 r6 lr
- */
-Next CutsceneCmd_do_camera_shake(void) {
-    u32 saved_lr = LR;
-
-    /* Read magnitude byte from the script, in slot 1. */
-    R6 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result call_ReadMapScriptByte(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptByte);
-    /* R0 now holds the magnitude byte read from the script. */
+    return (call_ReadMapScriptByte_result){ R4, R7 };
+}
 
-    /* R0 = byte read into R4 (this is the count/slot for the next read). */
-    R0 = R4;
-
-    /* Read duration byte from the script, in slot 2. */
-    R6 = 2;
-    GUEST_CALL(ReadMapScriptByte);
-
-    /* R1 = the duration byte the callee wrote into R4. */
-    R1 = R4;
-
-    /* Start the camera shake with the magnitude (R0) and duration (R1). */
+typedef struct { u32 r2; } call_camera_initShakeEffect_80302a8_result;
+/* register form: generated wrapper: camera_initShakeEffect_80302a8 has no typed C interface yet */
+static inline call_camera_initShakeEffect_80302a8_result call_camera_initShakeEffect_80302a8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(camera_initShakeEffect_80302a8);
+    return (call_camera_initShakeEffect_80302a8_result){ R2 };
+}
 
-    /* Consume the two bytes that were just read (`adds r7, #4`: c/v). */
-    u32 scriptPos = R7;
-    R7 = scriptPos + 4;
-    SET_FLAGS_ADD(scriptPos, 4);
+/* CutsceneCmd_do_camera_shake: reads two script arguments (r6 = 1, then r6 = 2), starts the
+ * camera shake with them, and advances the script cursor past the four argument bytes. */
+static u32 camera_shake_from_script(u32 script_cursor) {
+    call_ReadMapScriptByte_result first = call_ReadMapScriptByte(1, script_cursor);
+    call_ReadMapScriptByte_result second = call_ReadMapScriptByte(2, first.r7);
+    call_camera_initShakeEffect_80302a8(first.r4, second.r4);
+    return second.r7 + 4;
+}
 
-    /* Return 1 to indicate the cutscene step was handled. */
+/* CutsceneCmd_do_camera_shake (0x0803822A): returns 1 and sets NZ from it. */
+Next CutsceneCmd_do_camera_shake(void) {
+    R7 = camera_shake_from_script(R7);
     R0 = 1;
-    /* `mov r0, #1` is movs (Z clear): RunCutscene's `bne .cutsceneCommandLoop` branches on it,
-     * so without this it saw the stale flags of camera_initShakeEffect_80302a8. */
-    SET_FLAGS_NZ(1);
-
-    LR = saved_lr;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
