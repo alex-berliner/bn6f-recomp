@@ -862,14 +862,19 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
   `tools/verify/suite.sh -j 14` on the spare (`ssh alex@10.67.1.167`, repo `~/recomp`, arm-none-eabi-gcc 13.2.1
   in `~/arm13`), clean build, passed all 123 on 2026-12-07 at retype batch 14 (check/retype-14, port 79caf2ac).
 - **Plan** (adopted 2026-12-07), steps done:
-  - 1: `tools/claude_convert.py`, the first batch (21 installed), §4's command and cost table.
+  - 1: `tools/claude_convert.py`, the 28-function pilot (21 passed and are installed; 7 failed farm.test or
+    the suite), §4's command and cost table.
   - 2: the 27 tracked `.sav` files stay (route saves exception, §1).
   - 3: 14 retype batches; executed register-form bodies 1,852 -> 1,313 (target 1,352).
   - 4 and 8: project_stats' progress table; the gate records the tree it passed and a post-commit hook logs
     skips (`tools/install_hooks.sh`; 0 logged).
   - 5: these doc fixes and the repo CLAUDE.md.
-  - 6: the outside-model pipeline and dead scripts archived in 88c2352b, tag `archive-2026-12` on its parent.
-  - 7: build-wf-runs (except capture-20261008-211107) and stale build folders deleted; free disk 304G -> 325G.
+  - 6: the outside-model pipeline and dead scripts archived in 88c2352b, tag `archive-2026-12` on its parent;
+    afterwards a clean build.sh and `wf verify` passed on the spare (verify-20261207-182920, 16 routes).
+  - 7: build-wf-runs and the stale build folders deleted, in two passes (free disk 304G -> 325G, then
+    322G -> 323G). Kept because a tool reads them: build-wf-runs/capture-20261008-211107 and the
+    snapshots-latest link to build-snapshots (`tools/abi/captures.py`), and cport/build, build-abi,
+    build-host, build-trace, build-wf and build-wf-host (`git grep -w build-NAME -- tools cport`).
   - 9: check scripts in `tools/verify/`, data only in `tools/traces`, `docs/reviews/README.md` indexes the reviews.
 - **Next:** 1,313 executed register-form bodies remain; retype batch 15 is converted (40 results in
   build-claude-convert, not installed). Skipped so far: bodies over 400 bytes, units with a second entry, the 29
@@ -877,4 +882,4 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
   the preserves check into farm.test would save a rerun per batch. Step 10 (checks frozen) is a standing rule.
 - **Open:** the NPC script actions no route runs; the lifter improvements in §4's history.
 
-Last updated: 2026-12-07 18:26 EST
+Last updated: 2026-12-07 18:33 EST
