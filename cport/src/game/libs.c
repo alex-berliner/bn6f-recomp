@@ -1753,45 +1753,44 @@ Next sound_tickAllMusicPlayers_814EA58(void) {
 }
 
 /* ── sub_814EAF0 ── */
-/* Magic tag identifying this object as a message/script sequence. */
-#define MSG_OBJ_TAG 0x68736D53u
+/* Tag word at +0x34 that identifies the object type this routine patches. */
+#define SHADOW_OBJECT_TAG 0x68736D53u
 
-/* Field offsets within the tagged message object. */
-#define oMsgObj_Status       0x04  /* bit 31 used as a "done/finished" flag */
-#define oMsgObj_Field24      0x24  /* sequence/step pointer low             */
-#define oMsgObj_Field26      0x26  /* sequence/step pointer high            */
-#define oMsgObj_State        0x28  /* 16-bit state, set to 2 on init        */
-#define oMsgObj_TypeTag      0x34  /* fourcc tag validated before writes    */
+/* Registers returned by the typed routine: r1, r2 (object pointer), r3 (tag word read from +0x34). */
+typedef struct {
+    u32 r1;
+    u32 r2;
+    u32 r3;
+} ObjectRegs;
 
-/* sub_814EAF0(r0 = msgObj, r1 = value):
- * If msgObj carries the MSG_OBJ_TAG at offset 0x34, initialize it:
- *   store the 16-bit value into the two sequence fields,
- *   set its 16-bit state to 2,
- *   clear bit 31 ("done") of its status word.
- * Outputs: r1 = 0x7FFFFFFF (match path) or value & 0xFFFF (no-match),
- *          r2 = msgObj, r3 = loaded tag word. */
-Next sub_814EAF0(void) {
-    u32 msgObj = R0;
-    u32 value  = R1 & 0xFFFF;       /* lsl #16 / lsr #16 pair */
-    u32 tag    = LD32(msgObj + oMsgObj_TypeTag);
+/* If the object carries the expected tag, store the 16-bit value at +0x24 and +0x26,
+ * set +0x28 to 2, and clear bit 31 of the word at +4. Otherwise leave the object untouched.
+ * On the tagged path r1 ends up holding the 0x7FFFFFFF mask the original loaded into it. */
+static ObjectRegs update_tagged_object(u32 object, u32 value) {
+    ObjectRegs out;
+    u32 tag = LD32(object + 0x34);
+    u16 value16 = (u16)value;
 
-    R2 = msgObj;
-    R3 = tag;
+    out.r1 = value16;
+    out.r2 = object;
+    out.r3 = tag;
 
-    if (tag == MSG_OBJ_TAG) {
-        ST16(msgObj + oMsgObj_Field26, value);
-        ST16(msgObj + oMsgObj_Field24, value);
-        ST16(msgObj + oMsgObj_State,   2);
-
-        u32 status = LD32(msgObj + oMsgObj_Status);
-        status &= 0x7FFFFFFF;       /* clear the "done" flag */
-        ST32(msgObj + oMsgObj_Status, status);
-
-        R1 = 0x7FFFFFFF;            /* mask constant loaded into r1 by the ldr */
-    } else {
-        R1 = value;                 /* masked input survives on the skip path */
+    if (tag == SHADOW_OBJECT_TAG) {
+        ST16(object + 0x26, value16);
+        ST16(object + 0x24, value16);
+        ST16(object + 0x28, 2);
+        ST32(object + 4, LD32(object + 4) & 0x7FFFFFFFu);
+        out.r1 = 0x7FFFFFFFu;
     }
+    return out;
+}
 
+/* sub_814EAF0(r0 = object, r1 = 16-bit value) -> r1, r2, r3 */
+Next sub_814EAF0(void) {
+    ObjectRegs regs = update_tagged_object(R0, R1);
+    R1 = regs.r1;
+    R2 = regs.r2;
+    R3 = regs.r3;
     RETURN_TO_CALLER();
 }
 

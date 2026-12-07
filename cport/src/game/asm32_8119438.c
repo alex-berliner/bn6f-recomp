@@ -2826,60 +2826,85 @@ Next submenu_runModeHandler_811BD64(void) {
 }
 
 /* ── sub_811BD88 ── */
-/* sub_811BD88(r5 = PET object state):
- * Picks the sprite slot of the navi to display on the PET screen and
- * advances the object to its next state:
- *   [r5+0x0] = 1   (state: navi display active)
- *   [r5+0xC] = chosen sprite slot
- *   [r5+0x8] = 4   (next update handler id)
- *
- * Slot selection:
- *   - If a navi is currently selected (GetCurPETNavi != 0), the slot is
- *     navi + 0xB (the "selected navi" sprite bank).
- *   - Otherwise the base slot is the navi stats byte at index 0x17; if
- *     the byte at 0x200AD04 is nonzero and EVENT_163 has not yet been
- *     triggered, 0x17 is added (the post-event alternate slot).
- */
-Next sub_811BD88(void) {
-    u32 callerR4 = R4;
-
-    /* Mark the object as having entered this state. */
-    R0 = 1;
-    ST8(R5, R0);
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_sub_811BD88;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_sub_811BD88 call_GetCurPETNavi_sub_811BD88(void) {
     GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_sub_811BD88){ R0, R3 };
+}
 
-    if (R0 != 0) {
-        /* Navi selected: its sprites start at slot 0xB. */
-        R0 = R0 + 0xB;
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_sub_811BD88;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_sub_811BD88 call_GetCurPETNaviStatsByte_sub_811BD88(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_sub_811BD88){ R0, R3 };
+}
+
+typedef struct { bool z, n; } call_notZero_eByte200AD04_result;
+/* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
+static inline call_notZero_eByte200AD04_result call_notZero_eByte200AD04(void) {
+    GUEST_CALL(notZero_eByte200AD04);
+    return (call_notZero_eByte200AD04_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3, r5; } call_petSprite_setVisualForSelectedNavi_811BE1C_result;
+/* register form: generated wrapper: petSprite_setVisualForSelectedNavi_811BE1C has no typed C interface yet */
+static inline call_petSprite_setVisualForSelectedNavi_811BE1C_result call_petSprite_setVisualForSelectedNavi_811BE1C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(petSprite_setVisualForSelectedNavi_811BE1C);
+    return (call_petSprite_setVisualForSelectedNavi_811BE1C_result){ R3, R5 };
+}
+
+typedef struct { u32 r2, r3, r5, r10, r11; } call_sprite_dispatchObjectUpdate_811BDCC_result;
+/* register form: generated wrapper: sprite_dispatchObjectUpdate_811BDCC has no typed C interface yet */
+static inline call_sprite_dispatchObjectUpdate_811BDCC_result call_sprite_dispatchObjectUpdate_811BDCC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_dispatchObjectUpdate_811BDCC);
+    return (call_sprite_dispatchObjectUpdate_811BDCC_result){ R2, R3, R5, R10, R11 };
+}
+
+/* Sets up a navi sprite at 'sprite' (r5): marks it active, picks its frame
+ * from the navi data, stores the frame, refreshes the visual, and dispatches it. */
+static void setup_navi_sprite(u32 sprite) {
+    u32 frame;
+
+    ST8(sprite, 1);                              /* mark the sprite active */
+
+    u32 navi_id = call_GetCurPETNavi_sub_811BD88().r0;
+    if (navi_id != 0) {
+        frame = navi_id + 0x0B;
     } else {
-        /* No navi: take the sprite slot from the navi stats table. */
-        R0 = 0;
-        R1 = 0x17;
-        GUEST_CALL(GetCurPETNaviStatsByte);
-        R4 = R0;
-
-        GUEST_CALL(notZero_eByte200AD04);
-        if (!ZERO_FLAG()) {
-            /* Progress-gated slot: only applies before EVENT_163. */
-            R0 = 1;
-            R1 = EVENT_163;
-            GUEST_CALL(TestEventFlagFromImmediate);
-            if (ZERO_FLAG())        /* event not yet triggered */
-                R4 = R4 + 0x17;
+        frame = call_GetCurPETNaviStatsByte_sub_811BD88(0, 0x17).r0;
+        /* Add 0x17 only when the stat is nonzero and event EVENT_163 (0x163) is not set.
+         * The flag is passed as movflag encodes it: high byte in r0, low byte in r1. */
+        if (!call_notZero_eByte200AD04().z) {
+            if (call_TestEventFlagFromImmediate(0x01, 0x63).z)  /* Z set: flag not set */
+                frame += 0x17;
         }
-        R0 = R4;
     }
 
-    ST32(R5 + 0xC, R0);
+    ST32(sprite + 0x0C, frame);                  /* store the frame index */
+    call_petSprite_setVisualForSelectedNavi_811BE1C(frame, sprite);
+    ST8(sprite + 0x08, 4);                       /* set sprite state 4 */
+    call_sprite_dispatchObjectUpdate_811BDCC(sprite);
+}
 
-    GUEST_CALL(petSprite_setVisualForSelectedNavi_811BE1C);
-
-    R0 = 4;
-    ST8(R5 + 8, R0);
-    GUEST_CALL(sprite_dispatchObjectUpdate_811BDCC);
-
-    R4 = callerR4;
+/* sub_811BD88: r5 = sprite state pointer. Results are left in r2 r3 r5 r10 r11 by the callees. */
+Next sub_811BD88(void) {
+    setup_navi_sprite(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3653,49 +3678,66 @@ Next install_object_state_handler_811CA1C(void) {
 }
 
 /* ── sub_811CA94 ── */
-/* sub_811CA94(r5 = battle-object pointer):
- * Run the object's state-machine loop until a handler signals completion
- * (returns with Z = 1), then update flag bit 1 based on the timer field,
- * and refresh the object's sprite.
- *
- * Jump table at 0x0811CAC4 (7 × 4-byte entries, thumb-bit set):
- *   0: battleObject_runFloatingAnim_811CAEC
- *   4: timerCountdown_step_811CBA0
- *   8: battle_matchTrackedSpriteAndShrink_811CBD0
- *  12: object_setStateHandlerAndReturnOne_811CC02
- *  16: battle_initObjectSpriteAndStartAnimation_811CC0C
- *  20: sub_811CC26
- *  24: sub_811CC3A */
-Next sub_811CA94(void) {
-    u32 state_offset;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battleObject_getUnk_0cPtr_811CC68 has no typed C interface yet */
+static inline u32 call_battleObject_getUnk_0cPtr_811CC68(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_getUnk_0cPtr_811CC68);
+    return R0;
+}
 
-    /* dispatch loop: step the state machine until it reports "done" */
-    do {
-        /* battleObject_getUnk_0cPtr_811CC68 returns a pointer whose halfword is the byte-offset
-         * into the jump table for the current state. */
-        GUEST_CALL(battleObject_getUnk_0cPtr_811CC68);
-        state_offset = LD16(R0);
-
-        switch (state_offset) {
-            case  0: GUEST_CALL(battleObject_runFloatingAnim_811CAEC);                                            break;
-            case  4: GUEST_CALL(timerCountdown_step_811CBA0);                            break;
-            case  8: GUEST_CALL(battle_matchTrackedSpriteAndShrink_811CBD0);             break;
-            case 12: GUEST_CALL(object_setStateHandlerAndReturnOne_811CC02);                                            break;
-            case 16: GUEST_CALL(battle_initObjectSpriteAndStartAnimation_811CC0C);       break;
-            case 20: GUEST_CALL(sub_811CC26);                                            break;
-            case 24: GUEST_CALL(sub_811CC3A);                                            break;
-            default: GUEST_CALL(battleObject_runFloatingAnim_811CAEC);                                            break;
-        }
-    } while (!ZERO_FLAG());
-
-    /* flag bit 1 tracks whether the countdown timer (offset 0x1A) has reached
-     * the expiry threshold 0x1150; set it once elapsed, clear otherwise. */
-    u32 flags = LD8(R5);
-    flags &= ~2;
-    if ((s32)LD16(R5 + 0x1A) >= 0x1150)
-        flags |= 2;
-    ST8(R5, flags);
-
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result call_sprite_update(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sub_811CA94 (0811CA94): run the object's state handler until it returns nonzero,
+ * then set or clear bit 1 of the object flags from the timer at +0x1A, and refresh its sprite.
+ *   inputs:  nz r5 lr
+ *   outputs: r2 r3 r5 r10 r11
+ *   clobbers (unused by callers): nz c v r0 r1 r4 r6 r7 r8 r9 r12 lr
+ *   preserved: - */
+
+#define OBJ_FLAGS           0x00    /* u8 flags; bit 1 is the "timer past limit" bit */
+#define OBJ_TIMER           0x1A    /* u16 timer compared against the limit */
+#define OBJ_TIMER_LIMIT     0x1150  /* at or above this, bit 1 is set */
+#define OBJ_FLAG_OVER_LIMIT 0x02
+
+/* Calls the handler at address `handler` with r5 = obj; returns Z after it returns. */
+static bool call_object_handler(u32 handler, u32 obj) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = A_off_811CAC4;     /* handler table base, as the original leaves it */
+    R5 = obj;
+    GUEST_CALL_ADDR(handler);
+    return ZERO_FLAG();
+}
+
+/* Loops over the handler chosen by the object's record until a handler returns nonzero,
+ * then updates the over-limit flag and refreshes the sprite. */
+static void update_battle_object_state(u32 obj) {
+    bool zero;
+
+    do {
+        u32 record = call_battleObject_getUnk_0cPtr_811CC68(obj);
+        u16 handler_offset = LD16(record);
+        u32 handler = LD32(A_off_811CAC4 + handler_offset);
+        zero = call_object_handler(handler, obj);
+    } while (!zero);
+
+    /* Clear the flag bit, then set it again if the timer has reached the limit. */
+    u8 flags = LD8(obj + OBJ_FLAGS);
+    flags &= (u8)~OBJ_FLAG_OVER_LIMIT;
+    if (LD16(obj + OBJ_TIMER) >= OBJ_TIMER_LIMIT)
+        flags |= OBJ_FLAG_OVER_LIMIT;
+    ST8(obj + OBJ_FLAGS, flags);
+
+    (void)call_sprite_update(obj);
+}
+
+Next sub_811CA94(void) {
+    update_battle_object_state(R5);
     RETURN_TO_CALLER();
 }

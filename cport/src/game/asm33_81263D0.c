@@ -2822,25 +2822,25 @@ Next battle_countFlaggedActions_81284B4(void) {
 }
 
 /* ── HandleKeyItemMenu8128730 ── */
-/* HandleKeyItemMenu8128730 — dispatcher for the key item menu.
- *
- * The byte at [r5,#1] is the menu's current step, stored as a byte offset
- * (0 / 4 / 8) into the handler table at off_8128744. The selected handler
- * runs with the caller's register state intact; this routine then simply
- * returns, so the handler's results (r5, r8-r12) pass straight through
- * to the caller. */
+/* Call a key item handler through its table entry, as the original does:
+ * r0 = handler address (with the Thumb bit set), r1 = table byte offset. */
+/* register form: indirect call through a code address read from a table */
+static void call_key_item_handler(u32 handler_address, u32 table_offset) {
+    GUEST_CALL_ADDR(handler_address);
+}
+
+/* Look up the handler for the menu state byte at object+1 and run it.
+ * The handler receives the object in r5 and leaves its results there. */
+static void dispatch_key_item_menu(u32 object) {
+    u32 menu_state = LD8(object + 1);
+    u32 handler = LD32(A_off_8128744 + menu_state);
+    call_key_item_handler(handler, menu_state);
+}
+
+/* HandleKeyItemMenu8128730: r5 = menu object. The handler's outputs
+ * (r5, r8-r12) are left in place by the call. */
 Next HandleKeyItemMenu8128730(void) {
-    switch (LD8(R5 + 1)) {
-    case 0: /* offset into off_8128744[0] */
-        GUEST_CALL(sub_8128750);
-        break;
-    case 4: /* offset into off_8128744[1] */
-        GUEST_CALL(sub_81287B4);
-        break;
-    case 8: /* offset into off_8128744[2] */
-        GUEST_CALL(sub_81288E4);
-        break;
-    }
+    dispatch_key_item_menu(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3103,15 +3103,52 @@ Next sceneStep_81287DC(void) {
 }
 
 /* ── sub_81288E4 ── */
-/* sub_81288E4: run the PET menu's closing steps (two cleanup routines), then
- * back out to the map screen unless a screen fade is still in progress.
- * Takes no arguments; r5 passes through unchanged. */
-Next sub_81288E4(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_battleObjectAffineEnqueue_8128B4C_result_sub_81288E4;
+/* register form: generated wrapper: battleObjectAffineEnqueue_8128B4C has no typed C interface yet */
+static inline call_battleObjectAffineEnqueue_8128B4C_result_sub_81288E4 call_battleObjectAffineEnqueue_8128B4C_sub_81288E4(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battleObjectAffineEnqueue_8128B4C);
+    return (call_battleObjectAffineEnqueue_8128B4C_result_sub_81288E4){ R5 };
+}
+
+typedef struct { u32 r5; } call_battle_queueHpUpdate_8128C20_result_sub_81288E4;
+/* register form: generated wrapper: battle_queueHpUpdate_8128C20 has no typed C interface yet */
+static inline call_battle_queueHpUpdate_8128C20_result_sub_81288E4 call_battle_queueHpUpdate_8128C20_sub_81288E4(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battle_queueHpUpdate_8128C20);
+    return (call_battle_queueHpUpdate_8128C20_result_sub_81288E4){ R5 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_81288E4;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_sub_81288E4 call_IsScreenFadeActive_sub_81288E4(void) {
     GUEST_CALL(IsScreenFadeActive);
-    if (!ZERO_FLAG())
-        GUEST_CALL(pet_menuExitToMap_811F708);
+    return (call_IsScreenFadeActive_result_sub_81288E4){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_pet_menuExitToMap_811F708_result;
+/* register form: generated wrapper: pet_menuExitToMap_811F708 has no typed C interface yet */
+static inline call_pet_menuExitToMap_811F708_result call_pet_menuExitToMap_811F708(void) {
+    GUEST_CALL(pet_menuExitToMap_811F708);
+    return (call_pet_menuExitToMap_811F708_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Enqueue the battle object's affine update and the HP update, then exit to the
+ * map if no screen fade is running. Returns r5 as the last call left it. */
+static u32 battle_flush_updates_and_exit_if_idle(u32 r5) {
+    r5 = call_battleObjectAffineEnqueue_8128B4C_sub_81288E4(r5).r5;
+    r5 = call_battle_queueHpUpdate_8128C20_sub_81288E4(r5).r5;
+
+    /* IsScreenFadeActive: Z set means no fade is running, so skip the exit */
+    if (call_IsScreenFadeActive_sub_81288E4().z)
+        return r5;
+    return call_pet_menuExitToMap_811F708().r5;
+}
+
+/* sub_81288E4(r5 = battle object state, r10 = battle context) -> r5 */
+Next sub_81288E4(void) {
+    R5 = battle_flush_updates_and_exit_if_idle(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3293,24 +3330,35 @@ Next sub_8128AB0(void) {
 }
 
 /* ── sub_8128B34 ── */
-/* sub_8128B34: copy the 23x8 tile block at SpriteStagingTileIds into background tile
- * block 2 (a 32x32 tile block), at position j=4, i=3.
- * CopyBackgroundTiles takes its size arguments in r4/r5 (game's own convention);
- * r4-r7 must still be preserved for the caller. */
-Next sub_8128B34(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-
-    R0 = 4;             /* j */
-    R1 = 3;             /* i */
-    R2 = 2;             /* tileBlock32x32 */
-    R3 = A_SpriteStagingTileIds; /* tileIds */
-    R4 = 0x17;          /* j_size */
-    R5 = 8;             /* i_size */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R4 = saved_r4;
-    R5 = saved_r5;
+/* Copy the sprite staging tile IDs into background tile block 2 of the 32x32 map
+ * at (4, 3), a 0x17 x 8 tile region. The call wrapper overwrites r4 and r5 with
+ * its size arguments, so the adapter restores their entry values afterwards. */
+static void copy_sprite_staging_tiles(void) {
+    call_CopyBackgroundTiles(4, 3, 2, A_SpriteStagingTileIds, 0x17, 8);
+}
+
+/* sub_8128B34(r10 = ..., lr = return) -> r5 (unchanged from entry).
+ * The original pushes and pops r4-r7, so both leave with their entry values. */
+Next sub_8128B34(void) {
+    u32 entry_r4 = R4;
+    u32 entry_r5 = R5;
+    copy_sprite_staging_tiles();
+    R4 = entry_r4;
+    R5 = entry_r5;
     RETURN_TO_CALLER();
 }
 
@@ -4228,43 +4276,45 @@ Next menu_runScreens3Step_81295D8(void) {
 }
 
 /* ── sub_8129658 ── */
-/* sub_8129658: battle AI state dispatcher.
- *
- * The AI object at R5 keeps its current state id at offset +3. That byte is
- * already scaled by 4 (states are 0x00, 0x04, ... 0x18) and is used directly
- * as the offset into the handler table at off_8129670 — the Thumb
- * `ldr r0, [r0, r1]` does not shift the index register.
- *
- * Per this dispatcher family's convention (ldr r0,[table,state]; mov lr,pc;
- * bx r0), each handler is entered with:
- *   R0 = the handler's own address exactly as stored in the table
- *        (Thumb pointer, e.g. sub_812968C+1),
- *   R1 = the state id,
- * and it returns back into this dispatcher. Afterwards the battle event
- * routine battle_runFrameUpdate runs with event id 0xE in R0.
- *
- * Passes through: in r4 r5 r6 r7 r10, out r5 r8 r9 r10 r11 r12. */
-Next sub_8129658(void) {
-    u32 state = LD8(R5 + 3);
-
-    /* Load the handler pointer with a byte offset (no <<2) and set up the
-     * handler's entry arguments: R0 = own Thumb address, R1 = state id. */
-    R0 = LD32(A_off_8129670 + state);
-    R1 = state;
-
-    switch (state) {
-    case 0x00: GUEST_CALL(sub_812968C); break;
-    case 0x04: GUEST_CALL(sub_81296A0); break;
-    case 0x08: GUEST_CALL(sub_81296D8); break;
-    case 0x0C: GUEST_CALL(battle_object_advanceState3_8129738); break;
-    case 0x10: GUEST_CALL(sub_8129758); break;
-    case 0x14: GUEST_CALL(sub_812977C); break;
-    case 0x18: GUEST_CALL(battle_runSubsystemSlice_81297C0); break;
-    }
-
-    R0 = 0xE;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_runFrameUpdate_result;
+/* register form: generated wrapper: battle_runFrameUpdate has no typed C interface yet */
+static inline call_battle_runFrameUpdate_result call_battle_runFrameUpdate(u32 r0, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
     GUEST_CALL(battle_runFrameUpdate);
+    return (call_battle_runFrameUpdate_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Result of the state handler call: the handler may change r4-r6, and the
+ * battle_runFrameUpdate call must see those values. */
+typedef struct {
+    u32 r4, r5, r6;
+} HandlerRegs_sub_8129658;
+
+/* Calls a state handler through its address. The handler's address goes in r0
+ * (as the bx target), and it may change r4-r6, so those values are returned. */
+/* register form: the handler is a guest code address and its effect on r4-r6
+ * is only visible in the guest registers after the call. */
+static HandlerRegs_sub_8129658 call_state_handler(u32 handler) {
+    GUEST_CALL_ADDR(handler);
+    return (HandlerRegs_sub_8129658){ R4, R5, R6 };
+}
+
+/* Runs the handler for the object's current state, then the frame update with r0 = 0xE.
+ * The state index is a byte at object+3, added unscaled to the table base. */
+static void run_battle_state(u32 object) {
+    u32 handler = LD32(A_off_8129670 + LD8(object + 3));
+    HandlerRegs_sub_8129658 after = call_state_handler(handler);
+    call_battle_runFrameUpdate(0xE, after.r4, after.r5, after.r6);
+}
+
+/* sub_8129658: runs the current state's handler, then the frame update.
+ * r5 is the battle object. The callee wrappers leave the output registers set. */
+Next sub_8129658(void) {
+    run_battle_state(R5);
     RETURN_TO_CALLER();
 }
 
@@ -5832,57 +5882,92 @@ Next sub_8129C28(void) {
 }
 
 /* ── sub_8129C74 ── */
-/* sub_8129C74(r5 = battle object):
- * Reconciles the object against a lookup done by battleObject_advanceChipAnimFrames_812B318:
- *  - battleObject_advanceChipAnimFrames_812B318 is called with the byte at +0x1D and reports back a flag in r1
- *    and a value in r2 (its r0 result is discarded);
- *  - if the object's state byte at +0x20 is 2 and the flag is 0, there is
- *    nothing to do;
- *  - if the reported value differs from the state byte, sub_812B218 fixes the
- *    object up instead;
- *  - otherwise store 4 at +0x03 and call sprite_setEntityAnimation with a selector based on
- *    the id at +0x02 (0x14 -> 4, 0x18 -> 5, anything else -> 7) and r1 = 0.
- * The original pushes r4 only to use it as scratch for the compare and pops the
- * saved value back on return, so r4 leaves this function holding its incoming
- * value; r5/r6/r7 are untouched throughout. */
-Next sub_8129C74(void) {
-    u32 savedR4 = R4;
-    u32 self = R5;
-
-    R0 = LD8(self + 0x1D);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r5, r6, r7; } call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129C74;
+/* register form: generated wrapper: battleObject_advanceChipAnimFrames_812B318 has no typed C interface yet */
+static inline call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129C74 call_battleObject_advanceChipAnimFrames_812B318_sub_8129C74(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battleObject_advanceChipAnimFrames_812B318);
-    u32 flag = R1;
-    u32 value = R2;
+    return (call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129C74){ R1, R2, R5, R6, R7 };
+}
 
-    R3 = 0x20;
-    R0 = LD8(self + 0x20);
-    u32 state = R0;
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; } call_sub_812B218_result_sub_8129C74;
+/* register form: generated wrapper: sub_812B218 has no typed C interface yet */
+static inline call_sub_812B218_result_sub_8129C74 call_sub_812B218_sub_8129C74(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_812B218);
+    return (call_sub_812B218_result_sub_8129C74){ R0, R1, R2, R3, R5, R6, R7 };
+}
 
-    if (state == 2 && flag == 0) {
-        R4 = savedR4;
-        RETURN_TO_CALLER();
-    }
-
-    R4 = value;
-    if (value != state) {
-        GUEST_CALL(sub_812B218);
-        R4 = savedR4;
-        RETURN_TO_CALLER();
-    }
-
-    ST8(self + 3, 4);
-
-    u32 id = LD8(self + 2);
-    u32 selector = 7;
-    if (id == 0x14)
-        selector = 4;
-    else if (id == 0x18)
-        selector = 5;
-
-    R0 = selector;
-    R1 = 0;
+typedef struct { u32 r2, r5; bool v; } call_sprite_setEntityAnimation_result_sub_8129C74;
+/* register form: generated wrapper: sprite_setEntityAnimation has no typed C interface yet */
+static inline call_sprite_setEntityAnimation_result_sub_8129C74 call_sprite_setEntityAnimation_sub_8129C74(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(sprite_setEntityAnimation);
-    R4 = savedR4;
+    return (call_sprite_setEntityAnimation_result_sub_8129C74){ R2, R5, OVERFLOW_FLAG() };
+}
+
+/* Result of update_chip_animation: r5 and r6 at exit.
+ * r4 is not written: the original's epilogue `pop {r4,pc}` restores the entry value. */
+typedef struct {
+    u32 r5;
+    u32 r6;
+} chip_anim_result;
+
+/* Sprite animation id for a battle object whose kind byte (+2) is given. */
+static u32 entity_animation_for_kind(u32 kind) {
+    if (kind == 0x14)
+        return 4;
+    if (kind == 0x18)
+        return 5;
+    return 7;
+}
+
+/* Advances the chip animation of one battle object and, depending on its
+ * state, either runs the other update path or switches its sprite animation.
+ * Returns the object pointer in r5 and the r6 value left by the last call. */
+static chip_anim_result update_chip_animation(u32 battle_object) {
+    call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129C74 adv;
+    call_sub_812B218_result_sub_8129C74 sub_result;
+    call_sprite_setEntityAnimation_result_sub_8129C74 sprite_result;
+    chip_anim_result out;
+    u32 obj, state, anim;
+
+    /* Advance frames, using the byte at +0x1D as the first argument. */
+    adv = call_battleObject_advanceChipAnimFrames_812B318_sub_8129C74(LD8(battle_object + 0x1D), battle_object);
+    obj = adv.r5;
+    out.r5 = obj;
+    out.r6 = adv.r6;
+
+    state = LD8(obj + 0x20);
+
+    /* State 2 with no remaining work (r1 == 0): nothing more to do. */
+    if (state == 2 && adv.r1 == 0)
+        return out;
+
+    /* Advance result differs from the object's state: run the other update path. */
+    if (adv.r2 != state) {
+        sub_result = call_sub_812B218_sub_8129C74(obj);
+        out.r5 = sub_result.r5;
+        out.r6 = sub_result.r6;
+        return out;
+    }
+
+    /* Matching state: mark the object and set its sprite animation. */
+    ST8(obj + 3, 4);
+    anim = entity_animation_for_kind(LD8(obj + 2));
+    sprite_result = call_sprite_setEntityAnimation_sub_8129C74(anim, 0);
+    out.r5 = sprite_result.r5;
+    return out;
+}
+
+/* sub_8129C74(r5 = battle object) -> r5, r6. r4 is left as it was on entry. */
+Next sub_8129C74(void) {
+    chip_anim_result out = update_chip_animation(R5);
+    R5 = out.r5;
+    R6 = out.r6;
     RETURN_TO_CALLER();
 }
 
@@ -6000,52 +6085,85 @@ Next sub_8129D00(void) {
 }
 
 /* ── sub_8129D58 ── */
-/* sub_8129D58(r5 = object): check the object's state at offset 0x20 via
- * battleObject_advanceChipAnimFrames_812B318; if it reports "not busy" (returns 0), reset the object into
- * its initial state (timer mode 3, timer 8, counters cleared). */
-Next sub_8129D58(void) {
-    u32 obj = R5;
-
-    R0 = LD8(obj + 0x20);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129D58;
+/* register form: generated wrapper: battleObject_advanceChipAnimFrames_812B318 has no typed C interface yet */
+static inline call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129D58 call_battleObject_advanceChipAnimFrames_812B318_sub_8129D58(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battleObject_advanceChipAnimFrames_812B318);
+    return (call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129D58){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    if (R0 == 0) {
-        ST8(obj + 0x1D, 3);
-        ST8(obj + 0x02, 8);
-        ST8(obj + 0x03, 0);
-        ST8(obj + 0x13, 0);
-    }
+/* Advance the battle object's chip animation by one step. If the animation
+ * has not finished (non-zero result), return it unchanged. Otherwise reset
+ * the object's state fields and return 0. */
+static u32 advance_chip_anim_and_reset_when_done(u32 battleObject) {
+    u32 animResult = call_battleObject_advanceChipAnimFrames_812B318_sub_8129D58(
+        LD8(battleObject + 0x20), battleObject).r0;
 
+    if (animResult != 0)
+        return animResult;
+
+    ST8(battleObject + 0x1D, 3);
+    ST8(battleObject + 2, 8);
+    ST8(battleObject + 3, 0);
+    ST8(battleObject + 0x13, 0);
+    return 0;
+}
+
+/* sub_8129D58(r5 = battle object) -> r0 (r4-r6 are left as the callee leaves them) */
+Next sub_8129D58(void) {
+    R0 = advance_chip_anim_and_reset_when_done(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8129F04 ── */
-/* sub_8129F04: run one step of an eStruct (200BC30) entity.
- *
- * The entity's step selector is fetched via eStruct200BC30_getJumpOffset00 and
- * used to index a small handler table (off_8129F1C):
- *   entry 0 -> sub_8129F28, entries 1 and 2 -> sub_8129FE0.
- * After the handler returns, battle_stepWaitForStateRunUpdate performs the step's epilogue.
- *
- * All other registers (r2-r6, r8-r12) are pass-through inputs to the handler
- * and its results (r5, r8-r12) flow straight back to the caller. */
-Next sub_8129F04(void) {
-    /* which step does this entity run next? */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_eStruct200BC30_getJumpOffset00_result_sub_8129F04;
+/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
+static inline call_eStruct200BC30_getJumpOffset00_result_sub_8129F04 call_eStruct200BC30_getJumpOffset00_sub_8129F04(void) {
     GUEST_CALL(eStruct200BC30_getJumpOffset00);
+    return (call_eStruct200BC30_getJumpOffset00_result_sub_8129F04){ R0 };
+}
 
-    /* dispatch to the selected step handler */
-    switch (R0) {
-    case 0:
-        GUEST_CALL(sub_8129F28);
-        break;
-    default: /* table entries 1 and 2 both point here */
-        GUEST_CALL(sub_8129FE0);
-        break;
-    }
-
-    /* common epilogue after the step handler */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepWaitForStateRunUpdate_result;
+/* register form: generated wrapper: battle_stepWaitForStateRunUpdate has no typed C interface yet */
+static inline call_battle_stepWaitForStateRunUpdate_result call_battle_stepWaitForStateRunUpdate(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
     GUEST_CALL(battle_stepWaitForStateRunUpdate);
+    return (call_battle_stepWaitForStateRunUpdate_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* sub_8129F04: pick a routine from the jump table at off_8129F1C using the value
+ * returned by getJumpOffset00 (a byte offset into the table), run it, then
+ * run battle_stepWaitForStateRunUpdate. */
+
+/* Calls the guest routine at `target` (a jump-table entry with the thumb bit set).
+ * The routine sees the guest registers as they are, and r0 holds the target. */
+static void call_jump_table_entry(u32 target) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(target);
+}
+
+/* register form: the routine called through the table may change r6, and the
+ * step wait that follows reads r6 as its argument. C can't return r6 from the
+ * indirect call, so it is read from the register after the call. */
+static u32 r6_after_jump_table_entry(void) {
+    return R6;
+}
+
+/* r5 is preserved across the indirect call (it is not in the clobber list), so the
+ * value taken at entry is the one the step wait needs. */
+static void run_jump_table_step(u32 r5) {
+    u32 offset = call_eStruct200BC30_getJumpOffset00_sub_8129F04().r0;
+    u32 target = LD32(A_off_8129F1C + offset);
+    call_jump_table_entry(target);
+    call_battle_stepWaitForStateRunUpdate(r5, r6_after_jump_table_entry());
+}
+
+Next sub_8129F04(void) {
+    run_jump_table_step(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6162,71 +6280,83 @@ Next sub_8129F48(void) {
 }
 
 /* ── sub_8129FE0 ── */
-/* sub_8129FE0: dispatch to the current mode handler of the object whose
- * struct pointer arrives in r5.
- *
- * The byte at [r5,#2] is not a plain mode index — the original uses it
- * directly as a *byte* offset into the handler table at 08129FF4
- * ("ldrb r1, [r5,#2]; ldr r0, [r0,r1]"), i.e. the object stores its mode
- * pre-multiplied by 4 (mode 0 -> offset 0, mode 1 -> offset 4, ...).
- * The call is a tail call in disguise: "mov lr, pc; bx r0" makes the
- * handler return to the "pop {pc}" right after the bx, which returns
- * straight to this function's caller.
- *
- * Table contents (byte offset -> handler):
- *   0  -> menu_subMenu_dispatchByIndex_812A008   (mode 0)
- *   4  -> object_timerDialogueUpdate   (mode 1)
- *   8  -> rfu_initLinkSessionState   (mode 2)
- *  12  -> sub_812A14C   (mode 3)
- *  16  -> sub_812A0CC   (mode 4)
- *
- * Inputs r4, r6 and r10 are forwarded to the handlers simply by leaving
- * the guest register file untouched; the handlers' results (r5 r6 r10
- * r11) are likewise left in place. Nothing may touch the registers
- * between the handler returning and the return to our caller.
- */
+/* Calls the handler at (handler table + byte index), passing the index in r1.
+ * Register form: the handler is reached through a code address. */
+static void call_guest_handler(u32 handler, u32 index) {
+    R0 = handler;
+    R1 = index;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Dispatches on the byte at state_ptr+2. The table is indexed by byte offset,
+ * not by word index, so the byte is used directly as the offset. */
+static void dispatch_state_handler(u32 state_ptr) {
+    u32 index = LD8(state_ptr + 2);
+    u32 handler = LD32(A_off_8129FF4 + index);
+    call_guest_handler(handler, index);
+}
+
+/* sub_8129FE0(r5 = state pointer) -> r5 r6 r10 r11 as left by the handler */
 Next sub_8129FE0(void) {
-    switch (LD8(R5 + 2)) {
-    case 0:
-        GUEST_CALL(menu_subMenu_dispatchByIndex_812A008);
-        break;
-    case 4:
-        GUEST_CALL(object_timerDialogueUpdate);
-        break;
-    case 8:
-        GUEST_CALL(rfu_initLinkSessionState);
-        break;
-    case 12:
-        GUEST_CALL(sub_812A14C);
-        break;
-    case 16:
-        GUEST_CALL(sub_812A0CC);
-        break;
-    default:
-        /* Unreachable in the real game: the original would load a word
-         * from the ROM bytes at table+offset — past the table for offsets
-         * >= 20, or an address-rotated garbage word for offsets that are
-         * not multiples of 4 — and jump to it. */
-        break;
-    }
+    dispatch_state_handler(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── menu_subMenu_dispatchByIndex_812A008 ── */
-/* menu_subMenu_dispatchByIndex_812A008: redraw the e-Link sprite, run its palette/animation start,
- * then if something was just received (rfu_initLinkSession != 0) reset the e-Link
- * state machine and switch it to state 4 with sub-state 3.
- * r5 points at the e-Link work area; R5 and R6 pass through unchanged. */
-Next menu_subMenu_dispatchByIndex_812A008(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; bool c, v; } call_sprite_drawIfFlagSet_812B504_result_menu_subMenu_dispatchByIndex_812A008;
+/* register form: generated wrapper: sprite_drawIfFlagSet_812B504 has no typed C interface yet */
+static inline call_sprite_drawIfFlagSet_812B504_result_menu_subMenu_dispatchByIndex_812A008 call_sprite_drawIfFlagSet_812B504_menu_subMenu_dispatchByIndex_812A008(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_drawIfFlagSet_812B504);
-    GUEST_CALL(crt0_start_800027C);
+    return (call_sprite_drawIfFlagSet_812B504_result_menu_subMenu_dispatchByIndex_812A008){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* register form: generated wrapper: crt0_start_800027C has no typed C interface yet */
+static inline void call_crt0_start_800027C(void) {
+    GUEST_CALL(crt0_start_800027C);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r12; bool c, v; } call_rfu_initLinkSession_result;
+/* register form: generated wrapper: rfu_initLinkSession has no typed C interface yet */
+static inline call_rfu_initLinkSession_result call_rfu_initLinkSession(void) {
     GUEST_CALL(rfu_initLinkSession);
-    if (R0 != 0) {
-        GUEST_CALL(eLinkState_ResetForNewUse_803DE88);
-        ST8(R5 + 2, 4);        /* e-Link state = 4 */
-        ST16(R5 + 0x28, 3);    /* sub-state = 3 */
-    }
+    return (call_rfu_initLinkSession_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_eLinkState_ResetForNewUse_803DE88_result;
+/* register form: generated wrapper: eLinkState_ResetForNewUse_803DE88 has no typed C interface yet */
+static inline call_eLinkState_ResetForNewUse_803DE88_result call_eLinkState_ResetForNewUse_803DE88(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eLinkState_ResetForNewUse_803DE88);
+    return (call_eLinkState_ResetForNewUse_803DE88_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* menu_subMenu_dispatchByIndex_812A008: 0812A008-0812A028 THUMB, bn6f asm33.s:14575 */
+
+/* Start the sub-menu: draw sprites, reset the CRT, and bring up the link session.
+ * If the session came up (rfu returned nonzero), reset the link state and mark the
+ * menu with state 4 at +2 and value 3 at +0x28. */
+static void dispatch_subMenuByIndex(u32 menu) {
+    call_sprite_drawIfFlagSet_812B504_menu_subMenu_dispatchByIndex_812A008(menu);
+    call_crt0_start_800027C();
+
+    call_rfu_initLinkSession_result rfu = call_rfu_initLinkSession();
+    if (rfu.r0 == 0)
+        return;
+
+    call_eLinkState_ResetForNewUse_803DE88_result link =
+        call_eLinkState_ResetForNewUse_803DE88(rfu.r0);
+
+    /* The menu pointer the original stores through is whatever r5 the last callee left. */
+    menu = link.r5;
+    ST8(menu + 2, 4);
+    ST16(menu + 0x28, 3);
+}
+
+/* menu_subMenu_dispatchByIndex_812A008(r5 = menu) -> r5 r6 (left by callees) */
+Next menu_subMenu_dispatchByIndex_812A008(void) {
+    dispatch_subMenuByIndex(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6562,30 +6692,59 @@ Next loadEntryPairTable_812B1DC(void) {
 }
 
 /* ── sub_812B218 ── */
-/* sub_812B218(r5 = record whose byte at +0x1E selects a slot in unk_20251A0):
- * If the u32 entry at unk_20251A0[slot] is still empty, request a new entry
- * from battle_initEmotionTableEntry_8046670 (r0 = 0x1C, r1 = slot + 1, r2 = (slot << 16) | 0x01000001,
- * r3 = 1), tag the result with the high bit, store it into the table and bump
- * the slot counter byte. r4-r7 are saved/restored around the call, and r0
- * ends up holding the new counter value (or the existing entry). */
-Next sub_812B218(void) {
-    u32 slot = LD8(R5 + 0x1E);
-    u32 entry = LD32(A_unk_20251A0 + slot * 4);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5; } call_battle_initEmotionTableEntry_8046670_result_sub_812B218;
+/* register form: generated wrapper: battle_initEmotionTableEntry_8046670 has no typed C interface yet */
+static inline call_battle_initEmotionTableEntry_8046670_result_sub_812B218 call_battle_initEmotionTableEntry_8046670_sub_812B218(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battle_initEmotionTableEntry_8046670);
+    return (call_battle_initEmotionTableEntry_8046670_result_sub_812B218){ R0, R4, R5 };
+}
 
-    if (entry == 0) {
-        R0 = 0x1C;
-        R1 = slot + 1;
-        R2 = (slot << 16) | 0x01000001;
-        R3 = 1;
-        GUEST_CALL(battle_initEmotionTableEntry_8046670);
-        R0 |= 0x80000000;
-        R1 = A_unk_20251A0;
-        ST32(A_unk_20251A0 + slot * 4, R0);
-        R0 = slot + 1;
-        ST8(R5 + 0x1E, R0);
-    } else {
-        R0 = entry;
-    }
+/* Bit set in a table slot to mark it as filled. */
+#define SLOT_IN_USE 0x80000000u
+
+typedef struct {
+    u32 r0, r1, r2, r3;
+} SlotInitRegs;
+
+/* If the table slot for the object's current index (+0x1E) is empty, create an
+ * emotion table entry for it, store the handle there and advance the index.
+ * A filled slot leaves everything alone: r0 is then the slot's value and
+ * r1-r3 keep what they held. */
+static SlotInitRegs init_next_emotion_slot(u32 object, u32 r1, u32 r2, u32 r3) {
+    u32 index = LD8(object + 0x1E);
+    u32 slot = A_unk_20251A0 + index * 4;
+    SlotInitRegs regs = { LD32(slot), r1, r2, r3 };
+
+    if (regs.r0 != 0)
+        return regs;
+
+    /* parameter word: index in bits 16-23, plus 1 in the top and bottom bytes */
+    u32 params = (index << 16) | (1u << 24) | 1;
+    u32 handle = call_battle_initEmotionTableEntry_8046670_sub_812B218(0x1C, index + 1, params).r0;
+    ST32(slot, handle | SLOT_IN_USE);
+
+    u32 next_index = LD8(object + 0x1E) + 1;
+    ST8(object + 0x1E, next_index);
+
+    /* values the original leaves in r0-r3 on this path */
+    regs.r0 = next_index;
+    regs.r1 = A_unk_20251A0;
+    regs.r2 = params;
+    regs.r3 = 1;
+    return regs;
+}
+
+/* sub_812B218(r5 = object) -> r0-r3 */
+Next sub_812B218(void) {
+    SlotInitRegs regs = init_next_emotion_slot(R5, R1, R2, R3);
+    R0 = regs.r0;
+    R1 = regs.r1;
+    R2 = regs.r2;
+    R3 = regs.r3;
     RETURN_TO_CALLER();
 }
 

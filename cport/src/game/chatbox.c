@@ -1819,43 +1819,56 @@ Next chatbox_8041694(void) {
 }
 
 /* ── chatbox_80416C4 ── */
-/* chatbox_80416C4(r4 = chatbox entry, r10 = toolkit):
- * Checks the current map number against the entry's map range (bytes +2 = min,
- * +3 = max) and picks the script byte for it: +4 when the map is inside the
- * range, +5 when it is outside. If that script slot is empty (0xFF), the entry
- * is skipped by advancing r4 to the next entry; otherwise the script is run
- * through chatbox_config_80408D0. Always returns r0 = 1.
- * Also passes back r2 = max map, r3 = current map, r4 = (possibly advanced)
- * entry pointer, and leaves NZ reflecting r0 = 1. */
-Next chatbox_80416C4(void) {
-    u32 entry = R4;
-    u8 minMap = LD8(entry + 2);
-    u8 maxMap = LD8(entry + 3);
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u8 mapNumber = LD8(gameState + oGameState_MapNumber);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result;
+/* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
+static inline call_chatbox_config_80408D0_result call_chatbox_config_80408D0(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(chatbox_config_80408D0);
+    return (call_chatbox_config_80408D0_result){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Byte +4 holds the script for maps in range, +5 for maps out of range. */
-    u32 scriptOffset = 5;
-    if (mapNumber >= minMap && mapNumber <= maxMap)
-        scriptOffset = 4;
+/* Result registers of the chatbox lookup: r0, r2, r3, r4. */
+typedef struct {
+    u32 r0, r2, r3, r4;
+} chatbox_result;
 
-    u8 scriptID = LD8(entry + scriptOffset);
+/* Pick the script byte for the current map and, if one exists, run the chatbox config.
+ * The entry record holds a map range at +2/+3 (min/max) and script IDs at +4 (in range)
+ * or +5 (out of range). Each entry is 6 bytes; the caller's pointer advances past it.
+ * When a script is present, r2, r3 and r4 come back from the configuration call. */
+static chatbox_result chatbox_80416C4_body(u32 entry, u32 r5, u32 toolkit) {
+    chatbox_result out;
+    u32 range_min = LD8(entry + 2);
+    u32 range_max = LD8(entry + 3);
+    u32 map_number = LD8(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_MapNumber);
 
-    /* These are live outputs for the caller, kept across the callee. */
-    R2 = maxMap;
-    R3 = mapNumber;
+    bool in_range = (s32)map_number >= (s32)range_min && (s32)map_number <= (s32)range_max;
+    u32 script_offset = in_range ? 4 : 5;
+    u32 script_id = LD8(entry + script_offset);
 
-    if (scriptID == 0xFF) {
-        /* No script for this map: skip to the next 6-byte entry. */
-        SET_FLAGS_ADD(entry, 6);
-        R4 = entry + 6;
-        R0 = 1;
-    } else {
-        R1 = scriptID;
-        GUEST_CALL(chatbox_config_80408D0);
-        R0 = 1;
+    out.r0 = 1;
+    out.r2 = range_max;
+    out.r3 = map_number;
+    out.r4 = entry + 6;
+
+    if (script_id != 0xFF) {
+        call_chatbox_config_80408D0_result cfg = call_chatbox_config_80408D0(script_id, r5);
+        out.r2 = cfg.r2;
+        out.r3 = cfg.r3;
+        out.r4 = cfg.r4;
     }
-    SET_FLAGS_NZ(R0);
+    return out;
+}
+
+/* chatbox_80416C4: r4 = entry, r5 = argument, r10 = toolkit -> r0, r2, r3, r4 */
+Next chatbox_80416C4(void) {
+    chatbox_result res = chatbox_80416C4_body(R4, R5, R10);
+    R0 = res.r0;
+    R2 = res.r2;
+    R3 = res.r3;
+    R4 = res.r4;
     RETURN_TO_CALLER();
 }
 

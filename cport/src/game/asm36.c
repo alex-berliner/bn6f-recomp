@@ -1060,57 +1060,186 @@ Next battleObject_dispatchUpdateByState_8133200(void) {
 }
 
 /* ── battle_dispatchObjectUpdateOrEffect_81333A0 ── */
-/* battle_dispatchObjectUpdateOrEffect_81333A0: dispatch a battle object's type-specific update handler,
- * then sync fields, run entity handlers, and apply post-update effects.
- * R5 = object pointer; object byte [R5+2] is the type (pre-scaled by 4 as
- * a word-table offset), byte [R5+3] is a sub-type/flag. */
-Next battle_dispatchObjectUpdateOrEffect_81333A0(void) {
-    /* Jump table dispatch: type values 0,4,8,0xC,0x10 index a 5-entry
-     * word table of update handlers. */
-    u32 objType = LD8(R5 + 2);
-    R1 = objType;   /* callee may inspect the type byte */
-
-    if (objType == 0)
-        GUEST_CALL(battle_objectUpdate_8133400);
-    else if (objType == 4)
-        GUEST_CALL(sub_81337C4);
-    else if (objType == 8)
-        GUEST_CALL(submenu_handleSelectAFromList_8133434);
-    else if (objType == 0xC)
-        GUEST_CALL(battleObject_submenuDispatchByBeastSpIndex_8133484);
-    else /* objType == 0x10 */
-        GUEST_CALL(battle_beastOutMenuStateUpdate);
-
-    /* Sync battle state from the object and finalize the handler call */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_battle_setFieldsFromObj_81340FC_result;
+/* register form: generated wrapper: battle_setFieldsFromObj_81340FC has no typed C interface yet */
+static inline call_battle_setFieldsFromObj_81340FC_result call_battle_setFieldsFromObj_81340FC(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battle_setFieldsFromObj_81340FC);
+    return (call_battle_setFieldsFromObj_81340FC_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_menu_drawSubmenuBox_8134490_result;
+/* register form: generated wrapper: menu_drawSubmenuBox_8134490 has no typed C interface yet */
+static inline call_menu_drawSubmenuBox_8134490_result call_menu_drawSubmenuBox_8134490(u32 r5) {
+    R5 = r5;
     GUEST_CALL(menu_drawSubmenuBox_8134490);
+    return (call_menu_drawSubmenuBox_8134490_result){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
 
-    /* Run the generic entity update pipeline */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result call_entity_runAllUpdateHandlers_80465BC(void) {
     GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result call_battle_updateEStructSprites_80465F8(void) {
     GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    /* Post-update: type-specific effect spawning or cleanup */
-    objType = LD8(R5 + 2);
+typedef struct { u32 r4, r5, r6, r7; } call_battleObject_runActionShieldOrStatusEffect_81345D4_result;
+/* register form: generated wrapper: battleObject_runActionShieldOrStatusEffect_81345D4 has no typed C interface yet */
+static inline call_battleObject_runActionShieldOrStatusEffect_81345D4_result call_battleObject_runActionShieldOrStatusEffect_81345D4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_runActionShieldOrStatusEffect_81345D4);
+    return (call_battleObject_runActionShieldOrStatusEffect_81345D4_result){ R4, R5, R6, R7 };
+}
 
-    if (objType == 0xC) {
-        /* Type 12 path: act only if sub-type is non-zero */
-        u32 subType = LD8(R5 + 3);
-        if (subType == 0) {
-            SET_FLAGS_CMP(subType, 0);
-            RETURN_TO_CALLER();
-        }
-        GUEST_CALL(sub_81345FC);
-    } else if (objType == 4 && LD8(R5 + 3) == 0xC) {
-        /* Type 4, sub-type 12: no further effects */
-        SET_FLAGS_CMP(0xC, 0xC);
-        RETURN_TO_CALLER();
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_spawnFixedArgEffect_wrapper_81345E8_result;
+/* register form: generated wrapper: battle_spawnFixedArgEffect_wrapper_81345E8 has no typed C interface yet */
+static inline call_battle_spawnFixedArgEffect_wrapper_81345E8_result call_battle_spawnFixedArgEffect_wrapper_81345E8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_spawnFixedArgEffect_wrapper_81345E8);
+    return (call_battle_spawnFixedArgEffect_wrapper_81345E8_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_battleObject_queueOamPanelGrid_8134610_result;
+/* register form: generated wrapper: battleObject_queueOamPanelGrid_8134610 has no typed C interface yet */
+static inline call_battleObject_queueOamPanelGrid_8134610_result call_battleObject_queueOamPanelGrid_8134610(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_queueOamPanelGrid_8134610);
+    return (call_battleObject_queueOamPanelGrid_8134610_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_81345FC_result;
+/* register form: generated wrapper: sub_81345FC has no typed C interface yet */
+static inline call_sub_81345FC_result call_sub_81345FC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_81345FC);
+    return (call_sub_81345FC_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Flags are set by the adapter in two steps: SET_FLAGS_CMP(cmp_a, cmp_b) fixes C and V,
+ * then SET_FLAGS_NZ(nz_value) fixes N and Z (an NZ-setting op leaves C and V alone). */
+typedef struct {
+    u32 cmp_a;
+    u32 cmp_b;
+    u32 nz_value;
+} FlagSource;
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+    FlagSource flags;
+} DispatchResult;
+
+/* Flags of CMP(value, compared): C and V from the compare, N and Z from value - compared. */
+static FlagSource flags_from_cmp(u32 value, u32 compared) {
+    FlagSource f;
+    f.cmp_a = value;
+    f.cmp_b = compared;
+    f.nz_value = value - compared;
+    return f;
+}
+
+/* Operands that reproduce the given N, Z, C, V. Used when the flags were left by a callee. */
+static FlagSource flags_from_bits(bool n, bool z, bool c, bool v) {
+    FlagSource f;
+    if (c && v) {
+        f.cmp_a = 0x80000000u; f.cmp_b = 1;              /* C=1 V=1 */
+    } else if (c) {
+        f.cmp_a = 1; f.cmp_b = 0;                        /* C=1 V=0 */
+    } else if (v) {
+        f.cmp_a = 0x7FFFFFFFu; f.cmp_b = 0xFFFFFFFFu;    /* C=0 V=1 */
     } else {
-        /* Default / type-4-with-other-sub-type: spawn fixed effects */
-        GUEST_CALL(battleObject_runActionShieldOrStatusEffect_81345D4);
-        GUEST_CALL(battle_spawnFixedArgEffect_wrapper_81345E8);
-        GUEST_CALL(battleObject_queueOamPanelGrid_8134610);
+        f.cmp_a = 0; f.cmp_b = 1;                        /* C=0 V=0 */
+    }
+    if (z)
+        f.nz_value = 0;
+    else if (n)
+        f.nz_value = 0x80000000u;
+    else
+        f.nz_value = 1;
+    return f;
+}
+
+/* Calls the update handler at a code address read from the table, with r5 = object.
+ * Assumes the handler preserves r5, as a callee-saved register. */
+/* register form: indirect call through a code address read at run time */
+static void call_handler_through_address(u32 handler, u32 object) {
+    R5 = object;
+    GUEST_CALL_ADDR(handler);
+}
+
+static DispatchResult dispatch_object_update_or_effect(u32 object) {
+    DispatchResult out;
+    u32 handler_index = LD8(object + 2);
+    u32 handler = LD32(A_off_81333EC + handler_index);
+    u32 kind;
+    u32 sub_flag;
+    u32 byte3;
+    u32 r1_after_update;
+    call_battle_updateEStructSprites_80465F8_result update;
+    call_sub_81345FC_result sub;
+    call_battleObject_queueOamPanelGrid_8134610_result grid;
+
+    call_handler_through_address(handler, object);
+
+    /* Several wrappers return r5 as well, so the object pointer is carried forward. */
+    object = call_battle_setFieldsFromObj_81340FC(object).r5;
+    object = call_menu_drawSubmenuBox_8134490(object).r5;
+    object = call_entity_runAllUpdateHandlers_80465BC().r5;
+    update = call_battle_updateEStructSprites_80465F8();
+    object = update.r5;
+    r1_after_update = update.r1;
+
+    kind = LD8(object + 2);
+    if (kind == 0xC) {
+        sub_flag = LD8(object + 3);
+        if (sub_flag == 0) {
+            out.r0 = sub_flag;
+            out.r1 = r1_after_update;
+            out.flags = flags_from_cmp(sub_flag, 0);
+            return out;
+        }
+        /* Exit ends in a callee: its flags are the ones left at its return. */
+        sub = call_sub_81345FC(object);
+        out.r0 = sub.r0;
+        out.r1 = sub.r1;
+        out.flags = flags_from_bits(sub.n, sub.z, sub.c, sub.v);
+        return out;
     }
 
+    if (kind == 4) {
+        byte3 = LD8(object + 3);
+        if (byte3 == 0xC) {
+            out.r0 = byte3;
+            out.r1 = r1_after_update;
+            out.flags = flags_from_cmp(byte3, 0xC);
+            return out;
+        }
+    }
+
+    /* Shield/status effect, fixed-arg effect, then the panel grid. */
+    object = call_battleObject_runActionShieldOrStatusEffect_81345D4(object).r5;
+    object = call_battle_spawnFixedArgEffect_wrapper_81345E8(object).r5;
+    grid = call_battleObject_queueOamPanelGrid_8134610(object);
+    out.r0 = grid.r0;
+    out.r1 = grid.r1;
+    out.flags = flags_from_bits(grid.n, grid.z, grid.c, grid.v);
+    return out;
+}
+
+Next battle_dispatchObjectUpdateOrEffect_81333A0(void) {
+    DispatchResult res = dispatch_object_update_or_effect(R5);
+    R0 = res.r0;
+    R1 = res.r1;
+    SET_FLAGS_CMP(res.flags.cmp_a, res.flags.cmp_b);
+    SET_FLAGS_NZ(res.flags.nz_value);
     RETURN_TO_CALLER();
 }
 
@@ -3983,15 +4112,25 @@ Next sub_8135184(void) {
 }
 
 /* ── sub_8135244 ── */
-/* sub_8135244(r5 = timer object):
- * Two-frame countdown. Tick the primary timer at +0x2A each call while it is
- * nonzero; once it has expired, tick the secondary timer at +0x2E instead.
- * Both r0-r2 and r5 are preserved. */
+/* Counts down the 16-bit timer at +0x2A. Once it has reached zero, counts down
+ * the timer at +0x2E instead, stopping at zero. Leaves the object's other
+ * fields and the caller's r0-r2 untouched. */
+static void tick_countdowns(u32 obj) {
+    u16 primary = LD16(obj + 0x2A);
+    if (primary != 0) {
+        ST16(obj + 0x2A, primary - 1);
+        return;
+    }
+    u16 secondary = LD16(obj + 0x2E);
+    if (secondary != 0)
+        ST16(obj + 0x2E, secondary - 1);
+}
+
+/* sub_8135244(r5 = object) -> nothing; r0-r2 and lr are preserved.
+ * The original saves and restores r0-r2 around the countdown; the port
+ * simply does not touch them. */
 Next sub_8135244(void) {
-    if (LD16(R5 + 0x2A) != 0)
-        ST16(R5 + 0x2A, LD16(R5 + 0x2A) - 1);
-    else if (LD16(R5 + 0x2E) != 0)
-        ST16(R5 + 0x2E, LD16(R5 + 0x2E) - 1);
+    tick_countdowns(R5);
     RETURN_TO_CALLER();
 }
 

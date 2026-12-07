@@ -5637,62 +5637,105 @@ Next t3_0x44_80CC944(void) {
 }
 
 /* ── sub_80CC964 ── */
-/* sub_80CC964: Initialize a battle object's collision data and transition to update state.
- * r5 = BattleObject pointer. */
-Next sub_80CC964(void) {
-    u32 saved_r4 = R4;
-
-    /* Place the object on the grid using its panel coordinates */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_sub_80CC964(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_setCoordinatesFromPanels);
+}
 
-    /* Reset the object's vertical (Z) offset */
-    ST32(R5 + oBattleObject_Z, 0);
-
-    /* Allocate a collision data buffer for this object */
+typedef struct { u32 r0; } call_object_createCollisionData_result_sub_80CC964;
+/* register form: generated wrapper: object_createCollisionData has no typed C interface yet */
+static inline call_object_createCollisionData_result_sub_80CC964 call_object_createCollisionData_sub_80CC964(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_createCollisionData);
-    u32 collisionHandle = R0;
+    return (call_object_createCollisionData_result_sub_80CC964){ R0 };
+}
 
-    if (collisionHandle == 0) {
-        /* Allocation failed – release memory and bail */
-        GUEST_CALL(object_freeMemory);
-        R4 = saved_r4;
-        RETURN_TO_CALLER();
-    }
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_sub_80CC964;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_sub_80CC964 call_object_freeMemory_sub_80CC964(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_sub_80CC964){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Configure collision geometry from the object's parameter bytes */
-    R0 = collisionHandle;
-    R1 = LD8(R5 + oBattleObject_Param4);
-    R2 = LD8(R5 + oBattleObject_Param3);
-    R3 = LD32(R5 + oBattleObject_ExtraVars);
-    R4 = collisionHandle;
+typedef struct { u32 r1, r2, r4, r6, r7; } call_object_setupCollisionData_result_sub_80CC964;
+/* register form: generated wrapper: object_setupCollisionData has no typed C interface yet */
+static inline call_object_setupCollisionData_result_sub_80CC964 call_object_setupCollisionData_sub_80CC964(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
     GUEST_CALL(object_setupCollisionData);
+    return (call_object_setupCollisionData_result_sub_80CC964){ R1, R2, R4, R6, R7 };
+}
 
-    /* Assign the hit effect ID to this collision */
-    R0 = LD8(R5 + oBattleObject_Param2);
-    R4 = collisionHandle;
+typedef struct { u32 r3; } call_object_setCollisionHitEffect_result_sub_80CC964;
+/* register form: generated wrapper: object_setCollisionHitEffect has no typed C interface yet */
+static inline call_object_setCollisionHitEffect_result_sub_80CC964 call_object_setCollisionHitEffect_sub_80CC964(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(object_setCollisionHitEffect);
+    return (call_object_setCollisionHitEffect_result_sub_80CC964){ R3 };
+}
 
-    /* Store the damage amount into the collision record (offset 1) */
-    ST8(collisionHandle + 1, LD8(R5 + oBattleObject_Param1));
+typedef struct { u32 r3; } call_object_setCollisionStatusEffect1_result;
+/* register form: generated wrapper: object_setCollisionStatusEffect1 has no typed C interface yet */
+static inline call_object_setCollisionStatusEffect1_result call_object_setCollisionStatusEffect1_sub_80CC964(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setCollisionStatusEffect1);
+    return (call_object_setCollisionStatusEffect1_result){ R3 };
+}
 
-    /* Optionally attach a status effect if ExtraVars[4] is set */
-    R0 = LD32(R5 + oBattleObject_ExtraVars + 4);
-    if (R0 != 0) {
-        R4 = collisionHandle;
-        GUEST_CALL(object_setCollisionStatusEffect1);
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r8; bool c, v; } call_object_presentCollisionData_result_sub_80CC964;
+/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
+static inline call_object_presentCollisionData_result_sub_80CC964 call_object_presentCollisionData_sub_80CC964(u32 r1, u32 r5, u32 r8) {
+    R1 = r1;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(object_presentCollisionData);
+    return (call_object_presentCollisionData_result_sub_80CC964){ R1, R2, R3, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Spawn setup for an attack object: snap it to its panel, give it a hitbox built
+ * from its spawn parameters, and move it to the update state.
+ * The object is freed instead if no collision data slot is available.
+ * panel_r8 is only handed on to object_presentCollisionData. */
+static void init_attack_object(u32 obj, u32 panel_r8) {
+    call_object_setCoordinatesFromPanels_sub_80CC964(obj);
+    ST32(obj + oBattleObject_Z, 0);
+
+    u32 collision = call_object_createCollisionData_sub_80CC964(obj).r0;
+    if (collision == 0) {
+        call_object_freeMemory_sub_80CC964(obj);
+        return;
     }
 
-    /* Finalize the collision so it becomes active in the battle */
-    R4 = collisionHandle;
-    GUEST_CALL(object_presentCollisionData);
+    u32 param4 = LD8(obj + oBattleObject_Param4);
+    u32 param3 = LD8(obj + oBattleObject_Param3);
+    u32 setup_arg = LD32(obj + oBattleObject_ExtraVars);
+    /* r0 still holds the collision data pointer here */
+    u32 present_arg = call_object_setupCollisionData_sub_80CC964(collision, param4, param3, setup_arg, obj).r1;
 
-    /* Load the update timer from ExtraVars[8] into the object's timer */
-    ST16(R5 + oBattleObject_Timer, LD32(R5 + oBattleObject_ExtraVars + 8));
+    call_object_setCollisionHitEffect_sub_80CC964(LD8(obj + oBattleObject_Param2), obj);
+    ST8(collision + 1, LD8(obj + oBattleObject_Param1));
 
-    /* Transition the object to its update state */
-    ST32(R5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+    u32 status_effect = LD32(obj + oBattleObject_ExtraVars + 4);
+    if (status_effect != 0)
+        call_object_setCollisionStatusEffect1_sub_80CC964(status_effect, obj);
 
-    R4 = saved_r4;
+    call_object_presentCollisionData_sub_80CC964(present_arg, obj, panel_r8);
+
+    ST16(obj + oBattleObject_Timer, LD32(obj + oBattleObject_ExtraVars + 8));
+    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+}
+
+/* sub_80CC964(r5 = battle object, r8) */
+Next sub_80CC964(void) {
+    init_attack_object(R5, R8);
     RETURN_TO_CALLER();
 }
 

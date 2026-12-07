@@ -3017,37 +3017,69 @@ Next owPlayer_toggleUsingCopybot_809e4bc(void) {
 }
 
 /* ── sub_809E4F8 ── */
-/* sub_809E4F8(r10 = Toolkit*):
- * Draw the overworld player. Loads the sprite (tile 0x80, attr 0x18),
- * selects the animation stored at byte 0x14 of the player object,
- * fetches tile/palette data, disables the shadow, then blits.
- *
- * R5 is used as a scratch pointer to the player object across the
- * subroutine calls; it is saved and restored to satisfy the preserved
- * contract (the original achieves this via push {r4-r7}/pop). */
-Next sub_809E4F8(void) {
-    u32 savedR5 = R5;
-
-    /* Walk Toolkit → GameState → Overworld player object. */
-    R5 = R10;
-    R5 = LD32(R5 + oToolkit_GameStatePtr);
-    R5 = LD32(R5 + oGameState_OverworldPlayerObjectPtr);
-
-    /* Load the player sprite: tile index 0x80, attribute 0x18, no flags. */
-    R0 = 0x80;
-    R1 = 0x18;
-    R2 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_sprite_load_result_sub_809E4F8;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_sub_809E4F8 call_sprite_load_sub_809E4F8(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
     GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_sub_809E4F8){ R4, R5 };
+}
 
-    /* Apply the animation frame stored in the player object. */
-    R0 = LD8(R5 + 0x14);
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sub_809E4F8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setAnimation);
+}
 
-    /* Fetch tile/palette data, suppress shadow, render. */
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_809E4F8;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sub_809E4F8 call_sprite_loadAnimationData_sub_809E4F8(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_loadAnimationData);
-    GUEST_CALL(sprite_noShadow);
-    GUEST_CALL(sprite_update);
+    return (call_sprite_loadAnimationData_result_sub_809E4F8){ R2, R4, R5 };
+}
 
-    R5 = savedR5;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_sub_809E4F8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { bool v; } call_sprite_update_result_sub_809E4F8;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sub_809E4F8 call_sprite_update_sub_809E4F8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sub_809E4F8){ OVERFLOW_FLAG() };
+}
+
+/* Sets up the overworld player's sprite: loads sprite 0x80 with layout 0x18,
+ * plays the animation index stored at +0x14 of the player object, loads the
+ * animation data, turns off the shadow, and updates the sprite. */
+static void setup_overworld_player_sprite(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+
+    player = call_sprite_load_sub_809E4F8(0x80, 0x18, 0, player).r5;
+    call_sprite_setAnimation_sub_809E4F8(LD8(player + 0x14), player);
+    player = call_sprite_loadAnimationData_sub_809E4F8(player).r5;
+    call_sprite_noShadow_sub_809E4F8(player);
+    call_sprite_update_sub_809E4F8(player);
+}
+
+/* sub_809E4F8(r10 = toolkit) -> nothing. The original pops r4-r7 from the stack
+ * on return, so those registers end with their entry values. */
+Next sub_809E4F8(void) {
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
+    setup_overworld_player_sprite(R10);
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }

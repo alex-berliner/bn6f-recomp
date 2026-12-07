@@ -187,20 +187,40 @@ Next sub_810DA00(void) {
 }
 
 /* ── sub_810DA24 ── */
-/* sub_810DA24: AI state dispatcher.
- * R6 points to the AI state struct; the byte at offset oAIState_SubState
- * selects the per-state handler via the jump table at off_810DA44
- * (0 -> sub_810DA4C, 1 -> ai_targetOrApproach). The handler is called and returns
- * back here; whatever registers it leaves behind (r1, r5, r8-r12) are
- * handed straight on to our caller. */
+/* Calls a handler through its code address: r0 = sub_state, r1 = handler.
+ * The handler's return values stay in the registers, as the wrapper leaves them. */
+static void call_sub_state_handler(u32 sub_state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = sub_state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Pushes the caller's LR, runs the AI sub-state handler for ai_state, pops LR.
+ * Returns the popped LR, which the adapter must return to. The table is indexed
+ * by the raw byte (ldr r1, [r1, r0]), so entry 0 is at +0 and entry 1 is at +4. */
+static u32 run_ai_substate_handler(u32 ai_state, u32 saved_lr) {
+    u32 sub_state = LD8(ai_state + oAIState_SubState);
+    u32 handler = LD32(A_off_810DA44 + sub_state);
+    u32 popped_lr;
+
+    /* register form: the handler's r3 result depends on the guest stack pointer,
+     * so the pushed LR must sit on the guest stack while the handler runs (push {lr}). */
+    SP -= 4;
+    ST32(SP, saved_lr);
+
+    call_sub_state_handler(sub_state, handler);
+
+    popped_lr = LD32(SP);   /* pop {pc}: the saved LR is the return address */
+    SP += 4;
+    return popped_lr;
+}
+
+/* sub_810DA24(r6 = AI state, lr = return address). The handler's results remain in
+ * the registers. Returning goes through LR, so LR is set to the popped return address. */
 Next sub_810DA24(void) {
-    u32 state = LD8(R6 + oAIState_SubState);
-
-    if (state == 0)
-        GUEST_CALL(sub_810DA4C);
-    else
-        GUEST_CALL(ai_targetOrApproach);
-
+    /* register form: the original returns by popping the saved LR into PC, so LR must
+     * hold that address before RETURN_TO_CALLER(). LR is a clobbered register. */
+    LR = run_ai_substate_handler(R6, LR);
     RETURN_TO_CALLER();
 }
 
@@ -392,31 +412,46 @@ Next sub_810DB20(void) {
 }
 
 /* ── sub_810DCCE ── */
-/* sub_810DCCE(r5 = battle object):
- * Lazily creates the object's auxiliary entity (type 4, parameter table 0x10B04)
- * on first call and stores its handle in ExtraVars+8; does nothing if it already
- * exists. r4 is saved/restored around the call, so it always passes through
- * unchanged. On the "already exists" path the flags are those of the handle
- * test; on the creation path they are whatever the creator call left. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battle_spawnOwnedObject54_result_sub_810DCCE;
+/* register form: generated wrapper: battle_spawnOwnedObject54 has no typed C interface yet */
+static inline call_battle_spawnOwnedObject54_result_sub_810DCCE call_battle_spawnOwnedObject54_sub_810DCCE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_spawnOwnedObject54);
+    return (call_battle_spawnOwnedObject54_result_sub_810DCCE){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define SPAWNED_OBJECT_SLOT (oBattleObject_ExtraVars + 8)
+#define SPAWN_OBJECT54_KIND 0x10B04
+
+/* Spawn this object's owned helper object (type 0x54 pool) once, and remember it
+ * in ExtraVars so later calls do nothing.
+ * Returns the value r0 ends with: the existing object, or the spawn result. */
+/* register form: callers read NZCV, which come from the "already spawned?" compare
+ * on one path and from the spawn routine on the other, so the compare's flags must
+ * be set here, before the call. */
+static u32 spawn_owned_object_once(u32 object) {
+    u32 spawned = LD32(object + SPAWNED_OBJECT_SLOT);
+
+    SET_FLAGS_CMP(spawned, 0);
+    if (spawned != 0)
+        return spawned;
+
+    spawned = call_battle_spawnOwnedObject54_sub_810DCCE(0, 0, 4, 0, SPAWN_OBJECT54_KIND, object).r0;
+    ST32(object + SPAWNED_OBJECT_SLOT, spawned);
+    return spawned;
+}
+
+/* sub_810DCCE(r5 = battle object) -> r0, flags; r4 is preserved */
 Next sub_810DCCE(void) {
-    u32 savedR4 = R4;
-    u32 handle = LD32(R5 + oBattleObject_ExtraVars + 8);
-
-    if (handle == 0) {
-        R0 = 0;
-        R1 = 0;
-        R2 = 4;
-        R3 = 0;
-        R4 = 0x10B04; /* creation parameter table */
-        GUEST_CALL(battle_spawnOwnedObject54);
-        ST32(R5 + oBattleObject_ExtraVars + 8, R0);
-    } else {
-        /* Already created: expose the handle and leave its comparison flags. */
-        R0 = handle;
-        SET_FLAGS_CMP(handle, 0);
-    }
-
-    R4 = savedR4;
+    u32 saved_r4 = R4;   /* the spawn call takes its object kind in r4 */
+    R0 = spawn_owned_object_once(R5);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
