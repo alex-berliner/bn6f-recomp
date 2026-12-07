@@ -1676,36 +1676,43 @@ Next IsNotSlipRunningAndNotInCutscene(void) {
 }
 
 /* ── sub_8034E3C ── */
-/* sub_8034E3C(r1 = table selector, r7 -> struct with halfword at +4):
- * Scan one of the u16 lists in off_8034E64 (picked by r1) for the halfword
- * [r7,#4].  Stops at the first match, else at the 0xFFFF terminator.
- * Returns r0 = r2 = byte offset of the match (or of the terminator) and
- * the Z flag from (found ? 0 : 1); r4 is written locally inside the
- * original but then restored from the stack, so it is preserved. */
-Next sub_8034E3C(void) {
-    u32 listBase = LD32(A_off_8034E64 + (R1 << 2)); /* pointer table entry */
-    u16 wanted   = LD16(R7 + 4);
+/* Result of scanning a 0xFFFF-terminated list of u16 entries. */
+typedef struct {
+    u32 offset;          /* byte offset of the match, or just past the terminator */
+    u32 hit_terminator;  /* 1 if the 0xFFFF end marker was reached, 0 on a match */
+} SearchResult;
 
+/* Scan the list selected by table_index for the u16 at record+4.
+ * The list is a sequence of u16 values ending with 0xFFFF. */
+static SearchResult find_list_entry(u32 table_index, u32 record) {
+    /* Pointer table of lists, one word per index. */
+    u32 list = LD32(A_off_8034E64 + table_index * 4);
+    u16 wanted = LD16(record + 4);
     u32 offset = 0;
-    u32 notFound;
 
     for (;;) {
-        u16 value = LD16(listBase + offset);
-        if (value == wanted) {
-            notFound = 0;
-            break;
+        u16 entry = LD16(list + offset);
+        if (entry == wanted) {
+            SearchResult found = { offset, 0 };
+            return found;
         }
         offset += 2;
-        if (value != 0xFFFF)
-            continue;
-        notFound = 1; /* hit the list terminator without a match */
-        break;
+        if (entry == 0xFFFF) {
+            SearchResult end = { offset, 1 };
+            return end;
+        }
     }
+}
 
-    R0 = offset;
-    R2 = offset;
-    SET_FLAGS_NZ(notFound);
-    /* r4 = 0/1 only feeds the flag test; pop {r4,r6,pc} restores the caller's r4 */
+/* sub_8034E3C(r1 = table index, r7 = record pointer) -> r0 = r2 = offset.
+ * r4 is not written: the original pushes and pops it, so it returns with its
+ * entry value (the terminator flag only lives in a local there).
+ * Flags: the original's tst r4, r4 sets Z when no terminator was hit. */
+Next sub_8034E3C(void) {
+    SearchResult result = find_list_entry(R1, R7);
+    R0 = result.offset;
+    R2 = result.offset;
+    SET_FLAGS_NZ(result.hit_terminator);
     RETURN_TO_CALLER();
 }
 

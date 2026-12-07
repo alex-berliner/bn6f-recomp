@@ -9,119 +9,187 @@
 #include "runtime.h"
 
 /* ── PlaySoundEffect ── */
-/* PlaySoundEffect: 080005CC-080005D4 THUMB, bn6f asm00_0.s:34
- * Thin wrapper around the m4a sound engine: forwards the caller's
- * arguments unchanged to m4a_800061E and returns with r1-r7 preserved
- * (as the original's push/pop does). Flags are whatever the callee
- * leaves behind, since the pop does not touch them. */
-Next PlaySoundEffect(void) {
-    u32 r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7;
-
-    GUEST_CALL(m4a_800061E);
-
-    R1 = r1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r10; bool z, n, c, v; } call_m4a_800061E_result_PlaySoundEffect;
+/* register form: generated wrapper: m4a_800061E has no typed C interface yet */
+static inline call_m4a_800061E_result_PlaySoundEffect call_m4a_800061E_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
     R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
+    GUEST_CALL(m4a_800061E);
+    return (call_m4a_800061E_result_PlaySoundEffect){ R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* PlaySoundEffect (080005CC): forwards r0/r2 to the sound routine m4a_800061E.
+ * The original pushes r1-r7 and lr before the call and pops them after it, so
+ * those registers come back with the values they had on entry. r10 and the
+ * flags are left as the sound routine sets them. */
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, lr, r10;
+} PlaySoundEffectResult;
+
+static PlaySoundEffectResult play_sound_effect(u32 arg_r0,
+                                               u32 entry_r1, u32 entry_r2,
+                                               u32 entry_r3, u32 entry_r4,
+                                               u32 entry_r5, u32 entry_r6,
+                                               u32 entry_r7, u32 entry_lr) {
+    call_m4a_800061E_result_PlaySoundEffect sound = call_m4a_800061E_PlaySoundEffect(arg_r0, entry_r2);
+
+    /* The saved registers are restored unchanged; only r10 comes from the callee. */
+    PlaySoundEffectResult out = {
+        entry_r1, entry_r2, entry_r3, entry_r4, entry_r5,
+        entry_r6, entry_r7, entry_lr, sound.r10
+    };
+    return out;
+}
+
+/* PlaySoundEffect(r0, r2) -> r10, with r1-r7 and lr restored to their entry values */
+Next PlaySoundEffect(void) {
+    PlaySoundEffectResult out = play_sound_effect(R0, R1, R2, R3, R4, R5, R6, R7, LR);
+    R1 = out.r1, R2 = out.r2, R3 = out.r3, R4 = out.r4, R5 = out.r5,
+    R6 = out.r6, R7 = out.r7, LR = out.lr, R10 = out.r10;
     RETURN_TO_CALLER();
 }
 
 /* ── PlayMusic ── */
-/* PlayMusic (0x080005D4): switch the background music to the given song.
- * r0 = song id. If the requested song is already the current one, nothing
- * happens; otherwise the id is recorded in the game state and the sound
- * engine is told to start it. Song 0x63 (the "music stopped" slot) is
- * handled by a special routine, everything else goes through the M4A player.
- * r1-r7 are saved around the call because the sound routines clobber them;
- * the song comparison flags survive on the "already playing" path. */
-Next PlayMusic(void) {
-    u32 song = R0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r10; bool z, n, c, v; } call_sound_dispatchTask_8000630_result;
+/* register form: generated wrapper: sound_dispatchTask_8000630 has no typed C interface yet */
+static inline call_sound_dispatchTask_8000630_result call_sound_dispatchTask_8000630(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(sound_dispatchTask_8000630);
+    return (call_sound_dispatchTask_8000630_result){ R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Save r1-r7 and the return address, exactly like the original's
-     * push {r1-r7,lr}, so the sound routines can trash them freely. */
-    u32 frame = SP - 32;
-    SP = frame;
-    ST32(frame + 0,  R1);
-    ST32(frame + 4,  R2);
-    ST32(frame + 8,  R3);
-    ST32(frame + 12, R4);
-    ST32(frame + 16, R5);
-    ST32(frame + 20, R6);
-    ST32(frame + 24, R7);
-    ST32(frame + 28, LR);
+typedef struct { u32 r10; bool z, n, c, v; } call_m4a_800061E_result;
+/* register form: generated wrapper: m4a_800061E has no typed C interface yet */
+static inline call_m4a_800061E_result call_m4a_800061E(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(m4a_800061E);
+    return (call_m4a_800061E_result){ R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 currentSong = LD8(gameState + oGameState_BGMusicIndicator);
+enum { BGM_TRACK_DISPATCH = 0x63 };
 
-    if (song == currentSong) {
-        /* Nothing to do; the flags from the song comparison survive. */
-        SET_FLAGS_CMP(song, currentSong);
+/* The original leaves C and V from its last flag-setting instruction, and the
+ * callees clobber r1-r3 (AAPCS scratch registers), so the adapter restores them. */
+typedef struct {
+    u32 r1, r2, r3;          /* entry values of r1-r3, written back by the adapter */
+    u32 flag_lhs, flag_rhs;  /* operands for SET_FLAGS_CMP that give the wanted C and V */
+} play_music_result;
+
+/* Finds CMP operands whose subtraction sets C (no borrow) and V (signed overflow)
+ * as requested. Lets the adapter set the flags without branching. */
+static void cmp_operands_for_cv(bool c, bool v, u32 *lhs, u32 *rhs) {
+    if (c) {
+        *lhs = v ? 0x80000000u : 0u;
+        *rhs = v ? 1u : 0u;
     } else {
-        ST8(gameState + oGameState_BGMusicIndicator, song);
+        *lhs = v ? 0x7FFFFFFFu : 0u;
+        *rhs = v ? 0xFFFFFFFFu : 1u;
+    }
+}
 
-        /* Both sound routines expect r7 to point at the game state. */
-        R7 = gameState;
-        if (song == 0x63) {
-            GUEST_CALL(sound_dispatchTask_8000630);
-        } else {
-            GUEST_CALL(m4a_800061E);
-        }
+/* Starts a track only when it differs from the current one. Track 0x63 goes
+ * through the sound dispatch task; every other track goes through m4a. */
+static play_music_result play_music(u32 toolkit, u32 song, u32 entry_r1,
+                                    u32 entry_r2, u32 entry_r3) {
+    play_music_result out;
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 current = LD8(game_state + oGameState_BGMusicIndicator);
+    bool carry, overflow;
+
+    out.r1 = entry_r1;
+    out.r2 = entry_r2;
+    out.r3 = entry_r3;
+
+    if (song == current) {
+        /* Unchanged track: flags are those of CMP(song, current). */
+        out.flag_lhs = song;
+        out.flag_rhs = current;
+        return out;
     }
 
-    /* pop {r1-r7}: restore the caller's registers across the call
-     * (the pc pop is handled by RETURN_TO_CALLER below). */
-    R1 = LD32(frame + 0);
-    R2 = LD32(frame + 4);
-    R3 = LD32(frame + 8);
-    R4 = LD32(frame + 12);
-    R5 = LD32(frame + 16);
-    R6 = LD32(frame + 20);
-    R7 = LD32(frame + 24);
-    SP = frame + 32;
+    ST8(game_state + oGameState_BGMusicIndicator, song);
+    if (song == BGM_TRACK_DISPATCH) {
+        call_sound_dispatchTask_8000630_result d =
+            call_sound_dispatchTask_8000630(song, entry_r2);
+        carry = d.c;
+        overflow = d.v;
+    } else {
+        call_m4a_800061E_result m = call_m4a_800061E(song, entry_r2);
+        carry = m.c;
+        overflow = m.v;
+    }
 
+    /* Flags are whatever the callee left. */
+    cmp_operands_for_cv(carry, overflow, &out.flag_lhs, &out.flag_rhs);
+    return out;
+}
+
+/* Thin adapter. Inputs: r0 = song, r2 = callee argument, r10 = toolkit pointer.
+ * Outputs: C and V (see above), with r1-r3 restored to their entry values. */
+Next PlayMusic(void) {
+    play_music_result res = play_music(R10, R0, R1, R2, R3);
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    SET_FLAGS_CMP(res.flag_lhs, res.flag_rhs);
     RETURN_TO_CALLER();
 }
 
 /* ── m4a_800061E ── */
-/* m4a_800061E(r0, r2 = arguments passed straight through):
- * Thin wrapper around the m4a sound driver's request entry point.
- * Calls sound_8000808 with the song-table routine pointer (thumb bit set)
- * in r3 and the current r10 value as an extra argument in r1.
- * sound_8000808 clobbers r10, so r10 is saved on the stack across the call
- * and restored afterwards, exactly as the original does. */
-Next m4a_800061E(void) {
-    u32 savedR10Slot = SP -= 4;
-    ST32(savedR10Slot, R10);
-
-    R1 = R10;
-    R3 = (A_m4a_SongNumStart | 1);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n, c, v; } call_sound_8000808_result_m4a_800061E;
+/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
+static inline call_sound_8000808_result_m4a_800061E call_sound_8000808_m4a_800061E(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(sound_8000808);
+    return (call_sound_8000808_result_m4a_800061E){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R10 = LD32(savedR10Slot);
-    SP += 4;
+/* m4a_800061E: forwards to sound_8000808 with r1 = the caller's r10 and
+ * r3 = the song-table callback address (m4a_SongNumStart + 1).
+ * r10 is restored to its entry value, so the callee's flags and r0 are what
+ * the caller sees. */
+static void m4a_forward_to_sound(u32 r0, u32 r2, u32 saved_r10) {
+    call_sound_8000808_m4a_800061E(r0, saved_r10, r2, A_m4a_SongNumStart + 1);
+}
 
+/* m4a_800061E(r0, r2, lr) -> the callee's r0 and flags are left in place */
+Next m4a_800061E(void) {
+    m4a_forward_to_sound(R0, R2, R10);
     RETURN_TO_CALLER();
 }
 
 /* ── sound_dispatchTask_8000630 ── */
-/* sound_dispatchTask_8000630(r0 = arg0, r2 = arg2, r4-r7/r10 = context):
- * Tail-wrapper around the sound engine's dispatcher sound_8000808.
- * It passes the caller's arguments straight through, supplies the
- * sound task entry point sound_tickAllMusicPlayers_814EA58 as the callback (r3), and hands
- * the caller's r10 to the callee as its second argument (r1) while
- * keeping r10 itself intact across the call.
- * Flags and r10 are returned to the caller unchanged from the callee. */
-Next sound_dispatchTask_8000630(void) {
-    u32 savedR10 = R10;
-
-    R1 = savedR10;                 /* second argument: caller's r10 */
-    R3 = A_sound_tickAllMusicPlayers_814EA58 | 1;        /* callback: sound task routine (thumb) */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n, c, v; } call_sound_8000808_result_sound_dispatchTask_8000630;
+/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
+static inline call_sound_8000808_result_sound_dispatchTask_8000630 call_sound_8000808_sound_dispatchTask_8000630(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(sound_8000808);
+    return (call_sound_8000808_result_sound_dispatchTask_8000630){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R10 = savedR10;                /* r10 is preserved across the call */
+/* sound_dispatchTask_8000630: forwards to sound_8000808 with the music tick routine as its
+ * last argument. arg0 and arg2 pass through unchanged, saved_r10 goes in as r1, and the
+ * address of sound_tickAllMusicPlayers_814EA58 (+1 for Thumb) goes in as r3. The flags are
+ * the ones sound_8000808 leaves behind, and r10 is preserved. */
+static void sound_dispatchTask(u32 arg0, u32 arg2, u32 saved_r10) {
+    call_sound_8000808_sound_dispatchTask_8000630(arg0, saved_r10, arg2, A_sound_tickAllMusicPlayers_814EA58 + 1);
+}
+
+/* sound_dispatchTask_8000630(r0 = arg0, r2 = arg2, r10 = saved_r10) -> nz c v (from callee) */
+Next sound_dispatchTask_8000630(void) {
+    sound_dispatchTask(R0, R2, R10);
     RETURN_TO_CALLER();
 }
 
@@ -2263,40 +2331,39 @@ Next BGScrollCB_BG3Diagonal3to2Scroll(void) {
 }
 
 /* ── BGScrollCB_BG1UpScroll ── */
+/* Scroll BG1 upward by one step: decrement the scroll counter by 4 and
+ * publish the counter divided by 16 as the BG1 vertical scroll.
+ * toolkit: the Toolkit pointer, which holds the render info pointer. */
+static void scroll_bg1_up(u32 toolkit) {
+    u32 counters = A_eBGScrollCBCounters;
+    u32 counter = LD32(counters + oBGScrollCBCounters_Counter0) - 4;
+    ST32(counters + oBGScrollCBCounters_Counter0, counter);
+
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info + oRenderInfo_BGScrollY, (u16)(counter >> 4));
+}
+
+/* BGScrollCB_BG1UpScroll: inputs r10 (Toolkit), lr; no outputs. */
 Next BGScrollCB_BG1UpScroll(void) {
-    /* Tick the BG1 scroll counter and update the BG1 vertical scroll.
-     * r10 = toolkit, whose RenderInfo has the scroll target. */
-
-    /* Load counter 0, subtract 4, store it back. */
-    u32 counter = LD32(A_eBGScrollCBCounters);
-    counter = counter - 4;
-    ST32(A_eBGScrollCBCounters, counter);
-
-    /* Convert counter to scroll position (divide by 16) and write it. */
-    u32 scroll = counter >> 4;
-    u32 renderInfoPtr = LD32(R10 + oToolkit_RenderInfoPtr);
-    ST16(renderInfoPtr + oRenderInfo_BGScrollY, scroll);
-
+    scroll_bg1_up(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── BGScrollCB_BG3UpScroll ── */
-/* BGScrollCB_BG3UpScroll:
- *   BG3 vertical scroll callback. Advances the shared counter0 by 4 pixels
- *   (scrolling up by 4 lines per frame) and stores the resulting scroll
- *   position in render info. Inputs: r10 = Toolkit ptr. Clobbers: r1, r3,
- *   nz, c, v. */
-Next BGScrollCB_BG3UpScroll(void) {
-    u32 counters = A_eBGScrollCBCounters;
-    u32 counter  = LD32(counters) - 4;
-    ST32(counters, counter);
+/* Step the BG3 scroll counter down by 4, then publish counter / 16 as the
+ * BG3 vertical scroll in the render info of the toolkit. */
+static void scroll_bg3_up(u32 toolkit) {
+    u32 counter_addr = A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0;
+    u32 counter = LD32(counter_addr) - 4;
+    ST32(counter_addr, counter);
 
-    /* (counter >> 4) is the per-tile scroll; the low 4 bits are the
-     * sub-tile offset. Store it as halfwords so the renderer can read it
-     * cheaply. */
-    u32 r1 = R10;
-    u32 render_info = LD32(r1 + oToolkit_RenderInfoPtr);
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
     ST16(render_info + oRenderInfo_BG3ScrollY, (u16)(counter >> 4));
+}
+
+/* BGScrollCB_BG3UpScroll(r10 = toolkit) -> no register outputs */
+Next BGScrollCB_BG3UpScroll(void) {
+    scroll_bg3_up(R10);
     RETURN_TO_CALLER();
 }
 

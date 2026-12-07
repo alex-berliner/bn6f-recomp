@@ -1566,30 +1566,61 @@ Next pet_menu_drawStatusIcons_8123E58(void) {
 }
 
 /* ── submenu_subchip_dispatch_812407C ── */
-/* submenu_subchip_dispatch_812407C(r5 = sub-chip submenu state):
- * Dispatch on the submenu's phase (/4 value in [state,#2]) and, once the
- * phase handler returns, update entity handlers, scene strips and background.
- * As in the original, the phase handler is entered with r0 = its jump-table
- * entry (Thumb address) and r1 = the phase word. */
-Next submenu_subchip_dispatch_812407C(void) {
-    u32 phase = LD8(R5 + 2);
-
-    R1 = phase;
-    switch (phase >> 2) {
-    case 0: R0 = 0x081240BD; GUEST_CALL(submenu_subchip_81240BC); break;
-    case 1: R0 = 0x081240D1; GUEST_CALL(submenu_subchip_81240D0); break;
-    case 2: R0 = 0x08124135; GUEST_CALL(submenu_subchip_8124134); break;
-    case 3: R0 = 0x08124145; GUEST_CALL(submenu_subchip_dispatch_8124144); break;
-    case 4: R0 = 0x081242D9; GUEST_CALL(submenu_subchip_81242D8); break;
-    case 5: R0 = 0x08124309; GUEST_CALL(submenu_subchip_8124308); break;
-    case 6: R0 = 0x08124341; GUEST_CALL(submenu_subchip_8124340); break;
-    }
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result call_entity_runAllUpdateHandlers_80465BC(void) {
     GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    GUEST_CALL(sub_812453C);
-    GUEST_CALL(background_updateSceneStrips_812475C);
+    return (call_entity_runAllUpdateHandlers_80465BC_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result call_battle_updateEStructSprites_80465F8(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_812453C_result;
+/* register form: generated wrapper: sub_812453C has no typed C interface yet */
+static inline call_sub_812453C_result call_sub_812453C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_812453C);
+    return (call_sub_812453C_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5; } call_background_updateSceneStrips_812475C_result;
+/* register form: generated wrapper: background_updateSceneStrips_812475C has no typed C interface yet */
+static inline call_background_updateSceneStrips_812475C_result call_background_updateSceneStrips_812475C(void) {
+    GUEST_CALL(background_updateSceneStrips_812475C);
+    return (call_background_updateSceneStrips_812475C_result){ R5 };
+}
+
+/* Calls the state-specific subchip handler from the jump table, then runs the
+ * four per-frame update passes in the original order.
+ * The table index is a raw byte offset into the table (ldr r0, [r0, r1]),
+ * so it is used unscaled, as the original does. */
+
+/* register form: the jump-table handler reads its state pointer from r5,
+ * which no typed parameter can express, so r5 is set here before the call. */
+static void call_subchip_handler(u32 handler_entry, u32 state_a5) {
+    R5 = state_a5;
+    GUEST_CALL_ADDR(handler_entry);
+}
+
+static void submenu_subchip_dispatch_submenu_subchip_dispatch_812407C(u32 state_a5) {
+    /* state->phase byte at +2 selects the handler (byte offset into the table) */
+    u32 handler_entry = LD32(A_jt_81240A0 + LD8(state_a5 + 2));
+    call_subchip_handler(handler_entry, state_a5);
+
+    call_entity_runAllUpdateHandlers_80465BC();
+    call_sub_812453C(call_battle_updateEStructSprites_80465F8().r5);
+    call_background_updateSceneStrips_812475C();
+}
+
+/* submenu_subchip_dispatch_812407C: (r5 = state) -> void */
+Next submenu_subchip_dispatch_812407C(void) {
+    submenu_subchip_dispatch_submenu_subchip_dispatch_812407C(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2042,50 +2073,72 @@ Next subchip_initGfx_81243B0(void) {
 }
 
 /* ── submenu_subchip_tickOamAndAdvanceAnimTable_81244EC ── */
-/* submenu_subchip_tickOamAndAdvanceAnimTable_81244EC(r5 = entity ptr, r10 = ?):
- * Per-frame entity update. Loads the active flag at +0xC; if zero, do nothing.
- * Otherwise packs an effect descriptor and dispatches a render/animation call
- * (battleObject_queueOamFromTableRow_811FAF4), then decrements a timer at +0x12; when it hits zero, calls
- * battleObject_advanceAnimTableBy0xFF_8120CC8 to fetch a new (state, duration) pair that is stored at +0xD
- * and +0x12 respectively. */
-Next submenu_subchip_tickOamAndAdvanceAnimTable_81244EC(void) {
-    /* The original pushes {r4, lr} and uses r4 = 0x40000000 as an argument
-     * to battleObject_queueOamFromTableRow_811FAF4, then pops r4 back, preserving it for the caller. */
-    u32 saved_r4 = R4;
-    R4 = 0x40000000;
-    u32 saved_lr = LR;
-
-    if (!LD8(R5 + 0xC))
-        goto end;
-
-    /* Effect descriptor: high word = 0x40000 | (field14 * 0x10 + 0x30). */
-    u32 effect_descriptor = 0x40000 | (LD16(R5 + 0x14) * 0x10 + 0x30);
-
-    /* Render/animation dispatch:
-     *   r1 = 0x10002, r2 = state byte (+0xD),
-     *   r3 = byte_8123F34,  r4 = 0x40000000. */
-    R0 = effect_descriptor;
-    R1 = 0x10002;
-    R2 = LD8(R5 + 0xD);
-    R3 = A_byte_8123F34;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result_submenu_subchip_tickOamAndAdvanceAnimTable_81244EC;
+/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
+static inline call_battleObject_queueOamFromTableRow_811FAF4_result_submenu_subchip_tickOamAndAdvanceAnimTable_81244EC call_battleObject_queueOamFromTableRow_811FAF4_submenu_subchip_tickOamAndAdvanceAnimTable_81244EC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
     GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
+    return (call_battleObject_queueOamFromTableRow_811FAF4_result_submenu_subchip_tickOamAndAdvanceAnimTable_81244EC){ R0, R2, R3, R5, R6, R7 };
+}
 
-    /* Decrement timer at +0x12 and test for zero. */
-    u8 duration = LD8(R5 + 0x12) - 1;
-    ST8(R5 + 0x12, duration);
-    SET_FLAGS_NZ(duration);
-    if (!ZERO_FLAG())
-        goto end;
-
-    /* Timer expired: ask battleObject_advanceAnimTableBy0xFF_8120CC8 for the next (state, duration) pair. */
-    R1 = A_dword_8123F3C;
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result;
+/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battleObject_advanceAnimTableBy0xFF_8120CC8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
-    ST8(R5 + 0xD, R0 & 0xFF);
-    ST8(R5 + 0x12, R1 & 0xFF);
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-end:
-    R4 = saved_r4;
-    LR = saved_lr;
+/* submenu_subchip_tickOamAndAdvanceAnimTable_81244EC: 081244EC-0812453C THUMB
+ *
+ * Per-frame tick for a subchip menu object (r5). If its draw flag (+0xC) is set,
+ * queue one OAM entry for the current animation row. Then count down the frame
+ * timer (+0x12). When it reaches zero, advance the animation table and store its
+ * new state back into the object.
+ *
+ * Returns the object pointer to keep in r5. The queue routine returns its own r5,
+ * and the original keeps using that value for the rest of the function. */
+static u32 tick_subchip_oam_and_anim(u32 obj) {
+    if (LD8(obj + 0xC) == 0)
+        return obj;
+
+    /* Queue this object's OAM entry: attr0 = 0x40000 | (anim row * 0x10 + 0x30). */
+    call_battleObject_queueOamFromTableRow_811FAF4_result_submenu_subchip_tickOamAndAdvanceAnimTable_81244EC queued =
+        call_battleObject_queueOamFromTableRow_811FAF4_submenu_subchip_tickOamAndAdvanceAnimTable_81244EC(
+            0x40000 | ((u32)LD16(obj + 0x14) * 0x10 + 0x30),
+            0x10002,
+            LD8(obj + 0xD),
+            A_byte_8123F34,
+            0x40000000);
+    obj = queued.r5;
+
+    /* Count down the frame timer. Keep the decremented value even when it is zero. */
+    u32 frames_left = (u32)LD8(obj + 0x12) - 1;
+    ST8(obj + 0x12, (u8)frames_left);
+    if (frames_left != 0)
+        return obj;
+
+    /* Timer expired: advance the animation table, starting from the queue result. */
+    call_battleObject_advanceAnimTableBy0xFF_8120CC8_result advanced =
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8(queued.r0, A_dword_8123F3C);
+    ST8(obj + 0xD, (u8)advanced.r0);
+    ST8(obj + 0x12, (u8)advanced.r1);
+    return obj;
+}
+
+/* submenu_subchip_tickOamAndAdvanceAnimTable_81244EC: r5 = object -> r5 */
+Next submenu_subchip_tickOamAndAdvanceAnimTable_81244EC(void) {
+    /* register form: the queue wrapper leaves r4 holding its argument (0x40000000);
+     * the original pops the entry value of r4 back from the stack before returning. */
+    u32 entry_r4 = R4;
+    R5 = tick_subchip_oam_and_anim(R5);
+    R4 = entry_r4;
     RETURN_TO_CALLER();
 }
 
@@ -2700,92 +2753,278 @@ Next sub_8124C30(void) {
 }
 
 /* ── sub_8124C94 ── */
-Next sub_8124C94(void) {
-    R0 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6; } call_battleObject_initChipSpriteSlotBuffer_8126818_result;
+/* register form: generated wrapper: battleObject_initChipSpriteSlotBuffer_8126818 has no typed C interface yet */
+static inline call_battleObject_initChipSpriteSlotBuffer_8126818_result call_battleObject_initChipSpriteSlotBuffer_8126818(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
+    return (call_battleObject_initChipSpriteSlotBuffer_8126818_result){ R5, R6 };
+}
 
-    R0 = 0;
-    R1 = 1;
+typedef struct { u32 r2, r5, r6; } call_e_setField13_result;
+/* register form: generated wrapper: e_setField13 has no typed C interface yet */
+static inline call_e_setField13_result call_e_setField13(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(e_setField13);
+    return (call_e_setField13_result){ R2, R5, R6 };
+}
 
-    /* Clear the byte at offset 0xD and copy 0x14->0x16 and 0x18->0x1A. */
-    ST8(R5 + 0xD, 0);
-    ST16(R5 + 0x16, LD16(R5 + 0x14));
-    ST16(R5 + 0x1A, LD16(R5 + 0x18));
-
-    /* If a screen fade is in progress, ignore Start/D-Pad so the player
-     * can't interrupt it. */
+typedef struct { u32 r3; bool z, n; } call_IsScreenFadeActive_result;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     GUEST_CALL(IsScreenFadeActive);
-    if (!ZERO_FLAG()) {
-        R0 = 0;
-        GUEST_CALL(menu_handleStartAndDpad_8125594);
+    return (call_IsScreenFadeActive_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r12; } call_menu_handleStartAndDpad_8125594_result;
+/* register form: generated wrapper: menu_handleStartAndDpad_8125594 has no typed C interface yet */
+static inline call_menu_handleStartAndDpad_8125594_result call_menu_handleStartAndDpad_8125594(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(menu_handleStartAndDpad_8125594);
+    return (call_menu_handleStartAndDpad_8125594_result){ R5, R8, R9, R10, R12 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_runTransition_8125444_result;
+/* register form: generated wrapper: battle_runTransition_8125444 has no typed C interface yet */
+static inline call_battle_runTransition_8125444_result call_battle_runTransition_8125444(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_runTransition_8125444);
+    return (call_battle_runTransition_8125444_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r7, r8, r9; } call_battle_drawCustFolderSlots_8125D10_result;
+/* register form: generated wrapper: battle_drawCustFolderSlots_8125D10 has no typed C interface yet */
+static inline call_battle_drawCustFolderSlots_8125D10_result call_battle_drawCustFolderSlots_8125D10(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_drawCustFolderSlots_8125D10);
+    return (call_battle_drawCustFolderSlots_8125D10_result){ R5, R7, R8, R9 };
+}
+
+typedef struct { u32 r5, r7; } call_sub_81264F4_result;
+/* register form: generated wrapper: sub_81264F4 has no typed C interface yet */
+static inline call_sub_81264F4_result call_sub_81264F4_sub_8124C94(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_81264F4);
+    return (call_sub_81264F4_result){ R5, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124C94;
+/* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
+static inline call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124C94 call_sprite_setStructHalfwordPairOnThree_8117084_sub_8124C94(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
+    return (call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124C94){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_sub_812674C_result_sub_8124C94;
+/* register form: generated wrapper: sub_812674C has no typed C interface yet */
+static inline call_sub_812674C_result_sub_8124C94 call_sub_812674C_sub_8124C94(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_812674C);
+    return (call_sub_812674C_result_sub_8124C94){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueBattleOamEntry_result;
+/* register form: generated wrapper: sprite_queueBattleOamEntry has no typed C interface yet */
+static inline call_sprite_queueBattleOamEntry_result call_sprite_queueBattleOamEntry(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_queueBattleOamEntry);
+    return (call_sprite_queueBattleOamEntry_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sub_8124C94: battle-object frame update.
+ * Clears the object's input latch, copies two halfword pairs, runs the
+ * fade check and transition/UI steps, then queues the object's sprites
+ * and battle OAM entry.
+ *
+ * Outputs: r1 r2 r3 r5 r7 r8 r9 r10 r11 r12 c v.
+ * The C and V flags are not set here. The last guest operation in this
+ * function is call_sprite_queueBattleOamEntry, which leaves its flags live,
+ * as the original's final flag-setting instruction does. The adapter only
+ * writes guest registers, which does not change the flags. */
+
+typedef struct {
+    u32 r1, r2, r3, r5, r7, r8, r9, r10, r11, r12;
+} BattleFrameResult;
+
+static BattleFrameResult battle_frame_update(u32 obj) {
+    BattleFrameResult out;
+
+    /* Reset the battle-object sprite slot buffer. */
+    call_battleObject_initChipSpriteSlotBuffer_8126818_result init =
+        call_battleObject_initChipSpriteSlotBuffer_8126818(0, obj);
+    obj = init.r5;
+
+    /* Set field 13 to 1. r2 from this call is passed on to the menu handler. */
+    call_e_setField13_result field = call_e_setField13(0, 1);
+    obj = field.r5;
+
+    /* Clear the flag byte at +0xD and copy two halfword pairs. */
+    ST8(obj + 0xD, 0);
+    ST16(obj + 0x16, LD16(obj + 0x14));
+    ST16(obj + 0x1A, LD16(obj + 0x18));
+
+    /* If the screen fade is active (Z clear), run the start/D-pad menu handler. */
+    call_IsScreenFadeActive_result fade = call_IsScreenFadeActive();
+    if (!fade.z) {
+        call_menu_handleStartAndDpad_8125594_result menu =
+            call_menu_handleStartAndDpad_8125594(0, field.r2, obj);
+        obj = menu.r5;
     }
 
-    GUEST_CALL(battle_runTransition_8125444);
-    GUEST_CALL(battle_drawCustFolderSlots_8125D10);
-    GUEST_CALL(sub_81264F4);
+    /* Transition and folder slot drawing. */
+    call_battle_runTransition_8125444_result trans =
+        call_battle_runTransition_8125444(obj);
+    obj = trans.r5;
 
-    /* Refresh the two sprites attached to this menu state. */
-    R0 = LD32(R5 + 0x58);
-    R1 = LD16(R5 + 0x12);
-    R2 = 4;
-    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
+    call_battle_drawCustFolderSlots_8125D10_result slots =
+        call_battle_drawCustFolderSlots_8125D10(obj);
+    obj = slots.r5;
 
-    R0 = LD32(R5 + 0x5C);
-    R1 = LD16(R5 + 0x1C);
-    R2 = 7;
-    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
+    call_sub_81264F4_result folder = call_sub_81264F4_sub_8124C94(obj);
+    obj = folder.r5;
 
-    GUEST_CALL(sub_812674C);
-    GUEST_CALL(sprite_queueBattleOamEntry);
+    /* Set up the two sprite structs from the object's pointers and halfwords. */
+    call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124C94 first =
+        call_sprite_setStructHalfwordPairOnThree_8117084_sub_8124C94(
+            LD32(obj + 0x58), LD16(obj + 0x12), 4);
+    obj = first.r5;
 
+    call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124C94 second =
+        call_sprite_setStructHalfwordPairOnThree_8117084_sub_8124C94(
+            LD32(obj + 0x5C), LD16(obj + 0x1C), 7);
+    obj = second.r5;
+
+    /* Layout step, then queue the battle OAM entry (last call, leaves C/V). */
+    call_sub_812674C_result_sub_8124C94 layout = call_sub_812674C_sub_8124C94(obj);
+    obj = layout.r5;
+
+    call_sprite_queueBattleOamEntry_result queued =
+        call_sprite_queueBattleOamEntry(obj);
+
+    /* r8/r9 last written by the folder slot draw, r10-r12 by the transition.
+     * Later calls do not write these registers. r1-r3, r5 and r7 come from
+     * the final OAM queue call. */
+    out.r1 = queued.r1;
+    out.r2 = queued.r2;
+    out.r3 = queued.r3;
+    out.r5 = queued.r5;
+    out.r7 = queued.r7;
+    out.r8 = slots.r8;
+    out.r9 = slots.r9;
+    out.r10 = trans.r10;
+    out.r11 = trans.r11;
+    out.r12 = trans.r12;
+    return out;
+}
+
+/* Thin adapter: sub_8124C94(r5 = battle object) -> r1 r2 r3 r5 r7..r12, c v */
+Next sub_8124C94(void) {
+    BattleFrameResult s = battle_frame_update(R5);
+    R1 = s.r1, R2 = s.r2, R3 = s.r3, R5 = s.r5, R7 = s.r7,
+    R8 = s.r8, R9 = s.r9, R10 = s.r10, R11 = s.r11, R12 = s.r12;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8124CE8 ── */
-/* sub_8124CE8: advance the counter at o+0x74 by 2 frames, clamp it at 0x8E
- * (then mark the state as 0x0C = finished/landed), reset another field to
- * 0xFFFFFFFF, refresh the sprite's two halfword pairs and run a few
- * follow-up animations/helper routines. */
-Next sub_8124CE8(void) {
-    u32 r0 = R0;
-    u32 lr = LR;
-
-    R0 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6; } call_battleObject_initChipSpriteSlotBuffer_8126818_result_sub_8124CE8;
+/* register form: generated wrapper: battleObject_initChipSpriteSlotBuffer_8126818 has no typed C interface yet */
+static inline call_battleObject_initChipSpriteSlotBuffer_8126818_result_sub_8124CE8 call_battleObject_initChipSpriteSlotBuffer_8126818_sub_8124CE8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
+    return (call_battleObject_initChipSpriteSlotBuffer_8126818_result_sub_8124CE8){ R5, R6 };
+}
 
-    /* Tick the per-sprite counter at o+0x74 down by 2 (note: it actually
-     * decrements, even though the disassembly uses 'sub'). The original
-     * uses 'sub' here; behavior must match exactly. */
-    u32 counter = LD32(R5 + 0x74) - 2;
-    ST32(R5 + 0x74, counter);
-
-    if ((s32)counter <= 0x8E) {
-        ST32(R5 + 0x74, 0x8E);
-        ST8(R5 + 2, 0x0C);
-    }
-
-    ST32(R5 + 0x70, 0xFF);
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_runTransition_8125444_result_sub_8124CE8;
+/* register form: generated wrapper: battle_runTransition_8125444 has no typed C interface yet */
+static inline call_battle_runTransition_8125444_result_sub_8124CE8 call_battle_runTransition_8125444_sub_8124CE8(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battle_runTransition_8125444);
+    return (call_battle_runTransition_8125444_result_sub_8124CE8){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3, r5, r7, r8, r9; } call_battle_drawCustFolderSlots_8125D10_result_sub_8124CE8;
+/* register form: generated wrapper: battle_drawCustFolderSlots_8125D10 has no typed C interface yet */
+static inline call_battle_drawCustFolderSlots_8125D10_result_sub_8124CE8 call_battle_drawCustFolderSlots_8125D10_sub_8124CE8(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battle_drawCustFolderSlots_8125D10);
+    return (call_battle_drawCustFolderSlots_8125D10_result_sub_8124CE8){ R3, R5, R7, R8, R9 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9; } call_submenu_redrawFolderScreen_result;
+/* register form: generated wrapper: submenu_redrawFolderScreen has no typed C interface yet */
+static inline call_submenu_redrawFolderScreen_result call_submenu_redrawFolderScreen(u32 r5) {
+    R5 = r5;
     GUEST_CALL(submenu_redrawFolderScreen);
+    return (call_submenu_redrawFolderScreen_result){ R3, R4, R5, R6, R7, R8, R9 };
+}
 
-    /* Update sprite frame/duration pair #4 from the live halfwords. */
-    R0 = LD32(R5 + 0x58);
-    R1 = LD16(R5 + 0x12);
-    R2 = 4;
+typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124CE8;
+/* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
+static inline call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124CE8 call_sprite_setStructHalfwordPairOnThree_8117084_sub_8124CE8(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
+    return (call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124CE8){ R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Update sprite frame/duration pair #7; the source halfword is
-     * conditional on the value at o+0x5C being 0x27. */
-    R1 = 0;
-    R0 = LD32(R5 + 0x5C);
-    if (R0 == 0x27) {
-        R1 = LD16(R5 + 0x1C);
+/* Battle object fields used by sub_8124CE8 (byte or word offsets from the object base). */
+#define OBJ_TIMER        0x74   /* word countdown */
+#define OBJ_TIMER_STATE  0x02   /* byte, set to 0x0C when the countdown expires */
+#define OBJ_PENDING      0x70   /* word, set to 0xFF on every pass */
+#define OBJ_SPRITE_PTR   0x58   /* word, first argument of the first sprite entry */
+#define OBJ_SPRITE_HALF  0x12   /* halfword, second argument of the first sprite entry */
+#define OBJ_FOLDER_ID    0x5C   /* word, compared against 0x27 */
+#define OBJ_FOLDER_HALF  0x1C   /* halfword, used only when the folder id is 0x27 */
+
+/* Counts the object's timer down, refreshes the transition and folder screens,
+ * and queues the two sprite entries. Calls can move the object pointer (r5),
+ * so it is threaded through every call. Flags are left by the final call. */
+static void update_folder_transition(u32 obj) {
+    obj = call_battleObject_initChipSpriteSlotBuffer_8126818_sub_8124CE8(0, obj).r5;
+
+    /* Count down by 2. Once the timer is at or below 0x8E, clamp it there
+     * and switch the object's state to 0x0C. */
+    u32 timer = LD32(obj + OBJ_TIMER) - 2;
+    ST32(obj + OBJ_TIMER, timer);
+    if ((s32)timer <= 0x8E) {
+        ST32(obj + OBJ_TIMER, 0x8E);
+        ST8(obj + OBJ_TIMER_STATE, 0x0C);
     }
-    R2 = 7;
-    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
 
+    ST32(obj + OBJ_PENDING, 0xFF);
+
+    obj = call_battle_runTransition_8125444_sub_8124CE8(obj).r5;
+    obj = call_battle_drawCustFolderSlots_8125D10_sub_8124CE8(obj).r5;
+    obj = call_submenu_redrawFolderScreen(obj).r5;
+
+    /* First sprite entry, list position 4. */
+    u32 spriteSource = LD32(obj + OBJ_SPRITE_PTR);
+    u16 spriteHalf = LD16(obj + OBJ_SPRITE_HALF);
+    obj = call_sprite_setStructHalfwordPairOnThree_8117084_sub_8124CE8(spriteSource, spriteHalf, 4).r5;
+
+    /* Second sprite entry, list position 7. The halfword is used only
+     * when the folder id is 0x27; otherwise it is 0. */
+    u32 folderId = LD32(obj + OBJ_FOLDER_ID);
+    u32 folderHalf = 0;
+    if (folderId == 0x27)
+        folderHalf = LD16(obj + OBJ_FOLDER_HALF);
+    call_sprite_setStructHalfwordPairOnThree_8117084_sub_8124CE8(folderId, folderHalf, 7);
+}
+
+/* sub_8124CE8(r5 = battle object) -> nothing; flags and r1-r3 come from the last callee. */
+Next sub_8124CE8(void) {
+    update_folder_transition(R5);
     RETURN_TO_CALLER();
 }
 

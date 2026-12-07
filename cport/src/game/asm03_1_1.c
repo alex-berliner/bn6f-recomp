@@ -1300,44 +1300,59 @@ Next sub_803BAE2(void) {
 }
 
 /* ── sub_803BB2C ── */
-/* sub_803BB2C(r0 = textArchive, r10 = toolkit):
- * Show a network text script chosen by the main jump table index.
- * r4-r7 are preserved despite callees clobbering r4/r5. */
-Next sub_803BB2C(void) {
-    u32 archive = R0;
-    u32 idx_ptr = LD32(R10 + oToolkit_MainJumptableIndexPtr);
-    u32 main_idx = LD8(idx_ptr);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_chatbox_runScriptAndSetWhiteDot803FE74_result;
+/* register form: generated wrapper: chatbox_runScriptAndSetWhiteDot803FE74 has no typed C interface yet */
+static inline call_chatbox_runScriptAndSetWhiteDot803FE74_result call_chatbox_runScriptAndSetWhiteDot803FE74(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScriptAndSetWhiteDot803FE74);
+    return (call_chatbox_runScriptAndSetWhiteDot803FE74_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Save callee-clobbered preserved registers (original does push {r4-r7,lr}) */
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_chatbox_runScript_803FD9C_result;
+/* register form: generated wrapper: chatbox_runScript_803FD9C has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_result call_chatbox_runScript_803FD9C(u32 r0, u32 r1, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FD9C);
+    return (call_chatbox_runScript_803FD9C_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    if (main_idx == 0x28 || main_idx == 0x30) {
-        /* Connection-request script */
-        R0 = A_TextScriptNetworkRequestConnection87F2A1C;
-        R1 = archive;
-        GUEST_CALL(chatbox_runScript_803FD9C);
-    } else if (main_idx == 0x4C) {
-        /* Enter-folder-name script; sub_8123360 picks variant 0 or 1 */
-        GUEST_CALL(sub_8123360);
-        R0 = LD32(A_TextScriptNetworkEnterFolderNamePtrs + (R0 << 2));
-        R1 = archive;
-        GUEST_CALL(chatbox_runScript_803FD9C);
+typedef struct { u32 r0, r4; } call_sub_8123360_result;
+/* register form: generated wrapper: sub_8123360 has no typed C interface yet */
+static inline call_sub_8123360_result call_sub_8123360(void) {
+    GUEST_CALL(sub_8123360);
+    return (call_sub_8123360_result){ R0, R4 };
+}
+
+/* Run the chatbox script for the current state, chosen by the main jumptable index.
+ * Returns r4 unchanged: the original restores r4 with pop {r4-r7,pc}, and the
+ * folder lookup clobbers it, so the adapter writes the entry value back. */
+static u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5, u32 toolkit) {
+    u8 state = LD8(LD32(toolkit + oToolkit_MainJumptableIndexPtr));
+
+    if (state == 0x28 || state == 0x30) {
+        /* Connection-request state */
+        call_chatbox_runScript_803FD9C(A_TextScriptNetworkRequestConnection87F2A1C, scriptIdx, r4, r5);
+    } else if (state == 0x4C) {
+        /* Enter-folder-name state: the script depends on the folder index */
+        call_sub_8123360_result folder = call_sub_8123360();
+        u32 scriptPtr = LD32(A_TextScriptNetworkEnterFolderNamePtrs + (folder.r0 << 2));
+        call_chatbox_runScript_803FD9C(scriptPtr, scriptIdx, folder.r4, r5);
     } else {
-        /* Fallback script with white-dot indicator */
-        R0 = A_TextScript87E36F8;
-        R1 = archive;
-        GUEST_CALL(chatbox_runScriptAndSetWhiteDot803FE74);
+        /* Default state */
+        call_chatbox_runScriptAndSetWhiteDot803FE74(A_TextScript87E36F8, scriptIdx);
     }
+    return r4;
+}
 
-    /* Restore preserved registers (original does pop {r4-r7,pc}) */
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-
+/* sub_803BB2C: picks and runs the chatbox script. The callee wrappers leave
+ * r0-r3 and the flags, so only r4 needs writing back. */
+Next sub_803BB2C(void) {
+    R4 = run_chatbox_script_for_state(R0, R4, R5, R10);
     RETURN_TO_CALLER();
 }
 

@@ -10321,32 +10321,65 @@ Next nullsub_8118FE0(void) {
 }
 
 /* ── sub_8118FE4 ── */
-/* sub_8118FE4(r5 = battle object, r10 = context):
- * Runs the object's event handler selected by its state byte at +9 (dispatch
- * table at off_8119010: entry 0 = battle_dispatchEventScript_8119018,
- * entry 1 = sprite_queueOamRowOf8_8119084). Afterwards, if the object's graphic (+4) differs
- * from the cached value (+0xC), restarts its sprite animation.
- * Outputs: r5/r10 passed through the handler, r11 likewise. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sub_8118FE4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_8118FE4;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sub_8118FE4 call_sprite_loadAnimationData_sub_8118FE4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_sub_8118FE4){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_sub_8118FE4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+/* register form: generated wrapper: sub_81190E0 has no typed C interface yet */
+static inline void call_sub_81190E0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_81190E0);
+}
+
+/* Jump to the object's state handler at code address `handler`, with the
+ * object in r5. This is the original's `mov lr, pc; bx r0` through a table entry. */
+static void call_state_handler(u32 handler, u32 obj) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R5 = obj;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the object's state handler (chosen by the byte at +9 from a table),
+ * then, if the requested animation state (+4) differs from the current one
+ * (+0xC), store the new state and reload the sprite's animation. */
+static void update_object_animation(u32 obj) {
+    u32 handler_index = LD8(obj + 9);
+    u32 handler = LD32(A_off_8119010 + handler_index);
+    call_state_handler(handler, obj);
+
+    u8 requested = LD8(obj + 4);
+    u8 current = LD8(obj + 0xC);
+    if (requested == current)
+        return;
+
+    ST8(obj + 0xC, requested);
+    call_sprite_setAnimation_sub_8118FE4(requested, obj);
+    call_sprite_loadAnimationData_sub_8118FE4(obj);
+    call_sprite_noShadow_sub_8118FE4(obj);
+    call_sub_81190E0(obj);
+}
+
+/* sub_8118FE4(r5 = object) -> r5 */
 Next sub_8118FE4(void) {
-    u32 state = LD8(R5 + 9);
-
-    /* Dispatch to the handler named by the state byte. */
-    R0 = state;
-    if (state == 0)
-        GUEST_CALL(battle_dispatchEventScript_8119018);
-    else
-        GUEST_CALL(sprite_queueOamRowOf8_8119084);
-
-    /* Only reload the sprite when the graphic actually changed. */
-    u32 graphic = LD8(R5 + 4);
-    if (graphic != LD8(R5 + 0xC)) {
-        ST8(R5 + 0xC, graphic);
-        R0 = graphic;
-        GUEST_CALL(sprite_setAnimation);
-        GUEST_CALL(sprite_loadAnimationData);
-        GUEST_CALL(sprite_noShadow);
-        GUEST_CALL(sub_81190E0);
-    }
+    update_object_animation(R5);
     RETURN_TO_CALLER();
 }
 

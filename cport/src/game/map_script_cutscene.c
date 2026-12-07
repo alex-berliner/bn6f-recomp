@@ -3575,27 +3575,45 @@ Next MapScriptSubCmd_free_all_spawned_ow_map_objects(void) {
 }
 
 /* ── CutsceneCmd_call_native_with_return_value ── */
-/* CutsceneCmd_call_native_with_return_value (0x08038028)
- *
- * Map-script cutscene command handler. It first pulls the next script word
- * (ReadMapScriptWord) and then invokes the native command routine whose
- * address the dispatcher left in R4. The native routine reports in R0:
- *   - 0  -> the command is still running, so advance the script cursor (R7)
- *           past this 5-byte command and tell the caller to continue (R0 = 1);
- *   - !=0 -> stop the script and report 0.
- */
-Next CutsceneCmd_call_native_with_return_value(void) {
-    R6 = 1;                          /* flag consumed by ReadMapScriptWord */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r6, r7; bool z, n; } call_ReadMapScriptWord_result_CutsceneCmd_call_native_with_return_value;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_CutsceneCmd_call_native_with_return_value call_ReadMapScriptWord_CutsceneCmd_call_native_with_return_value(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_CutsceneCmd_call_native_with_return_value){ R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    GUEST_CALL_ADDR(R4);             /* mov lr, pc; bx r4 -- run native handler */
+/* CutsceneCmd_call_native_with_return_value: 08038028-08038040 THUMB, bn6f map_script_cutscene.s:5679
+ *   inputs:  r1 r2 r3 r5 r7 r8 r9 r10 r11 r12 lr
+ *   outputs: nz r1 r2 r3 r4 r5 r7 r8 r9 r10 r11 r12
+ *   clobbers (unused by callers): c v r0 r6 lr
+ *   preserved: - */
 
-    if (ZERO_FLAG()) {               /* handler returned 0: keep going */
-        R7 += 5;                     /* skip this 5-byte script command */
-        R0 = 1;
-    } else {                         /* handler returned non-zero: halt script */
-        R0 = 0;
-    }
+/* Calls the native routine whose address ReadMapScriptWord returned. The routine
+ * returns success in the Z flag. On success the script cursor moves past this
+ * command (5 bytes). Returns true on success. */
+/* register form: the routine is called through its address with GUEST_CALL_ADDR, and the
+ * cursor advance must add 5 to the R7 that the routine leaves behind, which only the
+ * guest register holds after the call. */
+static bool call_native_and_advance(u32 routine_address, u32 cursor) {
+    R7 = cursor;
+    GUEST_CALL_ADDR(routine_address);
+    if (!ZERO_FLAG())
+        return false;
+    R7 = R7 + 5;
+    return true;
+}
+
+/* Reads the routine address from the script, runs it, and returns 1 on success, 0 on halt. */
+static u32 run_native_command(u32 cursor) {
+    call_ReadMapScriptWord_result_CutsceneCmd_call_native_with_return_value read = call_ReadMapScriptWord_CutsceneCmd_call_native_with_return_value(1, cursor);
+    return call_native_and_advance(read.r4, read.r7) ? 1 : 0;
+}
+
+Next CutsceneCmd_call_native_with_return_value(void) {
+    R0 = run_native_command(R7);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

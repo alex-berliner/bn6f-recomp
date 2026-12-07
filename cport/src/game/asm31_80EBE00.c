@@ -7200,54 +7200,85 @@ Next battle_aiAttackPhaseDispatch_80FE21E(void) {
 }
 
 /* ── sub_80FE240 ── */
-/* sub_80FE240(r5 = battle object ptr, r7 = AI attack vars ptr):
- * Advance the per-attack AI timer.  On the first tick it initialises the
- * attack and either fires it immediately or starts a delay countdown.
- * While the delay is active it decrements the countdown each tick; once
- * the countdown expires (or no delay was needed) it sets the trigger
- * field to 4, which the outer AI loop interprets as "attack now". */
-Next sub_80FE240(void) {
-    u32 aiVars = R7;
-    u32 battleObj = R5;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetAIDataUnk0x48Flag_result_sub_80FE240;
+/* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_GetAIDataUnk0x48Flag_result_sub_80FE240 call_GetAIDataUnk0x48Flag_sub_80FE240(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(GetAIDataUnk0x48Flag);
+    return (call_GetAIDataUnk0x48Flag_result_sub_80FE240){ R0, R3 };
+}
 
-    if (LD8(aiVars + oAIAttackVars_AttackElement) != 0) {
-        /* Already initialised – tick down the delay counter */
-        s32 remaining = (s32)LD16(aiVars + oAIAttackVars_StepTimer) - 1;
-        ST16(aiVars + oAIAttackVars_StepTimer, (u16)remaining);
+typedef struct { u32 r1, r3; } call_ClearAIDataUnk0x48Flag_result;
+/* register form: generated wrapper: ClearAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_ClearAIDataUnk0x48Flag_result call_ClearAIDataUnk0x48Flag(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ClearAIDataUnk0x48Flag);
+    return (call_ClearAIDataUnk0x48Flag_result){ R1, R3 };
+}
 
-        if (remaining > 0) {
-            /* Still waiting – return unchanged */
-            RETURN_TO_CALLER();
-        }
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_80FE240;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_sub_80FE240 call_PlaySoundEffect_sub_80FE240(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_sub_80FE240){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-        /* Countdown expired: fire the attack */
-        ST16(aiVars + oAIAttackVars_HitElement, 4);
-    } else {
-        /* First tick: set up the attack state */
-        ST8(aiVars + oAIAttackVars_AttackElement, 4);
-        ST8(aiVars + oAIAttackVars_TargetPanelX, 0);
-        ST8(aiVars + oAIAttackVars_TargetPanelY, 0);
+/* sub_80FE240: per-frame attack-step logic for the AI.
+ *  - If the attack has already started (AttackElement set), count the step timer
+ *    down. When it runs out, mark HitElement.
+ *  - Otherwise start the attack: reset the target panel, then check the unk48 ready
+ *    bit. If it is clear, mark HitElement and stop. If it is set, clear it, play the
+ *    start animation and sound, and arm the step timer.
+ * Returns the value r1 holds on exit. */
 
-        GUEST_CALL(GetAIDataUnk0x48Flag);
+/* Note: the disassembly stores HitElement with `strh r0, [r7,#oAIAttackVars_HitElement]`.
+ * The machine-translated C wrote to offset 0 of r7 instead. This port follows the
+ * disassembly. */
 
-        R1 = 0x20;  /* delay-required bit */
-        if ((R0 & R1) == 0) {
-            /* No delay: trigger the attack immediately */
-            ST16(aiVars + oAIAttackVars_HitElement, 4);
-        } else {
-            /* Delayed attack: clear the gate flag, begin countdown */
-            R0 = 0x20;
-            GUEST_CALL(ClearAIDataUnk0x48Flag);
+#define AI_UNK48_FLAG_MASK        0x20u  /* bit tested and cleared in GetAIDataUnk0x48Flag */
+#define AI_ATTACK_ELEMENT_START   4      /* value stored for AttackElement and HitElement */
+#define AI_START_ANIM             7      /* CurAnim set when the attack starts */
+#define AI_START_SOUND            0xE1   /* sound effect played when the attack starts */
+#define AI_STEP_TIMER_START       0x13   /* frames until the attack step expires */
 
-            ST8(battleObj + oBattleObject_CurAnim, 7);
-
-            R0 = 0xE1;
-            GUEST_CALL(PlaySoundEffect);
-
-            ST16(aiVars + oAIAttackVars_StepTimer, 0x13);  /* 19-tick delay */
-        }
+static u32 ai_attack_step_sub_80FE240(u32 attackVars, u32 battleObj, u32 r1, u32 r2) {
+    if (LD8(attackVars + oAIAttackVars_AttackElement) != 0) {
+        /* Attack already running: count down the step timer. */
+        s32 timer = (s32)LD16(attackVars + oAIAttackVars_StepTimer) - 1;
+        ST16(attackVars + oAIAttackVars_StepTimer, (u16)timer);
+        if (timer <= 0)
+            ST16(attackVars + oAIAttackVars_HitElement, AI_ATTACK_ELEMENT_START);
+        return r1;
     }
 
+    /* Attack not started yet: reset the target panel and mark the attack as started. */
+    ST8(attackVars + oAIAttackVars_AttackElement, AI_ATTACK_ELEMENT_START);
+    ST8(attackVars + oAIAttackVars_TargetPanelX, 0);
+    ST8(attackVars + oAIAttackVars_TargetPanelY, 0);
+
+    u32 unk48 = call_GetAIDataUnk0x48Flag_sub_80FE240(battleObj).r0;
+    if ((unk48 & AI_UNK48_FLAG_MASK) == 0) {
+        /* Ready bit not set: nothing to start. r1 still holds the mask from the test. */
+        ST16(attackVars + oAIAttackVars_HitElement, AI_ATTACK_ELEMENT_START);
+        return AI_UNK48_FLAG_MASK;
+    }
+
+    /* Ready bit set: consume it and start the attack. */
+    call_ClearAIDataUnk0x48Flag_result cleared =
+        call_ClearAIDataUnk0x48Flag(AI_UNK48_FLAG_MASK, battleObj);
+    ST8(battleObj + oBattleObject_CurAnim, AI_START_ANIM);
+    call_PlaySoundEffect_sub_80FE240(AI_START_SOUND, r2);
+    ST16(attackVars + oAIAttackVars_StepTimer, AI_STEP_TIMER_START);
+    return cleared.r1;
+}
+
+/* sub_80FE240(r1 = unused on entry, r2, r5 = battle object, r7 = attack vars) -> r1 */
+Next sub_80FE240(void) {
+    R1 = ai_attack_step_sub_80FE240(R7, R5, R1, R2);
     RETURN_TO_CALLER();
 }
 

@@ -853,34 +853,58 @@ Next GetCurPETNaviStatsHword(void) {
 }
 
 /* ── applyChipAllianceEffect_8013AE4 ── */
-/* applyChipAllianceEffect_8013AE4(r5 = battle object):
- * Applies a navi-stat bonus stored in the object's collision data: byte 0xA4
- * of the collision data is the stat id and byte 0xA5 is the bonus amount.
- * Only stat ids 0x18 and 0x19 are processed; the current value of the stat is
- * read, raised by the bonus (capped at 7) and written back. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_applyChipAllianceEffect_8013AE4;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_applyChipAllianceEffect_8013AE4 call_GetBattleNaviStatsByte_AllianceFromBattleObject_applyChipAllianceEffect_8013AE4(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_applyChipAllianceEffect_8013AE4){ R0, R6 };
+}
+
+typedef struct { u32 r6, r7; bool c, v; } call_SetBattleNaviStatsByte_AllianceFromBattleObject_result;
+/* register form: generated wrapper: SetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_SetBattleNaviStatsByte_AllianceFromBattleObject_result call_SetBattleNaviStatsByte_AllianceFromBattleObject(u32 r1, u32 r2, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(SetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_SetBattleNaviStatsByte_AllianceFromBattleObject_result){ R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Collision-data bytes read by the chip-alliance effect. */
+#define COLLISION_EFFECT_KIND    0xA4  /* u8: 0 = no effect, 0x18/0x19 = alliance chip */
+#define COLLISION_EFFECT_AMOUNT  0xA5  /* u8: amount to add to the alliance */
+#define ALLIANCE_MAX             7
+
+/* Adds the collision amount to the battle object's alliance, capped at ALLIANCE_MAX.
+ * Only alliance-chip effects (kind 0x18 or 0x19) apply. */
+static void apply_chip_alliance_effect(u32 battle_object) {
+    u32 collision = LD32(battle_object + oBattleObject_CollisionDataPtr);
+    u32 effect_kind = LD8(collision + COLLISION_EFFECT_KIND);
+
+    if (effect_kind == 0)
+        return;
+    if (effect_kind != 0x18 && effect_kind != 0x19)
+        return;
+
+    /* Read the amount before the call, as the original does. */
+    u32 amount = LD8(collision + COLLISION_EFFECT_AMOUNT);
+    u32 current_alliance =
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_applyChipAllianceEffect_8013AE4(effect_kind, battle_object).r0;
+
+    s32 new_alliance = (s32)(amount + current_alliance);
+    if (new_alliance > ALLIANCE_MAX)
+        new_alliance = ALLIANCE_MAX;
+
+    /* effect_kind is 0x18 or 0x19, always below the original's 0x64 check, so the store is unconditional here. */
+    call_SetBattleNaviStatsByte_AllianceFromBattleObject(effect_kind, (u32)new_alliance, battle_object);
+}
+
+/* applyChipAllianceEffect_8013AE4(r5 = battle object) */
 Next applyChipAllianceEffect_8013AE4(void) {
-    u32 collisionData = LD32(R5 + oBattleObject_CollisionDataPtr);
-
-    u32 statId = LD8(collisionData + 0xA4);
-    if (statId == 0)
-        RETURN_TO_CALLER(); /* collision carries no stat change */
-
-    u32 amount = LD8(collisionData + 0xA5);
-    if (statId == 0x18 || statId == 0x19) {
-        R1 = statId;
-        GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-
-        u32 value = amount + R0;
-        if ((s32)value > 7)
-            value = 7; /* stats never exceed 7 */
-
-        if ((s32)statId < 0x64) {
-            R1 = statId;
-            R2 = value;
-            GUEST_CALL(SetBattleNaviStatsByte_AllianceFromBattleObject);
-        }
-    }
-
+    apply_chip_alliance_effect(R5);
     RETURN_TO_CALLER();
 }
 

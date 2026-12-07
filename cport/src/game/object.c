@@ -401,52 +401,69 @@ Next sub_800BDB2(void) {
 }
 
 /* ── sub_800BDD0 ── */
-/* sub_800BDD0:
- *   inputs:  r5 r10 lr
- *   outputs: r5 r10
- *   clobbers: nz c v r0 r1 r2 r3 lr
- *   preserved: r4 r5 r6 r7 r10
- *
- * Drives the battle object's animation/phase logic for a specific action id range.
- * If the object's Unk_30 maps into the 0xDD..0x118 window AND a paired table lookup
- * returns 0xBA, we kick off a panel-targeted sub-animation (object_setBattleEffectParam2_800B884) and a
- * panel-XY routine (sub_800ABC6), then set CurPhaseAndPhaseInitialized = 4.
- * Otherwise we advance CurAction by 4 and zero out CurPhaseAndPhaseInitialized. */
-Next sub_800BDD0(void) {
-    u32 unk30 = LD16(R5 + oBattleObject_ChipID);
-    u32 actionWindow = unk30 - 0xDD;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; } call_getTable2036720EntryFields_802CE78_result;
+/* register form: generated wrapper: getTable2036720EntryFields_802CE78 has no typed C interface yet */
+static inline call_getTable2036720EntryFields_802CE78_result call_getTable2036720EntryFields_802CE78(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getTable2036720EntryFields_802CE78);
+    return (call_getTable2036720EntryFields_802CE78_result){ R0, R1, R2, R3 };
+}
 
-    if (actionWindow <= 0x3B) {
-        u32 alliance = LD8(R5 + oBattleObject_Alliance);
-        R0 = alliance ^ 1;
-        R1 = 0;
-        GUEST_CALL(getTable2036720EntryFields_802CE78);
+/* register form: generated wrapper: object_setBattleEffectParam2_800B884 has no typed C interface yet */
+static inline void call_object_setBattleEffectParam2_800B884(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_setBattleEffectParam2_800B884);
+}
 
-        if (R0 == 0xBA) {
-            R0 = LD8(R5 + oBattleObject_Alliance);
-            R1 = 4;
-            GUEST_CALL(object_setBattleEffectParam2_800B884);
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r10; } call_sub_800ABC6_result;
+/* register form: generated wrapper: sub_800ABC6 has no typed C interface yet */
+static inline call_sub_800ABC6_result call_sub_800ABC6(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_800ABC6);
+    return (call_sub_800ABC6_result){ R1, R2, R3, R5, R6, R7, R10 };
+}
 
-            R0 = LD8(R5 + oBattleObject_PanelX);
-            R1 = LD8(R5 + oBattleObject_PanelY);
-            GUEST_CALL(sub_800ABC6);
+/* Battle-object step: if the object's chip ID is in range and the side's table
+ * accepts it, run the attack setup and move the object to phase 4. Otherwise
+ * advance its action by 4 and reset its phase. */
 
-            R0 = 4;
-            SET_FLAGS_NZ(R0);
-            ST16(R5 + oBattleObject_CurPhaseAndPhaseInitialized, R0);
-            RETURN_TO_CALLER();
-        }
+#define CHIP_ID_RANGE_BASE 0xDD   /* chip IDs 0xDD..0xDD+0x3B are candidates */
+#define CHIP_ID_RANGE_MAX  0x3B
+#define TABLE_ACCEPT_VALUE 0xBA   /* getTable2036720EntryFields result meaning "accept" */
+#define SETUP_PHASE        4      /* value stored once setup has run */
+#define ACTION_ADVANCE     4      /* CurAction step taken when setup is rejected */
+
+static void battle_object_try_setup(u32 object) {
+    /* Unsigned wrap-around: IDs below the base become huge and fail the range test. */
+    u32 chip_index = (u32)LD16(object + oBattleObject_ChipID) - CHIP_ID_RANGE_BASE;
+    u32 side = LD8(object + oBattleObject_Alliance) ^ 1;
+
+    bool accepted = chip_index <= CHIP_ID_RANGE_MAX
+        && call_getTable2036720EntryFields_802CE78(side).r0 == TABLE_ACCEPT_VALUE;
+
+    if (!accepted) {
+        ST8(object + oBattleObject_CurAction,
+            (u8)(LD8(object + oBattleObject_CurAction) + ACTION_ADVANCE));
+        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        return;
     }
 
-    /* Default path: skip the panel animation, just advance CurAction and clear phase. */
-    u32 curAction = LD8(R5 + oBattleObject_CurAction);
-    curAction += 4;
-    SET_FLAGS_ADD(curAction - 4, 4);
-    ST8(R5 + oBattleObject_CurAction, curAction);
+    call_object_setBattleEffectParam2_800B884(LD8(object + oBattleObject_Alliance), 4);
 
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
-    ST16(R5 + oBattleObject_CurPhaseAndPhaseInitialized, R0);
+    /* sub_800ABC6 may change r5 (the object pointer), so store through the
+     * r5 value it returns, as the original does. */
+    call_sub_800ABC6_result after = call_sub_800ABC6(
+        LD8(object + oBattleObject_PanelX),
+        LD8(object + oBattleObject_PanelY));
+    ST16(after.r5 + oBattleObject_CurPhaseAndPhaseInitialized, SETUP_PHASE);
+}
+
+/* sub_800BDD0: r5 = battle object. Result is in the object itself. */
+Next sub_800BDD0(void) {
+    battle_object_try_setup(R5);
     RETURN_TO_CALLER();
 }
 

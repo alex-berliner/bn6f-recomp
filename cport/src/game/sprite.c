@@ -69,68 +69,54 @@ Next sprite_chatbox_80026D6(void) {
 }
 
 /* ── sprite_load ── */
-/* sprite_load:
- *   inputs:  r0 r1 r2 r5 lr
- *   outputs: r1 r4 r5
- *   clobbers: nz c v r0 r2 r3 lr
- *   preserved: r4 r5
- *
- * Loads a sprite for an object. r0 points to sprite data, r1/r2 form a sprite ID,
- * and r5 points at the object header. Clears the object's "loaded" bit, locates the
- * sprite via the lookup table (falling back to SpritePointersList and a white-dot
- * placeholder), then installs it. r1 (the original r0) is stashed in the sprite's
- * Unk_03 field. */
-Next sprite_load(void) {
-    u32 object_base = R5;
-    u32 r0_in = R0, r1_in = R1, r2_in = R2;
-
-    /* Clear bit 3 (0x8) of the object's flags. */
-    ST8(R5, LD8(R5) & (u8)~8);
-
-    /* Advance R5 past the per-type header (high nibble of TypeAndSpriteOffset). */
-    u8 tso = LD8(object_base + oObjectHeader_TypeAndSpriteOffset);
-    u32 sprite = object_base + ((tso >> 4) << 4);
-    R5 = sprite;
-
-    /* push {r0-r2}, then r0 = (r1 << 8) | r2 for the lookup. */
-    u32 sp = SP - 12; SP = sp;
-    ST32(sp + 0, r0_in);
-    ST32(sp + 4, r1_in);
-    ST32(sp + 8, r2_in);
-    R0 = (r1_in << 8) | r2_in;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_lookupValueForIdInTableAt_200DCA0_8002986_result;
+/* register form: generated wrapper: lookupValueForIdInTableAt_200DCA0_8002986 has no typed C interface yet */
+static inline call_lookupValueForIdInTableAt_200DCA0_8002986_result call_lookupValueForIdInTableAt_200DCA0_8002986(u32 r0) {
+    R0 = r0;
     GUEST_CALL(lookupValueForIdInTableAt_200DCA0_8002986);
-    u32 found = R0;
+    return (call_lookupValueForIdInTableAt_200DCA0_8002986_result){ R0, R5 };
+}
 
-    /* pop {r1-r3} rotates r0->r1, r1->r2, r2->r3. */
-    u32 new_r1 = LD32(sp + 0);  /* = original r0 */
-    u32 new_r2 = LD32(sp + 4);  /* = original r1 */
-    u32 new_r3 = LD32(sp + 8);  /* = original r2 */
-    SP += 12;
+/* register form: generated wrapper: sprite_initialize has no typed C interface yet */
+static inline void call_sprite_initialize(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_initialize);
+}
 
-    if (found == 0) {
-        /* Fallback: SpritePointersList[r1], then index by r2*4. */
-        u32 list_entry = LD32(A_SpritePointersList + new_r2);
-        new_r3 <<= 2;
-        u32 sprite_data = LD32(list_entry + new_r3);
-        if ((s32)sprite_data < 0) {
-            R0 = A_spriteWhiteDot;
-        } else {
-            R0 = sprite_data;
-        }
+#define SPRITE_LOAD_CLEARED_OBJECT_FLAG 0x08
+
+/* Load a sprite into an object's sprite data.
+ * category is a byte offset into SpritePointersList and index selects the sprite
+ * within that category. flags2 is stored in the sprite's SpriteFlags2 and returned. */
+static u32 load_object_sprite(u32 flags2, u32 category, u32 index, u32 object) {
+    u32 objectFlags = LD8(object + oObjectHeader_Flags);
+    ST8(object + oObjectHeader_Flags, objectFlags & ~SPRITE_LOAD_CLEARED_OBJECT_FLAG);
+
+    /* The high nibble of this header byte is the offset of the sprite data in the object */
+    u32 sprite = object + (LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0);
+
+    /* Use the sprite listed for this id in the table at 0x200DCA0, if there is one */
+    u32 spriteData = call_lookupValueForIdInTableAt_200DCA0_8002986((category << 8) | index).r0;
+    if (spriteData == 0) {
+        u32 categoryList = LD32(A_SpritePointersList + category);
+        spriteData = LD32(categoryList + index * 4);
+        /* Entries with the top bit set fall back to the white dot placeholder */
+        if ((s32)spriteData < 0)
+            spriteData = A_spriteWhiteDot;
     }
 
-    /* push {r1}; bl sprite_initialize; pop {r1} -- preserve r1 across the call. */
-    R1 = new_r1;
-    GUEST_CALL(sprite_initialize);
-    R1 = new_r1;
+    call_sprite_initialize(spriteData, sprite);
+    ST8(sprite + oObjectSprite_SpriteFlags2, flags2);
+    return flags2;
+}
 
-    /* Stash the requested id (original r0) into the sprite's Unk_03 field. */
-    R5 = sprite;
-    ST8(R5 + oObjectSprite_SpriteFlags2, (u8)R1);
-
-    /* Restore preserved r5 (r4 is never touched in the register file). */
-    R5 = object_base;
+/* sprite_load(r0 = SpriteFlags2, r1 = category, r2 = index, r5 = object) -> r1 = SpriteFlags2 */
+Next sprite_load(void) {
+    u32 object = R5;
+    R1 = load_object_sprite(R0, R1, R2, object);
+    R5 = object;    /* r5 is preserved, though sprite_initialize was given the sprite pointer */
     RETURN_TO_CALLER();
 }
 

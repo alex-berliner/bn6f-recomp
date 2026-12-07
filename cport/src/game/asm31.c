@@ -5651,57 +5651,104 @@ Next t3_0x9_80C5DDC(void) {
 }
 
 /* ── sub_80C5E00 ── */
-/* sub_80C5E00(r5 = battleObject, r8 = ?, r10 = ?):
- * Initialize a battle object's spawn state: position from panels, copy Param2 into Timer,
- * build and present its collision data, and advance the state machine to CUR_STATE_UPDATE.
- *   inputs:  r5 r8 r10 lr
- *   outputs: r5 r8
- *   clobbers: nz c v r0 r1 r2 r3 lr
- *   preserved: r4 r5 r6 r7 */
-Next sub_80C5E00(void) {
-    /* Place the object according to its panel coordinates. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_setCoordinatesFromPanels);
+}
 
-    /* Param2 becomes the new Timer value. */
-    ST16(R5 + oBattleObject_Timer, LD8(R5 + oBattleObject_Param2));
-
-    /* Try to allocate collision data; bail and free the object on failure. */
+typedef struct { u32 r0, r4; } call_object_createCollisionData_result;
+/* register form: generated wrapper: object_createCollisionData has no typed C interface yet */
+static inline call_object_createCollisionData_result call_object_createCollisionData(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_createCollisionData);
-    SET_FLAGS_CMP(R0, 0);
-    if (R0 == 0) {
-        GUEST_CALL(object_freeMemory);
-        RETURN_TO_CALLER();
-    }
+    return (call_object_createCollisionData_result){ R0, R4 };
+}
 
-    /* Pick collision flags based on Param3:
-     *   0 -> 3, 1 -> 1, anything else -> 0. */
-    R3 = 3;
-    u8 param3 = LD8(R5 + oBattleObject_Param3);
-    if (param3 != 0) {
-        R3 = 1;
-        if (param3 != 1) {
-            R3 = 0;
-        }
-    }
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_sub_80C5E00;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_sub_80C5E00 call_object_freeMemory_sub_80C5E00(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_sub_80C5E00){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* hand = 0xA, group = 5, flags as chosen above. */
-    R1 = 0xA;
-    R2 = 5;
+typedef struct { u32 r1, r2, r4, r6, r7; } call_object_setupCollisionData_result;
+/* register form: generated wrapper: object_setupCollisionData has no typed C interface yet */
+static inline call_object_setupCollisionData_result call_object_setupCollisionData(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
     GUEST_CALL(object_setupCollisionData);
+    return (call_object_setupCollisionData_result){ R1, R2, R4, R6, R7 };
+}
 
-    /* No hit effect. */
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
+typedef struct { u32 r3; } call_object_setCollisionHitEffect_result;
+/* register form: generated wrapper: object_setCollisionHitEffect has no typed C interface yet */
+static inline call_object_setCollisionHitEffect_result call_object_setCollisionHitEffect(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(object_setCollisionHitEffect);
+    return (call_object_setCollisionHitEffect_result){ R3 };
+}
 
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_sub_80C5E00;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_sub_80C5E00 call_object_clearCollisionRegion_sub_80C5E00(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_sub_80C5E00){ R1 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r8; bool c, v; } call_object_presentCollisionData_result_sub_80C5E00;
+/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
+static inline call_object_presentCollisionData_result_sub_80C5E00 call_object_presentCollisionData_sub_80C5E00(u32 r1, u32 r5, u32 r8) {
+    R1 = r1;
+    R5 = r5;
+    R8 = r8;
     GUEST_CALL(object_presentCollisionData);
+    return (call_object_presentCollisionData_result_sub_80C5E00){ R1, R2, R3, R4, R5, R6, R8, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Move into the running (update) phase of the state machine. */
-    R0 = CUR_STATE_UPDATE;
-    SET_FLAGS_NZ(R0);
-    ST32(R5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, R0);
+/* Map the object's Param3 to the mode passed to object_setupCollisionData:
+ * 0 -> 3, 1 -> 1, anything else -> 0. */
+static u32 collision_mode_from_param3(u8 param3) {
+    if (param3 == 0)
+        return 3;
+    if (param3 == 1)
+        return 1;
+    return 0;
+}
 
+/* Rebuild the object's collision for this update. If no collision data can be
+ * created, free the object's memory and stop. Otherwise set up the data, present
+ * it, and move the object to its update state. */
+static void rebuild_object_collision(u32 obj, u32 arg8) {
+    call_object_setCoordinatesFromPanels(obj);
+
+    ST16(obj + oBattleObject_Timer, LD8(obj + oBattleObject_Param2));
+
+    call_object_createCollisionData_result created = call_object_createCollisionData(obj);
+    if (created.r0 == 0) {
+        call_object_freeMemory_sub_80C5E00(obj);
+        return;
+    }
+
+    u32 mode = collision_mode_from_param3(LD8(obj + oBattleObject_Param3));
+    call_object_setupCollisionData(created.r0, 10, 5, mode, obj);
+    call_object_setCollisionHitEffect(0, obj);
+
+    u32 region = call_object_clearCollisionRegion_sub_80C5E00(obj).r1;
+    u32 presentedObj = call_object_presentCollisionData_sub_80C5E00(region, obj, arg8).r5;
+    ST32(presentedObj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+}
+
+/* sub_80C5E00(r5 = object, r8 = arg8) */
+Next sub_80C5E00(void) {
+    rebuild_object_collision(R5, R8);
     RETURN_TO_CALLER();
 }
 
@@ -6347,56 +6394,103 @@ Next battle_spawnTypeFObjectInitState_80C6548(void) {
 }
 
 /* ── sub_80C6964 ── */
-/* sub_80C6964 (r5 = battle object, r8/r10 = caller state passed through):
- * Spawn-time initialization for an object: move it to the pixel position of
- * its current panel, point ExtraVars at its per-type record in byte_80C68D4,
- * face it in the direction it advances in, and set up its collision data.
- * If collision data cannot be allocated the object is freed immediately;
- * otherwise it is handed collision ID 0x3D and switched to CUR_STATE_UPDATE.
- * r5 and r8 are left untouched for the caller. */
-Next sub_80C6964(void) {
-    u32 obj = R5;
-    u32 savedR7 = R7; /* the original pushes r7 and restores it on both exits */
-
-    /* Place the object at the pixel coordinates of its panel. */
-    R0 = LD8(obj + oBattleObject_PanelX);
-    R1 = LD8(obj + oBattleObject_PanelY);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_object_getCoordinatesForPanels_result;
+/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
+static inline call_object_getCoordinatesForPanels_result call_object_getCoordinatesForPanels_sub_80C6964(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(object_getCoordinatesForPanels);
-    ST32(obj + oBattleObject_X, R0);
-    ST32(obj + oBattleObject_Y, R1);
+    return (call_object_getCoordinatesForPanels_result){ R0, R1, R2 };
+}
 
-    /* ExtraVars selects this object's 6-byte record in the type table. */
-    u32 extraVars = A_byte_80C68D4 + LD8(obj + oBattleObject_Param1) * 6;
-    R7 = extraVars; /* the callees below are invoked with r7 pointing at it */
-    ST32(obj + oBattleObject_ExtraVars, extraVars);
-
-    /* The object moves toward whatever is in front of it. */
+typedef struct { u32 r0; } call_object_getFrontDirection_result;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result call_object_getFrontDirection(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_getFrontDirection);
-    ST32(obj + oBattleObject_XVelocity, R0);
+    return (call_object_getFrontDirection_result){ R0 };
+}
 
-    /* Allocate collision data; if that fails, free the object and bail out. */
+typedef struct { u32 r0, r4; } call_object_createCollisionData_result_sub_80C6964;
+/* register form: generated wrapper: object_createCollisionData has no typed C interface yet */
+static inline call_object_createCollisionData_result_sub_80C6964 call_object_createCollisionData_sub_80C6964(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_createCollisionData);
-    if (R0 == 0) {
-        GUEST_CALL(object_freeMemory);
-        R7 = savedR7;
-        RETURN_TO_CALLER();
+    return (call_object_createCollisionData_result_sub_80C6964){ R0, R4 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_sub_80C6964;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_sub_80C6964 call_object_freeMemory_sub_80C6964(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_sub_80C6964){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r6, r7; } call_object_setupCollisionData_result_sub_80C6964;
+/* register form: generated wrapper: object_setupCollisionData has no typed C interface yet */
+static inline call_object_setupCollisionData_result_sub_80C6964 call_object_setupCollisionData_sub_80C6964(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(object_setupCollisionData);
+    return (call_object_setupCollisionData_result_sub_80C6964){ R4, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r8; bool c, v; } call_object_presentCollisionData_result_sub_80C6964;
+/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
+static inline call_object_presentCollisionData_result_sub_80C6964 call_object_presentCollisionData_sub_80C6964(u32 r1, u32 r5, u32 r8) {
+    R1 = r1;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(object_presentCollisionData);
+    return (call_object_presentCollisionData_result_sub_80C6964){ R1, R2, R3, R4, R5, R6, R8, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Places a battle object on its panel, sets its facing and collision data, and
+ * presents that collision data. If no collision data could be created, frees
+ * the object's memory instead. */
+static void init_battle_object_on_panel(u32 obj, u32 present_param) {
+    /* Convert the panel coordinates to world coordinates. */
+    u32 panel_x = LD8(obj + oBattleObject_PanelX);
+    u32 panel_y = LD8(obj + oBattleObject_PanelY);
+    call_object_getCoordinatesForPanels_result coords =
+        call_object_getCoordinatesForPanels_sub_80C6964(panel_x, panel_y);
+    ST32(obj + oBattleObject_X, coords.r0);
+    ST32(obj + oBattleObject_Y, coords.r1);
+
+    /* Point the extra vars at this variant's 6-byte table entry. */
+    u32 variant = LD8(obj + oBattleObject_Param1);
+    ST32(obj + oBattleObject_ExtraVars, A_byte_80C68D4 + variant * 6);
+
+    /* Face the object in its default direction. */
+    call_object_getFrontDirection_result facing = call_object_getFrontDirection(obj);
+    ST32(obj + oBattleObject_XVelocity, facing.r0);
+
+    /* Allocate collision data; bail out and free the object if that failed. */
+    call_object_createCollisionData_result_sub_80C6964 create = call_object_createCollisionData_sub_80C6964(obj);
+    if (create.r0 == 0) {
+        call_object_freeMemory_sub_80C6964(obj);
+        return;
     }
 
-    /* R0 still holds the value object_createCollisionData returned. */
-    R1 = 0x3D;
-    R2 = 5;
-    R3 = 0;
-    GUEST_CALL(object_setupCollisionData);
+    /* Set up the collision data (0x3D, 5, 0 are the original's fixed parameters),
+     * clear its primary element, and present it. */
+    call_object_setupCollisionData_sub_80C6964(create.r0, 0x3D, 5, 0, obj);
+    u32 collision_data = LD32(obj + oBattleObject_CollisionDataPtr);
+    ST8(collision_data + oCollisionData_PrimaryElement, 0);
+    call_object_presentCollisionData_sub_80C6964(collision_data, obj, present_param);
 
-    /* Present the collision data with no primary element selected yet. */
-    R0 = 0;
-    R1 = LD32(obj + oBattleObject_CollisionDataPtr);
-    ST8(R1 + oCollisionData_PrimaryElement, 0);
-    GUEST_CALL(object_presentCollisionData);
-
-    /* Hand control over to the per-frame update state. */
-    R7 = savedR7;
+    /* Hand the object over to the update state. */
     ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+}
+
+/* sub_80C6964(r5 = object, r8 = present parameter) */
+Next sub_80C6964(void) {
+    init_battle_object_on_panel(R5, R8);
     RETURN_TO_CALLER();
 }
 

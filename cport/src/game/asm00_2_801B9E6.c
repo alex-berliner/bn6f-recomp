@@ -1933,45 +1933,43 @@ Next palette_QueueObjectPalettePair_801CDEC(void) {
 }
 
 /* ── sub_801CE28 ── */
-/* sub_801CE28: Advance a generic state-machine step counter (byte_2036840+0x7),
- * then dispatch to the current mode's tick handler via a 4-entry jump table.
- *
- * State block at byte_2036840:
- *   +0x00  mode (table byte-offset: 0, 4, 8, or 12)
- *   +0x07  step counter
- *   +0x08  sub-phase (hold indicator during text printing)
- *
- * Hold: when the counter would reach 5, mode==4 (chatbox printing), and
- * sub-phase is 2 or 4, the counter is NOT written (machine stalls).
- *
- * The handler is called as a sub-routine (bx with lr=epilogue); after it
- * returns, we restore r5 (preserved) and return to our caller.
- */
-Next sub_801CE28(void) {
-    u32 stateBase = A_byte_2036840;
-    u32 savedR5 = R5;  /* r5 is preserved for our caller */
+/* sub_801CE28: 0801CE28-0801CE6C THUMB, bn6f asm00_2.s:29901 */
 
-    u32 nextStep = (u32)LD8(stateBase + 0x7) + 1;
+/* Calls the state handler at `target` the way `mov lr, pc; bx r1` does. The handler gets
+ * r0 = state and r5 = byte_2036840 (its state block). The original pops r5 after the call,
+ * so r5 is restored to its entry value. */
+static void call_state_handler(u32 state, u32 target, u32 entry_r5) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = target;
+    R5 = A_byte_2036840;
+    GUEST_CALL_ADDR(target);
+    R5 = entry_r5;
+}
 
-    /* Stall the counter during a text-printing hold */
-    bool stall = false;
-    if (nextStep == 5 && LD8(stateBase) == 4) {
-        u8 subPhase = LD8(stateBase + 0x8);
-        if (subPhase == 2 || subPhase == 4)
-            stall = true;
+/* Advances the step counter at byte_2036847, then runs the handler for the state byte at
+ * byte_2036840. The counter holds at 5 while the state is 4 and byte_2036848 is 2 or 4
+ * (the original then skips the store). */
+static void step_state_and_run_handler(u32 entry_r5) {
+    u32 state = LD8(A_byte_2036840);
+    u32 next_count = LD8(A_byte_2036847) + 1;
+
+    bool hold = false;
+    if (next_count == 5 && state == 4) {
+        u32 flag = LD8(A_byte_2036848);
+        hold = (flag == 2 || flag == 4);
     }
+    if (!hold)
+        ST8(A_byte_2036847, next_count);
 
-    if (!stall)
-        ST8(stateBase + 0x7, nextStep);
+    /* The original indexes the table by the raw state byte (no *4), so the port does too.
+     * The unaligned load matches the original's ldr. */
+    u32 handler = LD32(A_off_801CE5C + state);
+    call_state_handler(state, handler, entry_r5);
+}
 
-    /* Dispatch: call the handler indexed by mode byte */
-    R0 = LD8(stateBase);   /* handler reads mode from r0 */
-    R5 = stateBase;        /* handler reads state pointer from r5 */
-    u32 handler = LD32(A_off_801CE5C + R0);  /* thumb-mode target */
-    GUEST_CALL_ADDR(handler);
-
-    R5 = savedR5;  /* restore preserved register (mirrors pop {r5,pc}) */
-
+/* sub_801CE28: no arguments are used. Preserves r5 and returns to the caller. */
+Next sub_801CE28(void) {
+    step_state_and_run_handler(R5);
     RETURN_TO_CALLER();
 }
 

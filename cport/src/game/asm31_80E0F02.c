@@ -2273,31 +2273,58 @@ Next sub_80E3C14(void) {
 }
 
 /* ── sub_80E3D1A ── */
-/* sub_80E3D1A(r0 = x, r1 = y, r5 = battle object):
- * Convert (x, y) to a panel position, read the panel's parameter bits, and
- * set the object's ExtraVars+8 flag if the panel type matches the object's
- * alliance (normal-panel mask for alliance 0, dark-panel mask otherwise).
- * r0, r1, r5 are preserved; r2 ends holding the alliance byte. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r5, r6; } call_convertXYToPanelXY_800E258_result;
+/* register form: generated wrapper: convertXYToPanelXY_800E258 has no typed C interface yet */
+static inline call_convertXYToPanelXY_800E258_result call_convertXYToPanelXY_800E258(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(convertXYToPanelXY_800E258);
+    return (call_convertXYToPanelXY_800E258_result){ R0, R1, R5, R6 };
+}
+
+typedef struct { u32 r0, r3; } call_object_getPanelParameters_result_sub_80E3D1A;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result_sub_80E3D1A call_object_getPanelParameters_sub_80E3D1A(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result_sub_80E3D1A){ R0, R3 };
+}
+
+/* Typed core of sub_80E3D1A. The object at panel position (x, y) is checked against
+ * the panel's parameter word. If the bit for the object's side is set, the object's
+ * ExtraVars slot 8 is set to 1. Returns the entry x/y (the original restores r0/r1
+ * from the stack) and the object's alliance byte. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 alliance;
+} PanelMarkResult;
+
+static PanelMarkResult mark_panel_hit(u32 x, u32 y, u32 obj) {
+    /* Convert the XY position to panel coordinates, then look up that panel's parameters. */
+    call_convertXYToPanelXY_800E258_result panel = call_convertXYToPanelXY_800E258(x, y);
+    u32 panelParams = call_object_getPanelParameters_sub_80E3D1A(panel.r0, panel.r1).r0;
+
+    /* Player-side objects (alliance 0) test bit 26; enemy-side objects test bit 27. */
+    u32 alliance = LD8(obj + oBattleObject_Alliance);
+    u32 sideBit = (alliance == 0) ? 0x4000000 : 0x8000000;
+
+    if (panelParams & sideBit)
+        ST32(obj + oBattleObject_ExtraVars + 8, 1);
+
+    PanelMarkResult result = { x, y, alliance };
+    return result;
+}
+
+/* sub_80E3D1A: inputs r0 = x, r1 = y, r5 = object; outputs r0 r1 (unchanged),
+ * r2 = object alliance byte. */
 Next sub_80E3D1A(void) {
-    u32 saved_x = R0, saved_y = R1;
-    u32 object = R5;
-
-    GUEST_CALL(convertXYToPanelXY_800E258);   /* in: r0=x, r1=y; out: r0=panel pos */
-    GUEST_CALL(object_getPanelParameters);    /* in: r0; out: r0=parameter bits */
-
-    u32 panel_params = R0;
-    u32 alliance = LD8(R5 + oBattleObject_Alliance);
-    /* Alliance 0 checks the normal-panel bit (0x4000000), others the dark-panel bit. */
-    u32 panel_mask = (alliance == 0) ? 0x4000000 : 0x8000000;
-
-    R2 = alliance;
-    if (panel_params & panel_mask)
-        ST32(R5 + oBattleObject_ExtraVars + 8, 1);
-
-    /* push/pop {r0,r1}: both are returned unchanged; r0's intermediate
-     * panel-params/flag value never escapes. */
-    R0 = saved_x;
-    R1 = saved_y;
+    PanelMarkResult result = mark_panel_hit(R0, R1, R5);
+    R0 = result.r0;
+    R1 = result.r1;
+    R2 = result.alliance;
     RETURN_TO_CALLER();
 }
 

@@ -2800,41 +2800,63 @@ Next battle_buildChipFolderOamPack_81203E4(void) {
 }
 
 /* ── battle_fillChipPackEntries_81204C4 ── */
-/* battle_fillChipPackEntries_81204C4(r0 = entry index, r1 = array base, r2 = dest pointer,
- *             r3 = battle_packChipIntoBattlePackEntry_8120504 param, r5 = number of entries (signed)):
- * Iterate over 32-byte battle-chip slots starting at base + index*32.
- * For each slot whose 16-bit field at +0x1C has bits[15:7] non-zero,
- * look up that chip's type byte and pass it to battle_packChipIntoBattlePackEntry_8120504 together
- * with an 8-byte dest slot.  Otherwise zero the dest slot.
- * Dest advances 8 bytes per entry; slot pointer advances 32 bytes. */
-Next battle_fillChipPackEntries_81204C4(void) {
-    s32  count = (s32)R5;
-    u32  base  = R1 + R0 * 32;
-    u32  dest  = R2;
-    u32  param = R3;
-    s32  i     = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getChip8021DA8_result_battle_fillChipPackEntries_81204C4;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_battle_fillChipPackEntries_81204C4 call_getChip8021DA8_battle_fillChipPackEntries_81204C4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_battle_fillChipPackEntries_81204C4){ R0 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battle_packChipIntoBattlePackEntry_8120504_result;
+/* register form: generated wrapper: battle_packChipIntoBattlePackEntry_8120504 has no typed C interface yet */
+static inline call_battle_packChipIntoBattlePackEntry_8120504_result call_battle_packChipIntoBattlePackEntry_8120504(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battle_packChipIntoBattlePackEntry_8120504);
+    return (call_battle_packChipIntoBattlePackEntry_8120504_result){ R4, R5, R6, R7 };
+}
+
+#define CHIP_SOURCE_RECORD_SIZE 0x20
+#define CHIP_SOURCE_CHIP_HALFWORD 0x1C  /* chip id in the bits above the low 7 */
+#define CHIP_ID_SHIFT 7
+#define CHIP_DATA_BYTE_8 8
+#define PACK_ENTRY_SIZE 8
+
+/* Build `count` 8-byte battle pack entries from consecutive 0x20-byte chip records,
+ * starting at record `first_index`. A record with chip id 0 gives a zeroed entry.
+ * At least one record is always processed. */
+static void fill_chip_pack_entries(u32 first_index, u32 records, u32 entries,
+                                   u32 pack_arg, s32 count) {
+    u32 record = first_index * CHIP_SOURCE_RECORD_SIZE + records;
+    u32 entry = entries;
+    s32 i = 0;
 
     do {
-        u16 chip_field  = (u16)LD16(base + 0x1C);
-        u32 chip_select = (u32)(chip_field >> 7);  /* non-zero → chip present */
+        u32 chip_id = LD16(record + CHIP_SOURCE_CHIP_HALFWORD) >> CHIP_ID_SHIFT;
 
-        if (chip_select) {
-            R0 = chip_select;
-            GUEST_CALL(getChip8021DA8);
-            R0 = (u8)LD8(R0 + 8);
-            R1 = dest;
-            R2 = param;
-            GUEST_CALL(battle_packChipIntoBattlePackEntry_8120504);
+        if (chip_id != 0) {
+            u32 chip_data = call_getChip8021DA8_battle_fillChipPackEntries_81204C4(chip_id).r0;
+            call_battle_packChipIntoBattlePackEntry_8120504(
+                LD8(chip_data + CHIP_DATA_BYTE_8), entry, pack_arg);
         } else {
-            ST32(dest,     0);
-            ST32(dest + 4, 0);
+            ST32(entry, 0);
+            ST32(entry + 4, 0);
         }
 
-        base += 0x20;
-        dest += 8;
+        record += CHIP_SOURCE_RECORD_SIZE;
+        entry += PACK_ENTRY_SIZE;
         i++;
     } while (i < count);
+}
 
+/* battle_fillChipPackEntries_81204C4(r0 = first record index, r1 = record array,
+ * r2 = destination entries, r3 = argument forwarded to the packer, r5 = count).
+ * r7 is left as it was on entry. */
+Next battle_fillChipPackEntries_81204C4(void) {
+    fill_chip_pack_entries(R0, R1, R2, R3, (s32)R5);
     RETURN_TO_CALLER();
 }
 
@@ -3279,43 +3301,59 @@ Next scoreboard_buildScoreBcdTilemap_8120900(void) {
 }
 
 /* ── sub_81209DC ── */
-/* sub_81209DC(r0 = category index into range table):
- * Selects a random battle element ID and a bias modifier.
- *   1. Looks up the number of possible outcomes for the category (ROM table).
- *   2. Draws a random index in [0, range) via the secondary RNG.
- *   3. If category >= 2, shifts the index by +0x60 into a higher ID band.
- *   4. Draws a second random index in [0, 21) via the primary RNG to pick
- *      a bias/skew byte from a lookup table.
- * Returns: r0 = low byte of the adjusted random ID, r1 = bias table value.
- * r6, r7 are preserved. */
-Next sub_81209DC(void) {
-    u32 category = R0;
-
-    /* Range table at ROM 0x8120A14: {0x44, 0x60, 0x44}.
-     * Out-of-domain indices simply read whatever follows in ROM, matching original. */
-    u32 range = LD32(A_off_8120A14 + (category << 2));
-
-    /* Draw a random value and take it modulo the category's range. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r7; } call_GetPositiveSignedRNGSecondary_result;
+/* register form: generated wrapper: GetPositiveSignedRNGSecondary has no typed C interface yet */
+static inline call_GetPositiveSignedRNGSecondary_result call_GetPositiveSignedRNGSecondary(void) {
     GUEST_CALL(GetPositiveSignedRNGSecondary);
-    R1 = range;
-    swi_call(6);
-    /* R1 = secondary_rng % range (unsigned remainder) */
+    return (call_GetPositiveSignedRNGSecondary_result){ R0, R7 };
+}
 
-    /* Categories 2 and above shift into a different element ID band. */
-    if ((s32)category >= 2)
-        R1 += 0x60;
-
-    u32 adjusted = R1;
-
-    /* Draw a second random value modulo 21 to select a bias modifier. */
+typedef struct { u32 r0, r2, r3; } call_GetPositiveSignedRNG_result;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
     GUEST_CALL(GetPositiveSignedRNG);
-    R1 = 21;
-    swi_call(6);
+    return (call_GetPositiveSignedRNG_result){ R0, R2, R3 };
+}
 
-    /* R0 = low byte of the adjusted ID; R1 = bias_table[secondary_index]. */
-    R0 = adjusted & 0xFF;
-    R1 = LD8(A_byte_8120A20 + R1);
+/* sub_81209DC(r0 = index) -> r0, r1
+ * Picks a range from a 3-word table by index, rolls an offset inside it, adds 0x60
+ * when the index is 2 or more, and returns the offset's low byte (r0) and one byte
+ * from a 21-entry table (r1). r6 and r7 are restored by the original's pop, so they
+ * are not touched here. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} RollResult;
 
+static RollResult roll_table_entry(u32 index) {
+    /* Range for this index, from the word table at off_8120A14. Read before any call. */
+    u32 range = LD32(A_off_8120A14 + (index << 2));
+
+    /* Roll an offset in [0, range). The BIOS Div leaves a remainder with the sign of
+     * the numerator, which matches C's % for signed values. */
+    call_GetPositiveSignedRNGSecondary_result first = call_GetPositiveSignedRNGSecondary();
+    u32 offset = (u32)((s32)first.r0 % (s32)range);
+
+    /* Indices 2 and up shift the offset by 0x60. The original compares the index it
+     * kept in r7 on entry, not any value the callee leaves behind. */
+    if ((s32)index >= 2)
+        offset += 0x60;
+
+    /* Pick one of the 21 table bytes. */
+    call_GetPositiveSignedRNG_result second = call_GetPositiveSignedRNG();
+    s32 slot = (s32)second.r0 % 21;
+
+    RollResult result;
+    result.r0 = offset & 0xFF;
+    result.r1 = LD8(A_byte_8120A20 + (u32)slot);
+    return result;
+}
+
+Next sub_81209DC(void) {
+    RollResult result = roll_table_entry(R0);
+    R0 = result.r0;
+    R1 = result.r1;
     RETURN_TO_CALLER();
 }
 

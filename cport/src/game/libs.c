@@ -755,120 +755,106 @@ Next Sio32IDMain(void) {
 }
 
 /* ── Sio32IDIntr ── */
-/* Sio32IDIntr -- SIO32 multiplayer ID interrupt: examine the data the other
- * GBA just sent, advance the link-local negotiation state, and put our
- * outbound word plus the next receive mask into SIODATA0. The parent (slot
- * 1) additionally waits a bit and re-arms the SIO start bit when its peer
- * still hasn't finished responding.
- *
- *   inputs:  lr
- *   outputs: nz c v r4 r5
- *   clobbers: r0 r1 r2 r3
- *   preserved: r4 r5
- */
-Next Sio32IDIntr(void) {
-    u32 r4_save = R4;
-    u32 r5_save = R5;
+/* Sio32IDIntr: SIO ID handshake interrupt (0814CE64-0814CF54, THUMB).
+ * Returns the operands of the final CMP: the flags come from CMP(lhs, rhs). */
 
-    /* THUMB LSL-by-register: shift count comes from the low 8 bits;
-     * counts >= 32 produce 0. */
-    #define LSLR32(x, n) ((u32)(((n) & 0xFFu) < 32u ? ((x) << ((n) & 31u)) : 0u))
+#define SIO32_SLOT     A_byte_2010CD0   /* u8: this unit's slot, 0 or 1 */
+#define SIO32_PHASE    A_word_2010CD2   /* u16: handshake phase counter */
+#define SIO32_STATUS   A_word_2010CD4   /* u16: status text index or code for the game */
+#define SIO32_ECHO     A_word_2010CD6   /* u16: inverted peer id, echoed back */
+#define SIO32_LOCKED   A_word_2010CDA   /* u16: peer id once the handshake locks, else 0 */
 
-    u32 sio_data0 = LD32(A_SIOData0_Parent__Multi_PlayerMode_);
-    u32 r4 = A_byte_2010CD0;
-    u32 slot_id = LD8(r4);
+typedef struct {
+    u32 lhs;
+    u32 rhs;
+} SioIdFlags;
 
-    /* Non-parent slot isn't the one that starts transfers -- clear START. */
-    if (slot_id != 1) {
-        u32 ctrl = LD16(A_SIOControlRegister);
-        ST16(A_SIOControlRegister, ctrl | 0x80);
-    }
+/* ARM register-specified LSL: only the low byte of amount counts; 32 or more gives 0. */
+static u32 lsl_by_reg(u32 value, u32 amount) {
+    amount &= 0xFF;
+    if (amount == 0)
+        return value;
+    if (amount >= 32)
+        return 0;
+    return value << amount;
+}
 
-    /* Pull this slot's 16-bit word and the partner's 16-bit word out of the
-     * packed 32-bit SIODATA0 register. */
-    u32 rx_mine = LSLR32(sio_data0, slot_id << 4) >> 16;
-    u32 r5      = LSLR32(sio_data0, (1u - slot_id) << 4) >> 16;
+static SioIdFlags sio32_id_handshake(void) {
+    SioIdFlags flags;
+    u32 packed = LD32(A_SIOData0_Parent__Multi_PlayerMode_);
+    u32 slot = LD8(SIO32_SLOT);
+    u32 my_id, peer_id, phase, echo, status;
 
-    u32 done_flag = LD16(r4 + 0xA);
-    SET_FLAGS_CMP(done_flag, 0);
-    if (done_flag == 0) {
-        u32 expected_rx = LD16(r4 + 6);
-        SET_FLAGS_CMP(rx_mine, expected_rx);
-        if (rx_mine != expected_rx) {
-            /* Mismatch on this attempt -- store zero (the ldrh/0 result
-             * that's still in r0) into the state counter. */
-            ST16(r4 + 2, done_flag);
+    /* Units outside slot 1 turn on bit 7 of the SIO control register. */
+    if (slot != 1)
+        ST16(A_SIOControlRegister, LD16(A_SIOControlRegister) | 0x80);
+
+    /* Split the packed SIO word: our id and the peer's id. */
+    my_id = lsl_by_reg(packed, slot * 16) >> 16;
+    peer_id = lsl_by_reg(packed, (1 - slot) * 16) >> 16;
+
+    /* Until the handshake locks, advance the phase on matching exchanges. */
+    if (LD16(SIO32_LOCKED) == 0) {
+        echo = LD16(SIO32_ECHO);
+        if (my_id != echo) {
+            ST16(SIO32_PHASE, 0);               /* out of step: restart */
         } else {
-            u32 state = LD16(r4 + 2);
-            SET_FLAGS_CMP(state, 3);
-            if (state > 3) {
-                /* Done with the negotiation dance -- remember what the
-                 * partner last sent us so the caller can see it. */
-                ST16(r4 + 0xA, r5);
+            phase = LD16(SIO32_PHASE);
+            if (phase > 3) {
+                ST16(SIO32_LOCKED, peer_id);    /* handshake done: lock on peer id */
             } else {
-                u32 mask_tx = (u16)~LD16(r4 + 4);
-                SET_FLAGS_CMP(rx_mine, mask_tx);
-                if (rx_mine == mask_tx) {
-                    u32 mask_rx = (u16)~expected_rx;
-                    SET_FLAGS_CMP(r5, mask_rx);
-                    if (r5 == mask_rx) {
-                        ST16(r4 + 2, state + 1);
-                    }
-                }
+                status = LD16(SIO32_STATUS);
+                if (my_id == (~status & 0xFFFF) && peer_id == (~echo & 0xFFFF))
+                    ST16(SIO32_PHASE, phase + 1);
             }
         }
     }
 
-    /* Schedule the next round's expected partner ID and the receive mask. */
-    u32 state_now = LD16(r4 + 2);
-    SET_FLAGS_CMP(state_now, 3);
-    u32 new_tx;
-    if (state_now <= 3) {
-        new_tx = LD16(A_LibInfoText_aNintendosio32i + (state_now << 1));
-    } else {
-        new_tx = 0x8001;
-    }
-    ST16(r4 + 4, new_tx);
-    ST16(r4 + 6, (u16)~r5);
+    /* Publish the status for the game and the inverted peer id for the next exchange. */
+    phase = LD16(SIO32_PHASE);
+    if (phase > 3)
+        status = 0x8001;
+    else
+        status = LD16(A_LibInfoText_aNintendosio32i + phase * 2);
+    ST16(SIO32_STATUS, status);
+    ST16(SIO32_ECHO, ~peer_id & 0xFFFF);
 
-    /* Repack both 16-bit halves back into SIODATA0. */
-    {
-        u32 sid     = LD8(r4);
-        u32 tx_word = LD16(r4 + 4);
-        u32 rx_word = LD16(r4 + 6);
-        u32 hi = LSLR32(tx_word, (1u - sid) << 4);
-        u32 lo = LSLR32(rx_word, sid << 4);
-        ST32(A_SIOData0_Parent__Multi_PlayerMode_, hi + lo);
+    /* Repack the outgoing SIO word from the status and echo halfwords. */
+    ST32(A_SIOData0_Parent__Multi_PlayerMode_,
+         lsl_by_reg(status, (1 - slot) * 16) + lsl_by_reg(~peer_id & 0xFFFF, slot * 16));
+
+    /* Exit flags depend on the path taken; each case returns the operands of its last CMP. */
+    if (slot != 1) {
+        flags.lhs = slot;                       /* CMP slot, 1 */
+        flags.rhs = 1;
+        return flags;
     }
 
-    /* Parent only: settle wait, then re-arm the SIO start bit if the peer
-     * hasn't finished yet. */
-    u32 s = LD8(r4);
-    SET_FLAGS_CMP(s, 1);
-    if (s == 1) {
-        u32 st = LD16(r4 + 2);
-        SET_FLAGS_CMP(st, 0);
-        u32 do_delay = (st != 0);
-        if (!do_delay) {
-            SET_FLAGS_CMP(r5, 0x494E);
-            if (r5 == 0x494E) do_delay = 1;
-        }
-        if (do_delay) {
-            for (u32 i = 0; i <= 0x257u; i++) {}
-            u32 df = LD16(r4 + 0xA);
-            SET_FLAGS_CMP(df, 0);
-            if (df == 0) {
-                u32 ctrl_val = LD16(A_SIOControlRegister);
-                u32 val = ctrl_val | 0x80;
-                SET_FLAGS_NZ(val);
-                ST16(A_SIOControlRegister, val);
-            }
-        }
+    phase = LD16(SIO32_PHASE);
+    if (phase == 0 && peer_id != 0x494E) {
+        flags.lhs = peer_id;                    /* CMP peer_id, 0x494E */
+        flags.rhs = 0x494E;
+        return flags;
     }
-    #undef LSLR32
 
-    R4 = r4_save;
-    R5 = r5_save;
+    /* Short busy-wait with no effect beyond timing. */
+    for (u32 spin = 0; spin < 0x258; spin++) {
+    }
+
+    /* Lock the control bit for slot 1 if the handshake has not locked yet. */
+    if (LD16(SIO32_LOCKED) == 0)
+        ST16(A_SIOControlRegister, LD16(A_SIOControlRegister) | 0x80);
+
+    /* The last compare was against zero with a nonzero result: N=0 Z=0 C=1 V=0. */
+    flags.lhs = 1;                              /* CMP 1, 0 */
+    flags.rhs = 0;
+    return flags;
+}
+
+/* Sio32IDIntr: thin adapter. Registers r4/r5 are restored by the original, so they are not written here. */
+Next Sio32IDIntr(void) {
+    SioIdFlags f = sio32_id_handshake();
+    SET_FLAGS_CMP(f.lhs, f.rhs);
     RETURN_TO_CALLER();
 }
 

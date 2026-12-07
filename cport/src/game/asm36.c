@@ -3975,37 +3975,46 @@ Next folder_moveChipEntry(void) {
 }
 
 /* ── sub_8134F40 ── */
-/* sub_8134F40(r0 = id, r5 = owner):
- * Walk a per-actor counter table and, for each active entry whose id
- * matches the starting r0, bump its hit counter. The bumped counter is
- * the new comparison key for the rest of the scan, so subsequent matches
- * use the updated value. Returns 1 if any entry was incremented.
- *
- * Table: unk_202A3E0, count at r5+0x28, stride 0x20.
- *   +0x14: active flag (non-zero = slot in use, ends scan when zero)
- *   +0x16: per-entry counter (the value we increment)
- *   +0x1C: id compared against */
-Next sub_8134F40(void) {
-    u32 found = 0;
-    u32 count = LD16(R5 + 0x28);
-    if (count != 0) {
-        const u32 kEntrySize = 0x20;
-        const u32 base = A_unk_202A3E0;
-        const u32 end = base + count * kEntrySize;
-        u32 entry = base;
-        for (; (s32)entry < (s32)end; entry += kEntrySize) {
-            if (LD16(entry + 0x14) == 0) break;          /* inactive slot ends the scan */
-            if (R0 == (u32)LD16(entry + 0x1C)) {
-                /* matched id: bump per-entry counter (+0x16) and keep going
-                 * with the incremented value as the new search key. */
-                u32 bumped = LD16(entry + 0x16) + 1;
-                ST16(entry + 0x16, (u16)bumped);
-                R0 = bumped;
-                found = 1;
-            }
+/* Slot table at unk_202A3E0: 0x20-byte records. Within a record, u16 +0x14 is
+ * the in-use marker (zero ends the list), u16 +0x16 is a hit counter, and
+ * u16 +0x1C is the key that is matched. */
+#define SLOT_TABLE             A_unk_202A3E0
+#define SLOT_RECORD_SIZE       0x20
+#define OWNER_SLOT_COUNT_OFF   0x28
+#define SLOT_IN_USE_OFF        0x14
+#define SLOT_HIT_COUNT_OFF     0x16
+#define SLOT_KEY_OFF           0x1C
+
+/* Walks the slot table up to the owner's slot count, stopping at the first
+ * unused slot. Each slot whose key matches has its hit counter incremented.
+ * Returns 1 if any slot matched, else 0. */
+static u32 bump_matching_slots(u32 key, u32 owner) {
+    u32 matched = 0;
+    u32 slot_count = LD16(owner + OWNER_SLOT_COUNT_OFF);
+    if (slot_count == 0)
+        return 0;
+
+    u32 slot = SLOT_TABLE;
+    u32 end = SLOT_TABLE + slot_count * SLOT_RECORD_SIZE;
+    while ((s32)slot < (s32)end) {
+        if (LD16(slot + SLOT_IN_USE_OFF) == 0)
+            break;
+        if (key == LD16(slot + SLOT_KEY_OFF)) {
+            u32 hits = LD16(slot + SLOT_HIT_COUNT_OFF) + 1;
+            ST16(slot + SLOT_HIT_COUNT_OFF, hits);
+            /* The original leaves the new count in the key register, so the
+             * remaining slots are compared against it. Kept to match behavior. */
+            key = hits;
+            matched = 1;
         }
+        slot += SLOT_RECORD_SIZE;
     }
-    R0 = found;
+    return matched;
+}
+
+/* sub_8134F40(r0 = key, r5 = owner) -> r0 = 1 if a slot matched, else 0 */
+Next sub_8134F40(void) {
+    R0 = bump_matching_slots(R0, R5);
     RETURN_TO_CALLER();
 }
 
@@ -4023,28 +4032,43 @@ Next sub_8134F78(void) {
 }
 
 /* ── sub_8134F88 ── */
-/* sub_8134F88(r0 = value to match, r5 = battle object):
- * If the halfword at r5+0x1C matches r0, try to grab struct slot #4 from the
- * pool. If a struct is returned, set its byte 8 to 8, clear bit 0 of the
- * long at r5+0x4C, and store 0xFFFF into r5+0x1C (marking it consumed). */
-Next sub_8134F88(void) {
-    if (R0 != (u32)LD16(R5 + 0x1C)) {
-        RETURN_TO_CALLER();
-    }
-
-    R0 = 4;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_getStructFrom2008450_result;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result call_getStructFrom2008450(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getStructFrom2008450);
-    if (ZERO_FLAG()) {
-        RETURN_TO_CALLER();
-    }
+    return (call_getStructFrom2008450_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    ST8(R1 + 8, 8);
+/* Guest struct offsets and values for the battle object (names inferred from use). */
+#define BATTLE_OBJ_ID            0x1C      /* u16: id this object answers to */
+#define BATTLE_OBJ_FLAGS         0x4C      /* u32: status flags, bit 0 is "active" */
+#define BATTLE_OBJ_FLAG_ACTIVE   0x1u
+#define BATTLE_OBJ_ID_RELEASED   0xFFFF    /* id written once the object is released */
+#define OBJ_POOL_KIND            4         /* argument to getStructFrom2008450 */
+#define OBJ_POOL_STATE_BYTE      0x8       /* byte offset in the pooled struct */
+#define OBJ_POOL_STATE_RELEASED  0x8       /* value written to that byte */
 
-    u32 flags = LD32(R5 + 0x4C);
-    flags &= ~1u;
-    ST32(R5 + 0x4C, flags);
+/* Release a battle object if its id matches: take a pool slot, mark it,
+ * clear the object's active flag and mark the object as released.
+ * Does nothing if the id differs or no pool slot is available. */
+static void release_object_if_id_matches(u32 id, u32 obj) {
+    if (id != LD16(obj + BATTLE_OBJ_ID))
+        return;
 
-    ST16(R5 + 0x1C, 0xFFFF);
+    call_getStructFrom2008450_result slot = call_getStructFrom2008450(OBJ_POOL_KIND);
+    if (slot.z)
+        return;
+
+    ST8(slot.r1 + OBJ_POOL_STATE_BYTE, OBJ_POOL_STATE_RELEASED);
+    ST32(obj + BATTLE_OBJ_FLAGS, LD32(obj + BATTLE_OBJ_FLAGS) & ~BATTLE_OBJ_FLAG_ACTIVE);
+    ST16(obj + BATTLE_OBJ_ID, BATTLE_OBJ_ID_RELEASED);
+}
+
+/* sub_8134F88(r0 = id, r5 = object) -> no outputs */
+Next sub_8134F88(void) {
+    release_object_if_id_matches(R0, R5);
     RETURN_TO_CALLER();
 }
 
@@ -4092,30 +4116,42 @@ Next sub_8134FB0(void) {
 }
 
 /* ── sub_8135184 ── */
-/* sub_8135184(r0 = chip_id, r5 = object) -> u32:
- *   Count the number of chips in the player's folder whose chip id matches r0.
- *   r0 returns the count; r2/r5/r7 are preserved as documented in the contract. */
-Next sub_8135184(void) {
-    u32 chip_id = R0;
-    u32 obj     = R5;
-    u32 folder_base = A_word_202A020;
-    u16 folder_count = LD16(obj + 0x1E);
-    u32 match_count = 0;
-    u32 i = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_getChip8021DA8_result;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result call_getChip8021DA8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result){ R0, R2 };
+}
+
+/* Counts the table entries whose chip has a chip-data byte at +7 equal to `wanted`.
+ * The entry count is the u16 at +0x1E of `owner`. The scan always runs at least once,
+ * as the original's do/while loop does. Each table entry is 0x20 bytes, starting at
+ * offset 0x1C, and its chip id is bits 7..15 of the first word. */
+static u32 count_matching_chips(u32 wanted, u32 owner) {
+    u32 matches = 0;
+    u32 entry_total = LD16(owner + 0x1E);
+    u32 entry = 0;
 
     do {
-        u32 entry = LD32(folder_base + i * 0x20 + 0x1C);
-        u32 which_chip = (entry << 16) >> 23;
-        R0 = which_chip;
-        GUEST_CALL(getChip8021DA8);
-        const u8* chip = (const u8*)R0;
-        if (LD8((u32)chip + 7) == chip_id) {
-            match_count++;
-        }
-        i++;
-    } while (i < folder_count);
+        u32 table_word = LD32(A_word_202A020 + entry * 0x20 + 0x1C);
+        u32 chip_id = (table_word & 0xFFFF) >> 7;
+        u32 chip_data = call_getChip8021DA8(chip_id).r0;
+        u32 chip_class = LD8(chip_data + 7);
 
-    R0 = match_count;
+        if (chip_class == wanted)
+            matches++;
+        entry++;
+    } while (entry < entry_total);
+
+    return matches;
+}
+
+/* sub_8135184(r0 = wanted class, r5 = owner struct) -> r0 = match count.
+ * r2 is left by the getChip call and r4-r7 are restored, so neither is written here. */
+Next sub_8135184(void) {
+    R0 = count_matching_chips(R0, R5);
     RETURN_TO_CALLER();
 }
 
