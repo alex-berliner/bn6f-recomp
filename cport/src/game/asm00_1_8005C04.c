@@ -1537,275 +1537,339 @@ Next encryption_initAll_8006d00(void) {
 }
 
 /* ── gameState_GetUnk74_8006DEC ── */
-/* gameState_GetUnk74_8006DEC(): return the current game state's field at oGameState_AntiTamperFlags.
- * Inputs: none (R10 = toolkit pointer).
- * Outputs: r0 = game state -> Unk_74. Preserves r4-r7. */
+/* gameState_GetUnk74_8006DEC: 08006DEC-08006DF6 THUMB, bn6f asm00_1.s:8268
+ *
+ * Returns the anti-tamper flags of the current game state.
+ * r4, r5, r6 and r7 are saved and restored by the original's push/pop, so
+ * the adapter leaves them alone. */
+
+/* Follows the toolkit's game state pointer and reads its anti-tamper flags. */
+static u32 read_anti_tamper_flags(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    return LD32(game_state + oGameState_AntiTamperFlags);
+}
+
+/* gameState_GetUnk74_8006DEC(r10 = toolkit) -> r0 = anti-tamper flags */
 Next gameState_GetUnk74_8006DEC(void) {
-    u32 *toolkit = (u32 *)R10;
-    u32 *gameState = (u32 *)LD32((u32)toolkit + oToolkit_GameStatePtr);
-    R0 = LD32((u32)gameState + oGameState_AntiTamperFlags);
+    R0 = read_anti_tamper_flags(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── encryption_xorBufferWithKey_8006df6 ── */
-/* Key slot used by the buffer encryption routines: the literal at
- * eUnusedExtraToolkitPtrsOffset+4 holds the XOR key
- * (dword_2001064 in RAM, kept as an offset from 0x2001060). */
-#define ENCRYPTION_KEY_SLOT (A_eUnusedExtraToolkitPtrsOffset + 4)
+/* XOR every byte of a buffer, from the last byte down to the first, with the
+ * low byte of the key word stored at eUnusedExtraToolkitPtrsOffset + 4. The key
+ * is written back afterwards, unchanged. The loop always runs once, so a
+ * length of 0 touches the byte just before the buffer, as the original does. */
+static void encryption_xor_buffer(u32 buffer, u32 length) {
+    u32 key = LD32(A_eUnusedExtraToolkitPtrsOffset + 4);
+    u32 i = length - 1;
 
-/* encryption_xorBufferWithKey_8006df6(r0 = buffer, r1 = byte count):
- * XOR every byte of the buffer with the current cipher key, walking from
- * the last byte down to the first, then write the key back to its slot.
- * The buffer is transformed in place (encrypt and decrypt are the same
- * operation for XOR). */
-Next encryption_xorBufferWithKey_8006df6(void) {
-    u32 buf = R0;
-    s32 i = (s32)R1 - 1;
-    u32 key = LD32(ENCRYPTION_KEY_SLOT);
-
-    do {
-        ST8(buf + i, LD8(buf + i) ^ key);
+    for (;;) {
+        u8 byte = LD8(buffer + i);
+        ST8(buffer + i, byte ^ (u8)key);
+        if ((s32)i < 1)     /* original: bge taken only while the old index is >= 1 */
+            break;
         i--;
-    } while (i >= 0);
+    }
 
-    ST32(ENCRYPTION_KEY_SLOT, key);
+    ST32(A_eUnusedExtraToolkitPtrsOffset + 4, key);
+}
+
+/* sub_8006DF6(r0 = buffer, r1 = length) -> no results, no flags */
+Next encryption_xorBufferWithKey_8006df6(void) {
+    encryption_xor_buffer(R0, R1);
     RETURN_TO_CALLER();
 }
 
 /* ── encryption_save_memSetFlags_8006E0E ── */
-/* encryption_save_memSetFlags_8006E0E(r0 = save buffer, r1 = byte count):
- * Toggle the save data's obfuscation: every byte of the buffer is XORed
- * with the key kept at eUnusedExtraToolkitPtrsOffset+4, walking backwards
- * from the last byte to the first (applying it twice restores the data,
- * so one routine serves both encrypt and decrypt).
- *
- * This is a do-while: the body runs once even for a count of <= 0, and a
- * negative index wraps around the address space exactly as the ARM
- * ldrb/strb with a negative register offset does.
- *
- * Note that although the original loads the key into r7 while working,
- * it pushes/pops r4-r7 around the body, so r4-r7 (including r7) are left
- * with their incoming values. The key is only persisted through memory.
- * The last XORed byte is left in r3; r0, r1 and the flags are scratch. */
-Next encryption_save_memSetFlags_8006E0E(void) {
-    u32 buf = R0;
+/* Toggle every byte in [0, size) of the buffer at base with the key stored in
+ * the toolkit pointer block (eUnusedExtraToolkitPtrsOffset + 4). Processes
+ * indices size-1 down to 0; a size of 0 still processes one byte at index
+ * 0xFFFFFFFF, as the original loop does. The key is written back unchanged. */
+static void xor_buffer_with_key(u32 base, u32 size) {
     u32 key = LD32(A_eUnusedExtraToolkitPtrsOffset + 4);
-    s32 i = (s32)R1 - 1;
-
-    do {
-        u32 addr = buf + (u32)i; /* negative i wraps, as on the hardware */
-        u32 x = LD8(addr) ^ key;
-        R3 = x;
-        ST8(addr, x);
-    } while (--i >= 0);
-
+    u32 index = size - 1;
+    for (;;) {
+        ST8(base + index, (u8)(LD8(base + index) ^ key));
+        if ((s32)index < 1)
+            break;
+        index--;
+    }
     ST32(A_eUnusedExtraToolkitPtrsOffset + 4, key);
+}
+
+/* encryption_save_memSetFlags_8006E0E(r0 = buffer, r1 = size) -> nothing */
+Next encryption_save_memSetFlags_8006E0E(void) {
+    xor_buffer_with_key(R0, R1);
     RETURN_TO_CALLER();
 }
 
 /* ── rollRngSeedIntoExtraToolkitPtrs_8006e26 ── */
-/* rollRngSeedIntoExtraToolkitPtrs_8006e26: roll the hardware RNG until it produces something other
- * than 0xFFFFFFFF, then store its bitwise complement at
- * eUnusedExtraToolkitPtrsOffset + 4. r4-r7 are untouched. */
-Next rollRngSeedIntoExtraToolkitPtrs_8006e26(void) {
-    u32 value;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r7; } call_GetRNG_result;
+/* register form: generated wrapper: GetRNG has no typed C interface yet */
+static inline call_GetRNG_result call_GetRNG(void) {
+    GUEST_CALL(GetRNG);
+    return (call_GetRNG_result){ R0, R7 };
+}
 
+/* Keep calling GetRNG until it returns something other than 0xFFFFFFFF, then store
+ * the bitwise NOT of that value at (r7 + 4), where r7 is the value GetRNG left behind.
+ * GetRNG takes r7 as input, so the adapter sets it before the first call. */
+static void roll_rng_into_extra_toolkit_ptrs(void) {
+    call_GetRNG_result rng;
     do {
-        GUEST_CALL(GetRNG);
-        value = ~R0;          /* ~RNG: 0 only if the RNG returned 0xFFFFFFFF */
-    } while (value == 0);
+        rng = call_GetRNG();
+    } while (rng.r0 == 0xFFFFFFFFu);
+    ST32(rng.r7 + 4, ~rng.r0);
+}
 
-    ST32(A_eUnusedExtraToolkitPtrsOffset + 4, value);
+/* rollRngSeedIntoExtraToolkitPtrs_8006e26: 08006E26-08006E3C THUMB, bn6f asm00_1.s:8324 */
+Next rollRngSeedIntoExtraToolkitPtrs_8006e26(void) {
+    u32 saved_r7 = R7;                      /* r7 is callee-saved: restore it on exit */
+    R7 = A_eUnusedExtraToolkitPtrsOffset;   /* the first GetRNG call sees r7 = slot base */
+    roll_rng_into_extra_toolkit_ptrs();
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── encryption_copyByteXor6fToToolkitBuffer_8006e3c ── */
-/* encryption_copyByteXor6fToToolkitBuffer_8006e3c(r0 = index):
- * Obfuscation step for stored data: take the byte at byte_20004E0[index],
- * XOR it with 0x6F, and write the result into the buffer pointed to by
- * the toolkit's oToolkit_Unk2004a8c_Ptr entry at the same index.
- * All registers (including r0 and r5/r7) are preserved. */
+/* Copy one byte of the table at byte_20004E0 into the toolkit buffer at offset
+ * `index`, XORed with 0x6F. toolkit_base is r10, which holds the toolkit struct. */
+static void copy_byte_xor6f_to_toolkit_buffer(u32 index, u32 toolkit_base) {
+    u32 toolkit_buffer = LD32(toolkit_base + oToolkit_Unk2004a8c_Ptr);
+    u8 table_byte = LD8(A_byte_20004E0 + index);
+    ST8(toolkit_buffer + index, (u8)(table_byte ^ 0x6F));
+}
+
+/* r0 = byte index, r10 = toolkit base. The original's pop restores r1-r7, so
+ * r5 and r7 end equal to their entry values and the adapter leaves them alone. */
 Next encryption_copyByteXor6fToToolkitBuffer_8006e3c(void) {
-    u32 index = R0;
-
-    u32 table = A_byte_20004E0;
-    u32 buffer = LD32(R10 + oToolkit_Unk2004a8c_Ptr);
-
-    ST8(buffer + index, LD8(table + index) ^ 0x6F);
-
+    copy_byte_xor6f_to_toolkit_buffer(R0, R10);
     RETURN_TO_CALLER();
 }
 
 /* ── encryption_navicustMaybe_8006e50 ── */
-/* encryption_navicustMaybe_8006e50(r0 = index, r10 = toolkit):
- * Check whether the checksum byte at byte_20004E0[index] (stored XOR-0x6F)
- * matches the byte at Unk2004a8c[index]. Sets r0 = 1 on mismatch; r0 is
- * otherwise clobbered (callers ignore it on the match path).
- * Flags reflect the comparison, as the original's CMP/MOV would leave them. */
-Next encryption_navicustMaybe_8006e50(void) {
-    u32 index = R0;
-    u32 table = LD32(R10 + oToolkit_Unk2004a8c_Ptr);
+/* encryption_navicustMaybe_8006e50: compares a navicust table byte (XORed with 0x6F)
+ * with the toolkit table byte at the same index.
+ * Match: r0 is unchanged and the flags come from an equal compare (Z set, N clear).
+ * Mismatch: r0 = 1, and the flags are those of the original's MOVS r0, #1
+ * (N clear, Z clear), which overwrites the compare flags. */
+typedef struct {
+    u32 r0;           /* value for r0 */
+    u32 flag_result;  /* value whose N/Z the adapter sets: 0 on match, 1 on mismatch */
+} NavicustByteCheck;
 
-    u32 expected = (u8)LD8(A_byte_20004E0 + index) ^ 0x6F;
-    u32 actual   = (u8)LD8(table + index);
+static NavicustByteCheck navicust_check_byte(u32 index, u32 toolkit_base) {
+    NavicustByteCheck check;
+    u32 navicust_byte = (u32)LD8(A_byte_20004E0 + index) ^ 0x6F;
+    u32 toolkit_table = LD32(toolkit_base + oToolkit_Unk2004a8c_Ptr);
+    u32 toolkit_byte = (u32)LD8(toolkit_table + index);
 
-    SET_FLAGS_CMP(expected, actual);
-    if (expected != actual) {
-        R0 = 1;
-        SET_FLAGS_NZ(R0);
+    if (navicust_byte == toolkit_byte) {
+        check.r0 = index;
+        check.flag_result = 0;   /* equal bytes: difference is 0, so N clear and Z set */
+    } else {
+        check.r0 = 1;
+        check.flag_result = 1;   /* result 1: N clear and Z clear */
     }
+    return check;
+}
+
+/* encryption_navicustMaybe_8006e50(r0 = index, r10 = toolkit base) -> r0, N/Z from flag_result */
+Next encryption_navicustMaybe_8006e50(void) {
+    NavicustByteCheck check = navicust_check_byte(R0, R10);
+    R0 = check.r0;
+    SET_FLAGS_NZ(check.flag_result);
     RETURN_TO_CALLER();
 }
 
 /* ── encryption_applyPack_8006e70 ── */
-/* encryption_applyPack_8006e70(r0 = pack slot index):
- * Re-encrypts one byte of pack data: the source byte lives in the table at
- * byte_20008A0, and its XOR-0x81 counterpart is written into the pack buffer
- * (Toolkit.unk_2004C20, reached via the pointer in r10). All registers are
- * preserved; r10 is only read. */
+/* Key byte XORed into each pack byte before it is written to the toolkit buffer. */
+#define PACK_XOR_KEY 0x81
+
+/* For one pack byte: read it from the key table at byte_20008A0, XOR it with
+ * PACK_XOR_KEY, and store it at buffer + index, where buffer is the pointer
+ * stored in the toolkit at oToolkit_Unk2004c20_Ptr. */
+static void encryption_apply_pack_byte(u32 index, u32 toolkit_base) {
+    u32 buffer = LD32(toolkit_base + oToolkit_Unk2004c20_Ptr);
+    u8 table_byte = LD8(A_byte_20008A0 + index);
+    ST8(buffer + index, table_byte ^ PACK_XOR_KEY);
+}
+
+/* encryption_applyPack_8006e70(r0 = index, r10 = toolkit base).
+ * Registers r1-r7 are preserved, so the adapter writes no outputs. */
 Next encryption_applyPack_8006e70(void) {
-    u32 index = R0;
-
-    u32 packBuffer = LD32(R10 + oToolkit_Unk2004c20_Ptr);
-    ST8(packBuffer + index, LD8(A_byte_20008A0 + index) ^ 0x81);
-
+    encryption_apply_pack_byte(R0, R10);
     RETURN_TO_CALLER();
 }
 
 /* ── encryption_testPack_8006e84 ── */
-/* encryption_testPack_8006e84(r0 = pack slot index, r10 = toolkit):
- * Verify an encrypted pack data byte. Compares (byte_20008A0[index] ^ 0x81)
- * against the byte stored at the same index in the buffer pointed to by
- * toolkit->Unk2004c20. On mismatch r0 is set to 1; on match r0 is left as the
- * index that was passed in. The flags always reflect the comparison, so
- * callers may branch on equality either way.
- * Clobbers r0; preserves r1-r7. */
-Next encryption_testPack_8006e84(void) {
-    u32 index = R0;
+/* encryption_testPack_8006e84: 08006E84-08006EA4 THUMB, bn6f asm00_1.s:8406.
+ * Compares the byte at table[index] (xor 0x81) with the byte at the same index
+ * in the pack buffer that toolkit->Unk2004c20_Ptr points to.
+ * Match: r0 is left unchanged and the flags come from the CMP (Z set).
+ * Mismatch: r0 becomes 1 and the flags come from MOVS #1 (Z clear).
+ * The original push/pop of r1-r7 and lr restores those registers, so they are not reproduced. */
 
-    u8 decrypted = LD8(A_byte_20008A0 + index) ^ 0x81;
-    u8 stored = LD8(LD32(R10 + oToolkit_Unk2004c20_Ptr) + index);
+typedef struct {
+    u32 r0;           /* value for r0 after the call */
+    u32 flag_result;  /* value whose N/Z flags the adapter sets: 0 = match, 1 = mismatch */
+} PackByteCheck;
 
-    if (decrypted == stored) {
-        /* Flags come from the CMP against the stored byte. */
-        SET_FLAGS_CMP(decrypted, stored);
+static PackByteCheck check_pack_byte(u32 index, u32 toolkit) {
+    PackByteCheck result;
+    u32 pack_ptr = LD32(toolkit + oToolkit_Unk2004c20_Ptr);
+    u32 expected = LD8(A_byte_20008A0 + index) ^ 0x81;
+    u32 stored = LD8(pack_ptr + index);
+
+    if (expected == stored) {
+        result.r0 = index;        /* match: r0 is left as it came in */
+        result.flag_result = 0;   /* CMP of equal values: Z set, N clear */
     } else {
-        R0 = 1;
-        SET_FLAGS_NZ(R0);
+        result.r0 = 1;            /* mismatch: MOV r0, #1 */
+        result.flag_result = 1;   /* MOVS of 1: Z clear, N clear */
     }
+    return result;
+}
+
+/* encryption_testPack_8006e84(r0 = index, r10 = toolkit) -> r0, flags NZ.
+ * r1-r7 are restored by the original's pop, so the adapter leaves them alone. */
+Next encryption_testPack_8006e84(void) {
+    PackByteCheck check = check_pack_byte(R0, R10);
+    R0 = check.r0;
+    SET_FLAGS_NZ(check.flag_result);
     RETURN_TO_CALLER();
 }
 
 /* ── encryption_zenny_8006f54 ── */
-/* encryption_zenny_8006f54:
- * Re-encrypt the player's zenny counter. Stores the raw (plaintext) amount
- * where Unk2005028 points, and keeps a bitwise-NOT mirror of it in the game
- * state (an anti-tamper check) unless that mirror is currently suppressed
- * by bit 0 of oGameState_AntiTamperFlags. The stored value is the plaintext amount
- * XORed with the global obfuscation key at dword_2000060.
- * All argument registers (r0-r7) are preserved; r10 is the toolkit pointer. */
-Next encryption_zenny_8006f54(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 zenny = LD32(gameState + oGameState_ProtectedZenny);
+/* encryption_zenny_8006f54: 08006F54-08006F78 THUMB, bn6f asm00_1.s:8540.
+ * Refreshes the Zenny checksum mirror (when the anti-tamper bit 0 is clear),
+ * then XORs the protected Zenny value with the key at dword_2000060 and stores
+ * the result through the toolkit's output pointer. The original pops r0-r7
+ * back on return, so no guest registers change. */
+static void update_zenny_checksum(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 protected_zenny = LD32(game_state + oGameState_ProtectedZenny);
+    u32 anti_tamper_flags = LD32(game_state + oGameState_AntiTamperFlags);
 
-    /* Maintain the inverted copy of the zenny amount unless it is held. */
-    if (!(LD32(gameState + oGameState_AntiTamperFlags) & 1))
-        ST32(gameState + oGameState_ZennyChecksumMirror, ~zenny);
+    /* Store the inverted Zenny as a mirror unless the anti-tamper flag bit is set. */
+    if ((anti_tamper_flags & 1) == 0)
+        ST32(game_state + oGameState_ZennyChecksumMirror, ~protected_zenny);
 
-    /* Store zenny XOR the global key into the encrypted wallet pointer. */
+    /* Encrypt the Zenny value with the global key and publish it. */
     u32 key = LD32(A_dword_2000060);
-    ST32(LD32(R10 + oToolkit_Unk2005028_Ptr), zenny ^ key);
+    u32 out_ptr = LD32(toolkit + oToolkit_Unk2005028_Ptr);
+    ST32(out_ptr, protected_zenny ^ key);
+}
 
+/* Thin adapter. Registers r0-r7 and the flags are left as they were,
+ * matching the original's push/pop, so no register outputs are written. */
+Next encryption_zenny_8006f54(void) {
+    update_zenny_checksum(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── encryption_zenny_8006f78 ── */
-/* encryption_zenny_8006f78: zenny anti-tamper check.
- *
- * Validates the protected copy of the player's zenny two ways:
- *   1. oGameState_ProtectedZenny must be the bitwise complement of the
- *      shadow copy in oGameState_ZennyChecksumMirror; otherwise bit 0 of
- *      oGameState_AntiTamperFlags (cheat-detected flags) is set.
- *   2. oGameState_ProtectedZenny XOR the key in dword_2000060 must equal
- *      the checksum stored behind the pointer at
- *      toolkit + oToolkit_Unk2005028_Ptr.
- *
- * Leaves the Z flag set (from CMP r0, r1) when the keyed checksum still
- * matches, and clears it (via MOVS r0, #1) when it doesn't. r0-r7 are
- * pushed/popped by the original, so all of them come back unchanged. */
-Next encryption_zenny_8006f78(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 zenny = LD32(gameState + oGameState_ProtectedZenny);
+/* Anti-tamper check on the protected Zenny value. If the protected copy doesn't match
+ * the inverted checksum mirror, set bit 0 of the anti-tamper flags. Then compare the
+ * protected value, XORed with the key at dword_2000060, against the expected value
+ * held by the toolkit. Returns 0 if they match, 1 if not. */
+static u32 check_zenny_encryption(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 protected_zenny = LD32(game_state + oGameState_ProtectedZenny);
+    u32 checksum_mirror = LD32(game_state + oGameState_ZennyChecksumMirror);
 
-    if (zenny != ~LD32(gameState + oGameState_ZennyChecksumMirror)) {
-        u32 flags = LD32(gameState + oGameState_AntiTamperFlags);
-        ST32(gameState + oGameState_AntiTamperFlags, flags | 1);
+    if (protected_zenny != ~checksum_mirror) {
+        u32 flags = LD32(game_state + oGameState_AntiTamperFlags);
+        ST32(game_state + oGameState_AntiTamperFlags, flags | 1);
     }
 
-    u32 keyedZenny = zenny ^ LD32(A_dword_2000060);
-    /* pointer from the toolkit, then the checksum it points at (two loads) */
-    u32 expected = LD32(LD32(R10 + oToolkit_Unk2005028_Ptr));
+    u32 key = LD32(A_dword_2000060);
+    u32 decrypted_zenny = protected_zenny ^ key;
+    u32 expected_zenny = LD32(LD32(toolkit + oToolkit_Unk2005028_Ptr));
 
-    if (keyedZenny == expected)
-        SET_FLAGS_CMP(keyedZenny, expected);
-    else
-        SET_FLAGS_NZ(1);
+    if (decrypted_zenny == expected_zenny)
+        return 0;
+    return 1;
+}
+
+/* encryption_zenny_8006f78(r10 = toolkit) -> flags only.
+ * The original's `mov r0, #1` is undone by the final pop, so only the flags leave
+ * this function: Z is set when the values match, N is always clear. Returning 0 or 1
+ * from the typed function gives exactly those flags through SET_FLAGS_NZ. */
+Next encryption_zenny_8006f78(void) {
+    u32 mismatch = check_zenny_encryption(R10);
+    SET_FLAGS_NZ(mismatch);
     RETURN_TO_CALLER();
 }
 
 /* ── encryption_bugfrags_8006fac ── */
-/* encryption_bugfrags_8006fac:
- * Recomputes the obfuscated BugFrag counter. Reads the protected BugFrag
- * count from the game state; unless save-flag bit 1 is set, stores its
- * bitwise complement into the checksum slot (oGameState_ProtectedBugfragsObfuscated). Then
- * scrambles the count with the value at dword_20018B8 and writes the
- * result to the display/state pointer at oToolkit_Unk2005030_Ptr.
- * All argument registers (r0-r7) are preserved; the original push/pop
- * exists only to give the body scratch registers. */
+/* Re-encrypt the protected bugfrags counter into the toolkit's output slot.
+ * Refreshes the obfuscated copy (~value) unless bit 1 of the anti-tamper flags is set.
+ * Then writes (protected bugfrags XOR the key at dword_20018B8) to the pointer
+ * stored at toolkit + oToolkit_Unk2005030_Ptr. */
+static void encryption_bugfrags(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 protected_bugfrags = LD32(game_state + oGameState_ProtectedBugfrags);
+    u32 anti_tamper_flags = LD32(game_state + oGameState_AntiTamperFlags);
+
+    if ((anti_tamper_flags & 2) == 0)
+        ST32(game_state + oGameState_ProtectedBugfragsObfuscated, ~protected_bugfrags);
+
+    u32 key = LD32(A_dword_20018B8);
+    u32 output_ptr = LD32(toolkit + oToolkit_Unk2005030_Ptr);
+    ST32(output_ptr, protected_bugfrags ^ key);
+}
+
+/* encryption_bugfrags_8006fac(r10 = toolkit, lr = return address).
+ * r0-r7 are saved and restored by the original's push/pop, so they are left unchanged. */
 Next encryption_bugfrags_8006fac(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 bugfrags = LD32(gameState + oGameState_ProtectedBugfrags);
-
-    if (!(LD32(gameState + oGameState_AntiTamperFlags) & 2))
-        ST32(gameState + oGameState_ProtectedBugfragsObfuscated, ~bugfrags);
-
-    u32 scramble = LD32(A_dword_20018B8);
-    u32 output = LD32(R10 + oToolkit_Unk2005030_Ptr);
-    ST32(output, bugfrags ^ scramble);
-
+    encryption_bugfrags(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── encryption_bugfrags_8006fd0 ── */
-/* encryption_bugfrags_8006fd0:
- * Anti-tamper check on the protected BugFrag counter. The counter keeps a
- * one's-complement shadow copy in the game state; if the two no longer agree,
- * the tamper flag (bit 1 of GameState_Unk_74) is set. The counter is then
- * XOR-obfuscated with a key and compared against its stored mirror, and the
- * result is reported in the flags only: Z set = count intact, Z clear =
- * count was modified. r0-r7 are preserved (the original pushes/pops them, so
- * the "mov r0,#1" on the mismatch path only exists to clear the Z flag).
- */
-Next encryption_bugfrags_8006fd0(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
+/* Result of the bugfrag check. The adapter sets the flags from the final compare
+ * (cmp_a vs cmp_b) and then the mismatch flag, so N/Z come from the mismatch and
+ * C/V from the compare. */
+typedef struct {
+    u32 cmp_a;     /* decoded protected bugfrags (final compare, left side) */
+    u32 cmp_b;     /* expected value from the toolkit (final compare, right side) */
+    u32 mismatch;  /* 1 if they differ, else 0 */
+} BugfragCheck;
 
-    u32 bugfrags = LD32(gameState + oGameState_ProtectedBugfrags);
+/* Verifies the protected bugfrags against their obfuscated copy and the XOR key.
+ * If the two stored copies disagree, the anti-tamper flag (bit 1) is set. */
+static BugfragCheck verify_protected_bugfrags(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 protected_frags = LD32(game_state + oGameState_ProtectedBugfrags);
+    u32 obfuscated = LD32(game_state + oGameState_ProtectedBugfragsObfuscated);
 
-    /* Counter vs. its one's-complement shadow: refresh the tamper flag on mismatch. */
-    u32 shadow = LD32(gameState + oGameState_ProtectedBugfragsObfuscated);
-    if (bugfrags != ~shadow) {
-        u32 stateFlags = LD32(gameState + oGameState_AntiTamperFlags);
-        ST32(gameState + oGameState_AntiTamperFlags, stateFlags | 2);
+    /* The protected copy must be the bitwise inverse of the obfuscated copy. */
+    if (protected_frags != ~obfuscated) {
+        u32 anti_tamper = LD32(game_state + oGameState_AntiTamperFlags);
+        ST32(game_state + oGameState_AntiTamperFlags, anti_tamper | 2);
     }
 
-    /* Compare the XOR-obfuscated counter against its stored mirror. */
-    u32 obfuscated = bugfrags ^ LD32(A_dword_20018B8);
-    u32 mirror = LD32(LD32(R10 + oToolkit_Unk2005030_Ptr));
+    /* Decode with the global key and compare against the toolkit's expected value. */
+    u32 key = LD32(A_dword_20018B8);
+    u32 decoded = protected_frags ^ key;
+    u32 expected = LD32(LD32(toolkit + oToolkit_Unk2005030_Ptr));
 
-    SET_FLAGS_CMP(obfuscated, mirror);
-    if (obfuscated != mirror)
-        SET_FLAGS_NZ(1); /* mov r0,#1: clear Z, C/V stay from the compare above */
+    BugfragCheck check;
+    check.cmp_a = decoded;
+    check.cmp_b = expected;
+    check.mismatch = (decoded != expected) ? 1 : 0;
+    return check;
+}
 
+/* encryption_bugfrags_8006fd0: r10 = toolkit. Result is only in the flags;
+ * r0-r7 are restored by the original's pop and so are left unchanged. */
+Next encryption_bugfrags_8006fd0(void) {
+    BugfragCheck check = verify_protected_bugfrags(R10);
+    SET_FLAGS_CMP(check.cmp_a, check.cmp_b);
+    SET_FLAGS_NZ(check.mismatch);
     RETURN_TO_CALLER();
 }
 
@@ -1845,71 +1909,125 @@ Next anticheat_modCardsInit_8007036(void) {
 }
 
 /* ── set_flags32_20093A4 ── */
-/* set_flags32_20093A4(r0 = bits): set the given bits in the global flags word
- * at flags32_20093A4 (read-modify-write). R2 receives the updated word. */
-Next set_flags32_20093A4(void) {
+/* Set the given bits in the global flags32 word (A_flags32_20093A4).
+ * The original's ORR also updates N/Z, but callers don't use them. */
+static void set_flags32_bits(u32 bits) {
     u32 flags = LD32(A_flags32_20093A4);
-    flags |= R0;
-    ST32(A_flags32_20093A4, flags);
-    R2 = flags;
+    ST32(A_flags32_20093A4, flags | bits);
+}
+
+/* set_flags32_20093A4(r0 = flags) -> void */
+Next set_flags32_20093A4(void) {
+    set_flags32_bits(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── clear_flags32_20093A4 ── */
-/* clear_flags32_20093A4(r0 = mask): clear the bits set in mask from the game-wide
- * flags32 word, leaving the updated word in r2. */
+/* Clear the bits set in mask from the global flags32 word.
+ * Equivalent to: flags32 &= ~mask; */
+static void clear_flags32(u32 mask) {
+    u32 flags = LD32(A_flags32_20093A4);
+    ST32(A_flags32_20093A4, flags & ~mask);
+}
+
+/* clear_flags32_20093A4(r0 = mask) -> void */
 Next clear_flags32_20093A4(void) {
-    u32 *flags = (u32 *)A_flags32_20093A4;
-
-    R2 = LD32((u32)flags) & ~R0;
-    ST32((u32)flags, R2);
-
+    clear_flags32(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── reset_flags32_20093A4 ── */
-/* reset_flags32_20093A4: clear the flags32_20093A4 dword (a 32-bit game flag word). */
-Next reset_flags32_20093A4(void) {
+/* Clear the 32-bit flag word at flags32_20093A4 (all event/state bits off). */
+static void reset_flags32(void) {
     ST32(A_flags32_20093A4, 0);
+}
+
+/* reset_flags32_20093A4: () -> void. Clears the flag word; no registers are returned. */
+Next reset_flags32_20093A4(void) {
+    reset_flags32();
     RETURN_TO_CALLER();
 }
 
 /* ── camera_resetToOrigin_8007338 ── */
-/* camera_resetToOrigin_8007338: reinitialize the camera.
- * Runs the camera's reset routine, then re-inits the camera at the origin
- * of map group 0xF0, map 0, and clears camera field unk03/14. */
-Next camera_resetToOrigin_8007338(void) {
-    /* Reset camera state. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: mapTiles_ResetDimensionsToDefault_80303E8 has no typed C interface yet */
+static inline void call_mapTiles_ResetDimensionsToDefault_80303E8(void) {
     GUEST_CALL(mapTiles_ResetDimensionsToDefault_80303E8);
+}
 
-    /* camera_init(player_x = 0, player_y = 0, player_z = 0,
-     *             map_group = 0xF0, map_number = 0) */
-    R0 = 0;
-    R1 = 0;
-    R2 = 0;
-    R3 = 0xF0;
-    R4 = 0;
+typedef struct { u32 r1, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_init_802FF4C_result;
+/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
+static inline call_camera_init_802FF4C_result call_camera_init_802FF4C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
     GUEST_CALL(camera_init_802FF4C);
+    return (call_camera_init_802FF4C_result){ R1, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    /* camera_writeUnk03_14(0) */
-    R0 = 0;
+typedef struct { u32 r2; } call_camera_writeUnk03_14_80301b2_result;
+/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
+static inline call_camera_writeUnk03_14_80301b2_result call_camera_writeUnk03_14_80301b2(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(camera_writeUnk03_14_80301b2);
+    return (call_camera_writeUnk03_14_80301b2_result){ R2 };
+}
 
+/* camera_resetToOrigin_8007338: reset the map tile dimensions, then reset the
+ * camera to the origin. The second camera call takes the r1 value left by the first. */
+static void camera_reset_to_origin(void) {
+    call_mapTiles_ResetDimensionsToDefault_80303E8();
+
+    /* camera_init(player_x = 0, player_y = 0, player_z = 0, map_group = 0xF0, map_number = 0) */
+    call_camera_init_802FF4C_result init = call_camera_init_802FF4C(0, 0, 0, 0xF0, 0);
+
+    /* The original passes r1 from camera_init straight through, with r0 = 0. */
+    call_camera_writeUnk03_14_80301b2(0, init.r1);
+}
+
+/* No register results: r5-r12 are left by the callees, and the flags are clobbered. */
+Next camera_resetToOrigin_8007338(void) {
+    camera_reset_to_origin();
     RETURN_TO_CALLER();
 }
 
 /* ── battle_SpawnEnemyObjects_8007358 ── */
-/* battle_SpawnEnemyObjects_8007358: spawn the enemy objects for this battle.
- * Reads the enemy setup array from the current battle settings (via the battle
- * state in r5) and creates one battle object per entry, then runs the post-spawn
- * setup routine. All registers except r0/r1 are left untouched. */
-Next battle_SpawnEnemyObjects_8007358(void) {
-    u32 settings = LD32(R5 + oBattleState_BattleSettings);
-    R0 = LD32(settings + oBattleSettings_EnemySetupArrPtr);
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_SpawnBattleObjectUsingBattleEntityConfig_8007368_result;
+/* register form: generated wrapper: SpawnBattleObjectUsingBattleEntityConfig_8007368 has no typed C interface yet */
+static inline call_SpawnBattleObjectUsingBattleEntityConfig_8007368_result call_SpawnBattleObjectUsingBattleEntityConfig_8007368(u32 r0, u32 r4, u32 r5, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
     GUEST_CALL(SpawnBattleObjectUsingBattleEntityConfig_8007368);
-    GUEST_CALL(battle_rollRandomItemDrops_80AA88C);
+    return (call_SpawnBattleObjectUsingBattleEntityConfig_8007368_result){ R5, R8, R9, R10, R11, R12 };
+}
 
+typedef struct { u32 r2, r3, r5; } call_battle_rollRandomItemDrops_80AA88C_result;
+/* register form: generated wrapper: battle_rollRandomItemDrops_80AA88C has no typed C interface yet */
+static inline call_battle_rollRandomItemDrops_80AA88C_result call_battle_rollRandomItemDrops_80AA88C(void) {
+    GUEST_CALL(battle_rollRandomItemDrops_80AA88C);
+    return (call_battle_rollRandomItemDrops_80AA88C_result){ R2, R3, R5 };
+}
+
+/* battle_SpawnEnemyObjects_8007358: spawns the enemy objects listed in the battle's
+ * enemy setup array, then rolls the random item drops. The results of both callees
+ * are left in the guest registers by their wrappers, so nothing is returned here. */
+static void spawn_enemy_objects(u32 battle_state, u32 r4_in, u32 r7_in) {
+    u32 battle_settings = LD32(battle_state + oBattleState_BattleSettings);
+    u32 enemy_setup_arr = LD32(battle_settings + oBattleSettings_EnemySetupArrPtr);
+
+    call_SpawnBattleObjectUsingBattleEntityConfig_8007368(enemy_setup_arr, r4_in, battle_state, r7_in);
+    call_battle_rollRandomItemDrops_80AA88C();
+}
+
+/* battle_SpawnEnemyObjects_8007358: no flags or results of its own to set. */
+Next battle_SpawnEnemyObjects_8007358(void) {
+    spawn_enemy_objects(R5, R4, R7);
     RETURN_TO_CALLER();
 }
 
@@ -1978,26 +2096,36 @@ Next SpawnBattleObjectUsingBattleEntityConfig_8007368(void) {
 }
 
 /* ── spawnMegaMan_80073CC ── */
-/* spawnMegaMan_80073CC(r6 = *EnemySetup):
- * Spawn Mega Man (via battle_spawnNaviOnPanel_800753C) at the panel encoded in the setup's
- * position byte -- low 3 bits are the panel x, bits 4+ the panel y -- on
- * the side of the field given by the setup's alliance flag (bit 0).
- * Flags on exit are whatever battle_spawnNaviOnPanel_800753C leaves. */
-Next spawnMegaMan_80073CC(void) {
-    u32 self = R6;
-
-    u32 pos = LD8(self + 1);
-    u32 panel_x = pos & 7;
-    u32 panel_y = pos >> 4;
-
-    u32 alliance = LD8(self) & 1;
-
-    R0 = panel_x;
-    R1 = panel_y;
-    R2 = alliance;
-    R3 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnNaviOnPanel_800753C_result;
+/* register form: generated wrapper: battle_spawnNaviOnPanel_800753C has no typed C interface yet */
+static inline call_battle_spawnNaviOnPanel_800753C_result call_battle_spawnNaviOnPanel_800753C(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(battle_spawnNaviOnPanel_800753C);
+    return (call_battle_spawnNaviOnPanel_800753C_result){ R4, R5, R6, R7 };
+}
 
+/* spawnMegaMan_80073CC: 080073CC-080073E2 THUMB, bn6f asm00_1.s:9260 */
+
+/* Reads the placement from the EnemySetup at enemy_setup and spawns Navi on that panel.
+ * Byte 0, bit 0: alliance. Byte 1: high nibble = panel y, low 3 bits = panel x.
+ * The original also passes r3 = 1 (the alliance mask it set up), so it is passed here too. */
+static void spawn_mega_man(u32 enemy_setup) {
+    u32 position_byte = LD8(enemy_setup + 1);
+    u32 panel_y = position_byte >> 4;
+    u32 panel_x = position_byte & 0x7;
+    u32 alliance = LD8(enemy_setup) & 1;
+
+    /* The wrapper leaves r4-r7 as the callee returned them, so the result is not needed here. */
+    call_battle_spawnNaviOnPanel_800753C(panel_x, panel_y, alliance, 1);
+}
+
+/* spawnMegaMan_80073CC(r6 = EnemySetup*) */
+Next spawnMegaMan_80073CC(void) {
+    spawn_mega_man(R6);
     RETURN_TO_CALLER();
 }
 
@@ -2413,153 +2541,134 @@ Next battle_initDisplayTables_8007628(void) {
 }
 
 /* ── battle_spawnEnemyObject_800768C ── */
-/* battle_spawnEnemyObject_800768C(r0 = enemy idx, r1 = panel x, r2 = panel y, r3 = alliance,
- * r5 = extra argument) -> BattleObject pointer in r0.
- *
- * This is only the frame-setting entry stub of the battle-object spawner:
- * it saves r4-r7/LR, reserves the local frame shared with the spawner body,
- * clears the local at stack_800768C_unk_10, then tail-branches into the
- * shared body at loc_80076A8 (a second entry point inside the spawner).
- * The shared body pops the frame saved here and returns straight to our
- * caller, so control never comes back to this stub. */
-Next battle_spawnEnemyObject_800768C(void) {
-    /* push {r4-r7,lr} */
-    u32 saved = SP -= 20;
-    ST32(saved + 0x00, R4);
-    ST32(saved + 0x04, R5);
-    ST32(saved + 0x08, R6);
-    ST32(saved + 0x0C, R7);
-    ST32(saved + 0x10, LR);
+/* Spawn an enemy battle object (r0 = enemy index, r1 = panel X, r2 = panel Y, r3 = alliance).
+ * This entry point only builds the frame and selects the default for the local at sp+0x10;
+ * the spawning itself is the shared body at loc_80076A8. */
 
-    /* sub sp, sp, #0x14 — locals: enemy idx / panel x / panel y / alliance
-     * / running result; the saved registers sit just above this frame. */
+/* register form: the shared body reads its arguments from the registers and its locals from
+ * this guest stack frame, and it pops the frame (saved r4-r7, lr) itself. */
+static void spawn_enemy_object_default(void) {
+    u32 return_address = LR;
+
+    /* push {r4-r7, lr} */
+    SP -= 20;
+    ST32(SP, R4);
+    ST32(SP + 4, R5);
+    ST32(SP + 8, R6);
+    ST32(SP + 12, R7);
+    ST32(SP + 16, return_address);
+
+    /* locals: enemy index, panel X, panel Y, alliance, and the extra word cleared here */
     SP -= 0x14;
-
-    /* movs r4, #0 — also the last flag-setting write before the branch */
     R4 = 0;
-    SET_FLAGS_NZ(R4);
+    ST32(SP + 0x10, R4);
 
-    /* str r4, [sp, #stack_800768C_unk_10] — clear the shared local */
-    ST32(SP + stack_800768C_unk_10, R4);
-
-    /* b loc_80076A8 — tail-branch into the shared spawner body */
     GUEST_CALL(loc_80076A8);
+    LR = return_address;
+}
+
+/* battle_spawnEnemyObject_800768C(r0 = enemy index, r1 = panel X, r2 = panel Y,
+ *                                 r3 = alliance, r5) -> r4, r6, r7 (left by the shared body) */
+Next battle_spawnEnemyObject_800768C(void) {
+    spawn_enemy_object_default();
     RETURN_TO_CALLER();
 }
 
 /* ── modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778 ── */
-/* modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778
- * (r5 = battle object, r10 = toolkit):
- * Claim the first free slot in the object's alliance's "alive battle actors"
- * list in the battle state (4 slots per alliance).  On success, stores the
- * object pointer in that slot and, unless the object's AI data byte 2 is 1,
- * also increments the alive-actor counter kept right after the lists.
- * Returns 1 in r0 when a slot was claimed, 0 when all four slots were already
- * occupied.  r2/r3 are left as scratch values from the last examined slot,
- * and the c/v flags reflect the original's last flag-setting operation on
- * each path. */
-Next modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778(void) {
-    u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-    u32 alliance = LD8(R5 + oBattleObject_Alliance);
+/* Register an alive actor in the first free AliveBattleActors slot of its alliance.
+ * Returns 1 if the actor was registered, 0 if all four slots are taken.
+ * On success, the alliance's counter is incremented unless the AI disables it. */
+static u32 register_alive_actor(u32 actor, u32 toolkit) {
+    u32 alliance = LD8(actor + oBattleObject_Alliance);
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 slot = battle_state + alliance * 0x10 + oBattleState_AliveBattleActors;
 
-    /* Per-alliance block of 4 actor slots in the battle state. */
-    u32 slotAddr = battleState + alliance * 0x10 + oBattleState_AliveBattleActors;
+    for (u32 i = 0; i < 4; i++, slot += 4) {
+        if (LD32(slot) != 0)
+            continue;
 
-    u32 entry = 0;
-    for (u32 slot = 0; slot < 4; slot++, slotAddr += 4) {
-        entry = LD32(slotAddr);
-        if (entry == 0) {
-            /* Found a free slot: register this object in it. */
-            ST32(slotAddr, R5);
+        ST32(slot, actor);
 
-            u32 aiData = LD32(R5 + oBattleObject_AIDataPtr);
-            u32 unk02 = LD8(aiData + 2);
-            if (unk02 != 1) {
-                /* Count the object as alive for its alliance. */
-                u32 counterAddr = battleState + alliance + 4;
-                u32 oldCount = LD8(counterAddr);
-                u32 count = oldCount + 1;
-                ST8(counterAddr, count);
-                R2 = count;
-                SET_FLAGS_ADD(oldCount, 1);
-            } else {
-                /* Flagged objects skip the counter; flags stay from the
-                 * comparison against 1. */
-                R2 = unk02;
-                SET_FLAGS_CMP(unk02, 1);
-            }
-            R0 = 1;
-            R3 = slotAddr;
-            RETURN_TO_CALLER();
+        u32 ai_data = LD32(actor + oBattleObject_AIDataPtr);
+        if (LD8(ai_data + oAIData_DisableCounterDecrement) != 1) {
+            u32 counter = battle_state + alliance + 4;
+            ST8(counter, (u8)(LD8(counter) + 1));
         }
+        return 1;
     }
+    return 0;
+}
 
-    /* No free slot in this alliance's list. */
-    R2 = entry;
-    R3 = slotAddr;
-    R0 = 0;
-    SET_FLAGS_CMP(4, 4);
+/* modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778(r5 = battle object, r10 = toolkit) -> r0 */
+Next modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778(void) {
+    R0 = register_alive_actor(R5, R10);
     RETURN_TO_CALLER();
 }
 
 /* ── RemoveGivenAliveBattleActorFromList ── */
-/* RemoveGivenAliveBattleActorFromList(r0 = actor, r10 = toolkit):
- * Walks the battle state's list of 8 alive player actor slots and clears
- * every slot that holds the given actor.
- * Leaves r1 pointing just past the list, r2 = value of the last slot read
- * (0 if it matched), r3 = 8, and the flags from `cmp r3, #8`. */
-Next RemoveGivenAliveBattleActorFromList(void) {
-    u32 actor = R0;
-    u32 entry = LD32(R10 + oToolkit_BattleStatePtr) + oBattleState_AlivePlayerActors;
+/* RemoveGivenAliveBattleActorFromList (080077B4): clears every slot of the
+ * battle state's alive-player-actor list that holds the given actor ID.
+ * Ends with the list pointer just past the last slot and the value that was
+ * last read from the final slot (0 if that slot was just cleared). */
+typedef struct {
+    u32 end_ptr;
+    u32 last_value;
+} RemoveActorScan;
 
-    R3 = 0;
-    while ((s32)R3 < 8) {
-        R2 = LD32(entry);
-        if (R2 == actor) {
-            R2 = 0;
-            ST32(entry, R2);
+static RemoveActorScan remove_alive_actor(u32 actor_id, u32 toolkit) {
+    u32 slot = LD32(toolkit + oToolkit_BattleStatePtr) + oBattleState_AlivePlayerActors;
+    u32 last_value = 0;
+
+    for (u32 i = 0; i < 8; i++, slot += 4) {
+        last_value = LD32(slot);
+        if (last_value == actor_id) {
+            ST32(slot, 0);
+            last_value = 0;
         }
-        entry += 4;
-        R3 += 1;
     }
 
-    R1 = entry;
-    SET_FLAGS_CMP(R3, 8);
+    RemoveActorScan scan;
+    scan.end_ptr = slot;
+    scan.last_value = last_value;
+    return scan;
+}
+
+/* RemoveGivenAliveBattleActorFromList(r0 = actor ID, r10 = toolkit) -> r1, r2, r3, flags */
+Next RemoveGivenAliveBattleActorFromList(void) {
+    RemoveActorScan scan = remove_alive_actor(R0, R10);
+    R1 = scan.end_ptr;
+    R2 = scan.last_value;
+    R3 = 8;                      /* loop counter ends at 8 */
+    SET_FLAGS_CMP(R3, 8);        /* final cmp r3, #8 */
     RETURN_TO_CALLER();
 }
 
 /* ── battle_addObjectToAllianceEntryList_80077D2 ── */
-/* battle_addObjectToAllianceEntryList_80077D2 (r5 = battle object, r10 = toolkit):
- * Append a battle object to its alliance's entry list in the battle state.
- * Each alliance has an entry counter at battleState+8[alliance] and a list of
- * halfword name-ID slots at battleState+0x4C + alliance*8. The object's name
- * ID is written to the next free slot and the counter is bumped.
- * Leaves r0 = name ID, r1 = list offset, r2 = counter offset, r3 = battle
- * state pointer; flags reflect the final address addition (adds r1, r1, r4).
- * r4 and r6 are saved and restored by the original, so they are preserved. */
+/* battle_addObjectToAllianceEntryList_80077D2: appends a battle object's name ID to the
+ * alliance entry list of the battle state. Increments the per-alliance count byte, then
+ * stores the name ID at the next 16-bit slot. Returns the battle state pointer (r3).
+ * The original restores r4 and r6 from the stack, so neither is written back. */
+static u32 add_alliance_entry(u32 obj, u32 toolkit) {
+    u32 name_id = LD16(obj + oBattleObject_NameID);
+    u32 alliance_flip = LD16(obj + oBattleObject_AllianceAndDirectionFlip);
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
 
-#define oBattleState_AllianceEntryCount 8    /* per-alliance entry counter base */
-#define oBattleState_Unk_4C 0x4C /* per-alliance entry list base */
+    /* Per-alliance entry count byte; bump it and remember the old value as the slot index. */
+    u32 count_addr = battle_state + oBattleState_AllianceEntryCount + alliance_flip;
+    u32 slot = LD8(count_addr);
+    ST8(count_addr, slot + 1);
 
+    /* Entry table: 8 bytes per alliance, starting at offset 0x4C, 2 bytes per slot. */
+    u32 entry_addr = battle_state + ((alliance_flip << 3) + 0x4C) + slot * 2;
+    ST16(entry_addr, name_id);
+
+    return battle_state;
+}
+
+/* Thin adapter. Inputs: r5 = object, r10 = toolkit. Output: r3 = battle state pointer.
+ * Flags are clobbered by the original and not listed as outputs, so none are set. */
 Next battle_addObjectToAllianceEntryList_80077D2(void) {
-    u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-
-    u32 nameID = LD16(R5 + oBattleObject_NameID);
-    u32 alliance = LD16(R5 + oBattleObject_AllianceAndDirectionFlip);
-
-    /* take (and increment) this alliance's next free entry slot */
-    u32 counterOffset = oBattleState_AllianceEntryCount + alliance;
-    u32 slot = LD8(battleState + counterOffset);
-    ST8(battleState + counterOffset, slot + 1);
-
-    /* store the name ID into the alliance's halfword entry list */
-    u32 listOffset = (alliance << 3) + oBattleState_Unk_4C;
-    R0 = nameID;
-    R2 = counterOffset;
-    R3 = battleState;
-    SET_FLAGS_ADD(listOffset, slot * 2);
-    R1 = listOffset + slot * 2;
-    ST16(battleState + R1, nameID);
+    R3 = add_alliance_entry(R5, R10);
     RETURN_TO_CALLER();
 }
 
@@ -2624,156 +2733,229 @@ Next battle_main_8007800(void) {
 }
 
 /* ── battle_dispatchPhase_8007978 ── */
-/* battle_dispatchPhase_8007978: battle phase dispatcher.
- *
- * R5 points to the battle state; the byte at offset 2 holds the current
- * phase, already scaled by 4 so it indexes the handler table at
- * off_800798C directly (0x00/0x04/0x08/0x0C). The computed jump leaves
- * R0 = phase byte and R1 = the handler's own address (an artifact of
- * loading the jump target into R1), so both are set before the call.
- * Every other register passes through untouched, and the flags that come
- * back are whatever the handler last set. */
+/* Battle phase dispatch. The table at off_800798C holds one thumb handler
+ * address per phase, indexed by the StatePhase byte (0x00, 0x04, 0x08, 0x0C). */
+
+/* Calls a guest phase handler through its code address. The handler returns here. */
+static void call_phase_handler(u32 handler_address) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(handler_address);
+}
+
+/* Looks up the current phase's handler in the table and runs it.
+ * battle_state is the battle state pointer (r5). */
+static void dispatch_battle_phase(u32 battle_state) {
+    u8 phase = LD8(battle_state + oBattleState_StatePhase);
+    u32 handler_address = LD32(A_off_800798C + phase);
+    call_phase_handler(handler_address);
+}
+
+/* battle_dispatchPhase_8007978: r5 = battle state. Handler effects on r5-r12 are kept. */
 Next battle_dispatchPhase_8007978(void) {
-    u32 phase = LD8(R5 + 2);
-
-    R0 = phase;
-    R1 = LD32(A_off_800798C + phase); /* handler address, exactly as the table holds it */
-
-    switch (phase) {
-    case 0x00: /* cue something, then set the battle state to 4 */
-        GUEST_CALL(battle_cueThenSetState4_800799C);
-        break;
-    case 0x04:
-        GUEST_CALL(battle_state_endPhaseWithEffect_80079A8);
-        break;
-    case 0x08:
-        GUEST_CALL(battle_state_finishBattlePhase_80079d0);
-        break;
-    case 0x0C:
-        GUEST_CALL(battle_RevealFieldColumnsStep_80079F0);
-        break;
-    }
-
+    dispatch_battle_phase(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_cueThenSetState4_800799C ── */
-/* battle_cueThenSetState4_800799C (r5 = battle state):
- * Play the cue handled by sub_801FE24, then mark the battle state by
- * storing 4 into its byte at offset 2. Flags are left as the final
- * "mov r0, #4" leaves them (N/Z from the value 4, C/V untouched). */
-Next battle_cueThenSetState4_800799C(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r7; } call_sub_801FE24_result;
+/* register form: generated wrapper: sub_801FE24 has no typed C interface yet */
+static inline call_sub_801FE24_result call_sub_801FE24(void) {
     GUEST_CALL(sub_801FE24);
+    return (call_sub_801FE24_result){ R5, R6, R7 };
+}
 
-    R0 = 4;
-    SET_FLAGS_NZ(R0);
-    ST8(R5 + 2, R0);
+/* battle_cueThenSetState4_800799C: sub_801FE24 leaves the battle state pointer in r5
+ * (its r5 result). Phase 4 is the end-phase-with-effect phase, so set it on that state. */
+static void cue_then_set_state4(void) {
+    call_sub_801FE24_result cued = call_sub_801FE24();
+    ST8(cued.r5 + oBattleState_StatePhase, 4);
+}
 
+/* 0800799C: push {lr}; bl sub_801FE24; mov r0,#4; strb r0,[r5,#StatePhase]; pop {pc} */
+Next battle_cueThenSetState4_800799C(void) {
+    cue_then_set_state4();
     RETURN_TO_CALLER();
 }
 
 /* ── battle_state_endPhaseWithEffect_80079A8 ── */
-/* battle_state_endPhaseWithEffect_80079A8: finish the current battle phase for the battle state in R5.
- *
- * Reads the active battle-effect bitfield; bit 3 (overlay effect) means the
- * result byte comes from sub_803DD60, otherwise no effect is recorded. The
- * byte is written to the battle state and to eCamera.unk_4C (0x20099CC), the
- * battle scene is refreshed via battle_initBattleStateBuffer_800B144, and finally the battle state's
- * phase byte is set to 8, which battle_dispatchPhase_8007978 picks up to run
- * battle_state_finishBattlePhase.
- *
- * inputs:  r2 r3 r4 r5 (battle state ptr) r6 r7 r10 lr
- * outputs: nz c v r0 r1 r2 r3 r4 r5 r6 r7 lr
- *          nz from the final "mov r0,#8"; c/v are whatever the guest calls
- *          leave behind (untouched on this level).
- * preserved: r4 r5 r6 r7
- */
-Next battle_state_endPhaseWithEffect_80079A8(void) {
-    u32 effect;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_state_endPhaseWithEffect_80079A8(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
 
-    /* Which battle effects are active? Bit 3 signals a special result. */
-    GUEST_CALL(GetBattleEffects);            /* -> R0 = effect bitfield */
+typedef struct { u32 r0, r7; } call_sub_803DD60_result;
+/* register form: generated wrapper: sub_803DD60 has no typed C interface yet */
+static inline call_sub_803DD60_result call_sub_803DD60(void) {
+    GUEST_CALL(sub_803DD60);
+    return (call_sub_803DD60_result){ R0, R7 };
+}
 
-    if (R0 & 8)
-        GUEST_CALL(sub_803DD60);             /* -> R0 = effect byte */
-    else
-        R0 = 0;                              /* no effect recorded */
-
-    effect = R0;
-
-    /* Record the effect byte in the battle state and in the camera. */
-    ST8(R5 + oBattleState_PlayerSide, effect);
-    R1 = 0x20099CC;                          /* eCamera + 0x4C (eCamera.unk_4C) */
-    ST8(R1, effect);
-
-    /* Refresh the battle scene / camera state. */
+typedef struct { u32 r5, r6, r7; } call_battle_initBattleStateBuffer_800B144_result;
+/* register form: generated wrapper: battle_initBattleStateBuffer_800B144 has no typed C interface yet */
+static inline call_battle_initBattleStateBuffer_800B144_result call_battle_initBattleStateBuffer_800B144(void) {
     GUEST_CALL(battle_initBattleStateBuffer_800B144);
+    return (call_battle_initBattleStateBuffer_800B144_result){ R5, R6, R7 };
+}
 
-    /* Mark the battle phase as finished (phase 8; MOV sets NZ). */
-    R0 = 8;
-    SET_FLAGS_NZ(R0);
-    ST8(R5 + 2, R0);
+/* battle_state_endPhaseWithEffect_80079A8: 080079A8-080079D0 THUMB.
+ * Stores the player side to the battle state and to eCamera+0x4C. The side is
+ * taken from sub_803DD60 when GetBattleEffects has bit 3 (0x8) set, else 0.
+ * Then it re-initialises the battle state buffer and sets the phase to 8
+ * (finish battle phase). Outputs r5, r6 and r7 come from the buffer init call. */
+typedef struct {
+    u32 r5;
+    u32 r6;
+    u32 r7;
+} end_phase_result;
 
+static end_phase_result end_phase_with_effect(u32 battle_state) {
+    u32 player_side = 0;
+    call_battle_initBattleStateBuffer_800B144_result buffer;
+    end_phase_result out;
+
+    if (call_GetBattleEffects_battle_state_endPhaseWithEffect_80079A8() & 0x8)
+        player_side = call_sub_803DD60().r0;
+
+    ST8(battle_state + oBattleState_PlayerSide, player_side);
+    ST8(A_eCamera + 0x4C, player_side);
+
+    buffer = call_battle_initBattleStateBuffer_800B144();
+
+    /* The phase store uses the battle state pointer passed in on entry. */
+    ST8(battle_state + oBattleState_StatePhase, 8);
+
+    out.r5 = buffer.r5;
+    out.r6 = buffer.r6;
+    out.r7 = buffer.r7;
+    return out;
+}
+
+/* battle_state_endPhaseWithEffect_80079A8: r5 -> r5 r6 r7 */
+Next battle_state_endPhaseWithEffect_80079A8(void) {
+    end_phase_result result = end_phase_with_effect(R5);
+    R5 = result.r5;
+    R6 = result.r6;
+    R7 = result.r7;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_state_finishBattlePhase_80079d0 ── */
-/* battle_state_finishBattlePhase_80079d0: battle-end phase hook.
- *
- * Asks the battle-state manager (battle_doBothTrackedIdsMatch_800B46C) whether the battle is finished,
- * using the magic key 0x12345678 as the query token. If it reports "not done",
- * there is nothing to do. Otherwise the battle scene is torn down
- * (battle_resetLinkSyncFlags_800B460), all battle structs including the battle statistics are
- * copied back (battle_copyStructsIncludingBattleStats_800b2d8), and the
- * battle state's phase byte at offset 0x02 is set to 0x0C to trigger the
- * follow-up handler via battle_dispatchPhase_8007978.
- *
- * r5 = battle state struct. r4, r6, r7, r10 are passed through untouched.
- * Flags on return: N/Z always reflect R0 (0 on the early-exit path, 0x0C on
- * the success path); C/V are whatever the last called helper left. */
-Next battle_state_finishBattlePhase_80079d0(void) {
-    R0 = 0x12345678;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool v; } call_battle_doBothTrackedIdsMatch_800B46C_result;
+/* register form: generated wrapper: battle_doBothTrackedIdsMatch_800B46C has no typed C interface yet */
+static inline call_battle_doBothTrackedIdsMatch_800B46C_result call_battle_doBothTrackedIdsMatch_800B46C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_doBothTrackedIdsMatch_800B46C);
+    return (call_battle_doBothTrackedIdsMatch_800B46C_result){ R0, R1, R2, R3, OVERFLOW_FLAG() };
+}
 
-    if (R0 == 0) {
-        /* Battle not finished yet: report "zero" to the caller. */
-        SET_FLAGS_NZ(R0);
-        RETURN_TO_CALLER();
-    }
-
+/* register form: generated wrapper: battle_resetLinkSyncFlags_800B460 has no typed C interface yet */
+static inline void call_battle_resetLinkSyncFlags_800B460(void) {
     GUEST_CALL(battle_resetLinkSyncFlags_800B460);
+}
+
+typedef struct { u32 r5, r6, r7; } call_battle_copyStructsIncludingBattleStats_800b2d8_result;
+/* register form: generated wrapper: battle_copyStructsIncludingBattleStats_800b2d8 has no typed C interface yet */
+static inline call_battle_copyStructsIncludingBattleStats_800b2d8_result call_battle_copyStructsIncludingBattleStats_800b2d8(void) {
     GUEST_CALL(battle_copyStructsIncludingBattleStats_800b2d8);
+    return (call_battle_copyStructsIncludingBattleStats_800b2d8_result){ R5, R6, R7 };
+}
 
-    R0 = 0xC;
-    SET_FLAGS_NZ(R0);
-    ST8(R5 + 2 /* oBattleState_StatePhase */, R0);
+/* battle_state_finishBattlePhase_80079d0 (080079D0-080079F0):
+ * If the tracked battle IDs match, reset the link-sync flags, copy the battle
+ * structs, and advance the battle state to the reveal-field-columns phase.
+ * Otherwise nothing changes. */
 
+#define TRACKED_ID_PAIR                   0x12345678u
+#define BATTLE_PHASE_REVEAL_FIELD_COLUMNS 0x0Cu
+
+typedef struct {
+    u32 r5, r6, r7;
+} FinishPhaseRegs;
+
+static FinishPhaseRegs battle_finish_phase(u32 r5, u32 r6, u32 r7) {
+    FinishPhaseRegs out = { r5, r6, r7 };
+
+    /* Nothing to do unless the tracked IDs match. */
+    if (call_battle_doBothTrackedIdsMatch_800B46C(TRACKED_ID_PAIR).r0 == 0)
+        return out;
+
+    call_battle_resetLinkSyncFlags_800B460();
+
+    /* The copy routine returns the battle state pointer in r5 (and r6/r7),
+     * which the phase update below writes through. */
+    {
+        call_battle_copyStructsIncludingBattleStats_800b2d8_result copied =
+            call_battle_copyStructsIncludingBattleStats_800b2d8();
+
+        ST8(copied.r5 + oBattleState_StatePhase, BATTLE_PHASE_REVEAL_FIELD_COLUMNS);
+
+        out.r5 = copied.r5;
+        out.r6 = copied.r6;
+        out.r7 = copied.r7;
+    }
+    return out;
+}
+
+/* battle_state_finishBattlePhase_80079d0: r5 r10 lr -> r5 r6 r7 */
+Next battle_state_finishBattlePhase_80079d0(void) {
+    FinishPhaseRegs out = battle_finish_phase(R5, R6, R7);
+    R5 = out.r5;
+    R6 = out.r6;
+    R7 = out.r7;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_RevealFieldColumnsStep_80079F0 ── */
-/* battle_RevealFieldColumnsStep_80079F0: run one step of the "battle field reveal" sequence.
- * Draws the column pattern for the current battle field (r5 = battle state),
- * then advances the battle state script to state 8 with a cleared timer.
- * Returns with Z set (callers branch on it). */
-Next battle_RevealFieldColumnsStep_80079F0(void) {
-    /* Ask which columns of the panel the effect should cover... */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattlePanelColumnPattern has no typed C interface yet */
+static inline u32 call_GetBattlePanelColumnPattern(void) {
     GUEST_CALL(GetBattlePanelColumnPattern);
-    /* ...and apply that pattern to this battle field's layout (offset 6). */
-    R1 = R0;
-    R0 = LD8(R5 + 6);
+    return R0;
+}
+
+typedef struct { u32 r5, r6, r7; } call_sub_800BF88_result;
+/* register form: generated wrapper: sub_800BF88 has no typed C interface yet */
+static inline call_sub_800BF88_result call_sub_800BF88(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(sub_800BF88);
+    return (call_sub_800BF88_result){ R5, R6, R7 };
+}
 
-    /* Let the field effect play out. */
+typedef struct { u32 r5, r6, r7; } call_battle_populateBattleFolder_800A3E4_result;
+/* register form: generated wrapper: battle_populateBattleFolder_800A3E4 has no typed C interface yet */
+static inline call_battle_populateBattleFolder_800A3E4_result call_battle_populateBattleFolder_800A3E4(void) {
     GUEST_CALL(battle_populateBattleFolder_800A3E4);
+    return (call_battle_populateBattleFolder_800A3E4_result){ R5, R6, R7 };
+}
 
-    /* Move the battle state to its next step (8, offset 1) and reset its
-     * 16-bit timer (offset 2), leaving Z set as the original's MOV does. */
-    ST8(R5 + 1, 8);
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
-    ST16(R5 + 2, R0);
+/* battle_RevealFieldColumnsStep_80079F0 (080079F0-08007A0C THUMB)
+ * Reveals the battle field column pattern, populates the battle folder, then
+ * queues the finish-battle phase by setting Index_01 to 8 and clearing the
+ * phase/init halfword. Returns the r5/r6/r7 left by the populate call. */
+static call_battle_populateBattleFolder_800A3E4_result reveal_field_columns(u32 battle_state) {
+    /* The field byte is read after the pattern call, as in the original. */
+    u32 pattern = call_GetBattlePanelColumnPattern();
+    u8 battle_field = LD8(battle_state + oBattleState_BattleField);
+    call_sub_800BF88(battle_field, pattern);
 
+    /* populate returns the battle state pointer in r5 for the stores below. */
+    call_battle_populateBattleFolder_800A3E4_result regs = call_battle_populateBattleFolder_800A3E4();
+
+    /* Queue the finish-battle phase and clear the phase/init flag. */
+    ST8(regs.r5 + oBattleState_Index_01, 8);
+    ST16(regs.r5 + oBattleState_StatePhaseAndInitFlag, 0);
+    return regs;
+}
+
+Next battle_RevealFieldColumnsStep_80079F0(void) {
+    call_battle_populateBattleFolder_800A3E4_result regs = reveal_field_columns(R5);
+    R5 = regs.r5;
+    R6 = regs.r6;
+    R7 = regs.r7;
     RETURN_TO_CALLER();
 }
 
@@ -2877,124 +3059,143 @@ Next sub_8007B80(void) {
 }
 
 /* ── battle_stateCountdownTick_8007BD0 ── */
-/* battle_stateCountdownTick_8007BD0: battle-state countdown tick.
- * r5 = battle state object. If its phase byte (offset 3) is still zero,
- * start a 10-frame countdown and advance the phase to 4. Otherwise count
- * the halfword at oBattleState_CountdownTimer down by one; when it underflows,
- * write 4 to the halfword at offset 2 (oBattleState_StatePhaseAndInitFlag).
- * R0 ends as 4 when the countdown was started or finished, otherwise as
- * the decremented timer value. Flags come from the last flag-setting
- * instruction of the taken path: MOVS #4 (nz only) on the start/expire
- * paths, and the SUBS #1 on the still-counting path. */
-Next battle_stateCountdownTick_8007BD0(void) {
-    if (LD8(R5 + 3) != 0) {
-        /* countdown already running: tick it down once */
-        u32 prev = LD16(R5 + oBattleState_CountdownTimer);
-        u32 timer = prev - 1;
-        ST16(R5 + oBattleState_CountdownTimer, timer);
-        if ((s32)timer >= 0) {
-            /* still counting: flags are those of the subtract */
-            R0 = timer;
-            SET_FLAGS_CMP(prev, 1);
-        } else {
-            /* expired: switch the state's phase word to 4 */
-            ST16(R5 + 2, 4);
-            R0 = 4;
-            SET_FLAGS_CMP(prev, 1); /* c/v from the subtract */
-            SET_FLAGS_NZ(R0);       /* nz from the final MOVS #4 */
-        }
-    } else {
-        /* not started yet: set timer to 10 and enter phase 4 */
-        ST16(R5 + oBattleState_CountdownTimer, 0xA);
-        R0 = 4;
-        ST8(R5 + 3, R0);
-        SET_FLAGS_NZ(R0);
+/* Countdown timer values used by the countdown tick. */
+#define COUNTDOWN_FRAMES        10
+#define PHASE_AFTER_COUNTDOWN   4
+
+/* Runs one frame of the countdown on the battle state at `state`.
+ * First frame (sub-phase init flag clear): arm the countdown and set the flag.
+ * Later frames: decrement the timer; once it runs past zero, advance the state phase. */
+static void battle_countdown_tick_frame(u32 state) {
+    if (LD8(state + oBattleState_SubPhaseInitFlag) == 0) {
+        ST16(state + oBattleState_CountdownTimer, COUNTDOWN_FRAMES);
+        ST8(state + oBattleState_SubPhaseInitFlag, PHASE_AFTER_COUNTDOWN);
+        return;
     }
+
+    /* The timer is a u16. Decrement in signed 32-bit so that going below zero is visible. */
+    s32 timer = (s32)LD16(state + oBattleState_CountdownTimer) - 1;
+    ST16(state + oBattleState_CountdownTimer, (u16)timer);
+    if (timer < 0)
+        ST16(state + oBattleState_StatePhaseAndInitFlag, PHASE_AFTER_COUNTDOWN);
+}
+
+/* battle_stateCountdownTick_8007BD0: r5 = battle state. No register outputs; clobbers r0 only. */
+Next battle_stateCountdownTick_8007BD0(void) {
+    battle_countdown_tick_frame(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── eStruct200BC30_dispatchJumpOffset00_8007BF0 ── */
-/* eStruct200BC30_dispatchJumpOffset00_8007BF0: dispatch to an e-struct jump handler.
- *
- * eStruct200BC30_getJumpOffset00 decides which handler applies and returns a
- * byte offset into the jump table at off_8007C04; this routine then jumps to
- * the selected entry. The `mov lr, pc / bx r0 / pop {pc}` sequence is just a
- * tail call: the handler returns straight to eStruct200BC30_dispatchJumpOffset00_8007BF0's own caller, so
- * every register (and the flags) the handler leaves behind are this
- * routine's results.
- *
- * Table (off_8007C04): entry 0 -> battle_stepSubstateToState4_8007C14, entry 1 -> sub_8007C50,
- *                      entry 2 -> sub_8007C50, entry 3 -> battle_stepSubstateToState4_8007C14.
- */
-Next eStruct200BC30_dispatchJumpOffset00_8007BF0(void) {
-    /* Ask the e-struct which handler applies; leaves the table offset in R0. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_eStruct200BC30_getJumpOffset00_result;
+/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
+static inline call_eStruct200BC30_getJumpOffset00_result call_eStruct200BC30_getJumpOffset00(void) {
     GUEST_CALL(eStruct200BC30_getJumpOffset00);
+    return (call_eStruct200BC30_getJumpOffset00_result){ R0 };
+}
 
-    /* Pick the handler address out of the table. The original loads the
-     * table base into R1 and the selected entry into R0 before jumping, and
-     * both are live for the callee, so reproduce that register state. */
-    u32 handler = LD32(A_off_8007C04 + R0);
-    R0 = handler;
-    R1 = A_off_8007C04;
+/* Mirrors the original's push/pop of lr: the adapter's RETURN_TO_CALLER returns to the caller, so no stack handling is needed. */
 
-    /* The table only ever holds the two Thumb entry points, and entries 0
-     * and 3 are both battle_stepSubstateToState4_8007C14+1, so matching against the first entry
-     * separates battle_stepSubstateToState4_8007C14 from sub_8007C50. */
-    if (handler == LD32(A_off_8007C04))
-        GUEST_CALL(battle_stepSubstateToState4_8007C14);
-    else
-        GUEST_CALL(sub_8007C50);
+/* Calls the handler whose Thumb code address is `target` (bit 0 set, as in the table). */
+static void call_code_address(u32 target) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(target);
+}
 
+/* Looks up the handler for the jump offset from eStruct200BC30_getJumpOffset00 and calls it.
+ * The table holds byte offsets, so the offset is added to the table base unscaled.
+ * Entries 0 and 3 point to battle_stepSubstateToState4_8007C14; entries 1 and 2 point to sub_8007C50.
+ * Handlers may change r2, r3, r5-r12; the wrapper call leaves those values in place. */
+static void dispatch_jump_offset00(void) {
+    u32 offset = call_eStruct200BC30_getJumpOffset00().r0;
+    u32 target = LD32(A_off_8007C04 + offset);
+    call_code_address(target);
+}
+
+/* eStruct200BC30_dispatchJumpOffset00_8007BF0: no register inputs read; returns to the caller. */
+Next eStruct200BC30_dispatchJumpOffset00_8007BF0(void) {
+    dispatch_jump_offset00();
     RETURN_TO_CALLER();
 }
 
 /* ── battle_stepSubstateToState4_8007C14 ── */
-/* battle_stepSubstateToState4_8007C14: one step of the battle-state machine at R5.
- *
- * If the current state's handler (battle_getSubstateFinishedFlag_801FE5E) reports it is still running,
- * the state is kept alive: on its first step it is initialized by
- * initLinkState and marked with sub-state 4; afterwards rfu_isLinkBusy is polled
- * and, unless it reports completion for an object of kind 2 (byte at R4+1),
- * the state is torn down (link_resetHardwareAndClearLinkBuffers_81440D8, sub_801FE64). Once the state ends
- * (or the handler already reported idle), control passes to battle state 4
- * by updating the state fields at R5.
- *
- * Preserves r4-r7; returns flags and r0 as the original does. */
-Next battle_stepSubstateToState4_8007C14(void) {
-    /* Is the current state's handler still busy? */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_battle_getSubstateFinishedFlag_801FE5E_result;
+/* register form: generated wrapper: battle_getSubstateFinishedFlag_801FE5E has no typed C interface yet */
+static inline call_battle_getSubstateFinishedFlag_801FE5E_result call_battle_getSubstateFinishedFlag_801FE5E(void) {
     GUEST_CALL(battle_getSubstateFinishedFlag_801FE5E);
-    if (R0 != 0) {
-        if (LD8(R5 + 3) == 0) {
-            /* First step in this state: run its init routine and mark it
-             * as started with sub-state 4. */
-            GUEST_CALL(initLinkState);
-            R0 = 4;
-            ST8(R5 + 3, R0);
-            SET_FLAGS_NZ(R0);
-            RETURN_TO_CALLER();
-        }
+    return (call_battle_getSubstateFinishedFlag_801FE5E_result){ R0, R3 };
+}
 
-        /* May the state finish now? */
-        GUEST_CALL(rfu_isLinkBusy);
-        if (R0 != 0) {
-            R0 = LD8(R4 + 1);
-            if (R0 == 2) {
-                /* Kind-2 objects hold the state open: stop here. */
-                SET_FLAGS_CMP(R0, 2);
-                RETURN_TO_CALLER();
-            }
-        }
+typedef struct { u32 r7; } call_initLinkState_result;
+/* register form: generated wrapper: initLinkState has no typed C interface yet */
+static inline call_initLinkState_result call_initLinkState(void) {
+    GUEST_CALL(initLinkState);
+    return (call_initLinkState_result){ R7 };
+}
 
-        /* State is over: clean up and notify the handler. */
-        GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
-        GUEST_CALL(sub_801FE64);
+typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_rfu_isLinkBusy_result;
+/* register form: generated wrapper: rfu_isLinkBusy has no typed C interface yet */
+static inline call_rfu_isLinkBusy_result call_rfu_isLinkBusy(void) {
+    GUEST_CALL(rfu_isLinkBusy);
+    return (call_rfu_isLinkBusy_result){ R0, R1, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5; bool c, v; } call_link_resetHardwareAndClearLinkBuffers_81440D8_result;
+/* register form: generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 has no typed C interface yet */
+static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result call_link_resetHardwareAndClearLinkBuffers_81440D8(void) {
+    GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
+    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result){ R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_sub_801FE64_result;
+/* register form: generated wrapper: sub_801FE64 has no typed C interface yet */
+static inline call_sub_801FE64_result call_sub_801FE64(void) {
+    GUEST_CALL(sub_801FE64);
+    return (call_sub_801FE64_result){ R1 };
+}
+
+/* Set the battle state index to 4 and clear the phase/init halfword. */
+static void enter_state4(u32 battleState) {
+    ST8(battleState + oBattleState_Index_01, 4);
+    ST16(battleState + oBattleState_StatePhaseAndInitFlag, 0);
+}
+
+/* Wait for the link sub-phase to finish, then move the battle state on to state 4.
+ * battleState is the guest address of the battle state struct (r5 on entry). */
+static void battle_stepSubstateToState4(u32 battleState) {
+    /* Sub-phase not finished yet: just advance to state 4. */
+    if (call_battle_getSubstateFinishedFlag_801FE5E().r0 == 0) {
+        enter_state4(battleState);
+        return;
     }
 
-    /* Advance to battle state 4 and clear the pending sub-state fields. */
-    R0 = 4;
-    ST8(R5 + 1, R0);
-    R0 = 0;
-    ST16(R5 + 2, R0);
-    SET_FLAGS_NZ(R0);
+    /* First time through: start the link and mark the init as done. */
+    if (LD8(battleState + oBattleState_SubPhaseInitFlag) == 0) {
+        call_initLinkState();
+        ST8(battleState + oBattleState_SubPhaseInitFlag, 4);
+        return;
+    }
+
+    /* Link is busy and its status byte (at r4+1) is 2: keep waiting. */
+    call_rfu_isLinkBusy_result link = call_rfu_isLinkBusy();
+    if (link.r0 != 0) {
+        if (LD8(link.r4 + 1) == 2)
+            return;
+    }
+
+    /* Otherwise reset the link hardware and buffers, then advance to state 4.
+     * The reset returns the battle state pointer in r5, which the rest of the path uses. */
+    call_link_resetHardwareAndClearLinkBuffers_81440D8_result reset =
+        call_link_resetHardwareAndClearLinkBuffers_81440D8();
+    u32 resetBattleState = reset.r5;
+    call_sub_801FE64();
+    enter_state4(resetBattleState);
+}
+
+/* battle_stepSubstateToState4_8007C14: r5 = battle state pointer.
+ * inputs: r4 r5 lr; outputs: r2 r3 r5 r6 r7 */
+Next battle_stepSubstateToState4_8007C14(void) {
+    battle_stepSubstateToState4(R5);
     RETURN_TO_CALLER();
 }

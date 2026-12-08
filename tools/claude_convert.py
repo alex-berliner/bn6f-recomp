@@ -72,6 +72,8 @@ MAPS = ROOT / "build" / "intervene" / "exec-maps-spare"
 GAME = ROOT / "cport" / "src" / "game"
 INBOX = "inbox_claude.c"
 DEFAULT_MODELS = ("haiku", "sonnet")
+# laid-out files nothing is installed into (another step is working in them): CLAUDE_CONVERT_BLOCKED=a.c,b.c
+BLOCKED_FILES = set(filter(None, os.environ.get("CLAUDE_CONVERT_BLOCKED", "").split(",")))
 CALL_TIMEOUT = 900
 BANDS = ((0, 32, "<=32 B"), (33, 100, "33-100 B"), (101, 200, "101-200 B"), (201, 10**9, ">200 B"))
 
@@ -170,6 +172,10 @@ def candidates(source: str | None = None, prefix: str | None = None, max_bytes: 
         if (name in readable) != retype or name not in have_snapshots or unit.hi - unit.lo > max_bytes:
             continue
         if retype and name not in parts:
+            continue
+        if retype and parts[name][0] in BLOCKED_FILES:
+            continue
+        if not retype and BLOCKED_FILES and layout.where([name]).get(name) in BLOCKED_FILES:
             continue
         if (source and src != source) or (prefix and not name.startswith(prefix)):
             continue
@@ -376,6 +382,8 @@ def install(names: list[str]) -> list[str]:
     and the layout retried; returns the installed names."""
     todo = [n for n in names if (r := load_result(n)) and r["passed"] and not r["installed"] and not r.get("retype")
             and not extra_entries(n)]
+    if BLOCKED_FILES:
+        todo = [n for n in todo if layout.where([n]).get(n) not in BLOCKED_FILES]
     bodies = [(n, c) for n in sorted(todo) if (c := passed_code(n)) is not None]
     dropped: dict[str, str] = {}
     while bodies:
@@ -421,6 +429,9 @@ def install_retype(names: list[str]) -> list[str]:
         if code is None:
             continue
         file = where[name][0]
+        if file in BLOCKED_FILES:
+            print(f"not installed {name}: {file} is blocked")
+            continue
         head, parts = layout.parts_of(file, files[file])
         old = next(p for p in parts if p.owner == name)
         others = set().union(*(defined_names(p.text) for p in parts if p.owner != name))
