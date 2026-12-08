@@ -9,33 +9,34 @@ runs on the spare after each batch.
 
 | date | source / chunk | attempted | passed | installed | tokens | quota before -> after | suite | commit |
 |---|---|---|---|---|---|---|---|---|
-| 2026-12-07 | ow_player.s (new functions) | 28 | 25 | 21 | 1.05M | n/a | claude-ow2: 123 of 123 | 00313061, 3cb54fc3 |
+| 2026-12-07 | ow_player.s (new functions) | 28 | 25 | 21 | 1.05M | n/a (not read for the first pilot) | claude-ow2: 123 of 123 | 00313061, 3cb54fc3 |
 | 2026-12-07 | pilot, part 2: asm03_1_1.s and asm03_1_0.s, up to 100 bytes (new functions) | 25 | 25 | 12 | 410k | 4% / 65% -> 4% / 65% | pilot-2: 123 of 123 (clean build) | this commit |
 | 2026-12-07 | retype: queue rows 1-40 (asm03_1_1, asm03_2, asm00_0, npc and others) | 40 | 40 | 40 | 526k | 8% / 55% -> 11% / 55% | retype-1: 123 of 123 | 88c2352b (the install, swept into another agent's archive commit), 483275b8 (queue, lint baseline, log) |
 | 2026-12-07 | retype: queue rows 41-80 (asm00_1, asm03_0, asm31 and others) | 40 | 40 | 36 | 541k | 11% / 55% -> 17% / 56% (with batches 3 and 4's calls) | retype-2: 6 of 123 failed; 4 functions taken out; retype-2c, full: 123 of 123 | 1fcfc0ba |
-| 2026-12-07 | retype batch 3: queue and source order | 40 | 40 | 40 | 570k | 20% / 56% | retype-3: 123 of 123 | d198dd3b |
-| 2026-12-07 | retype batch 4: queue and source order | 40 | 40 | 40 | 880k | 25% / 56% | retype-4: 123 of 123 | f355475f |
-| 2026-12-07 | retype batch 5: queue and source order | 40 | 40 | 40 | 294k | 29% / 56% | retype-5: 123 of 123 | 01f4bc7d |
-| 2026-12-07 | retype batch 6: queue and source order | 40 | 39 | 39 | 507k | 32% / 57% | retype-6: 123 of 123 | 83dc1d2d |
-| 2026-12-07 | retype batch 7: queue and source order | 40 | 39 | 39 | 1017k | 37% / 57% | retype-7: 123 of 123 | 9de76ab0 |
-| 2026-12-07 | retype batch 8: queue and source order | 40 | 37 | 36 | 696k | 44% / 64% | retype-8: 123 of 123 | 270af716 |
-| 2026-12-07 | retype batch 9: queue and source order | 40 | 39 | 39 | 816k | 46% / 64% | retype-9: 123 of 123 | 925709e5 |
-| 2026-12-07 | retype batch 10: queue and source order | 40 | 40 | 39 | 957k | 46% / 64% | retype-10: 123 of 123 | 026b1b4d |
-| 2026-12-07 | retype batch 11: queue and source order | 40 | 36 | 34 | 781k | 48% / 64% | retype-11: 123 of 123 | 9fb15b30 |
-| 2026-12-07 | retype batch 12: queue and source order | 40 | 38 | 38 | 413k | 49% / 64% | retype-12: 123 of 123 | be5b0816 |
-| 2026-12-07 | retype batch 13: queue and source order | 40 | 39 | 39 | 358k | 1% / 64% | retype-13: 123 of 123 | 8dd7bd34 |
-| 2026-12-07 | retype batch 14: queue and source order | 40 | 40 | 40 | 436k | 1% / 64% | retype-14: 123 of 123 | 79caf2ac |
-| 2026-12-07 | retype batch 15 | 39 | 39 | 39 | 412k | 15% / 66% | cc-15-0: 123 of 123 | 3b8125e4 |
-| 2026-12-07 | convert+retype batch 16 | 76 | 76 | 0 | 1631k | 18% / 66% | cc-16-0: 123 of 123 | 13b458f4 |
-| 2026-12-07 | convert+retype batch 17 | 38 | 38 | 38 | 343k | 49% / 69% | cc-17-0: 123 of 123 | a9972f09 |
-| 2026-12-07 | convert+retype batch 18 | 39 | 39 | 28 | 1047k | 87% / 72% | cc-18-1: 123 of 123 | 2f612dbc |
-| 2026-12-07 | convert+retype batch 19 | 44 | 44 | 44 | 437k | 21% / 75% | cc-19-0: 123 of 123 | 9a15a716 |
-| 2026-12-07 | convert+retype batch 20 | 66 | 66 | 62 | 1123k | 22% / 75% | cc-20-0: 123 of 123 | da3fdc39 |
-| 2026-12-07 | convert+retype batch 21 | 63 | 63 | 57 | 1664k | 24% / 75% | cc-21-0: 123 of 123 | 51c76471 |
-| 2026-12-07 | convert+retype batch 22 | 40 | 40 | 39 | 288k | 28% / 76% | cc-22-1: 123 of 123 | d970e919 |
-| 2026-12-07 | convert+retype batch 23 | 71 | 71 | 70 | 1273k | 28% / 76% | cc-23-0: 123 of 123 | next commit |
+| 2026-12-07 | retype batch 3: queue and source order | 40 | 40 | 40 | 570k | 17% / 56% -> 20% / 56% | retype-3: 123 of 123 | d198dd3b |
+| 2026-12-07 | retype batch 4: queue and source order | 40 | 40 | 40 | 880k | 20% / 56% -> 25% / 56% | retype-4: 123 of 123 | f355475f |
+| 2026-12-07 | retype batch 5: queue and source order | 40 | 40 | 40 | 294k | 25% / 56% -> 29% / 56% | retype-5: 123 of 123 | 01f4bc7d |
+| 2026-12-07 | retype batch 6: queue and source order | 40 | 39 | 39 | 507k | 29% / 56% -> 32% / 57% | retype-6: 123 of 123 | 83dc1d2d |
+| 2026-12-07 | retype batch 7: queue and source order | 40 | 39 | 39 | 1017k | 32% / 57% -> 37% / 57% | retype-7: 123 of 123 | 9de76ab0 |
+| 2026-12-07 | retype batch 8: queue and source order | 40 | 37 | 36 | 696k | 37% / 57% -> 44% / 64% | retype-8: 123 of 123 | 270af716 |
+| 2026-12-07 | retype batch 9: queue and source order | 40 | 39 | 39 | 816k | 44% / 64% -> 46% / 64% | retype-9: 123 of 123 | 925709e5 |
+| 2026-12-07 | retype batch 10: queue and source order | 40 | 40 | 39 | 957k | 46% / 64% -> 46% / 64% | retype-10: 123 of 123 | 026b1b4d |
+| 2026-12-07 | retype batch 11: queue and source order | 40 | 36 | 34 | 781k | 46% / 64% -> 48% / 64% | retype-11: 123 of 123 | 9fb15b30 |
+| 2026-12-07 | retype batch 12: queue and source order | 40 | 38 | 38 | 413k | 48% / 64% -> 49% / 64% | retype-12: 123 of 123 | be5b0816 |
+| 2026-12-07 | retype batch 13: queue and source order | 40 | 39 | 39 | 358k | 49% / 64% -> 1% / 64% | retype-13: 123 of 123 | 8dd7bd34 |
+| 2026-12-07 | retype batch 14: queue and source order | 40 | 40 | 40 | 436k | 1% / 64% -> 1% / 64% | retype-14: 123 of 123 | 79caf2ac |
+| 2026-12-07 | retype batch 15 | 39 | 39 | 39 | 412k | 4% / 65% -> 15% / 66% | cc-15-0: 123 of 123 | 3b8125e4 |
+| 2026-12-07 | convert+retype batch 16 | 76 | 76 | 0 | 1631k | 15% / 66% -> 18% / 66% | cc-16-0: 123 of 123 | 13b458f4 |
+| 2026-12-07 | convert+retype batch 17 | 38 | 38 | 38 | 343k | 18% / 66% -> 49% / 69% | cc-17-0: 123 of 123 | a9972f09 |
+| 2026-12-07 | convert+retype batch 18 | 39 | 39 | 28 | 1047k | 49% / 69% -> 87% / 72% | cc-18-1: 123 of 123 | 2f612dbc |
+| 2026-12-07 | convert+retype batch 19 | 44 | 44 | 44 | 437k | 87% / 72% -> 21% / 75% | cc-19-0: 123 of 123 | 9a15a716 |
+| 2026-12-07 | convert+retype batch 20 | 66 | 66 | 62 | 1123k | 21% / 75% -> 22% / 75% | cc-20-0: 123 of 123 | da3fdc39 |
+| 2026-12-07 | convert+retype batch 21 | 63 | 63 | 57 | 1664k | 22% / 75% -> 24% / 75% | cc-21-0: 123 of 123 | 51c76471 |
+| 2026-12-07 | convert+retype batch 22 | 40 | 40 | 39 | 288k | 24% / 75% -> 28% / 76% | cc-22-1: 123 of 123 | d970e919 |
+| 2026-12-07 | convert+retype batch 23 | 71 | 71 | 70 | 1273k | 28% / 76% -> 28% / 76% | cc-23-0: 123 of 123 | next commit |
 
 Notes
+- Quota (5-hour / weekly, `tools/claude_usage.sh`): from retype batch 3 on the meter was read once per batch, at its commit; "before" is the reading at the commit of the batch run just before it (for batch 15, pilot part 2).
 - The ow_player pilot: owMapObject_handlePlayerInteract_809D9E0 passed its 40 captured calls and failed 21 routes; it was taken out.
 - Retype batch 1: haiku passed all 40 (the first 120 retype functions: 118 by haiku, 2 by sonnet). The lint baseline went
   down by 40 keys and 40 rows left tools/abi/retype_queue.tsv.
