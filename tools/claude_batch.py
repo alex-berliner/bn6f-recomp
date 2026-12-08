@@ -361,13 +361,30 @@ def bisect(st: dict[str, Any], batch: list[str], routes: list[str], blocked: str
     inst = [n for n in batch if res(n)["installed"]]
     pool = inst if unknown else ([n for n in inst if n in hit] or inst)
     say("bisect over", len(pool), "of", len(inst), "routes", shorts)
-    while len(pool) > 1:
-        half, rest = pool[:len(pool) // 2], pool[len(pool) // 2:]
-        uninstall(half, "bisect", blocked)
+
+    def only_first(k: int) -> bool:
+        """Install pool[:k], uninstall pool[k:], run the short routes; whether they passed."""
+        uninstall([n for n in pool[k:] if res(n)["installed"]], "bisect", blocked)
+        reinstall([n for n in pool[:k] if not res(n)["installed"]], blocked)
         ok, _, _ = run_suite(st, "bis", blocked, ",".join(shorts))
-        reinstall(half, blocked)
-        pool = half if ok else rest
-    return pool[0] if pool else None
+        return ok
+
+    # Smallest k for which installing pool[:k] fails: pool[k-1] is a culprit even when the batch holds
+    # several (halving with the other half put back blames the last name whenever two culprits exist).
+    try:
+        if not only_first(0):
+            say("the routes fail with none of the pool installed: the cause is outside the pool")
+            return None
+        lo, hi = 0, len(pool)          # pool[:lo] passes, pool[:hi] fails
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            if only_first(mid):
+                lo = mid
+            else:
+                hi = mid
+        return pool[hi - 1] if pool else None
+    finally:
+        reinstall([n for n in pool if not res(n)["installed"]], blocked)
 
 
 # ── the commit ────────────────────────────────────────────────────────────────────────────────────────────
