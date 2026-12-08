@@ -10,7 +10,7 @@ the lockstep tests tie to the original:
   - on the original's own calls captured by `./wf capture` (DIR/FUNC),
   - on random inputs.
 """
-import glob, json, os, re, subprocess, sys
+import glob, json, os, re, subprocess, sys, threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -464,11 +464,12 @@ SECTIONS = (
     ("behaviour", re.compile(r"^(?:captured calls|random inputs):|^difftest timed out", re.M)),
     ("registers", re.compile(r"^guest registers used where", re.M)),
     ("leftovers", re.compile(r"^leftover reads:", re.M)),
+    ("preserves", re.compile(r"^leaves a register or flag changed", re.M)),
     ("style", re.compile(r"^the code still uses machine-translated style", re.M)),
     ("review", re.compile(r"^line \d+: (?:struct offsets and constants|use LDS16)", re.M)),
 )
 # the order typed-1's test stopped at (the first failing check was its whole report)
-FIRST_FAILURE_ORDER = ("entry", "style", "review", "registers", "compile", "behaviour", "leftovers")
+FIRST_FAILURE_ORDER = ("entry", "style", "review", "registers", "compile", "behaviour", "leftovers", "preserves")
 
 
 def report_sections(report):
@@ -509,7 +510,7 @@ def rank(passed, report):
     if passed:
         return (0, 0.0, 0)
     sections = report_sections(report)
-    form = sum(1 for kind in ("registers", "leftovers") for line in sections.get(kind, "").splitlines()
+    form = sum(1 for kind in ("registers", "leftovers", "preserves") for line in sections.get(kind, "").splitlines()
                if line.startswith("- ")) \
         + ("style" in sections) + len(re.findall(r"^line \d+: ", sections.get("review", ""), re.M))
     if "entry" in sections:
@@ -533,6 +534,7 @@ def verdict(passed, report):
         return "passes"
     sections = report_sections(report)
     form = [what for kind, what in (("registers", "the register check"), ("leftovers", "the leftover check"),
+                                    ("preserves", "the preserves check"),
                                     ("style", "lifted style"), ("review", "a review rule")) if kind in sections]
     place, share, _ = rank(passed, report)
     text = sections.get("behaviour", "")
@@ -645,6 +647,53 @@ def leftover_problems(name, code):
     return "\n".join(out)
 
 
+_preserves_state = {}
+_preserves_lock = threading.Lock()
+
+
+def preserves_problems(name, code):
+    """tools/abi/preserves.py on the candidate, as the commit gate runs it: a readable function may leave
+    changed only what the original may leave changed, so r4-r7 (a push/pop pair in the original), any
+    register it never writes, and the v flag must come back as they went in. The candidate is checked as it
+    would be installed (the tool's notes and the generated wrappers it calls); the report's line numbers are
+    the candidate's. Callees are read from their lifted headers (the gate also knows readable callees, so it
+    can only report less). An analysis that fails to run reports nothing."""
+    sys.path.insert(0, os.path.join(ROOT, "tools", "abi"))
+    import leftovers
+    import preserves
+    import tempfile
+    noted = note_register_forms(code)
+    used = wrappers_used(name, noted)
+    head = f"/* ── {name} ── */\n" + used
+    with tempfile.NamedTemporaryFile("w", suffix=".c", dir=None, delete=False) as f:
+        f.write(head + noted)
+    try:
+        with _preserves_lock:   # the Originals are shared (scan switches their mode), the parse is not
+            if "orig" not in _preserves_state:
+                contracts = leftover_contracts()
+                _preserves_state["orig"] = preserves.Originals(contracts, leftovers.DEFAULT_GRAPH)
+            an = preserves.Analyzer(preserves.Source([f.name]), _preserves_state["orig"])
+            found = [v for v in preserves.scan(an, {name}) if v.function == name]
+    except Exception:
+        return ""
+    finally:
+        os.unlink(f.name)
+    if not found:
+        return ""
+    offset = head.count("\n")
+    lines = noted.splitlines()
+    out = ["leaves a register or flag changed that the original returns unchanged (tools/abi/preserves.py, the "
+           "commit gate's check):"]
+    for v in found:
+        line = v.line - offset
+        where = f"line {line}: {lines[line - 1].strip()}" if 0 < line <= len(lines) else f"in a generated wrapper (line {v.line})"
+        out.append(f"- {v.reg} may be left changed ({v.why}); changed at {where}")
+    out.append("Restore it before returning, as the original does: save it in a local at entry and write it back "
+               "on every return path, or keep the code from writing the register or flag at all (the typed "
+               "function's locals do not touch guest registers).")
+    return "\n".join(out)
+
+
 def test(name, code, snaps, contract, workdir, check_registers=True, legacy=False, leftovers=False):
     """(ok, report): the acceptance test of a candidate. Every check runs and the report lists every
     problem, worst first (review 3 Area 3 step 3): the entry point, compile errors, behaviour (the
@@ -682,6 +731,9 @@ def test(name, code, snaps, contract, workdir, check_registers=True, legacy=Fals
         reads = leftover_problems(name, code)
         if reads:
             sections["leftovers"] = reads
+        kept = preserves_problems(name, code)
+        if kept:
+            sections["preserves"] = kept
     if legacy:
         for kind in ("style", "review", "registers"):
             if kind in sections:

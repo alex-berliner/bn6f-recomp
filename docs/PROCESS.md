@@ -687,6 +687,11 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
 
   Run it in the background (`... batch --stock 100 --batches 5 > build-claude-convert/_batch/run.out 2>&1 &`) and
   read `batch.log`. The tree's `cport/src/game` must be clean when a batch starts.
+- **farm.test and the preserves check** (2026-12-08): `farm.test` now also runs `tools/abi/preserves.py` on the
+  candidate (`farm.preserves_problems`, the section "leaves a register or flag changed"): a result that may leave
+  r4-r7, a register the original never writes, or the v flag changed fails with the register, the line and the
+  fix, and the repair round gets that text. Before this, the gate took such results out after the install (9 in
+  the first 14 retype batches).
 - **Lessons:** farm.test passed `owMapObject_handlePlayerInteract_809D9E0` on 40 of 40 captured calls, and
   the suite failed 21 routes on it (check/claude-ow1): the suite is the gate, not farm.test. Units with a
   second entry point need every entry defined (lift.py refuses the override otherwise); the picker skips
