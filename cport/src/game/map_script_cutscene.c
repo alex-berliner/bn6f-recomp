@@ -9,77 +9,89 @@
 #include "runtime.h"
 
 /* ── MapScriptCmd_end ── */
-/* MapScriptCmd_end: terminates a map script; sets r0 = 0 and returns.
- * Flags: set to reflect the zero result (NZ), as callers may branch on them. */
+/* MapScriptCmd_end (08035920): the end-of-script command. Its result is 0. */
+static u32 map_script_cmd_end(void) {
+    return 0;
+}
+
+/* MapScriptCmd_end(void) -> r0 = 0, flags set from r0 */
 Next MapScriptCmd_end(void) {
-    R0 = 0;
+    R0 = map_script_cmd_end();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── MapScriptCutsceneCmd_jump ── */
-/* MapScriptCutsceneCmd_jump (08035924): map-script "jump" command handler.
- *
- * Marks the script reader with command id 1 (r6) and calls ReadMapScriptWord,
- * which consumes the next word from the script and performs the actual jump
- * (updating the script pointer in r4). Afterwards r7 is refreshed from r4,
- * and the command always reports success (r0 = 1). */
-Next MapScriptCutsceneCmd_jump(void) {
-    R6 = 1;                       /* command id passed to ReadMapScriptWord */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump call_ReadMapScriptWord_MapScriptCutsceneCmd_jump(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump){ R4, R6 };
+}
 
-    /* "mov r7, r4" assembles to adds r7, r4, #0, which sets the flags;
-     * the following "mov r0, #1" then only updates n/z, leaving c/v from
-     * that add (always 0, since adding 0 cannot carry or overflow). */
-    R7 = R4;
-    SET_FLAGS_ADD(R4, 0);
+/* MapScriptCutsceneCmd_jump: reads the jump target word from the map script
+ * and makes it the new script position. Returns that position. */
+static u32 map_script_cutscene_jump(u32 script_pos) {
+    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump word = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump(1, script_pos);
+    return word.r4;
+}
 
-    R0 = 1;                       /* command handled */
-    SET_FLAGS_NZ(R0);
+/* MapScriptCutsceneCmd_jump(r7 = script position) -> r7 = new position; flags from 1 */
+Next MapScriptCutsceneCmd_jump(void) {
+    R7 = map_script_cutscene_jump(R7);
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
 /* ── MapScriptCutsceneCmd_jump_if_progress_in_range ── */
-/* MapScriptCutsceneCmd_jump_if_progress_in_range:
- * Map script command "jump if game progress in range".
- *
- * Script layout: [opcode] [min progress] [max progress] [target word]
- * Reads the current game progress, then the min/max bounds and the jump
- * target from the script. If progress lies within [min, max], the script
- * pointer (r7) is set to the target word; otherwise it is advanced past
- * the whole command (r7 += 7). r0 = 1 in both cases.
- *
- * Note: the game progress byte lives at offset 6 of the game state struct
- * (no named macro for it in this build). ReadMapScriptByte/Word return
- * their result in r4 and may look at r0/r1/r7/r10, so r1 must already
- * hold the lower bound before the upper bound is read. */
-Next MapScriptCutsceneCmd_jump_if_progress_in_range(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 progress = LD8(gameState + 6);
-
-    R6 = 1;                                  /* read lower bound */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_progress_in_range(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptByte);
-    u32 minProgress = R4;
-    R1 = minProgress;                        /* original keeps it in r1 across the second read */
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range){ R4, R7 };
+}
 
-    R6 = 2;                                  /* read upper bound */
-    GUEST_CALL(ReadMapScriptByte);
-    u32 maxProgress = R4;
-
-    if ((s32)progress < (s32)minProgress || (s32)progress > (s32)maxProgress) {
-        R7 = R7 + 7;                         /* skip the rest of the command */
-        SET_FLAGS_ADD(R7, 7);
-        R0 = 1;
-        SET_FLAGS_NZ(R0);
-        RETURN_TO_CALLER();
-    }
-
-    R6 = 3;                                  /* read jump target */
+typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_progress_in_range;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_progress_in_range call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_progress_in_range(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptWord);
-    R7 = R4;                                 /* jump to the target */
-    SET_FLAGS_ADD(R4, 0);
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_progress_in_range){ R4, R6 };
+}
+
+/* MapScriptCutsceneCmd_jump_if_progress_in_range (0x08035932)
+ * Script operands: byte min, byte max, word target.
+ * If min <= GameProgress <= max, the script cursor jumps to target.
+ * Otherwise the cursor skips the 7 bytes of the jump operands.
+ * Returns the new script cursor. */
+static u32 progress_range_cursor(u32 cursor, u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    s32 progress = (s32)LD8(game_state + oGameState_GameProgress);
+
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range min_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_progress_in_range(1, cursor);
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range max_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_progress_in_range(2, min_read.r7);
+    s32 min_progress = (s32)min_read.r4;
+    s32 max_progress = (s32)max_read.r4;
+
+    if (progress < min_progress || progress > max_progress)
+        return max_read.r7 + 7;
+
+    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_progress_in_range target = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_progress_in_range(3, max_read.r7);
+    return target.r4;
+}
+
+/* Thin adapter: r7 = script cursor, r10 = toolkit. Flags come from the constant 1
+ * the original loads into r0 last (Z and N clear). */
+Next MapScriptCutsceneCmd_jump_if_progress_in_range(void) {
+    R7 = progress_range_cursor(R7, R10);
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
@@ -259,44 +271,73 @@ Next MapScriptCutsceneCmd_jump_if_flag_range_set(void) {
 }
 
 /* ── MapScriptCutsceneCmd_jump_if_flag_range_clear ── */
-/* MapScriptCutsceneCmd_jump_if_flag_range_clear:
- * Map script command "jump if a range of event flags is clear".
- *
- * Operands, read from the script with the ReadMapScript* helpers (which
- * return their value in r4): a byte giving how many flags to test, then a
- * halfword giving the first flag index. TestEventFlagRange reports whether
- * any flag in [first, first+count) is set. If the whole range is clear, a
- * word operand read afterwards becomes the new script position (jump taken);
- * otherwise the interpreter just steps over the entire command. Both paths
- * return r0 = 1.
- */
-Next MapScriptCutsceneCmd_jump_if_flag_range_clear(void) {
-    R6 = 1;                          /* ReadMapScript*: fetch a byte operand */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_flag_range_clear;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_flag_range_clear call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_flag_range_clear(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptByte);
-    u32 flagCount = R4;
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_flag_range_clear){ R4, R7 };
+}
 
-    R1 = flagCount;                  /* kept around for TestEventFlagRange */
-    R6 = 2;                          /* fetch a halfword operand */
+typedef struct { u32 r4, r6, r7; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_flag_range_clear;
+/* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
+static inline call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_flag_range_clear call_ReadMapScriptHalfword_MapScriptCutsceneCmd_jump_if_flag_range_clear(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptHalfword);
+    return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_flag_range_clear){ R4, R6, R7 };
+}
 
-    R0 = R4;                         /* first flag index of the range */
-    R2 = R1;                         /* number of flags in the range */
-    GUEST_CALL(TestEventFlagRange);  /* answers in Z; the original branches on it */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_TestEventFlagRange_result;
+/* register form: generated wrapper: TestEventFlagRange has no typed C interface yet */
+static inline call_TestEventFlagRange_result call_TestEventFlagRange(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(TestEventFlagRange);
+    return (call_TestEventFlagRange_result){ R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    if (!ZERO_FLAG()) {              /* at least one flag set: no jump */
-        SET_FLAGS_ADD(R7, 8);
-        R7 = R7 + 8;                 /* skip the byte, halfword and word operands */
-        R0 = 1;
-        SET_FLAGS_NZ(R0);
-        RETURN_TO_CALLER();
+typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_flag_range_clear;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_flag_range_clear call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_flag_range_clear(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_flag_range_clear){ R4, R6 };
+}
+
+/* Reads a flag-range operand pair and a jump target from the map script.
+ * If any flag in the range is set, skips the 4-byte target word. Otherwise
+ * jumps to the target. Returns the new script cursor. */
+static u32 cutscene_jump_if_flag_range_clear(u32 script_cursor) {
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_flag_range_clear first_read =
+        call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_flag_range_clear(1, script_cursor);
+    u32 range_extra = first_read.r4;          /* byte operand, passed as r2 */
+
+    call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_flag_range_clear second_read =
+        call_ReadMapScriptHalfword_MapScriptCutsceneCmd_jump_if_flag_range_clear(2, first_read.r7);
+    u32 range_start = second_read.r4;         /* halfword operand, passed as r0 */
+
+    call_TestEventFlagRange_result range_test =
+        call_TestEventFlagRange(range_start, range_extra);
+
+    if (!range_test.z) {
+        /* At least one flag in the range is set: skip the jump target word. */
+        return range_test.r7 + 8;
     }
 
-    R6 = 4;                          /* fetch a word operand */
-    GUEST_CALL(ReadMapScriptWord);
-    SET_FLAGS_ADD(R4, 0);
-    R7 = R4;                         /* jump destination becomes the script position */
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+    /* No flag in the range is set: jump to the target word. */
+    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_flag_range_clear target =
+        call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_flag_range_clear(4, range_test.r7);
+    return target.r4;
+}
+
+/* MapScriptCutsceneCmd_jump_if_flag_range_clear: 080359EE-08035A1A THUMB */
+Next MapScriptCutsceneCmd_jump_if_flag_range_clear(void) {
+    R7 = cutscene_jump_if_flag_range_clear(R7);
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
@@ -415,38 +456,53 @@ Next MapScriptCutsceneCmd_coordinate_trigger_not_equal_cmd_8035b44(void) {
 }
 
 /* ── MapScriptCmd_jump_if_coord_interaction_value_not_equal ── */
-/* MapScriptCmd_jump_if_coord_interaction_value_not_equal (0x08035BB2):
- * Map script command "jump if coord-interaction value != <byte>".
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCmd_jump_if_coord_interaction_value_not_equal;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_MapScriptCmd_jump_if_coord_interaction_value_not_equal call_ReadMapScriptByte_MapScriptCmd_jump_if_coord_interaction_value_not_equal(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_MapScriptCmd_jump_if_coord_interaction_value_not_equal){ R4, R7 };
+}
+
+typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_MapScriptCmd_jump_if_coord_interaction_value_not_equal;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_coord_interaction_value_not_equal call_ReadMapScriptWord_MapScriptCmd_jump_if_coord_interaction_value_not_equal(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_MapScriptCmd_jump_if_coord_interaction_value_not_equal){ R4, R6 };
+}
+
+/* MapScriptCmd_jump_if_coord_interaction_value_not_equal: 08035BB2-08035BD6 THUMB, bn6f map_script_cutscene.s:561
  *
- * The script cursor (r7) sits on the command's byte operand, which is followed
- * by a word operand holding the jump target. The byte is compared against the
- * game state's coord-interaction value: on equality the cursor steps over both
- * operands (no jump), otherwise it is moved onto the target word (jump taken).
- *
- * The script readers take the operand width in r6 (1 = byte, 2 = word) and
- * return the operand in r4 while leaving r0, r7 and r10 untouched, so r0
- * still holds the interaction value at the comparison. Always returns r0 = 1.
- */
-Next MapScriptCmd_jump_if_coord_interaction_value_not_equal(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
+ * Reads a byte and a word from the map script at r7. If the byte equals the
+ * current coord interaction value, skip past the word (advance by 6 bytes).
+ * Otherwise the word is the jump target, and the script position moves to it.
+ * Returns the new script position. Always leaves r0 = 1 and flags set from it. */
+static u32 jump_if_coord_interaction_value_not_equal(u32 scriptPos, u32 toolkit) {
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     u32 interactionValue = LD8(gameState + oGameState_CoordInteractionValue);
 
-    R0 = interactionValue; /* park the comparand in r0; the reader preserves it */
-    R6 = 1;                /* read a byte operand from the script */
-    GUEST_CALL(ReadMapScriptByte);
+    /* Read the comparison byte; the script pointer moves past it. */
+    call_ReadMapScriptByte_result_MapScriptCmd_jump_if_coord_interaction_value_not_equal byteRead = call_ReadMapScriptByte_MapScriptCmd_jump_if_coord_interaction_value_not_equal(1, scriptPos);
+    u32 compareValue = byteRead.r4;
+    u32 afterByte = byteRead.r7;
 
-    if (R0 == R4) {
-        /* Values match: don't jump; skip past the byte operand and the word. */
-        SET_FLAGS_ADD(R7, 6);
-        R7 = R7 + 6;
-    } else {
-        /* Values differ: read the target word and jump the cursor onto it. */
-        R6 = 2;            /* read a word operand from the script */
-        GUEST_CALL(ReadMapScriptWord);
-        SET_FLAGS_ADD(R4, 0); /* "mov r7, r4" encodes as adds r7, r4, #0 */
-        R7 = R4;
+    if (interactionValue == compareValue) {
+        /* Matching value: skip the 6-byte jump operand. */
+        return afterByte + 6;
     }
 
+    /* Not matching: read the jump target and go there. */
+    call_ReadMapScriptWord_result_MapScriptCmd_jump_if_coord_interaction_value_not_equal wordRead = call_ReadMapScriptWord_MapScriptCmd_jump_if_coord_interaction_value_not_equal(2, afterByte);
+    return wordRead.r4;
+}
+
+/* MapScriptCmd_jump_if_coord_interaction_value_not_equal(r7 = script pos, r10 = toolkit) -> r7, nz */
+Next MapScriptCmd_jump_if_coord_interaction_value_not_equal(void) {
+    R7 = jump_if_coord_interaction_value_not_equal(R7, R10);
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -514,13 +570,13 @@ Next MapScriptCmd_jump_if_player_z_equals(void) {
 
 /* ── MapScriptCmd_jump_if_player_z_not_equal ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptSignedHalfword_result_MapScriptCmd_jump_if_player_z_not_equal;
+typedef struct { u32 r4, r7; } call_ReadMapScriptSignedHalfword_result;
 /* register form: generated wrapper: ReadMapScriptSignedHalfword has no typed C interface yet */
-static inline call_ReadMapScriptSignedHalfword_result_MapScriptCmd_jump_if_player_z_not_equal call_ReadMapScriptSignedHalfword_MapScriptCmd_jump_if_player_z_not_equal(u32 r6, u32 r7) {
+static inline call_ReadMapScriptSignedHalfword_result call_ReadMapScriptSignedHalfword(u32 r6, u32 r7) {
     R6 = r6;
     R7 = r7;
     GUEST_CALL(ReadMapScriptSignedHalfword);
-    return (call_ReadMapScriptSignedHalfword_result_MapScriptCmd_jump_if_player_z_not_equal){ R4, R7 };
+    return (call_ReadMapScriptSignedHalfword_result){ R4, R7 };
 }
 
 typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_equal;
@@ -532,52 +588,35 @@ static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_eq
     return (call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_equal){ R4, R6 };
 }
 
-/* MapScriptCmd_jump_if_player_z_not_equal: 08035BFE-08035C26 THUMB, bn6f map_script_cutscene.s:608
- *
- * Map script opcode: compare the overworld player's Z (high 16 bits, the cell/Z-coordinate)
- * against a signed halfword operand from the script; if they differ, read a 32-bit jump
- * target and put it into the script cursor (r7). On a match, advance r7 past the 7 bytes
- * of this 2-operand instruction.
- *
- * Register contract:
- *   inputs:  r7 r10 lr
- *   outputs: nz r7
- *   clobbers: c v r0 r4 r6 lr
- */
+/* MapScriptCmd_jump_if_player_z_not_equal: compares the player's Z (high half)
+ * with a halfword from the script. If equal, skip 7 bytes past the operand;
+ * otherwise jump to the word target that follows.
+ * Returns the new script pointer. */
+static u32 map_script_jump_if_player_z_not_equal(u32 toolkit, u32 scriptPtr) {
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+    u32 playerZ = (u32)((s32)LD32(playerObject + oOWPlayerObject_Z) >> 16);
 
-static u32 read_player_z_cell(u32 toolkit_ptr) {
-    u32 game_state_ptr = LD32(toolkit_ptr + oToolkit_GameStatePtr);
-    u32 player_obj_ptr = LD32(game_state_ptr + oGameState_OverworldPlayerObjectPtr);
-    /* Player Z is a fixed-point coordinate; the script compares its high half as signed. */
-    return (u32)((s32)LD32(player_obj_ptr + oOWPlayerObject_Z) >> 16);
-}
+    /* Read the halfword operand (size 1) and advance the script pointer. */
+    call_ReadMapScriptSignedHalfword_result operand =
+        call_ReadMapScriptSignedHalfword(1, scriptPtr);
+    scriptPtr = operand.r7;
 
-Next MapScriptCmd_jump_if_player_z_not_equal(void) {
-    u32 r10 = R10;
-    u32 r7  = R7;
-
-    u32 player_z = read_player_z_cell(r10);
-
-    /* ReadMapScriptSignedHalfword: r6 r7 -> r4 r7. r6=1 selects a 2-byte signed operand. */
-    call_ReadMapScriptSignedHalfword_result_MapScriptCmd_jump_if_player_z_not_equal signed_h =
-        call_ReadMapScriptSignedHalfword_MapScriptCmd_jump_if_player_z_not_equal(1, r7);
-    u32 cmp_value = signed_h.r4;
-    u32 r7_after_signed = signed_h.r7;
-
-    if (player_z != cmp_value) {
-        /* Not equal: consume the 4-byte jump target. ReadMapScriptWord: r6 r7 -> r4 r6. */
-        call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_equal w = call_ReadMapScriptWord_MapScriptCmd_jump_if_player_z_not_equal(3, r7_after_signed);
-        /* register form: relies on ReadMapScriptWord leaving r6 (= r7_after_signed + 4) in r6 */
-        R7 = w.r4;
-    } else {
-        /* Equal: skip past this 7-byte instruction. */
-        R7 = r7_after_signed + 7;
+    if (playerZ == operand.r4) {
+        /* Equal: skip past the jump target. */
+        return scriptPtr + 7;
     }
 
-    /* Last flag-setting instruction is `mov r0, #1` in both paths; set nz accordingly. */
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+    /* Not equal: read the word jump target (size 3) and continue there. */
+    call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_equal target = call_ReadMapScriptWord_MapScriptCmd_jump_if_player_z_not_equal(3, scriptPtr);
+    return target.r4;
+}
 
+/* MapScriptCmd_jump_if_player_z_not_equal(r7 = script pointer, r10 = toolkit) -> r7
+ * Flags: NZ from the final result of 1 (Z clear, N clear). */
+Next MapScriptCmd_jump_if_player_z_not_equal(void) {
+    R7 = map_script_jump_if_player_z_not_equal(R10, R7);
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
@@ -637,164 +676,254 @@ Next MapScriptCmd_jump_if_map_group_compare_last_map_group(void) {
 }
 
 /* ── MapScriptCutsceneCmd_set_screen_fade ── */
-/* MapScriptCutsceneCmd_set_screen_fade: map-script command handler that starts
- * a screen fade. It takes two byte parameters, then calls SetScreenFade with
- * them, advances the script command pointer (r7) by 4 and returns 1.
- *
- * The parameters are located via script argument 1:
- *   - 0xFF means the two parameters follow immediately in the script stream
- *     (arguments 2 and 3, read via ReadMapScriptByte);
- *   - any other value is an offset into the script data (r5) where the two
- *     parameter bytes are stored.
- *
- * ReadMapScriptByte takes the 1-based argument index in r6 and returns the
- * argument byte in r4. */
-Next MapScriptCutsceneCmd_set_screen_fade(void) {
-    /* Read argument 1: immediate marker (0xFF) or data offset. */
-    R6 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade call_ReadMapScriptByte_MapScriptCutsceneCmd_set_screen_fade(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptByte);
-    u32 r4 = R4;
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade){ R4, R7 };
+}
 
-    u32 fade_param1, fade_param2;
-    if (r4 == 0xFF) {
-        /* Immediate form: read both parameter bytes from the script stream. */
-        R6 = 2;
-        GUEST_CALL(ReadMapScriptByte);
-        fade_param1 = r4 = R4;
+typedef struct { u32 r1, r2, r3, r5; } call_SetScreenFade_result;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result){ R1, R2, R3, R5 };
+}
 
-        R6 = 3;
-        GUEST_CALL(ReadMapScriptByte);
-        fade_param2 = r4 = R4;
+/* Map script command: start a screen fade.
+ * The first argument byte is either an index into the script (the two
+ * arguments are then the bytes at index and index+1), or 0xFF, in which
+ * case the two arguments are read as literals. Advances the script cursor. */
+#define SCREEN_FADE_IMMEDIATE 0xFF
+
+typedef struct {
+    u32 index;   /* final value of the script read index (r4) */
+    u32 cursor;  /* script cursor after the command (r7) */
+} ScreenFadeCmdResult;
+
+static ScreenFadeCmdResult run_screen_fade_cmd(u32 scriptBase, u32 cursor) {
+    ScreenFadeCmdResult out;
+    u32 arg0, arg1, index;
+
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade first = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_screen_fade(1, cursor);
+    index = first.r4;
+    cursor = first.r7;
+
+    if (index != SCREEN_FADE_IMMEDIATE) {
+        /* Arguments live in the script at the given index. */
+        arg0 = LD8(scriptBase + index);
+        index = index + 1;
+        arg1 = LD8(scriptBase + index);
     } else {
-        /* Indirect form: parameters live at r5[offset] and r5[offset + 1]. */
-        fade_param1 = LD8(R5 + r4);
-        r4 = r4 + 1;
-        fade_param2 = LD8(R5 + r4);
+        /* Arguments follow as literal bytes. */
+        call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade second = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_screen_fade(2, cursor);
+        arg0 = second.r4;
+        cursor = second.r7;
+
+        call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade third = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_screen_fade(3, cursor);
+        arg1 = third.r4;
+        cursor = third.r7;
+        index = arg1;  /* r4 still holds the last literal read */
     }
 
-    R0 = fade_param1;
-    R1 = fade_param2;
-    GUEST_CALL(SetScreenFade);
+    call_SetScreenFade(arg0, arg1);
+    cursor = cursor + 4;
 
-    /* r4 ends as the last position touched: the offset+1 in the indirect
-     * form, or the second immediate byte in the immediate form. */
-    R4 = r4;
+    out.index = index;
+    out.cursor = cursor;
+    return out;
+}
 
-    /* Advance to the next map-script command. The add sets c/v (never
-     * actually carry here), which the callers can observe; the final
-     * `mov r0, #1` then sets n/z on top of them. */
-    SET_FLAGS_ADD(R7, 4);
-    R7 = R7 + 4;
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
-
+/* MapScriptCutsceneCmd_set_screen_fade: 08035D6A-08035D98 THUMB */
+Next MapScriptCutsceneCmd_set_screen_fade(void) {
+    ScreenFadeCmdResult cmd = run_screen_fade_cmd(R5, R7);
+    R4 = cmd.index;
+    R7 = cmd.cursor;
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
 /* ── MapScriptCutsceneCmd_set_enter_map_screen_fade ── */
-/* MapScriptCutsceneCmd_set_enter_map_screen_fade: cutscene command "set
- * enter-map screen fade". Reads the command's two byte operands from the map
- * script stream and stores them as the game state's enter-map fade
- * parameters, then skips past the command (opcode + 2 operand bytes) and
- * reports that one script step was consumed.
- *
- * Inputs:  R7 = current map script pointer, R10 = toolkit, R0 = untouched
- *          script state handed through to ReadMapScriptByte.
- * Outputs: R0 = 1 (one command consumed), R7 advanced by 3,
- *          gameState_EnterMapFadeParam1/2 written, nz from the final MOV.
- */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_enter_map_screen_fade;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_enter_map_screen_fade call_ReadMapScriptByte_MapScriptCutsceneCmd_set_enter_map_screen_fade(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_enter_map_screen_fade){ R4, R7 };
+}
+
+/* MapScriptCutsceneCmd_set_enter_map_screen_fade: 08035D98-08035DB4 THUMB, bn6f map_script_cutscene.s:928
+ * Reads two script bytes and stores them as the enter-map fade parameters in the game state.
+ * Advances the script cursor past the three bytes of the command. */
+
+typedef struct {
+    u32 game_state;  /* r1: game state pointer, unchanged by the callees */
+    u32 last_byte;   /* r4: second script byte read */
+    u32 cursor;      /* r7: script cursor after the command */
+} EnterMapFadeResult;
+
+static EnterMapFadeResult set_enter_map_fade(u32 cursor, u32 toolkit) {
+    EnterMapFadeResult result;
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+
+    /* First parameter: script byte 1 */
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_enter_map_screen_fade first = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_enter_map_screen_fade(1, cursor);
+    ST8(game_state + oGameState_EnterMapFadeParam1, first.r4);
+
+    /* Second parameter: script byte 2, read from the cursor the first read left behind */
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_enter_map_screen_fade second = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_enter_map_screen_fade(2, first.r7);
+    ST8(game_state + oGameState_EnterMapFadeParam2, second.r4);
+
+    /* The command consumes three bytes in total (the command byte plus two parameters) */
+    result.game_state = game_state;
+    result.last_byte = second.r4;
+    result.cursor = second.r7 + 3;
+    return result;
+}
+
+/* MapScriptCutsceneCmd_set_enter_map_screen_fade(r7 = script cursor, r10 = toolkit) -> r1, r4, r7 */
 Next MapScriptCutsceneCmd_set_enter_map_screen_fade(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-
-    R1 = gameState;
-
-    /* Read operand 1 and store it as the first fade parameter. */
-    R6 = 1;
-    GUEST_CALL(ReadMapScriptByte);
-    ST8(R1 + oGameState_EnterMapFadeParam1, R4);
-
-    /* Read operand 2 and store it as the second fade parameter. */
-    R6 = 2;
-    GUEST_CALL(ReadMapScriptByte);
-    ST8(R1 + oGameState_EnterMapFadeParam2, R4);
-
-    R7 += 3; /* skip the opcode and its two operands */
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+    EnterMapFadeResult result = set_enter_map_fade(R7, R10);
+    R1 = result.game_state;
+    R4 = result.last_byte;
+    R7 = result.cursor;
+    SET_FLAGS_NZ(1);   /* mov r0, #1 sets N and Z from the constant 1 */
     RETURN_TO_CALLER();
 }
 
 /* ── MapScriptCutsceneCmd_set_event_flag ── */
-/* MapScriptCutsceneCmd_set_event_flag: map script command that sets an event
- * flag. The flag number is read from the script stream: normally a single
- * byte, but a byte of 0xFF is the "wide operand" marker, in which case a
- * 16-bit literal is read instead. Afterwards the script pointer is advanced
- * by 4 and r0 = 1 (command handled) is returned. */
-Next MapScriptCutsceneCmd_set_event_flag(void) {
-    /* ReadMapScriptByte/ReadMapScriptHalfword expect the operand size in r6
-     * (1 = byte, 2 = halfword) and leave the value they consumed in r4. */
-    R6 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag call_ReadMapScriptByte_MapScriptCutsceneCmd_set_event_flag(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag){ R4, R7 };
+}
 
-    if (R4 == 0xFF) {
-        /* 0xFF marker: the actual flag number is an immediate halfword. */
-        R6 = 2;
-        GUEST_CALL(ReadMapScriptHalfword);
+typedef struct { u32 r4, r6, r7; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag;
+/* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
+static inline call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag call_ReadMapScriptHalfword_MapScriptCutsceneCmd_set_event_flag(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptHalfword);
+    return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag){ R4, R6, R7 };
+}
+
+typedef struct { u32 r1, r3; } call_SetEventFlag_result;
+/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
+static inline call_SetEventFlag_result call_SetEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetEventFlag);
+    return (call_SetEventFlag_result){ R1, R3 };
+}
+
+/* MapScriptCutsceneCmd_set_event_flag: 08035DB4-08035DD6 THUMB, bn6f map_script_cutscene.s:952
+ *
+ * Map-script command that sets one event flag. The flag id is either a byte
+ * index into a halfword table at script_base, or (when the byte is 0xFF) an
+ * immediate halfword in the script stream. Advances the script position by 4.
+ */
+#define MAP_SCRIPT_IMMEDIATE_FLAG_MARKER 0xFF
+
+typedef struct {
+    u32 flag_id;           /* event flag that was set */
+    u32 next_script_pos;   /* script position after this command */
+} CutsceneFlagCmdResult;
+
+static CutsceneFlagCmdResult set_event_flag_cmd(u32 script_base, u32 script_pos) {
+    CutsceneFlagCmdResult result;
+    u32 flag_id;
+    u32 pos;
+
+    /* Byte operand (width selector 1) */
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag byte_op = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_event_flag(1, script_pos);
+    pos = byte_op.r7;
+
+    if (byte_op.r4 == MAP_SCRIPT_IMMEDIATE_FLAG_MARKER) {
+        /* Immediate halfword operand (width selector 2) */
+        call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag imm_op = call_ReadMapScriptHalfword_MapScriptCutsceneCmd_set_event_flag(2, pos);
+        flag_id = imm_op.r4;
+        pos = imm_op.r7;
     } else {
-        /* Otherwise the byte is an index into a halfword table at r5. */
-        R4 = LD16(R5 + R4);
+        /* Indexed lookup into the halfword table */
+        flag_id = LD16(script_base + byte_op.r4);
     }
 
-    R0 = R4;
-    GUEST_CALL(SetEventFlag);
+    call_SetEventFlag(flag_id);
 
-    /* Advance the script command pointer past this command
-     * (add r7, #4 sets c/v; the following mov r0, #1 then sets nz). */
-    u32 advanced = R7 + 4;
-    SET_FLAGS_ADD(R7, 4);
-    R7 = advanced;
+    result.flag_id = flag_id;
+    result.next_script_pos = pos + 4;
+    return result;
+}
 
+/* MapScriptCutsceneCmd_set_event_flag(r5 = script base, r7 = script position)
+ *   -> r4 = flag id, r7 = next script position; nz from r0 = 1 */
+Next MapScriptCutsceneCmd_set_event_flag(void) {
+    CutsceneFlagCmdResult res = set_event_flag_cmd(R5, R7);
+    R4 = res.flag_id;
+    R7 = res.next_script_pos;
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── MapScriptCutsceneCmd_set_event_flag_range ── */
-/* MapScriptCutsceneCmd_set_event_flag_range (0x08035DF8):
- * Map-script/cutscene command that sets a run of event flags.
- *
- * Reads two parameters out of the script stream — a single byte and a
- * halfword (r6 selects the read size: 1 = byte, 2 = halfword; the readers
- * work from r7/r10 and preserve the other arguments) — then hands them to
- * SetEventFlagRange: the halfword selects the entry flag bitfield and the
- * byte is passed as its remaining argument.
- *
- * Afterwards the 4-byte command (opcode + byte + halfword) is consumed by
- * advancing r7 past it — the ADDS sets the outgoing nz/c/v flags — and the
- * command reports "keep running" by returning 1 in r0. */
-Next MapScriptCutsceneCmd_set_event_flag_range(void) {
-    R6 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag_range;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag_range call_ReadMapScriptByte_MapScriptCutsceneCmd_set_event_flag_range(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptByte);
-    u32 flagRangeByte = R4;
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag_range){ R4, R7 };
+}
 
-    /* The byte value rides in r1 across the halfword read, since
-     * ReadMapScriptHalfword preserves r1. */
-    R1 = flagRangeByte;
-    R6 = 2;
+typedef struct { u32 r4, r6, r7; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag_range;
+/* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
+static inline call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag_range call_ReadMapScriptHalfword_MapScriptCutsceneCmd_set_event_flag_range(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptHalfword);
-    u32 entryFlagBitfield = R4;
+    return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag_range){ R4, R6, R7 };
+}
 
-    R0 = entryFlagBitfield;
-    R2 = flagRangeByte;
+typedef struct { u32 r1, r2, r3, r4, r5; } call_SetEventFlagRange_result;
+/* register form: generated wrapper: SetEventFlagRange has no typed C interface yet */
+static inline call_SetEventFlagRange_result call_SetEventFlagRange(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
     GUEST_CALL(SetEventFlagRange);
+    return (call_SetEventFlagRange_result){ R1, R2, R3, R4, R5 };
+}
 
-    /* Consume the 4-byte command; ADDS r7, #4 produces the final flags. */
-    u32 scriptPos = R7;
-    R7 = scriptPos + 4;
-    SET_FLAGS_ADD(scriptPos, 4);
+/* Cutscene command: read a byte and a halfword from the map script stream,
+ * set the event flag range they describe, and advance the stream past the
+ * 4-byte command. Returns the new script stream pointer (original r7). */
+static u32 cutscene_set_event_flag_range_cmd(u32 script_ptr) {
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag_range byte_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_event_flag_range(1, script_ptr);
+    call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag_range halfword_read =
+        call_ReadMapScriptHalfword_MapScriptCutsceneCmd_set_event_flag_range(2, byte_read.r7);
 
-    R0 = 1;
-    SET_FLAGS_NZ(1); /* `movs r0, #1`: the dispatch loop's `bne` reads Z, not scriptPos + 4 */
+    /* The halfword is the flag bitfield (r0); the byte is passed as r2. */
+    call_SetEventFlagRange(halfword_read.r4, byte_read.r4);
+
+    return halfword_read.r7 + 4;
+}
+
+/* MapScriptCutsceneCmd_set_event_flag_range: 08035DF8-08035E16 THUMB
+ * Returns 1 in r0 (sets N/Z from that value). */
+Next MapScriptCutsceneCmd_set_event_flag_range(void) {
+    R7 = cutscene_set_event_flag_range_cmd(R7);
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
@@ -912,35 +1041,32 @@ Next MapScriptCutsceneCmd_write_byte(void) {
 }
 
 /* ── MapScriptCutsceneCmd_write_word ── */
-/* MapScriptCutsceneCmd_write_word (0x08035EDA):
- * Cutscene map-script command "write word". Reads two 32-bit words from the
- * script stream — first the destination address, then the value — stores the
- * value at that address, advances the script cursor past the command byte and
- * both payload words (9 bytes total), and reports success.
- *
- * Leaves R0 = 1; C/V come from the script-cursor add, N/Z from the success
- * result. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r6, r7; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_word;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_word call_ReadMapScriptWord_MapScriptCutsceneCmd_write_word(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_word){ R4, R6, R7 };
+}
+
+/* MapScriptCutsceneCmd_write_word: 08035EDA-08035EF2 (THUMB)
+ * Reads two script words: the first is the destination address, the second
+ * is the value. Stores the value at that address and advances the script
+ * cursor by 9 bytes. Returns the new cursor. */
+static u32 write_cutscene_word(u32 script_cursor) {
+    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_word dest = call_ReadMapScriptWord_MapScriptCutsceneCmd_write_word(1, script_cursor);
+    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_word value = call_ReadMapScriptWord_MapScriptCutsceneCmd_write_word(5, dest.r7);
+    ST32(dest.r4, value.r4);
+    return value.r7 + 9;
+}
+
+/* Thin entry point: r7 = script cursor in, r7 = advanced cursor out.
+ * r0 is set to 1 by the original, so the flags are set from 1. */
 Next MapScriptCutsceneCmd_write_word(void) {
-    /* First script word: the RAM address to write to. */
-    R6 = 1;
-    GUEST_CALL(ReadMapScriptWord);
-    u32 dest = R4;
-
-    /* Second script word: the value to store there. */
-    R0 = dest;
-    R6 = 5;
-    GUEST_CALL(ReadMapScriptWord);
-    u32 value = R4;
-
-    ST32(dest, value);
-
-    /* Skip the command byte plus the two words. */
-    SET_FLAGS_ADD(R7, 9);
-    R7 += 9;
-
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
-
+    R7 = write_cutscene_word(R7);
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 

@@ -8,6 +8,41 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── call_m4aSoundMain ── */
+/* Address just after the original's `bl m4aSoundMain` (Thumb bit set). */
+#define SOUND_MAIN_RETURN_ADDR 0x080005B3u
+
+/* register form: the typed wrapper for m4aSoundMain would be named call_m4aSoundMain, the same as
+ * this entry point, so it cannot be used. The sound driver's registers and flags pass straight back
+ * to the caller. m4aSoundMain returns through r0, so it leaves this function's return address
+ * there, which has to be reproduced. */
+Next call_m4aSoundMain(void) {
+    /* Keep the return address on the stack while the sound driver runs. */
+    SP -= 4;
+    ST32(SP, LR);
+    GUEST_CALL(m4aSoundMain);   /* per-frame sound update */
+    SP += 4;
+    R0 = SOUND_MAIN_RETURN_ADDR;
+    RETURN_TO_CALLER();
+}
+
+/* ── call_m4aSoundVSync ── */
+/* What r0 holds after m4aSoundVSync in the original: the Thumb return address
+ * of the `bl` at 0x080005C6. */
+#define VSYNC_CALL_RETURN_ADDR 0x080005CBu
+
+/* Sound driver VSync update: a veneer that just runs m4aSoundVSync.
+ * r1-r3 and the flags are left exactly as m4aSoundVSync leaves them. */
+
+/* register form: the generated wrapper for m4aSoundVSync would have the same name as this
+ * entry point, so the callee is called directly, and r0 must then be set to the value
+ * that depends on the original call site's return address */
+Next call_m4aSoundVSync(void) {
+    GUEST_CALL(m4aSoundVSync);
+    R0 = VSYNC_CALL_RETURN_ADDR;
+    RETURN_TO_CALLER();
+}
+
 /* ── PlaySoundEffect ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r10; bool z, n, c, v; } call_m4a_800061E_result_PlaySoundEffect;
@@ -136,6 +171,50 @@ Next PlayMusic(void) {
     R2 = res.r2;
     R3 = res.r3;
     SET_FLAGS_CMP(res.flag_lhs, res.flag_rhs);
+    RETURN_TO_CALLER();
+}
+
+/* ── sound_queueSfxWithVolume ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool c, v; } call_sound_8000808_result_sound_queueSfxWithVolume;
+/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
+static inline call_sound_8000808_result_sound_queueSfxWithVolume call_sound_8000808_sound_queueSfxWithVolume(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sound_8000808);
+    return (call_sound_8000808_result_sound_queueSfxWithVolume){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sound_queueSfxWithVolume: 0800060A-0800061E THUMB, bn6f asm00_0.s:94
+ *
+ * Passes the sound effect to sound_8000808 with a volume byte from byte_2010B90
+ * (0xFF when that byte is zero). The original pops r1-r7 back at the end, so the
+ * adapter restores r1 and r3, the two registers the call overwrites. */
+
+/* Volume argument: the stored byte, or 0xFF if it is zero. */
+static u32 sfx_volume_arg(void) {
+    u32 volume = LD8(A_byte_2010B90);
+    if (volume != 0)
+        return volume;
+    return 0xFF;
+}
+
+/* Queues the sound effect; the callback argument is sound_8000822 + 1. */
+static void queue_sfx_with_volume(u32 sfx_arg0, u32 sfx_arg2) {
+    u32 volume = sfx_volume_arg();
+    u32 callback = A_sound_8000822 + 1;
+    call_sound_8000808_sound_queueSfxWithVolume(sfx_arg0, volume, sfx_arg2, callback);
+}
+
+/* Thin adapter: keeps r1 and r3 across the call, as the original's pop does. */
+Next sound_queueSfxWithVolume(void) {
+    u32 saved_r1 = R1;
+    u32 saved_r3 = R3;
+    queue_sfx_with_volume(R0, R2);
+    R1 = saved_r1;
+    R3 = saved_r3;
     RETURN_TO_CALLER();
 }
 
@@ -457,6 +536,41 @@ Next ZeroFillByByte(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ZeroFillByHalfword ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
+static inline void call_SWI_CpuSet_ZeroFillByHalfword(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SWI_CpuSet);
+}
+
+#define CPUSET_FILL_FIXED_SOURCE 0x1000000  /* CpuSet mode bit: repeat one source value (16-bit units) */
+
+/* register form: CpuSet takes the guest address of its fill value, so the zero must live on the
+ * guest stack; the original also hands r0-r3 back to its caller unchanged across the call. */
+static void zero_fill_halfwords(u32 dest, u32 byte_count) {
+    u32 saved_r0 = R0, saved_r1 = R1, saved_r2 = R2, saved_r3 = R3;
+
+    SP -= 4;
+    ST32(SP, 0);
+    call_SWI_CpuSet_ZeroFillByHalfword(SP, dest, CPUSET_FILL_FIXED_SOURCE | (byte_count >> 1));
+    SP += 4;
+
+    R0 = saved_r0;
+    R1 = saved_r1;
+    R2 = saved_r2;
+    R3 = saved_r3;
+}
+
+/* ZeroFillByHalfword(r0 = destination, r1 = size in bytes): clear memory 16 bits at a time */
+Next ZeroFillByHalfword(void) {
+    zero_fill_halfwords(R0, R1);
+    SET_FLAGS_ADD(0, 0);  /* the original returns with Z set and N, C, V clear */
+    RETURN_TO_CALLER();
+}
+
 /* ── ZeroFillByWord ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
@@ -647,6 +761,24 @@ Next CopyByEightWords(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ByteFill ── */
+/* Fill `count` bytes ending just below `base` with `value`, counting down.
+ * The count is decremented before each store, so the bytes written are
+ * base + count - 1 down to base. A count of 0 wraps around, as the original does. */
+static void fill_bytes_down(u32 base, u32 count, u8 value) {
+    u32 offset = count;
+    do {
+        offset -= 1;
+        ST8(base + offset, value);
+    } while (offset != 0);
+}
+
+/* ByteFill(r0 = base, r1 = byteCount, r2 = value); clobbers r1 and the flags. */
+Next ByteFill(void) {
+    fill_bytes_down(R0, R1, (u8)R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── HalfwordFill ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
@@ -680,6 +812,40 @@ Next HalfwordFill(void) {
     R0 = dest;
     R1 = halfword_count;
     R3 = saved_r3;
+    RETURN_TO_CALLER();
+}
+
+/* ── WordFill ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
+static inline void call_SWI_CpuSet_WordFill(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SWI_CpuSet);
+}
+
+#define CPUSET_FILL_32BIT 0x05000000u   /* CpuSet mode: fixed source, 32-bit units */
+
+/* Fill `size` bytes at `dest` with the 32-bit `value` using the BIOS CpuSet call. */
+/* register form: CpuSet reads the fill value through a pointer, so it needs a stack
+ * slot whose guest address is passed to the callee */
+static void word_fill(u32 dest, u32 size, u32 value) {
+    SP -= 4;
+    ST32(SP, value);
+    call_SWI_CpuSet_WordFill(SP, dest, CPUSET_FILL_32BIT | (size >> 2));
+    SP += 4;
+}
+
+/* WordFill(r0 = dest, r1 = size in bytes, r2 = fill word); r0-r3 are preserved */
+Next WordFill(void) {
+    u32 dest = R0, size = R1, value = R2, saved_r3 = R3;
+    word_fill(dest, size, value);
+    R0 = dest;
+    R1 = size;
+    R2 = value;
+    R3 = saved_r3;
+    SET_FLAGS_ADD(dest, 0);   /* flags left by `mov r1, r0`: N/Z of dest, C = V = 0 */
     RETURN_TO_CALLER();
 }
 
@@ -735,6 +901,204 @@ static void clear_gfx_transfer_queue_count(void) {
  * inputs: lr; outputs: none; clobbers: nz r0 r1 */
 Next clearWord_e200AC1C(void) {
     clear_gfx_transfer_queue_count();
+    RETURN_TO_CALLER();
+}
+
+/* ── QueueWordAlignedGFXTransfer ── */
+/* Queue one word-aligned GFX transfer. eGfxTransferQueueCount is the number of used
+ * entries; each entry is 0x14 bytes in fiveWordArr200B4B0. The queue holds at most 0x60.
+ * r0-r2 are not modified. r4-r7 are never touched, so they keep their values. */
+#define GFX_QUEUE_CAPACITY    0x60
+#define GFX_QUEUE_ENTRY_SIZE_QueueWordAlignedGFXTransfer  0x14
+#define GFX_COPY_WORD_ALIGNED 3
+
+/* Values the adapter needs: the value for r3, and the operands of the compare whose
+ * result sets the flags (flags come from lhs - rhs). */
+typedef struct {
+    u32 r3;
+    u32 flags_lhs;
+    u32 flags_rhs;
+} GfxQueueResult;
+
+static GfxQueueResult queue_gfx_transfer(u32 src, u32 dest, u32 size, u32 copy_type) {
+    GfxQueueResult result;
+    u32 count = LD32(A_eGfxTransferQueueCount);
+
+    if ((s32)count >= GFX_QUEUE_CAPACITY) {
+        /* Queue full: write nothing. r3 is the counter's address. The last flag setter
+         * is the compare against the capacity. */
+        result.r3 = A_eGfxTransferQueueCount;
+        result.flags_lhs = count;
+        result.flags_rhs = GFX_QUEUE_CAPACITY;
+        return result;
+    }
+
+    /* Claim the next free entry, then bump the count. */
+    u32 entry = A_fiveWordArr200B4B0 + count * GFX_QUEUE_ENTRY_SIZE_QueueWordAlignedGFXTransfer;
+    u32 fill_word = LD32(A_dword_8000AFC + copy_type * 4);
+    ST32(A_eGfxTransferQueueCount, count + 1);
+    ST32(entry + 0x0, src);
+    ST32(entry + 0x4, dest);
+    ST32(entry + 0x8, size);
+    ST32(entry + 0xC, fill_word);
+    ST32(entry + 0x10, copy_type);
+
+    result.r3 = fill_word;
+
+    /* The last flag setter here is the LSLS of copy_type by 2. It sets N/Z from
+     * R = copy_type << 2, clears C (bit 30 of copy_type is 0 for the presets), and
+     * leaves V clear (the address add cannot overflow). The compare 0 - (-R) gives
+     * exactly those flags for any R that is nonzero and below 2^31. */
+    result.flags_lhs = 0;
+    result.flags_rhs = 0u - (copy_type << 2);
+    return result;
+}
+
+/* sub_8000AC4(r0 = src, r1 = dest, r2 = size) -> r3, flags */
+Next QueueWordAlignedGFXTransfer(void) {
+    GfxQueueResult result = queue_gfx_transfer(R0, R1, R2, GFX_COPY_WORD_ALIGNED);
+    R3 = result.r3;
+    SET_FLAGS_CMP(result.flags_lhs, result.flags_rhs);
+    RETURN_TO_CALLER();
+}
+
+/* ── decompAndCopyData ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_SWI_LZ77UnCompReadNormalWrite8bit_result;
+/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
+static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){ R2, R3 };
+}
+
+typedef struct { u32 r2, r3; } call_CopyBytes_result;
+/* register form: generated wrapper: CopyBytes has no typed C interface yet */
+static inline call_CopyBytes_result call_CopyBytes(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyBytes);
+    return (call_CopyBytes_result){ R2, R3 };
+}
+
+typedef struct { u32 r1, r2, r3; } call_CopyHalfwords_result;
+/* register form: generated wrapper: CopyHalfwords has no typed C interface yet */
+static inline call_CopyHalfwords_result call_CopyHalfwords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyHalfwords);
+    return (call_CopyHalfwords_result){ R1, R2, R3 };
+}
+
+typedef struct { u32 r1, r2, r3; } call_CopyWords_result;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result){ R1, R2, R3 };
+}
+
+typedef struct { u32 r1, r2, r3; } call_CopyByEightWords_result_decompAndCopyData;
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline call_CopyByEightWords_result_decompAndCopyData call_CopyByEightWords_decompAndCopyData(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyByEightWords);
+    return (call_CopyByEightWords_result_decompAndCopyData){ R1, R2, R3 };
+}
+
+enum {
+    COPY_ENTRY_STRIDE = 12,     /* three words per entry */
+    COPY_ENTRY_SOURCE = 0,
+    COPY_ENTRY_DEST = 4,
+    COPY_ENTRY_SIZE_OR_BUFFER = 8
+};
+
+#define COPY_SOURCE_COMPRESSED 0x80000000u  /* source word flag: LZ77 data */
+
+typedef struct {
+    u32 r1;          /* left in r1 by the last entry */
+    u32 r3;          /* left in r3 by the last entry */
+    u32 flag_lhs;    /* operands of the last addition, which decides C and V */
+    u32 flag_rhs;
+} CopyListResult;
+
+/* Copy `size` bytes with the widest routine that the size's alignment allows,
+ * recording what is left in r1 and r3. */
+static void copy_block(u32 source, u32 dest, u32 size, CopyListResult *result) {
+    result->r1 = dest;
+
+    if (size & 1) {
+        result->r3 = call_CopyBytes(source, dest, size).r3;
+    } else if (size & 3) {
+        result->r1 = call_CopyHalfwords(source, dest, size).r1;
+        result->r3 = 3;       /* the alignment mask stays in r3 */
+    } else if (size & 0x1F) {
+        result->r1 = call_CopyWords(source, dest, size).r1;
+        result->r3 = 0x1F;
+    } else {
+        result->r1 = call_CopyByEightWords_decompAndCopyData(source, dest, size).r1;
+        result->r3 = 0x1F;
+    }
+}
+
+/* Walk a zero-terminated list of graphics/data load entries.
+ *  - Plain entry:      { source, dest, byte count } is copied directly.
+ *  - Compressed entry: { source | bit 31, dest, buffer } is LZ77-decompressed into
+ *    the buffer; if dest is non-null, the buffer's contents after its first word
+ *    are then copied to dest.
+ * `r1` and `r3` are returned unchanged if the list is empty. */
+static CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3) {
+    CopyListResult result;
+    u32 source_word;
+
+    result.r1 = r1;
+    result.r3 = r3;
+    result.flag_lhs = entry;
+    result.flag_rhs = 0;
+
+    while ((source_word = LD32(entry + COPY_ENTRY_SOURCE)) != 0) {
+        u32 source = source_word & ~COPY_SOURCE_COMPRESSED;
+
+        if (source_word & COPY_SOURCE_COMPRESSED) {
+            u32 buffer = LD32(entry + COPY_ENTRY_SIZE_OR_BUFFER);
+            u32 swi_r3 = call_SWI_LZ77UnCompReadNormalWrite8bit(source, buffer).r3;
+            u32 dest = LD32(entry + COPY_ENTRY_DEST);
+
+            if (dest != 0) {
+                /* decompressed size is in bits 8-31 of the word at the buffer start */
+                u32 size = (LD32(buffer) >> 8) - 4;
+                copy_block(buffer + 4, dest, size, &result);
+            } else {
+                result.r1 = 0;
+                result.r3 = swi_r3;
+            }
+        } else {
+            u32 dest = LD32(entry + COPY_ENTRY_DEST);
+            u32 size = LD32(entry + COPY_ENTRY_SIZE_OR_BUFFER);
+            copy_block(source, dest, size, &result);
+        }
+
+        result.flag_lhs = entry;
+        result.flag_rhs = COPY_ENTRY_STRIDE;
+        entry += COPY_ENTRY_STRIDE;
+    }
+
+    return result;
+}
+
+/* decompAndCopyData(r0 = copy list) -> r1, r3, C, V (r2 is left by the callees) */
+Next decompAndCopyData(void) {
+    CopyListResult result = process_copy_list(R0, R1, R3);
+    R1 = result.r1;
+    R3 = result.r3;
+    SET_FLAGS_ADD(result.flag_lhs, result.flag_rhs);
     RETURN_TO_CALLER();
 }
 
@@ -1007,6 +1371,61 @@ Next ShuffleByteList_PrimaryRNG(void) {
     R3 = state.last_index;
     R7 = state.last_rng_r7;
     SET_FLAGS_CMP(1, 1);   /* final SUBS r2, #1 took r2 from 1 to 0 */
+    RETURN_TO_CALLER();
+}
+
+/* ── ShuffleHwordList_SecondaryRNG ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r7; } call_GetPositiveSignedRNGSecondary_result;
+/* register form: generated wrapper: GetPositiveSignedRNGSecondary has no typed C interface yet */
+static inline call_GetPositiveSignedRNGSecondary_result call_GetPositiveSignedRNGSecondary(void) {
+    GUEST_CALL(GetPositiveSignedRNGSecondary);
+    return (call_GetPositiveSignedRNGSecondary_result){ R0, R7 };
+}
+
+/* Secondary-RNG draw reduced to a list index in [0, divisor).
+ * Same as the BIOS Div (svc 6) remainder: the draw is positive, so the
+ * remainder is non-negative and needs no BIOS call. The divisor must be
+ * nonzero; the BIOS behaviour for a zero divisor is not reproduced. */
+static s32 random_list_index(u32 divisor) {
+    u32 draw = call_GetPositiveSignedRNGSecondary().r0;
+    return (s32)draw % (s32)divisor;
+}
+
+/* Swap the halfword entries at two random indices, `count` times.
+ * count is a u32, so 0 wraps and runs 2^32 times, as the original's
+ * sub/bne loop does. Returns the remaining count (0). */
+static u32 shuffle_hword_list(u32 list, u32 count, u32 divisor) {
+    do {
+        /* The first draw is taken before the second, as in the original. */
+        u32 offset_a = (u32)random_list_index(divisor) * 2;
+        u32 offset_b = (u32)random_list_index(divisor) * 2;
+
+        u16 value_a = LD16(list + offset_a);
+        u16 value_b = LD16(list + offset_b);
+        ST16(list + offset_a, value_b);
+        ST16(list + offset_b, value_a);
+
+        count--;
+    } while (count != 0);
+
+    return count;
+}
+
+/* ShuffleHwordList_SecondaryRNG: 08000D12-08000D4A THUMB, bn6f asm00_0.s:1471
+ * inputs:  r0 = list base, r1 = divisor, r2 = halfword count
+ * outputs: r2 = remaining count (0)
+ * r0, r1, r4, r5 and r6 are restored to their entry values, as the original's
+ * pop does, since the RNG calls may have changed them. r7 is left by the
+ * RNG wrapper call. */
+Next ShuffleHwordList_SecondaryRNG(void) {
+    u32 list = R0, divisor = R1, saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
+    R2 = shuffle_hword_list(list, R2, divisor);
+    R0 = list;
+    R1 = divisor;
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -1485,6 +1904,45 @@ Next sub_80010EC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── scriptListRun_8001158 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result){ R4, R5, R6, R7 };
+}
+
+/* Walks the list of 8-byte (word0, word1) entries starting at `list`, ending
+ * at the first entry whose word0 is zero. Each entry queues one sprite OAM
+ * entry with its two words as the first two arguments and zero for the last
+ * two. Returns the address of the last entry processed, which the original's
+ * final `add r7, #8` operated on (or `list` if the list is empty). */
+static u32 run_script_list(u32 list) {
+    u32 entry = list;
+    u32 last_entry = list;
+    while (LD32(entry) != 0) {
+        call_sprite_queueOamEntryThunk_802FE28(LD32(entry), LD32(entry + 4), 0, 0);
+        last_entry = entry;
+        entry += 8;
+    }
+    return last_entry;
+}
+
+/* scriptListRun_8001158(r0 = list pointer) -> C, V, r1, r2, r3, r5 */
+Next scriptListRun_8001158(void) {
+    u32 last_entry = run_script_list(R0);
+    /* The loop's final flag-setting instruction is `add r7, #8` on the last
+     * entry (the tst that ends the loop only sets N and Z), so C and V come
+     * from that addition. The callee's flags are overwritten by it. */
+    SET_FLAGS_ADD(last_entry, 8);
+    RETURN_TO_CALLER();
+}
+
 /* ── gameState_setUnk09_8001172 ── */
 /* Store the jack-out lock state in the game state that the toolkit points to.
  * Returns the game state pointer, which the original leaves in r3. */
@@ -1538,6 +1996,190 @@ Next calcAngle_800117C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_calcAngleOctant_800118A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_calcAngle_800117C_result;
+/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
+static inline call_calcAngle_800117C_result call_calcAngle_800117C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(calcAngle_800117C);
+    return (call_calcAngle_800117C_result){ R0, R2 };
+}
+
+/* Returns the 2-bit octant of the angle of (dx, dy), plus 1, so the result is 1..4.
+ * For the zero vector, returns 0 (the original leaves r0 unchanged, and r0 is 0 there). */
+static u32 angle_octant(u32 dx, u32 dy) {
+    if ((dx | dy) == 0)
+        return 0;
+    u32 angle = call_calcAngle_800117C(dx, dy).r0;
+    /* Bits 6-7 of (angle + 0x20), i.e. the top two bits of its low byte */
+    return (((angle + 0x20) >> 6) & 3) + 1;
+}
+
+/* battle_calcAngleOctant_800118A(r0 = dx, r1 = dy) -> r0 */
+Next battle_calcAngleOctant_800118A(void) {
+    R0 = angle_octant(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── math_getPolarVector ── */
+/* Converts an angle index and a magnitude into a 2D vector using the
+ * cos/sin tables (halfword entries, indexed by 2 * angle). Each component
+ * is the product shifted right by 8. The raw 32-bit products are also
+ * returned, because the original leaves them in r2 and r3. */
+typedef struct {
+    u32 cosOut;        /* r0: (cos * scale) >> 8 */
+    u32 negSinOut;     /* r1: (-sin * scale) >> 8 */
+    u32 negSinProduct; /* r2: -sin * scale, unshifted */
+    u32 cosProduct;    /* r3: cos * scale, unshifted */
+} PolarVector;
+
+static PolarVector polar_vector(u32 angleIndex, u32 scale) {
+    /* Table entries are halfwords, so the byte offset is angle * 2. */
+    u32 offset = angleIndex << 1;
+    s32 cosValue = LDS16(A_math_cosTable + offset);
+    s32 sinValue = LDS16(A_byte_80066E0 + offset); /* sine table */
+
+    PolarVector v;
+    v.cosProduct = (u32)cosValue * scale;
+    v.negSinProduct = (0u - (u32)sinValue) * scale;
+    v.cosOut = (u32)((s32)v.cosProduct >> 8);
+    v.negSinOut = (u32)((s32)v.negSinProduct >> 8);
+    return v;
+}
+
+/* math_getPolarVector(r0 = angle index, r1 = scale) -> r0, r1, r2, r3 */
+Next math_getPolarVector(void) {
+    PolarVector v = polar_vector(R0, R1);
+    R0 = v.cosOut;
+    R1 = v.negSinOut;
+    R2 = v.negSinProduct;
+    R3 = v.cosProduct;
+    RETURN_TO_CALLER();
+}
+
+/* ── overworldObject_withinBoxCheck_signed_80011D6 ── */
+/* Result of the box test: r0 gets 'inside', r2 gets the doubled size. */
+typedef struct {
+    u32 inside;   /* 1 if the object lies in the box, else 0 */
+    u32 extent;   /* size << 1 (the original leaves this in r2) */
+} BoxCheckResult;
+
+/* Tests whether (x, y) falls within a box of width and height 2*size centred
+ * on (box_x, box_y). Each offset is computed as (coord - box + size) and
+ * compared as an unsigned value, so anything below the box wraps to a large
+ * number and fails the test. */
+static BoxCheckResult overworld_box_check(u32 x, u32 y, u32 box_x, u32 box_y, u32 size) {
+    BoxCheckResult result;
+    u32 extent = size << 1;
+    u32 offset_x = x - box_x + size;
+    u32 offset_y;
+
+    result.extent = extent;
+    result.inside = 0;
+
+    if (offset_x >= extent)
+        return result;
+
+    offset_y = y - box_y + size;
+    if (offset_y >= extent)
+        return result;
+
+    result.inside = 1;
+    return result;
+}
+
+/* overworldObject_withinBoxCheck_signed_80011D6(r0 = x, r1 = y, r2 = box_x, r3 = box_y, r4 = size)
+ *   -> r0 = 1 if inside the box, else 0; r2 = size << 1 */
+Next overworldObject_withinBoxCheck_signed_80011D6(void) {
+    BoxCheckResult box = overworld_box_check(R0, R1, R2, R3, R4);
+    R0 = box.inside;
+    R2 = box.extent;
+    RETURN_TO_CALLER();
+}
+
+/* ── math_getThrowSpeeds ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_calcAngle_800117C_result_math_getThrowSpeeds;
+/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
+static inline call_calcAngle_800117C_result_math_getThrowSpeeds call_calcAngle_800117C_math_getThrowSpeeds(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(calcAngle_800117C);
+    return (call_calcAngle_800117C_result_math_getThrowSpeeds){ R0 };
+}
+
+typedef struct { u32 r0, r1, r2; } call_math_getPolarVector_result;
+/* register form: generated wrapper: math_getPolarVector has no typed C interface yet */
+static inline call_math_getPolarVector_result call_math_getPolarVector(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(math_getPolarVector);
+    return (call_math_getPolarVector_result){ R0, R1, R2 };
+}
+
+/* BIOS Div: signed num / den. It also leaves |quotient| in r3, which callers of
+ * math_getThrowSpeeds see from the last division. */
+static s32 bios_div_math_getThrowSpeeds(s32 num, s32 den) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = (u32)num;
+    R1 = (u32)den;
+    swi_call(6);
+    return (s32)R0;
+}
+
+/* BIOS Sqrt: integer square root. */
+static u32 bios_sqrt(u32 value) { /* register form: a BIOS call (svc 8) (noted by the tool) */
+    R0 = value;
+    swi_call(8);
+    return R0;
+}
+
+typedef struct {
+    u32 x, y, z;
+} ThrowSpeeds;
+
+/* Launch speeds that carry a thrown object from the position at start_ptr
+ * (three words: x, y, z) to the target in `duration` frames under `gravity`. */
+static ThrowSpeeds get_throw_speeds(u32 start_ptr, u32 target_x, u32 target_y,
+                                    u32 target_z, u32 duration, u32 gravity) {
+    u32 start_x = LD32(start_ptr);
+    u32 start_y = LD32(start_ptr + 4);
+    u32 start_z = LD32(start_ptr + 8);
+    u32 dx = target_x - start_x;
+    u32 dy = target_y - start_y;
+
+    /* Heading and distance on the ground plane */
+    u32 angle = call_calcAngle_800117C_math_getThrowSpeeds(dy, dx).r0;
+    s32 dx_whole = (s32)dx >> 8;
+    s32 dy_whole = (s32)dy >> 8;
+    u32 distance = bios_sqrt((u32)dy_whole * (u32)dy_whole
+                             + (u32)dx_whole * (u32)dx_whole) << 8;
+
+    /* Cover that distance evenly over the flight */
+    u32 ground_speed = (u32)bios_div_math_getThrowSpeeds((s32)distance, (s32)duration);
+    call_math_getPolarVector_result ground = call_math_getPolarVector(angle, ground_speed);
+
+    /* Vertical launch speed: (height change - gravity * t^2 / 2) / t */
+    s32 gravity_drop = (s32)(duration * duration * gravity) >> 1;
+    u32 height_change = target_z - start_z;
+    u32 rise_speed = (u32)bios_div_math_getThrowSpeeds((s32)(height_change - (u32)gravity_drop), (s32)duration);
+
+    ThrowSpeeds speeds = { ground.r0, ground.r1, rise_speed };
+    return speeds;
+}
+
+/* math_getThrowSpeeds(r0 = start position, r1/r2/r3 = target x/y/z,
+ * r4 = duration, r6 = gravity) -> r0/r1/r2 = x/y/z speeds */
+Next math_getThrowSpeeds(void) {
+    ThrowSpeeds speeds = get_throw_speeds(R0, R1, R2, R3, R4, R6);
+    R0 = speeds.x;
+    R1 = speeds.y;
+    R2 = speeds.z;
+    SET_FLAGS_ADD(R2, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_orStateFlags5c_8001382 ── */
 /* Set bits in the battle state's alliance permission flags.
  * bits: flag bits to OR in (r0); toolkit: battle toolkit pointer (r10). */
@@ -1580,6 +2222,39 @@ static u32 set_alliance_permission_flags(u32 flags, u32 toolkit) {
 /* battle_SetStateUnk5c_80013A2(r0 = flags, r10 = toolkit) -> r1 = battle state */
 Next battle_SetStateUnk5c_80013A2(void) {
     R1 = set_alliance_permission_flags(R0, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── calc_hypotFixed12 ── */
+/* Hypotenuse of a 12-bit fixed-point vector (x, y), returned in 12-bit fixed point.
+ * Squares the integer parts, takes the BIOS square root of the sum, and shifts back. */
+
+/* BIOS Sqrt (SWI 8): r0 = unsigned value in, integer square root out.
+ * The original also leaves r1 = y*y and r2 = y (integer parts) set before the call,
+ * and the BIOS call does not reset them, so they are set here as well. */
+/* register form: the BIOS reads its argument from r0, and r1/r2 must hold the
+ * values the original had in them when it issued the call. */
+static u32 bios_Sqrt(u32 value, u32 r1_value, u32 r2_value) {
+    R0 = value;
+    R1 = r1_value;
+    R2 = r2_value;
+    swi_call(8);
+    return R0;
+}
+
+static u32 hypot_fixed12(s32 x, s32 y) {
+    s32 x_int = x >> 12;
+    s32 y_int = y >> 12;
+    u32 x_sq = (u32)x_int * (u32)x_int;
+    u32 y_sq = (u32)y_int * (u32)y_int;
+    u32 root = bios_Sqrt(x_sq + y_sq, y_sq, (u32)y_int);
+    return root << 12;
+}
+
+/* calc_hypotFixed12(r0 = x, r1 = y) -> r0
+ * r1, r2 and r3 are left as the original code leaves them (see bios_Sqrt). */
+Next calc_hypotFixed12(void) {
+    R0 = hypot_fixed12((s32)R0, (s32)R1);
     RETURN_TO_CALLER();
 }
 
@@ -2371,6 +3046,59 @@ Next sub_8001890(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── CopyBackgroundTiles ── */
+/* Calls iCopyBackgroundTiles through its code address (Thumb entry, +1).
+ * The routine takes its arguments in r0-r5 and r10, which are left untouched here.
+ * register form: a call through a code address has no typed wrapper, so the
+ * guest registers carry the arguments and results. */
+static void run_tile_copy_routine(void) {
+    GUEST_CALL_ADDR(A_iCopyBackgroundTiles + 1);
+}
+
+/* CopyBackgroundTiles(j, i, which_tile_block_32x32, tile_ids, j_size, i_size) -> ()
+ * Copies a block of background tiles. The arguments stay in r0-r5 and r10 for
+ * the routine. The original pops r6, r7 and lr after the call, so the adapter
+ * restores them, since the routine may change them. */
+Next CopyBackgroundTiles(void) {
+    u32 saved_r6 = R6, saved_r7 = R7, saved_lr = LR;
+    run_tile_copy_routine();
+    R6 = saved_r6;
+    R7 = saved_r7;
+    LR = saved_lr;
+    RETURN_TO_CALLER();
+}
+
+/* ── call_sub_3005EBA ── */
+/* call_sub_3005EBA: 080018D0-080018E0 THUMB, bn6f asm00_0.s:3462.
+ * Pure call-through: saves r6, r7 and the return address on the guest stack, calls
+ * sub_3005EBA with the caller's registers untouched, then restores r6/r7 and returns
+ * to the saved return address. */
+
+/* register form: the saved frame lives on the guest stack, and the callee reads and
+ * writes the guest registers directly (its results are whatever it leaves in r0-r5,
+ * lr and the flags). Nothing here can be expressed as typed values without changing
+ * behaviour. */
+static void call_sub_3005EBA_with_frame(void) {
+    u32 frame = SP - 12;
+    SP = frame;
+    ST32(frame, R6);
+    ST32(frame + 4, R7);
+    ST32(frame + 8, LR);
+
+    GUEST_CALL_ADDR(A_sub_3005EBA + 1);   /* mov lr, pc; bx r7 */
+
+    R6 = LD32(frame);
+    R7 = LD32(frame + 4);
+    LR = LD32(frame + 8);                 /* pop {pc}: return address to the caller */
+    SP = frame + 12;
+}
+
+/* Thin adapter: the caller's registers pass straight through to sub_3005EBA. */
+Next call_sub_3005EBA(void) {
+    call_sub_3005EBA_with_frame();
+    RETURN_TO_CALLER();
+}
+
 /* ── bg_writeTileIdRow_80018E0 ── */
 /* Result of bg_writeTileIdRow_80018E0: the values the original leaves in r0-r4.
  * r6/r7 are pushed/popped by the original, so they need no handling here. */
@@ -2686,6 +3414,26 @@ Next BGScrollCB_BG3UpScroll(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── BGScrollCB_BG1FastLeftScroll ── */
+/* BGScrollCB_BG1FastLeftScroll: fast leftward scroll of BG1.
+ * Steps the BG1 scroll counter left by 8 units, then writes the new
+ * counter divided by 16 into the render info's BG1 X scroll offset.
+ * Flags and r1/r2 are clobbered, so nothing is returned or set. */
+static void scroll_bg1_fast_left(u32 toolkit) {
+    u32 counters = A_eBGScrollCBCounters;
+    u32 counter = LD32(counters + oBGScrollCBCounters_Counter0) - 8;
+    ST32(counters + oBGScrollCBCounters_Counter0, counter);
+
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info + oRenderInfo_BGScrollXOffset, (u16)(counter >> 4));
+}
+
+/* BGScrollCB_BG1FastLeftScroll(r10 = toolkit) */
+Next BGScrollCB_BG1FastLeftScroll(void) {
+    scroll_bg1_fast_left(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── BGScrollCB_BG3FastLeftScroll ── */
 /* BG3 fast left-scroll callback: advance the shared BG scroll counter by 8 and
  * feed the top 16 bits of it into RenderInfo.Unk_18 for the BG3 layer. */
@@ -2732,6 +3480,72 @@ static void clear_egfx_anim_states(void) {
 /* zeroFill_e20094C0: no inputs or outputs; clears the eGFX animation state table. */
 Next zeroFill_e20094C0(void) {
     clear_egfx_anim_states();
+    RETURN_TO_CALLER();
+}
+
+/* ── LoadGFXAnim ── */
+/* Entry values of the registers the original pops back on return. */
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r12, lr;
+} GfxAnimSavedRegs;
+
+/* Calls the command handler through its code address, with the argument
+ * registers set as the original does before `mov lr, pc; bx r6`. */
+static void call_gfx_anim_handler(u32 handler, u32 next, u32 command_byte,
+                                  u32 param1, u32 command_word, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = next;
+    R1 = command_byte;
+    R2 = param1;
+    R3 = command_word;
+    R6 = handler;
+    R7 = state;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Starts one GFX animation script: fills its state slot, then runs the
+ * command handler. Returns the entry registers, which the original restores. */
+static GfxAnimSavedRegs load_gfx_anim(u32 script, GfxAnimSavedRegs entry) {
+    u8 index = LD8(script + oGFXAnimData_Index);
+    u32 state = A_eGFXAnimStates + (u32)index * oGFXAnimState_Size;
+
+    ST8(state + oGFXAnimState_Index, index);
+
+    u32 param0 = LD32(script + oGFXAnimData_Param0);
+    ST32(state + oGFXAnimState_Param0, param0);
+
+    u32 param1 = LD32(script + oGFXAnimData_Param1);
+    ST32(state + oGFXAnimState_Param1, param1);
+
+    u32 command = LD32(script + oGFXAnimData_Command);
+    ST32(state + oGFXAnimState_Command_Param2to3, command);
+
+    /* The next script entry follows this one; command 8 has no delay. */
+    u32 next = script + oGFXAnimData_ParamNext;
+    u32 timer = 1;
+    if (command != 8)
+        timer = LD32(script + oGFXAnimData_Delay);
+
+    ST16(state + oGFXAnimState_Timer, timer);
+    ST8(state + oGFXAnimState_IsActive, 1);
+    ST32(state + oGFXAnimState_LoopAddress, next);
+    ST32(state + oGFXAnimState_CommandPos, next);
+
+    /* The handler table is indexed by the stored command byte, unscaled. */
+    u8 command_byte = LD8(state + oGFXAnimState_Command);
+    u32 handler = LD32(A_off_8001C24 + command_byte);
+    call_gfx_anim_handler(handler, next, command_byte, param1, command, state);
+
+    return entry;
+}
+
+/* LoadGFXAnim(r0 = script) -> nothing. Restores r4-r9, r12 and lr, and
+ * leaves r1-r3 holding the entry values of r8, r9 and r12, as the original does. */
+Next LoadGFXAnim(void) {
+    GfxAnimSavedRegs kept = load_gfx_anim(R0, (GfxAnimSavedRegs){R4, R5, R6, R7, R8, R9, R12, LR});
+    R1 = kept.r8, R2 = kept.r9, R3 = kept.r12;
+    R4 = kept.r4, R5 = kept.r5, R6 = kept.r6, R7 = kept.r7;
+    R8 = kept.r8, R9 = kept.r9, R12 = kept.r12;
+    LR = kept.lr;
     RETURN_TO_CALLER();
 }
 
@@ -2912,6 +3726,88 @@ Next gfx_renderAnimTileSheet_8001C94(void) {
     R7 = res.saved_r7;
     cpu.c = res.c;
     cpu.v = res.v;
+    RETURN_TO_CALLER();
+}
+
+/* ── buildGFXAnimFrame_8001CFC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5, r6; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result_buildGFXAnimFrame_8001CFC;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_buildGFXAnimFrame_8001CFC call_QueueEightWordAlignedGFXTransfer_buildGFXAnimFrame_8001CFC(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_buildGFXAnimFrame_8001CFC){ R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* buildGFXAnimFrame_8001CFC (08001CFC-08001D64, bn6f).
+ * Each 16-bit entry in the anim data list picks a 64-byte source block (bits 0-9,
+ * offset from Param0) and a copy handler (bits 10-15, jump table at off_8001D54).
+ * The handler writes into the frame buffer slot, which advances by 64 bytes per entry.
+ * Then the whole frame is queued as one GFX transfer. */
+
+/* Frame buffer slot for this state, from the table indexed by Param3. */
+static u32 frame_buffer_slot(u32 state) {
+    u32 slot_index = (u32)LD8(state + oGFXAnimState_Param3);
+    return LD32(A_off_8001AB8 + (slot_index << 2));
+}
+
+/* Calls one copy handler through the jump table. The handler sees the registers the
+ * original sets up: r0 = handler, r1 = list offset, r2 = table offset, r3 = source
+ * offset, r4 = source pointer, r5 = frame destination, r6 = list pointer. */
+static void call_frame_handler(u32 handler, u32 list_offset, u32 table_offset,
+                               u32 src_offset, u32 src_ptr, u32 dest, u32 list) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = list_offset;
+    R2 = table_offset;
+    R3 = src_offset;
+    R4 = src_ptr;
+    R5 = dest;
+    R6 = list;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* The typed body. anim_data is the pointer to the list pointer; state is GFXAnimState. */
+static void build_gfx_anim_frame(u32 anim_data, u32 state) {
+    u32 list = LD32(anim_data);
+    u32 src_base = LD32(state + oGFXAnimState_Param0);
+    u32 dest = frame_buffer_slot(state);
+    u32 list_offset = 0;
+
+    /* The loop body always runs at least once. The limit is re-read each pass,
+     * as the original does. */
+    do {
+        u32 entry = LD16(list + list_offset);
+        u32 table_offset = (entry >> 10) << 2;
+        u32 src_offset = (entry & 0x3FF) << 6;
+        u32 handler = LD32(A_off_8001D54 + table_offset);
+
+        call_frame_handler(handler, list_offset, table_offset,
+                           src_offset, src_base + src_offset, dest, list);
+        dest += 0x40;
+        list_offset += 2;
+    } while ((s32)list_offset < (s32)((u32)LD8(state + oGFXAnimState_Param2) << 1));
+
+    /* Queue the built frame: source is the buffer slot (read again, as the original does),
+     * dest is Param1, size is Param2 * 64. The wrapper leaves the N/Z/C/V flags of the
+     * transfer in place, so the adapter sets no flags itself. */
+    call_QueueEightWordAlignedGFXTransfer_buildGFXAnimFrame_8001CFC(
+        frame_buffer_slot(state),
+        LD32(state + oGFXAnimState_Param1),
+        (u32)LD8(state + oGFXAnimState_Param2) << 6);
+}
+
+/* Thin adapter. The original restores r4, r7 and lr on return (pop {r4,r7,pc}),
+ * so save them before the call and put them back after. */
+Next buildGFXAnimFrame_8001CFC(void) {
+    u32 entry_r4 = R4;
+    u32 entry_r7 = R7;
+    u32 entry_lr = LR;
+    build_gfx_anim_frame(R0, entry_r7);
+    R4 = entry_r4;
+    R7 = entry_r7;
+    LR = entry_lr;
     RETURN_TO_CALLER();
 }
 
@@ -3118,6 +4014,89 @@ static void clear_ePalette20097a0(void) {
 /* palette_clearEPalette20097a0_80023A8: no inputs used, no outputs. */
 Next palette_clearEPalette20097a0_80023A8(void) {
     clear_ePalette20097a0();
+    RETURN_TO_CALLER();
+}
+
+/* ── getPalleteAndTransition_80023E0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; } call_CopyByEightWords_result_getPalleteAndTransition_80023E0;
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline call_CopyByEightWords_result_getPalleteAndTransition_80023E0 call_CopyByEightWords_getPalleteAndTransition_80023E0(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyByEightWords);
+    return (call_CopyByEightWords_result_getPalleteAndTransition_80023E0){ R1, R3 };
+}
+
+/* Calls one palette effect routine through its code address, with the registers the
+ * original sets up: r0 = source, r1, r2 = priority, r5 = slot, r6 = byte count, r7 = dest.
+ * The routine may change r5-r7, so the caller's values are put back afterwards.
+ * register form: the routine is reached by address and takes its inputs in r0-r7. */
+static void call_palette_routine(u32 routine, u32 source, u32 r1_value, u32 priority,
+                                 u32 slot, u32 byte_count, u32 dest) {
+    u32 kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
+    R0 = source;
+    R1 = r1_value;
+    R2 = priority;
+    R5 = slot;
+    R6 = byte_count;
+    R7 = dest;
+    GUEST_CALL_ADDR(routine);
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
+}
+
+#define PALETTE_COPY_BYTES_getPalleteAndTransition_80023E0   0x200
+#define PALETTE_SLOTS_BYTES  0x108
+
+/* Copy the two palette buffers, then run the effect routine of every active palette slot.
+ * Each slot's routine is picked from a table by its Priority field. */
+static void get_palette_and_transition(void) {
+    call_CopyByEightWords_getPalleteAndTransition_80023E0(A_palette_3001960, A_iPalette3001B60, PALETTE_COPY_BYTES_getPalleteAndTransition_80023E0);
+    call_CopyByEightWords_result_getPalleteAndTransition_80023E0 copy =
+        call_CopyByEightWords_getPalleteAndTransition_80023E0(A_byte_3001550, A_iPallete3001750, PALETTE_COPY_BYTES_getPalleteAndTransition_80023E0);
+
+    /* The copy leaves r1 behind, and it is passed on to the routines unless a slot sets it.
+     * Note: the helper cannot return the r1 a routine leaves behind, so this value only
+     * carries the copy's r1 and the table value forward. */
+    u32 r1_value = copy.r1;
+
+    u32 slot = A_ePalette20097a0;
+    const u32 slots_end = A_ePalette20097a0 + PALETTE_SLOTS_BYTES;
+
+    do {
+        if (LD8(slot + oPalette20097a0_ActiveFlag) != 0) {
+            u32 source = LD32(slot + oPalette20097a0_SourceAddress);
+            u32 priority = LD8(slot + oPalette20097a0_Priority);
+            u32 palette_index = LD32(slot + oPalette20097a0_PalettePointerOrIndex);
+            u32 dest;
+            u32 byte_count;
+
+            if ((s32)palette_index < 6) {
+                /* Small indices select a row of a lookup table: first and last colour index. */
+                u32 entry = A_unk_200F388 + palette_index;
+                u32 first = LD8(entry);
+                u32 last = LD8(entry + 1);
+                r1_value = first << 5;
+                dest = A_iPallete3001750 + r1_value;
+                byte_count = last - first;
+            } else {
+                dest = palette_index;
+                byte_count = LD8(slot + oPalette20097a0_ColorCountOrDepth);
+            }
+            byte_count <<= 5;
+
+            u32 routine = LD32(A_byte_8002450 + priority);
+            call_palette_routine(routine, source, r1_value, priority, slot, byte_count, dest);
+        }
+        slot += oPalette20097a0_Size;
+    } while ((s32)slot < (s32)slots_end);
+}
+
+Next getPalleteAndTransition_80023E0(void) {
+    get_palette_and_transition();
     RETURN_TO_CALLER();
 }
 
@@ -3353,5 +4332,22 @@ static void copy_palettes_to_obj_ram(void) {
 
 Next copyPalletesToIWRAM_8002650(void) {
     copy_palettes_to_obj_ram();
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_queueFramePiecesViaSub_8002694 ── */
+/* Call sprite_queueFramePieces+1 (the Thumb entry, bit 0 set) through its code address.
+ * Register form: the callee reads r0, r1 and r5 exactly as the caller left them. */
+static void call_sprite_queueFramePieces_thumb(void) {
+    GUEST_CALL_ADDR(A_sprite_queueFramePieces + 1);
+}
+
+/* sprite_queueFramePiecesViaSub_8002694: forward the current arguments to
+ * sprite_queueFramePieces+1, then return to the saved return address.
+ * The original's push {lr} / pop {pc} pair becomes a local copy of LR. */
+Next sprite_queueFramePiecesViaSub_8002694(void) {
+    u32 return_address = LR;
+    call_sprite_queueFramePieces_thumb();
+    LR = return_address;
     RETURN_TO_CALLER();
 }

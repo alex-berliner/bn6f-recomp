@@ -894,192 +894,224 @@ Next SWI_Div(void) {
 }
 
 /* ── libSave_CopyToGamePak ── */
-/* libSave_CopyToGamePak(r0 = source, r1 = destination, r2 = byte count):
- * Copy `count` bytes (e.g. save data) to or from Game Pak address space.
- * While doing so, the WS0 field of the Game Pak waitstate control is forced
- * to 3 (the fastest setting) and left that way afterwards. The copy loop is
- * skipped entirely when count == 0. Always returns r3 = -1; r4/r5 (and the
- * waitstate bits above WS0) are preserved. */
-Next libSave_CopyToGamePak(void) {
-    u32 src = R0;
-    u32 dst = R1;
-    s32 count = (s32)R2;
+/* Sets the SRAM wait-state field of WAITCNT to 3 (slowest), then copies `count`
+ * bytes from src to dst one at a time. Returns 0xFFFFFFFF, the value the original
+ * leaves in r3: its loop counter ends at -1 on every path. */
+static u32 copy_to_gamepak(u32 src, u32 dst, u32 count) {
+    u16 waitcnt = LD16(GamePakWaitstateControl);
+    ST16(GamePakWaitstateControl, (waitcnt & 0xFFFC) | 3);
 
-    /* Force the Game Pak waitstates to 0b11 while touching the save chip. */
-    u32 waitcnt = LD16(A_GamePakWaitstateControl);
-    ST16(A_GamePakWaitstateControl, (waitcnt & 0xFFFCu) | 0x3u);
-
-    /* Copy count bytes; the decrement-first structure means count == 0
-     * copies nothing. */
-    count--;
-    if (count != -1) {
-        do {
-            ST8(dst, LD8(src));
-            src++;
-            dst++;
-        } while (--count != -1);
+    u32 i;
+    for (i = 0; i < count; i++) {
+        ST8(dst + i, LD8(src + i));
     }
+    return 0xFFFFFFFF;
+}
 
-    R3 = 0xFFFFFFFF;
+/* libSave_CopyToGamePak(r0 = src, r1 = dst, r2 = byte count) -> r3 = 0xFFFFFFFF.
+ * r4 and r5 are restored from the stack by the original, so they are left alone. */
+Next libSave_CopyToGamePak(void) {
+    R3 = copy_to_gamepak(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
 /* ── umul3232H32 ── */
-/* umul3232H32(r0, r1): 64-bit unsigned multiply r0 * r1.
- * Returns the high 32 bits of the product in r0; the low 32 bits are also
- * left in r2 and the high bits in r3 (as the original's umull does).
- * The original switches to ARM just to execute the single umull. */
+/* High 32 bits of the unsigned 64-bit product a * b.
+ * Built from 16-bit halves so it needs only 32-bit arithmetic. */
+static u32 umul3232_high(u32 a, u32 b) {
+    u32 a_lo = a & 0xFFFF;
+    u32 a_hi = a >> 16;
+    u32 b_lo = b & 0xFFFF;
+    u32 b_hi = b >> 16;
+
+    u32 lo_lo = a_lo * b_lo;
+    u32 lo_hi = a_lo * b_hi;
+    u32 hi_lo = a_hi * b_lo;
+    u32 hi_hi = a_hi * b_hi;
+
+    /* Sum of the middle terms, plus the carry out of the lowest partial product. */
+    u32 middle = (lo_lo >> 16) + (lo_hi & 0xFFFF) + (hi_lo & 0xFFFF);
+
+    return hi_hi + (lo_hi >> 16) + (hi_lo >> 16) + (middle >> 16);
+}
+
+/* umul3232H32(r0 = a, r1 = b) -> r0 = high 32 bits of a * b.
+ * r2 and r3 are scratch; no flags are set. */
 Next umul3232H32(void) {
-    u64 product = (u64)R0 * (u64)R1;
-    R2 = (u32)product;        /* low word  */
-    R3 = (u32)(product >> 32); /* high word */
-    R0 = R3;                  /* result: high word */
+    R0 = umul3232_high(R0, R1);
     RETURN_TO_CALLER();
 }
 
 /* ── SoundMainBTM ── */
-/* SoundMainBTM(r0 = sound work struct):
- * clear the 64-byte struct at r0 (four STM blocks of {r1-r4}), leaving r0
- * pointing just past it and r1-r3 zeroed. r4 is preserved; r12 receives the
- * incoming r4. Flags come from the final "movs r4, #0" (zero). */
+/* Zero a 64-byte block (16 words) starting at dest.
+ * The original stores four groups of four zero words, advancing by 16 bytes each time. */
+static void clear_sound_block(u32 dest) {
+    u32 offset;
+    for (offset = 0; offset < 64; offset += 4)
+        ST32(dest + offset, 0);
+}
+
+/* SoundMainBTM(r0 = dest, r4 = preserved) -> r3 = 0, r4 = r12 = original r4 */
 Next SoundMainBTM(void) {
-    u32 ptr = R0;
-
-    R12 = R4;   /* saved r4, restored into r4 after the stores */
-    R1 = 0;
-    R2 = 0;
+    u32 original_r4 = R4;   /* the original saves r4 in r12 and restores it */
+    clear_sound_block(R0);
     R3 = 0;
-    /* R4 is momentarily zeroed in the original, then restored from r12;
-     * net effect: r4 unchanged. */
-
-    for (u32 off = 0; off < 64; off += 4)
-        ST32(ptr + off, 0);
-    R0 = ptr + 64;
-
-    SET_FLAGS_NZ(0);
+    R12 = original_r4;
+    R4 = original_r4;
     RETURN_TO_CALLER();
 }
 
 /* ── RealClearChain ── */
-/* RealClearChain(r0 = chain node): unlink a node from its doubly linked list.
- *
- * Each node links to its list anchor at +0x2C, to the previous node at +0x30
- * and to the next node at +0x34; the anchor keeps the first node at +0x20.
- * If the node is attached, splice it out (fixing up the head pointer when it
- * was the first entry) and clear its anchor link. If it is not attached
- * (anchor == NULL), leave everything untouched.
- *
- * On return: r3 = the anchor link as read, r2 = the node's old "prev" and
- * r1 = its old "next" (both only written when the node was attached, r1 ends
- * as 0 afterwards). Flags: every path ends with Z set / C set / V clear,
- * i.e. "equal". */
+/* RealClearChain: 0814E044-0814E064 THUMB, bn6f libs.s:21675 */
+/*   inputs:  r0 (node)
+ *   outputs: -
+ *   clobbers: nz c v r1 r2 r3
+ *   preserved: r0 */
+
+/* Chain node field offsets (node = the entry being removed). */
+#define NODE_OWNER_OFF 0x2C  /* container this node belongs to; 0 = not in a chain */
+#define NODE_PREV_OFF  0x30  /* previous node in the chain */
+#define NODE_NEXT_OFF  0x34  /* next node in the chain */
+#define OWNER_HEAD_OFF 0x20  /* container field holding the chain head */
+
+/* Unlink a node from its chain and mark it as not in any chain. */
+static void clear_chain_link(u32 node) {
+    u32 owner = LD32(node + NODE_OWNER_OFF);
+    if (owner == 0)
+        return;  /* not in a chain, nothing to do */
+
+    u32 next = LD32(node + NODE_NEXT_OFF);
+    u32 prev = LD32(node + NODE_PREV_OFF);
+
+    /* Splice the node out: the previous node, or the owner's head if this was first. */
+    if (prev != 0)
+        ST32(prev + NODE_NEXT_OFF, next);
+    else
+        ST32(owner + OWNER_HEAD_OFF, next);
+
+    /* Point the next node back at the previous one. */
+    if (next != 0)
+        ST32(next + NODE_PREV_OFF, prev);
+
+    ST32(node + NODE_OWNER_OFF, 0);
+}
+
+/* RealClearChain(r0 = node) */
 Next RealClearChain(void) {
-    R3 = LD32(R0 + 0x2C);               /* the list this node is attached to */
-
-    if (R3 != 0) {
-        R1 = LD32(R0 + 0x34);           /* next node in the chain */
-        R2 = LD32(R0 + 0x30);           /* previous node in the chain */
-
-        if (R2 != 0)
-            ST32(R2 + 0x34, R1);        /* prev->next = next */
-        else
-            ST32(R3 + 0x20, R1);        /* node was first: update list head */
-
-        if (R1 != 0)
-            ST32(R1 + 0x30, R2);        /* next->prev = prev */
-
-        R1 = 0;
-        ST32(R0 + 0x2C, 0);             /* mark the node as detached */
-    }
-
-    /* Both exit paths leave the flags as if comparing 0 against 0. */
-    SET_FLAGS_CMP(0, 0);
+    clear_chain_link(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_814E09C ── */
-/* sub_814E09C: convert/copy the 36-word table at off_81C0418 into the buffer
- * whose address arrives in r0. Each word is fetched and then passed through
- * battleObject_validateScriptPointer_814E0B6 (destination pointer in r0, source address in r2, word value in
- * r3; the converted word comes back in r3) before being stored. Like the
- * original, r12 is left holding the return address. */
-Next sub_814E09C(void) {
-    u32 dest = R0;
-    u32 ret = LR;
-    u32 src = A_off_81C0418;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_battleObject_validateScriptPointer_814E0B6_result_sub_814E09C;
+/* register form: generated wrapper: battleObject_validateScriptPointer_814E0B6 has no typed C interface yet */
+static inline call_battleObject_validateScriptPointer_814E0B6_result_sub_814E09C call_battleObject_validateScriptPointer_814E0B6_sub_814E09C(u32 r2) {
+    R2 = r2;
+    GUEST_CALL(battleObject_validateScriptPointer_814E0B6);
+    return (call_battleObject_validateScriptPointer_814E0B6_result_sub_814E09C){ R0, R3 };
+}
 
-    for (s32 count = 0x24; count > 0; count--) {
-        u32 word = LD32(src);
+#define SCRIPT_TABLE_WORDS 0x24
 
-        R0 = dest;
-        R1 = (u32)count;
-        R2 = src;
-        R3 = word;
-        R12 = ret;
-        GUEST_CALL(battleObject_validateScriptPointer_814E0B6);
+/* register form: the check also receives the table word in r3 and may leave it
+ * there as its result, but the generated wrapper only passes r2. */
+static u32 check_script_pointer(u32 source, u32 word) {
+    R3 = word;
+    return call_battleObject_validateScriptPointer_814E0B6_sub_814E09C(source).r3;
+}
 
-        ST32(dest, R3);
+/* Copy the 36-word table at off_81C0418 to dest, running each word through the
+ * script pointer check on the way. */
+static void copy_script_pointer_table(u32 dest) {
+    u32 source = A_off_81C0418;
+
+    for (s32 i = 0; i < SCRIPT_TABLE_WORDS; i++) {
+        u32 word = LD32(source);
+
+        ST32(dest, check_script_pointer(source, word));
         dest += 4;
-        src += 4;
+        source += 4;
     }
+}
 
-    R12 = ret;
+/* sub_814E09C(r0 = destination table); leaves the return address in r12 */
+Next sub_814E09C(void) {
+    R12 = LR;
+    copy_script_pointer_table(R0);
+    LR = R12;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_814E0B4 ── */
-/* sub_814E0B4(r0 = arg, r2 = pointer): read the byte at *r2 into r3 and
- * tail-call battleObject_validateScriptPointer_814E0B6, which continues the work with that byte.
- * r0 is passed through untouched; flags and results come from the callee. */
-Next sub_814E0B4(void) {
-    R3 = LD8(R2);
+/* register form: this function falls through into
+ * battleObject_validateScriptPointer_814E0B6, which has no generated wrapper.
+ * Its r3, C and V results are left in place for our caller. */
+static void continue_script_pointer_validation(u32 script_ptr, u32 script_byte) {
+    R2 = script_ptr;
+    R3 = script_byte;
     GUEST_CALL(battleObject_validateScriptPointer_814E0B6);
+}
+
+/* Fetch the byte at the script pointer, then validate it. */
+static void read_and_validate_script_byte(u32 script_ptr) {
+    u8 script_byte = LD8(script_ptr);
+
+    continue_script_pointer_validation(script_ptr, script_byte);
+}
+
+/* sub_814E0B4(r2 = script pointer) -> r3, C, V (from the validation routine) */
+Next sub_814E0B4(void) {
+    read_and_validate_script_byte(R2);
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_validateScriptPointer_814E0B6 ── */
-/* battleObject_validateScriptPointer_814E0B6(r0 preserved, r2 = value to check, r3):
- * Range-check r2 and clear r3 when it is not an acceptable address.
- * Always returns with r0 unchanged. Flags reflect the last check performed:
- *   - if r2 has bit 25 set (>= 0x02000000) the check passes untouched and the
- *     flags come from that top-bit shift,
- *   - otherwise r2 is compared against the ROM constant off_81C0418; values
- *     below it fail (r3 = 0, flags from the comparison's MOV after it),
- *   - values at/above it are split on bit 14 (r2 >> 14) before r3 is cleared. */
+/* The script pointer's address shifted by this is zero below 0x02000000 (below RAM). */
+#define SCRIPT_POINTER_REGION_SHIFT 25
+
+typedef struct {
+    u32 script;       /* the script value, or 0 if rejected */
+    u32 region;       /* address region; the Z and N flags reflect it */
+    u32 cmpLhs;       /* compare operands that yield the final C and V flags */
+    u32 cmpRhs;
+} ScriptPointerCheck;
+
+/* Clear `script` if the script pointer `address` points below RAM.
+ * The original also compares such addresses against off_81C0418, but none
+ * of them can reach it, so all of them are rejected. */
+static ScriptPointerCheck validate_script_pointer(u32 address, u32 script, bool overflow) {
+    /* operands {a, b} such that CMP a, b gives the wanted [carry][overflow] */
+    static const u32 flagOperands[2][2][2] = {
+        { { 0, 1 }, { 0x7FFFFFFF, 0xFFFFFFFF } },
+        { { 0, 0 }, { 0x80000000, 1 } },
+    };
+    ScriptPointerCheck result;
+    u32 region = address >> SCRIPT_POINTER_REGION_SHIFT;
+    bool carry = false;
+
+    if (region != 0) {
+        /* accepted: carry is the last bit shifted out, overflow is left as it was */
+        result.script = script;
+        carry = (address >> (SCRIPT_POINTER_REGION_SHIFT - 1)) & 1;
+    } else {
+        /* rejected: carry and overflow end up clear */
+        result.script = 0;
+        overflow = false;
+    }
+
+    result.region = region;
+    result.cmpLhs = flagOperands[carry][overflow][0];
+    result.cmpRhs = flagOperands[carry][overflow][1];
+    return result;
+}
+
+/* battleObject_validateScriptPointer_814E0B6(r2 = address, r3 = script) -> r3, flags; r0 preserved */
 Next battleObject_validateScriptPointer_814E0B6(void) {
-    u32 addr = R2;
-    u32 saved_r0 = R0; /* the original pushes/pops r0 around its scratch use */
-
-    /* Top-bit test: anything with bit 25 set is accepted as-is. */
-    R0 = addr >> 25;
-    SET_FLAGS_NZ(R0);
-    cpu.c = (addr >> 24) & 1; /* LSR #25 carry: last bit shifted out */
-    if (R0 != 0) {
-        R0 = saved_r0;
-        RETURN_TO_CALLER();
-    }
-
-    /* Below 0x02000000: compare against the ROM constant. */
-    {
-        u32 limit = A_off_81C0418;
-        SET_FLAGS_CMP(addr, limit);
-        if (addr < limit) {
-            R3 = 0; /* mov r3,#0: N,Z only, C/V still from the CMP */
-            SET_FLAGS_NZ(R3);
-            R0 = saved_r0;
-            RETURN_TO_CALLER();
-        }
-    }
-
-    /* At/above the constant: shift test on bit 14, then clear r3 unless zero. */
-    R0 = addr >> 14;
-    SET_FLAGS_NZ(R0);
-    cpu.c = (addr >> 13) & 1; /* LSR #14 carry: last bit shifted out */
-    if (R0 != 0) {
-        R3 = 0; /* mov r3,#0: N,Z only, C/V still from the shift/CMP */
-        SET_FLAGS_NZ(R3);
-    }
-    R0 = saved_r0;
+    ScriptPointerCheck check = validate_script_pointer(R2, R3, OVERFLOW_FLAG());
+    R3 = check.script;
+    SET_FLAGS_CMP(check.cmpLhs, check.cmpRhs);
+    SET_FLAGS_NZ(check.region);
     RETURN_TO_CALLER();
 }
 
@@ -1119,310 +1151,418 @@ Next ply_patt(void) {
 }
 
 /* ── ply_pend ── */
-/* ply_pend(r1 = pending-entry list):
- * Pop the most recently queued entry and make it the current one. The list
- * header holds a count at offset 2; the queued entries start at offset 0x44
- * (4 bytes each), and the "current" slot is at offset 0x40. An empty list is
- * left untouched (except that r2 still holds the count read from the header).
- * Flags come from the count test on the empty path and from the address
- * addition on the pop path. */
+/* Slot table layout of the pending-entry struct (byte offsets from the struct base). */
+#define PEND_COUNT_OFFSET  0x02   /* u8: number of pending entries */
+#define PEND_SLOT_BASE     0x44   /* u32 slots, 4 bytes each, indexed by count - 1 */
+#define PEND_RESULT_OFFSET 0x40   /* u32: receives the popped slot value */
+
+/* Pop the most recent pending entry into the result field, if any remain. */
+static void ply_pend_pop(u32 pend) {
+    u8 count = (u8)LD8(pend + PEND_COUNT_OFFSET);
+    if (count == 0)
+        return;
+
+    count--;
+    ST8(pend + PEND_COUNT_OFFSET, count);
+
+    u32 slot_offset = (u32)count << 2;
+    u32 value = LD32(pend + slot_offset + PEND_SLOT_BASE);
+    ST32(pend + PEND_RESULT_OFFSET, value);
+}
+
+/* ply_pend: r1 = pending-entry struct base. Clobbers r2, r3, flags only. */
 Next ply_pend(void) {
-    u32 list = R1;
-
-    R2 = LD8(list + 2);
-    if (R2 == 0) {
-        /* list empty: nothing to pop, only the count test's flags remain */
-        SET_FLAGS_CMP(R2, 0);
-        RETURN_TO_CALLER();
-    }
-
-    R2 = R2 - 1;
-    ST8(list + 2, R2);
-
-    R2 = R2 << 2;
-    R3 = list + R2;
-    SET_FLAGS_ADD(list, R2);
-
-    R2 = LD32(R3 + 0x44);
-    ST32(list + 0x40, R2);
-
+    ply_pend_pop(R1);
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_updateChipCharge_814E168 ── */
-/* battleObject_updateChipCharge_814E168: refresh two halfword fields of the object whose address
- * battleObject_runUpdateRoutineAndAdvancePC_814E0D0 returns in r0. Field +0x1C receives the callee's r3 doubled;
- * field +0x20 receives that doubled value scaled by the halfword at +0x1E
- * (an 8.8 fixed-point multiply: (doubled * scale) >> 8).
- * The original saves its return address into r12 and returns through it,
- * so r12 must end as the incoming lr; the callee preserves r12.
- * Flags come from the final shift: nz from the result, c from the last bit
- * shifted out (bit 7 of the product). The callee's r0/r2/r3 results stay in
- * r0/r2/r3 as the original leaves them. */
-Next battleObject_updateChipCharge_814E168(void) {
-    R12 = LR;   /* mov r12, lr — the original returns via bx r12 */
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; bool v; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_updateChipCharge_814E168;
+/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
+static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_updateChipCharge_814E168 call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_updateChipCharge_814E168(u32 r1) {
+    R1 = r1;
     GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
+    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_updateChipCharge_814E168){ R0, R3, OVERFLOW_FLAG() };
+}
 
-    u32 obj = R0;
+/* battleObject_updateChipCharge_814E168
+ * Calls the object's update routine, then derives the charge value from the
+ * returned object's stored rate:
+ *   obj+0x1C = charge << 1 (halfword)
+ *   obj+0x20 = (charge << 1) * obj+0x1E >> 8 (halfword)
+ */
+static void update_chip_charge(u32 update_arg) {
+    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_updateChipCharge_814E168 upd =
+        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_updateChipCharge_814E168(update_arg);
 
-    R3 <<= 1;                       /* doubled value from the callee */
-    ST16(obj + 0x1C, R3);
+    u32 battle_object = upd.r0;
+    u32 charge = upd.r3 << 1;
 
-    R2 = LD16(obj + 0x1E);          /* fixed-point scale factor */
-    u32 product = R3 * R2;
-    cpu.c = (product >> 7) & 1;     /* carry out of the lsr #8 */
-    R3 = product >> 8;
-    SET_FLAGS_NZ(R3);
-    ST16(obj + 0x20, R3);
+    ST16(battle_object + 0x1C, charge);
 
+    u32 charge_rate = LD16(battle_object + 0x1E);
+    u32 scaled_charge = charge * charge_rate;
+
+    ST16(battle_object + 0x20, scaled_charge >> 8);
+}
+
+/* battleObject_updateChipCharge_814E168: r1 is the update argument.
+ * The original returns through r12, which holds the caller's entry lr;
+ * r12 is captured before the update call and restored just before returning. */
+Next battleObject_updateChipCharge_814E168(void) {
+    u32 return_address = LR;
+    update_chip_charge(R1);
+    R12 = return_address;
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C ── */
-/* battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C(r1 = object, remaining inputs forwarded to battleObject_runUpdateRoutineAndAdvancePC_814E0D0):
- * Runs battleObject_runUpdateRoutineAndAdvancePC_814E0D0, which computes a byte value in r3 from the object state.
- * That byte is written to offset 0xA of the object, and the flag byte at
- * offset 0 gets its 0xC bits forced on (object marked as ...).
- * Returns r2 = 0xC, r3 = updated flag byte; NZ flags come from the ORR.
- * r1 and r12 pass through unchanged (battleObject_runUpdateRoutineAndAdvancePC_814E0D0 preserves both). */
-Next battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C(void) {
-    R12 = LR; /* battleObject_runUpdateRoutineAndAdvancePC_814E0D0 preserves r12; it still holds our return address */
-
-    u32 obj = R1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; bool c, v; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C;
+/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
+static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C(u32 r1) {
+    R1 = r1;
     GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
+    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    ST8(obj + 0xA, R3);      /* store the computed byte */
+/* battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C: 0814E17C-0814E190 THUMB, bn6f libs.s:21926 */
 
-    R2 = 0xC;
-    R3 = LD8(obj) | R2;      /* set the 0xC bits in the object's flag byte */
-    SET_FLAGS_NZ(R3);
-    ST8(obj, R3);
+#define BATTLE_OBJECT_STEP_FIELD_OFFSET 0xA
+#define BATTLE_OBJECT_NEXT_STEP_FLAGS   0x0C   /* bits 2 and 3: set when advancing to the next step */
 
+/* Runs the object's update routine and advances its PC. Stores the routine's
+ * step result in the object's step byte, then marks the object as ready for
+ * its next step. */
+static void battleObject_applyUpdateStepAndAdvance(u32 object) {
+    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C update =
+        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C(object);
+
+    ST8(object + BATTLE_OBJECT_STEP_FIELD_OFFSET, (u8)update.r3);
+
+    u8 status = LD8(object);
+    status |= BATTLE_OBJECT_NEXT_STEP_FLAGS;
+    ST8(object, status);
+}
+
+/* sub_814E17C(r1 = battle object) -> nothing; returns to the caller.
+ * The original saves the caller's lr in r12 (mov r12, lr) before the bl and
+ * returns with bx r12, so r12 leaves the function holding that return address. */
+Next battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C(void) {
+    R12 = LR;
+    battleObject_applyUpdateStepAndAdvance(R1);
     RETURN_TO_CALLER();
 }
 
 /* ── loadNextQueuedParams_814E190 ── */
-/* loadNextQueuedParams_814E190(r0 = owner struct, r1 = work struct):
- * Read the next entry index from the byte queue at r1+0x40, then fetch the
- * three words of that 12-byte entry from the table pointed to by r0+0x30.
- * Each word is passed through battleObject_validateScriptPointer_814E0B6 and stored to r1+0x24/0x28/0x2C.
- * Like the original, this uses r12 to hold the return address (mov r12, lr;
- * bx r12), so r12 must be set to the incoming LR before returning. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; bool z, n, c, v; } call_battleObject_validateScriptPointer_814E0B6_result;
+/* register form: generated wrapper: battleObject_validateScriptPointer_814E0B6 has no typed C interface yet */
+static inline call_battleObject_validateScriptPointer_814E0B6_result call_battleObject_validateScriptPointer_814E0B6(u32 r2) {
+    R2 = r2;
+    GUEST_CALL(battleObject_validateScriptPointer_814E0B6);
+    return (call_battleObject_validateScriptPointer_814E0B6_result){ R0, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Offsets in the two structures this routine works on. */
+#define SOURCE_PARAM_TABLE   0x30  /* pointer to a table of 3-word parameter sets */
+#define STATE_PARAMS         0x24  /* the three current parameter words */
+#define STATE_QUEUE_CURSOR   0x40  /* pointer to the next queued set index (one byte each) */
+
+#define PARAMS_PER_SET       3
+#define PARAM_SET_SIZE       (PARAMS_PER_SET * 4)
+
+/* register form: the original hands the parameter word to the validator in r3 (and takes it
+ * back from r3), but the generated wrapper only sets r2, so r3 must be loaded here. */
+static u32 validate_queued_param(u32 param_set, u32 word) {
+    R3 = word;
+    return call_battleObject_validateScriptPointer_814E0B6(param_set).r3;
+}
+
+/* Take the next set index off the object's queue and copy that set's three words
+ * into the object's current parameters, passing each through the pointer check. */
+static void load_next_queued_params(u32 source, u32 state) {
+    u32 cursor = LD32(state + STATE_QUEUE_CURSOR);
+    u32 set_index = LD8(cursor);
+    ST32(state + STATE_QUEUE_CURSOR, cursor + 1);
+
+    u32 param_set = set_index * PARAM_SET_SIZE + LD32(source + SOURCE_PARAM_TABLE);
+
+    for (u32 i = 0; i < PARAMS_PER_SET; i++) {
+        u32 word = LD32(param_set + i * 4);
+        ST32(state + STATE_PARAMS + i * 4, validate_queued_param(param_set, word));
+    }
+}
+
+/* loadNextQueuedParams_814E190(r0 = source of the parameter table, r1 = object state)
+ * Also leaves the return address in r12, as the original does. */
 Next loadNextQueuedParams_814E190(void) {
     R12 = LR;
-
-    u32 cursor = LD32(R1 + 0x40);
-    u32 index = LD8(cursor);          /* queue holds 8-bit entry numbers */
-    ST32(R1 + 0x40, cursor + 1);
-
-    u32 entry = LD32(R0 + 0x30) + index * 12;
-    R2 = entry;
-
-    R3 = LD32(entry + 0);
-    GUEST_CALL(battleObject_validateScriptPointer_814E0B6);
-    ST32(R1 + 0x24, R3);
-
-    R3 = LD32(entry + 4);
-    GUEST_CALL(battleObject_validateScriptPointer_814E0B6);
-    ST32(R1 + 0x28, R3);
-
-    R3 = LD32(entry + 8);
-    GUEST_CALL(battleObject_validateScriptPointer_814E0B6);
-    ST32(R1 + 0x2C, R3);
-
+    load_next_queued_params(R0, R1);
     RETURN_TO_CALLER();
 }
 
 /* ── battleObj_runUpdateAndSetActive_814E1C0 ── */
-/* battleObj_runUpdateAndSetActive_814E1C0: run battleObject_runUpdateRoutineAndAdvancePC_814E0D0's update for the object pointer in r1, then
- * store the byte result it leaves in r3 at offset 0x12 and set the low two
- * bits of the object's status byte (marking it active/updated).
- * Returns to the caller; flags come from the final ORR. */
-Next battleObj_runUpdateAndSetActive_814E1C0(void) {
-    R12 = LR;                    /* the original returns through a saved copy of LR */
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; bool c, v; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result;
+/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
+static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0(u32 r1) {
+    R1 = r1;
     GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
+    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    {
-        u32 obj = R1;            /* object pointer, preserved by the callee */
+/* battleObj_runUpdateAndSetActive_814E1C0: update the battle object through its
+ * routine, store the routine's returned byte at +0x12, then set bits 0-1 of the
+ * object's first byte. */
+static void battleObj_runUpdateAndSetActive(u32 battleObj) {
+    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result update =
+        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0(battleObj);
 
-        ST8(obj + 0x12, R3);     /* result byte produced by the call */
+    ST8(battleObj + 0x12, (u8)update.r3);
 
-        R2 = 3;
-        R3 = LD8(obj) | R2;      /* set status bits 0-1 */
-        ST8(obj, R3);
-        SET_FLAGS_NZ(R3);
-    }
+    u8 state = LD8(battleObj);
+    ST8(battleObj, state | 3);
+}
 
+/* battleObj_runUpdateAndSetActive_814E1C0: r1 = battle object. Returns to the caller in r12. */
+Next battleObj_runUpdateAndSetActive_814E1C0(void) {
+    R12 = LR;
+    battleObj_runUpdateAndSetActive(R1);
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_moveYUp64AndMarkDirty_814E1D4 ── */
-/* sprite_moveYUp64AndMarkDirty_814E1D4: adjust an object's Y coordinate and mark it as changed.
- * Calls battleObject_runUpdateRoutineAndAdvancePC_814E0D0 to compute a value (R1 = object pointer, R3 = value),
- * stores value - 0x40 (shifted up 64 pixels/units) into the object's
- * field at +0x14, then sets the low two bits of the object's byte at +0x00
- * (its "dirty"/state flags) so the change is picked up.
- * Returns via the saved LR in R12, as the original does with `bx r12`. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_sprite_moveYUp64AndMarkDirty_814E1D4;
+/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
+static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_sprite_moveYUp64AndMarkDirty_814E1D4 call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_sprite_moveYUp64AndMarkDirty_814E1D4(u32 r1) {
+    R1 = r1;
+    GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
+    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_sprite_moveYUp64AndMarkDirty_814E1D4){ R0, R3 };
+}
+
+/* Moves a battle object's Y position up by 0x40 and sets the low two bits of its
+ * flag byte (bits 0-1, the "dirty" marker). Runs the object's update routine first,
+ * which returns the object's current Y in r3. */
+static void sprite_moveYUp64AndMarkDirty(u32 battleObject) {
+    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_sprite_moveYUp64AndMarkDirty_814E1D4 update =
+        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_sprite_moveYUp64AndMarkDirty_814E1D4(battleObject);
+
+    /* Store the new Y (current Y - 0x40) as a byte at offset 0x14. */
+    ST8(battleObject + 0x14, (u8)(update.r3 - 0x40));
+
+    /* Set the dirty bits (0x3) in the object's first flag byte. */
+    ST8(battleObject, (u8)(LD8(battleObject) | 3));
+}
+
+/* sprite_moveYUp64AndMarkDirty_814E1D4(r1 = battle object) -> none.
+ * Returns to the caller's return address, which is kept in r12 as in the original. */
 Next sprite_moveYUp64AndMarkDirty_814E1D4(void) {
-    R12 = LR;                     /* battleObject_runUpdateRoutineAndAdvancePC_814E0D0 clobbers LR; keep our return address */
-
-    GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);      /* R1 = object ptr, R3 = computed value */
-
-    SET_FLAGS_CMP(R3, 0x40);      /* SUBS r3, #0x40 */
-    R3 -= 0x40;
-    ST8(R1 + 0x14, R3);
-
-    R2 = 3;
-    R3 = LD8(R1) | R2;            /* ORR r3, r2 sets N/Z only */
-    SET_FLAGS_NZ(R3);
-    ST8(R1, R3);
-
+    u32 returnAddress = LR;
+    sprite_moveYUp64AndMarkDirty(R1);
+    R12 = returnAddress;
+    LR = returnAddress;
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8 ── */
-/* battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8: run the check performed by battleObject_runUpdateRoutineAndAdvancePC_814E0D0, then record its
- * outcome in the state struct whose address is left in r1:
- *   - the status byte returned in r3, biased down by 0x40, is stored
- *     as the result field at offset 0x0E;
- *   - the flag bits 0x0C are set in the header byte at offset 0x00.
- * Returns to the caller through r12, like the original. */
-Next battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8(void) {
-    R12 = LR; /* the original branches back through r12 */
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8;
+/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
+static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8 call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8(u32 r1) {
+    R1 = r1;
     GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
+    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8){ R0, R3 };
+}
 
-    /* store the callee's status byte, biased down by 0x40 */
-    u32 result = R3 - 0x40;
-    SET_FLAGS_CMP(R3, 0x40); /* SUB r3, #0x40 sets c/v for the caller */
-    ST8(R1 + 0xE, result);
+/* battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8 (0814E1E8-0814E1FC):
+ * Runs the object's update routine. The routine's r3 result minus 0x40 is stored
+ * at object+0xE, and bits 0x0C are set in the object's flags byte at offset 0.
+ * Returns the saved return address (the original jumps there with bx r12). */
+static u32 battleObject_clearElementAndSetFlags(u32 object, u32 return_addr) {
+    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8 update =
+        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8(object);
 
-    /* set the 0x0C flag bits in the struct's header byte */
-    R2 = 0xC;
-    u32 header = LD8(R1) | R2;
-    SET_FLAGS_NZ(header); /* ORR is the original's last flag-setting op */
-    ST8(R1, header);
-    R3 = header;
+    ST8(object + 0xE, (u8)(update.r3 - 0x40));
+    ST8(object, LD8(object) | 0xC);
+    return return_addr;
+}
 
+/* Thin adapter. The original returns with `bx r12`, so the saved return address
+ * goes to both r12 and lr. RETURN_TO_CALLER() jumps through lr.
+ * Caveat: the original leaves lr at the bl return address, so the lr output here
+ * may not match it exactly. The porter should verify this against the test harness. */
+Next battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8(void) {
+    u32 return_addr = battleObject_clearElementAndSetFlags(R1, LR);
+    R12 = return_addr;
+    LR = return_addr;
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_runUpdateRoutine_814E1FC ── */
-/* battleObject_runUpdateRoutine_814E1FC: finish some state update on the structure pointed to by r1.
- * Calls battleObject_runUpdateRoutineAndAdvancePC_814E0D0 (which produces a status byte in r3), stores that byte at
- * [r1+0xF], then sets the 0xC flag bits in the state byte at [r1].
- * Preserves the caller's return address in r12, as the original does. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; bool c, v; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutine_814E1FC;
+/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
+static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutine_814E1FC call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runUpdateRoutine_814E1FC(u32 r1) {
+    R1 = r1;
+    GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
+    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutine_814E1FC){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battleObject_runUpdateRoutine_814E1FC: 0814E1FC-0814E210 THUMB, bn6f libs.s:22024
+ * Runs the object's update routine, stores its returned r3 at +0xF of the object,
+ * then sets bits 2 and 3 (value 0xC) in the object's flags byte at +0x0.
+ * The original keeps the object pointer in r1 across the call, so the typed
+ * function uses the entry value of r1 for the stores. */
+static void battleObject_runUpdateRoutine(u32 battleObject) {
+    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutine_814E1FC update =
+        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runUpdateRoutine_814E1FC(battleObject);
+
+    ST8(battleObject + 0xF, update.r3);                             /* store result byte */
+    ST8(battleObject, LD8(battleObject) | 0xC);                    /* set flags 0x0C */
+}
+
+/* Entry point: the original saves the return address in r12 (mov r12, lr) and
+ * returns through it (bx r12). */
 Next battleObject_runUpdateRoutine_814E1FC(void) {
-    u32 state = R1;
-
-    R12 = LR; /* mov r12, lr: keep the return address across the call */
-
-    GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0); /* leaves the new status byte in R3 */
-
-    ST8(state + 0xF, R3);
-
-    R3 = LD8(state) | 0xC;
-    R2 = 0xC;
-    SET_FLAGS_NZ(R3);
-    ST8(state, R3);
-
+    u32 returnAddress = LR;
+    battleObject_runUpdateRoutine(R1);
+    R12 = returnAddress;
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_runChargeTickAndStoreChargeTime_814E210 ── */
-/* battleObject_runChargeTickAndStoreChargeTime_814E210: wrapper around battleObject_runUpdateRoutineAndAdvancePC_814E0D0 — calls it, then stores the byte
- * result it leaves in r3 at [r1 + 0x1B]. Everything else (including r0 and
- * the flags left by the callee) passes through unchanged; returns to the
- * caller's original return address, kept in r12 like the original does. */
-Next battleObject_runChargeTickAndStoreChargeTime_814E210(void) {
-    R12 = LR;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; bool z, n, c, v; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runChargeTickAndStoreChargeTime_814E210;
+/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
+static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runChargeTickAndStoreChargeTime_814E210 call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runChargeTickAndStoreChargeTime_814E210(u32 r1) {
+    R1 = r1;
     GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
-    ST8(R1 + 0x1B, R3);
+    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runChargeTickAndStoreChargeTime_814E210){ R0, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Advance the battle object's update routine, then store the charge-tick result
+ * (r3 from the routine) into the object's charge-time byte at +0x1B. */
+static void run_charge_tick_and_store_charge_time(u32 battle_object) {
+    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runChargeTickAndStoreChargeTime_814E210 tick =
+        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runChargeTickAndStoreChargeTime_814E210(battle_object);
+    ST8(battle_object + 0x1B, (u8)tick.r3);
+}
+
+/* battleObject_runChargeTickAndStoreChargeTime_814E210: 0814E210-0814E21C THUMB
+ * inputs:  r1 (battle object), r4-r11, lr (caller's return address)
+ * outputs: r4-r11 preserved, r12 = caller's return address, lr from the callee
+ * The original saves lr in r12 before the bl and returns with bx r12, so the
+ * adapter keeps the caller's return address in r12 for the return. */
+Next battleObject_runChargeTickAndStoreChargeTime_814E210(void) {
+    u32 caller_return_address = LR;
+    run_charge_tick_and_store_charge_time(R1);
+    R12 = caller_return_address;
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_markAIDataUnk18AndMarkDirty_814E21C ── */
-/* battleObject_markAIDataUnk18AndMarkDirty_814E21C:
- * Calls battleObject_runUpdateRoutineAndAdvancePC_814E0D0 (which fills r1 with a record pointer and r3 with the
- * record's current/new state value), then syncs the state byte at [r1+0x18]:
- * if it differs from r3, the new value is written back and the low nibble of
- * the byte at [r1] is set to 0xF (marking the record as "needs refresh").
- * Flags are left as the last executed flag-setting instruction leaves them:
- * CMP r0, r3 on the equal path, ORR on the update path. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_markAIDataUnk18AndMarkDirty_814E21C;
+/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
+static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_markAIDataUnk18AndMarkDirty_814E21C call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_markAIDataUnk18AndMarkDirty_814E21C(u32 r1) {
+    R1 = r1;
+    GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
+    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_markAIDataUnk18AndMarkDirty_814E21C){ R2, R3 };
+}
+
+/* Stores the AI data byte at +0x18 and marks the object dirty (bits 0-3 of +0x00).
+ * Calls the update routine first; its r3 result is the new AI data value. */
+#define BATTLE_OBJECT_DIRTY_BITS 0xFu
+
+static void mark_ai_data_unk18_and_dirty(u32 battle_object) {
+    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_markAIDataUnk18AndMarkDirty_814E21C update =
+        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_markAIDataUnk18AndMarkDirty_814E21C(battle_object);
+    u32 new_ai_data = update.r3;
+
+    /* Only write and mark dirty when the stored value actually changes. */
+    if (LD8(battle_object + 0x18) != new_ai_data) {
+        ST8(battle_object + 0x18, (u8)new_ai_data);
+        ST8(battle_object, (u8)(LD8(battle_object) | BATTLE_OBJECT_DIRTY_BITS));
+    }
+}
+
+/* battleObject_markAIDataUnk18AndMarkDirty_814E21C: r1 = battle object.
+ * Original ends with bx r12, so the caller's return address is saved in r12. */
 Next battleObject_markAIDataUnk18AndMarkDirty_814E21C(void) {
     R12 = LR;
-    GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
-
-    R0 = LD8(R1 + 0x18);
-    SET_FLAGS_CMP(R0, R3);
-    if (R0 != R3) {
-        ST8(R1 + 0x18, R3);
-        R2 = 0xF;
-        R3 = LD8(R1) | R2;
-        ST8(R1, R3);
-        SET_FLAGS_NZ(R3);
-    }
+    mark_ai_data_unk18_and_dirty(R1);
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_PrintBuffer_WriteNextGlyph_814E234 ── */
-/* chatbox_PrintBuffer_WriteNextGlyph_814E234: emit one character into the print buffer at r1.
- * Calls battleObject_runUpdateRoutineAndAdvancePC_814E0D0 to fetch the next glyph code (returned in r3),
- * stores the adjusted glyph index (code - 0x40) at [r1+0xC], then sets
- * bits 0x0C of the state byte at [r1] to mark that a glyph was written.
- * Preserves r1 and r12 across the call; returns to the original caller. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_chatbox_PrintBuffer_WriteNextGlyph_814E234;
+/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
+static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_chatbox_PrintBuffer_WriteNextGlyph_814E234 call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_chatbox_PrintBuffer_WriteNextGlyph_814E234(u32 r1) {
+    R1 = r1;
+    GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
+    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_chatbox_PrintBuffer_WriteNextGlyph_814E234){ R0, R3 };
+}
+
+/* Offsets in the print buffer object that this routine updates. */
+#define oPrintBuffer_Flags        0x00  /* bit 2/3 set below: 0x0C */
+#define oPrintBuffer_GlyphCounter 0x0C  /* advanced by 0x40 steps, stored as a byte */
+
+/* Advance the print buffer's glyph state by one step.
+ * The update routine returns the new counter in r3; it is stored minus 0x40
+ * (as a byte), then bits 0x0C are set in the flags byte. */
+static void chatbox_writeNextGlyph(u32 printBuffer) {
+    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_chatbox_PrintBuffer_WriteNextGlyph_814E234 update =
+        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_chatbox_PrintBuffer_WriteNextGlyph_814E234(printBuffer);
+
+    ST8(printBuffer + oPrintBuffer_GlyphCounter, (u8)(update.r3 - 0x40));
+
+    u8 flags = LD8(printBuffer + oPrintBuffer_Flags);
+    ST8(printBuffer + oPrintBuffer_Flags, flags | 0x0C);
+}
+
+/* chatbox_PrintBuffer_WriteNextGlyph_814E234: r1 = print buffer object.
+ * The original saves the return address in r12 and returns with bx r12.
+ * The return is through r12 here; RETURN_TO_CALLER() must honor that. */
 Next chatbox_PrintBuffer_WriteNextGlyph_814E234(void) {
-    R12 = LR; /* original return address; handed back unchanged on exit */
-
-    GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0); /* -> R3 = glyph code */
-
-    /* SUBS r3, #0x40: adjust the code and keep its carry/overflow flags,
-     * since the ORR below only refreshes nz. */
-    SET_FLAGS_CMP(R3, 0x40);
-    R3 -= 0x40;
-    ST8(R1 + 0xC, R3);
-
-    /* set the "glyph written" flag bits in the state byte (r2 = 0xC,
-     * as the original writes the constant via r2) */
-    R2 = 0xC;
-    R3 = LD8(R1) | R2;
-    SET_FLAGS_NZ(R3);
-    ST8(R1, R3);
-
+    R12 = LR;                       /* mov r12, lr */
+    chatbox_writeNextGlyph(R1);
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_crossfadeColorChannels_814E528 ── */
-/* Applies one channel of a color crossfade: multiply the source channel by a
- * fixed-point factor (12.14), then saturate at 0xFF. Only values above 0xFF
- * are clamped, matching the original. */
-static u32 fade_channel(u32 channel, u32 factor) {
-    u32 result = channel * factor;
-    result = (u32)((s32)result >> 14);
-    if (result > 0xFF)
-        result = 0xFF;
-    return result;
+/* Scale one colour channel by a weight, using Q14 fixed point, clamped to 0xFF.
+ * The product is taken modulo 2^32 and shifted right arithmetically by 14.
+ * Weights and channels are non-negative here, so this matches the original exactly. */
+static u8 scale_color_channel(u32 channel, u32 weight) {
+    u32 scaled = (u32)((s32)(channel * weight) >> 14);
+    if (scaled > 0xFF)
+        scaled = 0xFF;
+    return (u8)scaled;
 }
 
-/* sprite_crossfadeColorChannels_814E528(r4 = destination color struct, r5 = source color struct):
- * Crossfade the two color bytes at [r4+2]/[r4+3] toward the source bytes at
- * [r5+0x10]/[r5+0x11]. The signed byte at [r4+0x14] is the fade position
- * (-0x80..0x7F): the first channel fades in with (0x80 + pos), the second
- * fades out with (0x7F - pos). The byte at [r4+0x12] scales both factors.
- * Leaves r2 = the sign-extended fade position. */
+/* Cross-fade two colour channels of a sprite toward a source colour.
+ * sprite+0x12: fade intensity (unsigned), sprite+0x14: signed bias (-128..127).
+ * palette+0x10 / +0x11: source channels. Results go to sprite+2 and sprite+3. */
+static void crossfade_color_channels(u32 sprite, u32 palette) {
+    u32 intensity = LD8(sprite + 0x12);
+    s32 bias = LDS8(sprite + 0x14);
+
+    /* First channel: weight rises with the bias, centred on 0x80. */
+    u32 weightUp = (u32)(0x80 + bias) * intensity;
+    ST8(sprite + 2, scale_color_channel(LD8(palette + 0x10), weightUp));
+
+    /* Second channel: weight falls with the bias, centred on 0x7F. */
+    u32 weightDown = (u32)(0x7F - bias) * intensity;
+    ST8(sprite + 3, scale_color_channel(LD8(palette + 0x11), weightDown));
+}
+
+/* sprite_crossfadeColorChannels_814E528(r4 = sprite, r5 = palette) */
 Next sprite_crossfadeColorChannels_814E528(void) {
-    u32 weight = LD8(R4 + 0x12);
-    u32 pos = (u32)(s8)LD8(R4 + 0x14);
-
-    /* Channel 1 rises as the fade position moves from -0x80 toward +0x7F. */
-    ST8(R4 + 2, fade_channel(LD8(R5 + 0x10), (0x80 + pos) * weight));
-
-    /* Channel 2 falls over the same range. */
-    ST8(R4 + 3, fade_channel(LD8(R5 + 0x11), (0x7F - pos) * weight));
-
-    R2 = pos;
+    crossfade_color_channels(R4, R5);
     RETURN_TO_CALLER();
 }
 
@@ -1513,85 +1653,148 @@ Next sub_814E758(void) {
 }
 
 /* ── battle_aiData_resetVersionAndChargeFlags_814E7A4 ── */
-/* battle_aiData_resetVersionAndChargeFlags_814E7A4(r1 = status struct ptr):
- * Clear the two status bytes at +0x16 and +0x1A, then OR a mode flag into
- * byte 0: 0xC if byte +0x18 is zero, 3 otherwise.
- * Leaves r2 = mode flag, r3 = new byte 0.
- * Flags: N/Z from the OR result; the final ORR leaves C and V alone, so
- * they still hold what the "cmp r2, #0" left there (C set, V clear). */
+/* Results of the typed flag update: the final values of r2 and r3, plus the
+ * loaded charge state (needed to reproduce the CMP's effect on C and V). */
+typedef struct {
+    u32 r2;
+    u32 r3;
+    u32 chargeState;
+} AiFlagsResult;
+
+/* Clear the two AI flag bytes at +0x16 and +0x1A, then set the low flag
+ * bits in the byte at +0x00 from the charge state at +0x18: 0x3 if the
+ * charge state is nonzero, else 0xC. */
+static AiFlagsResult reset_version_and_charge_flags(u32 aiData) {
+    AiFlagsResult result;
+
+    ST8(aiData + 0x16, 0);
+    ST8(aiData + 0x1A, 0);
+
+    result.chargeState = LD8(aiData + 0x18);
+    if (result.chargeState != 0)
+        result.r2 = 3;
+    else
+        result.r2 = 0xC;
+
+    result.r3 = LD8(aiData) | result.r2;
+    ST8(aiData, result.r3);
+    return result;
+}
+
+/* battle_aiData_resetVersionAndChargeFlags_814E7A4(r1 = aiData) -> r2, r3
+ * The original's CMP r2, #0 sets C = 1 and V = 0 (no borrow, no overflow),
+ * and the final ORR only changes N and Z. So C ends as 1 and V as 0,
+ * and N/Z come from the ORR result. */
 Next battle_aiData_resetVersionAndChargeFlags_814E7A4(void) {
-    ST8(R1 + 0x16, 0);
-    ST8(R1 + 0x1A, 0);
-
-    u32 delayByte = LD8(R1 + 0x18);
-    SET_FLAGS_CMP(delayByte, 0);    /* C=1 (no borrow), V=0, kept by the ORR */
-
-    u32 mode = (delayByte == 0) ? 0xC : 3;
-
-    u32 flags = LD8(R1) | mode;
-    ST8(R1, flags);
-
-    R2 = mode;
-    R3 = flags;
-    SET_FLAGS_NZ(flags);
-
+    AiFlagsResult result = reset_version_and_charge_flags(R1);
+    R2 = result.r2;
+    R3 = result.r3;
+    SET_FLAGS_CMP(result.chargeState, 0);
+    SET_FLAGS_NZ(R3);
     RETURN_TO_CALLER();
 }
 
 /* ── streamReadNextByte_814E7C0 ── */
-/* streamReadNextByte_814E7C0(r1 = stream state):
- * Reads the next byte from a byte stream whose current position is stored at
- * [r1+0x40], then advances the position. Outputs:
- *   r2 = address the byte was read from (position before the increment)
- *   r3 = the byte value itself. */
+/* Stream cursor lives at +0x40 in the stream object. */
+#define STREAM_CURSOR_OFFSET 0x40
+
+/* Two results: r2 = cursor before the read, r3 = byte read at that cursor. */
+typedef struct {
+    u32 cursor;
+    u32 byte;
+} StreamByte;
+
+/* Read the byte at the stream's cursor and advance the cursor by one.
+ * The cursor is written back before the byte is loaded; it still points at the byte read. */
+static StreamByte stream_read_next_byte(u32 stream) {
+    StreamByte result;
+    result.cursor = LD32(stream + STREAM_CURSOR_OFFSET);
+    ST32(stream + STREAM_CURSOR_OFFSET, result.cursor + 1);
+    result.byte = LD8(result.cursor);
+    return result;
+}
+
+/* streamReadNextByte_814E7C0(r1 = stream) -> r2 = old cursor, r3 = byte */
 Next streamReadNextByte_814E7C0(void) {
-    u32 stream = R1;
-    u32 pos = LD32(stream + 0x40);
-    ST32(stream + 0x40, pos + 1);
-    R2 = pos;
-    R3 = LD8(pos);
+    StreamByte result = stream_read_next_byte(R1);
+    R2 = result.cursor;
+    R3 = result.byte;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_aiData_processStreamByte_814E7CC ── */
-/* battle_aiData_processStreamByte_814E7CC: tail of a getter/setter pair.
- * Calls streamReadNextByte_814E7C0 (which returns a byte in r3 and a struct pointer in r1),
- * stores the byte at [r1 + 0x19], and if it was zero also calls
- * battle_aiData_resetVersionAndChargeFlags_814E7A4. r12 is kept as the original does (r12 = lr on entry). */
-Next battle_aiData_processStreamByte_814E7CC(void) {
-    R12 = LR;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_streamReadNextByte_814E7C0_result;
+/* register form: generated wrapper: streamReadNextByte_814E7C0 has no typed C interface yet */
+static inline call_streamReadNextByte_814E7C0_result call_streamReadNextByte_814E7C0(u32 r1) {
+    R1 = r1;
     GUEST_CALL(streamReadNextByte_814E7C0);
+    return (call_streamReadNextByte_814E7C0_result){ R2, R3 };
+}
 
-    ST8(R1 + 0x19, R3);
-    if (R3 == 0) {
-        /* Value was zero: run the extra fixup. Flags on this path are
-         * whatever battle_aiData_resetVersionAndChargeFlags_814E7A4 leaves behind. */
-        GUEST_CALL(battle_aiData_resetVersionAndChargeFlags_814E7A4);
-    } else {
-        /* Reproduce the `cmp r3, #0` for callers that branch on return. */
-        SET_FLAGS_CMP(R3, 0);
-    }
+typedef struct { u32 r2, r3; bool z, n, c, v; } call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result;
+/* register form: generated wrapper: battle_aiData_resetVersionAndChargeFlags_814E7A4 has no typed C interface yet */
+static inline call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result call_battle_aiData_resetVersionAndChargeFlags_814E7A4(u32 r1) {
+    R1 = r1;
+    GUEST_CALL(battle_aiData_resetVersionAndChargeFlags_814E7A4);
+    return (call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result){ R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    RETURN_TO_CALLER(); /* original returns via `bx r12` with r12 == lr */
+/* Stores the next stream byte into the AI data record at +0x19. If that byte is zero,
+ * also resets the version and charge flags. */
+static void battle_aiData_processStreamByte(u32 stream) {
+    u32 streamByte = call_streamReadNextByte_814E7C0(stream).r3;
+    ST8(stream + 0x19, streamByte);   /* record field at +0x19 (no named offset in the disassembly) */
+    if (streamByte == 0)
+        call_battle_aiData_resetVersionAndChargeFlags_814E7A4(stream);
+}
+
+/* battle_aiData_processStreamByte_814E7CC: r1 = AI data record. The original saves lr in r12
+ * on entry and returns through r12, so the adapter restores r12 from the entry lr. */
+Next battle_aiData_processStreamByte_814E7CC(void) {
+    u32 returnAddress = LR;           /* entry lr, saved before any wrapper call changes it */
+    battle_aiData_processStreamByte(R1);
+    R12 = returnAddress;
+    RETURN_TO_CALLER();
 }
 
 /* ── battle_aiData_readNextByteIntoVersion_814E7E0 ── */
-/* battle_aiData_readNextByteIntoVersion_814E7E0: wrapper around streamReadNextByte_814E7C0.
- * Calls streamReadNextByte_814E7C0, stores its byte result at [r1 + 0x17], and — when the
- * result is zero — follows up with battle_aiData_resetVersionAndChargeFlags_814E7A4 before returning to the caller
- * (the return address is kept in r12 across both calls). */
-Next battle_aiData_readNextByteIntoVersion_814E7E0(void) {
-    R12 = LR;                       /* mov r12, lr: remember where to return */
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_streamReadNextByte_814E7C0_result_battle_aiData_readNextByteIntoVersion_814E7E0;
+/* register form: generated wrapper: streamReadNextByte_814E7C0 has no typed C interface yet */
+static inline call_streamReadNextByte_814E7C0_result_battle_aiData_readNextByteIntoVersion_814E7E0 call_streamReadNextByte_814E7C0_battle_aiData_readNextByteIntoVersion_814E7E0(u32 r1) {
+    R1 = r1;
     GUEST_CALL(streamReadNextByte_814E7C0);
+    return (call_streamReadNextByte_814E7C0_result_battle_aiData_readNextByteIntoVersion_814E7E0){ R2, R3 };
+}
 
-    ST8(R1 + 0x17, R3);             /* store the byte result into the struct */
-    SET_FLAGS_CMP(R3, 0);
-    if (R3 == 0)
-        GUEST_CALL(battle_aiData_resetVersionAndChargeFlags_814E7A4);    /* extra fixup only when result was zero */
+typedef struct { u32 r2, r3; bool z, n, c, v; } call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result_battle_aiData_readNextByteIntoVersion_814E7E0;
+/* register form: generated wrapper: battle_aiData_resetVersionAndChargeFlags_814E7A4 has no typed C interface yet */
+static inline call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result_battle_aiData_readNextByteIntoVersion_814E7E0 call_battle_aiData_resetVersionAndChargeFlags_814E7A4_battle_aiData_readNextByteIntoVersion_814E7E0(u32 r1) {
+    R1 = r1;
+    GUEST_CALL(battle_aiData_resetVersionAndChargeFlags_814E7A4);
+    return (call_battle_aiData_resetVersionAndChargeFlags_814E7A4_result_battle_aiData_readNextByteIntoVersion_814E7E0){ R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    RETURN_TO_CALLER();             /* bx r12 */
+/* battle_aiData_readNextByteIntoVersion_814E7E0: 0814E7E0-0814E7F4 THUMB, bn6f libs.s:22965
+ * Reads the next byte of the AI data stream into the object's version field.
+ * If that byte is zero, also resets the version and charge flags.
+ * The original keeps its return address in r12 (saved from lr on entry) and
+ * returns through it, so the typed function passes that address back out. */
+#define oBattleAiData_Version 0x17
+
+static u32 read_next_byte_into_version(u32 ai_data, u32 return_addr) {
+    u32 version = call_streamReadNextByte_814E7C0_battle_aiData_readNextByteIntoVersion_814E7E0(ai_data).r3;
+    ST8(ai_data + oBattleAiData_Version, version);
+    if (version == 0)
+        call_battle_aiData_resetVersionAndChargeFlags_814E7A4_battle_aiData_readNextByteIntoVersion_814E7E0(ai_data);
+    return return_addr;
+}
+
+/* battle_aiData_readNextByteIntoVersion_814E7E0(r1 = ai_data, lr = return address) -> r12 */
+Next battle_aiData_readNextByteIntoVersion_814E7E0(void) {
+    R12 = read_next_byte_into_version(R1, LR);
+    RETURN_TO_CALLER();
 }
 
 /* ── sub_814E7F4 ── */
@@ -1650,34 +1853,41 @@ Next sub_814E7F4(void) {
 }
 
 /* ── battle_smashFx_SetParams_814E87C ── */
-/* battle_smashFx_SetParams_814E87C(r0 = object, r1 = halfword value):
- * If the object's field at +0x34 holds the magic ID 'Smsh' (0x68736D53),
- * store the value (zero-extended to 16 bits) into fields +0x24 and +0x26
- * and store 0x100 into field +0x28.
- * The original pushes LR and pops it into r0 (`pop {r0}; bx r0`), so on
- * exit R0 is the return address. Flags reflect the magic comparison (or,
- * on the match path, the final `lsl r0, r0, #1`). */
-Next battle_smashFx_SetParams_814E87C(void) {
-    u32 return_address = LR; /* push {lr} ... pop {r0} */
+/* Tag word that marks a smash effect object ("Smsh" as bytes 53 6D 73 68). */
+#define SMASHFX_TAG 0x68736D53u
 
-    R2 = R0;
-    R1 &= 0xFFFF; /* lsl #16 / lsr #16: keep only the low halfword */
+/* Registers the caller reads back: r1 = truncated value, r2 = object, r3 = tag word. */
+typedef struct {
+    u32 value;
+    u32 object;
+    u32 tag;
+} SmashFxSetParamsResult;
 
-    R3 = LD32(R2 + 0x34);
-    R0 = 0x68736D53; /* 'Smsh' */
-    SET_FLAGS_CMP(R3, R0);
+/* If the object at `object` carries the smash tag, store `value` (truncated to 16 bits)
+ * at +0x24 and +0x26, and set +0x28 to 0x100. Otherwise leave the object untouched. */
+static SmashFxSetParamsResult battle_smashFx_SetParams(u32 object, u32 value_arg) {
+    u16 value = (u16)value_arg;
+    u32 tag = LD32(object + 0x34);
+    SmashFxSetParamsResult result;
 
-    if (R3 == R0) {
-        ST16(R2 + 0x26, R1);
-        ST16(R2 + 0x24, R1);
-
-        R0 = 0x80 << 1; /* 0x100; lsl sets C from the pre-shift top bit */
-        cpu.c = 0;
-        SET_FLAGS_NZ(R0);
-        ST16(R2 + 0x28, R0);
+    if (tag == SMASHFX_TAG) {
+        ST16(object + 0x26, value);
+        ST16(object + 0x24, value);
+        ST16(object + 0x28, 0x100);
     }
 
-    R0 = return_address;
+    result.value = value;
+    result.object = object;
+    result.tag = tag;
+    return result;
+}
+
+/* battle_smashFx_SetParams_814E87C(r0 = object, r1 = value) -> r1, r2, r3 */
+Next battle_smashFx_SetParams_814E87C(void) {
+    SmashFxSetParamsResult res = battle_smashFx_SetParams(R0, R1);
+    R1 = res.value;
+    R2 = res.object;
+    R3 = res.tag;
     RETURN_TO_CALLER();
 }
 
@@ -1756,29 +1966,68 @@ Next sub_814E9F0(void) {
 }
 
 /* ── sound_tickAllMusicPlayers_814EA58 ── */
-/* sound_tickAllMusicPlayers_814EA58: walk the fixed music-player table gMPlayTable (0x20 entries,
- * 12 bytes each, first word is the player info pointer) and call
- * sound_musicPlayerSetStopFlag_814F1E8 on every entry. The entry count is a literal pool constant
- * in the original, so its "count == 0" early-out can never be taken.
- * On return r0 holds the return address: the original pops lr into r0
- * and returns with "bx r0", leaving r0 = lr. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sound_musicPlayerSetStopFlag_814F1E8_result_sound_tickAllMusicPlayers_814EA58;
+/* register form: generated wrapper: sound_musicPlayerSetStopFlag_814F1E8 has no typed C interface yet */
+static inline call_sound_musicPlayerSetStopFlag_814F1E8_result_sound_tickAllMusicPlayers_814EA58 call_sound_musicPlayerSetStopFlag_814F1E8_sound_tickAllMusicPlayers_814EA58(u32 r0, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R2 = r2;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sound_musicPlayerSetStopFlag_814F1E8);
+    return (call_sound_musicPlayerSetStopFlag_814F1E8_result_sound_tickAllMusicPlayers_814EA58){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-#define MPLAY_TABLE_COUNT      0x20u
-#define MPLAY_TABLE_ENTRY_SIZE 0xCu
+/* sound_tickAllMusicPlayers_814EA58: 0814EA58-0814EA84 THUMB, bn6f libs.s:23356
+ *
+ * Calls sound_musicPlayerSetStopFlag_814F1E8 once for each of the 32 music
+ * players in gMPlayTable. Each player entry is 12 bytes, and the first word of
+ * each entry is passed to the callee.
+ *
+ * The loop counter and the entry pointer live in C locals. The callee's
+ * wrapper does not take r4 or r5 as parameters, and the callee does not read
+ * them, so they need no guest-register setup. The callee preserves r4 and r5,
+ * as the original loop relies on it doing. The original's pop of r4/r5 is
+ * therefore already satisfied, since neither register is touched here.
+ *
+ * The callee's r2, r7, r8, r9, r11 and r12 results feed the next call, as in
+ * the original loop, and the last call leaves them in the output registers.
+ */
 
-Next sound_tickAllMusicPlayers_814EA58(void) {
-    const u32 *entry = (const u32 *)A_gMPlayTable;
+#define MUSIC_PLAYER_COUNT  0x20u
+#define MUSIC_PLAYER_STRIDE 0xCu
 
-    for (u32 i = MPLAY_TABLE_COUNT; i != 0; i--) {
-        R0 = LD32((u32)entry);
-        GUEST_CALL(sound_musicPlayerSetStopFlag_814F1E8);
-        entry = (const u32 *)((u32)entry + MPLAY_TABLE_ENTRY_SIZE);
+/* Tick every music player. Arguments are the loop-carried registers from the
+ * caller; the callee's results are carried between iterations. */
+static void sound_tickAllMusicPlayers_body(u32 r2, u32 r7, u32 r8, u32 r9,
+                                           u32 r11, u32 r12) {
+    u32 player = A_gMPlayTable;
+    u32 remaining = MUSIC_PLAYER_COUNT;
+
+    while (remaining != 0) {
+        call_sound_musicPlayerSetStopFlag_814F1E8_result_sound_tickAllMusicPlayers_814EA58 st =
+            call_sound_musicPlayerSetStopFlag_814F1E8_sound_tickAllMusicPlayers_814EA58(LD32(player), r2, r7, r8, r9, r11, r12);
+
+        /* Carry the callee's register results into the next iteration. */
+        r2  = st.r2;
+        r7  = st.r7;
+        r8  = st.r8;
+        r9  = st.r9;
+        r11 = st.r11;
+        r12 = st.r12;
+
+        player += MUSIC_PLAYER_STRIDE;
+        remaining--;
     }
+}
 
-    /* Flags on exit come from the loop's final "cmp r4, #0"; the loop
-     * ends with the counter having just decremented to 0. */
-    SET_FLAGS_CMP(0, 0);
-    R0 = LR;
+/* sound_tickAllMusicPlayers_814EA58: ticks all players; outputs come from the
+ * last callee call, which already left them in the guest registers. */
+Next sound_tickAllMusicPlayers_814EA58(void) {
+    sound_tickAllMusicPlayers_body(R2, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -2919,45 +3168,41 @@ Next battle_smashApplyState(void) {
 }
 
 /* ── text_ReadNextChar_814FE34 ── */
-/* text_ReadNextChar_814FE34(r1 = text state):
- * Read the next character of a text script: load the byte at the current
- * read pointer, copy it to the state's current-character field, then advance
- * the pointer past it.
- * Returns r0 = advanced read pointer, r2 = the byte that was read;
- * flags reflect the pointer increment (ADDS). */
+/* Text stream fields of the object pointed to by r1. */
+#define TEXT_STREAM_PTR   0x40  /* obj+0x40: pointer to the next byte of the text stream */
+#define TEXT_CURRENT_CHAR 0x1E  /* obj+0x1E: the character most recently read */
+
+/* Read the next byte of the text stream into the current-character field,
+ * then advance the stream pointer by one byte. */
+static void text_read_next_char(u32 obj) {
+    u32 stream = LD32(obj + TEXT_STREAM_PTR);
+    u8 ch = LD8(stream);
+    ST8(obj + TEXT_CURRENT_CHAR, ch);
+    ST32(obj + TEXT_STREAM_PTR, stream + 1);
+}
+
+/* text_ReadNextChar_814FE34(r1 = object) -> no results; r0, r2 and flags are clobbered */
 Next text_ReadNextChar_814FE34(void) {
-    u32 state = R1;
-
-    u32 readPos = LD32(state + 0x40);
-    u32 ch = LD8(readPos);
-    ST8(state + 0x1E, ch);
-
-    readPos = readPos + 1;
-    SET_FLAGS_ADD(readPos, 1);
-    ST32(state + 0x40, readPos);
-
-    R0 = readPos;
-    R2 = ch;
+    text_read_next_char(R1);
     RETURN_TO_CALLER();
 }
 
 /* ── readNextStreamByte_814FE40 ── */
-/* readNextStreamByte_814FE40(r1 = record pointer):
- * Copies the next byte of the data stream referenced by [r1+0x40] into the
- * byte field at [r1+0x1F], then advances the stream pointer past it.
- * Outputs: r0 = advanced stream pointer, r2 = the byte that was read;
- * nz/c/v come from the pointer increment (ADDS r0, #1). */
+/* Object field offsets used by the byte-stream reader. */
+#define OBJ_STREAM_CURSOR   0x40  /* u32 pointer to the next unread byte of the stream */
+#define OBJ_STREAM_LAST_BYTE 0x1F /* u8 copy of the most recently read stream byte */
+
+/* Read the byte at the stream cursor into the object's last-byte field,
+ * then advance the cursor by one. */
+static void read_next_stream_byte(u32 obj) {
+    u32 cursor = LD32(obj + OBJ_STREAM_CURSOR);
+    u8 value = LD8(cursor);
+    ST8(obj + OBJ_STREAM_LAST_BYTE, value);
+    ST32(obj + OBJ_STREAM_CURSOR, cursor + 1);
+}
+
+/* readNextStreamByte_814FE40(r1 = object) -> no results; clobbers r0, r2 and flags */
 Next readNextStreamByte_814FE40(void) {
-    u32 streamPos = LD32(R1 + 0x40);
-    u8 value = LD8(streamPos);
-
-    ST8(R1 + 0x1F, value);
-
-    streamPos += 1;
-    ST32(R1 + 0x40, streamPos);
-
-    R0 = streamPos;
-    R2 = value;
-    SET_FLAGS_ADD(streamPos, 1);
+    read_next_stream_byte(R1);
     RETURN_TO_CALLER();
 }

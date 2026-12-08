@@ -9,89 +9,105 @@
 #include "runtime.h"
 
 /* ── main_pollGeneralLCDStatus_STAT_LYC_ ── */
-/* main_pollGeneralLCDStatus_STAT_LYC_: wait until the LYC bit of the general
- * LCD status register (GeneralLCDStatus_STAT_LYC_) reads as 0, i.e. the
- * display is no longer in the vertical blank/coincidence state being polled.
- * Clobbers r0-r2; returns to caller when the bit clears. */
-Next main_pollGeneralLCDStatus_STAT_LYC_(void) {
-    u32 *status = (u32 *)A_GeneralLCDStatus_STAT_LYC_;
-    while ((u16)LD16((u32)status) & 1) {
-        /* spin until STAT bit 0 (vblank flag) is clear */
+/* Spin until bit 0 of the GeneralLCDStatus_STAT_LYC_ halfword clears.
+ * The register is re-read on every pass. */
+#define LCD_STATUS_BUSY_BIT 0x0001
+
+static void wait_until_lcd_status_not_busy(void) {
+    while ((LD16(A_GeneralLCDStatus_STAT_LYC_) & LCD_STATUS_BUSY_BIT) != 0) {
+        /* busy-wait */
     }
+}
+
+/* main_pollGeneralLCDStatus_STAT_LYC_: () -> () */
+Next main_pollGeneralLCDStatus_STAT_LYC_(void) {
+    wait_until_lcd_status_not_busy();
     RETURN_TO_CALLER();
 }
 
 /* ── main_updateJoypad_80003E4 ── */
-/* main_updateJoypad_80003E4: main-loop joypad update.
- *
- * Refreshes the toolkit's joypad struct from the hardware key state:
- *   +0x00  keys pressed this frame (active high, computed from ~KeyStatus)
- *   +0x02  keys newly pressed this frame (down now but not last frame)
- *   +0x04  keys that register a press from holding: the frame right after
- *          a key starts being held, and repeat ticks once held 16+ frames
- *   +0x06  previous frame's pressed keys
- *   +0x08..0x11  per-key hold counters, one byte per KEYINPUT bit
- *   +0x13  repeat pacing timer, cycling 1,2,3,4,0 (a repeat fires when 0)
- *
- * Leaves r2/r4/r5/r6/r7 set exactly as the original does; its callers read
- * them even though they are not arguments of this call.
- */
-Next main_updateJoypad_80003E4(void) {
-    u32 joypad = LD32(R10 + 4);
+/* Values the joypad update leaves behind for its callers. */
+typedef struct {
+    u32 last_counter;       /* r2: value left by the last hold-counter pass */
+    u32 just_pressed;       /* r4: buttons pressed this frame and not last frame */
+    u32 not_pressed_before; /* r5: inverse of last frame's pressed mask */
+    u32 held;               /* r6: buttons held this frame after repeat filtering */
+    u32 timer;              /* r7: low-sensitivity timer, 0..4 */
+} JoypadStateOutputs;
 
-    /* Advance the repeat pacing timer. */
-    u32 repeatTimer = LD8(joypad + oJoypad_LowSensitivityTimer) + 1;
-    if (repeatTimer > 4)
-        repeatTimer = 0;
-    ST8(joypad + oJoypad_LowSensitivityTimer, repeatTimer);
+/* Updates the joypad struct at toolkit->JoypadPtr:
+ *   +0      current pressed mask (inverted KEYINPUT)
+ *   +2      just-pressed mask
+ *   +4      held mask after repeat filtering
+ *   +6      previous frame's pressed mask
+ *   +8..+17 per-button hold counters (10 buttons)
+ *   +0x13   low-sensitivity timer */
+static JoypadStateOutputs update_joypad_state(u32 toolkit) {
+    JoypadStateOutputs out;
+    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
 
-    u32 keysNow  = ~LD16(A_KeyStatus);   /* active-high view of the hardware keys */
-    u32 keysPrev = LD16(joypad + 0x00);  /* keys that were down last frame */
-    ST16(joypad + 0x06, keysPrev);       /* save as "previous" for next frame */
-    ST16(joypad + 0x00, keysNow);        /* store new pressed-key state */
+    /* Low-sensitivity timer counts 0..4 and wraps back to 0. */
+    u32 timer = (u32)LD8(joypad + oJoypad_LowSensitivityTimer) + 1;
+    if (timer > 4)
+        timer = 0;
+    ST8(joypad + 0x13, timer);
 
-    /* Keys down both this frame and last frame go through hold/repeat logic.
-     * (The original loads a 0x3FF key mask here but never uses it.) */
-    u32 heldKeys = keysNow & keysPrev;
+    /* KEYINPUT is active-low, so invert it: pressed buttons become 1 bits. */
+    u32 pressed_now = ~(u32)LD16(A_KeyStatus);
+    u32 pressed_before = LD16(joypad);
+    ST16(joypad + 6, pressed_before);
+    ST16(joypad, pressed_now);
 
-    for (u32 i = 0; i < 10; i++) {
-        u32 keyBit = 1u << i;
-        u32 counterAddr = joypad + 0x08 + i;
+    u32 held = pressed_now & pressed_before;
+    u32 last_counter = 0;
 
-        if (heldKeys & keyBit) {
-            u32 count = LD8(counterAddr);
-            if (count < 0x10) {
-                count++;
-                ST8(counterAddr, count);
-                if (count != 1) {
-                    /* Held past the second frame: suppress until repeat. */
-                    heldKeys &= ~keyBit;
-                    R2 = ~keyBit;
-                } else {
-                    /* Second frame of a new press: key still registers. */
-                    R2 = 1;
-                }
-            } else if (repeatTimer != 0) {
-                /* Long hold, between repeat ticks: no press this frame. */
-                heldKeys &= ~keyBit;
-                R2 = ~keyBit;
-            } else {
-                /* Repeat tick: key fires again, stays in the held set. */
-                R2 = count;
-            }
+    /* Per-button hold counters: a press passes on its first frame,
+     * and a long hold passes again only on frames where timer is 0. */
+    for (u32 button = 0; button < 10; button++) {
+        u32 bit = 1u << button;
+        u32 counter_addr = joypad + 8 + button;
+
+        if ((held & bit) == 0) {
+            ST8(counter_addr, 0);
+            last_counter = 0;
         } else {
-            /* Key not held: reset its hold counter. */
-            ST8(counterAddr, 0);
-            R2 = 0;
+            u32 count = LD8(counter_addr);
+            if (count >= 0x10) {
+                last_counter = count;
+                if (timer != 0) {
+                    held &= ~bit;
+                    last_counter = ~bit;
+                }
+            } else {
+                count += 1;
+                ST8(counter_addr, count);
+                last_counter = count;
+                if (count != 1) {
+                    held &= ~bit;
+                    last_counter = ~bit;
+                }
+            }
         }
     }
 
-    ST16(joypad + 0x04, heldKeys);      /* keys that register this frame */
-    R4 = keysNow & ~keysPrev;           /* newly pressed keys */
-    ST16(joypad + 0x02, R4);
-    R5 = ~keysPrev;
-    R6 = heldKeys;
-    R7 = repeatTimer;
+    ST16(joypad + 4, held);
+    out.not_pressed_before = ~pressed_before;
+    out.just_pressed = pressed_now & out.not_pressed_before;
+    ST16(joypad + 2, out.just_pressed);
 
+    out.last_counter = last_counter;
+    out.held = held;
+    out.timer = timer;
+    return out;
+}
+
+/* main_updateJoypad_80003E4: r10 = toolkit; outputs r2 r4 r5 r6 r7 */
+Next main_updateJoypad_80003E4(void) {
+    JoypadStateOutputs out = update_joypad_state(R10);
+    R2 = out.last_counter;
+    R4 = out.just_pressed;
+    R5 = out.not_pressed_before;
+    R6 = out.held;
+    R7 = out.timer;
     RETURN_TO_CALLER();
 }
