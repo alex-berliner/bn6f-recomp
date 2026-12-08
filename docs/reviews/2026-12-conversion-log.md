@@ -80,7 +80,7 @@ Notes
   - SWI_CpuSet and SWI_CpuFastSet passed farm.test and are not installed: they are in the stock that `batch --stock` installs.
   - The 28 chatbox, link and timer functions (chatbox_F3_control and others) did not fail: the wind-down at 02:00 uninstalled
     them with `claude_convert.py uninstall`, whose result note always reads "the route suite failed with it installed".
-    On 2026-12-08 05:45 they went back to the stock (passed, not installed); a stock batch installs them or takes them out.
+    On 2026-12-08 05:35 they went back to the stock (passed, not installed); a stock batch installs them or takes them out.
 - Batch 25 (the 31 cust-screen functions, 0x8026000 to 0x8029FFF). Taken out, one line each:
   - battle_customScreenConfirmSelectedChip: farm.test's preserves check (may leave r6 changed) before install.
   - custMenuSomeHandler_8028B74: hangs or differs on beastsp_r1, r9, r6a, r2a and most long and scenario routes (bisect, 04:25).
