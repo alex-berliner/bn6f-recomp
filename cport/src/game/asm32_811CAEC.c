@@ -9,198 +9,297 @@
 #include "runtime.h"
 
 /* ── timerCountdown_step_811CBA0 ── */
-/* timerCountdown_step_811CBA0 (r5 = state object):
- * Runs the countdown timer at +0x10. The first time it runs (active flag in
- * the byte at +0x9 still clear) it marks itself active and initialises the
- * timer from the halfword at +2 of the entry returned by battleObject_getUnk_0cPtr_811CC68.
- * Every call decrements the timer; once it goes negative the timer is reset
- * to 0, the active flag is cleared, 4 is added to the u32 counter at +0xC,
- * and the function returns 1. Otherwise it returns 0. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battleObject_getUnk_0cPtr_811CC68 has no typed C interface yet */
+static inline u32 call_battleObject_getUnk_0cPtr_811CC68_timerCountdown_step_811CBA0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_getUnk_0cPtr_811CC68);
+    return R0;
+}
+
+/* register form: generated wrapper: counter_addU32_r5Plus0C_811CC60 has no typed C interface yet */
+static inline void call_counter_addU32_r5Plus0C_811CC60_timerCountdown_step_811CBA0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(counter_addU32_r5Plus0C_811CC60);
+}
+
+/* Per-object countdown timer. Byte +9 is the "running" flag and word +0x10 is the
+ * remaining count. On first use the count is loaded from a halfword in the object's
+ * data (via battleObject_getUnk_0cPtr_811CC68). Each step decrements the count. When it
+ * runs out, the flag and count are cleared and the counter is advanced by 4.
+ * Returns 1 when the timer has expired this step, else 0. */
+#define TIMER_ACTIVE_OFFSET 9
+#define TIMER_COUNT_OFFSET  0x10
+#define TIMER_EXPIRE_COUNTER_AMOUNT 4
+
+static u32 timer_countdown_step(u32 obj) {
+    /* First step after reset: start the timer from the object's configured value. */
+    if (LD8(obj + TIMER_ACTIVE_OFFSET) == 0) {
+        ST8(obj + TIMER_ACTIVE_OFFSET, 1);
+        u32 config = call_battleObject_getUnk_0cPtr_811CC68_timerCountdown_step_811CBA0(obj);
+        ST32(obj + TIMER_COUNT_OFFSET, LD16(config + 2));
+    }
+
+    /* Count down. The branch tests the value before the decrement: continue while it was >= 1. */
+    s32 remaining = (s32)LD32(obj + TIMER_COUNT_OFFSET);
+    ST32(obj + TIMER_COUNT_OFFSET, (u32)remaining - 1u);
+    if (remaining >= 1)
+        return 0;
+
+    /* Expired: stop the timer, reset the count, and advance the counter. */
+    ST8(obj + TIMER_ACTIVE_OFFSET, 0);
+    ST32(obj + TIMER_COUNT_OFFSET, 0);
+    call_counter_addU32_r5Plus0C_811CC60_timerCountdown_step_811CBA0(TIMER_EXPIRE_COUNTER_AMOUNT, obj);
+    return 1;
+}
+
+/* timerCountdown_step_811CBA0: inputs r5 lr; outputs nz; clobbers c v r0 r1 lr; preserved - */
 Next timerCountdown_step_811CBA0(void) {
-    u32 obj = R5;
-    u32 timer;
-
-    if (LD8(obj + 9) == 0) {
-        u32 entry;
-        ST8(obj + 9, 1);
-        GUEST_CALL(battleObject_getUnk_0cPtr_811CC68);
-        entry = R0;
-        ST32(obj + 0x10, LD16(entry + 2));
-    }
-
-    timer = LD32(obj + 0x10);
-    SET_FLAGS_CMP(timer, 1);    /* flags of the original "subs r0, #1" */
-    timer -= 1;
-    ST32(obj + 0x10, timer);
-
-    if ((s32)timer < 0) {
-        /* Timer expired: reset state and bump the event counter. */
-        ST8(obj + 9, 0);
-        ST32(obj + 0x10, 0);
-        R0 = 4;
-        GUEST_CALL(counter_addU32_r5Plus0C_811CC60);
-        R0 = 1;
-        SET_FLAGS_NZ(1);
-    } else {
-        /* Still counting down. */
-        R0 = 0;
-        SET_FLAGS_NZ(0);
-    }
+    u32 expired = timer_countdown_step(R5);
+    SET_FLAGS_NZ(expired);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_matchTrackedSpriteAndShrink_811CBD0 ── */
-/* battle_matchTrackedSpriteAndShrink_811CBD0 (r5 = object):
- * Copies the position of the sprite the object is currently tracking into
- * the object's own sprite, copies the tracked sprite's size halfwords into
- * the object (offsets 0x14 and 0x1A), shrinks the sprite, and starts a
- * 10-frame counter at r5+0xC. Always returns r0 = 1. */
-Next battle_matchTrackedSpriteAndShrink_811CBD0(void) {
-    /* Fetch a pointer to the sprite data the object is tracking. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battleObject_getUnk_0cPtr_811CC68 has no typed C interface yet */
+static inline u32 call_battleObject_getUnk_0cPtr_811CC68_battle_matchTrackedSpriteAndShrink_811CBD0(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battleObject_getUnk_0cPtr_811CC68);
-    u32 tracked = R0;
+    return R0;
+}
 
-    /* Move this object's sprite to the tracked sprite's position. */
-    R0 = (u32)LDS16(tracked + 2);
-    R1 = (u32)LDS16(tracked + 4);
-    R2 = 2;
+typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setCoordinates_result;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result call_sprite_setCoordinates_battle_matchTrackedSpriteAndShrink_811CBD0(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
     GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Fetch the sprite data again and copy its two size halfwords into the
-     * object. */
-    GUEST_CALL(battleObject_getUnk_0cPtr_811CC68);
-    tracked = R0;
-    u32 width = LD16(tracked + 6);
-    ST16(R5 + 0x14, width);
-    u32 scale = LD16(tracked + 8);
-    ST16(R5 + 0x1A, scale);
-
-    /* Shrink the sprite: scale parameters (0, scale >> 8, scale >> 8). */
-    R0 = 0;
-    R1 = scale >> 8;
-    R2 = scale >> 8;
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sprite_setScaleParameters_result;
+/* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
+static inline call_sprite_setScaleParameters_result call_sprite_setScaleParameters(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
     GUEST_CALL(sprite_setScaleParameters);
+    return (call_sprite_setScaleParameters_result){ R2, R3, R4, R5, R6, R7 };
+}
 
-    /* Start a 10-frame countdown in the object. */
-    R0 = 10;
+/* register form: generated wrapper: counter_addU32_r5Plus0C_811CC60 has no typed C interface yet */
+static inline void call_counter_addU32_r5Plus0C_811CC60_battle_matchTrackedSpriteAndShrink_811CBD0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(counter_addU32_r5Plus0C_811CC60);
+}
 
-    R0 = 1;
+/* Snap this object to the tracked battle object's position, copy its two
+ * halfwords into this object, then shrink the sprite by the high byte of the
+ * second halfword and bump the counter. Returns 1. */
+static u32 match_tracked_sprite_and_shrink(u32 object) {
+    /* Position the sprite at the tracked object's signed x/y. */
+    u32 tracked = call_battleObject_getUnk_0cPtr_811CC68_battle_matchTrackedSpriteAndShrink_811CBD0(object);
+    u32 pos_x = (u32)LDS16(tracked + 2);
+    u32 pos_y = (u32)LDS16(tracked + 4);
+    call_sprite_setCoordinates_battle_matchTrackedSpriteAndShrink_811CBD0(pos_x, pos_y, object);
+
+    /* Copy the tracked object's halfwords at +6 and +8 into this object's +0x14 and +0x1A. */
+    tracked = call_battleObject_getUnk_0cPtr_811CC68_battle_matchTrackedSpriteAndShrink_811CBD0(object);
+    u16 field6 = LD16(tracked + 6);
+    u16 field8 = LD16(tracked + 8);
+    ST16(object + 0x14, field6);
+    ST16(object + 0x1A, field8);
+
+    /* Scale by the high byte of the copied value. */
+    u32 scale = (u32)field8 >> 8;
+    call_sprite_setScaleParameters(0, scale, scale, object);
+
+    /* Advance the counter by 10 for this object. */
+    call_counter_addU32_r5Plus0C_811CC60_battle_matchTrackedSpriteAndShrink_811CBD0(0x0A, object);
+    return 1;
+}
+
+/* battle_matchTrackedSpriteAndShrink_811CBD0: r5 = object -> nz set from r0 = 1 */
+Next battle_matchTrackedSpriteAndShrink_811CBD0(void) {
+    R0 = match_tracked_sprite_and_shrink(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── object_setStateHandlerAndReturnOne_811CC02 ── */
-/* object_setStateHandlerAndReturnOne_811CC02:
- * Perform the object_SetStateHandler_811CC4E action, then report success (r0 = 1).
- * r1 and the carry flag are whatever object_SetStateHandler_811CC4E left behind. */
-Next object_setStateHandlerAndReturnOne_811CC02(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_SetStateHandler_811CC4E has no typed C interface yet */
+static inline void call_object_SetStateHandler_811CC4E(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_SetStateHandler_811CC4E);
+}
 
-    R0 = 1;
+/* Installs the object's state handler (via object_SetStateHandler_811CC4E), then
+ * returns 1. The original sets the flags from that constant 1 (N and Z clear). */
+static u32 set_state_handler_and_return_one(u32 object) {
+    call_object_SetStateHandler_811CC4E(object);
+    return 1;
+}
+
+/* object_setStateHandlerAndReturnOne_811CC02(r5 = object) -> r0 = 1, flags from r0 */
+Next object_setStateHandlerAndReturnOne_811CC02(void) {
+    R0 = set_state_handler_and_return_one(R5);
     SET_FLAGS_NZ(R0);
-
     RETURN_TO_CALLER();
 }
 
 /* ── battle_initObjectSpriteAndStartAnimation_811CC0C ── */
-/* battle_initObjectSpriteAndStartAnimation_811CC0C: (re)initialize a battle sprite.
- * Asks battleObject_getUnk_0cPtr_811CC68 for the object's sprite info, starts the animation
- * named by its halfword field at +2, loads the animation's frame data,
- * then hands the object state 4 to counter_addU32_r5Plus0C_811CC60.
- * Always returns r0 = 1 with NZ set from that final `mov r0, #1`.
- * r4 and r5 are never touched, so they pass through untouched. */
-Next battle_initObjectSpriteAndStartAnimation_811CC0C(void) {
-    /* Which animation to play: halfword at offset 2 of the sprite info. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battleObject_getUnk_0cPtr_811CC68 has no typed C interface yet */
+static inline u32 call_battleObject_getUnk_0cPtr_811CC68(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battleObject_getUnk_0cPtr_811CC68);
-    R0 = LD16(R0 + 2);
-    GUEST_CALL(sprite_setAnimation);   /* (u8 animation) */
+    return R0;
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battle_initObjectSpriteAndStartAnimation_811CC0C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r3, r4, r5; } call_sprite_loadAnimationData_result_battle_initObjectSpriteAndStartAnimation_811CC0C;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battle_initObjectSpriteAndStartAnimation_811CC0C call_sprite_loadAnimationData_battle_initObjectSpriteAndStartAnimation_811CC0C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battle_initObjectSpriteAndStartAnimation_811CC0C){ R2, R3, R4, R5 };
+}
 
-    R0 = 4;
+/* register form: generated wrapper: counter_addU32_r5Plus0C_811CC60 has no typed C interface yet */
+static inline void call_counter_addU32_r5Plus0C_811CC60(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(counter_addU32_r5Plus0C_811CC60);
+}
 
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+/* battle_initObjectSpriteAndStartAnimation_811CC0C: 0811CC0C-0811CC26 THUMB.
+ * Starts the object's sprite animation (the animation ID is a halfword at
+ * offset 2 of the object's sub-structure), loads the animation data, and adds 4
+ * to the object's counter at +0x0C. The object pointer is returned unchanged. */
+static u32 battleObject_initSpriteAndStartAnimation(u32 battleObject) {
+    u32 subStruct = call_battleObject_getUnk_0cPtr_811CC68(battleObject);
+    u16 animationId = LD16(subStruct + 2);
+
+    call_sprite_setAnimation_battle_initObjectSpriteAndStartAnimation_811CC0C(animationId, battleObject);
+    call_sprite_loadAnimationData_battle_initObjectSpriteAndStartAnimation_811CC0C(battleObject);
+    call_counter_addU32_r5Plus0C_811CC60(4, battleObject);
+
+    return battleObject;
+}
+
+/* Entry point: r5 = battle object. Returns r5 unchanged; flags are set as the
+ * original's final "mov r0, #1" would set them (N = 0, Z = 0). */
+Next battle_initObjectSpriteAndStartAnimation_811CC0C(void) {
+    R5 = battleObject_initSpriteAndStartAnimation(R5);
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_811CC26 ── */
-/* sub_811CC26(r5 = pointer to a status byte):
- * Sets bit 1 of the status byte at r5 (marking it as "active"/processed),
- * invokes the counter_addU32_r5Plus0C_811CC60 helper with r0 = 2, and returns 1 to the caller.
- * r0 = 1, r1 = whatever the helper left, flags from "mov r0, #1". */
-Next sub_811CC26(void) {
-    ST8(R5, LD8(R5) | 2);   /* status |= 0x02 */
-
-    R0 = 2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: counter_addU32_r5Plus0C_811CC60 has no typed C interface yet */
+static inline void call_counter_addU32_r5Plus0C_811CC60_sub_811CC26(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(counter_addU32_r5Plus0C_811CC60);
+}
 
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+/* Sets bit 1 of the byte at r5, then calls the counter helper with r0 = 2 and r5 unchanged.
+ * Returns nothing; the caller's flags come from the adapter. */
+static void set_bit1_and_add_counter(u32 record) {
+    u8 flags = LD8(record);
+    ST8(record, (u8)(flags | 2u));
+    call_counter_addU32_r5Plus0C_811CC60_sub_811CC26(2, record);
+}
+
+/* sub_811CC26(r5 = record) -> r0 = 1, flags from that result */
+Next sub_811CC26(void) {
+    set_bit1_and_add_counter(R5);
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_811CC3A ── */
-/* sub_811CC3A(r5 = pointer to a status byte):
- * Clears bit 1 of the status byte at [r5], invokes counter_addU32_r5Plus0C_811CC60 with the
- * "command" value 2, and always returns 1 (flags set from the result). */
-Next sub_811CC3A(void) {
-    ST8(R5, LD8(R5) & ~2u);   /* clear the two's bit of [r5] */
-
-    R0 = 2;                   /* argument for counter_addU32_r5Plus0C_811CC60 */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: counter_addU32_r5Plus0C_811CC60 has no typed C interface yet */
+static inline void call_counter_addU32_r5Plus0C_811CC60_sub_811CC3A(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(counter_addU32_r5Plus0C_811CC60);
+}
 
-    R0 = 1;
+/* sub_811CC3A: clears bit 1 of the byte at addr, then calls the counter routine
+ * with r0 = 2 and r5 = addr. Always returns 1 (the original's final mov r0, #1). */
+static u32 clear_bit1_and_count(u32 addr) {
+    u8 value = LD8(addr);
+    ST8(addr, value & ~2u);
+    call_counter_addU32_r5Plus0C_811CC60_sub_811CC3A(2, addr);
+    return 1;
+}
+
+/* sub_811CC3A(r5 = addr) -> r0 = 1, flags set from r0 */
+Next sub_811CC3A(void) {
+    R0 = clear_bit1_and_count(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── object_SetStateHandler_811CC4E ── */
-/* object_SetStateHandler_811CC4E(r5 = object):
- * Resolve the object's current state handler. The byte at +0x04 is a state
- * index; use it to pick an entry from the handler table at off_811C9C0 and
- * store that pointer into the object at +0x0C.
- * Outputs: r0 = selected handler pointer, r1 = handler table base,
- * c = carry out of the index shift (always clear for valid state IDs). */
+/* Set an object's state handler from its state index.
+ * The state byte at +4 indexes the handler table; the handler pointer is stored at +0xC.
+ * Returns the handler pointer. */
+static u32 object_set_state_handler(u32 object) {
+    u32 state = LD8(object + 4);
+    u32 handler = LD32(A_off_811C9C0 + (state << 2));
+    ST32(object + 0xC, handler);
+    return handler;
+}
+
+/* object_SetStateHandler_811CC4E(r5 = object) -> r0 = handler pointer */
 Next object_SetStateHandler_811CC4E(void) {
-    u32 stateIndex = LD8(R5 + 4);
-
-    R1 = A_off_811C9C0;
-    R0 = stateIndex << 2;
-    cpu.c = (stateIndex >> 30) & 1; /* carry as set by LSL r0, r0, #2 */
-
-    R0 = LD32(R1 + R0);
-    ST32(R5 + 0xC, R0);
-
+    R0 = object_set_state_handler(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── counter_addU32_r5Plus0C_811CC60 ── */
-/* counter_addU32_r5Plus0C_811CC60(r0 = amount, r5 = struct):
- * Adds r0 to the 32-bit counter at struct+0xC and stores the result back.
- * Leaves r1 = the old counter value, r0 = the new counter value, and
- * c/v (plus nz) set as by the ADDS r0, r0, r1. */
+/* Adds amount to the 32-bit counter stored at offset 0x0C of an object.
+ * The original also leaves the sum in r0 and the old counter in r1, but
+ * the callers treat both as clobbered, so no result is returned. */
+static void add_to_counter_at_0C(u32 amount, u32 object) {
+    u32 counter = LD32(object + 0xC);
+    ST32(object + 0xC, counter + amount);
+}
+
+/* counter_addU32_r5Plus0C_811CC60(r0 = amount, r5 = object) -> nothing */
 Next counter_addU32_r5Plus0C_811CC60(void) {
-    u32 amount = R0;
-    u32 old_value = LD32(R5 + 0xC);
-    u32 new_value = amount + old_value;
-
-    R1 = old_value;
-    R0 = new_value;
-    ST32(R5 + 0xC, new_value);
-
-    /* Flags come from the actual addition performed: amount + old_value. */
-    SET_FLAGS_ADD(amount, old_value);
-
+    add_to_counter_at_0C(R0, R5);
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_getUnk_0cPtr_811CC68 ── */
-/* battleObject_getUnk_0cPtr_811CC68: return the value at [r5 + 0xC] in r0.
- * A simple field getter: r5 points to some struct, r0 gets its 0xC field. */
+/* Read the pointer stored at offset 0x0C of a battle object.
+ * Returns the loaded value unchanged, so the caller gets it in r0. */
+#define BATTLE_OBJECT_UNK_0C_PTR 0xC   /* field offset: no oBattleObject_* name exists yet */
+
+static u32 battleObject_getUnk0cPtr(u32 battleObject) {
+    return LD32(battleObject + BATTLE_OBJECT_UNK_0C_PTR);
+}
+
+/* battleObject_getUnk_0cPtr_811CC68(r5 = battle object) -> r0 */
 Next battleObject_getUnk_0cPtr_811CC68(void) {
-    R0 = LD32(R5 + 0xC);
+    R0 = battleObject_getUnk0cPtr(R5);
     RETURN_TO_CALLER();
 }
 
@@ -675,104 +774,204 @@ Next battle_gfx_renderLatticeOrSpinner_811E0BA(void) {
 }
 
 /* ── TestPETMenuDataFlag ── */
-/* TestPETMenuDataFlag(r0 = flag mask):
- * Tests the PET menu flags byte (eFlags200DF25) against the mask in r0 and
- * leaves the Z/N flags set from (flags & mask), so callers can branch on it.
- * Returns: r1 = flags byte, r2 = ePETMenuData address, nz from the test. */
-Next TestPETMenuDataFlag(void) {
-    u32 flags = LD8(A_ePETMenuData + 5); /* (eFlags200DF25 - 0x200df20) */
+/* Results of TestPETMenuDataFlag: the flags byte read from ePETMenuData, the
+ * base address it was read from, and the masked test result that sets N/Z. */
+typedef struct {
+    u32 flagByte;
+    u32 base;
+    u32 result;
+} PetMenuFlagTest;
 
-    R1 = flags;
-    R2 = A_ePETMenuData;
-    SET_FLAGS_NZ(flags & R0);
+/* Test the PET menu data flags byte against a mask (the original's ldrb + tst).
+ * The mask is not modified; the caller branches on the N/Z result. */
+static PetMenuFlagTest test_pet_menu_flag(u32 mask) {
+    PetMenuFlagTest t;
+    t.base = A_ePETMenuData;
+    /* Flags byte lives at offset 0x5 (eFlags200DF25) in the PET menu data. */
+    t.flagByte = LD8(t.base + 0x5);
+    t.result = t.flagByte & mask;
+    return t;
+}
+
+/* TestPETMenuDataFlag(r0 = mask) -> nz; r1 = flags byte, r2 = ePETMenuData */
+Next TestPETMenuDataFlag(void) {
+    PetMenuFlagTest t = test_pet_menu_flag(R0);
+    R1 = t.flagByte;
+    R2 = t.base;
+    SET_FLAGS_NZ(t.result);
     RETURN_TO_CALLER();
 }
 
 /* ── SetPETMenuDataFlag ── */
-/* SetPETMenuDataFlag(r0 = flag bits to set):
- * OR the given bits into the PET menu's data flags byte at ePETMenuData+5
- * (eFlags200DF25 - 0x200df20). */
+/* SetPETMenuDataFlag: sets bits in the PET menu flags byte.
+ * ePETMenuData + 0x5 is eFlags200DF25; the byte is OR-ed with the flag mask in r0.
+ * Clobbers r1 and r2 (scratch only). */
+static void set_pet_menu_data_flags(u32 flag_mask) {
+    u32 flags_addr = A_ePETMenuData + (A_eFlags200DF25 - 0x200DF20);
+    u8 current_flags = LD8(flags_addr);
+    ST8(flags_addr, current_flags | (u8)flag_mask);
+}
+
+/* SetPETMenuDataFlag(r0 = flag mask) -> no results */
 Next SetPETMenuDataFlag(void) {
-    ST8(A_ePETMenuData + 5, LD8(A_ePETMenuData + 5) | R0);
+    set_pet_menu_data_flags(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── ClearPETMenuDataFlag ── */
-/* ClearPETMenuDataFlag(r0 = flag bit mask):
- * Clears the given bit(s) of the PET menu data flags byte (eFlags200DF25).
- * Returns the old flags byte in r1 and the ePETMenuData pointer in r2. */
+/* ClearPETMenuDataFlag: clear the bits in `clear_mask` from the PET menu flags byte.
+ * Returns the ePETMenuData base address (the original leaves it in r2). */
+static u32 clear_pet_menu_data_flag(u32 clear_mask) {
+    u32 pet_menu_data = A_ePETMenuData;
+    u32 flags_addr = pet_menu_data + (A_eFlags200DF25 - 0x200DF20);
+    u32 flags = LD8(flags_addr);
+    ST8(flags_addr, flags & ~clear_mask);
+    return pet_menu_data;
+}
+
+/* ClearPETMenuDataFlag(r0 = clear mask) -> r2 = ePETMenuData */
 Next ClearPETMenuDataFlag(void) {
-    u32 flags = LD8(A_ePETMenuData + 5);
-
-    R1 = flags & ~R0;
-    ST8(A_ePETMenuData + 5, R1);
-    R2 = A_ePETMenuData;
-
+    R2 = clear_pet_menu_data_flag(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── pet_ClearMenuData_811EC00 ── */
-/* pet_ClearMenuData_811EC00: clear the PET menu data struct.
- * Zero-fills the 0x18-byte ePETMenuData block and leaves r4 pointing at it. */
-Next pet_ClearMenuData_811EC00(void) {
-    R0 = A_ePETMenuData;
-    R4 = R0;
-    R1 = 0x18;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_ZeroFillByWord_result_pet_ClearMenuData_811EC00;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_pet_ClearMenuData_811EC00 call_ZeroFillByWord_pet_ClearMenuData_811EC00(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_pet_ClearMenuData_811EC00){ R1, R2, R3 };
+}
+
+/* Zero the PET menu data block (0x18 bytes) at ePETMenuData. */
+static void clear_pet_menu_data(void) {
+    call_ZeroFillByWord_pet_ClearMenuData_811EC00(A_ePETMenuData, 0x18);
+}
+
+/* pet_ClearMenuData_811EC00: 0811EC00-0811EC10 THUMB, bn6f asm32.s:35385
+ *   inputs:  lr
+ *   outputs: -
+ *   clobbers (unused by callers): nz c v r0 r1 r4 lr
+ *   preserved: r2 r3 */
+Next pet_ClearMenuData_811EC00(void) {
+    clear_pet_menu_data();
     RETURN_TO_CALLER();
 }
 
 /* ── pet_initMenu_811EC10 ── */
-/* pet_initMenu_811EC10 (r10 = toolkit): (re)initialise the PET menu screen.
- *
- * Zeroes the submenu's 0x80-byte work buffer and the PET menu state
- * struct, marks the menu data as active, seeds the scroll/cursor
- * position with -32, copies the two bytes describing the first menu
- * entry, and finally refreshes the menu's resources. */
-Next pet_initMenu_811EC10(void) {
-    u32 savedR4 = R4;
-
-    /* clear the submenu work buffer owned by the toolkit */
-    R0 = LD32(R10 + oToolkit_SubmenuPtr);
-    R1 = 0x80;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_pet_initMenu_811EC10;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_pet_initMenu_811EC10 call_ZeroFillByWord_pet_initMenu_811EC10(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_pet_initMenu_811EC10){ R2, R3 };
+}
 
-    /* clear the PET menu state and flag it as in use */
-    R4 = A_ePETMenuData;
-    R0 = R4;
-    R1 = 0x18;
-    GUEST_CALL(ZeroFillByWord);
-
-    R0 = 1;
+/* register form: generated wrapper: SetPETMenuDataFlag has no typed C interface yet */
+static inline void call_SetPETMenuDataFlag(u32 r0) {
+    R0 = r0;
     GUEST_CALL(SetPETMenuDataFlag);
+}
 
-    /* starting scroll/cursor offset: -32 */
-    ST16(A_ePETMenuData + 0x10, 0xFFE0);
-
-    /* look up the first menu entry's two bytes and store them */
-    R0 = 0;
-    R1 = A_byte_811EBDA;
+typedef struct { u32 r0, r1, r2, r3; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_pet_initMenu_811EC10;
+/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_pet_initMenu_811EC10 call_battleObject_advanceAnimTableBy0xFF_8120CC8_pet_initMenu_811EC10(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
-    ST8(A_ePETMenuData + 0xA, R0);
-    ST8(A_ePETMenuData + 0xB, R1);
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_pet_initMenu_811EC10){ R0, R1, R2, R3 };
+}
 
+typedef struct { u32 r1, r2, r3, r5, r6, r7; bool c, v; } call_battle_resetEStructRecords_8046664_result;
+/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
+static inline call_battle_resetEStructRecords_8046664_result call_battle_resetEStructRecords_8046664(void) {
     GUEST_CALL(battle_resetEStructRecords_8046664);
+    return (call_battle_resetEStructRecords_8046664_result){ R1, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* the entry-side r4 was only scratch; the original pops it back */
-    R4 = savedR4;
+/* pet_initMenu_811EC10: clears the PET submenu buffer and the PET menu data,
+ * raises the menu-data flag, sets up the menu's animation table and resets
+ * the E-structure records. Input: toolkit (r10). No outputs of its own; r5 is
+ * left as battle_resetEStructRecords_8046664 leaves it. */
+static void init_pet_menu_pet_initMenu_811EC10(u32 toolkit) {
+    u32 menu = A_ePETMenuData;
+
+    call_ZeroFillByWord_pet_initMenu_811EC10(LD32(toolkit + oToolkit_SubmenuPtr), 0x80);
+    call_ZeroFillByWord_pet_initMenu_811EC10(menu, 0x18);
+    call_SetPETMenuDataFlag(1);
+
+    ST16(menu + (A_word_200DF30 - 0x200DF20), 0xFFE0);
+
+    call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_pet_initMenu_811EC10 anim =
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8_pet_initMenu_811EC10(0, A_byte_811EBDA);
+    ST8(menu + (A_byte_200DF2A - 0x200DF20), anim.r0);
+    ST8(menu + (A_byte_200DF2B - 0x200DF20), anim.r1);
+
+    call_battle_resetEStructRecords_8046664();
+}
+
+/* pet_initMenu_811EC10 (r10 = toolkit) */
+Next pet_initMenu_811EC10(void) {
+    init_pet_menu_pet_initMenu_811EC10(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── mapName_runSequence_811EC50 ── */
-/* mapName_runSequence_811EC50: run the full batch of per-frame updates for this subsystem.
- * Calls the five update steps in order; register and flag state on return
- * is whatever drawCurrentMapName_811F08C (the last callee) leaves behind. */
-Next mapName_runSequence_811EC50(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_queueGFXTransfersFromTable_811EC68_result;
+/* register form: generated wrapper: queueGFXTransfersFromTable_811EC68 has no typed C interface yet */
+static inline call_queueGFXTransfersFromTable_811EC68_result call_queueGFXTransfersFromTable_811EC68(void) {
     GUEST_CALL(queueGFXTransfersFromTable_811EC68);
+    return (call_queueGFXTransfersFromTable_811EC68_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_ow_renderMapNameHudGfx_result;
+/* register form: generated wrapper: ow_renderMapNameHudGfx has no typed C interface yet */
+static inline call_ow_renderMapNameHudGfx_result call_ow_renderMapNameHudGfx(void) {
     GUEST_CALL(ow_renderMapNameHudGfx);
+    return (call_ow_renderMapNameHudGfx_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_updateMapNameDisplay_811F014_result;
+/* register form: generated wrapper: updateMapNameDisplay_811F014 has no typed C interface yet */
+static inline call_updateMapNameDisplay_811F014_result call_updateMapNameDisplay_811F014(void) {
     GUEST_CALL(updateMapNameDisplay_811F014);
+    return (call_updateMapNameDisplay_811F014_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_drawMapNamesScreen_811F050_result;
+/* register form: generated wrapper: drawMapNamesScreen_811F050 has no typed C interface yet */
+static inline call_drawMapNamesScreen_811F050_result call_drawMapNamesScreen_811F050(void) {
     GUEST_CALL(drawMapNamesScreen_811F050);
+    return (call_drawMapNamesScreen_811F050_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_drawCurrentMapName_811F08C_result;
+/* register form: generated wrapper: drawCurrentMapName_811F08C has no typed C interface yet */
+static inline call_drawCurrentMapName_811F08C_result call_drawCurrentMapName_811F08C(void) {
     GUEST_CALL(drawCurrentMapName_811F08C);
+    return (call_drawCurrentMapName_811F08C_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Map-name screen per-frame update: queue the map-name GFX transfers, then run
+ * the HUD, display, screen, and current-name draw steps in order. Each step
+ * leaves its registers as they are for the next, so nothing is passed along. */
+static void run_map_name_sequence(void) {
+    call_queueGFXTransfersFromTable_811EC68();
+    call_ow_renderMapNameHudGfx();
+    call_updateMapNameDisplay_811F014();
+    call_drawMapNamesScreen_811F050();
+    call_drawCurrentMapName_811F08C();
+}
+
+/* 0811EC50: bl queueGFXTransfersFromTable_811EC68 ... bl drawCurrentMapName_811F08C */
+Next mapName_runSequence_811EC50(void) {
+    run_map_name_sequence();
     RETURN_TO_CALLER();
 }
 

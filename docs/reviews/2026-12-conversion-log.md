@@ -28,7 +28,8 @@ runs on the spare after each batch.
 | 2026-12-07 | retype batch 15 | 39 | 39 | 39 | 412k | 15% / 66% | cc-15-0: 123 of 123 | 3b8125e4 |
 | 2026-12-07 | convert+retype batch 16 | 76 | 76 | 0 | 1631k | 18% / 66% | cc-16-0: 123 of 123 | 13b458f4 |
 | 2026-12-07 | convert+retype batch 17 | 38 | 38 | 38 | 343k | 49% / 69% | cc-17-0: 123 of 123 | a9972f09 |
-| 2026-12-07 | convert+retype batch 18 | 39 | 39 | 28 | 1047k | 87% / 72% | cc-18-1: 123 of 123 | next commit |
+| 2026-12-07 | convert+retype batch 18 | 39 | 39 | 28 | 1047k | 87% / 72% | cc-18-1: 123 of 123 | 2f612dbc |
+| 2026-12-07 | convert+retype batch 19 | 44 | 44 | 44 | 437k | 21% / 75% | cc-19-0: 123 of 123 | next commit |
 
 Notes
 - The ow_player pilot: owMapObject_handlePlayerInteract_809D9E0 passed its 40 captured calls and failed 21 routes; it was taken out.

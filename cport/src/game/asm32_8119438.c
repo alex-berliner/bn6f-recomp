@@ -984,43 +984,68 @@ Next object_setSpritePosition_8119BE8(void) {
 }
 
 /* ── pet_GetNaviStatsBaseOrEmpty_8119C58 ── */
-/* pet_GetNaviStatsBaseOrEmpty_8119C58(r0 = base pointer):
- * Ask which navi is currently in the PET, then read its stats byte at
- * offset 0xE. If that byte is 0xFF (no navi selected), return base+4,
- * otherwise return base unchanged. r1 always comes back as 0xE (the
- * stats offset, preserved through the helper call). r7 is untouched. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_pet_GetNaviStatsBaseOrEmpty_8119C58;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_pet_GetNaviStatsBaseOrEmpty_8119C58 call_GetCurPETNavi_pet_GetNaviStatsBaseOrEmpty_8119C58(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_pet_GetNaviStatsBaseOrEmpty_8119C58){ R0, R3 };
+}
+
+typedef struct { u32 r0; } call_GetCurPETNaviStatsByte_result_pet_GetNaviStatsBaseOrEmpty_8119C58;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_pet_GetNaviStatsBaseOrEmpty_8119C58 call_GetCurPETNaviStatsByte_pet_GetNaviStatsBaseOrEmpty_8119C58(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_pet_GetNaviStatsBaseOrEmpty_8119C58){ R0 };
+}
+
+/* Field id passed to GetCurPETNaviStatsByte to read the current navi's stats byte. */
+#define NAVI_STATS_FIELD_ID 0x0E
+/* Stats byte value meaning the navi has no stats entry. */
+#define NAVI_STATS_EMPTY    0xFF
+
+/* Returns the stats block base, or base + 4 (the empty entry) when the
+ * current navi's stats byte is 0xFF. */
+static u32 pet_navi_stats_base_or_empty(u32 base) {
+    u32 navi = call_GetCurPETNavi_pet_GetNaviStatsBaseOrEmpty_8119C58().r0;
+    u32 stats_byte = call_GetCurPETNaviStatsByte_pet_GetNaviStatsBaseOrEmpty_8119C58(navi, NAVI_STATS_FIELD_ID).r0;
+    if (stats_byte == NAVI_STATS_EMPTY)
+        return base + 4;
+    return base;
+}
+
+/* pet_GetNaviStatsBaseOrEmpty_8119C58(r0 = base) -> r0 */
 Next pet_GetNaviStatsBaseOrEmpty_8119C58(void) {
-    u32 base = R0;
-
-    GUEST_CALL(GetCurPETNavi);            /* -> navi id in R0 */
-
-    R1 = 0xE;
-    GUEST_CALL(GetCurPETNaviStatsByte);   /* (navi id, 0xE) -> stats byte in R0 */
-
-    R0 = ((u8)R0 == 0xFF) ? base + 4 : base;
-    R1 = 0xE;
+    R0 = pet_navi_stats_base_or_empty(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── registry_setEntryStatusByKey_8119C74 ── */
-/* registry_setEntryStatusByKey_8119C74(r0 = flag, r1 = key):
- * Look up the registry entry belonging to the key in r1 via
- * getStructFrom2008450. That call returns non-zero in r0 when an entry
- * was found, and leaves the address of the entry in r1 (it clobbers the
- * incoming r1). When found, mark the entry's status byte: 0x23 when the
- * flag argument is set, otherwise 1. Do nothing when no entry matches. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_getStructFrom2008450_result_registry_setEntryStatusByKey_8119C74;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_registry_setEntryStatusByKey_8119C74 call_getStructFrom2008450_registry_setEntryStatusByKey_8119C74(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_registry_setEntryStatusByKey_8119C74){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Store a status byte into the registry entry found by key. If the lookup
+ * finds nothing (Z set), nothing is written. Otherwise the status is 1 when
+ * the flag is zero and 0x23 when it is nonzero. */
+static void registry_set_entry_status(u32 key, u32 flag) {
+    call_getStructFrom2008450_result_registry_setEntryStatusByKey_8119C74 entry = call_getStructFrom2008450_registry_setEntryStatusByKey_8119C74(key);
+    if (entry.z)
+        return;
+    u8 status = (flag == 0) ? 1 : 0x23;
+    ST8(entry.r1, status);
+}
+
+/* registry_setEntryStatusByKey_8119C74(r0 = flag, r1 = key) */
 Next registry_setEntryStatusByKey_8119C74(void) {
-    u32 flag = R0;   /* callee clobbers r0, so keep the flag aside */
-    u32 key = R1;
-
-    R0 = key;
-    GUEST_CALL(getStructFrom2008450); /* answers in Z; the original branches on it */
-
-    if (!ZERO_FLAG()) {
-        u32 entry = R1;   /* r1 now points at the found registry entry */
-        ST8(entry, (flag != 0) ? 0x23 : 1);
-    }
-
+    registry_set_entry_status(R1, R0);
     RETURN_TO_CALLER();
 }
 
@@ -1090,32 +1115,31 @@ Next sub_8119C94(void) {
 }
 
 /* ── entity_RunStateHandler_8119E40 ── */
-/* entity_RunStateHandler_8119E40: jump-table dispatcher for the state handler at r5.
- *
- * The byte at [r5+8] selects one of three handlers. It is used as a *byte
- * offset* into the table at off_8119E54 (whose entries sit at +0, +4 and
- * +8), so the game stores 0, 4 or 8 in it -- not a 0/1/2 index.
- *
- * The call is a tail call: the original sets LR to the `pop {pc}` that
- * follows, so the handler returns straight back to this function's caller.
- * The handler receives r0 = its own table entry (Thumb address, exactly as
- * loaded from the table), r1 = the selector byte, and r2-r12 untouched.
- * Registers and flags after the call are passed through. */
-Next entity_RunStateHandler_8119E40(void) {
-    u32 sel = LD8(R5 + 8);
-    u32 handler = LD32(A_off_8119E54 + sel); /* off_8119E54: sub_8119E60+1, object_runTypeUpdateThenSpriteUpdate_811A0A4+1, sub_811A1EC+1 */
-
+/* Calls a handler through its code address from the jump table.
+ * register form: the target is a guest code address, reached with mov lr, pc; bx rN. */
+static u32 call_state_handler_entity_RunStateHandler_8119E40(u32 handler, u32 state_index) {
     R0 = handler;
-    R1 = sel;
+    R1 = state_index;
+    GUEST_CALL_ADDR(handler);
+    return R0;
+}
 
-    switch (sel) {
-    case 0: GUEST_CALL(sub_8119E60); break;
-    case 4: GUEST_CALL(object_runTypeUpdateThenSpriteUpdate_811A0A4); break;
-    case 8: GUEST_CALL(sub_811A1EC); break;
-    /* any other byte offset would make the original jump to garbage; it
-     * never occurs in practice, so there is nothing to do */
-    }
+/* Byte at +8 of the entity selects a handler. The index is a byte offset into
+ * the table of code pointers at A_off_8119E54 (not scaled by 4). */
+#define oEntity_StateIndex 8
 
+static void entity_run_state_handler(u32 entity) {
+    u32 state_index = LD8(entity + oEntity_StateIndex);
+    u32 handler = LD32(A_off_8119E54 + state_index);
+    call_state_handler_entity_RunStateHandler_8119E40(handler, state_index);
+}
+
+/* entity_RunStateHandler_8119E40: 08119E40-08119E60 THUMB
+ *   inputs:  r5 r10 lr
+ *   outputs: r2 r3 r5 r10 r11
+ *   clobbers: nz c v r0 r1 r4 r6 r7 r8 r9 r12 lr */
+Next entity_RunStateHandler_8119E40(void) {
+    entity_run_state_handler(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1161,37 +1185,44 @@ Next sub_8119F88(void) {
 }
 
 /* ── object_runTypeUpdateThenSpriteUpdate_811A0A4 ── */
-/* object_runTypeUpdateThenSpriteUpdate_811A0A4: per-frame update for the battle object whose struct is in R5.
- * The type byte at [R5+4] selects one of four update routines from the jump
- * table at off_811A0BC (entries 0 and 3 share a handler). The selected
- * routine is called through the table — so it is entered with R0 = table
- * entry and R1 = shifted index, exactly as the original's "ldr/bx" leaves
- * them — and afterwards the object's sprite state is advanced by
- * sprite_update. The original wraps this in push {lr}/pop {pc}, so it
- * returns to the return address it was entered with, not to whatever LR the
- * last call left behind. */
-Next object_runTypeUpdateThenSpriteUpdate_811A0A4(void) {
-    u32 returnAddress = LR; /* push {lr} */
-
-    u32 type = LD8(R5 + 4);
-    u32 index = type << 2;
-
-    /* The original's LSL leaves N/Z from the shifted index and C clear
-     * (no bit is shifted out of a byte value). */
-    SET_FLAGS_NZ(index);
-    cpu.c = 0;
-
-    /* ldr r0, [table, index]; mov lr, pc; bx r0 */
-    u32 handler = LD32(A_off_811A0BC + index);
-    R0 = handler;
-    R1 = index;
-    LR = 0x0811A0B2; /* return point: the sprite_update call below */
-    dispatch(handler);
-
-    /* bl sprite_update */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_object_runTypeUpdateThenSpriteUpdate_811A0A4;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_object_runTypeUpdateThenSpriteUpdate_811A0A4 call_sprite_update_object_runTypeUpdateThenSpriteUpdate_811A0A4(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_object_runTypeUpdateThenSpriteUpdate_811A0A4){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    LR = returnAddress; /* pop {pc} */
+/* Byte at +4 of the object selects one of four update handlers in the table at off_811A0BC.
+ * Entry 0 and entry 3 are the same handler. */
+#define OBJECT_TYPE_OFFSET 4
+#define OBJECT_TYPE_HANDLER_TABLE A_off_811A0BC
+
+/* register form: the handler takes the object pointer in r5 and is reached through its
+ * code address (mov lr, pc; bx rN), so r5 is set here and read back afterwards. The handler
+ * may change r5, and the sprite update that follows uses the value it leaves there.
+ * Returns r5 as the handler left it. */
+static u32 run_type_handler(u32 handler, u32 object) {
+    R5 = object;
+    GUEST_CALL_ADDR(handler);
+    return R5;
+}
+
+/* Runs the handler for the object's type, then the shared sprite update. */
+static void object_run_type_update_then_sprite(u32 object) {
+    u32 type_index = LD8(object + OBJECT_TYPE_OFFSET);
+    u32 handler = LD32(OBJECT_TYPE_HANDLER_TABLE + (type_index << 2));
+    u32 object_after_handler = run_type_handler(handler, object);
+
+    call_sprite_update_object_runTypeUpdateThenSpriteUpdate_811A0A4(object_after_handler);
+}
+
+/* object_runTypeUpdateThenSpriteUpdate_811A0A4: 0811A0A4-0811A0CC THUMB
+ * inputs: r5 r10 lr; outputs: r2 r3 r5 r10 r11
+ * The outputs written by sprite_update are left in place by its wrapper call. */
+Next object_runTypeUpdateThenSpriteUpdate_811A0A4(void) {
+    object_run_type_update_then_sprite(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1220,110 +1251,217 @@ Next stateObj_dispatchByStateByte_811A0CC(void) {
 }
 
 /* ── battle_initScalableSpriteObject_811A11C ── */
-/* battle_initScalableSpriteObject_811A11C(r5 = battle object):
- * Give the object's sprite (number 0x90) scaling support, program its
- * initial scale parameters (0x90 source height, 0x40 dest height) and set
- * the object's state byte at +9 to 8 (scalable-sprite mode). */
-Next battle_initScalableSpriteObject_811A11C(void) {
-    u32 obj = R5;
-
-    R0 = 0x90;
-    ST8(obj + 0x12, 0x90);              /* sprite id 0x90 */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r7; } call_sprite_makeScalable_result;
+/* register form: generated wrapper: sprite_makeScalable has no typed C interface yet */
+static inline call_sprite_makeScalable_result call_sprite_makeScalable(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_makeScalable);
-    obj = R5;                            /* callee may clobber r5 */
+    return (call_sprite_makeScalable_result){ R5, R7 };
+}
 
-    R0 = 0;
-    R1 = 0x90;
-    R2 = 0x40;
-    GUEST_CALL(sprite_setScaleParameters); /* leaf call: preserves r5 */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sprite_setScaleParameters_result;
+/* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
+static inline call_sprite_setScaleParameters_result call_sprite_setScaleParameters(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_setScaleParameters);
+    return (call_sprite_setScaleParameters_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    R0 = 8;
-    SET_FLAGS_NZ(R0);
-    ST8(obj + 9, 8);                     /* object state: scalable */
+/* Set up a battle object's scalable sprite: store 0x90 at +0x12, make the sprite
+ * scalable, set its scale parameters (0x40 at 0x90 scale in the original call),
+ * then store 8 at +9. Returns the object pointer in r5. */
+static u32 battle_initScalableSpriteObject(u32 object) {
+    ST8(object + 0x12, 0x90);
+    object = call_sprite_makeScalable(object).r5;
+    object = call_sprite_setScaleParameters(0, 0x90, 0x40, object).r5;
+    ST8(object + 9, 8);
+    return object;
+}
+
+/* battle_initScalableSpriteObject_811A11C(r5 = object) -> r5 */
+Next battle_initScalableSpriteObject_811A11C(void) {
+    R5 = battle_initScalableSpriteObject(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── npc_ClearBusyFlagAndResetState_811A138 ── */
-/* npc_ClearBusyFlagAndResetState_811A138(r5 = state object):
- * Clear the bit-1 flag in the object's status byte and set its byte at
- * offset 9 to 0xC (a state/timer reset for this object).
- * Leaves r0 = 0xC and r1 = 2, with NZ flags set as by "mov r0, #0xC". */
+/* Busy flag in the NPC's flags byte (bit 1). */
+#define NPC_FLAGS_OFFSET      0
+#define NPC_STATE_OFFSET      9
+#define NPC_FLAG_BUSY         0x02
+#define NPC_STATE_RESET       0x0C
+
+/* Clear the busy flag and reset the NPC's state byte.
+ * The original's scratch registers (r0, r1) are not read by callers, so they are not returned. */
+static void npc_clear_busy_and_reset_state(u32 npc) {
+    u8 flags = LD8(npc + NPC_FLAGS_OFFSET);
+    ST8(npc + NPC_FLAGS_OFFSET, (u8)(flags & ~NPC_FLAG_BUSY));
+    ST8(npc + NPC_STATE_OFFSET, NPC_STATE_RESET);
+}
+
+/* npc_ClearBusyFlagAndResetState_811A138(r5 = npc) -> (none); returns via lr */
 Next npc_ClearBusyFlagAndResetState_811A138(void) {
-    ST8(R5, LD8(R5) & ~2u); /* status byte: clear bit 1 */
-    R1 = 2;
-    R0 = 0xC;
-    ST8(R5 + 9, R0);
-    SET_FLAGS_NZ(R0);
+    npc_clear_busy_and_reset_state(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── stateObj_advanceToState0x10_811A148 ── */
-/* stateObj_advanceToState0x10_811A148(r5 = state object pointer):
- * If the byte at r5+4 is still zero, run its initialization (menu_drawChipDescription).
- * Then mark the object with state 0x10 at r5+9 and advance it via sprite_scaleShrinkStep_811A160.
- * r5 is preserved; r0 on return is whatever sprite_scaleShrinkStep_811A160 left there. */
-Next stateObj_advanceToState0x10_811A148(void) {
-    if (LD8(R5 + 4) == 0)
-        GUEST_CALL(menu_drawChipDescription);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r10, r11; } call_menu_drawChipDescription_result;
+/* register form: generated wrapper: menu_drawChipDescription has no typed C interface yet */
+static inline call_menu_drawChipDescription_result call_menu_drawChipDescription(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(menu_drawChipDescription);
+    return (call_menu_drawChipDescription_result){ R5, R10, R11 };
+}
 
-    ST8(R5 + 9, 0x10);
-
+typedef struct { u32 r5; } call_sprite_scaleShrinkStep_811A160_result;
+/* register form: generated wrapper: sprite_scaleShrinkStep_811A160 has no typed C interface yet */
+static inline call_sprite_scaleShrinkStep_811A160_result call_sprite_scaleShrinkStep_811A160(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_scaleShrinkStep_811A160);
+    return (call_sprite_scaleShrinkStep_811A160_result){ R5 };
+}
+
+/* Results of stateObj_advanceToState0x10: the object pointer and the two registers
+ * the menu draw call may change. */
+typedef struct {
+    u32 r5;
+    u32 r10;
+    u32 r11;
+} StateAdvanceResult;
+
+/* Advance the state object to state 0x10. If its byte at +4 is zero, first draw the
+ * chip description. Then set the state byte at +9 to 0x10 and run the scale/shrink step. */
+static StateAdvanceResult stateObj_advanceToState0x10(u32 obj, u32 r10, u32 r11) {
+    StateAdvanceResult out;
+    out.r10 = r10;
+    out.r11 = r11;
+
+    if (LD8(obj + 4) == 0) {
+        call_menu_drawChipDescription_result desc = call_menu_drawChipDescription(obj);
+        obj = desc.r5;
+        out.r10 = desc.r10;
+        out.r11 = desc.r11;
+    }
+
+    ST8(obj + 9, 0x10);
+    out.r5 = call_sprite_scaleShrinkStep_811A160(obj).r5;
+    return out;
+}
+
+/* stateObj_advanceToState0x10_811A148: r5 = state object, r10/r11 passed through. */
+Next stateObj_advanceToState0x10_811A148(void) {
+    StateAdvanceResult res = stateObj_advanceToState0x10(R5, R10, R11);
+    R5 = res.r5;
+    R10 = res.r10;
+    R11 = res.r11;
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_scaleShrinkStep_811A160 ── */
-/* sprite_scaleShrinkStep_811A160(r5 = sprite/effect object):
- * Shrink the object's scale value (field 0x12) by 0x20 and mark it (field 0,
- * bit 1) as being scaled. If the scale is still above 0x40, hand the new scale
- * to sprite_setScaleParameters (base 0, new scale, target 0x40). Once it drops
- * to 0x40 or below, snap the scale back to 0xC0, clear field 9, and make the
- * sprite unscalable — the shrink animation has finished its cycle.
- * Leaves r4-r7 untouched; r0-r3 and the flags are whatever the called sprite
- * routine leaves behind. */
-Next sprite_scaleShrinkStep_811A160(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sprite_makeUnscalable_result;
+/* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
+static inline call_sprite_makeUnscalable_result call_sprite_makeUnscalable(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_makeUnscalable);
+    return (call_sprite_makeUnscalable_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sprite_setScaleParameters_result_sprite_scaleShrinkStep_811A160;
+/* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
+static inline call_sprite_setScaleParameters_result_sprite_scaleShrinkStep_811A160 call_sprite_setScaleParameters_sprite_scaleShrinkStep_811A160(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_setScaleParameters);
+    return (call_sprite_setScaleParameters_result_sprite_scaleShrinkStep_811A160){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* Shrink step of a sprite's scale-out animation. Sets the flag bit 0x02 in the
+ * byte at +0, lowers the scale at +0x12 by 0x20 per step, and applies it while
+ * it stays above 0x40. At 0x40 or below, it pins the scale at 0xC0, clears the
+ * byte at +9, and makes the sprite unscalable. Returns the sprite pointer. */
+static u32 sprite_scaleShrinkStep(u32 sprite) {
     u32 scale;
 
-    ST8(R5, LD8(R5) | 2);
+    ST8(sprite, LD8(sprite) | 2);
+    scale = (u32)(LD8(sprite + 0x12) - 0x20);
+    ST8(sprite + 0x12, (u8)scale);
 
-    scale = LD8(R5 + 0x12) - 0x20;
-    ST8(R5 + 0x12, scale);
+    if ((s32)scale > 0x40)
+        return call_sprite_setScaleParameters_sprite_scaleShrinkStep_811A160(0, scale, 0x40, sprite).r5;
 
-    if ((s32)scale > 0x40) {
-        R0 = 0;
-        R1 = scale;
-        R2 = 0x40;
-        GUEST_CALL(sprite_setScaleParameters);
-    } else {
-        ST8(R5 + 0x12, 0xC0);
-        ST8(R5 + 9, 0);
-        R0 = 0;
-        GUEST_CALL(sprite_makeUnscalable);
-    }
+    ST8(sprite + 0x12, 0xC0);
+    ST8(sprite + 9, 0);
+    return call_sprite_makeUnscalable(sprite).r5;
+}
 
+/* sprite_scaleShrinkStep_811A160: r5 = sprite -> r5 */
+Next sprite_scaleShrinkStep_811A160(void) {
+    R5 = sprite_scaleShrinkStep(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── object_runUpdateDispatch_811A190 ── */
-/* object_runUpdateDispatch_811A190: per-object update entry point.
- * r5 = object. The byte at offset 9 in the object selects its update
- * handler from the handler table at off_811A1AC and that handler runs
- * first (the original leaves the table entry itself in r0 and the type
- * byte in r1 when it jumps to it). Afterwards two shared update passes,
- * object_updateSpriteUnk0x2cFromMenuState_811A29C and sub_811A2EC, run; r0/r1 flow out of the last one.
- * The table currently contains a single entry, submenu_updateChipPreviewSprite_811A1B0. */
-Next object_runUpdateDispatch_811A190(void) {
-    u32 type = LD8(R5 + 9);
-
-    /* Call the object's own handler. */
-    R0 = LD32(A_off_811A1AC + type);
-    R1 = type;
-    GUEST_CALL(submenu_updateChipPreviewSprite_811A1B0);
-
-    /* Shared update passes. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_object_updateSpriteUnk0x2cFromMenuState_811A29C_result;
+/* register form: generated wrapper: object_updateSpriteUnk0x2cFromMenuState_811A29C has no typed C interface yet */
+static inline call_object_updateSpriteUnk0x2cFromMenuState_811A29C_result call_object_updateSpriteUnk0x2cFromMenuState_811A29C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_updateSpriteUnk0x2cFromMenuState_811A29C);
-    GUEST_CALL(sub_811A2EC);
+    return (call_object_updateSpriteUnk0x2cFromMenuState_811A29C_result){ R5 };
+}
 
+typedef struct { u32 r5; } call_sub_811A2EC_result;
+/* register form: generated wrapper: sub_811A2EC has no typed C interface yet */
+static inline call_sub_811A2EC_result call_sub_811A2EC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_811A2EC);
+    return (call_sub_811A2EC_result){ R5 };
+}
+
+/* object_runUpdateDispatch_811A190: 0811A190-0811A1B0 THUMB
+ *
+ * Runs the submenu update handler selected by the byte at obj+9 (an
+ * index into the handler table at A_off_811A1AC, scaled by 1 as in the
+ * original), then runs the sprite update and the follow-up update on the
+ * same object. Returns the object pointer as the last callee left it.
+ *
+ * Register contract: inputs r5 lr; outputs r5 r10 r11; r10/r11 are left
+ * as the callees leave them.
+ */
+
+/* Calls one handler through its code address with the object in r5.
+ * Returns r5 as the handler left it (the handler may update the object).
+ * register form: the handler's object pointer and its updated object
+ * pointer both travel in r5, which no typed parameter can carry. */
+static u32 call_submenu_handler(u32 handler, u32 obj) {
+    R5 = obj;
+    GUEST_CALL_ADDR(handler);
+    return R5;
+}
+
+static u32 object_runUpdateDispatch(u32 obj) {
+    /* The handler index is a byte at object offset 9, used as a raw
+     * byte offset into the table (not scaled by 4). */
+    u32 handler_index = LD8(obj + 9);
+    u32 handler = LD32(A_off_811A1AC + handler_index);
+
+    obj = call_submenu_handler(handler, obj);
+    obj = call_object_updateSpriteUnk0x2cFromMenuState_811A29C(obj).r5;
+    obj = call_sub_811A2EC(obj).r5;
+    return obj;
+}
+
+Next object_runUpdateDispatch_811A190(void) {
+    R5 = object_runUpdateDispatch(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1437,134 +1575,171 @@ Next submenu_updateChipPreviewSprite_811A1B0(void) {
 }
 
 /* ── sub_811A1E8 ── */
-/* sub_811A1E8: empty stub — immediately returns to the caller without
- * touching any registers or memory (the original is just `push {lr}` /
- * `pop {pc}`). Kept as a symbol because the game calls it as a hook. */
+/* sub_811A1E8: "push {lr}; pop {pc}" is a bare return to the caller.
+ * Nothing is computed and no register is written, so the typed part is empty. */
+static void return_to_caller_only(void) {
+}
+
+/* Thin adapter: the original only returns, leaving every register as it was. */
 Next sub_811A1E8(void) {
+    return_to_caller_only();
     RETURN_TO_CALLER();
 }
 
 /* ── setSlotFieldsFromStartTo3_811A1F4 ── */
-/* setSlotFieldsFromStartTo3_811A1F4(r0 = halfword value, r1 = byte value, r2 = first slot, r3 = halfword value):
- * Walk the entity slots starting at r2, up to but not including slot 4, and for
- * every slot that currently has a struct registered, refresh three of its fields:
- *   +0x0C (byte)  = r1
- *   +0x0E (half)  = r0
- *   +0x18 (half)  = r3
- * getStructFrom2008450 signals "no struct for this slot" by returning r0 = 0
- * (that is what the original's beq tests); the struct address to write to comes
- * back in r1 and may hold junk when the slot is empty, so only r0 may be tested.
- * Although the original moves the loop counter into r4, it saves and restores
- * r4 around the routine (push {r4,lr} / pop {r4,pc}), so r4 is left unchanged. */
-Next setSlotFieldsFromStartTo3_811A1F4(void) {
-    u16 val0E = (u16)R0;
-    u8  val0C = (u8)R1;
-    u16 val18 = (u16)R3;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_getStructFrom2008450_result_setSlotFieldsFromStartTo3_811A1F4;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_setSlotFieldsFromStartTo3_811A1F4 call_getStructFrom2008450_setSlotFieldsFromStartTo3_811A1F4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_setSlotFieldsFromStartTo3_811A1F4){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    u32 slot = R2;
+/* Writes three fields into each entry of the slot table from start_index up to 3.
+ * Entries that getStructFrom2008450 does not find (Z set) are skipped.
+ * The loop body runs at least once, even when start_index is already 4 or more. */
+static void set_slot_fields_from_start_to_3(u16 slot_id, u8 slot_kind, s32 start_index, u16 slot_flag) {
+    s32 index = start_index;
     do {
-        R0 = slot;
-        GUEST_CALL(getStructFrom2008450); /* answers in Z; the original branches on it */
-        if (!ZERO_FLAG()) {
-            ST16(R1 + 0xE, val0E);
-            ST8(R1 + 0xC, val0C);
-            ST16(R1 + 0x18, val18);
+        call_getStructFrom2008450_result_setSlotFieldsFromStartTo3_811A1F4 found = call_getStructFrom2008450_setSlotFieldsFromStartTo3_811A1F4((u32)index);
+        if (!found.z) {
+            u32 entry = found.r1;
+            ST16(entry + 0xE, slot_id);
+            ST8(entry + 0xC, slot_kind);
+            ST16(entry + 0x18, slot_flag);
         }
-        slot++;
-    } while ((s32)slot < 4);
+        index++;
+    } while (index < 4);
+}
 
+/* setSlotFieldsFromStartTo3_811A1F4(r0 = slot_id, r1 = slot_kind, r2 = start_index, r3 = slot_flag) */
+Next setSlotFieldsFromStartTo3_811A1F4(void) {
+    set_slot_fields_from_start_to_3((u16)R0, (u8)R1, (s32)R2, (u16)R3);
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_moveSlotGroupXY_811A220 ── */
-/* sprite_moveSlotGroupXY_811A220(r0 = x, r1 = y, r2 = first slot index):
- * For the four object slots starting at the index in r2, look each entry up
- * in the table at 0x2008450 and, if an object exists there, move its sprite
- * to (x, y).
- *
- * Flags on return come from the final slot/index comparison (callers test V).
- * r2/r3 are whatever the last callee left them as; r4-r7 are preserved. */
-Next sprite_moveSlotGroupXY_811A220(void) {
-    u32 x = R0;
-    u32 y = R1;
-    u32 slot = R2;
-    u32 slotEnd = slot + 4;
-    u32 entryR5 = R5; /* clobbered as a call argument below, restored on exit */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_sprite_moveSlotGroupXY_811A220;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_sprite_moveSlotGroupXY_811A220 call_getStructFrom2008450_sprite_moveSlotGroupXY_811A220(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_sprite_moveSlotGroupXY_811A220){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    for (;;) {
-        R0 = slot;
-        GUEST_CALL(getStructFrom2008450); /* answers in Z; the original branches on it */
+typedef struct { u32 r3; } call_sprite_setCoordinates_result_sprite_moveSlotGroupXY_811A220;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_sprite_moveSlotGroupXY_811A220 call_sprite_setCoordinates_sprite_moveSlotGroupXY_811A220(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_sprite_moveSlotGroupXY_811A220){ R3 };
+}
 
-        if (!ZERO_FLAG()) {
-            /* sprite_setCoordinates takes the object's sprite handle in r5 */
-            R5 = R1;
-            R0 = x;
-            R1 = y;
-            GUEST_CALL(sprite_setCoordinates);
+/* Number of consecutive sprite slots in one group. */
+#define SPRITE_GROUP_SLOT_COUNT 4
+
+/* Move every live slot in a group of SPRITE_GROUP_SLOT_COUNT slots, starting at
+ * first_slot, to (x, y). Slots that getStructFrom2008450 reports as empty (Z set)
+ * are skipped. The original's stack spills of r0-r2 are just the loop's inputs,
+ * so the parameters replace them. Result registers come from the callees. */
+static void move_slot_group_xy(u32 x, u32 y, u32 first_slot) {
+    s32 slot = (s32)first_slot;
+    s32 end = (s32)first_slot + SPRITE_GROUP_SLOT_COUNT;
+
+    do {
+        call_getStructFrom2008450_result_sprite_moveSlotGroupXY_811A220 found = call_getStructFrom2008450_sprite_moveSlotGroupXY_811A220((u32)slot);
+        if (!found.z) {
+            call_sprite_setCoordinates_sprite_moveSlotGroupXY_811A220(x, y, found.r1);
         }
-
         slot++;
-        SET_FLAGS_CMP(slot, slotEnd);
-        if ((s32)slot >= (s32)slotEnd)
-            break;
-    }
+    } while (slot < end);
+}
 
-    R5 = entryR5;
+/* sprite_moveSlotGroupXY_811A220(r0 = x, r1 = y, r2 = first slot); r3 is left by the callees.
+ * r5 is a preserved register: the callees overwrite it with the slot pointer, so the
+ * entry value is saved here and restored before returning, as the original's pop does. */
+Next sprite_moveSlotGroupXY_811A220(void) {
+    u32 entry_r5 = R5;
+    move_slot_group_xy(R0, R1, R2);
+    R5 = entry_r5;
     RETURN_TO_CALLER();
 }
 
 /* ── submenu_compareCursorBytes_811A24C ── */
-/* submenu_compareCursorBytes_811A24C(r5 = menu object):
- * Dispatcher helper for the submenu: reads the object's state byte and,
- * unless it is in state 2 or 3, loads the submenu struct and compares its
- * two cursor bytes (unk_0E vs unk_0F) so the caller can branch on the
- * result. R6 ends up holding the sSubmenu address in that case; in states
- * 2/3 R6 is left untouched and the flags come from the matching CMP. */
+/* Result of the compare: SET_FLAGS_CMP(a, b) reproduces the original's N/Z flags. */
+typedef struct {
+    u32 a;
+    u32 b;
+} CursorCompare;
+
+/* Compares the two cursor bytes of sSubmenu, unless the cursor block's mode byte
+ * is 2 or 3. In those cases the original's taken branch leaves Z set, so return
+ * equal operands. */
+static CursorCompare compare_cursor_bytes(u32 cursorBlock) {
+    CursorCompare result;
+    u32 mode = LD8(cursorBlock + 5);
+
+    if (mode == 2 || mode == 3) {
+        result.a = mode;
+        result.b = mode;
+        return result;
+    }
+
+    u32 submenu = A_sSubmenu;
+    result.a = LD8(submenu + 0xE);  /* sSubmenu.unk_0E */
+    result.b = LD8(submenu + 0xF);  /* sSubmenu.unk_0F */
+    return result;
+}
+
+/* submenu_compareCursorBytes_811A24C: r5 = cursor block -> nz */
 Next submenu_compareCursorBytes_811A24C(void) {
-    u32 state = LD8(R5 + 5);
-
-    if (state == 2) {
-        /* cmp r0, #2 taken as equal */
-        SET_FLAGS_CMP(state, 2);
-        RETURN_TO_CALLER();
-    }
-    if (state == 3) {
-        /* cmp r0, #3 taken as equal */
-        SET_FLAGS_CMP(state, 3);
-        RETURN_TO_CALLER();
-    }
-
-    R6 = A_sSubmenu;
-    /* cmp unk_0E, unk_0F: set flags for the caller's follow-up branch */
-    SET_FLAGS_CMP(LD8(R6 + 0xE), LD8(R6 + 0xF)); /* sSubmenu.unk_0E vs .unk_0F */
+    CursorCompare cmp = compare_cursor_bytes(R5);
+    SET_FLAGS_CMP(cmp.a, cmp.b);
     RETURN_TO_CALLER();
 }
 
 /* ── menu_getTableEntryForStateIndex_811A268 ── */
-/* menu_getTableEntryForStateIndex_811A268:
- * Fetch one entry from the table at dword_201FC20 (the table base IS the RAM
- * address dword_201FC20; the original computes the entry pointer by adding the
- * index directly to it). The entry index is the sum of the two halfwords at
- * offsets 0x40 and 0x3C of the active menu state block: sSubmenu while its
- * first byte equals 8, otherwise unk_2037780. Each entry is four bytes wide.
- *
- * Outputs: r0 = entry halfword at +0, r1 = entry byte at +2, r2 = entry byte
- *          at +3, r3 = pointer to the entry.
- * Flags:   nz set from r0 (as the original's tst r0, r0 does).
- * Preserved: r4-r7. */
-Next menu_getTableEntryForStateIndex_811A268(void) {
-    u32 state = A_sSubmenu;
-    if (LD8(state) != 8)
-        state = A_unk_2037780;
+/* menu_getTableEntryForStateIndex_811A268 (0811A268): reads a 4-byte entry from the state table.
+ * The entry is at dword_201FC20 + ((a + b) << 2), where a = halfword at +0x40 and
+ * b = halfword at +0x3C of the menu block. The block is sSubmenu when the byte at sSubmenu
+ * is 8, otherwise unk_2037780.
+ * Returns r0 = halfword at entry+0, r1 = byte at entry+2, r2 = byte at entry+3.
+ * r3, nz, c and v are clobbers. r5 and r4-r7 are restored by the original, so they are untouched. */
 
-    u32 index = LD16(state + 0x40) + LD16(state + 0x3C);
+typedef struct {
+    u16 first_half;   /* -> r0 */
+    u8 second_byte;   /* -> r1 */
+    u8 third_byte;    /* -> r2 */
+} MenuTableEntry;
+
+/* The menu block that holds the state index: sSubmenu in state 8, else unk_2037780. */
+static u32 state_table_block(void) {
+    if (LD8(A_sSubmenu) == 8)
+        return A_sSubmenu;
+    return A_unk_2037780;
+}
+
+static MenuTableEntry read_state_table_entry(void) {
+    u32 block = state_table_block();
+    u32 index = (u32)LD16(block + 0x40) + (u32)LD16(block + 0x3C);
     u32 entry = A_dword_201FC20 + (index << 2);
 
-    R0 = LD16(entry);
-    R1 = LD8(entry + 2);
-    R2 = LD8(entry + 3);
-    R3 = entry;
-    SET_FLAGS_NZ(R0);
+    MenuTableEntry result;
+    result.first_half = LD16(entry);
+    result.second_byte = LD8(entry + 2);
+    result.third_byte = LD8(entry + 3);
+    return result;
+}
+
+Next menu_getTableEntryForStateIndex_811A268(void) {
+    MenuTableEntry entry = read_state_table_entry();
+    R0 = entry.first_half;
+    R1 = entry.second_byte;
+    R2 = entry.third_byte;
     RETURN_TO_CALLER();
 }
 
@@ -2425,30 +2600,25 @@ Next sub_811A768(void) {
 }
 
 /* ── battle_runObjectStateHandler_811B1EC ── */
-/* battle_runObjectStateHandler_811B1EC: run the current state handler of the battle object in r5.
- * The state id is stored at r5+8 and is used directly as a byte offset into
- * a three-entry jump table (states 0, 4 and 8). The handler is entered with
- * r0 = its own address and r1 = the state id; every other register passes
- * through untouched, and the callee's registers and flags are handed back
- * to our caller (the original tails into the callee via bx/pop {pc}). */
+/* battle_runObjectStateHandler_811B1EC: 0811B1EC-0811B20C THUMB, bn6f asm32.s:28170
+ * Calls the object's state handler. The byte at object+8 is a byte offset into
+ * the 32-bit handler table at off_811B200, not an index, so the entry is read
+ * as LD32(table + offset). That code address is called with the object in r5. */
+
+/* Calls guest code at a code address (the original's mov lr, pc; bx rN). */
+static void call_code_address(u32 code_address) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(code_address);
+}
+
+/* Looks up the handler for the object's current state and runs it. */
+static void run_object_state_handler(u32 object) {
+    u32 state_offset = LD8(object + 8);
+    u32 handler = LD32(A_off_811B200 + state_offset);
+    call_code_address(handler);
+}
+
 Next battle_runObjectStateHandler_811B1EC(void) {
-    u32 state = LD8(R5 + 8);
-
-    R1 = state;
-    R0 = LD32(A_off_811B200 + state); /* handler address; table is byte-indexed */
-
-    switch (state) {
-    case 0:
-        GUEST_CALL(setupGuiObjectSprite_811B20C);
-        break;
-    case 4:
-        GUEST_CALL(sprite_objectUpdateAnimation_811B284);
-        break;
-    case 8:
-        GUEST_CALL(sub_811B290);
-        break;
-    }
-
+    run_object_state_handler(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2561,12 +2731,33 @@ Next setupGuiObjectSprite_811B20C(void) {
 }
 
 /* ── sprite_objectUpdateAnimation_811B284 ── */
-/* sprite_objectUpdateAnimation_811B284: update step for an animated object — first runs the
- * object's own per-frame handler (sprite_submenuUpdateAnimAndPos_811B298), then advances its
- * sprite animation via sprite_update. */
-Next sprite_objectUpdateAnimation_811B284(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_sprite_submenuUpdateAnimAndPos_811B298_result;
+/* register form: generated wrapper: sprite_submenuUpdateAnimAndPos_811B298 has no typed C interface yet */
+static inline call_sprite_submenuUpdateAnimAndPos_811B298_result call_sprite_submenuUpdateAnimAndPos_811B298(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_submenuUpdateAnimAndPos_811B298);
+    return (call_sprite_submenuUpdateAnimAndPos_811B298_result){ R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_objectUpdateAnimation_811B284;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sprite_objectUpdateAnimation_811B284 call_sprite_update_sprite_objectUpdateAnimation_811B284(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sprite_objectUpdateAnimation_811B284){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Animate the sprite in r5 and then run its per-frame update.
+ * r2/r3 are left as sprite_update leaves them. Returns the sprite pointer in r5. */
+static u32 sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(u32 sprite) {
+    u32 afterAnim = call_sprite_submenuUpdateAnimAndPos_811B298(sprite).r5;
+    return call_sprite_update_sprite_objectUpdateAnimation_811B284(afterAnim).r5;
+}
+
+/* sprite_objectUpdateAnimation_811B284(r5 = sprite, lr = return) -> r2 r3 r5 */
+Next sprite_objectUpdateAnimation_811B284(void) {
+    R5 = sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2842,11 +3033,24 @@ Next gui_initSprite0x2C_811B414(void) {
 }
 
 /* ── sprite_updateWrapper_811B45C ── */
-/* sprite_updateWrapper_811B45C: thin wrapper that simply performs a sprite update with the
- * arguments already set up by the caller; all results (r0-r3 and flags)
- * come straight back from sprite_update. */
-Next sprite_updateWrapper_811B45C(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_updateWrapper_811B45C;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sprite_updateWrapper_811B45C call_sprite_update_sprite_updateWrapper_811B45C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sprite_updateWrapper_811B45C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Tail-call wrapper: sprite_update runs with r5 as its argument, and its results
+ * (r0-r5, flags) are left in the guest registers for the caller. */
+static void sprite_update_wrapper(u32 r5) {
+    call_sprite_update_sprite_updateWrapper_811B45C(r5);
+}
+
+/* sprite_updateWrapper_811B45C(r5, lr) -> r2 r3 r5 (left by sprite_update) */
+Next sprite_updateWrapper_811B45C(void) {
+    sprite_update_wrapper(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2889,54 +3093,56 @@ Next sprite_setCoordsIfExists_811B46C(void) {
 }
 
 /* ── sub_811B48C ── */
-/* sub_811B48C(r0 = flag, r1 = table id):
- * Look up the entry for id r1 in the table at 0x2008450. If the lookup
- * succeeds, write a byte at the address the helper leaves in r1: 0x23 when
- * the incoming flag r0 was nonzero, otherwise 1. The helper's r0 result and
- * the saved flag are left in r0/r2 for the caller. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_sub_811B48C;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_sub_811B48C call_getStructFrom2008450_sub_811B48C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_sub_811B48C){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Store a status byte at the struct address returned by getStructFrom2008450:
+ * 0x23 if flag is nonzero, else 1. Does nothing when the lookup sets Z. */
+static void store_status_byte(u32 flag, u32 target) {
+    call_getStructFrom2008450_result_sub_811B48C found = call_getStructFrom2008450_sub_811B48C(target);
+    if (found.z)
+        return;
+    u8 status = (flag != 0) ? 0x23 : 1;
+    ST8(found.r1, status);
+}
+
+/* sub_811B48C(r0 = flag, r1 = target). Clobbers only r0-r2, nz, c, v, lr.
+ * r4-r7 are restored by the original's pop, so the adapter leaves them alone. */
 Next sub_811B48C(void) {
-    u32 flag = R0;
-
-    R0 = R1;
-    GUEST_CALL(getStructFrom2008450); /* answers in Z; the original branches on it */
-
-    if (!ZERO_FLAG()) {
-        /* the helper leaves the destination byte's address in r1 */
-        R2 = flag;
-        ST8(R1, flag != 0 ? 0x23 : 1);
-    }
+    store_status_byte(R0, R1);
     RETURN_TO_CALLER();
 }
 
 /* ── submenu_runModeHandler_811BD64 ── */
-/* submenu_runModeHandler_811BD64: dispatch the handler for the current submenu mode.
- *
- * r5 points at the menu work area; the byte at +8 holds the selected mode,
- * stored as a byte offset into the handler table at off_811BD7C (0, 4 or 8
- * select the three submenu handlers). r10 is the toolkit; its
- * oToolkit_SubmenuPtr field points at the submenu object the handlers
- * operate on, passed to them in r6. r6 is only a scratch argument register
- * here, so it is saved and restored for the caller. The table entry is also
- * loaded into r0, so the handler receives its own address in r0 (matching
- * the original's ldr r0,[r0,r1] before bx r0). r0, r1 and the flags are
- * passed straight through from the handler. */
+/* Run the submenu's current mode handler.
+ * The handler is picked from the table at A_off_811BD7C by the byte at object+8.
+ * The handler runs with r5 = object, r6 = submenu, r10 = toolkit. r6 is restored afterwards. */
+
+/* register form: the handler reads the submenu pointer from r6, which C cannot pass as a
+ * parameter, and the original restores r6 after the call, so the caller's r6 is preserved. */
+static void call_submenu_handler_submenu_runModeHandler_811BD64(u32 handler_address, u32 mode_index, u32 submenu) {
+    u32 saved_r6 = R6;
+    R6 = submenu;
+    GUEST_CALL_ADDR(handler_address);
+    R6 = saved_r6;
+}
+
+static void run_submenu_mode(u32 object, u32 toolkit) {
+    u32 submenu = LD32(toolkit + oToolkit_SubmenuPtr);
+    u32 mode_index = LD8(object + 8);
+    u32 handler_address = LD32(A_off_811BD7C + mode_index);
+    call_submenu_handler_submenu_runModeHandler_811BD64(handler_address, mode_index, submenu);
+}
+
+/* submenu_runModeHandler_811BD64(r5 = object, r10 = toolkit) -> no results; the handler sets its own outputs */
 Next submenu_runModeHandler_811BD64(void) {
-    u32 savedR6 = R6;
-
-    R6 = LD32(R10 + oToolkit_SubmenuPtr);   /* submenu object -> handler's r6 */
-    u32 mode = LD8(R5 + 8);                 /* byte offset into handler table */
-    R1 = mode;                              /* handler's r1 */
-    R0 = LD32(A_off_811BD7C + mode);        /* table entry -> handler's r0 */
-
-    /* Handler table at off_811BD7C:
-     *   offset 0: sub_811BD88, offset 4: sprite_dispatchObjectUpdate_811BDCC, offset 8: sub_811BDF4 */
-    switch (mode) {
-    case 0: GUEST_CALL(sub_811BD88); break;
-    case 4: GUEST_CALL(sprite_dispatchObjectUpdate_811BDCC); break;
-    case 8: GUEST_CALL(sub_811BDF4); break;
-    }
-
-    R6 = savedR6;
+    run_submenu_mode(R5, R10);
     RETURN_TO_CALLER();
 }
 
@@ -3024,70 +3230,113 @@ Next sub_811BD88(void) {
 }
 
 /* ── sprite_dispatchObjectUpdate_811BDCC ── */
-/* sprite_dispatchObjectUpdate_811BDCC — run one object's update step.
- *
- * R5 points to the object being updated. The kind byte at R5+9 selects an
- * update handler from the table at off_811BDE8, which is entered with the
- * handler's own address in r0 and the kind byte in r1. (The built-in table's
- * only entry is sub_811BDEC, i.e. kind 0; any other kind would read garbage
- * from the code that follows the pool, so kind is always 0 here.)
- *
- * After the handler returns, object_checkStatusFlag_811BE90 reports a status in r0 and leaves
- * the zero flag reflecting it: when it reports zero the object's sprite does
- * not need to be advanced and sprite_update is skipped. The flags left by
- * the last called function are passed on to the caller unchanged. */
-Next sprite_dispatchObjectUpdate_811BDCC(void) {
-    u32 kind = LD8(R5 + 9);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; bool z, n; } call_object_checkStatusFlag_811BE90_result;
+/* register form: generated wrapper: object_checkStatusFlag_811BE90 has no typed C interface yet */
+static inline call_object_checkStatusFlag_811BE90_result call_object_checkStatusFlag_811BE90(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_checkStatusFlag_811BE90);
+    return (call_object_checkStatusFlag_811BE90_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    R0 = LD32(A_off_811BDE8 + kind);   /* handler address from the dispatch table */
-    R1 = kind;
-    GUEST_CALL(sub_811BDEC);
-
-    GUEST_CALL(object_checkStatusFlag_811BE90);   /* answers in Z; the original branches on it */
-    if (ZERO_FLAG())
-        RETURN_TO_CALLER();
-
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_dispatchObjectUpdate_811BDCC;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sprite_dispatchObjectUpdate_811BDCC call_sprite_update_sprite_dispatchObjectUpdate_811BDCC(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sprite_dispatchObjectUpdate_811BDCC){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Call the per-state handler for this object. The handler is read from the jump
+ * table at A_off_811BDE8 using the object's state byte. It takes the object in r5
+ * and the table index in r1, and may change r5, so return the (possibly updated)
+ * object. */
+/* register form: the handler is reached through a code address (mov lr, pc; bx rN)
+ * and reads its object from r5 and its table index from r1 */
+static u32 call_status_handler(u32 handler, u32 index, u32 object) {
+    R0 = handler;
+    R1 = index;
+    R5 = object;
+    GUEST_CALL_ADDR(handler);
+    return R5;
+}
+
+/* Run the object's state handler, then update the sprite only if its status
+ * check passes (Z set means the check failed, so skip the update).
+ * Returns the object pointer in r5. */
+static u32 dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(u32 object) {
+    u32 state_index = LD8(object + 9);
+    u32 handler = LD32(A_off_811BDE8 + state_index);
+
+    object = call_status_handler(handler, state_index, object);
+
+    if (call_object_checkStatusFlag_811BE90(object).z)
+        return object;                      /* check failed: leave the sprite alone */
+    return call_sprite_update_sprite_dispatchObjectUpdate_811BDCC(object).r5;
+}
+
+/* sprite_dispatchObjectUpdate_811BDCC(r5 = object) -> r5 */
+Next sprite_dispatchObjectUpdate_811BDCC(void) {
+    R5 = dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_811BDEC ── */
-/* sub_811BDEC: thin trampoline — performs adjustSpriteByOffset_811BE9C and returns.
- * All of the real work (and all outputs: r0-r3, flags, lr) belongs to
- * adjustSpriteByOffset_811BE9C; this wrapper exists only so callers can branch through it.
- * r5 is an input to the callee and passes through untouched. */
-Next sub_811BDEC(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_adjustSpriteByOffset_811BE9C_result;
+/* register form: generated wrapper: adjustSpriteByOffset_811BE9C has no typed C interface yet */
+static inline call_adjustSpriteByOffset_811BE9C_result call_adjustSpriteByOffset_811BE9C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(adjustSpriteByOffset_811BE9C);
+    return (call_adjustSpriteByOffset_811BE9C_result){ R3 };
+}
+
+/* Forwards r5 to adjustSpriteByOffset_811BE9C unchanged and returns its r3 result. */
+static u32 forward_adjust_sprite_offset(u32 r5_value) {
+    return call_adjustSpriteByOffset_811BE9C(r5_value).r3;
+}
+
+/* sub_811BDEC(r5) -> r3 */
+Next sub_811BDEC(void) {
+    R3 = forward_adjust_sprite_offset(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_setPositionByStructIndex_811BDFC ── */
-/* sprite_setPositionByStructIndex_811BDFC(r0 = x, r1 = y, r2 = index into the struct table at 0x2008450):
- * Look up the entry for this index; if one exists, set the sprite's
- * coordinates to (x, y), passing the entry to sprite_setCoordinates in r5.
- * r5 is only borrowed for the call — like r4/r6/r7, it is preserved for
- * the caller (the original keeps it across push/pop). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_sprite_setPositionByStructIndex_811BDFC;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_sprite_setPositionByStructIndex_811BDFC call_getStructFrom2008450_sprite_setPositionByStructIndex_811BDFC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_sprite_setPositionByStructIndex_811BDFC){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3; } call_sprite_setCoordinates_result_sprite_setPositionByStructIndex_811BDFC;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_sprite_setPositionByStructIndex_811BDFC call_sprite_setCoordinates_sprite_setPositionByStructIndex_811BDFC(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_sprite_setPositionByStructIndex_811BDFC){ R3 };
+}
+
+/* Sets a sprite's coordinates from the struct at the given index, if that struct exists.
+ * arg0, arg1: the two coordinate values, passed through to sprite_setCoordinates.
+ * structIndex: index looked up by getStructFrom2008450.
+ * r5_entry: the caller's r5. The original's pop restores r5 on every path, so it is returned unchanged. */
+static u32 set_position_by_struct_index(u32 arg0, u32 arg1, u32 structIndex, u32 r5_entry) {
+    call_getStructFrom2008450_result_sprite_setPositionByStructIndex_811BDFC found = call_getStructFrom2008450_sprite_setPositionByStructIndex_811BDFC(structIndex);
+    if (found.z)
+        return r5_entry;                 /* no struct at that index: nothing to do */
+    call_sprite_setCoordinates_sprite_setPositionByStructIndex_811BDFC(arg0, arg1, found.r1);
+    return r5_entry;
+}
+
+/* sprite_setPositionByStructIndex_811BDFC(r0 = arg0, r1 = arg1, r2 = struct index, r5 preserved) */
 Next sprite_setPositionByStructIndex_811BDFC(void) {
-    u32 arg0 = R0;
-    u32 arg1 = R1;
-    u32 savedR5 = R5;
-
-    R0 = R2;
-    GUEST_CALL(getStructFrom2008450); /* answers in Z; the original branches on it */
-
-    /* Z set means there is no live entry for this index. Otherwise the
-     * entry comes back in R1 and is handed to sprite_setCoordinates in R5. */
-    if (!ZERO_FLAG()) {
-        R5 = R1;
-        R0 = arg0;
-        R1 = arg1;
-        GUEST_CALL(sprite_setCoordinates);
-    }
-
-    /* Equivalent of the original's pop {r4-r7}: the caller's r5 survives
-     * both the temporary use above and any clobbering by the callee. */
-    R5 = savedR5;
-
+    R5 = set_position_by_struct_index(R0, R1, R2, R5);
     RETURN_TO_CALLER();
 }
 
@@ -3258,15 +3507,18 @@ Next petSprite_setVisualForSelectedNavi_811BE1C(void) {
 }
 
 /* ── object_checkStatusFlag_811BE90 ── */
-/* object_checkStatusFlag_811BE90(r5 = object/state pointer):
- * Check a byte-sized status flag indexed by the value at [r5+0xC] against the
- * table at byte_811BF94; the Z flag reports whether that flag byte is zero.
- * Returns the loaded byte in r0 and the table address in r2. */
+/* Reads the status byte of the object in r5: the byte at table[obj->field_0xC].
+ * Returns the byte; the caller only needs its zero/nonzero state. */
+static u8 read_object_status_flag(u32 obj) {
+    u32 index = LD32(obj + 0xC);
+    return LD8(A_byte_811BF94 + index);
+}
+
+/* object_checkStatusFlag_811BE90(r5 = object) -> flags (N/Z from the byte), r2 = table base */
 Next object_checkStatusFlag_811BE90(void) {
-    u32 flag_index = LD32(R5 + 0xC);
+    u8 flag = read_object_status_flag(R5);
     R2 = A_byte_811BF94;
-    R0 = LD8(R2 + flag_index);
-    SET_FLAGS_NZ(R0);
+    SET_FLAGS_NZ(flag);
     RETURN_TO_CALLER();
 }
 
@@ -3598,35 +3850,75 @@ Next sprite_setupGuiResourceObject_811C1CC(void) {
 }
 
 /* ── sprite_updateAnimPassthrough_811C22C ── */
-/* sprite_updateAnimPassthrough_811C22C: update the current sprite animation frame (thin wrapper around
- * sprite_update). All arguments are passed through in the registers untouched;
- * results and flags are whatever sprite_update leaves behind. */
-Next sprite_updateAnimPassthrough_811C22C(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_updateAnimPassthrough_811C22C;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sprite_updateAnimPassthrough_811C22C call_sprite_update_sprite_updateAnimPassthrough_811C22C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sprite_updateAnimPassthrough_811C22C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sprite_updateAnimPassthrough_811C22C: calls sprite_update with r5 and returns its
+ * results in r2, r3 and r5. The original saves and restores lr around the call, so
+ * RETURN_TO_CALLER() returns to the original caller. */
+typedef struct {
+    u32 r2;
+    u32 r3;
+    u32 r5;
+} SpriteUpdatePassResult;
+
+static SpriteUpdatePassResult sprite_update_passthrough(u32 r5) {
+    call_sprite_update_result_sprite_updateAnimPassthrough_811C22C res = call_sprite_update_sprite_updateAnimPassthrough_811C22C(r5);
+    SpriteUpdatePassResult out = { res.r2, res.r3, res.r5 };
+    return out;
+}
+
+/* sprite_updateAnimPassthrough_811C22C(r5 = sprite) -> r2 r3 r5 */
+Next sprite_updateAnimPassthrough_811C22C(void) {
+    SpriteUpdatePassResult result = sprite_update_passthrough(R5);
+    R2 = result.r2;
+    R3 = result.r3;
+    R5 = result.r5;
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_setPositionById_811C23C ── */
-/* sprite_setPositionById_811C23C(r0 = coord a, r1 = coord b, r2 = lookup key):
- * Look up the record for r2 in the table behind getStructFrom2008450.
- * If a record was found (r0 != 0), reposition the sprite identified by
- * (r0, r1) using the handle returned in r1 of the lookup. Otherwise
- * nothing happens. r4-r7 are preserved. */
-Next sprite_setPositionById_811C23C(void) {
-    u32 coordA = R0;
-    u32 coordB = R1;
-    u32 savedR5 = R5;   /* caller's r5: only used as a call argument below */
-
-    R0 = R2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_getStructFrom2008450_result_sprite_setPositionById_811C23C;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_sprite_setPositionById_811C23C call_getStructFrom2008450_sprite_setPositionById_811C23C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_sprite_setPositionById_811C23C){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    if (R0 != 0) {
-        R5 = R1;        /* lookup's second result: handle for sprite_setCoordinates */
-        R0 = coordA;
-        R1 = coordB;
-        GUEST_CALL(sprite_setCoordinates);
-        R5 = savedR5;   /* restore the caller's r5 after the helper call */
-    }
+typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setCoordinates_result_sprite_setPositionById_811C23C;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_sprite_setPositionById_811C23C call_sprite_setCoordinates_sprite_setPositionById_811C23C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_sprite_setPositionById_811C23C){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Move the sprite of the object with the given id to (x, y); do nothing if
+ * there is no such object.
+ * callerSprite is the caller's r5. sprite_setCoordinates takes its sprite in r5,
+ * so the caller's value is returned to be put back afterwards. */
+static u32 set_sprite_position_by_id(u32 x, u32 y, u32 id, u32 callerSprite) {
+    call_getStructFrom2008450_result_sprite_setPositionById_811C23C found = call_getStructFrom2008450_sprite_setPositionById_811C23C(id);
+
+    if (!found.z)
+        call_sprite_setCoordinates_sprite_setPositionById_811C23C(x, y, found.r1);   /* r1 = the object's sprite struct */
+
+    return callerSprite;
+}
+
+/* sprite_setPositionById_811C23C(r0 = x, r1 = y, r2 = id); r5 is preserved */
+Next sprite_setPositionById_811C23C(void) {
+    R5 = set_sprite_position_by_id(R0, R1, R2, R5);
     RETURN_TO_CALLER();
 }
 

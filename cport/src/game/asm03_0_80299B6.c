@@ -663,6 +663,141 @@ Next sub_802A034(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── e_loadHudBattleFormByte ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3, r4, r6; } call_callPossiblyGetBattleEmotion_8015B54_result;
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
+static inline call_callPossiblyGetBattleEmotion_8015B54_result call_callPossiblyGetBattleEmotion_8015B54(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+    return (call_callPossiblyGetBattleEmotion_8015B54_result){ R1, R3, R4, R6 };
+}
+
+typedef struct { u32 r1, r3, r4, r6; } call_battle_getPlayerEmotionPriorityThunk_8015B5C_result;
+/* register form: generated wrapper: battle_getPlayerEmotionPriorityThunk_8015B5C has no typed C interface yet */
+static inline call_battle_getPlayerEmotionPriorityThunk_8015B5C_result call_battle_getPlayerEmotionPriorityThunk_8015B5C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getPlayerEmotionPriorityThunk_8015B5C);
+    return (call_battle_getPlayerEmotionPriorityThunk_8015B5C_result){ R1, R3, R4, R6 };
+}
+
+typedef struct { u32 r0, r5; } call_sub_801E660_result;
+/* register form: generated wrapper: sub_801E660 has no typed C interface yet */
+static inline call_sub_801E660_result call_sub_801E660(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_801E660);
+    return (call_sub_801E660_result){ R0, R5 };
+}
+
+#define HUD_FORM_INDEX_BASE    0xC   /* added to a form/emotion number before the lookup */
+#define HUD_EMOTION_HOLD       0x16  /* eStruct2035280: flag byte checked with the status gfx index */
+#define HUD_NAVI_STATUS_GFX    0x17  /* eStruct2035280: navi status graphics index */
+#define HUD_PLAYER_PTR         0x48  /* eStruct2035280: pointer to the player's data */
+#define HUD_FORM_BYTE          0x4C  /* eStruct2035280: where the looked-up byte is stored */
+#define PLAYER_ALLIANCE        0x16  /* alliance byte within the player's data */
+
+/* The player's current battle emotion, for the HUD. */
+static u32 hud_player_emotion(void) {
+    u32 hud = A_eStruct2035280;
+    u32 alliance = LD8(LD32(hud + HUD_PLAYER_PTR) + PLAYER_ALLIANCE);
+
+    if (LD8(hud + HUD_NAVI_STATUS_GFX) != 0 && LD8(hud + HUD_EMOTION_HOLD) == 0)
+        return call_callPossiblyGetBattleEmotion_8015B54(alliance).r1;
+    return call_battle_getPlayerEmotionPriorityThunk_8015B5C(alliance).r1;
+}
+
+/* Look up the HUD byte for a battle form and store it in the HUD state.
+ * A form of 0 means "no form given": the player's emotion is used instead.
+ * Returns caller_r5, which the original saves and restores around its own use of r5. */
+static u32 load_hud_battle_form_byte(u32 form, u32 caller_r5) {
+    if (form == 0)
+        form = hud_player_emotion();
+
+    call_sub_801E660_result looked_up =
+        call_sub_801E660(form + HUD_FORM_INDEX_BASE, A_eStruct2035280);
+    ST8(looked_up.r5 + HUD_FORM_BYTE, looked_up.r0);
+    return caller_r5;
+}
+
+/* e_loadHudBattleFormByte(r0 = battle form) */
+Next e_loadHudBattleFormByte(void) {
+    R5 = load_hud_battle_form_byte(R0, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_802A088 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3, r4, r6; } call_callPossiblyGetBattleEmotion_8015B54_result_sub_802A088;
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
+static inline call_callPossiblyGetBattleEmotion_8015B54_result_sub_802A088 call_callPossiblyGetBattleEmotion_8015B54_sub_802A088(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+    return (call_callPossiblyGetBattleEmotion_8015B54_result_sub_802A088){ R1, R3, R4, R6 };
+}
+
+typedef struct { u32 r1, r3, r4, r6; } call_battle_getPlayerEmotionPriorityThunk_8015B5C_result_sub_802A088;
+/* register form: generated wrapper: battle_getPlayerEmotionPriorityThunk_8015B5C has no typed C interface yet */
+static inline call_battle_getPlayerEmotionPriorityThunk_8015B5C_result_sub_802A088 call_battle_getPlayerEmotionPriorityThunk_8015B5C_sub_802A088(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getPlayerEmotionPriorityThunk_8015B5C);
+    return (call_battle_getPlayerEmotionPriorityThunk_8015B5C_result_sub_802A088){ R1, R3, R4, R6 };
+}
+
+typedef struct { u32 r0, r3, r5; } call_sub_801E660_result_sub_802A088;
+/* register form: generated wrapper: sub_801E660 has no typed C interface yet */
+static inline call_sub_801E660_result_sub_802A088 call_sub_801E660_sub_802A088(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_801E660);
+    return (call_sub_801E660_result_sub_802A088){ R0, R3, R5 };
+}
+
+#define STATUS_BATTLE_OBJECT_PTR  0x48  /* pointer to the object whose alliance is shown */
+#define STATUS_FLAG_16            0x16
+#define STATUS_NAVI_GFX_IDX       0x17
+#define STATUS_EMOTION_GFX_HANDLE 0x4C
+#define OBJECT_ALLIANCE_BYTE      0x16
+
+#define EMOTION_GFX_BASE          6     /* first graphic index of the emotion set */
+#define EMOTION_GFX_ALT_OFFSET    0xC   /* offset to the alternate set */
+#define EMOTION_ALT_THRESHOLD     0xB   /* emotions from here on use the alternate set */
+
+/* Registers the caller reads back; the original leaves them as they were on entry. */
+typedef struct {
+    u32 r4, r5, r6;
+} KeptRegs_sub_802A088;
+
+/* Load the graphic for the player's current emotion and remember its handle. */
+static KeptRegs_sub_802A088 load_emotion_status_gfx(u32 gfx_variant, KeptRegs_sub_802A088 kept) {
+    u32 status = A_eStruct2035280;
+    u32 gfx_index = gfx_variant + EMOTION_GFX_BASE;
+    u32 alliance = LD8(LD32(status + STATUS_BATTLE_OBJECT_PTR) + OBJECT_ALLIANCE_BYTE);
+    s32 emotion;
+
+    if (LD8(status + STATUS_NAVI_GFX_IDX) != 0 && LD8(status + STATUS_FLAG_16) == 0)
+        emotion = (s32)call_callPossiblyGetBattleEmotion_8015B54_sub_802A088(alliance).r1;
+    else
+        emotion = (s32)call_battle_getPlayerEmotionPriorityThunk_8015B5C_sub_802A088(alliance).r1;
+
+    if (emotion >= EMOTION_ALT_THRESHOLD)
+        gfx_index += EMOTION_GFX_ALT_OFFSET;
+
+    call_sub_801E660_result_sub_802A088 loaded = call_sub_801E660_sub_802A088(gfx_index, status);
+    ST8(loaded.r5 + STATUS_EMOTION_GFX_HANDLE, loaded.r0);
+
+    return kept;
+}
+
+/* sub_802A088(r0 = graphic variant); r4, r5, r6 come back unchanged */
+Next sub_802A088(void) {
+    KeptRegs_sub_802A088 kept = load_emotion_status_gfx(R0, (KeptRegs_sub_802A088){ R4, R5, R6 });
+    R4 = kept.r4;
+    R5 = kept.r5;
+    R6 = kept.r6;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_ClearPendingEventFlag_802A0EC ── */
 /* battle_ClearPendingEventFlag_802A0EC: clear the byte flag at byte_20352CC (the battle-related flag in
  * the eStruct2035280 work area), signalling that the pending event is done.
@@ -703,6 +838,43 @@ Next battle_DispatchPendingEvent_802A0F8(void) {
      * R1/R2 hold whatever dispatch_801DACC left, exactly as in the original. */
     GUEST_CALL(battle_ClearPendingEventFlag_802A0EC);
 
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_getNaviStatWithBonusSaturated ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsSignedByte_result;
+/* register form: generated wrapper: GetBattleNaviStatsSignedByte has no typed C interface yet */
+static inline call_GetBattleNaviStatsSignedByte_result call_GetBattleNaviStatsSignedByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetBattleNaviStatsSignedByte);
+    return (call_GetBattleNaviStatsSignedByte_result){ R0, R6 };
+}
+
+/* Table of per-slot bonuses, one word per slot: slot 0 -> 1, slot 1 -> 3. */
+
+/* Navi stat (plus its table bonus) for one slot, clamped to 0..9.
+ * toolkit is the battle toolkit pointer (r10 on entry). */
+static u32 navi_stat_with_bonus_saturated(u32 stat_slot, u32 toolkit) {
+    u32 bonus = LD32(A_byte_802A148 + (stat_slot << 2));
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u8 navi_id = LD8(battle_state + 0xD);
+
+    /* Stat selector 0x32 is passed as the second argument. */
+    u32 base = call_GetBattleNaviStatsSignedByte((u32)navi_id, 0x32).r0;
+
+    s32 total = (s32)(base + bonus);
+    if (total > 9)
+        return 9;
+    if (total < 0)
+        return 1;
+    return (u32)total;
+}
+
+/* battle_getNaviStatWithBonusSaturated(r0 = stat slot, r10 = toolkit) -> r0 */
+Next battle_getNaviStatWithBonusSaturated(void) {
+    R0 = navi_stat_with_bonus_saturated(R0, R10);
     RETURN_TO_CALLER();
 }
 
@@ -831,6 +1003,50 @@ static u32 compute_puppeteer_switch_element(u32 query, u32 battle_object, u32 to
  * r10 = toolkit -> r0 = chosen element, or 0xFF. */
 Next battleObject_computePuppeteerSwitchElement_802A220(void) {
     R0 = compute_puppeteer_switch_element(R2, R5, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── custMenu_dispatchState_802A2B0 ── */
+/* custMenu_dispatchState_802A2B0: 0802A2B0-0802A2E8 THUMB, bn6f asm03_0.s:9166
+ *   inputs:  r5 r10 lr
+ *   outputs: r2 r3 r4 r6 r8 r9 r10 r11 r12
+ *   clobbers (unused by callers): nz c v r0 r1 r5 r7 lr
+ *   preserved: -
+ *
+ * Runs the handler for the current state (table at A_off_802A2D8, indexed by
+ * the state's JumpOffset12), then advances the 6-bit tick counter. The
+ * original's final comparisons only set flags and both branches return, so
+ * they have no effect and are not reproduced. */
+
+/* Calls the state handler through its code address (mov lr, pc; bx r1).
+ * Returns the state pointer in r5 after the handler ran, since the handler may
+ * replace it. lr is restored so the adapter returns to the original caller. */
+/* register form: the handler is entered through a code address, and r5/lr are
+ * read and restored around the call. */
+static u32 run_state_handler(u32 handler, u32 jump_offset) {
+    u32 return_lr = LR;
+    R0 = jump_offset;
+    GUEST_CALL_ADDR(handler);
+    LR = return_lr;
+    return R5;
+}
+
+static void custMenu_dispatchState(u32 state) {
+    u32 jump_offset = LD8(state + oS20364C0_JumpOffset12);
+    u32 handler = LD32(A_off_802A2D8 + jump_offset);
+
+    state = run_state_handler(handler, jump_offset);
+
+    /* Advance the tick counter, wrapping at 64. */
+    {
+        u32 tick = (LD8(state + oS20364C0_TickCounter) + 1) & 0x3F;
+        ST8(state + oS20364C0_TickCounter, tick);
+    }
+}
+
+/* Thin adapter: r5 holds the state pointer. */
+Next custMenu_dispatchState_802A2B0(void) {
+    custMenu_dispatchState(R5);
     RETURN_TO_CALLER();
 }
 
