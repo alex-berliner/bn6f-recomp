@@ -75,8 +75,12 @@ Notes
   - rfu_STC_REQ_callback: the gate's preserves check (may leave a callee-saved register changed), 2026-12-08 01:44.
   - ai_spawnPatternObjects: broke scn_w4b_bxa_tom, scn_w4b_bxa_tengu, scn_w4b_bxa_dustf3 and scn_n_r4_ai18 (bisect, 02:17).
   - aiAttack_walkForwardThenAttack_80ED7A2: broke beastsp_r2b (bisect bis-24-3 to bis-24-7, 03:54).
-  - 47 of the 48 reinstalled results are in 5927848f. The other 28 of the 78 were not among the 48; any of them that passed
-    farm.test is in the stock that `batch --stock` installs, and is counted in a stock batch's row.
+  - The 78 were ready/rt-116 (40 retype) and ready/cv-6 (38 new), now in build-claude-convert/_batch/batch24-78.names.
+    47 are in 5927848f (45 of them still marked installed, with SWI_Div and STWI_init_timer).
+  - SWI_CpuSet and SWI_CpuFastSet passed farm.test and are not installed: they are in the stock that `batch --stock` installs.
+  - The 28 chatbox, link and timer functions (chatbox_F3_control and others) did not fail: the wind-down at 02:00 uninstalled
+    them with `claude_convert.py uninstall`, whose result note always reads "the route suite failed with it installed".
+    On 2026-12-08 05:45 they went back to the stock (passed, not installed); a stock batch installs them or takes them out.
 - Batch 25 (the 31 cust-screen functions, 0x8026000 to 0x8029FFF). Taken out, one line each:
   - battle_customScreenConfirmSelectedChip: farm.test's preserves check (may leave r6 changed) before install.
   - custMenuSomeHandler_8028B74: hangs or differs on beastsp_r1, r9, r6a, r2a and most long and scenario routes (bisect, 04:25).
