@@ -661,6 +661,32 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   farm.test does not), 1 that hangs beastsp_r1 at game frame 62720 (`chatbox_80416F0`) and 4 that failed the
   batch-2 suite. Run suites on a clean build (`rm -rf cport/build` first): incremental builds on the spare kept
   stale objects and misled a bisect.
+- **Batch** (2026-12-08; `tools/claude_batch.py`, called as `python3 tools/claude_convert.py batch`): one batch end
+  to end, so a batch is one command and not a set of scratch scripts. Steps: wait while `tools/claude_usage.sh` shows the
+  5-hour or weekly meter at 80% or more (the weekly one ends the run); pick and convert; install by name (retype
+  names and new names in separate calls; a wrapper-name clash is renamed or the function dropped); `tools/gate.py
+  --all` and take out what its preserves and lint checks fail; stage `cport/src/game` and rsync it to the spare; there
+  `rm -rf cport/build && ./build.sh`, then `tools/verify/suite.sh -j 14 --tag TAG` (one suite at a time, a fresh tag
+  every run); on failing routes halve the batch's functions that those routes run until a culprit is found, take it
+  out, and run the whole suite again under a new tag; commit with explicit paths only after a full suite says
+  "0 failed" under its own tag, with a row in `docs/reviews/2026-12-conversion-log.md` (date, source, attempted,
+  passed, installed, tokens, quota before -> after, suite tag, commit). Nothing is committed when 0 functions are
+  installed, and nothing is pushed. State is `build-claude-convert/_batch/state.json` (next batch number, the tags
+  used, the pending batch), the log is `build-claude-convert/_batch/batch.log`; a restart resumes the pending batch.
+  Options:
+
+  | Option | Meaning |
+  |---|---|
+  | `--retype N` | convert N executed register-form bodies (queue rows first) |
+  | `--new N`, `--source A.s,B.s` or `auto`, `--max-bytes 400` | convert N executed lifted-only functions; `auto` takes the sources with the most candidates first |
+  | `--stock N` | install N results that passed an earlier run and were never installed (new functions first); they get farm.test's preserves check again before install |
+  | `--names NAME...`, `--names-file FILE` | named functions: a passing result is reused, a taken-out one is put back |
+  | `-j 8`, `--models haiku,sonnet` | calls at once; models in order |
+  | `--batches K` | K batches in a row (stops at the weekly 80%, a suite that will not pass, or a failed commit) |
+  | `--blocked a.c,b.c` | laid-out files nothing is installed into (the suite gets them from HEAD) |
+
+  Run it in the background (`... batch --stock 100 --batches 5 > build-claude-convert/_batch/run.out 2>&1 &`) and
+  read `batch.log`. The tree's `cport/src/game` must be clean when a batch starts.
 - **Lessons:** farm.test passed `owMapObject_handlePlayerInteract_809D9E0` on 40 of 40 captured calls, and
   the suite failed 21 routes on it (check/claude-ow1): the suite is the gate, not farm.test. Units with a
   second entry point need every entry defined (lift.py refuses the override otherwise); the picker skips

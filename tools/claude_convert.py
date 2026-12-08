@@ -10,6 +10,9 @@ prompts, the acceptance test and the installed form are tools/convert/farm.py's,
   tools/claude_convert.py install [NAME...]                      install the passed functions (all of them)
   tools/claude_convert.py uninstall NAME...                      take functions out again (a failed route)
   tools/claude_convert.py report                                 tokens, by model and size band; failures
+  tools/claude_convert.py batch [--retype N] [--new N] [--stock N] [--names NAME...] [--batches K]
+                                 one whole batch: convert, install, gate, suite on the spare, bisect, commit,
+                                 log row (tools/claude_batch.py has the steps; PROCESS.md §4 the options)
 
 Retype mode (plan step 3: executed register-form bodies into typed C with a thin adapter): `pick --retype`,
 `run --retype [--source FILE.s] [--limit N] [--install]`, `finish`. Candidates are readable overrides that
@@ -603,6 +606,11 @@ def cmd_report(args: argparse.Namespace) -> None:
     print("failures by first failing check of the last attempt:", fails or "none")
 
 
+def cmd_batch(args: argparse.Namespace) -> None:
+    import claude_batch
+    claude_batch.main(args)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -632,6 +640,19 @@ def main() -> None:
     p.set_defaults(fn=cmd_uninstall)
     p = sub.add_parser("report")
     p.set_defaults(fn=cmd_report)
+    p = sub.add_parser("batch", help="one batch end to end: convert, install, gate, suite, bisect, commit, log row")
+    p.add_argument("--retype", type=int, default=0, help="convert this many executed register-form bodies")
+    p.add_argument("--new", type=int, default=0, help="convert this many executed lifted-only functions")
+    p.add_argument("--source", default="auto", help="for --new: a bn6f .s file, a comma list, or auto (most candidates first)")
+    p.add_argument("--stock", type=int, default=0, help="install up to this many results that passed earlier and were never installed")
+    p.add_argument("--names", nargs="*", default=[], help="named functions (a passing result is reused, a taken-out one put back)")
+    p.add_argument("--names-file", help="the same, one name per line")
+    p.add_argument("--max-bytes", type=int, default=400)
+    p.add_argument("-j", "--jobs", type=int, default=8)
+    p.add_argument("--models", default=",".join(DEFAULT_MODELS))
+    p.add_argument("--batches", type=int, default=1, help="batches to run one after the other")
+    p.add_argument("--blocked", default="", help="laid-out files nothing is installed into (taken from HEAD for the suite)")
+    p.set_defaults(fn=cmd_batch)
     args = ap.parse_args()
     args.fn(args)
 

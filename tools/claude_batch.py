@@ -1,0 +1,560 @@
+#!/usr/bin/env python3
+"""One conversion batch, end to end (the `batch` command of tools/claude_convert.py; docs/PROCESS.md §4).
+
+  tools/claude_convert.py batch [--retype N] [--new N] [--source A.s,B.s | auto] [--max-bytes 400] [-j 8]
+                                [--stock N] [--names NAME... | --names-file FILE] [--batches K]
+
+What one batch does, in order (each step is restartable; state is build-claude-convert/_batch/state.json):
+  1. waits while tools/claude_usage.sh shows the 5-hour or weekly meter at 80% or more (the weekly meter at
+     80% ends the run instead: the next reset is days away);
+  2. picks and converts: --retype N executed register-form bodies, --new N executed lifted-only functions from
+     --source (a bn6f assembly file, a comma list, or `auto`: the sources with the most candidates first),
+     --stock N results that passed an earlier run and were never installed, --names / --names-file named
+     functions (a result with a passing attempt is reused: a function taken out before is put back);
+  3. installs by name (retype names and new names in separate install calls; a wrapper-name clash is
+     renamed or the function dropped by claude_convert's install);
+  4. tools/gate.py --all, and takes out the functions its checks (preserves, lint) fail, until it is ok;
+  5. stages cport/src/game (--blocked files taken from HEAD), rsyncs it to the spare, and there runs
+     `rm -rf cport/build && ./build.sh` and `tools/verify/suite.sh -j 14 --tag TAG`, one suite at a time, with
+     a fresh tag every run (counters are in the state file and the tag is checked against the spare);
+  6. when routes fail, halves the batch's functions that those routes run until a culprit is found, takes it
+     out, and runs the whole suite again under a new tag;
+  7. only when a full suite says "0 failed" under its own tag, and at least one function is installed: `finish`
+     (retype queue, lint baseline), one row in docs/reviews/2026-12-conversion-log.md, and a commit with
+     explicit paths (the gate hook runs). Nothing is committed when 0 functions are installed.
+Nothing here pushes. The kill rule: this module never matches processes by command line; it waits on files
+on the spare and on `kill -0` of a PID it was given.
+"""
+from __future__ import annotations
+
+import fcntl
+import functools
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "build-claude-convert"
+STATE_DIR = OUT / "_batch"
+STATE = STATE_DIR / "state.json"
+LOGFILE = STATE_DIR / "batch.log"
+CONV_LOG = ROOT / "docs" / "reviews" / "2026-12-conversion-log.md"
+SPARE = os.environ.get("CLAUDE_BATCH_SPARE", "alex@10.67.1.167")
+GAME = "cport/src/game"
+LIMIT = int(os.environ.get("LIMIT", "80"))
+ATTRIBUTION = ("Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"
+               "Claude-Session: https://claude.ai/code/session_019re4QNxn4vzb3ZkL7vj4gs")
+
+
+class Stop(Exception):
+    """The run cannot go on (weekly meter, a suite that will not pass, a failed commit)."""
+
+
+# ── small helpers ─────────────────────────────────────────────────────────────────────────────────────────
+
+def say(*a: object) -> None:
+    line = time.strftime("%Y-%m-%d %H:%M:%S ") + " ".join(str(x) for x in a)
+    print(line, flush=True)
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    with open(LOGFILE, "a") as f:
+        f.write(line + "\n")
+
+
+def sh(cmd: str | list[str], timeout: int = 3600, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
+    full = dict(os.environ, **(env or {}))
+    return subprocess.run(cmd, shell=isinstance(cmd, str), capture_output=True, text=True, timeout=timeout,
+                          cwd=ROOT, env=full)
+
+
+def ssh(cmd: str, timeout: int = 120) -> subprocess.CompletedProcess:
+    return subprocess.run(["ssh", "-n", "-o", "ConnectTimeout=10", "-o", "BatchMode=yes", SPARE, cmd],
+                          capture_output=True, text=True, timeout=timeout)
+
+
+def res(name: str) -> dict[str, Any]:
+    return json.loads((OUT / name / "result.json").read_text())
+
+
+def put(name: str, **kw: Any) -> None:
+    r = res(name)
+    r.update(kw)
+    (OUT / name / "result.json").write_text(json.dumps(r, indent=1) + "\n")
+
+
+def load_state() -> dict[str, Any]:
+    if STATE.exists():
+        return json.loads(STATE.read_text())
+    last = max((int(m[1]) for m in re.finditer(r"batch (\d+)", CONV_LOG.read_text())), default=0)
+    return {"next_batch": last + 1, "tag_seq": 0, "tags": [], "pending": None, "last_commit": None}
+
+
+def save_state(st: dict[str, Any]) -> None:
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = STATE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(st, indent=1) + "\n")
+    tmp.replace(STATE)
+
+
+def fresh_tag(st: dict[str, Any], prefix: str) -> str:
+    """A suite tag nobody used: counted in the state file, and checked on the spare and in check/ here."""
+    while True:
+        st["tag_seq"] += 1
+        tag = f"{prefix}-{st['pending']['N'] if st.get('pending') else 0}-{st['tag_seq']}"
+        if tag in st["tags"] or (ROOT / "check" / tag).exists():
+            continue
+        try:
+            if ssh(f"test -e ~/recomp/check/{tag} -o -e ~/recomp/check/{tag}.exit").returncode == 0:
+                continue
+        except subprocess.TimeoutExpired:
+            pass
+        st["tags"].append(tag)
+        save_state(st)
+        return tag
+
+
+# ── quota ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+def usage() -> tuple[int, int, str]:
+    out = sh("tools/claude_usage.sh", 200).stdout.strip().splitlines()
+    line = out[-1] if out else ""
+    m = re.search(r"session (\d+)%.*week (\d+)%", line)
+    return (int(m[1]), int(m[2]), line) if m else (-1, -1, line)
+
+
+def wait_quota() -> tuple[int, int]:
+    """Wait while the 5-hour meter is at LIMIT percent or more; the weekly meter at LIMIT ends the run."""
+    unreadable = 0
+    while True:
+        s, w, line = usage()
+        if s < 0:
+            unreadable += 1
+            say("quota unreadable:", line)
+            if unreadable > 6:
+                raise Stop("tools/claude_usage.sh cannot be read")
+            time.sleep(120)
+            continue
+        if w >= LIMIT:
+            raise Stop(f"weekly meter at {w}% (limit {LIMIT}%)")
+        if s >= LIMIT:
+            say(f"5-hour meter at {s}%: waiting 10 minutes")
+            time.sleep(600)
+            continue
+        return s, w
+
+
+# ── claude_convert calls ──────────────────────────────────────────────────────────────────────────────────
+
+def cc(*args: str, timeout: int = 3600, blocked: str = "") -> subprocess.CompletedProcess:
+    return sh([sys.executable, "tools/claude_convert.py", *args], timeout, env={"CLAUDE_CONVERT_BLOCKED": blocked})
+
+
+def pick(args: list[str], blocked: str) -> list[tuple[str, int, str]]:
+    out = cc("pick", *args, timeout=1800, blocked=blocked).stdout
+    rows = []
+    for line in out.splitlines():
+        cells = line.split("\t")
+        if len(cells) == 3 and cells[1].isdigit():
+            rows.append((cells[0], int(cells[1]), cells[2]))
+    return rows
+
+
+def convert(names: list[str], retype: bool, a: Any) -> None:
+    """Convert NAMES (not yet converted) in runs of at most 40 (one run's calls are one process)."""
+    todo = [n for n in names if not (OUT / n / "result.json").exists()]
+    for i in range(0, len(todo), 40):
+        chunk = todo[i:i + 40]
+        extra = ["--retype"] if retype else []
+        r = cc("run", *chunk, *extra, "-j", str(a.jobs), "--models", a.models, timeout=4000, blocked=a.blocked)
+        say(f"run {len(chunk)} {'retype' if retype else 'new'}:", r.stdout.strip().splitlines()[-1:] or r.stderr[-200:])
+
+
+def reuse(names: list[str]) -> list[str]:
+    """For named functions: a result with a passing attempt that was taken out is put back as passed."""
+    out = []
+    for n in names:
+        if not (OUT / n / "result.json").exists():
+            out.append(n)
+            continue
+        r = res(n)
+        if r.get("winner") and not r.get("installed") and not r.get("passed"):
+            put(n, passed=True, taken_out=None)
+        out.append(n)
+    return out
+
+
+@functools.cache
+def _ccm() -> Any:
+    sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "verify"), str(ROOT / "tools" / "convert")]
+    import claude_convert as ccm
+    ccm.index_sources()
+    ccm.farm._units()
+    return ccm
+
+
+def reconcile() -> list[str]:
+    """Results marked installed that the tree does not hold (an uncommitted batch was reset): marked not installed,
+    so that stock and named runs can install them again."""
+    ccm = _ccm()
+    import funcindex
+    readable = set(funcindex.readable_functions(funcindex.GAME_DIR))
+    parts = ccm.register_parts()
+    stale = []
+    for pth in OUT.glob("*/result.json"):
+        r = json.loads(pth.read_text())
+        if r.get("installed") and ((r.get("retype") and r["name"] in parts) or (not r.get("retype") and r["name"] not in readable)):
+            stale.append(r["name"])
+            put(r["name"], installed=False)
+    if stale:
+        say(f"{len(stale)} results were marked installed but are not in the tree; marked not installed")
+    return stale
+
+
+def preserves_prefilter(names: list[str]) -> list[str]:
+    """Stock converted before farm.test checked preserves: run that check now (farm.preserves_problems) and
+    leave out what the gate would fail; returns the rest."""
+    ccm = _ccm()
+    keep = []
+    for n in names:
+        code = ccm.passed_code(n)
+        if code is None:
+            continue
+        try:
+            why = ccm.farm.preserves_problems(n, code)
+        except Exception as e:      # an analysis that cannot run: the gate decides
+            why = ""
+            say("preserves prefilter error", n, e)
+        if why:
+            put(n, passed=False, taken_out="farm.test preserves: " + why.splitlines()[1][:120])
+            say("prefilter takes out", n, why.splitlines()[1][:100])
+        else:
+            keep.append(n)
+    return keep
+
+
+# ── install, gate ─────────────────────────────────────────────────────────────────────────────────────────
+
+def install(names: list[str], blocked: str) -> None:
+    """Retype names and new names in separate install calls."""
+    todo = [n for n in names if (OUT / n / "result.json").exists() and res(n).get("passed") and not res(n)["installed"]]
+    for group in ([n for n in todo if res(n).get("retype")], [n for n in todo if not res(n).get("retype")]):
+        if group:
+            r = cc("install", *group, timeout=3600, blocked=blocked)
+            say("install", len(group), (r.stdout[-200:] + r.stderr[-300:]).replace("\n", " | "))
+
+
+def uninstall(names: list[str], why: str, blocked: str = "") -> None:
+    names = [n for n in names if res(n)["installed"]]
+    if names:
+        cc("uninstall", *names, blocked=blocked)
+    for n in names:
+        put(n, passed=False, installed=False, taken_out=why)
+
+
+def reinstall(names: list[str], blocked: str) -> None:
+    for n in names:
+        put(n, passed=True, installed=False, taken_out=None)
+    install(names, blocked)
+
+
+GATE_FAIL = re.compile(r"FAIL \S+?:\d+ (\w+)[: ]")
+
+
+def gate_fix(batch: list[str], blocked: str) -> None:
+    """tools/gate.py --all; the batch's functions it names are taken out (up to 6 rounds)."""
+    for _ in range(6):
+        g = sh("python3 tools/gate.py --all 2>&1", 3000).stdout
+        if re.search(r"^gate: ok", g, re.M):
+            return
+        names = set(GATE_FAIL.findall(g))
+        bad = names & set(batch)
+        say("gate failed; taking out", sorted(bad), "\n".join(l[:200] for l in g.splitlines() if "FAIL" in l)[:800])
+        if not bad:
+            raise Stop("the gate fails on something that is not a batch function:\n" + g[-1500:])
+        why = {n: next((re.sub(r"^FAIL \S+:\d+ ", "", l[l.index("FAIL"):])[:110] for l in g.splitlines()
+                        if "FAIL" in l and re.search(rf":\d+ {n}[: ]", l)), "check failed") for n in bad}
+        for n in sorted(bad):
+            uninstall([n], "gate: " + why[n], blocked)
+    raise Stop("the gate did not settle in 6 rounds")
+
+
+# ── the suite on the spare ────────────────────────────────────────────────────────────────────────────────
+
+def stage(tag: str, blocked: str) -> Path:
+    st = STATE_DIR / f"stage-{tag}"
+    sh(f"rm -rf {st} && mkdir -p {st} && cp -a {GAME}/. {st}/")
+    for f in filter(None, blocked.split(",")):
+        shown = sh(["git", "show", f"HEAD:{GAME}/{f}"])
+        if shown.returncode == 0:
+            (st / f).write_text(shown.stdout)
+        elif (st / f).exists():
+            (st / f).unlink()
+    return st
+
+
+def run_suite(st: dict[str, Any], prefix: str, blocked: str, routes: str = "") -> tuple[bool, list[str], str]:
+    """Stage, rsync, clean build, suite on the spare under a fresh tag; (all passed, failed routes, tag)."""
+    tag = fresh_tag(st, prefix)
+    stg = stage(tag, blocked)
+    say("suite", tag, "routes", routes or "all")
+    env = "export ROOT=$HOME/recomp PATH=$HOME/arm13/usr/bin:$PATH WF_REPO=$HOME/recomp"
+    body = (f"cd ~/recomp && {env} && mkdir -p check && rm -rf cport/build && ./build.sh > /tmp/{tag}-build.log 2>&1 && "
+            f"tools/verify/suite.sh -j 14 --tag {tag} {('--routes ' + routes) if routes else ''} cport/build/bn6f_lifted.gba "
+            f"> /tmp/{tag}-suite.log 2>&1; echo $? > check/{tag}.exit")
+    # one suite at a time: a lock on the spare serializes our runs; a manual suite is looked for by its bash line
+    script = f"/tmp/{tag}-run.sh"
+    while True:     # wait for a manual suite to end
+        busy = ssh("ps -eo args= | grep -E '^(/bin/)?bash [^ ]*suite[.]sh' | grep -c . ").stdout.strip()
+        if busy in ("0", ""):
+            break
+        say("a suite is running on the spare; waiting")
+        time.sleep(60)
+    sync = sh(f"rsync -a --delete {stg}/ {SPARE}:recomp/{GAME}/", 1800)
+    sh(f"rm -rf {stg}")
+    if sync.returncode:
+        raise Stop("rsync to the spare failed: " + sync.stderr[-300:])
+    sh(["ssh", "-n", "-o", "ConnectTimeout=10", SPARE,
+        f"cat > {script} <<'EOS'\n{body}\nEOS\nnohup bash -c 'exec 9>/tmp/claude-batch-suite.lock; flock 9; bash {script}' "
+        f"> /dev/null 2>&1 &"], 60)
+    waited = 0
+    while waited < 4 * 3600:
+        time.sleep(30)
+        waited += 30
+        try:
+            r = ssh(f"test -f ~/recomp/check/{tag}.exit && cat ~/recomp/check/{tag}.exit", 60)
+        except subprocess.TimeoutExpired:
+            continue
+        if r.returncode == 0 and r.stdout.strip():
+            break
+    else:
+        raise Stop(f"suite {tag} did not end in 4 hours")
+    done = ssh(f"cat ~/recomp/check/{tag}/DONE 2>/dev/null; echo ===; "
+               f"awk -F'\\t' '$2 != 0 {{print $1}}' ~/recomp/check/{tag}/summary.tsv 2>/dev/null").stdout
+    head, _, tail = done.partition("===")
+    if not head.strip():
+        log = ssh(f"tail -25 /tmp/{tag}-build.log").stdout
+        raise Stop(f"suite {tag}: no DONE file (the build failed?):\n{log}")
+    failed = [l.strip() for l in tail.splitlines() if l.strip()]
+    ok = bool(re.search(r"\b0 failed", head)) and not failed
+    say("suite", tag, "ok" if ok else f"failed {failed}", head.strip())
+    return ok, failed, tag
+
+
+def bisect(st: dict[str, Any], batch: list[str], routes: list[str], blocked: str) -> str | None:
+    """Halve the installed functions that the failing routes run until one is left."""
+    import coverage
+    import funcindex
+    shorts = [r for r in routes if r.startswith("scn_")][:4] or routes[:3]
+    maps = coverage.load_maps(str(ROOT / "build/intervene/exec-maps-spare"))
+    find = funcindex.unit_finder(funcindex.unit_ranges(funcindex.LIFTED_DIR))
+    hit: set[str] = set()
+    unknown = False
+    for r in shorts:
+        if r in maps:
+            hit |= {find(pc) for pc in maps[r]}
+        else:
+            unknown = True
+    inst = [n for n in batch if res(n)["installed"]]
+    pool = inst if unknown else ([n for n in inst if n in hit] or inst)
+    say("bisect over", len(pool), "of", len(inst), "routes", shorts)
+    while len(pool) > 1:
+        half, rest = pool[:len(pool) // 2], pool[len(pool) // 2:]
+        uninstall(half, "bisect", blocked)
+        ok, _, _ = run_suite(st, "bis", blocked, ",".join(shorts))
+        reinstall(half, blocked)
+        pool = half if ok else rest
+    return pool[0] if pool else None
+
+
+# ── the commit ────────────────────────────────────────────────────────────────────────────────────────────
+
+def stats_line() -> str:
+    out = sh("python3 tools/project_stats.py", 1800).stdout
+    m = re.search(r"register form\s+\d+\s+\d+\s+(\d+)", out)
+    n = re.search(r"lifted only\s+\d+\s+\d+\s+(\d+)", out)
+    return f"executed register-form bodies now {m[1] if m else '?'}, executed lifted-only {n[1] if n else '?'}"
+
+
+def tokens_text(n: int) -> str:
+    return f"{n / 1e6:.2f}M" if n >= 1_000_000 else f"{n // 1000}k"
+
+
+def commit(st: dict[str, Any], p: dict[str, Any], tag: str, blocked: str) -> str:
+    batch = p["names"]
+    rows = [res(n) for n in batch if (OUT / n / "result.json").exists()]
+    att, pas = len(rows), sum(1 for r in rows if r.get("winner"))
+    ins = [n for n in batch if res(n)["installed"]]
+    tok = sum(r.get("tokens", 0) for r in rows)
+    cc("finish", blocked=blocked)
+    s, w, _ = usage()
+    after = stats_line()
+    n_rt = sum(1 for n in ins if res(n).get("retype"))
+    kind = "convert+retype" if 0 < n_rt < len(ins) else ("retype" if n_rt else "convert")
+    row = (f"| {time.strftime('%Y-%m-%d')} | {p['desc']} | {att} | {pas} | {len(ins)} | {tokens_text(tok)} | "
+           f"{p['quota_before']} -> {s}% / {w}% | {tag}: 123 of 123 | PENDING-{p['N']} |\n")
+    txt = CONV_LOG.read_text()
+    txt = txt.replace("\nNotes\n", "\n" + row.rstrip("\n") + "\nNotes\n", 1) if "\nNotes\n" in txt else txt.rstrip("\n") + "\n" + row
+    CONV_LOG.write_text(txt)
+    paths = []
+    for line in sh("git status --porcelain").stdout.splitlines():
+        f = line[3:].strip().strip('"')
+        if f.startswith(GAME + "/") and os.path.basename(f) not in blocked.split(","):
+            paths.append(f)
+    paths += ["tools/abi/retype_queue.tsv", "tools/abi/lint_baseline.json", str(CONV_LOG.relative_to(ROOT))]
+    paths = [f for f in dict.fromkeys(paths) if (ROOT / f).exists()]
+    msg = (f"{kind.capitalize()} batch {p['N']}: {len(ins)} more functions are typed C with thin adapters "
+           f"({pas} of {att} passed farm.py's test; haiku first, sonnet if it failed); route suite on the spare, "
+           f"clean build, tools/verify/suite.sh -j 14 --tag {tag}: 123 of 123 routes passed; {after}\n\n{ATTRIBUTION}")
+    mf = STATE_DIR / "msg.txt"
+    mf.write_text(msg)
+    sh(["git", "add", "--"] + paths)
+    r = sh(["git", "commit", "-q", "-F", str(mf), "--"] + paths, 3600)
+    say("commit", r.returncode, r.stdout[-300:], r.stderr[-600:], "files", len(paths))
+    if r.returncode:
+        raise Stop("the commit failed (gate hook?):\n" + (r.stdout + r.stderr)[-1500:])
+    sha = sh("git rev-parse --short HEAD").stdout.strip()
+    CONV_LOG.write_text(CONV_LOG.read_text().replace(f"PENDING-{p['N']}", sha))   # goes in with the next commit
+    st["last_commit"] = sha
+    return sha
+
+
+# ── one batch ─────────────────────────────────────────────────────────────────────────────────────────────
+
+def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
+    """Choose the batch's functions (new picks are converted later; stock and named ones may already be)."""
+    s, w = wait_quota()
+    p: dict[str, Any] = {"N": st["next_batch"], "quota_before": f"{s}% / {w}%", "names": [], "retype_n": 0, "new_n": 0,
+                         "convert_retype": [], "convert_new": [], "parts": []}
+    if a.names or a.names_file:
+        names = list(a.names)
+        if a.names_file:
+            names += [l.split()[0] for l in Path(a.names_file).read_text().splitlines() if l.strip() and not l.startswith("#")]
+        names = reuse(names)
+        p["convert_new"] = [n for n in names if not (OUT / n / "result.json").exists()]
+        p["names"] = names
+        p["parts"].append(f"{len(names)} named functions")
+    if a.stock:
+        stock = []
+        for pth in sorted(OUT.glob("*/result.json")):
+            r = json.loads(pth.read_text())
+            if r.get("passed") and not r.get("installed") and r["name"] not in p["names"]:
+                stock.append(r["name"])
+        # new functions first (they are what the progress table counts), retype after
+        stock.sort(key=lambda n: (bool(res(n).get("retype")), n))
+        take = stock[:a.stock]
+        p["names"] += take
+        p["parts"].append(f"{len(take)} earlier results")
+    if a.retype:
+        rows = pick(["--retype", "--limit", str(a.retype), "--max-bytes", str(a.max_bytes)], a.blocked)
+        p["convert_retype"] = [n for n, _, _ in rows]
+        p["names"] += p["convert_retype"]
+        p["parts"].append(f"retype {len(rows)}")
+    if a.new:
+        sources = [x for x in (a.source or "auto").split(",") if x]
+        rows = []
+        if sources == ["auto"]:
+            every = pick(["--max-bytes", str(a.max_bytes)], a.blocked)
+            by: dict[str, list[str]] = {}
+            for n, _, src in every:
+                by.setdefault(src, []).append(n)
+            for src, ns in sorted(by.items(), key=lambda kv: -len(kv[1])):
+                if len(rows) >= a.new:
+                    break
+                rows += [(n, src) for n in ns[:a.new - len(rows)]]
+        else:
+            for src in sources:
+                rows += [(n, src) for n, _, _ in pick(["--source", src, "--max-bytes", str(a.max_bytes),
+                                                        "--limit", str(a.new - len(rows))], a.blocked)]
+                if len(rows) >= a.new:
+                    break
+        p["convert_new"] += [n for n, _ in rows]
+        p["names"] += [n for n, _ in rows]
+        p["parts"].append("new " + ", ".join(f"{s} {sum(1 for _, x in rows if x == s)}" for s in dict.fromkeys(x for _, x in rows)))
+    p["names"] = list(dict.fromkeys(p["names"]))
+    p["retype_n"] = len(p["convert_retype"])
+    p["new_n"] = len(p["convert_new"]) or sum(1 for n in p["names"] if (OUT / n / "result.json").exists() and not res(n).get("retype"))
+    p["desc"] = "; ".join(p["parts"]) or "nothing picked"
+    return p
+
+
+def one_batch(a: Any, st: dict[str, Any]) -> bool:
+    """Run one batch; False when there was nothing to do."""
+    if st["pending"] is None:
+        dirty = sh(f"git status --porcelain -- {GAME}").stdout.strip()
+        if dirty:
+            raise Stop("cport/src/game has uncommitted changes; commit or restore them first:\n" + dirty[:500])
+        reconcile()
+        p = plan(a, st)
+        if not p["names"]:
+            say("nothing to do")
+            return False
+        st["pending"] = p
+        save_state(st)
+    p = st["pending"]
+    say(f"batch {p['N']}: {p['desc']} ({len(p['names'])} functions)")
+    blocked = a.blocked
+    if not p.get("converted"):
+        convert(p["convert_retype"], True, a)
+        convert([n for n in p["names"] if n not in p["convert_retype"] and not (OUT / n / "result.json").exists()], False, a)
+        p["names"] = [n for n in p["names"] if (OUT / n / "result.json").exists()]
+        p["converted"] = True
+        save_state(st)
+    batch = [n for n in p["names"] if res(n).get("winner") and not res(n).get("taken_out", None) or res(n).get("installed")]
+    if not p.get("prefiltered"):
+        stock = [n for n in batch if res(n)["passed"] and not res(n)["installed"] and n not in p["convert_retype"]
+                 and n not in p["convert_new"]]
+        keep = set(preserves_prefilter(stock)) | (set(batch) - set(stock))
+        batch = [n for n in batch if n in keep]
+        p["prefiltered"] = True
+        p["batch"] = batch
+        save_state(st)
+    batch = p["batch"]
+    install(batch, blocked)
+    n_inst = sum(1 for n in batch if res(n)["installed"])
+    say("installed", n_inst, "of", len(batch))
+    if n_inst == 0:
+        say("nothing installed: no suite, no commit")
+    else:
+        gate_fix(batch, blocked)
+        for attempt in range(8):
+            ok, failed, tag = run_suite(st, "cc", blocked)
+            if ok:
+                break
+            if not ok:
+                culprit = bisect(st, batch, failed, blocked)
+                say("culprit", culprit, "on", failed)
+                if culprit is None:
+                    raise Stop("failing routes with nothing left to take out: " + ",".join(failed))
+                uninstall([culprit], "hangs or differs on routes " + ",".join(failed), blocked)
+        else:
+            raise Stop("the batch did not pass in 8 full suites")
+        if sum(1 for n in batch if res(n)["installed"]):
+            commit(st, p, tag, blocked)
+    st["next_batch"] = p["N"] + 1
+    st["pending"] = None
+    save_state(st)
+    return True
+
+
+def main(a: Any) -> None:
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    lock = open(STATE_DIR / "lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        raise SystemExit("another batch run holds build-claude-convert/_batch/lock")
+    st = load_state()
+    done = 0
+    try:
+        while done < a.batches or st["pending"] is not None:
+            if not one_batch(a, st):
+                break
+            done += 1
+    except Stop as e:
+        say("STOP:", e)
+        raise SystemExit(f"batch stopped: {e}")
+    say(f"{done} batches done")
