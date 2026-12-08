@@ -6368,6 +6368,238 @@ Next aiAttack_dispatchStateHandler_80EBC0E(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleAi_chargeThenFireAttackStep_80EBC28 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_setAnimation has no typed C interface yet */
+static inline void call_object_setAnimation_battleAi_chargeThenFireAttackStep_80EBC28(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAnimation);
+}
+
+typedef struct { u32 r3; } call_object_setDefaultCounterTime_result;
+/* register form: generated wrapper: object_setDefaultCounterTime has no typed C interface yet */
+static inline call_object_setDefaultCounterTime_result call_object_setDefaultCounterTime(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setDefaultCounterTime);
+    return (call_object_setDefaultCounterTime_result){ R3 };
+}
+
+/* register form: generated wrapper: battle_getAiIndexFlag_80EBD68 has no typed C interface yet */
+static inline u32 call_battle_getAiIndexFlag_80EBD68(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_getAiIndexFlag_80EBD68);
+    return R0;
+}
+
+typedef struct { u32 r3, r4, r5, r6; bool v; } call_spawn_t1_0x5_tempAttackObject_80B8E30_result;
+/* register form: generated wrapper: spawn_t1_0x5_tempAttackObject_80B8E30 has no typed C interface yet */
+static inline call_spawn_t1_0x5_tempAttackObject_80B8E30_result call_spawn_t1_0x5_tempAttackObject_80B8E30(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(spawn_t1_0x5_tempAttackObject_80B8E30);
+    return (call_spawn_t1_0x5_tempAttackObject_80B8E30_result){ R3, R4, R5, R6, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; } call_object_setFlag1_result_battleAi_chargeThenFireAttackStep_80EBC28;
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline call_object_setFlag1_result_battleAi_chargeThenFireAttackStep_80EBC28 call_object_setFlag1_battleAi_chargeThenFireAttackStep_80EBC28(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+    return (call_object_setFlag1_result_battleAi_chargeThenFireAttackStep_80EBC28){ R1, R2 };
+}
+
+typedef struct { u32 r0; } call_object_getFlip_result_battleAi_chargeThenFireAttackStep_80EBC28;
+/* register form: generated wrapper: object_getFlip has no typed C interface yet */
+static inline call_object_getFlip_result_battleAi_chargeThenFireAttackStep_80EBC28 call_object_getFlip_battleAi_chargeThenFireAttackStep_80EBC28(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlip);
+    return (call_object_getFlip_result_battleAi_chargeThenFireAttackStep_80EBC28){ R0 };
+}
+
+typedef struct { u32 r0, r1; } call_getSpawnTablePos_result;
+/* register form: generated wrapper: getSpawnTablePos has no typed C interface yet */
+static inline call_getSpawnTablePos_result call_getSpawnTablePos(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getSpawnTablePos);
+    return (call_getSpawnTablePos_result){ R0, R1 };
+}
+
+typedef struct { u32 r0, r1, r4, r5; } call_getBattleArmPositionMaybe_8018810_result;
+/* register form: generated wrapper: getBattleArmPositionMaybe_8018810 has no typed C interface yet */
+static inline call_getBattleArmPositionMaybe_8018810_result call_getBattleArmPositionMaybe_8018810(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(getBattleArmPositionMaybe_8018810);
+    return (call_getBattleArmPositionMaybe_8018810_result){ R0, R1, R4, R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_spawnIllusionObject_80E33FA_result_battleAi_chargeThenFireAttackStep_80EBC28;
+/* register form: generated wrapper: spawnIllusionObject_80E33FA has no typed C interface yet */
+static inline call_spawnIllusionObject_80E33FA_result_battleAi_chargeThenFireAttackStep_80EBC28 call_spawnIllusionObject_80E33FA_battleAi_chargeThenFireAttackStep_80EBC28(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(spawnIllusionObject_80E33FA);
+    return (call_spawnIllusionObject_80E33FA_result_battleAi_chargeThenFireAttackStep_80EBC28){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: sub_800F2AA has no typed C interface yet */
+static inline void call_sub_800F2AA(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_800F2AA);
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_battleAi_chargeThenFireAttackStep_80EBC28;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battleAi_chargeThenFireAttackStep_80EBC28 call_PlaySoundEffect_battleAi_chargeThenFireAttackStep_80EBC28(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battleAi_chargeThenFireAttackStep_80EBC28){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0; } call_object_getFrontDirection_result_battleAi_chargeThenFireAttackStep_80EBC28;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_battleAi_chargeThenFireAttackStep_80EBC28 call_object_getFrontDirection_battleAi_chargeThenFireAttackStep_80EBC28(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_battleAi_chargeThenFireAttackStep_80EBC28){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r7; } call_battle_SpawnAndInitObjectType3_80C4FFE_result;
+/* register form: generated wrapper: battle_SpawnAndInitObjectType3_80C4FFE has no typed C interface yet */
+static inline call_battle_SpawnAndInitObjectType3_80C4FFE_result call_battle_SpawnAndInitObjectType3_80C4FFE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_SpawnAndInitObjectType3_80C4FFE);
+    return (call_battle_SpawnAndInitObjectType3_80C4FFE_result){ R1, R2, R3, R5, R7 };
+}
+
+#define CHARGE_ANIMATION        8
+#define PHASE_CHARGING          4
+#define CHARGE_FLASH_TIME       8
+#define FIRE_TIME               0xF
+#define STEP_END_TIME           0x1D
+#define CHARGE_FLASH_MIN_TIER   4
+#define FIRE_SOUND              0xAE
+
+#define OBJECT_COORDS           0x34      /* x, y, z words of a battle object */
+#define FLASH_SPRITE            0x8318
+#define FLASH_PARAMS_ARM        0x1E
+#define FLASH_PARAMS_BODY       0x101001E
+
+/* First tick: start the charge pose and spawn the temporary attack object. */
+static void start_charge(u32 obj, u32 vars) {
+    call_object_setAnimation_battleAi_chargeThenFireAttackStep_80EBC28(CHARGE_ANIMATION, obj);
+    u32 counterR3 = call_object_setDefaultCounterTime(obj).r3;
+    ST16(vars + oAIAttackVars_StepTimer, 0);
+
+    u32 aiFlag = call_battle_getAiIndexFlag_80EBD68(obj) << 8;
+    u32 tier = LD8(vars + oAIAttackVars_AiDifficultyTier);
+    u32 spawnParam = LD8(A_byte_80EBD2C + tier) + aiFlag;
+    call_spawn_t1_0x5_tempAttackObject_80B8E30(aiFlag, tier, A_byte_80EBD2C, counterR3,
+                                               spawnParam, obj, obj + 0x4C);
+
+    call_object_setFlag1_battleAi_chargeThenFireAttackStep_80EBC28(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, obj);
+    ST8(vars + oAIAttackVars_AttackElement, PHASE_CHARGING);
+}
+
+/* High-tier AIs show two flash effects while charging: one at the arm and one
+ * on the body. Returns the r2 left by the last spawn. */
+static u32 spawn_charge_flashes(u32 obj, u32 vars) {
+    /* arm flash: packed flip and spawn-table position */
+    u32 flip = call_object_getFlip_battleAi_chargeThenFireAttackStep_80EBC28(obj).r0;
+    u32 tier = LD8(vars + oAIAttackVars_AiDifficultyTier);
+    call_getSpawnTablePos_result tablePos =
+        call_getSpawnTablePos(LD8(A_byte_80EBD2C + tier));
+    u32 armParam = (((flip << 16) + tablePos.r1) << 8) + tablePos.r0;
+
+    call_getBattleArmPositionMaybe_8018810_result arm =
+        call_getBattleArmPositionMaybe_8018810(LD16(obj + oBattleObject_NameID), 7,
+                                               LD8(obj + oBattleObject_Alliance),
+                                               LD8(obj + oBattleObject_DirectionFlip));
+    u32 x = LD32(obj + OBJECT_COORDS) + (arm.r0 << 16);
+    u32 y = LD32(obj + OBJECT_COORDS + 4);
+    u32 z = LD32(obj + OBJECT_COORDS + 8) + (arm.r1 << 16);
+    call_spawnIllusionObject_80E33FA_battleAi_chargeThenFireAttackStep_80EBC28(x, y, z, armParam, obj, FLASH_SPRITE, FLASH_PARAMS_ARM);
+
+    /* body flash */
+    flip = call_object_getFlip_battleAi_chargeThenFireAttackStep_80EBC28(obj).r0;
+    call_sub_800F2AA(obj);
+    u32 bodyParam = (((flip << 8) + 8) << 16) + 0xFF;
+    return call_spawnIllusionObject_80E33FA_battleAi_chargeThenFireAttackStep_80EBC28(LD32(obj + OBJECT_COORDS),
+                                            LD32(obj + OBJECT_COORDS + 4),
+                                            LD32(obj + OBJECT_COORDS + 8),
+                                            bodyParam, obj, FLASH_SPRITE,
+                                            FLASH_PARAMS_BODY).r2;
+}
+
+/* Play the firing sound and spawn the attack on the panel in front of the user. */
+static void fire_attack(u32 obj, u32 vars, u32 soundR2) {
+    call_PlaySoundEffect_battleAi_chargeThenFireAttackStep_80EBC28(FIRE_SOUND, soundR2);
+
+    u32 panelX = call_object_getFrontDirection_battleAi_chargeThenFireAttackStep_80EBC28(obj).r0 + LD8(obj + oBattleObject_PanelX);
+    u32 panelY = LD8(obj + oBattleObject_PanelY);
+    u32 tier = LD8(vars + oAIAttackVars_AiDifficultyTier);
+    u32 attackType = LD8(A_byte_80EBD34 + tier);
+    u32 boost = LD16(vars + oAIAttackVars_AttackBoost);
+    u32 damage = LD32(vars + oAIAttackVars_Damage) + boost;
+    call_battle_SpawnAndInitObjectType3_80C4FFE(panelX, panelY, boost, 0x18 << 16,
+                                                attackType, obj, damage);
+}
+
+/* One tick of the "charge, then fire" attack step. r1 and r3 are left as the
+ * last callee (or the caller) had them. */
+static void charge_then_fire_step(u32 obj, u32 vars, u32 entryR2) {
+    if (LD8(vars + oAIAttackVars_AttackElement) == 0) {
+        start_charge(obj, vars);
+        return;
+    }
+
+    u32 soundR2 = entryR2;
+    if (LD16(vars + oAIAttackVars_StepTimer) == CHARGE_FLASH_TIME &&
+        LD8(vars + oAIAttackVars_AiDifficultyTier) >= CHARGE_FLASH_MIN_TIER) {
+        soundR2 = spawn_charge_flashes(obj, vars);
+    }
+
+    if (LD16(vars + oAIAttackVars_StepTimer) == FIRE_TIME)
+        fire_attack(obj, vars, soundR2);
+
+    u32 timer = LD16(vars + oAIAttackVars_StepTimer) + 1;
+    ST16(vars + oAIAttackVars_StepTimer, timer);
+    if (timer == STEP_END_TIME)
+        ST16(vars + oAIAttackVars_HitElement, 4);
+}
+
+/* battleAi_chargeThenFireAttackStep_80EBC28(r5 = battle object, r7 = AI attack vars)
+ * r4, r6 and r7 are preserved for the caller. */
+Next battleAi_chargeThenFireAttackStep_80EBC28(void) {
+    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
+    charge_then_fire_step(R5, R7, R2);
+    R4 = savedR4;
+    R6 = savedR6;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
 /* ── aiAttack_windupTick_80EBD3C ── */
 /* aiAttack_windupTick_80EBD3C(r5 = battle object, r7 = AI attack vars):
  * Per-tick update for an AI-controlled attack. On the first tick (state byte

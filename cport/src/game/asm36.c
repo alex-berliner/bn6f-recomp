@@ -414,6 +414,201 @@ Next HandleSaveMenu8132B88(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── OpenSaveMenu8132BA8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_zeroFillVRAM_result_OpenSaveMenu8132BA8;
+/* register form: generated wrapper: zeroFillVRAM has no typed C interface yet */
+static inline call_zeroFillVRAM_result_OpenSaveMenu8132BA8 call_zeroFillVRAM_OpenSaveMenu8132BA8(void) {
+    GUEST_CALL(zeroFillVRAM);
+    return (call_zeroFillVRAM_result_OpenSaveMenu8132BA8){ R2, R3 };
+}
+
+/* register form: generated wrapper: ZeroFill_byte_3001960 has no typed C interface yet */
+static inline void call_ZeroFill_byte_3001960_OpenSaveMenu8132BA8(void) {
+    GUEST_CALL(ZeroFill_byte_3001960);
+}
+
+/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
+static inline void call_ZeroFillGFX30025c0_OpenSaveMenu8132BA8(void) {
+    GUEST_CALL(ZeroFillGFX30025c0);
+}
+
+/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
+static inline void call_toolkit_applyOverlayPalette_80015FC_OpenSaveMenu8132BA8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
+}
+
+typedef struct { u32 r2, r3, r5; } call_SetScreenFade_result;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result){ R2, R3, R5 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_resetEStructRecords_8046664_result_OpenSaveMenu8132BA8;
+/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
+static inline call_battle_resetEStructRecords_8046664_result_OpenSaveMenu8132BA8 call_battle_resetEStructRecords_8046664_OpenSaveMenu8132BA8(void) {
+    GUEST_CALL(battle_resetEStructRecords_8046664);
+    return (call_battle_resetEStructRecords_8046664_result_OpenSaveMenu8132BA8){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_countEventFlagChips_81207F8_result;
+/* register form: generated wrapper: countEventFlagChips_81207F8 has no typed C interface yet */
+static inline call_countEventFlagChips_81207F8_result call_countEventFlagChips_81207F8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(countEventFlagChips_81207F8);
+    return (call_countEventFlagChips_81207F8_result){ R0, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r4, r5; } call_battle_countValidChipSlots_8021CA8_result;
+/* register form: generated wrapper: battle_countValidChipSlots_8021CA8 has no typed C interface yet */
+static inline call_battle_countValidChipSlots_8021CA8_result call_battle_countValidChipSlots_8021CA8(void) {
+    GUEST_CALL(battle_countValidChipSlots_8021CA8);
+    return (call_battle_countValidChipSlots_8021CA8_result){ R0, R4, R5 };
+}
+
+typedef struct { u32 r4, r5; } call_saveMenu_config_textscript_8132CB8_result;
+/* register form: generated wrapper: saveMenu_config_textscript_8132CB8 has no typed C interface yet */
+static inline call_saveMenu_config_textscript_8132CB8_result call_saveMenu_config_textscript_8132CB8(void) {
+    GUEST_CALL(saveMenu_config_textscript_8132CB8);
+    return (call_saveMenu_config_textscript_8132CB8_result){ R4, R5 };
+}
+
+typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_saveMenu_8132D9C_result;
+/* register form: generated wrapper: saveMenu_8132D9C has no typed C interface yet */
+static inline call_saveMenu_8132D9C_result call_saveMenu_8132D9C(void) {
+    GUEST_CALL(saveMenu_8132D9C);
+    return (call_saveMenu_8132D9C_result){ R4, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5; } call_gfx_fillAllBandedTilemaps_81330AC_result;
+/* register form: generated wrapper: gfx_fillAllBandedTilemaps_81330AC has no typed C interface yet */
+static inline call_gfx_fillAllBandedTilemaps_81330AC_result call_gfx_fillAllBandedTilemaps_81330AC(void) {
+    GUEST_CALL(gfx_fillAllBandedTilemaps_81330AC);
+    return (call_gfx_fillAllBandedTilemaps_81330AC_result){ R4, R5 };
+}
+
+typedef struct { u32 r4, r5; } call_saveMenu_8132EF4_result;
+/* register form: generated wrapper: saveMenu_8132EF4 has no typed C interface yet */
+static inline call_saveMenu_8132EF4_result call_saveMenu_8132EF4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(saveMenu_8132EF4);
+    return (call_saveMenu_8132EF4_result){ R4, R5 };
+}
+
+typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_saveMenuTextGfx_8132F4C_result;
+/* register form: generated wrapper: saveMenuTextGfx_8132F4C has no typed C interface yet */
+static inline call_saveMenuTextGfx_8132F4C_result call_saveMenuTextGfx_8132F4C(void) {
+    GUEST_CALL(saveMenuTextGfx_8132F4C);
+    return (call_saveMenuTextGfx_8132F4C_result){ R4, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5; } call_decomposeTileBlock_8132FD0_result;
+/* register form: generated wrapper: decomposeTileBlock_8132FD0 has no typed C interface yet */
+static inline call_decomposeTileBlock_8132FD0_result call_decomposeTileBlock_8132FD0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(decomposeTileBlock_8132FD0);
+    return (call_decomposeTileBlock_8132FD0_result){ R4, R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_803FD9C_result_OpenSaveMenu8132BA8;
+/* register form: generated wrapper: chatbox_runScript_803FD9C has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_result_OpenSaveMenu8132BA8 call_chatbox_runScript_803FD9C_OpenSaveMenu8132BA8(u32 r0, u32 r1, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FD9C);
+    return (call_chatbox_runScript_803FD9C_result_OpenSaveMenu8132BA8){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; } call_chatbox_set_eFlags2009F38_result;
+/* register form: generated wrapper: chatbox_set_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_set_eFlags2009F38_result call_chatbox_set_eFlags2009F38(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_set_eFlags2009F38);
+    return (call_chatbox_set_eFlags2009F38_result){ R1, R2 };
+}
+
+/* OpenSaveMenu8132BA8 (08132BA8-08132C34): clears VRAM and palettes, sets up the
+ * render registers and the save-menu header, runs the screen fade, counts chips,
+ * builds the menu tiles and opens the save dialog.
+ * Callees return r4/r5 as scratch values, so the menu pointer is threaded through
+ * each call's returned r5. Returns the final r5. */
+static u32 open_save_menu(u32 toolkit, u32 menuState) {
+    u32 renderInfo;
+    call_countEventFlagChips_81207F8_result chips;
+    call_battle_countValidChipSlots_8021CA8_result validSlots;
+    call_decomposeTileBlock_8132FD0_result tiles;
+
+    /* Reset video memory and the overlay palette. */
+    call_zeroFillVRAM_OpenSaveMenu8132BA8();
+    call_ZeroFill_byte_3001960_OpenSaveMenu8132BA8();
+    call_ZeroFillGFX30025c0_OpenSaveMenu8132BA8();
+    call_toolkit_applyOverlayPalette_80015FC_OpenSaveMenu8132BA8(0x10);
+
+    /* Render setup: write 0x1F40, then clear six halfwords. */
+    renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(renderInfo, 0x1F40);
+    ST16(renderInfo + 0x10, 0);
+    ST16(renderInfo + 0x12, 0);
+    ST16(renderInfo + 0x14, 0);
+    ST16(renderInfo + 0x16, 0);
+    ST16(renderInfo + 0x18, 0);
+    ST16(renderInfo + 0x1A, 0);
+
+    /* Menu state header. */
+    ST8(menuState + 1, 4);
+    ST8(menuState + 2, 0);
+
+    /* Fade the screen and reset the e-structure records. */
+    menuState = call_SetScreenFade(8, 0x10).r5;
+    menuState = call_battle_resetEStructRecords_8046664_OpenSaveMenu8132BA8().r5;
+
+    /* Chip counts for event flags 0, 1 and 2. */
+    chips = call_countEventFlagChips_81207F8(0);
+    menuState = chips.r5;
+    ST16(menuState + 0xC, chips.r0);
+
+    chips = call_countEventFlagChips_81207F8(1);
+    menuState = chips.r5;
+    ST16(menuState + 0xE, chips.r0);
+
+    chips = call_countEventFlagChips_81207F8(2);
+    menuState = chips.r5;
+    ST16(menuState + 0x10, chips.r0);
+
+    validSlots = call_battle_countValidChipSlots_8021CA8();
+    menuState = validSlots.r5;
+    ST32(menuState + 0x14, validSlots.r0);
+
+    /* Build the menu text, tilemaps and tile blocks. */
+    menuState = call_saveMenu_config_textscript_8132CB8().r5;
+    menuState = call_saveMenu_8132D9C().r5;
+    menuState = call_gfx_fillAllBandedTilemaps_81330AC().r5;
+    menuState = call_saveMenu_8132EF4(menuState).r5;
+    menuState = call_saveMenuTextGfx_8132F4C().r5;
+
+    tiles = call_decomposeTileBlock_8132FD0(menuState);
+    menuState = tiles.r5;
+
+    /* Run text script 0xA in the chat box, then set the e-flags for the menu. */
+    menuState = call_chatbox_runScript_803FD9C_OpenSaveMenu8132BA8(A_eTextScript201BF00, 0xA, tiles.r4, menuState).r5;
+    call_chatbox_set_eFlags2009F38(0x40);
+
+    return menuState;
+}
+
+/* OpenSaveMenu8132BA8: r10 = toolkit, r5 = menu state; returns the final r5.
+ * r8-r12 are left by the callees, as in the original. */
+Next OpenSaveMenu8132BA8(void) {
+    R5 = open_save_menu(R10, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── SaveMenuUpdate8132C34 ── */
 /* SaveMenuUpdate8132C34: save-menu state dispatcher.
  *
@@ -6088,6 +6283,123 @@ Next clearToolkitUnk2002230RecordFields_81376E8(void) {
 Next timer_setNoTimeout_8137700(void) {
     ST16(A_byte_20065B4, 0x7FFF);
     R2 = 0xFF;
+    RETURN_TO_CALLER();
+}
+
+/* ── GiveFolder ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_isFolderSlotInUse_81377EC_result;
+/* register form: generated wrapper: isFolderSlotInUse_81377EC has no typed C interface yet */
+static inline call_isFolderSlotInUse_81377EC_result call_isFolderSlotInUse_81377EC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(isFolderSlotInUse_81377EC);
+    return (call_isFolderSlotInUse_81377EC_result){ R0 };
+}
+
+typedef struct { u32 r2, r4, r6, r7; } call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C_result;
+/* register form: generated wrapper: takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C has no typed C interface yet */
+static inline call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C_result call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C);
+    return (call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C_result){ R2, R4, R6, R7 };
+}
+
+typedef struct { u32 r0, r2, r4, r6, r7; } call_sub_8137790_result;
+/* register form: generated wrapper: sub_8137790 has no typed C interface yet */
+static inline call_sub_8137790_result call_sub_8137790(u32 r4, u32 r7) {
+    R4 = r4;
+    R7 = r7;
+    GUEST_CALL(sub_8137790);
+    return (call_sub_8137790_result){ R0, R2, R4, R6, R7 };
+}
+
+typedef struct { u32 r2, r4, r6, r7; } call_sChip_loadRecordIntoSlot_8021AB4_result;
+/* register form: generated wrapper: sChip_loadRecordIntoSlot_8021AB4 has no typed C interface yet */
+static inline call_sChip_loadRecordIntoSlot_8021AB4_result call_sChip_loadRecordIntoSlot_8021AB4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sChip_loadRecordIntoSlot_8021AB4);
+    return (call_sChip_loadRecordIntoSlot_8021AB4_result){ R2, R4, R6, R7 };
+}
+
+typedef struct { u32 r2, r6; } call_sub_804A1D0_result;
+/* register form: generated wrapper: sub_804A1D0 has no typed C interface yet */
+static inline call_sub_804A1D0_result call_sub_804A1D0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_804A1D0);
+    return (call_sub_804A1D0_result){ R2, R6 };
+}
+
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result){ R0, R3 };
+}
+
+typedef struct { u32 r2, r3; } call_pet_copyNaviStatsToCurrent_8120BE4_result;
+/* register form: generated wrapper: pet_copyNaviStatsToCurrent_8120BE4 has no typed C interface yet */
+static inline call_pet_copyNaviStatsToCurrent_8120BE4_result call_pet_copyNaviStatsToCurrent_8120BE4(void) {
+    GUEST_CALL(pet_copyNaviStatsToCurrent_8120BE4);
+    return (call_pet_copyNaviStatsToCurrent_8120BE4_result){ R2, R3 };
+}
+
+#define NO_FREE_FOLDER_SLOT     3     /* slot lookup result: every folder slot is taken */
+#define FOLDER_REPLACE_CURSOR   5     /* byte in S2001c04: next slot to overwrite */
+#define LAST_REPLACE_CURSOR     3
+#define FIRST_EXTRA_FOLDER_ID   0x22
+
+/* Give the player a folder: pick a folder slot, load the folder's chips into it,
+ * and refresh the current navi stats when needed. */
+static void give_folder(u32 folder_id, u32 toolkit) {
+    u32 folder_data = LD32(A_FolderTable + (folder_id & 0xF) * 4);
+    u32 slot = call_isFolderSlotInUse_81377EC(folder_id).r0;
+    bool replacing_slot = false;
+
+    /* No free slot: overwrite the one at the replace cursor. */
+    if (slot == NO_FREE_FOLDER_SLOT) {
+        replacing_slot = true;
+        slot = LD8(LD32(toolkit + oToolkit_S2001c04_Ptr) + FOLDER_REPLACE_CURSOR);
+    }
+
+    call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(folder_id);
+
+    if (call_sub_8137790(folder_data, folder_id).r0 == 0) {
+        call_sChip_loadRecordIntoSlot_8021AB4(folder_data, slot);
+        if ((s32)folder_id >= FIRST_EXTRA_FOLDER_ID)
+            call_sub_804A1D0(folder_id & 0xF);
+    }
+
+    /* Advance the replace cursor, stopping at its last value. */
+    if (replacing_slot) {
+        u32 s2001c04 = LD32(toolkit + oToolkit_S2001c04_Ptr);
+        s32 next_cursor = LD8(s2001c04 + FOLDER_REPLACE_CURSOR) + 1;
+        if (next_cursor <= LAST_REPLACE_CURSOR)
+            ST8(s2001c04 + FOLDER_REPLACE_CURSOR, next_cursor);
+    }
+
+    /* Copy the navi stats unless EVENT_163 is set and a non-zero PET navi is active. */
+    if (call_TestEventFlagFromImmediate(EVENT_163 >> 8, EVENT_163 & 0xFF).z
+        || call_GetCurPETNavi().r0 == 0)
+        call_pet_copyNaviStatsToCurrent_8120BE4();
+}
+
+/* GiveFolder(r0 = folder id, r10 = toolkit); r4-r7 are preserved for the caller. */
+Next GiveFolder(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    give_folder(R0, R10);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

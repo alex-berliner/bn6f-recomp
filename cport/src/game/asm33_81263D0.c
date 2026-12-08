@@ -1892,6 +1892,43 @@ Next sub_81279A8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── HandleEmailMenu81279F8 ── */
+/* HandleEmailMenu81279F8 (081279F8-08127A1C, THUMB).
+ * Calls the email submenu handler selected by sSubmenu.jo_01, an index into the
+ * off_8127A10 table of handler addresses. The original pushes r5/lr, calls the
+ * handler, then pops r5 and returns through the saved lr.
+ *
+ * Caveat: the handler also expects r5 = sSubmenu and r1 = the index. This version
+ * sets r5 in the adapter, but r1 is not set here because typed code cannot write
+ * it. Confirm against the lifter's contract before relying on it.
+ */
+
+static u8 email_submenu_index(void) {
+    return LD8(A_sSubmenu + 1);
+}
+
+static u32 email_submenu_handler(u8 index) {
+    return LD32(A_off_8127A10 + index);
+}
+
+static void run_email_submenu_handler(void) { /* register form: calls through a guest code address (noted by the tool) */
+    u8 index = email_submenu_index();
+    u32 handler = email_submenu_handler(index);
+    GUEST_CALL_ADDR(handler);
+}
+
+/* register form: the original keeps sSubmenu in r5 and its return address on the
+ * stack (push {r5,lr} / pop {r5,pc}); both are restored after the handler returns. */
+Next HandleEmailMenu81279F8(void) {
+    u32 saved_r5 = R5;
+    u32 return_address = LR;
+    R5 = A_sSubmenu;
+    run_email_submenu_handler();
+    R5 = saved_r5;
+    LR = return_address;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_sceneReset_8127A1C ── */
 /* Fade timer value stored to the render-info header on scene init. */
 #define RENDER_FADE_TIMER  0x1F40

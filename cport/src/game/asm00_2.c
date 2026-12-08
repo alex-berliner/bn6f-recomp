@@ -1236,6 +1236,31 @@ Next ai_setBeastOutPwrAtk_800FFAA(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── SetAIData_Unk_44_Flag ── */
+/* Result of OR-ing flag bits into a battle object's AI flags. */
+typedef struct {
+    u32 flags;    /* AI flags after the OR (the original leaves this in r1) */
+    u32 ai_data;  /* AIData pointer read from the battle object (left in r3) */
+} AIFlagsResult;
+
+/* Sets flag_bits in the AI flags of the battle object's AIData.
+ * Returns the new flags and the AIData pointer. */
+static AIFlagsResult set_ai_data_flags(u32 flag_bits, u32 battle_object) {
+    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+    u32 flags = LD32(ai_data + oAIData_AIFlags) | flag_bits;
+    ST32(ai_data + oAIData_AIFlags, flags);
+    return (AIFlagsResult){ .flags = flags, .ai_data = ai_data };
+}
+
+/* SetAIData_Unk_44_Flag(r0 = flag_bits, r5 = battle object) -> r1 = flags, r3 = AIData ptr, nz set from r1 */
+Next SetAIData_Unk_44_Flag(void) {
+    AIFlagsResult result = set_ai_data_flags(R0, R5);
+    R1 = result.flags;
+    R3 = result.ai_data;
+    SET_FLAGS_NZ(R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── ClearAIData_Unk_44_Flag ── */
 /* ClearAIData_Unk_44_Flag(r0 = mask, r5 = battle object):
  * clear the bits of `mask` in the AI data's Unk_44 field.
@@ -1656,6 +1681,54 @@ static AIDataFlagsResult set_ai_data_flag_bits(u32 flag_bits, u32 battle_object)
 Next SetAIDataUnk0x48Flag(void) {
     AIDataFlagsResult result = set_ai_data_flag_bits(R0, R5);
     R1 = result.flags;
+    R3 = result.ai_data;
+    RETURN_TO_CALLER();
+}
+
+/* ── ClearAIDataUnk0x48Flag ── */
+/* Clear the given bits in the AI data flags of a battle object's AI data.
+ * Returns the new flags word (r1) and the AI data pointer (r3). */
+typedef struct {
+    u32 flags;
+    u32 ai_data;
+} ClearAIFlagResult;
+
+static ClearAIFlagResult clear_ai_data_flags(u32 clear_mask, u32 battle_object) {
+    ClearAIFlagResult result;
+    result.ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+    result.flags = LD32(result.ai_data + oAIData_Flags) & ~clear_mask;
+    ST32(result.ai_data + oAIData_Flags, result.flags);
+    return result;
+}
+
+/* ClearAIDataUnk0x48Flag(r0 = clear mask, r5 = battle object) -> r1 = new flags, r3 = AI data */
+Next ClearAIDataUnk0x48Flag(void) {
+    ClearAIFlagResult result = clear_ai_data_flags(R0, R5);
+    R1 = result.flags;
+    R3 = result.ai_data;
+    SET_FLAGS_NZ(R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── GetAIDataUnk0x48Flag ── */
+/* GetAIDataUnk0x48Flag: returns the AI data flags of a battle object.
+ * Also returns the AI data pointer, which the original leaves in r3. */
+struct AIDataFlagsResult_GetAIDataUnk0x48Flag {
+    u32 flags;
+    u32 ai_data;
+};
+
+static struct AIDataFlagsResult_GetAIDataUnk0x48Flag read_ai_data_flags_GetAIDataUnk0x48Flag(u32 battle_object) {
+    struct AIDataFlagsResult_GetAIDataUnk0x48Flag result;
+    result.ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+    result.flags = LD32(result.ai_data + oAIData_Flags);
+    return result;
+}
+
+/* GetAIDataUnk0x48Flag(r5 = battle object) -> r0 = flags, r3 = AI data pointer */
+Next GetAIDataUnk0x48Flag(void) {
+    struct AIDataFlagsResult_GetAIDataUnk0x48Flag result = read_ai_data_flags_GetAIDataUnk0x48Flag(R5);
+    R0 = result.flags;
     R3 = result.ai_data;
     RETURN_TO_CALLER();
 }
@@ -2705,6 +2778,142 @@ static u16 basic_battle_object_initialize(u32 object, u32 panelX, u32 panelY,
  * r5 = related object, r6 = damage counter disabler) -> r1 = alliance flags */
 Next BasicBattleObjectInitialize(void) {
     R1 = basic_battle_object_initialize(R0, R1, R2, R3, R5, R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── basicHandleBattleObjectDamage_801156A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r10; } call_object_spawnHiteffect_result;
+/* register form: generated wrapper: object_spawnHiteffect has no typed C interface yet */
+static inline call_object_spawnHiteffect_result call_object_spawnHiteffect(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(object_spawnHiteffect);
+    return (call_object_spawnHiteffect_result){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r3, r4; } call_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE_result;
+/* register form: generated wrapper: calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE has no typed C interface yet */
+static inline call_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE_result call_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE);
+    return (call_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE_result){ R0, R3, R4 };
+}
+
+typedef struct { u32 r3; bool c, v; } call_sprite_clearFinalPalette_result;
+/* register form: generated wrapper: sprite_clearFinalPalette has no typed C interface yet */
+static inline call_sprite_clearFinalPalette_result call_sprite_clearFinalPalette(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_clearFinalPalette);
+    return (call_sprite_clearFinalPalette_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3; } call_sprite_forceWhitePalette_result;
+/* register form: generated wrapper: sprite_forceWhitePalette has no typed C interface yet */
+static inline call_sprite_forceWhitePalette_result call_sprite_forceWhitePalette(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_forceWhitePalette);
+    return (call_sprite_forceWhitePalette_result){ R1, R2, R3 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_basicHandleBattleObjectDamage_801156A;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_basicHandleBattleObjectDamage_801156A call_PlaySoundEffect_basicHandleBattleObjectDamage_801156A(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_basicHandleBattleObjectDamage_801156A){ R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Operands for SET_FLAGS_CMP(a, b) that leave the C and V flags as given. */
+typedef struct {
+    u32 a;
+    u32 b;
+} CmpOperands;
+
+/* Result of the routine: r0, the final r2, and the operands that set C and V. */
+typedef struct {
+    u32 result;
+    u32 r2;
+    CmpOperands flags;
+} DamageOutcome;
+
+/* CMP operands that produce the requested carry and overflow flags. */
+static CmpOperands cmp_operands_for_cv(bool c, bool v) {
+    CmpOperands ops;
+    if (c) {
+        if (v) { ops.a = 0x80000000u; ops.b = 1; }            /* C=1 V=1 */
+        else   { ops.a = 1;           ops.b = 0; }            /* C=1 V=0 */
+    } else {
+        if (v) { ops.a = 0x7FFFFFFFu; ops.b = 0xFFFFFFFFu; }  /* C=0 V=1 */
+        else   { ops.a = 0;           ops.b = 1; }            /* C=0 V=0 */
+    }
+    return ops;
+}
+
+/* Hit path: clear the palette tint; if damage was dealt, flash the object white and
+ * play a hit sound chosen by the damage kind. The kind is also left in r2 unless a
+ * callee overwrites it (the original reloads it into r2 and no later code restores it). */
+static DamageOutcome hit_battle_object(u32 kind, u32 damage, u32 object) {
+    DamageOutcome out;
+    call_sprite_clearFinalPalette_result clear;
+    call_sprite_forceWhitePalette_result white;
+    call_PlaySoundEffect_result_basicHandleBattleObjectDamage_801156A sound;
+
+    clear = call_sprite_clearFinalPalette(object);
+    out.result = 0;
+    out.r2 = kind;
+    out.flags = cmp_operands_for_cv(clear.c, clear.v);
+    if (damage == 0)
+        return out;
+
+    white = call_sprite_forceWhitePalette(object);
+    out.r2 = white.r2;
+    if (kind == 0) {
+        sound = call_PlaySoundEffect_basicHandleBattleObjectDamage_801156A(SOUND_UNK_85, white.r2);
+        out.r2 = sound.r2;
+        out.flags = cmp_operands_for_cv(sound.c, sound.v);
+    } else if (kind == 2) {
+        sound = call_PlaySoundEffect_basicHandleBattleObjectDamage_801156A(0x6D, white.r2);
+        out.r2 = sound.r2;
+        out.flags = cmp_operands_for_cv(sound.c, sound.v);
+    } else {
+        /* No sound: the last flag setter is the kind-vs-2 comparison */
+        out.result = 1;
+        out.flags.a = kind;
+        out.flags.b = 2;
+    }
+    return out;
+}
+
+/* Apply damage to a battle object. Kind 1 skips the HP update. */
+static DamageOutcome basic_handle_battle_object_damage(u32 kind, u32 spawnArg2, u32 object) {
+    DamageOutcome out;
+    u32 damage;
+
+    object = call_object_spawnHiteffect(spawnArg2, object).r5;
+    damage = call_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE(object).r0;
+
+    if (kind != 1) {
+        u32 hp = LD16(object + oBattleObject_HP);
+        ST16(object + oBattleObject_HP, (u16)(hp - damage));
+        /* Original branches on the signed compare of the subtraction: HP still above damage */
+        if ((s32)hp <= (s32)damage) {
+            /* HP ran out: report -1, with C and V clear (from 0 - 1) */
+            out.result = 0xFFFFFFFFu;
+            out.r2 = kind;
+            out.flags = cmp_operands_for_cv(false, false);
+            return out;
+        }
+    }
+    return hit_battle_object(kind, damage, object);
+}
+
+Next basicHandleBattleObjectDamage_801156A(void) {
+    DamageOutcome out = basic_handle_battle_object_damage(R0, R2, R5);
+    R0 = out.result;
+    R2 = out.r2;
+    SET_FLAGS_CMP(out.flags.a, out.flags.b);
     RETURN_TO_CALLER();
 }
 

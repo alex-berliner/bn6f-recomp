@@ -915,6 +915,31 @@ Next SetBattleNaviStatsByte_AllianceFromBattleObject(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── GetBattleNaviStatsHword_AllianceFromBattleObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool c, v; } call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsHword_AllianceFromBattleObject;
+/* register form: generated wrapper: GetBattleNaviStatsAddr has no typed C interface yet */
+static inline call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsHword_AllianceFromBattleObject call_GetBattleNaviStatsAddr_GetBattleNaviStatsHword_AllianceFromBattleObject(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetBattleNaviStatsAddr);
+    return (call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsHword_AllianceFromBattleObject){ R0, R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Read the 16-bit NaviStats field at byte offset `stat_offset` within the
+ * stats block of the battle object's alliance. */
+static u32 navi_stats_hword_for_object(u32 battle_object, u32 stat_offset) {
+    u8 alliance = LD8(battle_object + oBattleObject_Alliance);
+    call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsHword_AllianceFromBattleObject stats = call_GetBattleNaviStatsAddr_GetBattleNaviStatsHword_AllianceFromBattleObject(alliance);
+    return LD16(stats.r0 + stat_offset);
+}
+
+/* r0 = halfword at (NaviStats for the object's alliance) + r1.
+ * r1 and the flags c/v are left as the GetBattleNaviStatsAddr call left them. */
+Next GetBattleNaviStatsHword_AllianceFromBattleObject(void) {
+    R0 = navi_stats_hword_for_object(R5, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── SetCurPETNaviStatsByte ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetNaviStatsIndexGivenCurPETNavi has no typed C interface yet */
@@ -2521,6 +2546,66 @@ Next sub_801486C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── activateCrossHappensHere_8014944 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5; } call_battle_clearAIFlag4000_801596E_result;
+/* register form: generated wrapper: battle_clearAIFlag4000_801596E has no typed C interface yet */
+static inline call_battle_clearAIFlag4000_801596E_result call_battle_clearAIFlag4000_801596E(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_clearAIFlag4000_801596E);
+    return (call_battle_clearAIFlag4000_801596E_result){ R3, R5 };
+}
+
+typedef struct { u32 r0, r2, r3, r5; } call_battleObject_checkAIUnk0x48Flag0x80_801597C_result;
+/* register form: generated wrapper: battleObject_checkAIUnk0x48Flag0x80_801597C has no typed C interface yet */
+static inline call_battleObject_checkAIUnk0x48Flag0x80_801597C_result call_battleObject_checkAIUnk0x48Flag0x80_801597C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_checkAIUnk0x48Flag0x80_801597C);
+    return (call_battleObject_checkAIUnk0x48Flag0x80_801597C_result){ R0, R2, R3, R5 };
+}
+
+/* activateCrossHappensHere_8014944: the callees return r5 (the controller block) in
+ * their results, so ctrl is refreshed after each call. */
+static void activate_cross_happens_here(u32 ctrl, u32 slot_a, u32 slot_b) {
+    if (LD8(ctrl + 3) == 0) {
+        /* Phase 0: clear the AI flag on each live slot's object, then advance to phase 4. */
+        if (LD8(slot_a) != 0xFF) {
+            ctrl = call_battle_clearAIFlag4000_801596E(LD32(slot_a + 8)).r5;
+        }
+        if (LD8(slot_b) != 0xFF) {
+            ctrl = call_battle_clearAIFlag4000_801596E(LD32(slot_b + 8)).r5;
+        }
+        ST8(ctrl + 3, 4);
+        return;
+    }
+
+    /* Phase 1: wait until neither object still carries the AI flag, then reset both slots. */
+    call_battleObject_checkAIUnk0x48Flag0x80_801597C_result res;
+
+    res = call_battleObject_checkAIUnk0x48Flag0x80_801597C(LD32(slot_a + 8));
+    ctrl = res.r5;
+    if (res.r0 != 0) {
+        return;
+    }
+
+    res = call_battleObject_checkAIUnk0x48Flag0x80_801597C(LD32(slot_b + 8));
+    ctrl = res.r5;
+    if (res.r0 != 0) {
+        return;
+    }
+
+    ST8(slot_a, 0xFF);     /* 0xFF marks the slot empty */
+    ST8(slot_b, 0xFF);
+    ST8(ctrl + 1, 8);
+    ST16(ctrl + 2, 0);
+}
+
+/* activateCrossHappensHere_8014944: r5 = controller, r6/r7 = slot records */
+Next activateCrossHappensHere_8014944(void) {
+    activate_cross_happens_here(R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_runBeastOutIntro_801498E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetBattleMode has no typed C interface yet */
@@ -3626,6 +3711,227 @@ Next GetRandomRelativePanelFiltered(void) {
     u32 caller_r4 = R4;
     get_random_relative_panel_filtered_body(R0, R1, R2, R3, R4, R6);
     R4 = caller_r4;    /* the original pops r4 back off the stack on the way out */
+    RETURN_TO_CALLER();
+}
+
+/* ── _GetRandomRelativePanelFiltered ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getAllianceDirection_result;
+/* register form: generated wrapper: object_getAllianceDirection has no typed C interface yet */
+static inline call_object_getAllianceDirection_result call_object_getAllianceDirection(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(object_getAllianceDirection);
+    return (call_object_getAllianceDirection_result){ R0 };
+}
+
+typedef struct { u32 r0, r1, r3, r4, r5; } call_object_checkPanelParameters_result;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result call_object_checkPanelParameters(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result){ R0, R1, R3, R4, R5 };
+}
+
+typedef struct { u32 r0, r2, r3; } call_GetPositiveSignedRNG_result;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result){ R0, R2, R3 };
+}
+
+/* Entries of the list are (dx, dy) signed byte pairs, ended by 0x7F. */
+#define RELATIVE_PANEL_LIST_END 0x7F
+
+/* Scratch layout on the guest stack, relative to the frame base (the SP the original
+ * reaches after push {r4,r6,lr} and sub sp,#0x38). The match buffer starts at offset 0. */
+#define FRAME_PANEL_X       0x1C
+#define FRAME_PANEL_Y       0x20
+#define FRAME_SET_PARAMS    0x24
+#define FRAME_CLEAR_PARAMS  0x28
+#define FRAME_DIRECTION     0x2C
+#define FRAME_REL_PANEL_X   0x30
+#define FRAME_REL_PANEL_Y   0x34
+
+/* Bytes between the caller's SP and the frame base: push {r4,r6,lr} (12) + sub sp,#0x38. */
+#define FRAME_BYTES 0x44
+
+/* Values the adapter writes back. count drives N/Z; the original's last flag-setting
+ * instruction is mov of count, which also clears C and V. */
+typedef struct {
+    u32 r0;     /* panel x (match) or count (no match) */
+    u32 r1;     /* panel y (match) or the last callee's r1 (no match) */
+    u32 r2;     /* count */
+    u32 r3;     /* |quotient| (match) or the last callee's r3 (no match) */
+    u32 count;  /* sets N and Z */
+} RelativePanelResult;
+
+static RelativePanelResult pick_random_relative_panel(u32 panel_x, u32 panel_y, u32 set_params,
+                                                      u32 clear_params, u32 list, u32 alliance,
+                                                      u32 frame) {
+    u32 count = 0;
+    u32 cursor = list;
+    /* Registers the last callee leaves behind when nothing matched. */
+    u32 last_r1 = panel_y;
+    u32 last_r3 = clear_params;
+
+    /* Scratch copies the original leaves on the guest stack. */
+    ST32(frame + FRAME_PANEL_X, panel_x);
+    ST32(frame + FRAME_PANEL_Y, panel_y);
+    ST32(frame + FRAME_SET_PARAMS, set_params);
+    ST32(frame + FRAME_CLEAR_PARAMS, clear_params);
+
+    u32 direction = call_object_getAllianceDirection(alliance).r0;   /* +1 or -1 */
+    ST32(frame + FRAME_DIRECTION, direction);
+
+    s32 dx = (s32)LDS8(cursor);
+    while (dx != RELATIVE_PANEL_LIST_END) {
+        s32 dy = (s32)LDS8(cursor + 1);
+        u32 rel_x = panel_x + (u32)dx * direction;
+        u32 rel_y = panel_y + (u32)dy;
+        ST32(frame + FRAME_REL_PANEL_X, rel_x);
+        ST32(frame + FRAME_REL_PANEL_Y, rel_y);
+
+        call_object_checkPanelParameters_result check =
+            call_object_checkPanelParameters(rel_x, rel_y, set_params, clear_params);
+        last_r1 = check.r1;
+        last_r3 = check.r3;
+
+        if (check.r0 != 0) {
+            /* Pack as the original does: y in the high nibble, x in the low bits. */
+            u8 packed = (u8)((rel_y << 4) | rel_x);
+            ST8(frame + count, packed);
+            count++;
+        }
+
+        cursor += 2;   /* advance to the next (dx, dy) pair */
+        dx = (s32)LDS8(cursor);
+    }
+
+    if (count == 0) {
+        RelativePanelResult none;
+        none.r0 = count;
+        none.r1 = last_r1;
+        none.r2 = count;
+        none.r3 = last_r3;
+        none.count = count;
+        return none;
+    }
+
+    /* Pick one match: RNG divided by count, as the BIOS Div does it
+     * (quotient and remainder truncate toward zero). */
+    s32 rng = (s32)call_GetPositiveSignedRNG().r0;
+    s32 quotient = rng / (s32)count;
+    s32 remainder = rng % (s32)count;
+
+    u32 abs_quotient;
+    if (quotient < 0)
+        abs_quotient = 0u - (u32)quotient;
+    else
+        abs_quotient = (u32)quotient;
+
+    /* Reads at the remainder index exactly as the original's ldrb does. */
+    u32 packed = LD8(frame + (u32)remainder);
+
+    RelativePanelResult picked;
+    picked.r0 = packed & 0x7;     /* panel x: low 3 bits */
+    picked.r1 = packed >> 4;      /* panel y: high nibble */
+    picked.r2 = count;
+    picked.r3 = abs_quotient;
+    picked.count = count;
+    return picked;
+}
+
+/* sub_8015E58(r0 = panel x, r1 = panel y, r2 = set params, r3 = clear params, r4 = list, r6 = alliance) */
+Next _GetRandomRelativePanelFiltered(void) {
+    /* register form: the original keeps its scratch frame on the guest stack, so the
+     * frame is placed at SP - FRAME_BYTES during the call and SP is restored after it. */
+    RelativePanelResult res = pick_random_relative_panel(R0, R1, R2, R3, R4, R6, (SP -= FRAME_BYTES));
+    SP += FRAME_BYTES;
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    SET_FLAGS_ADD(res.count, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── RunSpawnAnimationMaybe_8016380 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battle_object_runPhaseHandler_8016396_result;
+/* register form: generated wrapper: battle_object_runPhaseHandler_8016396 has no typed C interface yet */
+static inline call_battle_object_runPhaseHandler_8016396_result call_battle_object_runPhaseHandler_8016396(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_object_runPhaseHandler_8016396);
+    return (call_battle_object_runPhaseHandler_8016396_result){ R1, R3, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_object_spawnAnimPhaseDispatch_result;
+/* register form: generated wrapper: object_spawnAnimPhaseDispatch has no typed C interface yet */
+static inline call_object_spawnAnimPhaseDispatch_result call_object_spawnAnimPhaseDispatch(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(object_spawnAnimPhaseDispatch);
+    return (call_object_spawnAnimPhaseDispatch_result){ R1, R3, R5, R8, R9, R10, R11, R12 };
+}
+
+/* Registers the spawn-animation step hands back to its caller. */
+typedef struct {
+    u32 r1, r3, r5, r8, r9, r10, r11, r12;
+} SpawnAnimRegs;
+
+/* Spawn animation step for battle object r5. While the object's AI
+ * disable-counter-decrement flag is clear, run its phase handler; otherwise
+ * run the spawn-animation phase dispatcher. Both paths return the registers
+ * the caller reads. */
+static SpawnAnimRegs run_spawn_animation(u32 r2, u32 r3, u32 r4, u32 r5,
+                                         u32 r6, u32 r7, u32 r8, u32 r9,
+                                         u32 r11, u32 r12) {
+    SpawnAnimRegs out;
+    u8 disable_counter = LD8(LD32(r5 + oBattleObject_AIDataPtr)
+                             + oAIData_DisableCounterDecrement);
+
+    if (disable_counter == 0) {
+        call_battle_object_runPhaseHandler_8016396_result res =
+            call_battle_object_runPhaseHandler_8016396(r5);
+        out.r1 = res.r1;
+        out.r3 = res.r3;
+        out.r5 = res.r5;
+        out.r8 = res.r8;
+        out.r9 = res.r9;
+        out.r10 = res.r10;
+        out.r11 = res.r11;
+        out.r12 = res.r12;
+    } else {
+        call_object_spawnAnimPhaseDispatch_result res =
+            call_object_spawnAnimPhaseDispatch(r2, r3, r4, r5, r6, r7, r8, r9, r11, r12);
+        out.r1 = res.r1;
+        out.r3 = res.r3;
+        out.r5 = res.r5;
+        out.r8 = res.r8;
+        out.r9 = res.r9;
+        out.r10 = res.r10;
+        out.r11 = res.r11;
+        out.r12 = res.r12;
+    }
+    return out;
+}
+
+/* RunSpawnAnimationMaybe_8016380: thin adapter. */
+Next RunSpawnAnimationMaybe_8016380(void) {
+    SpawnAnimRegs out = run_spawn_animation(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12);
+    R1 = out.r1, R3 = out.r3, R5 = out.r5, R8 = out.r8,
+    R9 = out.r9, R10 = out.r10, R11 = out.r11, R12 = out.r12;
     RETURN_TO_CALLER();
 }
 

@@ -1062,6 +1062,159 @@ Next sub_813C678(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── applyNavicustPrograms_813C684 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_ZeroFillByByte_result;
+/* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
+static inline call_ZeroFillByByte_result call_ZeroFillByByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByByte);
+    return (call_ZeroFillByByte_result){ R1, R2 };
+}
+
+typedef struct { u32 r7; } call_getWorkAreaPtr_2006CF8_813BD0C_result;
+/* register form: generated wrapper: getWorkAreaPtr_2006CF8_813BD0C has no typed C interface yet */
+static inline call_getWorkAreaPtr_2006CF8_813BD0C_result call_getWorkAreaPtr_2006CF8_813BD0C(void) {
+    GUEST_CALL(getWorkAreaPtr_2006CF8_813BD0C);
+    return (call_getWorkAreaPtr_2006CF8_813BD0C_result){ R7 };
+}
+
+typedef struct { u32 r0, r2; } call_toolkit_getUnk2004190EntryPtr_813B9FC_result;
+/* register form: generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC has no typed C interface yet */
+static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result call_toolkit_getUnk2004190EntryPtr_813B9FC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(toolkit_getUnk2004190EntryPtr_813B9FC);
+    return (call_toolkit_getUnk2004190EntryPtr_813B9FC_result){ R0, R2 };
+}
+
+typedef struct { u32 r0, r2; } call_battleObject_getByIndex_813B780_result;
+/* register form: generated wrapper: battleObject_getByIndex_813B780 has no typed C interface yet */
+static inline call_battleObject_getByIndex_813B780_result call_battleObject_getByIndex_813B780(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_getByIndex_813B780);
+    return (call_battleObject_getByIndex_813B780_result){ R0, R2 };
+}
+
+typedef struct { u32 r7; } call_battle_loadNavicustProgramTable_813BD10_result;
+/* register form: generated wrapper: battle_loadNavicustProgramTable_813BD10 has no typed C interface yet */
+static inline call_battle_loadNavicustProgramTable_813BD10_result call_battle_loadNavicustProgramTable_813BD10(void) {
+    GUEST_CALL(battle_loadNavicustProgramTable_813BD10);
+    return (call_battle_loadNavicustProgramTable_813BD10_result){ R7 };
+}
+
+typedef struct { u32 r7; } call_getWorkAreaPtr_2006CC0_813BD14_result;
+/* register form: generated wrapper: getWorkAreaPtr_2006CC0_813BD14 has no typed C interface yet */
+static inline call_getWorkAreaPtr_2006CC0_813BD14_result call_getWorkAreaPtr_2006CC0_813BD14(void) {
+    GUEST_CALL(getWorkAreaPtr_2006CC0_813BD14);
+    return (call_getWorkAreaPtr_2006CC0_813BD14_result){ R7 };
+}
+
+typedef struct { u32 r2; } call_petnavi_setStat42ToStat3EPlusCounter_803CED4_result;
+/* register form: generated wrapper: petnavi_setStat42ToStat3EPlusCounter_803CED4 has no typed C interface yet */
+static inline call_petnavi_setStat42ToStat3EPlusCounter_803CED4_result call_petnavi_setStat42ToStat3EPlusCounter_803CED4(void) {
+    GUEST_CALL(petnavi_setStat42ToStat3EPlusCounter_803CED4);
+    return (call_petnavi_setStat42ToStat3EPlusCounter_803CED4_result){ R2 };
+}
+
+typedef struct { u32 r2; } call_battle_clearIncompatibleChipSlot_813CEA0_result;
+/* register form: generated wrapper: battle_clearIncompatibleChipSlot_813CEA0 has no typed C interface yet */
+static inline call_battle_clearIncompatibleChipSlot_813CEA0_result call_battle_clearIncompatibleChipSlot_813CEA0(void) {
+    GUEST_CALL(battle_clearIncompatibleChipSlot_813CEA0);
+    return (call_battle_clearIncompatibleChipSlot_813CEA0_result){ R2 };
+}
+
+/* applyNavicustPrograms_813C684: 0813C684-0813C808 THUMB, bn6f asm37_0.s:2203
+ * Clears the active-kind table, runs the work-area list, the battle program list
+ * and the second work-area list, then runs the stat and chip-slot fixups. */
+
+#define ACTIVE_KIND_TABLE   A_byte_2006DD8   /* 8 slots: kind of each program now active */
+#define ACTIVE_KIND_SLOTS   8
+#define NAVICUST_LIST_SIZE  0x31             /* entries walked by the list passes */
+
+/* Calls the handler at a Thumb code address (the original's mov lr, pc; bx r1).
+ * r0 = jump-table offset, r1 = handler, r4 = program ID, r6 = slot, r7 = list base. */
+static void invoke_navicust_program(u32 handler, u32 program_id, u32 slot, u32 base) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = program_id & ~3u;
+    R1 = handler;
+    R4 = program_id;
+    R6 = slot;
+    R7 = base;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Program ID for a 1-based kind stored in a list (0 if the entry is empty). */
+static u32 program_id_for_kind(u32 kind) {
+    u32 entry = call_toolkit_getUnk2004190EntryPtr_813B9FC(kind - 1).r0;
+    return LD16(entry);
+}
+
+/* Runs the handler of the program with this ID for the given list slot. */
+static void run_program(u32 program_id, u32 slot, u32 base) {
+    u32 handler = LD32(A_navicust_jt_NCPs + (program_id & ~3u));
+    invoke_navicust_program(handler, program_id, slot, base);
+}
+
+/* True if `kind` already appears in the active table after `slot`. */
+static bool kind_listed_after(u32 kind, u32 slot) {
+    for (u32 j = slot + 1; j < ACTIVE_KIND_SLOTS; j++) {
+        if (LD8(ACTIVE_KIND_TABLE + j) == kind)
+            return true;
+    }
+    return false;
+}
+
+/* First pass: walks slots 6..0. Records each active program's kind in the active
+ * table, and skips the handler if that kind is already listed in a later slot. */
+static void apply_first_pass(u32 base) {
+    for (s32 slot = 6; slot >= 0; slot--) {
+        u32 kind = LD8(base + (u32)slot);
+        if (kind == 0)
+            continue;
+        u32 program_id = program_id_for_kind(kind);
+        if (program_id == 0)
+            continue;
+        u32 object = call_battleObject_getByIndex_813B780(program_id).r0;
+        u32 object_kind = LD8(object);
+        if (object_kind != 0) {
+            ST8(ACTIVE_KIND_TABLE + (u32)slot, object_kind);
+            if (kind_listed_after(object_kind, (u32)slot))
+                continue;
+        }
+        run_program(program_id, (u32)slot, base);
+    }
+}
+
+/* Second and third passes: run every listed program with a nonzero entry, slots 0..48. */
+static void apply_list_pass(u32 base) {
+    for (u32 slot = 0; slot < NAVICUST_LIST_SIZE; slot++) {
+        u32 kind = LD8(base + slot);
+        if (kind == 0)
+            continue;
+        u32 program_id = program_id_for_kind(kind);
+        if (program_id == 0)
+            continue;
+        run_program(program_id, slot, base);
+    }
+}
+
+static void apply_navicust_programs(void) {
+    call_ZeroFillByByte(ACTIVE_KIND_TABLE, ACTIVE_KIND_SLOTS);
+    apply_first_pass(call_getWorkAreaPtr_2006CF8_813BD0C().r7);
+    apply_list_pass(call_battle_loadNavicustProgramTable_813BD10().r7);
+    apply_list_pass(call_getWorkAreaPtr_2006CC0_813BD14().r7);
+    call_petnavi_setStat42ToStat3EPlusCounter_803CED4();
+    call_battle_clearIncompatibleChipSlot_813CEA0();
+}
+
+Next applyNavicustPrograms_813C684(void) {
+    /* The original pops r4-r7 on return, so restore their entry values afterwards. */
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
+    apply_navicust_programs();
+    R4 = entry_r4; R5 = entry_r5; R6 = entry_r6; R7 = entry_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── navicust_NCP_SlipRunr ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result;

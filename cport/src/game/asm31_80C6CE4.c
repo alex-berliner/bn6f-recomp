@@ -12539,6 +12539,384 @@ Next airspinObject_80D88E0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── airspinObject_init_80D8908 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_airspinObject_init_80D8908(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r0; } call_object_getPanelParameters_result_airspinObject_init_80D8908;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result_airspinObject_init_80D8908 call_object_getPanelParameters_airspinObject_init_80D8908(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result_airspinObject_init_80D8908){ R0 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_airspinObject_init_80D8908;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result_airspinObject_init_80D8908 call_spawn_t1_0x0_EffectObject_airspinObject_init_80D8908(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result_airspinObject_init_80D8908){ R3, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: clearEntryOfBattleStateBattleObjectList_800F656 has no typed C interface yet */
+static inline void call_clearEntryOfBattleStateBattleObjectList_800F656_airspinObject_init_80D8908(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(clearEntryOfBattleStateBattleObjectList_800F656);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_airspinObject_init_80D8908;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_airspinObject_init_80D8908 call_object_freeMemory_airspinObject_init_80D8908(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_airspinObject_init_80D8908){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_battleObject_initSpriteAndCollision_8011504_result_airspinObject_init_80D8908;
+/* register form: generated wrapper: battleObject_initSpriteAndCollision_8011504 has no typed C interface yet */
+static inline call_battleObject_initSpriteAndCollision_8011504_result_airspinObject_init_80D8908 call_battleObject_initSpriteAndCollision_8011504_airspinObject_init_80D8908(u32 r0, u32 r1, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battleObject_initSpriteAndCollision_8011504);
+    return (call_battleObject_initSpriteAndCollision_8011504_result_airspinObject_init_80D8908){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0; } call_object_getFrontDirection_result_airspinObject_init_80D8908;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_airspinObject_init_80D8908 call_object_getFrontDirection_airspinObject_init_80D8908(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_airspinObject_init_80D8908){ R0 };
+}
+
+typedef struct { u32 r2; } call_battle_stepToFrontPanel_80D8BBC_result;
+/* register form: generated wrapper: battle_stepToFrontPanel_80D8BBC has no typed C interface yet */
+static inline call_battle_stepToFrontPanel_80D8BBC_result call_battle_stepToFrontPanel_80D8BBC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_stepToFrontPanel_80D8BBC);
+    return (call_battle_stepToFrontPanel_80D8BBC_result){ R2 };
+}
+
+typedef struct { u32 r3; } call_sprite_setPalette_result_airspinObject_init_80D8908;
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline call_sprite_setPalette_result_airspinObject_init_80D8908 call_sprite_setPalette_airspinObject_init_80D8908(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+    return (call_sprite_setPalette_result_airspinObject_init_80D8908){ R3 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_airspinObject_init_80D8908;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_airspinObject_init_80D8908 call_PlaySoundEffect_airspinObject_init_80D8908(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_airspinObject_init_80D8908){ R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_airspinObject_update_80D8988_result;
+/* register form: generated wrapper: airspinObject_update_80D8988 has no typed C interface yet */
+static inline call_airspinObject_update_80D8988_result call_airspinObject_update_80D8988(u32 r4, u32 r5, u32 r7, u32 r8) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
+    GUEST_CALL(airspinObject_update_80D8988);
+    return (call_airspinObject_update_80D8988_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+/* airspinObject_init_80D8908: 080D8908-080D8986
+ * Places the airspin object on its panel. If the panel allows it, the spin starts;
+ * otherwise a fizzle effect is spawned and the object is freed. */
+
+/* Blocked panel: spawn the fizzle effect at the stored position, then remove the object. */
+static void airspin_despawn(u32 obj) {
+    u32 x = LD32(obj + 0x34);
+    u32 y = LD32(obj + 0x38);
+    u32 z = LD32(obj + 0x3C) + (0x10u << 16);
+    u32 effect = call_spawn_t1_0x0_EffectObject_airspinObject_init_80D8908(x, y, z, 0x14).r5;
+    call_clearEntryOfBattleStateBattleObjectList_800F656_airspinObject_init_80D8908(effect);
+    call_object_freeMemory_airspinObject_init_80D8908(effect);
+}
+
+/* Usable panel: initialize the sprite and collision, then start the airspin. */
+static void airspin_activate(u32 obj, u32 entry_r6, u32 entry_r7, u32 entry_r8) {
+    u32 obj2 = call_battleObject_initSpriteAndCollision_8011504_airspinObject_init_80D8908(0xC41, 0xE0F0300, obj,
+                                                                entry_r6, entry_r7).r5;
+    ST8(obj2 + oObjectHeader_Flags, (u8)(LD8(obj2 + oObjectHeader_Flags) | 2));
+
+    /* Horizontal speed: 1.0 (16.16) in the facing direction. */
+    u32 dir = call_object_getFrontDirection_airspinObject_init_80D8908(obj2).r0;
+    ST32(obj2 + oBattleObject_XVelocity, dir * 0x40000);
+    ST16(obj2 + oBattleObject_Timer2, 4);
+    ST16(obj2 + oBattleObject_NameID, 0xE5);
+    ST16(obj2 + oBattleObject_HP, 0x190);
+    ST16(obj2 + oBattleObject_MaxHP, 0x190);
+
+    u32 step_r2 = call_battle_stepToFrontPanel_80D8BBC(obj2).r2;
+    u32 palette = (u32)LD8(obj2 + oBattleObject_Param1) << 2;
+    call_sprite_setPalette_airspinObject_init_80D8908(palette, obj2);
+
+    /* PlaySoundEffect takes r2 as the front-panel step left it. */
+    call_PlaySoundEffect_result_airspinObject_init_80D8908 sfx = call_PlaySoundEffect_airspinObject_init_80D8908(0x21 + 0xFF, step_r2);
+    ST32(sfx.r5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+    call_airspinObject_update_80D8988(sfx.r4, sfx.r5, sfx.r7, entry_r8);
+}
+
+static void airspin_init(u32 obj, u32 entry_r6, u32 entry_r7, u32 entry_r8) {
+    call_object_setCoordinatesFromPanels_airspinObject_init_80D8908(obj);
+    ST32(obj + oBattleObject_Z, 0);
+
+    u32 panel = call_object_getPanelParameters_airspinObject_init_80D8908(LD8(obj + oBattleObject_PanelX),
+                                               LD8(obj + oBattleObject_PanelY)).r0;
+    /* Spin only if bit 0x10 is set and none of the 0x3800000 bits are set. */
+    if ((panel & 0x10) != 0 && (panel & 0x3800000) == 0)
+        airspin_activate(obj, entry_r6, entry_r7, entry_r8);
+    else
+        airspin_despawn(obj);
+}
+
+Next airspinObject_init_80D8908(void) {
+    u32 saved_r4 = R4;      /* r4 is preserved across the call */
+    u32 return_lr = LR;     /* lr is clobbered by the calls below */
+    airspin_init(R5, R6, R7, R8);
+    R4 = saved_r4;
+    LR = return_lr;
+    RETURN_TO_CALLER();
+}
+
+/* ── airspinObject_update_80D8988 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result_airspinObject_update_80D8988;
+/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
+static inline call_object_removeCollisionData_result_airspinObject_update_80D8988 call_object_removeCollisionData_airspinObject_update_80D8988(u32 r4, u32 r5, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(object_removeCollisionData);
+    return (call_object_removeCollisionData_result_airspinObject_update_80D8988){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7, r10; bool v; } call_basicHandleBattleObjectDamage_801156A_result;
+/* register form: generated wrapper: basicHandleBattleObjectDamage_801156A has no typed C interface yet */
+static inline call_basicHandleBattleObjectDamage_801156A_result call_basicHandleBattleObjectDamage_801156A(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(basicHandleBattleObjectDamage_801156A);
+    return (call_basicHandleBattleObjectDamage_801156A_result){ R0, R4, R5, R6, R7, R10, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_spawn_t1_0x0_EffectObject_result_airspinObject_update_80D8988;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result_airspinObject_update_80D8988 call_spawn_t1_0x0_EffectObject_airspinObject_update_80D8988(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result_airspinObject_update_80D8988){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_airspinObject_update_80D8988;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_airspinObject_update_80D8988 call_PlaySoundEffect_airspinObject_update_80D8988(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_airspinObject_update_80D8988){ R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3; bool c, v; } call_object_isCurrentPanelSolid_result;
+/* register form: generated wrapper: object_isCurrentPanelSolid has no typed C interface yet */
+static inline call_object_isCurrentPanelSolid_result call_object_isCurrentPanelSolid(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_isCurrentPanelSolid);
+    return (call_object_isCurrentPanelSolid_result){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: object_getFlag2 has no typed C interface yet */
+static inline u32 call_object_getFlag2(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag2);
+    return R0;
+}
+
+typedef struct { u32 r1; bool z, n; } call_battle_isTimeStop_result_airspinObject_update_80D8988;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_airspinObject_update_80D8988 call_battle_isTimeStop_airspinObject_update_80D8988(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_airspinObject_update_80D8988){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battle_dispatchDestroyEvents_802EF5C_result;
+/* register form: generated wrapper: battle_dispatchDestroyEvents_802EF5C has no typed C interface yet */
+static inline call_battle_dispatchDestroyEvents_802EF5C_result call_battle_dispatchDestroyEvents_802EF5C_airspinObject_update_80D8988(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_dispatchDestroyEvents_802EF5C);
+    return (call_battle_dispatchDestroyEvents_802EF5C_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2; bool c, v; } call_clearEntryOfBattleStateBattleObjectList_800F656_result;
+/* register form: generated wrapper: clearEntryOfBattleStateBattleObjectList_800F656 has no typed C interface yet */
+static inline call_clearEntryOfBattleStateBattleObjectList_800F656_result call_clearEntryOfBattleStateBattleObjectList_800F656_airspinObject_update_80D8988(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(clearEntryOfBattleStateBattleObjectList_800F656);
+    return (call_clearEntryOfBattleStateBattleObjectList_800F656_result){ R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_airspinObject_update_80D8988;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_airspinObject_update_80D8988 call_object_clearCollisionRegion_airspinObject_update_80D8988(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_airspinObject_update_80D8988){ R1 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7, r8; bool z, n, c, v; } call_object_presentCollisionData_result_airspinObject_update_80D8988;
+/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
+static inline call_object_presentCollisionData_result_airspinObject_update_80D8988 call_object_presentCollisionData_airspinObject_update_80D8988(u32 r1, u32 r5, u32 r8) {
+    R1 = r1;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(object_presentCollisionData);
+    return (call_object_presentCollisionData_result_airspinObject_update_80D8988){ R0, R1, R2, R3, R5, R6, R7, R8, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* airspinObject_update_80D8988 (080D8988-080D8A3C): per-frame update of an airspin battle object.
+ * Removes its collision data, then either reacts to a hit or acts on the panel under it.
+ * Always ends by presenting the object's collision data again.
+ * r4 is preserved: the original pushes it on entry and pops it on exit. */
+
+#define AIRSPIN_HIT_FLAGS 0xF800002u     /* collision flags that count as a hit */
+#define AIRSPIN_CONTACT_FLAG 0x800u      /* collision flag that bumps Param2 */
+#define AIRSPIN_PANEL_FLAG 0x20u         /* bit of the byte at collision+0x76 that bumps Param2 */
+#define AIRSPIN_FLAG2_FORCE 0x8000u      /* object flag2 bit that forces action 0x10 once */
+#define AIRSPIN_FORCED_ACTION 0x10
+#define AIRSPIN_COLLISION_BYTE 0x76
+
+/* Spawns the effect whose position triple sits at object+0x34 (r1-r3), with r4 = effect_param. */
+static call_spawn_t1_0x0_EffectObject_result_airspinObject_update_80D8988 spawn_object_effect(u32 object, u32 effect_param) {
+    u32 position = object + 0x34;
+    return call_spawn_t1_0x0_EffectObject_airspinObject_update_80D8988(LD32(position), LD32(position + 4),
+                                          LD32(position + 8), effect_param);
+}
+
+/* Takes the object out of battle and returns r1 as left by the last call
+ * (object_clearCollisionRegion), which the following present call takes as input. */
+static u32 destroy_object_airspinObject_update_80D8988(u32 object) {
+    call_battle_dispatchDestroyEvents_802EF5C_airspinObject_update_80D8988(object);
+    call_clearEntryOfBattleStateBattleObjectList_800F656_airspinObject_update_80D8988(object);
+    u32 leftover_r1 = call_object_clearCollisionRegion_airspinObject_update_80D8988(object).r1;
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    return leftover_r1;
+}
+
+/* Hit reaction: bomb-hit effect and sound, then the object is destroyed.
+ * Returns r1 for the present call. */
+static u32 hit_reaction(u32 object) {
+    call_spawn_t1_0x0_EffectObject_result_airspinObject_update_80D8988 effect = spawn_object_effect(object, 0);
+    call_PlaySoundEffect_airspinObject_update_80D8988(SOUND_HIT_BOMB_1, effect.r2);
+    return destroy_object_airspinObject_update_80D8988(object);
+}
+
+/* Presents the object's collision data. r1 comes from the caller's last call. */
+static void present_object(u32 r1, u32 object, u32 r8) {
+    call_object_presentCollisionData_airspinObject_update_80D8988(r1, object, r8);
+}
+
+/* register form: the action handler is entered through a jump table with `mov lr, pc; bx r1`.
+ * It takes the action's table offset in r0 and may leave anything in r1-r12. */
+static void call_action_handler_airspinObject_update_80D8988(u32 handler, u32 action) {
+    R0 = action;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* register form: the handler's leftover r1, r5 and r8 are the inputs of object_presentCollisionData.
+ * A C helper returns only r0, so the present call that follows the handler reads those
+ * registers directly right after the handler returns. */
+static void run_action_and_present(u32 object) {
+    u32 action = LD8(object + oBattleObject_CurAction);
+    call_action_handler_airspinObject_update_80D8988(LD32(A_off_80D8A28 + action), action);
+    call_object_presentCollisionData_airspinObject_update_80D8988(R1, R5, R8);
+}
+
+/* Solid panel: the object acts unless time is stopped. */
+static void airspin_on_solid_panel(u32 object, u32 entry_r8) {
+    /* Flag 0x8000 switches the object to action 0x10 once, then runs that action without the time check. */
+    if ((call_object_getFlag2(object) & AIRSPIN_FLAG2_FORCE) != 0 &&
+        LD8(object + oBattleObject_CurAction) != AIRSPIN_FORCED_ACTION) {
+        ST8(object + oBattleObject_CurAction, AIRSPIN_FORCED_ACTION);
+        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        run_action_and_present(object);
+        return;
+    }
+    call_battle_isTimeStop_result_airspinObject_update_80D8988 time_stop = call_battle_isTimeStop_airspinObject_update_80D8988();
+    if (time_stop.z) {
+        run_action_and_present(object);
+    } else {
+        present_object(time_stop.r1, object, entry_r8);
+    }
+}
+
+/* No hit: count contact flags, then act on the panel under the object. */
+static void airspin_normal_frame(u32 object, u32 entry_r8) {
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 flags = LD32(collision + oCollisionData_FlagsFromCollision);
+
+    if ((flags & AIRSPIN_CONTACT_FLAG) != 0 ||
+        (LD8(collision + AIRSPIN_COLLISION_BYTE) & AIRSPIN_PANEL_FLAG) != 0) {
+        u8 param2 = LD8(object + oBattleObject_Param2);
+        ST8(object + oBattleObject_Param2, param2 + 1);
+    }
+
+    call_object_isCurrentPanelSolid_result panel = call_object_isCurrentPanelSolid(object);
+    if (panel.r0 == 0) {
+        /* Not solid: the object falls away with its own effect. */
+        spawn_object_effect(object, 0x14);
+        present_object(destroy_object_airspinObject_update_80D8988(object), object, entry_r8);
+        return;
+    }
+    airspin_on_solid_panel(object, entry_r8);
+}
+
+static void airspin_update_airspinObject_update_80D8988(u32 object, u32 entry_r4, u32 entry_r7, u32 entry_r8) {
+    call_object_removeCollisionData_result_airspinObject_update_80D8988 removed =
+        call_object_removeCollisionData_airspinObject_update_80D8988(entry_r4, object, entry_r7);
+    call_basicHandleBattleObjectDamage_801156A_result damage =
+        call_basicHandleBattleObjectDamage_801156A(0, removed.r2, object);
+
+    /* A negative damage result, or a hit flag in the collision data, is a hit. */
+    if ((s32)damage.r0 < 0 ||
+        (LD32(LD32(object + oBattleObject_CollisionDataPtr) + oCollisionData_FlagsFromCollision)
+             & AIRSPIN_HIT_FLAGS) != 0) {
+        present_object(hit_reaction(object), object, entry_r8);
+        return;
+    }
+    airspin_normal_frame(object, entry_r8);
+}
+
+Next airspinObject_update_80D8988(void) {
+    u32 entry_r4 = R4;
+    airspin_update_airspinObject_update_80D8988(R5, entry_r4, R7, R8);
+    R4 = entry_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── object_updateSlideMovement ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_canSlideOntoPanel has no typed C interface yet */

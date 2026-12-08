@@ -13041,6 +13041,130 @@ Next ai_chargeAttack_step_80FFD6A(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_chargeShotAttackStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_battle_spawnRelatedType4Object_result;
+/* register form: generated wrapper: battle_spawnRelatedType4Object has no typed C interface yet */
+static inline call_battle_spawnRelatedType4Object_result call_battle_spawnRelatedType4Object(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_spawnRelatedType4Object);
+    return (call_battle_spawnRelatedType4Object_result){ R0, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3; } call_object_setCounterTime_result_ai_chargeShotAttackStep;
+/* register form: generated wrapper: object_setCounterTime has no typed C interface yet */
+static inline call_object_setCounterTime_result_ai_chargeShotAttackStep call_object_setCounterTime_ai_chargeShotAttackStep(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setCounterTime);
+    return (call_object_setCounterTime_result_ai_chargeShotAttackStep){ R1, R2, R3 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_ai_attackSpawnThreeAhead_result;
+/* register form: generated wrapper: ai_attackSpawnThreeAhead has no typed C interface yet */
+static inline call_ai_attackSpawnThreeAhead_result call_ai_attackSpawnThreeAhead(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(ai_attackSpawnThreeAhead);
+    return (call_ai_attackSpawnThreeAhead_result){ R1, R2, R3, R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result_ai_chargeShotAttackStep;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_ai_chargeShotAttackStep call_PlaySoundEffect_ai_chargeShotAttackStep(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_ai_chargeShotAttackStep){ R1, R2, R3, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define CHARGE_ELEMENT_ARMED   4
+#define CHARGE_ANIM_CHARGING   6
+#define CHARGE_ANIM_FIRING     7
+#define CHARGE_SOUND_FIRE      0xBA
+#define CHARGE_COUNTER_TIME    0xC
+#define CHARGE_TIMER_BIAS      0xF
+#define CHARGE_HIT_ELEMENT     0x10
+
+/* r1 is the value the step leaves in r1. r4 is the caller's value, which the
+ * original's push/pop restores on every path. */
+typedef struct {
+    u32 r1;
+    u32 r4;
+} charge_step_result;
+
+/* Charge-shot attack step. Uses the same AI attack vars as the other attack steps.
+ * Arming happens on the first step. Later steps count the 16-bit step timer down
+ * and fire when it reaches the cycle count. */
+static charge_step_result ai_charge_shot_attack_step(u32 spawnArg1, u32 spawnArg2, u32 spawnArg3,
+                                                     u32 entryR4, u32 battleObj, u32 attackVars)
+{
+    charge_step_result res;
+    res.r4 = entryR4;
+
+    if (LD8(attackVars + oAIAttackVars_AttackElement) == 0) {
+        /* First step: arm the charge, spawn the charge effect, start the countdown. */
+        ST8(attackVars + oAIAttackVars_AttackElement, CHARGE_ELEMENT_ARMED);
+        ST8(battleObj + oBattleObject_CurAnim, CHARGE_ANIM_CHARGING);
+
+        call_battle_spawnRelatedType4Object_result spawn =
+            call_battle_spawnRelatedType4Object(spawnArg1, spawnArg2, spawnArg3, 0, battleObj);
+        battleObj = spawn.r5;
+        attackVars = spawn.r7;
+        ST32(attackVars + oAIAttackVars_ScratchVar, spawn.r0);
+
+        call_object_setCounterTime_result_ai_chargeShotAttackStep counter =
+            call_object_setCounterTime_ai_chargeShotAttackStep(CHARGE_COUNTER_TIME, battleObj);
+
+        u32 cycles = LD8(attackVars + oAIAttackVars_TimerOrCycles);
+        ST16(attackVars + oAIAttackVars_StepTimer, cycles + CHARGE_TIMER_BIAS);
+        res.r1 = counter.r1;
+        return res;
+    }
+
+    /* Later steps: count the 16-bit step timer down. A zero timer wraps to
+     * 0xFFFFFFFF in the original's 32-bit register, so keep the same width here. */
+    u32 stepTimer = (u32)LD16(attackVars + oAIAttackVars_StepTimer) - 1;
+    ST16(attackVars + oAIAttackVars_StepTimer, stepTimer);
+    u32 cycles = LD8(attackVars + oAIAttackVars_TimerOrCycles);
+
+    if (stepTimer == cycles) {
+        /* Countdown reached the cycle count: fire the shot. */
+        call_ai_attackSpawnThreeAhead_result ahead =
+            call_ai_attackSpawnThreeAhead(battleObj, attackVars);
+        battleObj = ahead.r5;
+        ST8(battleObj + oBattleObject_CurAnim, CHARGE_ANIM_FIRING);
+
+        call_PlaySoundEffect_result_ai_chargeShotAttackStep sound = call_PlaySoundEffect_ai_chargeShotAttackStep(CHARGE_SOUND_FIRE, ahead.r2);
+        res.r1 = sound.r1;
+        return res;
+    }
+
+    if ((s32)stepTimer > 0) {
+        res.r1 = cycles;
+        return res;
+    }
+
+    /* Countdown ran out without reaching the cycle count: set the hit element. */
+    ST16(attackVars + oAIAttackVars_HitElement, CHARGE_HIT_ELEMENT);
+    res.r1 = cycles;
+    return res;
+}
+
+/* ai_chargeShotAttackStep(r1, r2, r3, r4 (preserved), r5 = battle object, r7 = attack vars) -> r1 */
+Next ai_chargeShotAttackStep(void) {
+    /* register form: the spawn wrapper overwrites r4 and the original restores it with pop,
+     * so the entry value is passed in and written back after the call. */
+    charge_step_result res = ai_charge_shot_attack_step(R1, R2, R3, R4, R5, R7);
+    R1 = res.r1;
+    R4 = res.r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_chipAttackTick ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_sub_80E71B8_result;
@@ -13489,6 +13613,104 @@ Next enemy_applyVersionChange_81095D0(void) {
 /* ── nullsub_13 ── */
 /* nullsub_13: does nothing; kept as a placeholder for an empty hook point. */
 Next nullsub_13(void) {
+    RETURN_TO_CALLER();
+}
+
+/* ── FindBattleActorsWithNonzeroParam_ReturnCountAndSum ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_object_getEnemyByNameRange_result;
+/* register form: generated wrapper: object_getEnemyByNameRange has no typed C interface yet */
+static inline call_object_getEnemyByNameRange_result call_object_getEnemyByNameRange(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_getEnemyByNameRange);
+    return (call_object_getEnemyByNameRange_result){ R0, R3, R4, R5, R6, R7 };
+}
+
+/* FindBattleActorsWithNonzeroParam_ReturnCountAndSum (0x08109630)
+ * Counts the nonzero parameter slots of the enemy actors found by object_getEnemyByNameRange
+ * and sums them. Returns the count (r0) and the sum (r1). The original pops r4, r6 and r7
+ * from its frame on return, so the caller's values are restored. */
+
+typedef struct {
+    u32 count;          /* r0 */
+    u32 sum;            /* r1 */
+    u32 restored_r4;    /* caller's r4, restored by the original's pop */
+    u32 restored_r6;    /* caller's r6, restored by the original's pop */
+    u32 restored_r7;    /* caller's r7, restored by the original's pop */
+} NonzeroParamSum;
+
+/* offset:       r0, byte offset of the parameter inside each actor
+ * sum_in:       r1, returned unchanged when no actors are found
+ * r2_in:        r2, passed through to the lookup
+ * battle_object: r5, its Alliance selects which enemies are searched
+ * entry_r4/6/7: the caller's values, returned unchanged */
+static NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in,
+                                           u32 battle_object, u32 entry_r4,
+                                           u32 entry_r6, u32 entry_r7) {
+    NonzeroParamSum result;
+    call_object_getEnemyByNameRange_result found;
+    u32 alliance;
+    u32 buffer;
+    u32 count;
+    u32 sum;
+    u32 cursor;
+    u32 i;
+
+    alliance = LD8(battle_object + oBattleObject_Alliance);
+
+    /* register form: the lookup writes an actor pointer list into a 0x10-byte stack buffer
+     * whose guest address is passed in r0, so the buffer is carved from SP for the call */
+    SP -= 0x20;
+    buffer = SP;
+    found = call_object_getEnemyByNameRange(buffer, sum_in, r2_in, alliance, 0,
+                                            battle_object, offset, buffer);
+
+    /* The lookup returns the actor count in r0 and the pointer-list base in r7.
+     * The original counts from the returned r4 value. */
+    count = found.r4;
+    sum = sum_in;
+
+    if ((s32)found.r0 > 0) {
+        sum = 0;                    /* the scan path starts the sum at zero */
+        cursor = found.r7;
+        for (i = 0; i < found.r0; i++) {
+            u32 actor_ptr = LD32(cursor);
+            u32 value = LD32(actor_ptr + found.r6);
+            if (value != 0) {
+                count++;
+                sum += value;
+            }
+            cursor += 4;
+        }
+    }
+
+    /* register form: release the stack buffer carved above */
+    SP += 0x20;
+
+    result.count = count;
+    result.sum = sum;
+    result.restored_r4 = entry_r4;
+    result.restored_r6 = entry_r6;
+    result.restored_r7 = entry_r7;
+    return result;
+}
+
+/* Thin adapter: r0 = offset, r1 = sum in, r2 = r2 in, r5 = battle object. */
+Next FindBattleActorsWithNonzeroParam_ReturnCountAndSum(void) {
+    NonzeroParamSum result = find_nonzero_params(R0, R1, R2, R5, R4, R6, R7);
+    R0 = result.count;
+    R1 = result.sum;
+    R4 = result.restored_r4;
+    R6 = result.restored_r6;
+    R7 = result.restored_r7;
+    SET_FLAGS_ADD(R0, 0);   /* original's last flag setter: mov r0, r4 (ADDS r4, #0), so C = 0 */
     RETURN_TO_CALLER();
 }
 

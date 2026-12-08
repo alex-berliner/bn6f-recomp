@@ -3011,6 +3011,48 @@ Next ClearCustGauge(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── SetCustGauge ── */
+/* SetCustGauge: clamp the customization gauge to 0x4000 (signed compare) and
+ * store it as a halfword at eStruct2035280 + 0x20. Returns the stored value. */
+static u32 set_cust_gauge(u32 requested) {
+    u32 gauge = requested;
+    if ((s32)requested > 0x4000)
+        gauge = 0x4000;
+    ST16(A_eStruct2035280 + 0x20, gauge);
+    return gauge;
+}
+
+/* The flags come from the last flag-setting instruction. On the clamp path that
+ * is the MOV of 0x4000, which leaves C clear and V clear. The compare pair below
+ * reproduces those flags with SET_FLAGS_CMP: (0x4000 - 0x4001) gives C = 0, V = 0.
+ * On the normal path the flags are those of cmp(requested, 0x4000). */
+typedef struct {
+    u32 lhs;
+    u32 rhs;
+} CustGaugeFlagOperands;
+
+static CustGaugeFlagOperands cust_gauge_flag_operands(u32 requested) {
+    CustGaugeFlagOperands ops;
+    if ((s32)requested > 0x4000) {
+        ops.lhs = 0x4000;
+        ops.rhs = 0x4001;
+    } else {
+        ops.lhs = requested;
+        ops.rhs = 0x4000;
+    }
+    return ops;
+}
+
+/* SetCustGauge(r0 = gauge) -> r0 = stored gauge; flags C/V as above.
+ * r1 is left as the original leaves it (restored from the stack). */
+Next SetCustGauge(void) {
+    u32 requested = R0;
+    CustGaugeFlagOperands flags = cust_gauge_flag_operands(requested);
+    R0 = set_cust_gauge(requested);
+    SET_FLAGS_CMP(flags.lhs, flags.rhs);
+    RETURN_TO_CALLER();
+}
+
 /* ── GetCustGauge ── */
 /* The custom gauge (0 to 0x4000), kept as a halfword at +0x20 of the battle
  * HUD struct (2035280). */

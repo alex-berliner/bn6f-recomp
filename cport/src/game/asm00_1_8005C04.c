@@ -817,6 +817,24 @@ Next sub_80062EC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── IsScreenFadeActive ── */
+/* Read the ActiveFlag byte of the screen-fade entry at fade_offset.
+ * The original keeps this byte in r0 and returns it. */
+static u32 screen_fade_active_flag(u32 fade_offset) {
+    return LD8(A_eScreenFade + fade_offset + oScreenFade_ActiveFlag);
+}
+
+/* IsScreenFadeActive (080062F8): checks the first fade entry (offset 0).
+ * Outputs: r0 = active flag byte, r1 = 1, r3 = 0, flags set by CMP r0, r1.
+ * The second entry at 080062FC uses offset oScreenFade_Size and is not part of this adapter. */
+Next IsScreenFadeActive(void) {
+    R3 = 0;
+    R0 = screen_fade_active_flag(R3);
+    R1 = 1;
+    SET_FLAGS_CMP(R0, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── subsystem_triggerTransition_800630A ── */
 #define SCREEN_FADE_SLOTS      2
 #define SCREEN_FADE_SLOT_SIZE  0x20

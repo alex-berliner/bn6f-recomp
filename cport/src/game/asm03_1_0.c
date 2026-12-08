@@ -644,6 +644,108 @@ Next gfxTransfer_8033DA0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── RenderMapName_8033EE8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_RenderMapName_8033EE8;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_RenderMapName_8033EE8 call_TestEventFlagFromImmediate_RenderMapName_8033EE8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_RenderMapName_8033EE8){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; } call_IsCutsceneScriptNonNull_result;
+/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
+static inline call_IsCutsceneScriptNonNull_result call_IsCutsceneScriptNonNull(void) {
+    GUEST_CALL(IsCutsceneScriptNonNull);
+    return (call_IsCutsceneScriptNonNull_result){ R0 };
+}
+
+/* register form: generated wrapper: getCurrentMapBgm_811F290 has no typed C interface yet */
+static inline u32 call_getCurrentMapBgm_811F290(void) {
+    GUEST_CALL(getCurrentMapBgm_811F290);
+    return R0;
+}
+
+typedef struct { u32 r0, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result){ R0, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline void call_CopyByEightWords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyByEightWords);
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Map-name banner: draw the current map's name into the text layer unless
+ * a cutscene script is running. */
+
+/* Draws the map name and its tile border. */
+static void draw_map_name(void) {
+    u32 bgm = call_getCurrentMapBgm_811F290();
+    /* renderTextGfx returns the number of text rows it used */
+    u32 text_rows = call_renderTextGfx_8045F8C(A_TextScriptMapNames, bgm, A_unk_2027400,
+                                               0x600D000, 0xB, 1, A_dword_86B7AE0, 0).r0;
+    call_CopyByEightWords(A_dword_86BEAE0, A_unk_3001B20, 0x20);
+    /* Border tiles start below the rows of text, 0x1E rows high in total */
+    call_CopyBackgroundTiles(0x1E - text_rows, 0x12, 0, A_byte_8033F50, 0xC, 2);
+}
+
+/* Returns true when the name should be drawn: the map-name event flag is set,
+ * or the cutscene script value is 1 or less. When the flag is clear, the
+ * script value is stored in *cutscene_state so the caller can compare it. */
+static bool should_draw_map_name(u32 *cutscene_state) {
+    /* TestEventFlag: Z clear when the flag is set */
+    if (!call_TestEventFlagFromImmediate_RenderMapName_8033EE8(0x17, 0x31).z)
+        return true;
+    *cutscene_state = call_IsCutsceneScriptNonNull().r0;
+    /* Signed compare, as the original's bgt: skip drawing only when value > 1 */
+    return (s32)*cutscene_state <= 1;
+}
+
+/* register form: the early-exit path ends on `cmp r0, #1`, while the drawing
+ * path ends with the flags left by CopyBackgroundTiles. The flags are set only
+ * on the early-exit path, so the choice cannot be made without a branch here. */
+Next RenderMapName_8033EE8(void) {
+    /* The original pops r4-r7 on every path, so they must end as they started */
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
+    u32 cutscene = 0;
+    if (should_draw_map_name(&cutscene)) {
+        draw_map_name();
+    } else {
+        SET_FLAGS_CMP(cutscene, 1);
+    }
+    R4 = entry_r4, R5 = entry_r5, R6 = entry_r6, R7 = entry_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── doPETEffect_8033fc0 ── */
 /* doPETEffect_8033fc0(r0 = PET effect index):
  * Records the requested PET effect in the eS2011E30 state block and

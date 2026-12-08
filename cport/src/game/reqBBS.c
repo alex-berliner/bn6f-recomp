@@ -317,6 +317,90 @@ Next OpenReqBBSMenu813F474(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── UpdateReqBBSMenu813F550 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
+static inline void call_SetRenderInfoLCDControl(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetRenderInfoLCDControl);
+}
+
+typedef struct { u32 r3; bool z, n, v; } call_IsScreenFadeActive_result_UpdateReqBBSMenu813F550;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_UpdateReqBBSMenu813F550 call_IsScreenFadeActive_UpdateReqBBSMenu813F550(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_UpdateReqBBSMenu813F550){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r5, r10, r11; } call_reqBBS_8140358_result;
+/* register form: generated wrapper: reqBBS_8140358 has no typed C interface yet */
+static inline call_reqBBS_8140358_result call_reqBBS_8140358(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(reqBBS_8140358);
+    return (call_reqBBS_8140358_result){ R5, R10, R11 };
+}
+
+typedef struct { u32 r5, r10, r11; } call_reqBBS_813F8F0_result_UpdateReqBBSMenu813F550;
+/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
+static inline call_reqBBS_813F8F0_result_UpdateReqBBSMenu813F550 call_reqBBS_813F8F0_UpdateReqBBSMenu813F550(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813F8F0);
+    return (call_reqBBS_813F8F0_result_UpdateReqBBSMenu813F550){ R5, R10, R11 };
+}
+
+/* register form: generated wrapper: reqBBS_animateCursor has no typed C interface yet */
+static inline void call_reqBBS_animateCursor(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_animateCursor);
+}
+
+typedef struct {
+    u32 r10;
+    u32 r11;
+} ReqBBSMenuResult;
+
+/* Per-frame update of the request BBS menu. Steps the animation timer down,
+ * mirrors it into a second byte, copies two HUD positions, then runs the menu
+ * sub-updates. Returns the r10/r11 left by the last sub-update. */
+static ReqBBSMenuResult update_req_bbs_menu(u32 arg2, u32 menu, u32 toolkit) {
+    u32 anim = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+
+    /* Count the timer down by 8 while it is non-zero. Byte stores keep the
+     * low 8 bits, as strb does. */
+    u8 timer = LD8(anim + 6);
+    if (timer != 0) {
+        u32 next = (u32)timer - 8;
+        ST8(anim + 6, (u8)next);
+        ST8(anim + 4, (u8)(next >> 4));
+    }
+
+    /* Copy the two 16-bit HUD positions from the menu record. */
+    ST16(menu + 0x22, LD16(menu + 0x20));
+    ST16(menu + 0x26, LD16(menu + 0x24));
+
+    /* Unless a screen fade is running, run the menu update with argument 0. */
+    if (!call_IsScreenFadeActive_UpdateReqBBSMenu813F550().z) {
+        menu = call_reqBBS_8140358(0, arg2, menu).r5;
+    }
+
+    call_reqBBS_813F8F0_result_UpdateReqBBSMenu813F550 after_menu = call_reqBBS_813F8F0_UpdateReqBBSMenu813F550(menu);
+    menu = after_menu.r5;
+    call_reqBBS_animateCursor(menu);
+
+    return (ReqBBSMenuResult){ after_menu.r10, after_menu.r11 };
+}
+
+/* UpdateReqBBSMenu813F550: r2 r5 r10 in; r10 r11 out; r5 preserved. */
+Next UpdateReqBBSMenu813F550(void) {
+    call_SetRenderInfoLCDControl(0x1F40);
+    ReqBBSMenuResult res = update_req_bbs_menu(R2, R5, R10);
+    R10 = res.r10;
+    R11 = res.r11;
+    RETURN_TO_CALLER();
+}
+
 /* ── ExitReqBBSMenu813F590 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r8, r9, r10, r11; } call_reqBBS_813F8F0_result;

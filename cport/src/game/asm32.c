@@ -4845,6 +4845,59 @@ Next ai_attackStepChooseFrontPanel(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_checkAttackTargetPanelState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_checkAttackTargetPanelState;
+/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
+static inline call_GetAllianceDependentPanelParamArgs_result_ai_checkAttackTargetPanelState call_GetAllianceDependentPanelParamArgs_ai_checkAttackTargetPanelState(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(GetAllianceDependentPanelParamArgs);
+    return (call_GetAllianceDependentPanelParamArgs_result_ai_checkAttackTargetPanelState){ R2, R3 };
+}
+
+typedef struct { u32 r0, r3, r4, r5; } call_object_checkPanelParameters_result_ai_checkAttackTargetPanelState;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_ai_checkAttackTargetPanelState call_object_checkPanelParameters_ai_checkAttackTargetPanelState(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_ai_checkAttackTargetPanelState){ R0, R3, R4, R5 };
+}
+
+/* ai_checkAttackTargetPanelState: 08112EFA-08112F34 THUMB, bn6f asm32.s:10743
+ *
+ * Sums the AI attack offset into the target panel X, looks up the panel
+ * parameters for the current alliance, and if the target panel passes the
+ * check, stores the new target panel X and Y in the attack vars.
+ * Returns the new target X, which the original leaves in r1. */
+static u32 check_attack_target_panel(u32 attackVars, u32 allianceReg) {
+    u32 targetX = LD8(attackVars + oAIAttackVars_TargetPanelX)
+                + LD32(attackVars + oAIAttackVars_AiAttackParam);
+    u32 targetY = LD8(attackVars + oAIAttackVars_TargetPanelY);
+
+    call_GetAllianceDependentPanelParamArgs_result_ai_checkAttackTargetPanelState alliance =
+        call_GetAllianceDependentPanelParamArgs_ai_checkAttackTargetPanelState(A_byte_8112F24, allianceReg);
+
+    call_object_checkPanelParameters_result_ai_checkAttackTargetPanelState check =
+        call_object_checkPanelParameters_ai_checkAttackTargetPanelState(targetX, targetY, alliance.r2, alliance.r3);
+
+    /* Only commit the new target panel if the check passed. */
+    if (check.r0 != 0) {
+        ST8(attackVars + oAIAttackVars_TargetPanelX, targetX);
+        ST8(attackVars + oAIAttackVars_TargetPanelY, targetY);
+    }
+    return targetX;
+}
+
+/* Entry point: r5 = alliance register, r7 = attack vars pointer -> r1 */
+Next ai_checkAttackTargetPanelState(void) {
+    R1 = check_attack_target_panel(R7, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_DealQueuedAttackDamage_8112F34 ── */
 /* ai_DealQueuedAttackDamage_8112F34(r7 = AI attack vars):
  * Fire one of the AI opponent's queued attacks: hand the attack's target

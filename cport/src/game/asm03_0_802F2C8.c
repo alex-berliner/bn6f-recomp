@@ -794,6 +794,136 @@ Next decompAndCopyMapTiles_8030472(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── LoadBGAnimData ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6; bool c, v; } call_QueueEightWordAlignedGFXTransfer_result;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result){ R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; } call_SWI_LZ77UnCompReadNormalWrite8bit_result_LoadBGAnimData;
+/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
+static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result_LoadBGAnimData call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result_LoadBGAnimData){ R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c; } call_CopyByEightWords_result_LoadBGAnimData;
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline call_CopyByEightWords_result_LoadBGAnimData call_CopyByEightWords_LoadBGAnimData(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyByEightWords);
+    return (call_CopyByEightWords_result_LoadBGAnimData){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
+}
+
+/* Final register and flag values of LoadBGAnimData.
+ * C and V are given as the operands of an addition that produces them,
+ * N and Z as a value that has them. */
+typedef struct {
+    u32 r0, r1, r2, r3;
+    u32 cv_lhs, cv_rhs;
+    u32 nz_value;
+} BGAnimLoadResult;
+
+/* Pick addition operands that leave exactly this carry and overflow. */
+static void set_carry_overflow(BGAnimLoadResult *result, bool carry, bool overflow) {
+    if (carry && overflow) {
+        result->cv_lhs = 0x80000000u;
+        result->cv_rhs = 0x80000000u;
+    } else if (carry) {
+        result->cv_lhs = 0xFFFFFFFFu;
+        result->cv_rhs = 1;
+    } else if (overflow) {
+        result->cv_lhs = 0x7FFFFFFFu;
+        result->cv_rhs = 1;
+    } else {
+        result->cv_lhs = 0;
+        result->cv_rhs = 0;
+    }
+}
+
+/* Load one background animation frame: queue its palette, then decompress its
+ * tile graphics and tilemap and copy them into place. Both parts are optional.
+ * r1, r2 and r3 are passed in because they stay unchanged if there is nothing to load. */
+static BGAnimLoadResult load_bg_anim_data(u32 anim, u32 toolkit, u32 r1, u32 r2, u32 r3) {
+    BGAnimLoadResult result;
+    bool carry = false;
+    bool overflow = false;
+
+    u32 palette_src = LD32(anim + oBGAnimData_PaletteSrc);
+    result.r0 = palette_src;
+    result.r1 = r1;
+    result.r2 = r2;
+    result.r3 = r3;
+
+    if (palette_src != 0) {
+        result.r0 = palette_src + 4;    /* skip the palette header */
+        result.r1 = LD32(anim + oBGAnimData_PaletteDest);
+        result.r2 = LD32(anim + oBGAnimData_PaletteSize);
+        call_QueueEightWordAlignedGFXTransfer_result queued =
+            call_QueueEightWordAlignedGFXTransfer(result.r0, result.r1, result.r2);
+        result.r3 = queued.r3;
+        carry = queued.c;
+        overflow = queued.v;
+    }
+
+    u32 gfx = LD32(anim + oBGAnimData_GFXSrc);
+    if (gfx == 0) {
+        set_carry_overflow(&result, carry, overflow);
+        result.nz_value = 0;
+        return result;
+    }
+
+    /* Tile graphics: word 0 gives the size, word 1 the offset of the LZ77 data. */
+    call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData(gfx + LD32(gfx + 4), A_eDecompressionBuf2034A00);
+    u32 gfx_dest = LD32(anim + oBGAnimData_GFXDest);
+    u32 gfx_size = LD32(gfx) << 2;
+    call_CopyByEightWords_LoadBGAnimData(A_eDecompressionBuf2034A00, gfx_dest, gfx_size);
+
+    /* Tilemap: width and height bytes, with the LZ77 data at offset 0xC. */
+    call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData(LD32(anim + oBGAnimData_TilemapSrc) + 0xC,
+                                           A_eDecompressionBuf2034A00);
+    u32 dest_offset = LD32(anim + oBGAnimData_TilemapDestOffset);
+    u32 tilemap_base = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr);
+    u32 tilemap_dest = dest_offset + tilemap_base;
+    u32 tilemap = LD32(anim + oBGAnimData_TilemapSrc);
+    u32 width = LD8(tilemap);
+    u32 height = LD8(tilemap + 1);
+    call_CopyByEightWords_result_LoadBGAnimData copied =
+        call_CopyByEightWords_LoadBGAnimData(A_eDecompressionBuf2034A00, tilemap_dest, (width * height) << 1);
+
+    result.r0 = copied.r0;
+    result.r1 = copied.r1;
+    result.r2 = copied.r2;
+    result.r3 = height;    /* the copy preserves r3, so the height is left there */
+    /* V is left over from the addition that formed the tilemap address. */
+    overflow = ((~(dest_offset ^ tilemap_base) & (dest_offset ^ tilemap_dest)) >> 31) != 0;
+    set_carry_overflow(&result, copied.c, overflow);
+    result.nz_value = copied.z ? 0 : (copied.n ? 0x80000000u : 1);
+    return result;
+}
+
+/* LoadBGAnimData(r0 = BGAnimData pointer, r10 = toolkit) */
+Next LoadBGAnimData(void) {
+    BGAnimLoadResult result = load_bg_anim_data(R0, R10, R1, R2, R3);
+    R0 = result.r0;
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
+    SET_FLAGS_ADD(result.cv_lhs, result.cv_rhs);
+    SET_FLAGS_NZ(result.nz_value);
+    RETURN_TO_CALLER();
+}
+
 /* ── EnterMap_RunMapGroupAsmFunction_8030A00 ── */
 /* EnterMap_RunMapGroupAsmFunction_8030A00(r0 = map group number):
  * Dispatch to the EnterMap handler for the given map group. The group

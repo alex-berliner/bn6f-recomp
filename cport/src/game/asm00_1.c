@@ -838,6 +838,72 @@ Next InitializeOverworldMapObjectStructs(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── SpawnObjectsFromList ── */
+#define SPAWN_LIST_END        0xFF   /* type byte that terminates a spawn list */
+#define SPAWN_ENTRY_SIZE      0x14
+#define SPAWN_ENTRY_TYPE      0x00   /* u8: index into SpawnObjectJumptable */
+#define SPAWN_ENTRY_PARAM     0x01   /* u8 */
+#define SPAWN_ENTRY_ARG1      0x04
+#define SPAWN_ENTRY_ARG2      0x08
+#define SPAWN_ENTRY_ARG3      0x0C
+#define SPAWN_ENTRY_ARG4      0x10
+
+/* Run one type-specific spawner on a list entry. Returns the object it leaves
+ * in r5 (0 if nothing was spawned). */
+/* register form: the spawner takes its arguments in r0-r4 and hands the new object back in r5;
+ * r4-r7 are restored because this function's caller expects them unchanged */
+static u32 call_spawner(u32 spawner, u32 entry, u32 object) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    u32 spawned;
+
+    R0 = LD8(entry + SPAWN_ENTRY_PARAM);
+    R1 = LD32(entry + SPAWN_ENTRY_ARG1);
+    R2 = LD32(entry + SPAWN_ENTRY_ARG2);
+    R3 = LD32(entry + SPAWN_ENTRY_ARG3);
+    R4 = LD32(entry + SPAWN_ENTRY_ARG4);
+    R5 = object;
+    R6 = spawner;
+    R7 = entry;
+    GUEST_CALL_ADDR(spawner);
+    spawned = R5;
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    return spawned;
+}
+
+/* Spawn every map object in the list and return how many were created.
+ * `object` is the caller's current object pointer; each spawner receives the one
+ * left by the previous spawner. */
+static u32 spawn_objects_from_list(u32 entry, u32 object) {
+    u32 spawned_count = 0;
+
+    for (;;) {
+        u32 type = LD8(entry + SPAWN_ENTRY_TYPE);
+        if (type == SPAWN_LIST_END)
+            break;
+
+        u32 spawner = LD32(A_SpawnObjectJumptable + type * 4);
+        object = call_spawner(spawner, entry, object);
+        if (object != 0)
+            spawned_count++;
+
+        entry += SPAWN_ENTRY_SIZE;
+    }
+    return spawned_count;
+}
+
+/* SpawnObjectsFromList(r0 = spawn list, r5 = current object) -> r0 = objects spawned
+ * r1 is left holding the list terminator. */
+Next SpawnObjectsFromList(void) {
+    R0 = spawn_objects_from_list(R0, R5);
+    R1 = SPAWN_LIST_END;
+    SET_FLAGS_ADD(R0, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── projectObjectToScreen_800362C ── */
 /* Address of the mirror-x flag (eCamera.unk_4C = eCamera + 0x4C). */
 #define CAMERA_MIRROR_FLAG 0x20099CCu
@@ -1899,6 +1965,69 @@ Next npc_clearOverworldNpcStateWord_8004702(void)
     RETURN_TO_CALLER();
 }
 
+/* ── SpawnOverworldMapObject ── */
+typedef struct {
+    u32 r0;           /* 0 on success, else the index argument unchanged */
+    u32 object;       /* spawned map object, or 0 if every slot is taken */
+    u32 flagAddendA;  /* operands of an ADD that yields the final C and V */
+    u32 flagAddendB;
+} MapObjectSpawn;
+
+/* Claim the first free overworld map object slot and initialize it. */
+static MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z,
+                                                 u32 objectId, u32 overflowIn) {
+    MapObjectSpawn result;
+    u32 object = A_eOverworldMapObjects;
+    u32 slotMask = 0x80000000u;  /* slots are tracked from the top bit down */
+    u32 slot;
+
+    for (slot = 0; slot < NUM_OVERWORLD_MAP_OBJECTS; slot++) {
+        u32 bitfieldAddr = A_eActiveOverworldMapObjectsBitfield + (slot >> 5) * 4;
+        u32 activeBits = LD32(bitfieldAddr);
+
+        if ((activeBits & slotMask) == 0) {
+            u32 overflowOut = (slot == 0) ? overflowIn : 0;
+
+            ST32(bitfieldAddr, activeBits | slotMask);
+            ST8(object + oOverworldMapObject_Flags,
+                OBJECT_FLAG_STOP_SPRITE_UPDATE | OBJECT_FLAG_ACTIVE);
+            ST8(object + oOverworldMapObject_Index, index);
+            ST32(object + oOverworldMapObject_X, x);
+            ST32(object + oOverworldMapObject_Y, y);
+            ST32(object + oOverworldMapObject_Z, z);
+            ST32(object + oOverworldMapObject_ObjectID, objectId);
+            ST32(object + oOverworldMapObject_ObjectPtr, 0);
+
+            result.r0 = 0;
+            result.object = object;
+            /* carry clear; overflow as computed above */
+            result.flagAddendA = overflowOut ? 0x7FFFFFFFu : 0;
+            result.flagAddendB = overflowOut ? 1 : 0;
+            return result;
+        }
+
+        slotMask = (slotMask >> 1) | (slotMask << 31);
+        object += oOverworldMapObject_Size;
+    }
+
+    result.r0 = index;
+    result.object = 0;
+    /* carry set, overflow clear */
+    result.flagAddendA = 0xFFFFFFFFu;
+    result.flagAddendB = 1;
+    return result;
+}
+
+/* SpawnOverworldMapObject(r0 = index, r1 = x, r2 = y, r3 = z, r4 = object ID) -> r5 = object */
+Next SpawnOverworldMapObject(void) {
+    MapObjectSpawn spawn = spawn_overworld_map_object(R0, R1, R2, R3, R4, OVERFLOW_FLAG());
+    R0 = spawn.r0;
+    R5 = spawn.object;
+    SET_FLAGS_ADD(spawn.flagAddendA, spawn.flagAddendB);  /* C and V */
+    SET_FLAGS_NZ(0);                                      /* N clear, Z set on every path */
+    RETURN_TO_CALLER();
+}
+
 /* ── map_allocObject_8004822 ── */
 /* Scan the overworld map object pool from slot 55 down to 0, looking for a
  * free bit in eActiveOverworldMapObjectsBitfield.  If found, claim the bit,
@@ -1991,6 +2120,78 @@ static void free_overworld_map_object(u32 object) {
 
 Next FreeOverworldMapObject(void) {
     free_overworld_map_object(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── TryUpdateEachOverworldMapObject_80048D2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n, v; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run one map object's update routine. The routine takes the object in r5 and
+ * the game state in r7.
+ * Returns r5 as the routine leaves it, which the caller's loop continues from.
+ *
+ * register form: the routine takes its arguments in r5/r7 and may overwrite
+ * r4-r9 and r12, which this function's callers expect to be preserved. */
+static u32 run_map_object_update(u32 handler, u32 type_offset, u32 object, u32 game_state) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+
+    R0 = handler;
+    R1 = type_offset;
+    R5 = object;
+    R7 = game_state;
+    GUEST_CALL_ADDR(handler);
+    u32 object_after = R5;
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    R8 = saved_r8;
+    R9 = saved_r9;
+    R12 = saved_r12;
+    return object_after;
+}
+
+/* Update every active overworld map object, unless non-NPC animation is locked.
+ * While the game is paused, only objects flagged to keep updating are run. */
+static void update_overworld_map_objects(u32 toolkit) {
+    /* EVENT_NON_NPC_ANIMATION_LOCKED: Z clear when the flag is set */
+    if (!call_TestEventFlagFromImmediate(0x17, 2).z)
+        return;
+
+    u32 object = A_eOverworldMapObjects;
+    do {
+        u32 flags = LD8(object + oObjectHeader_Flags);
+
+        if (flags & OBJECT_FLAG_ACTIVE) {
+            u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+            bool paused = LD8(game_state + oGameState_BattlePaused) != 0;
+
+            if (!paused || (flags & OBJECT_FLAG_PAUSE_UPDATE)) {
+                /* dispatch on the object's type byte */
+                u32 type_offset = (u32)LD8(object + 1) << 2;
+                u32 handler = LD32(A_OverworldMapObjectUpdateJumptable + type_offset);
+
+                object = run_map_object_update(handler, type_offset, object, game_state);
+            }
+        }
+
+        object += oOverworldMapObject_Size;
+    } while ((s32)object < (s32)A_dword_2013920);   /* end of the object array */
+}
+
+/* TryUpdateEachOverworldMapObject_80048D2() */
+Next TryUpdateEachOverworldMapObject_80048D2(void) {
+    update_overworld_map_objects(R10);
     RETURN_TO_CALLER();
 }
 
@@ -3322,6 +3523,47 @@ static void finish_battle_and_enter_map(u32 toolkit) {
 
 Next endBattleAndEnterMap_800531C(void) {
     finish_battle_and_enter_map(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── HandlesBattleMainUntilEndOfBattleThenTriggersEnterMap ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_main_8007800_result;
+/* register form: generated wrapper: battle_main_8007800 has no typed C interface yet */
+static inline call_battle_main_8007800_result call_battle_main_8007800(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_main_8007800);
+    return (call_battle_main_8007800_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* HandlesBattleMainUntilEndOfBattleThenTriggersEnterMap: 08005360-0800536E THUMB
+ *   inputs:  r2 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr
+ *   outputs: r8 r9 r10 r11 r12
+ *   clobbers (unused by callers): nz c v r0 r1 r2 r3 r6 r7 lr
+ *   preserved: r4 r5 */
+
+/* Runs one battle_main step. If it returns with Z clear (battle still going),
+ * nothing changes. If Z is set (battle over), sets the GameState subsystem
+ * index to 0 so the game moves to the EnterMap subsystem next. */
+static void run_battle_step_and_maybe_enter_map(u32 r2, u32 r4, u32 game_state, u32 r6,
+                                                u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    if (!call_battle_main_8007800(r2, r4, game_state, r6, r7, r8, r9, r11, r12).z)
+        return;
+    ST8(game_state + oGameState_SubsystemIndex, 0);
+}
+
+/* Thin adapter: the callee's register results are already left in the guest
+ * registers by the wrapper, so only the call is needed. */
+Next HandlesBattleMainUntilEndOfBattleThenTriggersEnterMap(void) {
+    run_battle_step_and_maybe_enter_map(R2, R4, R5, R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 

@@ -1885,6 +1885,225 @@ Next mail_drawSelectedEntry_80478D4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleMenu_navigate_8047950 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r5, r10; } call_menu_showDialogOnUnselect_8047A80_result;
+/* register form: generated wrapper: menu_showDialogOnUnselect_8047A80 has no typed C interface yet */
+static inline call_menu_showDialogOnUnselect_8047A80_result call_menu_showDialogOnUnselect_8047A80(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(menu_showDialogOnUnselect_8047A80);
+    return (call_menu_showDialogOnUnselect_8047A80_result){ R2, R5, R10 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_chatbox_runScript_result_battleMenu_navigate_8047950;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_battleMenu_navigate_8047950 call_chatbox_runScript_battleMenu_navigate_8047950(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_battleMenu_navigate_8047950){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r5, r7; } call_sub_80478B8_result;
+/* register form: generated wrapper: sub_80478B8 has no typed C interface yet */
+static inline call_sub_80478B8_result call_sub_80478B8(void) {
+    GUEST_CALL(sub_80478B8);
+    return (call_sub_80478B8_result){ R2, R5, R7 };
+}
+
+typedef struct { u32 r2, r5, r10; } call_battleMenu_showChipInfo_result;
+/* register form: generated wrapper: battleMenu_showChipInfo has no typed C interface yet */
+static inline call_battleMenu_showChipInfo_result call_battleMenu_showChipInfo(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battleMenu_showChipInfo);
+    return (call_battleMenu_showChipInfo_result){ R2, R5, R10 };
+}
+
+/* battleMenu_navigate_8047950 (0x08047950): per-frame input for the battle chip menu.
+ * Moves the cursor and the scroll window, opens the dialog or chip info, and requests
+ * a redraw when the selection changed. Field names other than the joypad ones are
+ * provisional, inferred from how the code uses them. */
+
+#define oBattleMenu_PanelOpen      0x05  /* u8: info panel toggle */
+#define oBattleMenu_Dirty          0x0D  /* u8: 0xFF requests a redraw */
+#define oBattleMenu_ItemCount      0x12  /* u16: number of entries */
+#define oBattleMenu_Cursor         0x14  /* u16: highlighted row in the window */
+#define oBattleMenu_CursorPrev     0x16  /* u16: cursor as it was on entry */
+#define oBattleMenu_Scroll         0x18  /* u16: index of the top visible entry */
+#define oBattleMenu_ScrollPrev     0x1A  /* u16: scroll as it was on entry */
+#define oBattleMenu_ModePtr        0x1C  /* u32*: points at the menu mode word */
+#define oBattleMenu_ScriptArchive  0x24  /* u32: text archive for the panel */
+
+#define MENU_KEY_A     0x001
+#define MENU_KEY_B     0x002
+#define MENU_KEY_UP    0x040
+#define MENU_KEY_DOWN  0x080
+#define MENU_KEY_R     0x100
+#define MENU_KEY_L     0x200
+
+/* Callees can return a different menu pointer and leave a different r2, so every
+ * call hands back the updated pair. */
+typedef struct {
+    u32 menu;   /* r5 */
+    u32 r2;     /* r2 */
+} NavState;
+
+static NavState play_menu_sound(NavState s) {
+    call_PlaySoundEffect_result res = call_PlaySoundEffect(SOUND_UNK_66, s.r2);
+    return (NavState){res.r5, res.r2};
+}
+
+static NavState show_dialog(NavState s) {
+    call_menu_showDialogOnUnselect_8047A80_result res =
+        call_menu_showDialogOnUnselect_8047A80(s.menu);
+    return (NavState){res.r5, res.r2};
+}
+
+static NavState show_chip_info(NavState s, u32 r3) {
+    call_battleMenu_showChipInfo_result res = call_battleMenu_showChipInfo(r3, s.menu);
+    return (NavState){res.r5, res.r2};
+}
+
+/* Flip the info panel. Opening it (flag goes to 0) runs the panel script. */
+static NavState toggle_panel(NavState s) {
+    u8 open;
+    call_chatbox_runScript_result_battleMenu_navigate_8047950 chat;
+    call_sub_80478B8_result tail;
+
+    s = play_menu_sound(s);
+    open = (u8)(LD8(s.menu + oBattleMenu_PanelOpen) ^ 0xFF);
+    ST8(s.menu + oBattleMenu_PanelOpen, open);
+    if (open == 0) {
+        chat = call_chatbox_runScript_battleMenu_navigate_8047950(LD32(s.menu + oBattleMenu_ScriptArchive), 1);
+        s.menu = chat.r5;
+        s.r2 = chat.r2;
+        tail = call_sub_80478B8();
+        s.menu = tail.r5;
+        s.r2 = tail.r2;
+    }
+    ST8(s.menu + oBattleMenu_Dirty, 0xFF);
+    return s;
+}
+
+/* Up/Down and L/R movement of the cursor and the scroll window. */
+static void move_selection(u32 menu, u32 mode, u16 held) {
+    s32 count = LD16(menu + oBattleMenu_ItemCount);
+    s32 cursor;
+    s32 scroll;
+    s32 limit;
+    s32 max_scroll;
+
+    if (held & MENU_KEY_UP) {
+        /* Move the cursor up; at the top, scroll the window up instead. */
+        cursor = LD16(menu + oBattleMenu_Cursor);
+        if (cursor > 0) {
+            ST16(menu + oBattleMenu_Cursor, cursor - 1);
+        } else {
+            scroll = LD16(menu + oBattleMenu_Scroll);
+            if (scroll > 0)
+                ST16(menu + oBattleMenu_Scroll, scroll - 1);
+        }
+        return;
+    }
+
+    if (count > 5 && mode == 2 && (held & MENU_KEY_L)) {
+        /* Page up by five entries. */
+        scroll = LD16(menu + oBattleMenu_Scroll);
+        if (scroll >= 5)
+            ST16(menu + oBattleMenu_Scroll, scroll - 5);
+        else
+            ST16(menu + oBattleMenu_Scroll, 0);
+        return;
+    }
+
+    if (held & MENU_KEY_DOWN) {
+        /* Move the cursor down, up to the visible window size; then scroll. */
+        cursor = LD16(menu + oBattleMenu_Cursor) + 1;
+        ST16(menu + oBattleMenu_Cursor, cursor);
+        limit = (count <= 5) ? count : 5;
+        if (cursor < limit)
+            return;
+
+        ST16(menu + oBattleMenu_Cursor, limit - 1);
+        scroll = LD16(menu + oBattleMenu_Scroll) + 1;
+        ST16(menu + oBattleMenu_Scroll, scroll);
+        max_scroll = count - limit;
+        if (scroll > max_scroll)
+            ST16(menu + oBattleMenu_Scroll, max_scroll);
+        return;
+    }
+
+    if (count > 5 && mode == 2 && (held & MENU_KEY_R)) {
+        /* Page down by five entries. */
+        scroll = LD16(menu + oBattleMenu_Scroll) + 5;
+        ST16(menu + oBattleMenu_Scroll, scroll);
+        max_scroll = count - 5;
+        if (scroll >= max_scroll)
+            ST16(menu + oBattleMenu_Scroll, max_scroll);
+    }
+}
+
+static u32 battle_menu_navigate(u32 menu, u32 r2, u32 r3, u32 toolkit) {
+    NavState s = {menu, r2};
+    u32 mode;
+    u32 joypad;
+    u16 pressed;
+    s32 count;
+
+    /* Remember the cursor and scroll so the end can tell whether they moved. */
+    ST16(menu + oBattleMenu_ScrollPrev, LD16(menu + oBattleMenu_Scroll));
+    ST16(menu + oBattleMenu_CursorPrev, LD16(menu + oBattleMenu_Cursor));
+
+    mode = LD32(LD32(menu + oBattleMenu_ModePtr));
+    joypad = LD32(toolkit + oToolkit_JoypadPtr);
+    pressed = LD16(joypad + oJoypad_Pressed);
+    count = LD16(menu + oBattleMenu_ItemCount);
+
+    if (pressed & MENU_KEY_B) {
+        /* B: show the dialog, or close the panel if it is open. */
+        if (LD8(s.menu + oBattleMenu_PanelOpen) == 0)
+            s = show_dialog(s);
+        else
+            s = toggle_panel(s);
+    } else if (count == 0) {
+        /* Empty list: nothing to do. */
+    } else if (mode != 2 && (pressed & MENU_KEY_R)) {
+        s = toggle_panel(s);
+    } else if (pressed & MENU_KEY_A) {
+        /* A: show chip info, or toggle the panel if it is open. */
+        if (LD8(s.menu + oBattleMenu_PanelOpen) != 0)
+            s = toggle_panel(s);
+        else
+            s = show_chip_info(s, r3);
+    } else {
+        move_selection(s.menu, mode, LD16(joypad + 4));  /* 4: held buttons */
+    }
+
+    /* If the selection moved, play the cursor sound and request a redraw. */
+    if (LD16(s.menu + oBattleMenu_Cursor) != LD16(s.menu + oBattleMenu_CursorPrev)
+        || LD16(s.menu + oBattleMenu_Scroll) != LD16(s.menu + oBattleMenu_ScrollPrev)) {
+        s = play_menu_sound(s);
+        ST8(s.menu + oBattleMenu_Dirty, 0xFF);
+    }
+    return s.menu;
+}
+
+Next battleMenu_navigate_8047950(void) {
+    /* Thin adapter: r5 is the menu pointer, r2 and r3 are inputs, r10 is the toolkit. */
+    R5 = battle_menu_navigate(R5, R2, R3, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── menu_showDialogOnUnselect_8047A80 ── */
 /* menu_showDialogOnUnselect_8047A80(r5 = struct ptr):
  * Puts the owner struct into its "show dialog" state (0x14), makes the
@@ -1903,6 +2122,187 @@ Next menu_showDialogOnUnselect_8047A80(void) {
     R0 = SOUND_UNSELECT_68;
     GUEST_CALL(PlaySoundEffect);
 
+    RETURN_TO_CALLER();
+}
+
+/* ── battleMenu_showChipInfo ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3, r4, r5, r7; } call_sub_8047CDC_result;
+/* register form: generated wrapper: sub_8047CDC has no typed C interface yet */
+static inline call_sub_8047CDC_result call_sub_8047CDC(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sub_8047CDC);
+    return (call_sub_8047CDC_result){ R0, R1, R3, R4, R5, R7 };
+}
+
+/* register form: generated wrapper: chatbox_setTextParams_8045EFC has no typed C interface yet */
+static inline void call_chatbox_setTextParams_8045EFC(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(chatbox_setTextParams_8045EFC);
+}
+
+typedef struct { u32 r2, r5, r7; bool z, n; } call_stub_doNothingReturnZero_8047CA0_result;
+/* register form: generated wrapper: stub_doNothingReturnZero_8047CA0 has no typed C interface yet */
+static inline call_stub_doNothingReturnZero_8047CA0_result call_stub_doNothingReturnZero_8047CA0(void) {
+    GUEST_CALL(stub_doNothingReturnZero_8047CA0);
+    return (call_stub_doNothingReturnZero_8047CA0_result){ R2, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlag_result;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2; bool z, n; } call_isIdInList_result;
+/* register form: generated wrapper: isIdInList has no typed C interface yet */
+static inline call_isIdInList_result call_isIdInList(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(isIdInList);
+    return (call_isIdInList_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_battleMenu_showChipInfo;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battleMenu_showChipInfo call_PlaySoundEffect_battleMenu_showChipInfo(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battleMenu_showChipInfo){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2, r3; } call_chatbox_runScript_result_battleMenu_showChipInfo;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_battleMenu_showChipInfo call_chatbox_runScript_battleMenu_showChipInfo(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_battleMenu_showChipInfo){ R2, R3 };
+}
+
+/* Entries of the chip list at byte_2019A00 */
+#define CHIP_ENTRY_SIZE        8
+#define oChipEntry_Type        0
+#define oChipEntry_Code        1   /* zero selects the alternate description scripts */
+#define oChipEntry_Id          2
+#define oChipEntry_TextParam1  4
+#define oChipEntry_TextParam2  6
+
+/* Fields of the menu state (r5) */
+#define oChipMenu_State        0x00
+#define oChipMenu_NextState    0x01
+#define oChipMenu_AltState     0x06
+#define oChipMenu_Step         0x07
+#define oChipMenu_ScrollPos    0x14
+#define oChipMenu_CursorPos    0x18
+#define oChipMenu_ModePtr      0x1C
+#define oChipMenu_EntryPtr     0x20
+#define oChipMenu_TextArchive  0x24
+
+/* Event flag bases, indexed by chip id */
+#define CHIP_FLAGS_A  0x1E20
+#define CHIP_FLAGS_B  0x2420
+
+/* Play the selection sound, then open the description script.
+ * r2 is what the original has in that register when it requests the sound. */
+static void run_chip_script_with_sound(u32 menu, u32 script, u32 r2) {
+    call_PlaySoundEffect_battleMenu_showChipInfo(SOUND_SELECT_67, r2);
+    call_chatbox_runScript_battleMenu_showChipInfo(LD32(menu + oChipMenu_TextArchive), script);
+}
+
+static void run_chip_script_silently(u32 menu, u32 script) {
+    call_chatbox_runScript_battleMenu_showChipInfo(LD32(menu + oChipMenu_TextArchive), script);
+}
+
+/* Show the info text for the chip under the cursor in the battle menu. */
+static void show_chip_info_battleMenu_showChipInfo(u32 menu) {
+    u32 index = LD16(menu + oChipMenu_ScrollPos) + LD16(menu + oChipMenu_CursorPos);
+    u32 entry = A_byte_2019A00 + index * CHIP_ENTRY_SIZE;
+    ST32(menu + oChipMenu_EntryPtr, entry);
+
+    u32 chip_id = LD16(entry + oChipEntry_Id);
+    if (LD8(entry + oChipEntry_Type) == 3)
+        chip_id += 0x90;
+
+    u32 text_value = call_sub_8047CDC(LD16(entry + oChipEntry_TextParam2), menu).r1;
+    call_chatbox_setTextParams_8045EFC(chip_id, LD8(entry + oChipEntry_TextParam1),
+                                       text_value, text_value);
+
+    if (LD32(LD32(menu + oChipMenu_ModePtr)) != 2) {
+        call_stub_doNothingReturnZero_8047CA0_result check = call_stub_doNothingReturnZero_8047CA0();
+        if (!check.z) {
+            call_PlaySoundEffect_battleMenu_showChipInfo(SOUND_CANT_JACK_IN, check.r2);
+            return;
+        }
+
+        /* the script depends on the entry type */
+        u32 type = LD8(entry + oChipEntry_Type);
+        u32 script = (type == 2) ? 5 : (type == 1) ? 4 : 0xB;
+
+        ST8(menu + oChipMenu_State, 0x18);
+        ST8(menu + oChipMenu_Step, 0);
+        run_chip_script_with_sound(menu, script, type);
+        return;
+    }
+
+    u32 code = LD8(entry + oChipEntry_Code);
+    ST8(menu + oChipMenu_State, 0x18);
+    ST8(menu + oChipMenu_Step, 0);
+
+    /* check both sets of per-chip event flags */
+    u32 flag = CHIP_FLAGS_A + chip_id;
+    bool flag_set = !call_TestEventFlag(flag).z;
+    if (!flag_set) {
+        flag = CHIP_FLAGS_B + chip_id;
+        flag_set = !call_TestEventFlag(flag).z;
+    }
+
+    if (flag_set) {
+        if (code != 0) {
+            run_chip_script_with_sound(menu, 5, flag);
+        } else {
+            ST8(menu + oChipMenu_State, 0x1C);
+            run_chip_script_silently(menu, 0x1C);
+        }
+        return;
+    }
+
+    /* neither flag is set: pick a script, noting whether the chip is in the ID list */
+    u32 script = 0x18;
+    ST8(menu + oChipMenu_AltState, 0x1B);
+    call_isIdInList_result listed = call_isIdInList(chip_id);
+    if (!listed.z) {
+        script = 0x1A;
+        ST8(menu + oChipMenu_AltState, 0x1B);
+    }
+
+    ST8(menu + oChipMenu_State, 0x24);
+    ST8(menu + oChipMenu_NextState, 0x18);
+
+    if (code != 0) {
+        run_chip_script_with_sound(menu, script, listed.r2);
+        return;
+    }
+
+    script = 0x19;
+    ST8(menu + oChipMenu_AltState, 0x1C);
+    ST8(menu + oChipMenu_NextState, 0x1C);
+    if (!call_isIdInList(chip_id).z) {
+        script = 0x1A;
+        ST8(menu + oChipMenu_AltState, 0x1D);
+    }
+    run_chip_script_silently(menu, script);
+}
+
+/* battleMenu_showChipInfo(r5 = menu state) */
+Next battleMenu_showChipInfo(void) {
+    show_chip_info_battleMenu_showChipInfo(R5);
     RETURN_TO_CALLER();
 }
 

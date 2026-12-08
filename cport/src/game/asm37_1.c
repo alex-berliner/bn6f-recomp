@@ -496,6 +496,37 @@ Next cutscene_dispatchEventFlags_8142618(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── GetSoulWeaponsMapIndex ── */
+/* Soul weapons map table lookup (GetSoulWeaponsMapIndex, 081426CE).
+ * Returns the 0-based index of map_id in SoulWeaponsMaps, or 0xFF if absent. */
+#define NO_SOUL_WEAPONS_MAP 0xFF
+
+static u32 find_soul_weapons_map_index(u32 map_id) {
+    u32 offset = 0;
+    for (;;) {
+        u16 entry = LD16(A_SoulWeaponsMaps + offset);
+        if (entry == 0)                        /* table is zero-terminated */
+            return NO_SOUL_WEAPONS_MAP;
+        if (entry == map_id)
+            return offset / 2;                 /* entries are halfwords */
+        offset += 2;
+    }
+}
+
+/* Reads the current map id from the toolkit's game state, then looks it up. */
+static u32 get_soul_weapons_map_index(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u16 map_id = LD16(game_state + oGameState_MapId);
+    return find_soul_weapons_map_index(map_id);
+}
+
+/* GetSoulWeaponsMapIndex(r10 = toolkit) -> r0. r4-r6 are restored by the
+ * original's pop, so they are left untouched. Flags are clobbered. */
+Next GetSoulWeaponsMapIndex(void) {
+    R0 = get_soul_weapons_map_index(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── GetSoulWeaponCursorCameraOffsetForMap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_GetSoulWeaponsMapIndex_result;
@@ -526,6 +557,48 @@ Next GetSoulWeaponCursorCameraOffsetForMap(void) {
     get_soul_weapon_cursor_camera_offset(&x, &y);
     R0 = (u32)x;
     R1 = (u32)y;
+    RETURN_TO_CALLER();
+}
+
+/* ── GetSoulWeaponCursorCameraCoords ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_GetSoulWeaponCursorCameraOffsetForMap_result;
+/* register form: generated wrapper: GetSoulWeaponCursorCameraOffsetForMap has no typed C interface yet */
+static inline call_GetSoulWeaponCursorCameraOffsetForMap_result call_GetSoulWeaponCursorCameraOffsetForMap(void) {
+    GUEST_CALL(GetSoulWeaponCursorCameraOffsetForMap);
+    return (call_GetSoulWeaponCursorCameraOffsetForMap_result){ R0, R1 };
+}
+
+/* Camera-relative position of the soul weapon cursor, in 16.16 fixed point.
+ * The input packs two tile coordinates; the BIOS Div by 256 splits them
+ * (quotient = y, remainder = x). Each is recentred on tile 0x80 and scaled
+ * by 32, then offset by the map's camera origin. */
+typedef struct {
+    u32 x;
+    u32 y;
+} CursorCameraPos;
+
+static CursorCameraPos soul_weapon_cursor_camera_pos(u32 packed) {
+    s32 tile_y = (s32)packed / 256;
+    s32 tile_x = (s32)packed % 256;
+    u32 origin_x = (u32)(tile_x - 0x80) << 5;
+    u32 origin_y = (u32)(tile_y - 0x80) << 5;
+
+    call_GetSoulWeaponCursorCameraOffsetForMap_result cam =
+        call_GetSoulWeaponCursorCameraOffsetForMap();
+
+    CursorCameraPos pos;
+    pos.x = (origin_x - cam.r0 + 0x10) << 16;
+    pos.y = (origin_y - cam.r1 + 0x10) << 16;
+    return pos;
+}
+
+/* GetSoulWeaponCursorCameraCoords(r0 = packed tile pair) -> r0 = x, r1 = y, r2 = 0 */
+Next GetSoulWeaponCursorCameraCoords(void) {
+    CursorCameraPos pos = soul_weapon_cursor_camera_pos(R0);
+    R0 = pos.x;
+    R1 = pos.y;
+    R2 = 0;
     RETURN_TO_CALLER();
 }
 

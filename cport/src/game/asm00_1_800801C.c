@@ -2007,6 +2007,40 @@ Next battle_countOpponentActorsWithNameIdInRange_800A7A6(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── IsCurSubsystemInUse ── */
+/* Results of IsCurSubsystemInUse: r0 = TRUE/FALSE, r1 = the flags word read from
+ * flags32_20093A4, r2 = the CUR_SUBSYSTEM_IN_USE mask. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r2;
+} CurSubsystemResult;
+
+/* Reports whether the current subsystem is marked in use. */
+static CurSubsystemResult check_cur_subsystem_in_use(void) {
+    CurSubsystemResult res;
+    u32 flags = LD32(A_flags32_20093A4);
+    u32 in_use_mask = FLAGS_20093A4_CUR_SUBSYSTEM_IN_USE;
+
+    res.r0 = FALSE;
+    if ((flags & in_use_mask) != 0)
+        res.r0 = TRUE;
+    res.r1 = flags;
+    res.r2 = in_use_mask;
+    return res;
+}
+
+/* IsCurSubsystemInUse: 0800A7D0-0800A7E2 THUMB, bn6f asm00_1.s:17244
+ * inputs: lr; outputs: nz r0 r1 r2 */
+Next IsCurSubsystemInUse(void) {
+    CurSubsystemResult res = check_cur_subsystem_in_use();
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getStateByte0d_800A7E2 ── */
 /* battle_getStateByte0d_800A7E2: return the byte at oBattleState_PlayerSide of the current battle state
  * (r10 = toolkit). */

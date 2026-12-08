@@ -773,6 +773,122 @@ Next battle_gfx_renderLatticeOrSpinner_811E0BA(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_beastSpInit_811E18C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6; } call_initGuiSprite_8002770_result;
+/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
+static inline call_initGuiSprite_8002770_result call_initGuiSprite_8002770(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(initGuiSprite_8002770);
+    return (call_initGuiSprite_8002770_result){ R4, R5, R6 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battleObject_beastSpInit_811E18C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battleObject_beastSpInit_811E18C;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battleObject_beastSpInit_811E18C call_sprite_loadAnimationData_battleObject_beastSpInit_811E18C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battleObject_beastSpInit_811E18C){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_battleObject_beastSpInit_811E18C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_beastSpInit_811E18C;
+/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
+static inline call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_beastSpInit_811E18C call_sprite_setSubEntryPaletteBank_800304A_battleObject_beastSpInit_811E18C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
+    return (call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_beastSpInit_811E18C){ R2 };
+}
+
+/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
+static inline void call_slotList_storeHalfwordAndClearField_800306C_battleObject_beastSpInit_811E18C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
+}
+
+/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
+static inline void call_sprite_setSubRecordFieldA_8003060_battleObject_beastSpInit_811E18C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
+}
+
+typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_battleObject_beastSpInit_811E18C;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_battleObject_beastSpInit_811E18C call_sprite_setPriority_8002E14_battleObject_beastSpInit_811E18C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_battleObject_beastSpInit_811E18C){ R1, R2 };
+}
+
+typedef struct { u32 r3; } call_sprite_setPalette_result;
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline call_sprite_setPalette_result call_sprite_setPalette(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+    return (call_sprite_setPalette_result){ R3 };
+}
+
+typedef struct { u32 r2, r3, r5; } call_battleObject_setCoordsAndUpdateSprite_811E1D4_result;
+/* register form: generated wrapper: battleObject_setCoordsAndUpdateSprite_811E1D4 has no typed C interface yet */
+static inline call_battleObject_setCoordsAndUpdateSprite_811E1D4_result call_battleObject_setCoordsAndUpdateSprite_811E1D4(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battleObject_setCoordsAndUpdateSprite_811E1D4);
+    return (call_battleObject_setCoordsAndUpdateSprite_811E1D4_result){ R2, R3, R5 };
+}
+
+/* battleObject_beastSpInit_811E18C: set up a beast-SP battle object.
+ * Sprite setup calls return their own updated r5/r6, so the typed
+ * function tracks them. The final call leaves r2/r3/r5 in place. */
+static void init_beast_sp_object(u32 r1, u32 r5, u32 r6) {
+    ST8(r5, 0x23);
+
+    call_initGuiSprite_8002770_result gui = call_initGuiSprite_8002770(0x32, r1, r5);
+    r5 = gui.r5;
+    r6 = gui.r6;
+
+    call_sprite_setAnimation_battleObject_beastSpInit_811E18C(0, r5);
+
+    call_sprite_loadAnimationData_result_battleObject_beastSpInit_811E18C anim = call_sprite_loadAnimationData_battleObject_beastSpInit_811E18C(r5);
+    r5 = anim.r5;
+
+    call_sprite_noShadow_battleObject_beastSpInit_811E18C(r5);
+    call_sprite_setSubEntryPaletteBank_800304A_battleObject_beastSpInit_811E18C(0xA, r5);
+    call_slotList_storeHalfwordAndClearField_800306C_battleObject_beastSpInit_811E18C(0x258, r5);
+    call_sprite_setSubRecordFieldA_8003060_battleObject_beastSpInit_811E18C(0, r5);
+    call_sprite_setPriority_8002E14_battleObject_beastSpInit_811E18C(1, r5);
+    call_sprite_setPalette(0, r5);
+
+    ST8(r5 + 8, 4);
+
+    call_battleObject_setCoordsAndUpdateSprite_811E1D4(r5, r6);
+}
+
+/* Entry point: r2, r3 and r5 are left by the last callee, so nothing is written here. */
+Next battleObject_beastSpInit_811E18C(void) {
+    init_beast_sp_object(R1, R5, R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── TestPETMenuDataFlag ── */
 /* Results of TestPETMenuDataFlag: the flags byte read from ePETMenuData, the
  * base address it was read from, and the masked test result that sets N/Z. */
@@ -1371,6 +1487,44 @@ static void init_pet_select_screen(void *state) {
 /* initPetSelectScreen_811EF28(r5 = screen state) -> void */
 Next initPetSelectScreen_811EF28(void) {
     init_pet_select_screen((void *)R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── CopyBackgroundTiles_PET_811EF70 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r6; bool z, n, c, v; } call_CopyBackgroundTiles_result;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result){ R0, R1, R2, R3, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Copies the PET background tile block. The j argument is a signed 16-bit
+ * field read from the struct passed in r5; the tile block is fixed at
+ * block 0 with a 30x20 tile area. */
+static void copy_pet_background_tiles(u32 pet_state) {
+    u32 j = (u32)(s32)LDS16(pet_state + 0x10);
+    call_CopyBackgroundTiles(j, 0, 0, A_PET_Gfx_tileIds, 0x1E, 0x14);
+}
+
+/* CopyBackgroundTiles_PET_811EF70: 0811EF70-0811EF8C THUMB.
+ *   inputs:  r5 (pet state pointer), r10, lr
+ *   outputs: r4 r5 r6 r7 (r4, r5, r7 restored to entry values; r6 left by callee)
+ *   clobbers: nz c v r0 r1 r2 r3 lr
+ *   preserved: r4 r5 r6 r7 */
+Next CopyBackgroundTiles_PET_811EF70(void) {
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r7 = R7;
+    copy_pet_background_tiles(R5);
+    /* The callee clobbers r4, r5 and r7; restore the values from entry. */
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 

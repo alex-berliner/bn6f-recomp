@@ -1594,6 +1594,30 @@ Next pet_menu_drawStatusIcons_8123E58(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── DispatchSubChipMenu8123F5C ── */
+/* Call a sub-chip menu handler at a code address. The handler takes its state
+ * pointer in r5, which a C parameter cannot express, so r5 is set directly. */
+/* register form: the handler reads its state pointer from r5, not from a C argument */
+static void call_subchip_handler_DispatchSubChipMenu8123F5C(u32 handler_addr, u32 state) {
+    R5 = state;
+    GUEST_CALL_ADDR(handler_addr);
+}
+
+/* Run the handler for the menu's current sub-state. The sub-state is a raw byte
+ * at offset 1 of the state struct, used directly as a byte offset into the
+ * jump table (not scaled). */
+static void dispatch_subchip_menu(u32 state) {
+    u32 table_offset = LD8(state + 1);
+    u32 handler_addr = LD32(A_jt_8123F70 + table_offset);
+    call_subchip_handler_DispatchSubChipMenu8123F5C(handler_addr, state);
+}
+
+/* DispatchSubChipMenu8123F5C(r5 = state) -> void */
+Next DispatchSubChipMenu8123F5C(void) {
+    dispatch_subchip_menu(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── submenu_subchip_dispatch_812407C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result;
