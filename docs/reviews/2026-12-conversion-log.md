@@ -36,7 +36,7 @@ runs on the spare after each batch.
 | 2026-12-07 | convert+retype batch 23 | 71 | 71 | 70 | 1273k | 28% / 76% -> 28% / 76% | cc-23-0: 123 of 123 | next commit |
 
 | 2026-12-08 | 48 named functions | 48 | 48 | 47 | 1.30M | 35% / 1% -> 1% / 2% | cc-24-8: 123 of 123 | 5927848f |
-| 2026-12-08 | 31 named functions | 31 | 31 | 28 | 1.26M | 2% / 2% -> 3% / 2% | cc-25-20: 123 of 123 | PENDING-25 |
+| 2026-12-08 | 31 named functions | 31 | 31 | 28 | 1.26M | 2% / 2% -> 3% / 2% | cc-25-20: 123 of 123 | 8c9631ed |
 Notes
 - Quota (5-hour / weekly, `tools/claude_usage.sh`): from retype batch 3 on the meter was read once per batch, at its commit; "before" is the reading at the commit of the batch run just before it (for batch 15, pilot part 2).
 - The ow_player pilot: owMapObject_handlePlayerInteract_809D9E0 passed its 40 captured calls and failed 21 routes; it was taken out.
@@ -71,3 +71,13 @@ Notes
   clash is fixed in tools/claude_convert.py (names get a suffix against the parts already in the file; a remaining clash drops the
   cited names instead of raising) and the consumer now installs retype and new names in separate calls and does not run a suite or commit
   when nothing was installed. The next batch is 17.
+- Batch 24 (last night's 78 results; the run stopped at 02:00 before it committed). Taken out, one line each:
+  - rfu_STC_REQ_callback: the gate's preserves check (may leave a callee-saved register changed), 2026-12-08 01:44.
+  - ai_spawnPatternObjects: broke scn_w4b_bxa_tom, scn_w4b_bxa_tengu, scn_w4b_bxa_dustf3 and scn_n_r4_ai18 (bisect, 02:17).
+  - aiAttack_walkForwardThenAttack_80ED7A2: broke beastsp_r2b (bisect bis-24-3 to bis-24-7, 03:54).
+  - 47 of the 48 reinstalled results are in 5927848f. The other 28 of the 78 were not among the 48; any of them that passed
+    farm.test is in the stock that `batch --stock` installs, and is counted in a stock batch's row.
+- Batch 25 (the 31 cust-screen functions, 0x8026000 to 0x8029FFF). Taken out, one line each:
+  - battle_customScreenConfirmSelectedChip: farm.test's preserves check (may leave r6 changed) before install.
+  - custMenuSomeHandler_8028B74: hangs or differs on beastsp_r1, r9, r6a, r2a and most long and scenario routes (bisect, 04:25).
+  - battle_custMenuTickPlayerChipCursor_8026F1A: hangs or differs on beastsp_r1, r9, r6a and others (bisect, 04:45).
