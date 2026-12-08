@@ -379,53 +379,91 @@ Next DeterminePowerAttackChargeTime(void) {
 }
 
 /* ── aiTrySelectChipFromHand_801336C ── */
-/* aiTrySelectChipFromHand_801336C (r5 = battle object):
- * Decide whether the enemy AI should play the chip currently in its battle
- * hand this frame.  The attack-power hint in the AI data must be unset
- * (0xFF, for both the normal value and the Beast-Out override), the AI
- * condition flags must allow acting, and a real chip must be queued in the
- * hand; otherwise the function bails out with r0 = 0.  When every check
- * passes, ai_tryUseChipFromHand_8013236 performs the actual chip selection and its results
- * (r2/r3, flags) are returned to the caller. */
-Next aiTrySelectChipFromHand_801336C(void) {
-    /* r1 = the battle object's AI data block */
-    R1 = LD32(R5 + oBattleObject_AIDataPtr);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n; } call_returnBoolIfAIDataFlagsAreSet_8012F3E_result;
+/* register form: generated wrapper: returnBoolIfAIDataFlagsAreSet_8012F3E has no typed C interface yet */
+static inline call_returnBoolIfAIDataFlagsAreSet_8012F3E_result call_returnBoolIfAIDataFlagsAreSet_8012F3E(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(returnBoolIfAIDataFlagsAreSet_8012F3E);
+    return (call_returnBoolIfAIDataFlagsAreSet_8012F3E_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* the plain attack-power hint lives at offset 5 (oAIData_APwrAtk) */
-    R0 = LD8(R1 + 5);
-    SET_FLAGS_CMP(R0, 0xFF);
-    if (R0 == 0xFF) {
-        /* plain hint not filled in: try the Beast-Out value instead */
-        R0 = LD8(R1 + oAIData_BeastOutAPwrAtk);
-        SET_FLAGS_CMP(R0, 0xFF);
-        if (R0 == 0xFF) {
-            /* no attack hint at all: do not select a chip this frame */
-            R0 = 0;
-            SET_FLAGS_NZ(R0);
-            RETURN_TO_CALLER();
-        }
-    }
-
-    /* ask the AI data whether its condition flags allow acting */
-    GUEST_CALL(returnBoolIfAIDataFlagsAreSet_8012F3E); /* answers in Z; the original branches on it */
-    if (ZERO_FLAG()) {
-        R0 = 0;
-        SET_FLAGS_NZ(R0);
-        RETURN_TO_CALLER();
-    }
-
-    /* act only if a real chip is waiting in the battle hand */
+typedef struct { u32 r0, r2; } call_getCurChipInBattleHand_8010004_result;
+/* register form: generated wrapper: getCurChipInBattleHand_8010004 has no typed C interface yet */
+static inline call_getCurChipInBattleHand_8010004_result call_getCurChipInBattleHand_8010004(u32 r5) {
+    R5 = r5;
     GUEST_CALL(getCurChipInBattleHand_8010004);
-    SET_FLAGS_CMP(R0, 0xFFFF);          /* 0xFFFF = hand is empty */
-    if (R0 == 0xFFFF) {
-        R0 = 0;
-        SET_FLAGS_NZ(R0);
-        RETURN_TO_CALLER();
-    }
+    return (call_getCurChipInBattleHand_8010004_result){ R0, R2 };
+}
 
-    /* all checks passed: pick the chip (r0 = chip id, r1 = 0xFFFF) */
-    R1 = 0xFFFF;
+typedef struct { u32 r2, r3, r4, r6, r7; bool z, n, c, v; } call_ai_tryUseChipFromHand_8013236_result;
+/* register form: generated wrapper: ai_tryUseChipFromHand_8013236 has no typed C interface yet */
+static inline call_ai_tryUseChipFromHand_8013236_result call_ai_tryUseChipFromHand_8013236(u32 r0, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ai_tryUseChipFromHand_8013236);
+    return (call_ai_tryUseChipFromHand_8013236_result){ R2, R3, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* aiTrySelectChipFromHand_801336C: 0801336C-08013396 THUMB, bn6f asm00_2.s:10607 */
+
+/* What the routine leaves behind: the pass-through values and a flags word.
+ * SET_FLAGS_NZ(flags_word) reproduces the Z and N flags the original leaves. */
+typedef struct {
+    u32 ctx4, ctx6, ctx7;
+    u32 flags_word;
+} ChipSelectResult;
+
+/* Encode the callee's Z and N flags as a word with the same zero-ness and sign. */
+static u32 flags_word_from_zn(bool z, bool n) {
+    if (z)
+        return 0;
+    if (n)
+        return 0x80000000u;
+    return 1;
+}
+
+static ChipSelectResult try_select_chip_from_hand(u32 ctx4, u32 battleObject, u32 ctx6, u32 ctx7) {
+    /* No chip selected: the pass-through values stay, and the flags are those of
+     * mov r0, #0 (Z set, N clear), which is the same as a zero flags word. */
+    ChipSelectResult none = { ctx4, ctx6, ctx7, 0 };
+
+    /* Skip the AI when both attack power fields are unset (0xFF). */
+    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
+    bool hasAttackPower = LD8(aiData + oAIData_APwrAtk) != 0xFF;
+    if (!hasAttackPower && LD8(aiData + oAIData_BeastOutAPwrAtk) == 0xFF)
+        return none;
+
+    /* The AI's flag check must pass. */
+    call_returnBoolIfAIDataFlagsAreSet_8012F3E_result flagsCheck =
+        call_returnBoolIfAIDataFlagsAreSet_8012F3E(battleObject);
+    if (flagsCheck.z)
+        return none;
+
+    /* Look up the current chip in hand; 0xFFFF means there is none. */
+    call_getCurChipInBattleHand_8010004_result hand =
+        call_getCurChipInBattleHand_8010004(battleObject);
+    if (hand.r0 == 0xFFFF)
+        return none;
+
+    /* Try to use that chip. Its flags are the routine's final flags. */
+    call_ai_tryUseChipFromHand_8013236_result used =
+        call_ai_tryUseChipFromHand_8013236(hand.r0, flagsCheck.r3, ctx4, battleObject, ctx6, ctx7);
+    ChipSelectResult result = { used.r4, used.r6, used.r7, flags_word_from_zn(used.z, used.n) };
+    return result;
+}
+
+/* aiTrySelectChipFromHand_801336C(r4, r5, r6, r7) -> r4 r6 r7, flags */
+Next aiTrySelectChipFromHand_801336C(void) {
+    ChipSelectResult res = try_select_chip_from_hand(R4, R5, R6, R7);
+    R4 = res.ctx4;
+    R6 = res.ctx6;
+    R7 = res.ctx7;
+    SET_FLAGS_NZ(res.flags_word);
     RETURN_TO_CALLER();
 }
 

@@ -2030,44 +2030,72 @@ Next stub_alwaysReturnsFalse_8010D20(void) {
 }
 
 /* ── dispatchHandlerById_8010D58 ── */
-/* dispatchHandlerById_8010D58(r0 = handler id, r2/r3 = call arguments):
- * Dispatch table driver. Validates the id with battle_getAllianceList; ids that pass
- * are handed to sub_800F4B2 and the call returns 0xFFFF, ids that fail are
- * dispatched to one of the five handlers in the table at off_8010D84.
- * An id of 0xFF is rejected outright with 0xFFFF.
- * On the dispatch path the handler is entered exactly as the original does:
- * r0 = handler address (thumb bit set), r1 = table base, r6 = id * 4.
- * Returns the handler's r0/r1 with r4 cleared; r6 is preserved. */
-Next dispatchHandlerById_8010D58(void) {
-    u32 savedR6 = R6;
-    u32 id = R0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getAllianceList has no typed C interface yet */
+static inline u32 call_battle_getAllianceList(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_getAllianceList);
+    return R0;
+}
 
-    R6 = id << 2;
+typedef struct { u32 r1, r2, r4, r5, r7; } call_sub_800F4B2_result;
+/* register form: generated wrapper: sub_800F4B2 has no typed C interface yet */
+static inline call_sub_800F4B2_result call_sub_800F4B2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_800F4B2);
+    return (call_sub_800F4B2_result){ R1, R2, R4, R5, R7 };
+}
 
-    if (id == 0xFF) {
-        R0 = 0xFFFF;
-    } else {
-        GUEST_CALL(battle_getAllianceList);
-        if ((s32)R0 >= 1) {
-            /* id accepted: record it and report "no handler ran" */
-            R0 = 1;
-            GUEST_CALL(sub_800F4B2);
-            R0 = 0xFFFF;
-        } else {
-            /* call the handler selected by id, passing the table base in
-             * r1 and its own address in r0, as the original's
-             * `ldr r0,[r1,r6]; mov lr,pc; bx r0` sequence does (ids 0-4 are
-             * sub_8010D98..sub_8010DC0; a larger id goes wherever the word
-             * past the table points, as on the GBA) */
-            u32 handler = LD32(A_off_8010D84 + id * 4);
-            R1 = A_off_8010D84;
-            R0 = handler;
-            GUEST_CALL_ADDR(handler);
-            R4 = 0;
-        }
+#define HANDLER_ID_NONE 0xFF
+#define DISPATCH_NO_RESULT 0xFFFF
+
+typedef struct {
+    u32 value; /* returned in r0 */
+    u32 r4;
+} DispatchResult;
+
+/* Call one entry of the handler table. The handler also sees the table address in r1
+ * and its byte offset into the table in r6, as in the original. */
+static u32 call_table_handler(u32 handler, u32 table, u32 offset) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 saved_r6 = R6;
+    u32 result;
+
+    R0 = handler;
+    R1 = table;
+    R6 = offset;
+    GUEST_CALL_ADDR(handler);
+    result = R0;
+    R6 = saved_r6;
+    return result;
+}
+
+/* Run the handler for `id` (0..4) on behalf of the battle object, unless the id is 0xFF
+ * or the object's alliance list call reports a positive value. */
+static DispatchResult dispatch_handler_by_id(u32 id, u32 r4, u32 object) {
+    DispatchResult result = { DISPATCH_NO_RESULT, r4 };
+    u32 offset = id * 4;
+    u32 handler;
+
+    if (id == HANDLER_ID_NONE)
+        return result;
+
+    if ((s32)call_battle_getAllianceList(object) >= 1) {
+        result.r4 = call_sub_800F4B2(1, object).r4;
+        return result;
     }
 
-    R6 = savedR6;
+    handler = LD32(A_off_8010D84 + offset);
+    result.value = call_table_handler(handler, A_off_8010D84, offset);
+    result.r4 = 0;
+    return result;
+}
+
+/* dispatchHandlerById_8010D58(r0 = handler id, r5 = battle object) -> r0, r4 */
+Next dispatchHandlerById_8010D58(void) {
+    DispatchResult result = dispatch_handler_by_id(R0, R4, R5);
+    R0 = result.value;
+    R4 = result.r4;
     RETURN_TO_CALLER();
 }
 
