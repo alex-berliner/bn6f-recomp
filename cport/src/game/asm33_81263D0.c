@@ -9,91 +9,108 @@
 #include "runtime.h"
 
 /* ── text_decodeCharTiles8_801263D0_81263D0 ── */
-/* text_decodeCharTiles8_801263D0_81263D0(r0 = source bytes, r2/r3 = destination halfword buffers,
- * r6 = base tile index): decode a run of character codes into tile map
- * entries. Each byte below 0xE5 becomes a pair of tiles (base + code*2
- * and base + code*2 + 1) written as halfwords to r2/r3, which advance
- * two bytes per character. The run ends at the 0xE5 terminator (or when
- * 8 entries have been produced); remaining slots up to 8 are zero-filled.
- * r0/r1 are scratch; r4-r7 are preserved. */
-Next text_decodeCharTiles8_801263D0_81263D0(void) {
-    u32 src = R0;
-    u32 baseTile = R6;
-    u32 dstLo = R2;
-    u32 dstHi = R3;
+/* Decode up to 8 character tile entries from a zero-terminated-by-0xE5+ byte string.
+ * For each character code ch below 0xE5, writes two halfwords: tile = base_tile + ch*2
+ * to dst_a and tile + 1 to dst_b, advancing both destinations by 2 bytes.
+ * When the string ends, pads with zeroes until 8 entries have been written.
+ * Returns the advanced destination cursors (r2, r3 in the original). */
+typedef struct {
+    u32 dst_a;   /* next write position for the first table */
+    u32 dst_b;   /* next write position for the second table */
+} TileWriteCursors;
+
+static TileWriteCursors decode_char_tiles8(u32 src, u32 dst_a, u32 dst_b, u32 base_tile) {
     u32 count = 0;
 
-    /* Decode characters until the 0xE5 terminator. */
+    /* Copy character codes until the end-of-string marker (0xE5 or higher). */
     for (;;) {
-        u32 code = LD8(src + count);
-        if ((s32)code >= 0xE5)
+        u8 ch = LD8(src);
+        if (ch >= 0xE5)
             break;
-
-        u32 tile = baseTile + (code << 1);
-        ST16(dstLo, tile);
-        ST16(dstHi, tile + 1);
-        dstLo += 2;
-        dstHi += 2;
-        count++;
+        u32 tile = base_tile + ((u32)ch << 1);
+        ST16(dst_a, (u16)tile);
+        ST16(dst_b, (u16)(tile + 1));
+        dst_a += 2;
+        dst_b += 2;
+        src += 1;
+        count += 1;
     }
 
-    /* Zero-fill up to the fixed width of 8 entries. */
+    /* Pad the remainder of the 8-entry block with blank tiles. */
     while (count < 8) {
-        ST16(dstLo, 0);
-        ST16(dstHi, 0);
-        dstLo += 2;
-        dstHi += 2;
-        count++;
+        ST16(dst_a, 0);
+        ST16(dst_b, 0);
+        dst_a += 2;
+        dst_b += 2;
+        count += 1;
     }
 
-    R2 = dstLo;
-    R3 = dstHi;
+    return (TileWriteCursors){ dst_a, dst_b };
+}
+
+/* text_decodeCharTiles8_801263D0_81263D0(r0 = src, r2 = dst_a, r3 = dst_b, r6 = base_tile) -> r2, r3
+ * r4 and r5 are saved and restored by the original, so they are left untouched here. */
+Next text_decodeCharTiles8_801263D0_81263D0(void) {
+    TileWriteCursors cur = decode_char_tiles8(R0, R2, R3, R6);
+    R2 = cur.dst_a;
+    R3 = cur.dst_b;
     RETURN_TO_CALLER();
 }
 
 /* ── bg_drawTileStripTileBlock2_8126404 ── */
-/* bg_drawTileStripTileBlock2_8126404(r0 = j, r1 = i, r2 = tileIds, r3 = iSize):
- * Redraws a strip of the background from tile block 2 (a 32x32 tile block),
- * 8 tiles wide. All caller arguments are forwarded to the drawing routine:
- * r0/r1 pass straight through, and r3 doubles as the strip's i size.
- *
- * If bit 0 of the flag word at [r7+0x7C] is set, the strip is drawn by
- * sub_3005EBA with no tile id table (r3 = 0); otherwise the tile ids given
- * in r2 are blitted with CopyBackgroundTiles.
- *
- * On return r3 holds whatever the drawing routine left there; r0, r4-r7
- * and r10 are left as they were on entry. */
-Next bg_drawTileStripTileBlock2_8126404(void) {
-    u32 tileIds = R2;
-    u32 stripSize = R3;
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline void call_call_sub_3005EBA_bg_drawTileStripTileBlock2_8126404(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+}
 
-    if (LD32(R7 + 0x7C) & 1) {
-        /* Flag set: alternate draw path, filling without a tile id table. */
-        R2 = 2;           /* which_tile_block_32x32 = 2 */
-        R3 = 0;           /* tile_ids = none */
-        R4 = 8;           /* j_size = 8 */
-        R5 = stripSize;   /* i_size */
-        R6 = stripSize;
-        GUEST_CALL(sub_3005EBA);
+typedef struct { u32 r3; } call_CopyBackgroundTiles_result_bg_drawTileStripTileBlock2_8126404;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_bg_drawTileStripTileBlock2_8126404 call_CopyBackgroundTiles_bg_drawTileStripTileBlock2_8126404(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_bg_drawTileStripTileBlock2_8126404){ R3 };
+}
+
+/* bg_drawTileStripTileBlock2_8126404 (0x08126404)
+ * Draws one strip of 32x32 tile blocks. The flag word at ctx+0x7C selects the path:
+ * bit 0 set uses sub_3005EBA (no tile IDs, r3 = 0), bit 0 clear uses CopyBackgroundTiles. */
+#define TILE_CTX_FLAGS_OFFSET 0x7C
+#define TILE_CTX_FLAG_BIT     1
+#define TILE_BLOCK_TYPE_32X32 2
+#define TILE_STRIP_LENGTH     8
+
+static void draw_tile_strip_block(u32 j, u32 i, u32 tile_ids, u32 i_size, u32 ctx) {
+    u32 flags = LD32(ctx + TILE_CTX_FLAGS_OFFSET);
+
+    if (flags & TILE_CTX_FLAG_BIT) {
+        call_call_sub_3005EBA_bg_drawTileStripTileBlock2_8126404(j, i, TILE_BLOCK_TYPE_32X32, 0, TILE_STRIP_LENGTH, i_size);
     } else {
-        R2 = 2;           /* which_tile_block_32x32 = 2 */
-        R3 = tileIds;     /* tile_ids */
-        R4 = 8;           /* j_size = 8 */
-        R5 = stripSize;   /* i_size */
-        R6 = stripSize;
-        GUEST_CALL(CopyBackgroundTiles);
+        call_CopyBackgroundTiles_bg_drawTileStripTileBlock2_8126404(j, i, TILE_BLOCK_TYPE_32X32, tile_ids,
+                                 TILE_STRIP_LENGTH, i_size);
     }
+}
 
-    /* The call used r4-r7 as arguments/scratch; the caller expects them
-     * back exactly as it passed them in. */
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* bg_drawTileStripTileBlock2_8126404(r0 = j, r1 = i, r2 = tile_ids, r3 = i_size, r7 = ctx) */
+Next bg_drawTileStripTileBlock2_8126404(void) {
+    /* register form: the callee argument setup overwrites r4 and r5; the original
+     * restores them from its stack frame on return, so save them and put them back. */
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    draw_tile_strip_block(R0, R1, R2, R3, R7);
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -182,36 +199,41 @@ Next battle_loadChipIconSprites_8126430(void) {
 }
 
 /* ── bg_drawTileRegion2x14_8126484 ── */
-/* bg_drawTileRegion2x14_8126484(r0 = j, r1 = i, r2 = tileIds, r4 = ?, r5 = ?, r6, r7):
- * Draws a 2x14-tile region of a background at (j, i), using tile IDs taken
- * from r2 and always tile block 2 (32x32). r0/r1 and r4-r7 pass through
- * unchanged; r2 is consumed as the tile_ids argument.
- * On return r3 still holds the tile_ids pointer (as CopyBackgroundTiles
- * leaves it), matching the original, which pops r4-r7 back off the stack. */
-Next bg_drawTileRegion2x14_8126484(void) {
-    /* The original pushes r4-r7 and pops them after the call, so save the
-     * incoming values here and restore them once the callee is done. */
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
-
-    /* Set up the CopyBackgroundTiles(j, i, which_tile_block_32x32,
-     * tile_ids, j_size, i_size) arguments. r0 = j and r1 = i are already
-     * in place; tile_ids comes in via r2 and moves to r3. */
-    R3 = R2;        /* tile_ids */
-    R2 = 2;         /* which_tile_block_32x32 */
-    R4 = 2;         /* j_size */
-    R5 = 0xE;       /* i_size */
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_CopyBackgroundTiles_result_bg_drawTileRegion2x14_8126484;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_bg_drawTileRegion2x14_8126484 call_CopyBackgroundTiles_bg_drawTileRegion2x14_8126484(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_bg_drawTileRegion2x14_8126484){ R3 };
+}
 
-    /* pop {r4-r7}: hand the caller back its saved registers. */
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* Draw a 2 x 14 block of tiles from tile_ids into 32x32 tile block 2.
+ * The callee takes its arguments in r4/r5 and may clobber r4-r7; the original's pop
+ * restores them, so the adapter does the same. */
+static void draw_tile_region_2x14(u32 j, u32 i, u32 tile_ids) {
+    const u32 tile_block_32x32 = 2;
+    const u32 j_size = 2;
+    const u32 i_size = 0xE;
 
+    call_CopyBackgroundTiles_bg_drawTileRegion2x14_8126484(j, i, tile_block_32x32, tile_ids, j_size, i_size);
+}
+
+/* bg_drawTileRegion2x14_8126484(r0 = j, r1 = i, r2 = tile_ids); r4-r7 restored on return */
+Next bg_drawTileRegion2x14_8126484(void) {
+    /* register form: the call overwrites r4/r5 with its arguments, and the original's
+     * pop {r4-r7,pc} restores r4-r7 afterwards, which needs direct register writes */
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
+    draw_tile_region_2x14(R0, R1, R2);
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
@@ -264,119 +286,169 @@ Next packSelectionSlots_8126494(void) {
 }
 
 /* ── bg_copyTilePatchBlock2_81264E4 ── */
-/* bg_copyTilePatchBlock2_81264E4(r0 = j, r1 = i, r2 = tile_ids):
- * Copy a fixed-size patch of background tiles by tailoring the arguments of
- * CopyBackgroundTiles: 32x32 tile block #2, j_size 3, i_size 14.
- * The caller's r4-r7 are preserved; r3 comes back as CopyBackgroundTiles left it. */
-Next bg_copyTilePatchBlock2_81264E4(void) {
-    u32 tile_ids = R2;
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-
-    R3 = tile_ids; /* tile_ids: *const u16 */
-    R2 = 2;        /* which_tile_block_32x32 */
-    R4 = 3;        /* j_size */
-    R5 = 0xE;      /* i_size */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_CopyBackgroundTiles_result_bg_copyTilePatchBlock2_81264E4;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_bg_copyTilePatchBlock2_81264E4 call_CopyBackgroundTiles_bg_copyTilePatchBlock2_81264E4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_bg_copyTilePatchBlock2_81264E4){ R3 };
+}
 
+/* Copy a 32x32 tile block (tile block 2, 3 x 14 tiles) from the given tile IDs.
+ * Calls CopyBackgroundTiles(j, i, 2, tile_ids, 3, 0xE) and returns the r3 the callee leaves. */
+static u32 copy_tile_patch_block2(u32 j, u32 i, u32 tile_ids) {
+    return call_CopyBackgroundTiles_bg_copyTilePatchBlock2_81264E4(j, i, 2, tile_ids, 3, 0xE).r3;
+}
+
+/* bg_copyTilePatchBlock2_81264E4(r0 = j, r1 = i, r2 = tile_ids) -> r3 */
+Next bg_copyTilePatchBlock2_81264E4(void) {
+    /* register form: the callee overwrites r4 and r5, and the original's pop restores
+     * their entry values, so save them here and put them back after the call */
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    R3 = copy_tile_patch_block2(R0, R1, R2);
     R4 = saved_r4;
     R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_81264F4 ── */
-/* sub_81264F4: fixed-argument wrapper around battle_queueAnimatedOamEntry.
- *
- * It loads a constant argument set (two screen coordinates and two sizes in
- * r0-r3, a data table pointer in r4, a hardware-register mirror address in
- * r6, and a second table pointer in r7) and tail-calls battle_queueAnimatedOamEntry, which
- * draws/updates something using them.
- *
- * r5 and r10 arrive from the caller and are forwarded untouched. Although
- * r4-r7 are overwritten to set up the call, the original pushes them and
- * pops them back afterwards, so from the caller's point of view r4-r7 are
- * preserved; only the callee's results in r2/r3 escape. */
-Next sub_81264F4(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-
-    R0 = 0x5A;
-    R1 = 0x20;
-    R2 = 0x14;
-    R3 = 0x0C;
-    R4 = A_byte_8124A84;
-    R6 = 0x40000000;
-    R7 = A_dword_8124A94;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_battle_queueAnimatedOamEntry_result_sub_81264F4;
+/* register form: generated wrapper: battle_queueAnimatedOamEntry has no typed C interface yet */
+static inline call_battle_queueAnimatedOamEntry_result_sub_81264F4 call_battle_queueAnimatedOamEntry_sub_81264F4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(battle_queueAnimatedOamEntry);
+    return (call_battle_queueAnimatedOamEntry_result_sub_81264F4){ R2, R3 };
+}
 
-    /* pop {r4-r7} - restore the caller's register values */
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+/* Result of the fixed queue call: r2 comes from battle_queueAnimatedOamEntry,
+ * r5 and r7 are the values the function leaves behind on return. */
+typedef struct {
+    u32 r2;
+    u32 r5;
+    u32 r7;
+} queue_fixed_oam_result;
 
+/* Queue one animated OAM entry with fixed size/position parameters, the
+ * byte_8124A84 and dword_8124A94 tables, and the constant 0x40000000.
+ * entry_r5 and entry_r7 are passed through: r5 is only an argument here, and
+ * the original restores r7 from its stack save, so both come back unchanged. */
+static queue_fixed_oam_result queue_fixed_animated_oam(u32 entry_r5, u32 entry_r7) {
+    call_battle_queueAnimatedOamEntry_result_sub_81264F4 queued =
+        call_battle_queueAnimatedOamEntry_sub_81264F4(0x5A, 0x20, 0x14, 0xC,
+                                          A_byte_8124A84,
+                                          entry_r5,
+                                          0x40000000,
+                                          A_dword_8124A94);
+
+    queue_fixed_oam_result out;
+    out.r2 = queued.r2;
+    out.r5 = entry_r5;
+    out.r7 = entry_r7;
+    return out;
+}
+
+/* sub_81264F4(r5, r7, r4, r6) -> r2, r5, r7; r4 and r6 are preserved */
+Next sub_81264F4(void) {
+    /* The original pops r4 and r6 back from its stack save, so keep their entry values. */
+    u32 entry_r4 = R4, entry_r6 = R6;
+    queue_fixed_oam_result res = queue_fixed_animated_oam(R5, R7);
+    R2 = res.r2;
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R5 = res.r5;
+    R7 = res.r7;
     RETURN_TO_CALLER();
 }
 
 /* ── wrapper_sub8126570_fixedArgs_812650C ── */
-/* wrapper_sub8126570_fixedArgs_812650C: parameter-filling wrapper around battle_queueAnimatedOamEntry.
- * Sets up the four size arguments and the pointers to the byte_8124A84 /
- * dword_8124A94 data, invokes the worker, and restores its own saved
- * r4-r7 on the way out. r2/r3 (and the flags) come straight from the
- * callee; r0/r1 are scratch. */
-Next wrapper_sub8126570_fixedArgs_812650C(void) {
-    /* The original push {r4-r7,lr} / pop {r4-r7,pc} preserves the
-     * caller's r4-r7 across the call. */
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
-
-    R0 = 0x5A;              /* x extent  = 90 */
-    R1 = 0x20;              /* y extent  = 32 */
-    R2 = 0x1E;              /* width     = 30 */
-    R3 = 0x0C;              /* height    = 12 */
-    R4 = A_byte_8124A84;    /* pointer to the byte_8124A84 table */
-    R6 = 0x40000000;        /* constant passed through to the worker */
-    R7 = A_dword_8124A94;   /* pointer to the dword_8124A94 table */
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_battle_queueAnimatedOamEntry_result_wrapper_sub8126570_fixedArgs_812650C;
+/* register form: generated wrapper: battle_queueAnimatedOamEntry has no typed C interface yet */
+static inline call_battle_queueAnimatedOamEntry_result_wrapper_sub8126570_fixedArgs_812650C call_battle_queueAnimatedOamEntry_wrapper_sub8126570_fixedArgs_812650C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(battle_queueAnimatedOamEntry);
+    return (call_battle_queueAnimatedOamEntry_result_wrapper_sub8126570_fixedArgs_812650C){ R2, R3 };
+}
 
-    /* pop {r4-r7,pc} -- r4-r7 end exactly as they came in; r2/r3 are
-     * whatever battle_queueAnimatedOamEntry left behind. */
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* Queues the fixed-parameter animated OAM entry for the object in r5 and returns
+ * the callee's r2 result. */
+static u32 queue_fixed_animated_oam_wrapper_sub8126570_fixedArgs_812650C(u32 object) {
+    return call_battle_queueAnimatedOamEntry_wrapper_sub8126570_fixedArgs_812650C(0x5A, 0x20, 0x1E, 0xC,
+                                             A_byte_8124A84, object,
+                                             0x40000000, A_dword_8124A94).r2;
+}
+
+/* wrapper_sub8126570_fixedArgs_812650C (0812650C-08126524 THUMB):
+ * inputs r5 (object); output r2; r4, r6 and r7 are preserved. */
+Next wrapper_sub8126570_fixedArgs_812650C(void) {
+    /* register form: the callee's argument setup overwrites r4, r6 and r7. The
+     * original's pop restores their entry values, so save them before the call. */
+    u32 entry_r4 = R4, entry_r6 = R6, entry_r7 = R7;
+    R2 = queue_fixed_animated_oam_wrapper_sub8126570_fixedArgs_812650C(R5);
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8126524 ── */
-/* sub_8126524: thin wrapper around battle_queueAnimatedOamEntry.
- * Sets up fixed arguments for the callee: r0-r3 = constants (rect at 90,32,
- * size 40x12), r4 = pointer to byte_8124A84, r6 = flags 0x40000000,
- * r7 = pointer to dword_8124A94. r5 passes through untouched.
- * Like the original's push/pop of r4-r7, those registers are restored to
- * their incoming values after the call; r2-r3 remain whatever the callee
- * leaves behind (callers read them as its outputs). */
-Next sub_8126524(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-
-    R0 = 0x5A;
-    R1 = 0x20;
-    R2 = 0x28;
-    R3 = 0x0C;
-    R4 = A_byte_8124A84;
-    R6 = 0x40000000;
-    R7 = A_dword_8124A94;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_battle_queueAnimatedOamEntry_result_sub_8126524;
+/* register form: generated wrapper: battle_queueAnimatedOamEntry has no typed C interface yet */
+static inline call_battle_queueAnimatedOamEntry_result_sub_8126524 call_battle_queueAnimatedOamEntry_sub_8126524(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(battle_queueAnimatedOamEntry);
+    return (call_battle_queueAnimatedOamEntry_result_sub_8126524){ R2, R3 };
+}
 
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+/* Queue the fixed animated OAM entry (size/attribute constants 0x5A, 0x20, 0x28, 0xC,
+ * tile table byte_8124A84, flag word 0x40000000, table dword_8124A94). The caller's r5
+ * is passed through. The callee leaves its result in r2/r3. */
+static void queue_fixed_anim_entry(u32 caller_r5) {
+    call_battle_queueAnimatedOamEntry_sub_8126524(0x5A, 0x20, 0x28, 0xC,
+                                      A_byte_8124A84, caller_r5,
+                                      0x40000000, A_dword_8124A94);
+}
+
+/* sub_8126524(r5 = caller value, lr = return address) -> r2 from callee; r4-r7 preserved */
+Next sub_8126524(void) {
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7, entry_lr = LR;
+    queue_fixed_anim_entry(entry_r5);
+    /* The callee clobbers the saved registers; restore them as the original's pop does. */
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    LR = entry_lr;
     RETURN_TO_CALLER();
 }
 

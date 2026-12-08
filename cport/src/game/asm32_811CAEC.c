@@ -1053,25 +1053,25 @@ Next queueGFXTransfersFromTable_811EC68(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result;
 /* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
-static inline call_LoadGFXAnim_result call_LoadGFXAnim_sub_811ED58(u32 r0) {
+static inline call_LoadGFXAnim_result call_LoadGFXAnim_startScreen_naviSelectTick_811ED58(u32 r0) {
     R0 = r0;
     GUEST_CALL(LoadGFXAnim);
     return (call_LoadGFXAnim_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sub_80465A0_result;
+typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result;
 /* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_sub_80465A0_result call_sub_80465A0(u32 r0) {
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result call_battle_spawnEStructRecordsFromTable_80465A0(u32 r0) {
     R0 = r0;
     GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_sub_80465A0_result){ R4, R5, R6, R7 };
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r5, r7; } call_sub_811F1B8_result;
+typedef struct { u32 r5, r7; } call_startScreen_queueFourCornerArrows_811F1B8_result_startScreen_naviSelectTick_811ED58;
 /* register form: generated wrapper: startScreen_queueFourCornerArrows_811F1B8 has no typed C interface yet */
-static inline call_sub_811F1B8_result call_sub_811F1B8_sub_811ED58(void) {
+static inline call_startScreen_queueFourCornerArrows_811F1B8_result_startScreen_naviSelectTick_811ED58 call_startScreen_queueFourCornerArrows_811F1B8_startScreen_naviSelectTick_811ED58(void) {
     GUEST_CALL(startScreen_queueFourCornerArrows_811F1B8);
-    return (call_sub_811F1B8_result){ R5, R7 };
+    return (call_startScreen_queueFourCornerArrows_811F1B8_result_startScreen_naviSelectTick_811ED58){ R5, R7 };
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_replaySpriteFrames_811F24C_result;
@@ -1082,12 +1082,12 @@ static inline call_replaySpriteFrames_811F24C_result call_replaySpriteFrames_811
     return (call_replaySpriteFrames_811F24C_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r5, r7; } call_sub_811F0C8_result;
+typedef struct { u32 r5, r7; } call_battle_updateCursorPulsate_811F0C8_result_startScreen_naviSelectTick_811ED58;
 /* register form: generated wrapper: battle_updateCursorPulsate_811F0C8 has no typed C interface yet */
-static inline call_sub_811F0C8_result call_sub_811F0C8_sub_811ED58(u32 r5) {
+static inline call_battle_updateCursorPulsate_811F0C8_result_startScreen_naviSelectTick_811ED58 call_battle_updateCursorPulsate_811F0C8_startScreen_naviSelectTick_811ED58(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_updateCursorPulsate_811F0C8);
-    return (call_sub_811F0C8_result){ R5, R7 };
+    return (call_battle_updateCursorPulsate_811F0C8_result_startScreen_naviSelectTick_811ED58){ R5, R7 };
 }
 
 /* register form: generated wrapper: petCommSaveInit_811F11C has no typed C interface yet */
@@ -1098,7 +1098,7 @@ static inline void call_petCommSaveInit_811F11C(u32 r5) {
 
 typedef struct { u32 r4, r5, r6, r7; } call_CopyBackgroundTiles_PET_811EF70_result;
 /* register form: generated wrapper: CopyBackgroundTiles_PET_811EF70 has no typed C interface yet */
-static inline call_CopyBackgroundTiles_PET_811EF70_result call_CopyBackgroundTiles_PET_811EF70_sub_811ED58(u32 r5) {
+static inline call_CopyBackgroundTiles_PET_811EF70_result call_CopyBackgroundTiles_PET_811EF70_startScreen_naviSelectTick_811ED58(u32 r5) {
     R5 = r5;
     GUEST_CALL(CopyBackgroundTiles_PET_811EF70);
     return (call_CopyBackgroundTiles_PET_811EF70_result){ R4, R5, R6, R7 };
@@ -1106,106 +1106,57 @@ static inline call_CopyBackgroundTiles_PET_811EF70_result call_CopyBackgroundTil
 
 typedef struct { u32 r4, r5, r6, r7; } call_CopyBackgroundTiles_onNaviSelect_811F54C_result;
 /* register form: generated wrapper: CopyBackgroundTiles_onNaviSelect_811F54C has no typed C interface yet */
-static inline call_CopyBackgroundTiles_onNaviSelect_811F54C_result call_CopyBackgroundTiles_onNaviSelect_811F54C_sub_811ED58(u32 r5) {
+static inline call_CopyBackgroundTiles_onNaviSelect_811F54C_result call_CopyBackgroundTiles_onNaviSelect_811F54C_startScreen_naviSelectTick_811ED58(u32 r5) {
     R5 = r5;
     GUEST_CALL(CopyBackgroundTiles_onNaviSelect_811F54C);
     return (call_CopyBackgroundTiles_onNaviSelect_811F54C_result){ R4, R5, R6, R7 };
 }
 
-/* startScreen_naviSelectTick_811ED58 (0x0811ED58) THUMB – PET-window animation tick
- * Advances the signed timer at state+0x10 by 4; on overflow reloads GFX
- * scripts, resets bookkeeping bytes, replays sprite frames, then always
- * runs the comm/tile-update tail. Returns the output registers. */
+/* Screen struct offsets used by the navi select screen (relative to r5). */
+#define NAVI_SEL_PHASE_OFS        0x00   /* u8: set to 4 when the intro starts */
+#define NAVI_SEL_FLAG_09_OFS      0x09   /* u8: cleared when the intro starts */
+#define NAVI_SEL_SUBPHASE_0D_OFS  0x0D   /* u8: set to 2 when the intro starts */
+#define NAVI_SEL_FLAG_0E_OFS      0x0E   /* u8: cleared when the intro starts */
+#define NAVI_SEL_TIMER_OFS        0x10   /* s16: timer, advanced by 4 each tick */
 
-typedef struct {
-    u32 r5, r7, r8, r9, r10, r11, r12;
-} pet_tick_result;
-
-static pet_tick_result tick_pet_window(u32 state, u32 pet_comm,
-                                       u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    /* Advance timer and write back (unsigned halfword). */
-    s16 timer = (s16)LDS16(state + 0x10) + 4;
-    ST16(state + 0x10, (u16)timer);
-
-    /* Track evolving register values through callees. */
-    u32 cur_r5 = state;
-    u32 cur_r7 = r7, cur_r8 = r8, cur_r9 = r9, cur_r11 = r11, cur_r12 = r12;
+/* One tick of the navi select screen. `state` is the screen struct (r5).
+ * Calls that return r5 can change it, so the current pointer is tracked
+ * from their results. */
+static void navi_select_tick(u32 state) {
+    /* Advance the timer. The sign test uses the unwrapped 32-bit sum,
+     * but the stored value is 16 bits, so the rest of the tick re-reads it. */
+    s32 timer = (s32)LDS16(state + NAVI_SEL_TIMER_OFS) + 4;
+    ST16(state + NAVI_SEL_TIMER_OFS, (u16)timer);
 
     if (timer >= 0) {
-        /* Load first GFX-anim script; modifies r1–r12 (including r5). */
-        call_LoadGFXAnim_result g1 = call_LoadGFXAnim_sub_811ED58(A_byte_811EA68);
-        cur_r5 = g1.r5;
-        cur_r7 = g1.r7; cur_r8 = g1.r8; cur_r9 = g1.r9;
-        cur_r11 = g1.r11; cur_r12 = g1.r12;
+        /* Timer has run out: load the intro animations and reset the screen state. */
+        state = call_LoadGFXAnim_startScreen_naviSelectTick_811ED58(A_byte_811EA68).r5;
+        state = call_LoadGFXAnim_startScreen_naviSelectTick_811ED58(A_byte_811EAB8).r5;
+        ST16(state + NAVI_SEL_TIMER_OFS, 0);
+        ST8(state + NAVI_SEL_FLAG_09_OFS, 0);
+        ST8(state + NAVI_SEL_FLAG_0E_OFS, 0);
+        ST8(state + NAVI_SEL_SUBPHASE_0D_OFS, 2);
+        ST8(state + NAVI_SEL_PHASE_OFS, 4);
 
-        /* Load second GFX-anim script; overwrites r1–r12 again. */
-        call_LoadGFXAnim_result g2 = call_LoadGFXAnim_sub_811ED58(A_byte_811EAB8);
-        cur_r5 = g2.r5;
-        cur_r7 = g2.r7; cur_r8 = g2.r8; cur_r9 = g2.r9;
-        cur_r11 = g2.r11; cur_r12 = g2.r12;
-
-        /* Reset animation bookkeeping (stores at current r5). */
-        ST16(cur_r5 + 0x10, 0);
-        ST8(cur_r5 + 9, 0);
-        ST8(cur_r5 + 0xE, 0);
-        ST8(cur_r5 + 0xD, 2);
-        ST8(cur_r5 + 0x0, 4);
-
-        /* Initialise data block (modifies r4–r7). */
-        call_sub_80465A0_result a0 = call_sub_80465A0(A_byte_811EB78);
-        cur_r7 = a0.r7;
-
-        /* Update PET display state (modifies r5, r7). */
-        call_sub_811F1B8_result fb = call_sub_811F1B8_sub_811ED58();
-        cur_r5 = fb.r5;
-        cur_r7 = fb.r7;
-
-        /* Replay animation sprite frames (modifies r4–r7, takes r5). */
-        call_replaySpriteFrames_811F24C_result rp = call_replaySpriteFrames_811F24C(cur_r5);
-        cur_r5 = rp.r5;
-        cur_r7 = rp.r7;
+        /* Spawn the records, then the corner arrows, then the sprite replay. */
+        state = call_battle_spawnEStructRecordsFromTable_80465A0(A_byte_811EB78).r5;
+        state = call_startScreen_queueFourCornerArrows_811F1B8_startScreen_naviSelectTick_811ED58().r5;
+        state = call_replaySpriteFrames_811F24C(state).r5;
     }
 
-    /* Common tail: always executed. */
+    /* Per-frame work runs whether or not the intro just started. */
+    state = call_battle_updateCursorPulsate_811F0C8_startScreen_naviSelectTick_811ED58(state).r5;
+    call_petCommSaveInit_811F11C(state);
+    state = call_CopyBackgroundTiles_PET_811EF70_startScreen_naviSelectTick_811ED58(state).r5;
 
-    /* Update PET communication state (modifies r5, r7). */
-    call_sub_811F0C8_result f0 = call_sub_811F0C8_sub_811ED58(cur_r5);
-    cur_r5 = f0.r5;
-    cur_r7 = f0.r7;
-
-    /* Initialise PET communication save buffer. */
-    call_petCommSaveInit_811F11C(cur_r5);
-
-    /* Copy PET background tiles (modifies r4–r7). */
-    call_CopyBackgroundTiles_PET_811EF70_result bg = call_CopyBackgroundTiles_PET_811EF70_sub_811ED58(cur_r5);
-    cur_r5 = bg.r5;
-    cur_r7 = bg.r7;
-
-    /* If timer is non-negative, also copy tiles for the current Navi. */
-    s16 final_timer = LDS16(cur_r5 + 0x10);
-    if (final_timer >= 0) {
-        call_CopyBackgroundTiles_onNaviSelect_811F54C_result navi =
-            call_CopyBackgroundTiles_onNaviSelect_811F54C_sub_811ED58(cur_r5);
-        cur_r5 = navi.r5;
-        cur_r7 = navi.r7;
-    }
-
-    pet_tick_result out = { cur_r5, cur_r7, cur_r8, cur_r9, pet_comm, cur_r11, cur_r12 };
-    return out;
+    /* Re-read the timer from memory; draw the navi select layer once it is non-negative. */
+    if ((s32)LDS16(state + NAVI_SEL_TIMER_OFS) >= 0)
+        call_CopyBackgroundTiles_onNaviSelect_811F54C_startScreen_naviSelectTick_811ED58(state);
 }
 
-/* register form: r7/r8/r9/r10/r11/r12 are pass-through outputs that the
- * lifter did not classify as inputs, so the adapter must read them from
- * the global registers to supply the typed function. */
+/* startScreen_naviSelectTick_811ED58: r5 = screen state, returns through LR. */
 Next startScreen_naviSelectTick_811ED58(void) {
-    pet_tick_result out = tick_pet_window(R5, R10, R7, R8, R9, R11, R12);
-    R5 = out.r5;
-    R7 = out.r7;
-    R8 = out.r8;
-    R9 = out.r9;
-    R10 = out.r10;
-    R11 = out.r11;
-    R12 = out.r12;
+    navi_select_tick(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1268,17 +1219,85 @@ Next battle_state_tick_811EE98(void) {
 }
 
 /* ── naviSelect_SetupBackgrounds_811EF0C ── */
-/* naviSelect_SetupBackgrounds_811EF0C: rebuild the PET/cyberworld background for the navi select screen.
- * Runs the individual background setup passes, then copies the tile graphics
- * for the PET display and the navi select screen. No arguments, no results;
- * r0-r3/flags are whatever the last callee leaves behind. */
-Next naviSelect_SetupBackgrounds_811EF0C(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r7; } call_startScreen_queueFourCornerArrows_811F1B8_result;
+/* register form: generated wrapper: startScreen_queueFourCornerArrows_811F1B8 has no typed C interface yet */
+static inline call_startScreen_queueFourCornerArrows_811F1B8_result call_startScreen_queueFourCornerArrows_811F1B8(void) {
     GUEST_CALL(startScreen_queueFourCornerArrows_811F1B8);
+    return (call_startScreen_queueFourCornerArrows_811F1B8_result){ R5, R7 };
+}
+
+typedef struct { u32 r5, r7; } call_sub_811F214_result;
+/* register form: generated wrapper: sub_811F214 has no typed C interface yet */
+static inline call_sub_811F214_result call_sub_811F214_naviSelect_SetupBackgrounds_811EF0C(void) {
     GUEST_CALL(sub_811F214);
+    return (call_sub_811F214_result){ R5, R7 };
+}
+
+typedef struct { u32 r5, r7; } call_battle_updateCursorPulsate_811F0C8_result;
+/* register form: generated wrapper: battle_updateCursorPulsate_811F0C8 has no typed C interface yet */
+static inline call_battle_updateCursorPulsate_811F0C8_result call_battle_updateCursorPulsate_811F0C8(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battle_updateCursorPulsate_811F0C8);
+    return (call_battle_updateCursorPulsate_811F0C8_result){ R5, R7 };
+}
+
+/* register form: generated wrapper: petCommSaveInit_811F11C has no typed C interface yet */
+static inline void call_petCommSaveInit_811F11C_naviSelect_SetupBackgrounds_811EF0C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(petCommSaveInit_811F11C);
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_CopyBackgroundTiles_PET_811EF70_result_naviSelect_SetupBackgrounds_811EF0C;
+/* register form: generated wrapper: CopyBackgroundTiles_PET_811EF70 has no typed C interface yet */
+static inline call_CopyBackgroundTiles_PET_811EF70_result_naviSelect_SetupBackgrounds_811EF0C call_CopyBackgroundTiles_PET_811EF70_naviSelect_SetupBackgrounds_811EF0C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(CopyBackgroundTiles_PET_811EF70);
+    return (call_CopyBackgroundTiles_PET_811EF70_result_naviSelect_SetupBackgrounds_811EF0C){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_CopyBackgroundTiles_onNaviSelect_811F54C_result_naviSelect_SetupBackgrounds_811EF0C;
+/* register form: generated wrapper: CopyBackgroundTiles_onNaviSelect_811F54C has no typed C interface yet */
+static inline call_CopyBackgroundTiles_onNaviSelect_811F54C_result_naviSelect_SetupBackgrounds_811EF0C call_CopyBackgroundTiles_onNaviSelect_811F54C_naviSelect_SetupBackgrounds_811EF0C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(CopyBackgroundTiles_onNaviSelect_811F54C);
+    return (call_CopyBackgroundTiles_onNaviSelect_811F54C_result_naviSelect_SetupBackgrounds_811EF0C){ R4, R5, R6, R7 };
+}
+
+/* Sets up the Navi select background state. The final r5/r7 come from the last
+ * tile copy; each earlier r5 result is passed on as the next step's r5 input. */
+typedef struct {
+    u32 r5;
+    u32 r7;
+} NaviSelectBgResult;
+
+static NaviSelectBgResult naviSelect_setupBackgrounds(void) {
+    /* Its r5/r7 results are overwritten by the next call, so they are discarded. */
+    call_startScreen_queueFourCornerArrows_811F1B8();
+
+    call_sub_811F214_result cursor = call_sub_811F214_naviSelect_SetupBackgrounds_811EF0C();
+    call_battle_updateCursorPulsate_811F0C8_result pulsate =
+        call_battle_updateCursorPulsate_811F0C8(cursor.r5);
+
+    /* Returns nothing; r5 passes through unchanged. */
+    call_petCommSaveInit_811F11C_naviSelect_SetupBackgrounds_811EF0C(pulsate.r5);
+
+    call_CopyBackgroundTiles_PET_811EF70_result_naviSelect_SetupBackgrounds_811EF0C petTiles =
+        call_CopyBackgroundTiles_PET_811EF70_naviSelect_SetupBackgrounds_811EF0C(pulsate.r5);
+    call_CopyBackgroundTiles_onNaviSelect_811F54C_result_naviSelect_SetupBackgrounds_811EF0C navi =
+        call_CopyBackgroundTiles_onNaviSelect_811F54C_naviSelect_SetupBackgrounds_811EF0C(petTiles.r5);
+
+    NaviSelectBgResult result = { navi.r5, navi.r7 };
+    return result;
+}
+
+/* naviSelect_SetupBackgrounds_811EF0C: 0811EF0C-0811EF28 THUMB
+ *   inputs:  r5 r10 lr
+ *   outputs: r5 r7 */
+Next naviSelect_SetupBackgrounds_811EF0C(void) {
+    NaviSelectBgResult result = naviSelect_setupBackgrounds();
+    R5 = result.r5;
+    R7 = result.r7;
     RETURN_TO_CALLER();
 }
 
@@ -1477,137 +1496,204 @@ Next ow_renderMapNameHudGfx(void) {
 }
 
 /* ── updateMapNameDisplay_811F014 ── */
-/* updateMapNameDisplay_811F014: refresh the map-name display.
- *
- * 1. protectedZennyOrZero_803D06C yields a pointer (the current map's name/script data) that
- *    the scene state keeps at +8.
- * 2. The map name table text is rendered as graphics into the tile block at
- *    0x6015240 via the scratch text buffer eMapNameDisplayTileBuffer.
- * 3. sprite_repackAndQueueTiles_811F5DC copies the rendered name into the byte_200CF20 buffer. */
-Next updateMapNameDisplay_811F014(void) {
-    /* r4-r7 are used as call arguments below but must be preserved for the
-     * caller, so keep the entry values aside and restore them before returning. */
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
-
-    /* Current map name pointer -> scene state +8. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_protectedZennyOrZero_803D06C_result;
+/* register form: generated wrapper: protectedZennyOrZero_803D06C has no typed C interface yet */
+static inline call_protectedZennyOrZero_803D06C_result call_protectedZennyOrZero_803D06C(void) {
     GUEST_CALL(protectedZennyOrZero_803D06C);
-    u32 sceneState = LD32(R10 + oToolkit_Unk200a220_Ptr);
-    ST32(sceneState + 8, R0);
+    return (call_protectedZennyOrZero_803D06C_result){ R0 };
+}
 
-    /* Render the map name text (script 0xF1, palette 7, one line) into VRAM. */
-    R0 = A_TextScriptMapNames;      /* TextScriptMapNames */
-    R1 = 0xF1;
-    R2 = A_eMapNameDisplayTileBuffer;
-    R3 = 0;
-    R4 = 7;
-    R5 = 1;
-    R6 = A_dword_86A5D60;
-    R7 = 0;
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_updateMapNameDisplay_811F014;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_updateMapNameDisplay_811F014 call_renderTextGfx_8045F8C_updateMapNameDisplay_811F014(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_updateMapNameDisplay_811F014){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    /* Copy the rendered name tiles into the map-name buffer byte_200CF20. */
-    R0 = A_eMapNameDisplayTileBuffer;
-    R1 = A_byte_200CF20;
-    R2 = 0x6015240;
-    R3 = 7;
+/* register form: generated wrapper: sprite_repackAndQueueTiles_811F5DC has no typed C interface yet */
+static inline void call_sprite_repackAndQueueTiles_811F5DC_updateMapNameDisplay_811F014(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(sprite_repackAndQueueTiles_811F5DC);
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* updateMapNameDisplay_811F014 (0811F014-0811F050, THUMB)
+ * Refreshes the map-name HUD: stores the current Zenny value in the toolkit's
+ * display slot, renders the map name into the tile buffer, then queues those
+ * tiles for VRAM. The original pops r4-r7 at the end, so they return to their
+ * entry values. */
+
+typedef struct {
+    u32 r4, r5, r6, r7;
+} MapNameDisplayRegs;
+
+/* toolkit is r10 on entry. Returns r4-r7 exactly as they were passed in. */
+static MapNameDisplayRegs update_map_name_display(u32 toolkit,
+                                                  u32 entry_r4, u32 entry_r5,
+                                                  u32 entry_r6, u32 entry_r7) {
+    MapNameDisplayRegs kept = { entry_r4, entry_r5, entry_r6, entry_r7 };
+
+    /* Store the current Zenny value in the toolkit's display slot (+8). */
+    u32 zenny = call_protectedZennyOrZero_803D06C().r0;
+    u32 display = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+    ST32(display + 8, zenny);
+
+    /* Render the map name text into the tile buffer. */
+    call_renderTextGfx_8045F8C_updateMapNameDisplay_811F014(A_TextScriptMapNames, 0xF1,
+                               A_eMapNameDisplayTileBuffer, 0,
+                               7, 1, A_dword_86A5D60, 0);
+
+    /* Queue the rendered tiles for VRAM. */
+    call_sprite_repackAndQueueTiles_811F5DC_updateMapNameDisplay_811F014(A_eMapNameDisplayTileBuffer,
+                                            A_byte_200CF20, 0x6015240, 7);
+    return kept;
+}
+
+/* Thin adapter: the callee clobbers r4-r7, so restore them from the typed result. */
+Next updateMapNameDisplay_811F014(void) {
+    MapNameDisplayRegs kept = update_map_name_display(R10, R4, R5, R6, R7);
+    R4 = kept.r4;
+    R5 = kept.r5;
+    R6 = kept.r6;
+    R7 = kept.r7;
     RETURN_TO_CALLER();
 }
 
 /* ── drawMapNamesScreen_811F050 ── */
-/* drawMapNamesScreen_811F050: redraw the map-name text screen.
- * Calls gameState_getProtectedBugfrags_803D0F4 and stores its result into the toolkit's unk_200A220
- * struct, renders the "map names" text script into the mapNamesTextWorkBuffer buffer,
- * then uploads the rendered tiles/tilemap to VRAM at 0x6015400. */
-Next drawMapNamesScreen_811F050(void) {
-    /* The original saves/restores r4-r7 around the calls; our callees
-     * also expect the row/column arguments in those registers. */
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_gameState_getProtectedBugfrags_803D0F4_result;
+/* register form: generated wrapper: gameState_getProtectedBugfrags_803D0F4 has no typed C interface yet */
+static inline call_gameState_getProtectedBugfrags_803D0F4_result call_gameState_getProtectedBugfrags_803D0F4(void) {
     GUEST_CALL(gameState_getProtectedBugfrags_803D0F4);
+    return (call_gameState_getProtectedBugfrags_803D0F4_result){ R0 };
+}
 
-    u32 unk200a220 = LD32(R10 + oToolkit_Unk200a220_Ptr);
-    ST32(unk200a220 + 8, R0);
-
-    /* Render text script #0xF2 (map names) into the mapNamesTextWorkBuffer buffer:
-     * 6 rows starting at row 0, using the font data at dword_86A5D60. */
-    R0 = A_TextScriptMapNames;    /* TextScriptMapNames */
-    R1 = 0xF2;
-    R2 = A_mapNamesTextWorkBuffer;
-    R3 = 0;
-    R4 = 6;
-    R5 = 1;
-    R6 = A_dword_86A5D60;
-    R7 = 0;
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_drawMapNamesScreen_811F050;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_drawMapNamesScreen_811F050 call_renderTextGfx_8045F8C_drawMapNamesScreen_811F050(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_drawMapNamesScreen_811F050){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    /* Upload the rendered text from mapNamesTextWorkBuffer to the VRAM tile blocks
-     * at 0x6015400, with eMapNamesScreenTilemap as the tilemap destination info. */
-    R0 = A_mapNamesTextWorkBuffer;
-    R1 = A_eMapNamesScreenTilemap;
-    R2 = 0x6015400;
-    R3 = 6;
+/* register form: generated wrapper: sprite_repackAndQueueTiles_811F5DC has no typed C interface yet */
+static inline void call_sprite_repackAndQueueTiles_811F5DC_drawMapNamesScreen_811F050(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(sprite_repackAndQueueTiles_811F5DC);
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* drawMapNamesScreen_811F050 (0811F050-0811F08C THUMB).
+ * Stores the protected bugfrag count in the toolkit, then draws the map names
+ * text and queues its tilemap upload. r10 is the toolkit pointer on entry. */
+static void draw_map_names_screen(u32 toolkit) {
+    u32 bugfragCount = call_gameState_getProtectedBugfrags_803D0F4().r0;
+    u32 mapNamesState = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+    ST32(mapNamesState + 8, bugfragCount);
+
+    /* Render the map names text (font 6, palette 1) into the work buffer. */
+    call_renderTextGfx_8045F8C_drawMapNamesScreen_811F050(A_TextScriptMapNames, 0xF2, A_mapNamesTextWorkBuffer,
+                               0, 6, 1, A_dword_86A5D60, 0);
+
+    /* Queue the work buffer as tiles for the map names screen tilemap. */
+    call_sprite_repackAndQueueTiles_811F5DC_drawMapNamesScreen_811F050(A_mapNamesTextWorkBuffer,
+                                            A_eMapNamesScreenTilemap,
+                                            0x6015400, 6);
+}
+
+/* Thin adapter. The original restores r4-r7 from its push/pop, so the callee's
+ * argument values left in them are put back to their entry values here. */
+Next drawMapNamesScreen_811F050(void) {
+    u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
+    draw_map_names_screen(R10);
+    R4 = entryR4;
+    R5 = entryR5;
+    R6 = entryR6;
+    R7 = entryR7;
     RETURN_TO_CALLER();
 }
 
 /* ── drawCurrentMapName_811F08C ── */
-/* drawCurrentMapName_811F08C: redraw the name of the current map in the map-name display.
- *
- * getCurrentMapBgm_811F290 resolves the text-script entry for the map the player is
- * currently on; renderTextGfx_8045F8C draws that name into the text work
- * buffer at byte_200C620; sprite_repackAndQueueTiles_811F5DC then blits the rendered tiles into
- * the map-name VRAM slot at 0x6015780. */
-Next drawCurrentMapName_811F08C(void) {
-    /* The original pushes/pops r4-r7 around the calls, so they must come
-     * back out of this routine exactly as they came in. */
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
-
-    /* Look up which map-name string to show. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: getCurrentMapBgm_811F290 has no typed C interface yet */
+static inline u32 call_getCurrentMapBgm_811F290(void) {
     GUEST_CALL(getCurrentMapBgm_811F290);
-    u32 mapNameString = R0;
+    return R0;
+}
 
-    /* renderTextGfx_8045F8C(stringTable, stringIndex, workBuffer,
-     *                        0, 12, 1, fontTable, 0):
-     * render the map name text into the work buffer. */
-    R0 = A_TextScriptMapNames;       /* TextScriptMapNames string table */
-    R1 = mapNameString;
-    R2 = A_byte_200C620;       /* rendered-text work buffer */
-    R3 = 0;
-    R4 = 0xC;                  /* render width */
-    R5 = 1;
-    R6 = A_dword_86A5D60;      /* font/metadata table */
-    R7 = 0;
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_drawCurrentMapName_811F08C;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_drawCurrentMapName_811F08C call_renderTextGfx_8045F8C_drawCurrentMapName_811F08C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_drawCurrentMapName_811F08C){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    /* sprite_repackAndQueueTiles_811F5DC(source, sourceMap, vramDest, tileCount):
-     * upload the rendered name tiles to VRAM. */
-    R0 = A_byte_200C620;
-    R1 = A_eMapNameTextGfxBuffer;
-    R2 = 0x6015780;
-    R3 = 0xC;
+/* register form: generated wrapper: sprite_repackAndQueueTiles_811F5DC has no typed C interface yet */
+static inline void call_sprite_repackAndQueueTiles_811F5DC_drawCurrentMapName_811F08C(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(sprite_repackAndQueueTiles_811F5DC);
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* Registers the original pops back on return (r4-r7); the callees clobber them. */
+typedef struct {
+    u32 r4, r5, r6, r7;
+} MapNameSavedRegs;
+
+/* Draw the current map's name into the text graphics buffer, then queue its tiles.
+ * Returns the caller's r4-r7, which the original restores from the stack. */
+static MapNameSavedRegs draw_current_map_name(u32 savedR4, u32 savedR5, u32 savedR6, u32 savedR7) {
+    u32 mapBgm = call_getCurrentMapBgm_811F290();
+
+    /* Render the map name for the current BGM's text script. */
+    call_renderTextGfx_8045F8C_drawCurrentMapName_811F08C(A_TextScriptMapNames, mapBgm, A_byte_200C620, 0,
+                               12, 1, A_dword_86A5D60, 0);
+
+    /* Repack the rendered text and queue it as 12 tiles at VRAM 0x6015780. */
+    call_sprite_repackAndQueueTiles_811F5DC_drawCurrentMapName_811F08C(A_byte_200C620, A_eMapNameTextGfxBuffer,
+                                            0x6015780, 12);
+
+    MapNameSavedRegs regs = { savedR4, savedR5, savedR6, savedR7 };
+    return regs;
+}
+
+/* drawCurrentMapName_811F08C: r4-r7 are restored to their entry values. */
+Next drawCurrentMapName_811F08C(void) {
+    MapNameSavedRegs regs = draw_current_map_name(R4, R5, R6, R7);
+    R4 = regs.r4;
+    R5 = regs.r5;
+    R6 = regs.r6;
+    R7 = regs.r7;
     RETURN_TO_CALLER();
 }
 
@@ -1728,30 +1814,33 @@ Next startScreen_queueFourCornerArrows_811F1B8(void) {
 }
 
 /* ── sub_811F214 ── */
-/* sub_811F214: walk the three-entry table at dword_811F234 and hand each
- * (word0, word1) pair to sprite_queueOamEntryThunk_802FE28 as (a1, a2, 0, 1).
- *
- * The original keeps the table cursor in r7 and the entry index in r6 and
- * calls sprite_queueOamEntryThunk_802FE28 with those registers live, so the loop is driven through
- * the guest registers as well; r4-r7 are saved and restored exactly like the
- * original's push/pop. */
-Next sub_811F214(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_sub_811F214;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_sub_811F214 call_sprite_queueOamEntryThunk_802FE28_sub_811F214(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_sub_811F214){ R4, R5, R6, R7 };
+}
 
-    R7 = A_dword_811F234;
-    for (R6 = 0; (s32)R6 < 3; R6++) {
-        R0 = LD32(R7);       /* entry->word0 */
-        R1 = LD32(R7 + 4);   /* entry->word1 */
-        R2 = 0;
-        R3 = 1;
-        GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-        R7 += 8;             /* next table entry */
+/* Queue the three fixed OAM entries from the table at dword_811F234.
+ * Each 8-byte record is a word (r0) followed by a word (r1); each is queued
+ * with notUsed = 0 and list position = 1. */
+static void queue_fixed_oam_entries(void) {
+    u32 entry = A_dword_811F234;
+    for (u32 i = 0; i < 3; i++) {
+        call_sprite_queueOamEntryThunk_802FE28_sub_811F214(LD32(entry), LD32(entry + 4), 0, 1);
+        entry += 8;
     }
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* sub_811F214: no inputs or results. The original's push/pop restores r4-r7,
+ * so the adapter writes no output registers. */
+Next sub_811F214(void) {
+    queue_fixed_oam_entries();
     RETURN_TO_CALLER();
 }
 
@@ -2026,39 +2115,35 @@ Next sprite_repackAndQueueTiles_811F5DC(void) {
 }
 
 /* ── pet_prepareMenuOnReturn_811F6C0 ── */
-/* pet_prepareMenuOnReturn_811F6C0(r10 = toolkit):
- * Prepare the PET menu after coming back into it: wipe the submenu's
- * 0x80-byte work area, restore the menu cursor to the page remembered in
- * ePETMenuData, and record the current map group as the last one visited
- * (so the game later knows where the player came from).
- * r2/r3/r4/r5 and the V flag pass through unchanged. */
-Next pet_prepareMenuOnReturn_811F6C0(void) {
-    u32 toolkit = R10;
-    u32 petMenuData = A_ePETMenuData;
-
-    /* Clear the submenu work area; ZeroFillByWord wants a byte count. */
-    u32 submenu = LD32(toolkit + oToolkit_SubmenuPtr);
-    R0 = submenu;
-    R1 = 0x80;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; bool v; } call_ZeroFillByWord_result_pet_prepareMenuOnReturn_811F6C0;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_pet_prepareMenuOnReturn_811F6C0 call_ZeroFillByWord_pet_prepareMenuOnReturn_811F6C0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_pet_prepareMenuOnReturn_811F6C0){ R2, OVERFLOW_FLAG() };
+}
 
-    /* The saved menu selection is a page number; the submenu's first byte
-     * is the byte offset of that page (selection * 4). The LSL #2 that
-     * produces it also sets carry from bit 30 - always clear here, since
-     * the selection is only a byte - and that carry is visible to callers. */
-    u32 selection = LD8(petMenuData + 4);
-    u32 cursorOffset = selection << 2;
-    cpu.c = (selection >> 30) & 1;
+/* Clear the submenu buffer, store the menu state (shifted left 2) in its first byte,
+ * and copy the map group into the game state's last-map-group field.
+ * The original saves and restores r4 and r5 with push/pop, so they are not written here. */
+static void prepare_menu_on_return(u32 toolkit) {
+    u32 submenu = LD32(toolkit + oToolkit_SubmenuPtr);
+    call_ZeroFillByWord_pet_prepareMenuOnReturn_811F6C0(submenu, 0x80);
 
-    ST8(submenu, cursorOffset);
+    u32 menu_data = A_ePETMenuData;
+    u8 menu_state = LD8(menu_data + 4);
+    ST8(submenu, (u8)(menu_state << 2));
 
-    /* Copy the current map group into the last-map-group field.
-     * (The map group field sits at offset 4 in the game state; only the
-     * LastMapGroup offset has a named macro in the disassembly.) */
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 mapGroup = LD16(gameState + 4);
-    ST16(gameState + oGameState_LastMapGroup, mapGroup);
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    ST16(game_state + oGameState_LastMapGroup, LD16(game_state + oGameState_MapGroup));
+}
 
+/* pet_prepareMenuOnReturn_811F6C0(r10 = toolkit). r2 is left by ZeroFillByWord,
+ * and r4 and r5 are restored to their entry values, so nothing else is written. */
+Next pet_prepareMenuOnReturn_811F6C0(void) {
+    prepare_menu_on_return(R10);
     RETURN_TO_CALLER();
 }
 
@@ -2096,64 +2181,96 @@ Next sub_811F6E0(void) {
 }
 
 /* ── pet_menuExitToMap_811F708 ── */
-/* pet_menuExitToMap_811F708: begin the "exit to map" fade and reset the PET menu.
- * Runs the shared fade-entry helper first, sets the game state's map-enter
- * fade parameter to 8, then initializes the PET menu data block:
- *   +0 = 0x14 (menu screen id), +1 = 0 and +8 = 0 (cleared state),
- *   +9 = 3 (menu sub-state).
- * Returns with r0 = 3 and r1 = &ePETMenuData; flags reflect `mov r0, #3`. */
-Next pet_menuExitToMap_811F708(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5; bool c, v; } call_next_exitToMap_811F728_result;
+/* register form: generated wrapper: next_exitToMap_811F728 has no typed C interface yet */
+static inline call_next_exitToMap_811F728_result call_next_exitToMap_811F728(void) {
     GUEST_CALL(next_exitToMap_811F728);
+    return (call_next_exitToMap_811F728_result){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
+/* pet_menuExitToMap_811F708: 0811F708-0811F726 THUMB.
+ * Runs the exit-to-map sequence, sets the map-fade parameter, and sets the
+ * pet menu's exit state. Returns the pet menu data address, which the
+ * original leaves in r1. The callee's r2, r3, r5, c and v are left in place
+ * by the wrapper call. */
+static u32 pet_menuExitToMap(u32 toolkit) {
+    call_next_exitToMap_811F728();
+
+    /* Map transition: fade parameter 8 in the game state. */
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     ST8(gameState + oGameState_EnterMapFadeParam1, 8);
 
+    /* Pet menu state: exit flag 0x14, two cleared bytes, and 3 at the last offset. */
     u32 petMenu = A_ePETMenuData;
-    ST8(petMenu,      0x14); /* current PET menu screen */
-    ST8(petMenu + 1,  0);    /* cleared: cursor/selection state */
-    ST8(petMenu + 8,  0);    /* cleared: sub-menu state */
-    ST8(petMenu + 9,  3);    /* menu sub-state = 3 */
+    ST8(petMenu, 0x14);
+    ST8(petMenu + (A_byte_200DF21 - 0x200DF20), 0);
+    ST8(petMenu + (A_byte_200DF28 - 0x200DF20), 0);
+    ST8(petMenu + (A_byte_200DF29 - 0x200DF20), 3);
 
-    R0 = 3;
-    R1 = petMenu;
-    SET_FLAGS_NZ(R0);
+    return petMenu;
+}
+
+Next pet_menuExitToMap_811F708(void) {
+    R1 = pet_menuExitToMap(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── next_exitToMap_811F728 ── */
-/* next_exitToMap_811F728: leave the current game mode and return to the map.
- * Called with r10 = toolkit. Resets the main jumptable to state 4
- * (cbGameState_80050EC), tells the game state to run subsystem 0 (EnterMap),
- * flags the render info with 0x40, plays sound effect 6, refreshes the
- * chatbox, and clears event flag 0x40 in the chatbox event flags. */
-Next next_exitToMap_811F728(void) {
-    u32 toolkit = R10;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
+static inline void call_toolkit_applyOverlayPalette_80015FC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
+}
 
-    /* switch the main jumptable to cbGameState_80050EC
-     * (the index pointer is at offset 0 of the toolkit) */
-    u32 jumptableIndexPtr = LD32(toolkit);
-    ST8(jumptableIndexPtr, 4);
+typedef struct { u32 r2, r3; bool c, v; } call_npc_clearAllBusyFlags_809F68C_result;
+/* register form: generated wrapper: npc_clearAllBusyFlags_809F68C has no typed C interface yet */
+static inline call_npc_clearAllBusyFlags_809F68C_result call_npc_clearAllBusyFlags_809F68C(void) {
+    GUEST_CALL(npc_clearAllBusyFlags_809F68C);
+    return (call_npc_clearAllBusyFlags_809F68C_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* have cbGameState_80050EC enter the map subsystem */
+typedef struct { u32 r1, r2, r5; } call_chatbox_8040818_result;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result call_chatbox_8040818(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result){ R1, R2, R5 };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_chatbox_clear_eFlags2009F38_result;
+/* register form: generated wrapper: chatbox_clear_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_clear_eFlags2009F38_result call_chatbox_clear_eFlags2009F38(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_clear_eFlags2009F38);
+    return (call_chatbox_clear_eFlags2009F38_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Leave the current map and return to the overworld: request the map-enter
+ * game state, reset the render mode, and clear the overlay and chatbox state. */
+static void exit_to_map(u32 toolkit) {
+    /* Main loop jumps to the game-state handler (index 4). */
+    u32 mainJumpIndex = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    ST8(mainJumpIndex, 4);
+
+    /* The game-state handler then enters the map (subsystem 0). */
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    ST8(gameState, 0); /* oGameState_SubsystemIndex == 0 */
+    ST8(gameState + oGameState_SubsystemIndex, 0);
 
-    /* store 0x40 into the render info header (RenderInfoPtr is at offset 8) */
-    u32 renderInfo = LD32(toolkit + 8);
+    /* Set the render info mode to 0x40. */
+    u32 renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
     ST16(renderInfo, 0x40);
 
-    /* play sound effect 6 */
-    R0 = 6;
-    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
+    /* Apply overlay palette 6, clear NPC busy flags, and reset the chatbox. */
+    call_toolkit_applyOverlayPalette_80015FC(6);
+    call_npc_clearAllBusyFlags_809F68C();
+    call_chatbox_8040818();
+    call_chatbox_clear_eFlags2009F38(0x40);
+}
 
-    /* reset the chatbox state, then refresh the text window */
-    GUEST_CALL(npc_clearAllBusyFlags_809F68C);
-    GUEST_CALL(chatbox_8040818);
-
-    /* clear chatbox event flag 0x40 */
-    R0 = 0x40;
-    GUEST_CALL(chatbox_clear_eFlags2009F38);
-
+/* Entry point: r10 holds the toolkit pointer. */
+Next next_exitToMap_811F728(void) {
+    exit_to_map(R10);
     RETURN_TO_CALLER();
 }
 
@@ -2256,62 +2373,57 @@ Next SubMenuControl(void) {
 }
 
 /* ── IsButtonPressed ── */
-/* IsButtonPressed(r0 = button mask):
- * Tests whether any of the buttons in r0 were newly pressed this frame.
- * Returns r1 = pressed-button word and sets NZ from (r0 & pressed),
- * so callers branch as if on "TST r0, r1". */
-Next IsButtonPressed(void) {
-    u32 joypad = LD32(R10 + 4);   /* r10 = toolkit, +4 = oToolkit_JoypadPtr */
-    u32 pressed = LD16(joypad + 2); /* +2 = oJoypad_Pressed */
+/* Joypad state: the Pressed field of the joypad block that the toolkit points to.
+ * Returns the 16-bit pressed-button bitmask (the original leaves it in r1). */
+static u32 read_pressed_buttons(u32 toolkit) {
+    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+    return LD16(joypad + oJoypad_Pressed);
+}
 
-    R1 = pressed;
-    SET_FLAGS_NZ(R0 & pressed);
+/* IsButtonPressed(r0 = button mask, r10 = toolkit) -> r1 = pressed buttons, flags from r0 & r1 */
+Next IsButtonPressed(void) {
+    R1 = read_pressed_buttons(R10);
+    SET_FLAGS_NZ(R0 & R1);
     RETURN_TO_CALLER();
 }
 
 /* ── menu_moveCursorLeftRight_811FA0C ── */
-/* menu_moveCursorLeftRight_811FA0C — horizontal cursor movement.
- *
- * Thin wrapper around the shared cursor mover menu_moveCursor_811FA36.
- * It builds the combined stack frame the mover's epilogue expects to pop
- * (saved r4-r7/lr on top of a 0x10-byte argument block), clears the
- * vertical bit of the direction argument so only left/right movement is
- * possible, and tail-jumps into the shared body. Because the mover pops
- * the save block pushed here, control returns straight from it to this
- * wrapper's caller with r4-r7 restored.
- *
- * Argument block (offsets from SP once the frame is set up):
- *   +0x00: 0x20  (initial repeat delay, frames)
- *   +0x04: 0x10  (auto-repeat rate, frames)
- *   +0x08: r3 as passed in
- *   +0x0C: r2 as passed in (bit 1 also cleared in the register copy)
- * r4 = 2 tells the shared body this is a horizontal move; r0, r1, r5,
- * r6, r7 and r10 pass through untouched.
- */
-Next menu_moveCursorLeftRight_811FA0C(void) {
-    /* One frame: 5 saved words (r4-r7, lr) + 0x10 bytes of arguments. */
-    u32 frame = SP - 0x24;
-    SP = frame;
+/* D-pad bits that step the cursor backwards / forwards in the shared body */
+#define CURSOR_KEY_PREVIOUS 0x20 /* Left */
+#define CURSOR_KEY_NEXT     0x10 /* Right */
 
-    /* Save block for the shared epilogue (push {r4-r7,lr} layout). */
-    ST32(frame + 0x10, R4);
-    ST32(frame + 0x14, R5);
-    ST32(frame + 0x18, R6);
-    ST32(frame + 0x1C, R7);
-    ST32(frame + 0x20, LR);
+/* register form: the shared body menu_moveCursor_811FA36 takes its parameters in a
+ * guest stack frame built here, and itself releases that frame and pops r4-r7 and
+ * the return address from it. */
+static void move_cursor_left_right(u32 flags, u32 stack_arg) {
+    u32 return_address = LR;
 
-    /* Stack arguments for menu_moveCursor_811FA36. */
-    ST32(frame + 0x00, 0x20);
-    ST32(frame + 0x04, 0x10);
-    ST32(frame + 0x08, R3);
-    ST32(frame + 0x0C, R2);
+    /* saved registers, popped by the shared body */
+    SP -= 20;
+    ST32(SP, R4);
+    ST32(SP + 4, R5);
+    ST32(SP + 8, R6);
+    ST32(SP + 12, R7);
+    ST32(SP + 16, return_address);
 
-    R2 &= ~2u; /* horizontal only: drop the vertical-move bit */
-    R4 = 2;    /* direction mask read by the shared mover */
+    /* parameters of the shared body */
+    SP -= 0x10;
+    ST32(SP + 8, stack_arg);
+    ST32(SP, CURSOR_KEY_PREVIOUS);
+    ST32(SP + 4, CURSOR_KEY_NEXT);
+    ST32(SP + 0xC, flags);          /* unmodified copy of the flags */
 
+    R2 = flags & ~2u;
+    R4 = 2;
     GUEST_CALL(menu_moveCursor_811FA36);
-    /* The mover popped the frame we built, so SP is back at its entry
-     * value and r4-r7 hold the restored values; just return. */
+
+    LR = return_address;
+}
+
+/* menu_moveCursorLeftRight_811FA0C: move a menu cursor with Left/Right.
+ * r0, r1 and r3 go to the shared body unchanged; r2 = flags. */
+Next menu_moveCursorLeftRight_811FA0C(void) {
+    move_cursor_left_right(R2, R3);
     RETURN_TO_CALLER();
 }
 
@@ -2392,29 +2504,50 @@ Next menu_moveCursor_811FA36(void) {
 }
 
 /* ── submenu_ConfirmExitAndFade_811FB64 ── */
-/* submenu_ConfirmExitAndFade_811FB64(r0 = selected submenu entry, r5 = submenu state pointer):
- * record the highlighted entry in the submenu state, play the
- * "exit submenu" sound effect, then start a screen fade
- * (duration 0xC, mode 0x10) to leave the submenu. */
-Next submenu_ConfirmExitAndFade_811FB64(void) {
-    ST8(R5 + 1, R0);
-
-    R0 = SOUND_EXIT_SUBMENU;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
     GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R2, R4, R5, R6, R7, R10 };
+}
 
-    R0 = 0xC;
-    R1 = 0x10;
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* submenu_ConfirmExitAndFade_811FB64: 0811FB64-0811FB78 THUMB
+ * Stores the chosen menu entry, plays the exit-submenu sound, and starts the screen fade.
+ * r2 passes through unchanged to PlaySoundEffect, as in the original. */
+static void submenu_confirm_exit_and_fade(u8 selection, u32 menu, u32 r2) {
+    ST8(menu + 1, selection);                    /* remember the selection in the menu struct */
+    call_PlaySoundEffect(SOUND_EXIT_SUBMENU, r2);
+    call_SetScreenFade(0xC, 0x10);               /* fade the screen */
+}
+
+/* Thin adapter: r0 = selection, r2 = pass-through, r5 = menu struct pointer. */
+Next submenu_ConfirmExitAndFade_811FB64(void) {
+    submenu_confirm_exit_and_fade((u8)R0, R5, R2);
     RETURN_TO_CALLER();
 }
 
 /* ── clearS2001c04Byte6_811FB78 ── */
-/* clearS2001c04Byte6_811FB78(r10 = toolkit pointer):
- * clear the byte at offset 6 of the game's S2001c04 work area. */
+/* Zero byte 6 of the S2001c04 block that the toolkit points to. */
+static void clear_s2001c04_byte6(u32 toolkit) {
+    u32 s2001c04 = LD32(toolkit + oToolkit_S2001c04_Ptr);
+    ST8(s2001c04 + 6, 0);
+}
+
+/* clearS2001c04Byte6_811FB78(r10 = toolkit) -> nothing */
 Next clearS2001c04Byte6_811FB78(void) {
-    u32 work = LD32(R10 + oToolkit_S2001c04_Ptr);
-    ST8(work + 6, 0);
+    clear_s2001c04_byte6(R10);
     RETURN_TO_CALLER();
 }
 
@@ -2480,12 +2613,26 @@ Next getKeyedTableEntry_811FB84(void) {
 }
 
 /* ── battle_ClearBuffer_811FE34 ── */
-/* battle_ClearBuffer_811FE34(r0 = buffer address, r2/r3 = preserved by callee contract):
- * zero-fill 0x3C0 bytes at r0 via ZeroFillByEightWords.
- * Leaves r0, r2, r3 untouched; r1 still holds the fill size afterwards. */
-Next battle_ClearBuffer_811FE34(void) {
-    R1 = 0x3C0;                 /* size consumed by ZeroFillByEightWords */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool v; } call_ZeroFillByEightWords_result;
+/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
+static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByEightWords);
+    return (call_ZeroFillByEightWords_result){ R1, R2, R3, OVERFLOW_FLAG() };
+}
+
+/* Clear the battle buffer at dst: 0x3C0 bytes, zero-filled by ZeroFillByEightWords. */
+#define BATTLE_BUFFER_CLEAR_SIZE 0x3C0
+
+static void battle_clear_buffer(u32 dst) {
+    call_ZeroFillByEightWords(dst, BATTLE_BUFFER_CLEAR_SIZE);
+}
+
+/* battle_ClearBuffer_811FE34(r0 = buffer) */
+Next battle_ClearBuffer_811FE34(void) {
+    battle_clear_buffer(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2642,22 +2789,40 @@ Next buildChipSearchTable_811FE7C(void) {
 }
 
 /* ── battle_synthesizePackEntryFromChipSearchResult_811FF54 ── */
-/* battle_synthesizePackEntryFromChipSearchResult_811FF54(r0 = index): look up an entry in the fixed byte table at
- * ROM byte_811FF60; r0 = byte at byte_811FF60[index]. The load is not
- * bounds-checked in the original, so keep it as a raw guest memory read. */
+/* Maps a chip-search result index to a pack entry slot using the 12-byte table at byte_811FF60.
+ * Returns the table byte, zero-extended. */
+static u32 pack_entry_slot_from_search_result(u32 search_result) {
+    return LD8(A_byte_811FF60 + search_result);
+}
+
+/* battle_synthesizePackEntryFromChipSearchResult_811FF54(r0 = search result index) -> r0 */
 Next battle_synthesizePackEntryFromChipSearchResult_811FF54(void) {
-    R0 = LD8(A_byte_811FF60 + R0);
+    R0 = pack_entry_slot_from_search_result(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── zeroFill_0xA000Words_811FF6C ── */
-/* zeroFill_0xA000Words_811FF6C(r0 = start address):
- * Zero-fill 0xA000 words (160 KB) of memory starting at the address in r0.
- * r0, r2 and r3 pass through unchanged; r1/r2/r3 end up as
- * ZeroFillByEightWords leaves them. */
-Next zeroFill_0xA000Words_811FF6C(void) {
-    R1 = 0xA000;                 /* word count from the literal pool at byte_811FF78 */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_ZeroFillByEightWords_result_zeroFill_0xA000Words_811FF6C;
+/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
+static inline call_ZeroFillByEightWords_result_zeroFill_0xA000Words_811FF6C call_ZeroFillByEightWords_zeroFill_0xA000Words_811FF6C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByEightWords);
+    return (call_ZeroFillByEightWords_result_zeroFill_0xA000Words_811FF6C){ R1, R2, R3 };
+}
+
+/* Zero-fill 0xA000 words starting at dst, via ZeroFillByEightWords.
+ * The original loads the count from the literal pool at byte_811FF78 (0x0000A000). */
+#define ZERO_FILL_WORD_COUNT 0xA000u
+
+static void zero_fill_0xA000_words(u32 dst) {
+    call_ZeroFillByEightWords_zeroFill_0xA000Words_811FF6C(dst, ZERO_FILL_WORD_COUNT);
+}
+
+/* zeroFill_0xA000Words_811FF6C(r0 = dst) -> nothing; clobbers r1 */
+Next zeroFill_0xA000Words_811FF6C(void) {
+    zero_fill_0xA000_words(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2715,64 +2880,68 @@ Next sub_811FF80(void) {
 }
 
 /* ── sub_81202B4 ── */
-/* sub_81202B4: expand a text string into pairs of font tile indices.
- *
- * r0 = pointer to the source byte string
- * r2 = pointer to a u16 array receiving the left tile index of each character
- * r3 = pointer to a u16 array receiving the right tile index (left index + 1)
- * r4 = base tile number that every character code is offset by
- * r5 = total number of character slots to fill
- *
- * Encoding:
- *   byte <  0xE4  ordinary character, tile pair (base + ch*2, base + ch*2 + 1)
- *   byte == 0xE4  widened into the 16-bit code 0xE4E4 before the same lookup
- *   byte == 0xE5  control byte: consumed without producing any output
- *   byte >= 0xE6  end of string
- *
- * After the string ends, the remaining slots up to r5 are zero-filled.
- * Returns the number of characters decoded (padding not counted) in r0;
- * r2/r3 are left pointing past the last entry written. r4-r7 are preserved. */
-Next sub_81202B4(void) {
-    u32 src   = R0;
-    u32 dstLo = R2;
-    u32 dstHi = R3;
-    u32 base  = R4;
-    s32 limit = (s32)R5;
-    s32 count = 0;
-    s32 decoded;
+/* Byte codes used by the string encoder. */
+#define TEXT_END_MIN    0xE6  /* a byte >= this ends the string */
+#define TEXT_SKIP_CODE  0xE5  /* ignored: produces no entry */
+#define TEXT_WIDE_LEAD  0xE4  /* two-byte code: lead byte + next byte */
+
+struct EncodeResult {
+    u32 count;     /* entries written from the string (r0) */
+    u32 id_end;    /* id_out cursor after the writes (r2) */
+    u32 next_end;  /* next_out cursor after the writes (r3) */
+};
+
+/* Writes one 16-bit index per code into id_out (index = base + 2 * code) and
+ * index + 1 into next_out, then pads both tables with zeros up to slot_count
+ * entries. Returns the number of codes written, before padding. */
+static struct EncodeResult encode_string_table(u32 text, u32 id_out, u32 next_out,
+                                               u32 base, s32 slot_count) {
+    s32 written = 0;
 
     for (;;) {
-        u32 ch = LD8(src);
-        if (ch >= 0xE6)             /* end of string */
+        u8 byte = LD8(text);
+        if (byte >= TEXT_END_MIN)
             break;
-        src++;
 
-        if (ch == 0xE5)             /* control byte: no output */
-            continue;
-        if (ch == 0xE4)             /* widen into a full 16-bit character code */
-            ch = (ch << 8) | ch;
-
-        u32 tile = base + (ch << 1);
-        ST16(dstLo, tile);
-        ST16(dstHi, tile + 1);
-        dstLo += 2;
-        dstHi += 2;
-        count++;
-    }
-    decoded = count;
-
-    /* zero-fill the unused tail of the destination buffers */
-    while (count < limit) {
-        ST16(dstLo, 0);
-        ST16(dstHi, 0);
-        dstLo += 2;
-        dstHi += 2;
-        count++;
+        if (byte != TEXT_SKIP_CODE) {
+            u32 code = byte;
+            if (byte == TEXT_WIDE_LEAD) {
+                /* The original reads the next byte without advancing the cursor,
+                 * so this reads the same byte again. Kept as is. */
+                code = byte | ((u32)LD8(text) << 8);
+            }
+            u32 index = base + (code << 1);
+            ST16(id_out, (u16)index);
+            ST16(next_out, (u16)(index + 1));
+            id_out += 2;
+            next_out += 2;
+            written++;
+        }
+        text++;
     }
 
-    R0 = decoded;
-    R2 = dstLo;
-    R3 = dstHi;
+    /* Pad the remaining slots with zero entries. */
+    for (s32 slot = written; slot < slot_count; slot++) {
+        ST16(id_out, 0);
+        ST16(next_out, 0);
+        id_out += 2;
+        next_out += 2;
+    }
+
+    struct EncodeResult result;
+    result.count = (u32)written;
+    result.id_end = id_out;
+    result.next_end = next_out;
+    return result;
+}
+
+/* sub_81202B4(r0 = text, r2 = id_out, r3 = next_out, r4 = base, r5 = slot_count) -> r0, r2, r3.
+ * The original's pop restores r6, so R6 is left as the caller had it. */
+Next sub_81202B4(void) {
+    struct EncodeResult out = encode_string_table(R0, R2, R3, R4, (s32)R5);
+    R0 = out.count;
+    R2 = out.id_end;
+    R3 = out.next_end;
     RETURN_TO_CALLER();
 }
 
@@ -3557,32 +3726,69 @@ Next sub_81209DC(void) {
 }
 
 /* ── countNaviFolderChipsWithElement_8120AE8 ── */
-/* countNaviFolderChipsWithElement_8120AE8(r0 = element to match):
- * Counts how many chips in the current navi's regular folder have the given
- * element. Each navi has its own 30-entry (u16) folder inside the chip list
- * pointed to by oToolkit_S_Chip_2002178_Ptr; the navi's stat byte 0x2D picks
- * which 60-byte block. Returns the match count in r0.
- * r2/r3 are left holding whatever getChip8021DA8 left on its last call,
- * exactly as in the original; r4-r7 are preserved (pushed/popped). */
-Next countNaviFolderChipsWithElement_8120AE8(void) {
-    u32 wanted = R0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_countNaviFolderChipsWithElement_8120AE8;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_countNaviFolderChipsWithElement_8120AE8 call_GetCurPETNavi_countNaviFolderChipsWithElement_8120AE8(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_countNaviFolderChipsWithElement_8120AE8){ R0, R3 };
+}
 
-    /* Folder base = chip list + (current navi's stat 0x2D) * 60 bytes. */
-    GUEST_CALL(GetCurPETNavi);              /* r0 = current navi id */
-    R1 = 0x2D;
-    GUEST_CALL(GetCurPETNaviStatsByte);     /* r0 = navi's folder selector */
-    u32 folder = LD32(R10 + oToolkit_S_Chip_2002178_Ptr) + R0 * 0x3C;
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_countNaviFolderChipsWithElement_8120AE8;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_countNaviFolderChipsWithElement_8120AE8 call_GetCurPETNaviStatsByte_countNaviFolderChipsWithElement_8120AE8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_countNaviFolderChipsWithElement_8120AE8){ R0, R3 };
+}
+
+typedef struct { u32 r0; } call_split9BitsFromBitfield_8021AE0_result;
+/* register form: generated wrapper: split9BitsFromBitfield_8021AE0 has no typed C interface yet */
+static inline call_split9BitsFromBitfield_8021AE0_result call_split9BitsFromBitfield_8021AE0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(split9BitsFromBitfield_8021AE0);
+    return (call_split9BitsFromBitfield_8021AE0_result){ R0 };
+}
+
+typedef struct { u32 r0, r2; } call_getChip8021DA8_result_countNaviFolderChipsWithElement_8120AE8;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_countNaviFolderChipsWithElement_8120AE8 call_getChip8021DA8_countNaviFolderChipsWithElement_8120AE8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_countNaviFolderChipsWithElement_8120AE8){ R0, R2 };
+}
+
+/* Each folder block is 30 chips of 2 bytes (9-bit chip id in a halfword). */
+#define NAVI_FOLDER_BLOCK_BYTES  0x3C
+#define CHIP_ELEMENT_OFFSET      7
+
+/* Counts the chips in the current Navi's folder block whose element matches.
+ * Returns the count. */
+static u32 count_navi_folder_chips_with_element(u32 element, u32 toolkit) {
+    u32 navi = call_GetCurPETNavi_countNaviFolderChipsWithElement_8120AE8().r0;
+    u32 navi_stat = call_GetCurPETNaviStatsByte_countNaviFolderChipsWithElement_8120AE8(navi, 0x2D).r0;
+
+    /* The folder pointer is read after the calls above, as the original does. */
+    u32 folder_base = LD32(toolkit + oToolkit_S_Chip_2002178_Ptr);
+    u32 block = folder_base + navi_stat * NAVI_FOLDER_BLOCK_BYTES;
 
     u32 count = 0;
-    for (u32 i = 0; i < 0x3C; i += 2) {
-        R0 = LD16(folder + i);                  /* packed folder entry */
-        GUEST_CALL(split9BitsFromBitfield_8021AE0); /* r0 = chip id */
-        GUEST_CALL(getChip8021DA8);             /* r0 = &ChipData */
-        if (LD8(R0 + 7) == wanted)              /* ChipData+7 = element */
+    for (u32 offset = 0; offset < NAVI_FOLDER_BLOCK_BYTES; offset += 2) {
+        u32 bitfield = LD16(block + offset);
+        u32 chip_id = call_split9BitsFromBitfield_8021AE0(bitfield).r0;
+        u32 chip_data = call_getChip8021DA8_countNaviFolderChipsWithElement_8120AE8(chip_id).r0;
+
+        if (LD8(chip_data + CHIP_ELEMENT_OFFSET) == element)
             count++;
     }
+    return count;
+}
 
-    R0 = count;
+/* countNaviFolderChipsWithElement_8120AE8(r0 = element, r10 = toolkit) -> r0 = count.
+ * r4-r7 are restored by the original's pop, so they are left untouched here. */
+Next countNaviFolderChipsWithElement_8120AE8(void) {
+    R0 = count_navi_folder_chips_with_element(R0, R10);
     RETURN_TO_CALLER();
 }
 
@@ -3773,52 +3979,45 @@ Next pet_copyNaviStatsToCurrent_8120BE4(void) {
 }
 
 /* ── gfx_fillTilemapConsecutiveBanded_8120C94 ── */
-/* gfx_fillTilemapConsecutiveBanded_8120C94(r0 = destination, r1 = width in halfwords, r2 = number of
- * 2-row bands, r3 = first value):
- *
- * Zero-fills the destination area (2*width halfwords per band), then fills
- * it with the consecutive halfword values r3, r3+1, r3+2, ... in row-major
- * order.  The fill is written one band at a time: each pass fills a row and
- * the row directly below it, alternating between the two so the values run
- * consecutively down each column pair, then skips ahead two rows.
- *
- * r4-r7 are preserved; r0-r3 and the flags are scratch. */
-Next gfx_fillTilemapConsecutiveBanded_8120C94(void) {
-    u32 dst = R0;
-    u32 width = R1;   /* halfwords per row */
-    u32 bands = R2;   /* number of 2-row bands to fill */
-    u32 value = R3;   /* first index written */
-
-    /* Clear the whole area first; the size is counted in halfwords
-     * (2*width per band).  The fill loop below overwrites it all. */
-    R1 = width * 2 * bands;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
+static inline void call_ZeroFillByHalfword_gfx_fillTilemapConsecutiveBanded_8120C94(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByHalfword);
+}
 
-    u32 rowBytes = width * 2;   /* byte width of one row */
-    u32 p = dst;
+/* Clears width * rows halfwords at dest, then writes consecutive tile numbers in
+ * two-row bands: each column puts tile in the upper row and tile + 1 in the row
+ * below it, advancing tile by 2 per column. The row loop runs at least once. */
+static void fill_tilemap_banded(u32 dest, u32 width, u32 rows, u32 first_tile) {
+    u32 stride = width << 1;    /* bytes per tilemap row */
+    u32 tile = first_tile;
+    u32 row = 0;
 
-    /* Note: like the original, the band loop body always runs at least
-     * once, even when bands == 0 (it still fills one band). */
-    u32 band = 0;
+    call_ZeroFillByHalfword_gfx_fillTilemapConsecutiveBanded_8120C94(dest, stride * rows);
+
     do {
-        /* Fill this row and the next one together. */
-        u32 col = 0;
-        u32 nextRow = rowBytes;   /* offset of the same column one row down */
+        u32 offset = 0;
         do {
-            ST16(p + col, value);
-            value++;
-            ST16(p + nextRow, value);
-            value++;
-            col += 2;
-            nextRow = rowBytes + col;
-        } while ((s32)col < (s32)rowBytes);
+            ST16(dest + offset, tile);
+            tile++;
+            ST16(dest + stride + offset, tile);
+            tile++;
+            offset += 2;
+        } while ((s32)offset < (s32)stride);
 
-        /* Advance past the two rows just filled. */
-        p += nextRow;
-        band++;
-    } while ((s32)band < (s32)bands);
+        /* Advance past the two rows just written. */
+        dest += stride + offset;
+        row++;
+    } while ((s32)row < (s32)rows);
+}
 
-    SET_FLAGS_CMP(band, bands);
+/* gfx_fillTilemapConsecutiveBanded_8120C94(r0 = dest, r1 = width, r2 = rows, r3 = first tile)
+ * The original's final pop {r4-r7,pc} restores r5, r6 and r7 to their entry values,
+ * so this routine leaves them unchanged and writes no output registers. */
+Next gfx_fillTilemapConsecutiveBanded_8120C94(void) {
+    fill_tilemap_banded(R0, R1, R2, R3);
     RETURN_TO_CALLER();
 }
 
@@ -3865,12 +4064,24 @@ Next battleObject_advanceAnimTableBy0xFF_8120CC8(void) {
 }
 
 /* ── clearWorkArea_200DCF0_8121144 ── */
-/* clearWorkArea_200DCF0_8121144: clear the 0x18-halfword work area at word_200DCF0.
- * Arguments in r2-r7 are unused; they (and the carry/overflow flags left by
- * the zero-fill routine) pass through unchanged. */
-Next clearWorkArea_200DCF0_8121144(void) {
-    R0 = A_word_200DCF0;
-    R1 = 0x18;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool c, v; } call_ZeroFillByHalfword_result;
+/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
+static inline call_ZeroFillByHalfword_result call_ZeroFillByHalfword(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByHalfword);
+    return (call_ZeroFillByHalfword_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Zero the 0x18-halfword work area at word_200DCF0 (ZeroFillByHalfword does the fill).
+ * The original's push/pop only saves registers the callee does not change, so nothing is restored here. */
+static void clear_work_area(void) {
+    call_ZeroFillByHalfword(A_word_200DCF0, 0x18);
+}
+
+/* clearWorkArea_200DCF0_8121144(lr = return address). Inputs and outputs are unchanged. */
+Next clearWorkArea_200DCF0_8121144(void) {
+    clear_work_area();
     RETURN_TO_CALLER();
 }
