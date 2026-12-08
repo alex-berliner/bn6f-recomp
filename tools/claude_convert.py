@@ -386,6 +386,17 @@ def install(names: list[str]) -> list[str]:
         todo = [n for n in todo if layout.where([n]).get(n) not in BLOCKED_FILES]
     bodies = [(n, c) for n in sorted(todo) if (c := passed_code(n)) is not None]
     dropped: dict[str, str] = {}
+    # names the parts already in each destination file define: a body that defines one again gets it suffixed
+    existing: dict[str, set[str]] = {}
+    for file, text in layout.read_game(game_dir=str(GAME)).items():
+        existing[file] = set().union(set(), *(defined_names(p.text) for p in layout.parts_of(file, text)[1]))
+    homes = layout.where([n for n, _ in bodies])
+    renamed = []
+    for n, b in bodies:
+        for clash in sorted(defined_names(b) & existing.get(homes.get(n) or "", set())):
+            b = re.sub(rf"\b{re.escape(clash)}\b", f"{clash}_{n}", b)
+        renamed.append((n, b))
+    bodies = renamed
     while bodies:
         parts = [f"/* ── {n} ── */\n{b}"
                  for n, b in kept_apart(bodies)]
@@ -399,8 +410,15 @@ def install(names: list[str]) -> list[str]:
             layout.write_game(plan, str(GAME))
             break
         blamed = {b for c in plan.conflicts for b in c.blame[:1]} & {n for n, _ in bodies}
-        if not blamed:
-            raise RuntimeError("layout problems: " + "; ".join(plan.problems)[:600])
+        if not blamed:   # a clash the conflicts do not blame: drop the batch names the messages cite
+            cited = {w.strip() for m in re.finditer(r"defined by the parts of ([^()]*?) \(", " ".join(plan.problems)) for w in m[1].split(",")}
+            blamed = cited & {n for n, _ in bodies}
+            if not blamed:
+                raise RuntimeError("layout problems: " + "; ".join(plan.problems)[:600])
+            for n in blamed:
+                dropped[n] = "a name its part defines is defined by another part of its file"
+            bodies = [(n, b) for n, b in bodies if n not in blamed]
+            continue
         for n in blamed:
             dropped[n] = "; ".join(c.text for c in plan.conflicts if n in c.blame)[:300]
         bodies = [(n, b) for n, b in bodies if n not in blamed]
@@ -533,7 +551,8 @@ def cmd_install(args: argparse.Namespace) -> None:
     index_sources()
     farm._units()
     names = args.names or [p.parent.name for p in OUT.glob("*/result.json")]
-    print("installed:", " ".join(install(names) + install_retype(names)))
+    done = install_retype(names)
+    print("installed:", " ".join(done + install(names)))
 
 
 def cmd_finish(args: argparse.Namespace) -> None:

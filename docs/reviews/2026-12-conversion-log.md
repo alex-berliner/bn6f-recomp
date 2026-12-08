@@ -26,7 +26,8 @@ runs on the spare after each batch.
 | 2026-12-07 | retype batch 13: queue and source order | 40 | 39 | 39 | 358k | 1% / 64% | retype-13: 123 of 123 | 8dd7bd34 |
 | 2026-12-07 | retype batch 14: queue and source order | 40 | 40 | 40 | 436k | 1% / 64% | retype-14: 123 of 123 | 79caf2ac |
 | 2026-12-07 | retype batch 15 | 39 | 39 | 39 | 412k | 15% / 66% | cc-15-0: 123 of 123 | 3b8125e4 |
-| 2026-12-07 | convert+retype batch 16 | 76 | 76 | 0 | 1631k | 18% / 66% | cc-16-0: 123 of 123 | next commit |
+| 2026-12-07 | convert+retype batch 16 | 76 | 76 | 0 | 1631k | 18% / 66% | cc-16-0: 123 of 123 | 13b458f4 |
+| 2026-12-07 | convert+retype batch 17 | 38 | 38 | 38 | 343k | 49% / 69% | cc-17-0: 123 of 123 | next commit |
 
 Notes
 - The ow_player pilot: owMapObject_handlePlayerInteract_809D9E0 passed its 40 captured calls and failed 21 routes; it was taken out.
@@ -56,3 +57,8 @@ Notes
 - Pilot, part 2: 12 of the 25 passing functions were not installed: 11 define a callee wrapper (`call_NAME`) that
   another part of the same file already defines, which the layout check refuses; startScreen_AnimatePressStart_803E938
   failed the gate's preserves check (r4). The pilot now has 33 installed functions (21 + 12).
+- Commit 13b458f4 ("Convert+retype batch 16") holds only a wrong log row: its install call raised on a wrapper-name clash
+  (a C name defined twice in one file) before installing anything, and the batch counted as passed. Its row says 0 installed. The
+  clash is fixed in tools/claude_convert.py (names get a suffix against the parts already in the file; a remaining clash drops the
+  cited names instead of raising) and the consumer now installs retype and new names in separate calls and does not run a suite or commit
+  when nothing was installed. The next batch is 17.
