@@ -848,11 +848,11 @@ farms and a local-only repository.
 Numbers: `tools/project_stats.py --suite-spare TAG` (lifted, readable, names, coverage, suite, history);
 the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
 
-- **Readable C:** 3,368 of 13,691 lifted functions (24.6%): 2,029 typed C with thin adapters, 1,339 register-form
-  bodies. 539 register-form bodies were typed by Claude on 2026-12-07 (§4, Retype); the rest were written by
-  outside models between 2026-10-07 and 2026-10-26.
-- **Progress** (`tools/project_stats.py`, 119 route maps): executed functions are 2,026 typed C, 1,313 register
-  form (from 1,852 on 2026-12-07) and 6,449 lifted only; 3,874 lifted functions no route runs.
+- **Readable C:** 3,482 of 13,691 lifted functions (25.4%): 2,456 typed C with thin adapters, 1,032 register-form
+  bodies. Claude typed or converted about 917 functions on 2026-12-07 and 08 (§4, Retype; 23 batches); the rest
+  were written by outside models between 2026-10-07 and 2026-10-26.
+- **Progress** (`tools/project_stats.py`, 119 route maps): executed functions are 2,452 typed C, 1,001 register
+  form (from 1,852 on 2026-12-07) and 6,335 lifted only; 3,874 lifted functions no route runs.
 - **Names (bn6f):** of 13,430 function labels, 5,663 named, 3,241 named with an address suffix, 4,526
   placeholders (33.7%); symbols/db has 9,214 entries, `python3 tools/symdb.py check` 0 problems.
 - **Coverage:** the 119 route maps enter 9,788 lifted functions (71.5%); 724 battle-object and menu functions
@@ -860,12 +860,14 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
   single Falzar player (`symbols/coverage-exclude.tsv`).
 - **Suite:** 123 routes in tools/traces/routes.tsv (16 long, 95 starting from a section or scenario base);
   `tools/verify/suite.sh -j 14` on the spare (`ssh alex@10.67.1.167`, repo `~/recomp`, arm-none-eabi-gcc 13.2.1
-  in `~/arm13`), clean build, passed all 123 on 2026-12-07 at retype batch 14 (check/retype-14, port 79caf2ac).
+  in `~/arm13`), clean build, passed all 123 on 2026-12-08 at batch 23 (check/cc-23-0, commit 39d69a55).
 - **Plan** (adopted 2026-12-07), steps done:
   - 1: `tools/claude_convert.py`, the pilot: 53 functions attempted, 33 installed (ow_player.s 21 of 28;
     asm03_1_1.s and asm03_1_0.s 12 of 25, suite pilot-2 123 of 123), §4's command and cost table.
   - 2: the 27 tracked `.sav` files stay (route saves exception, §1).
-  - 3: 14 retype batches; executed register-form bodies 1,852 -> 1,313 (target 1,352).
+  - 3: 14 retype batches; executed register-form bodies 1,852 -> 1,313 (target 1,352). Batches 15 to 23 on
+    2026-12-07 and 08 mixed retype with new conversions: 1,313 -> 1,001 (log:
+    docs/reviews/2026-12-conversion-log.md; 13b458f4 and 55086a9d hold log rows only).
   - 4 and 8: project_stats' progress table; the gate records the tree it passed and a post-commit hook logs
     skips (`tools/install_hooks.sh`; 0 logged).
   - 5: these doc fixes and the repo CLAUDE.md.
@@ -876,10 +878,12 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
     snapshots-latest link to build-snapshots (`tools/abi/captures.py`), and cport/build, build-abi,
     build-host, build-trace, build-wf and build-wf-host (`git grep -w build-NAME -- tools cport`).
   - 9: check scripts in `tools/verify/`, data only in `tools/traces`, `docs/reviews/README.md` indexes the reviews.
-- **Next:** 1,313 executed register-form bodies remain; retype batch 15 is converted (40 results in
-  build-claude-convert, not installed). Skipped so far: bodies over 400 bytes, units with a second entry, the 29
-  in files without part markers (event_flags.c, npc_actions.c and others), and 4 with layout conflicts. Moving
-  the preserves check into farm.test would save a rerun per batch. Step 10 (checks frozen) is a standing rule.
+- **Next:** 1,001 executed register-form bodies remain. Batch 24 (78 results in build-claude-convert) was not
+  committed: beastsp_r2b still failed after ai_spawnPatternObjects was taken out. 31 cust-screen functions
+  (0x8026000 to 0x8029FFF) were taken out together and wait for a one-by-one retry. Skipped so far: bodies over
+  400 bytes, units with a second entry, the 29 in files without part markers (event_flags.c, npc_actions.c and
+  others), and a few with layout conflicts. Moving the preserves check into farm.test would save a rerun per
+  batch. Step 10 (checks frozen) is a standing rule.
 - **Open:** the NPC script actions no route runs; the lifter improvements in §4's history.
 
-Last updated: 2026-12-07 18:33 EST
+Last updated: 2026-12-08 02:40 EST
