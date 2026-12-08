@@ -78,8 +78,9 @@ evidence:
     object_genericDestroy, object_freeMemory), so only r5 differs. The asm pushes and pops r5
     (push {r5,lr} ... pop {r5,pc}); the readable version now leaves R5 alone.
   reproduce: |
+    git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null;
     # on the spare, with the old port (handoff at 212400 from the original, dumps of frames 212401-212404):
-    tools/dump_in_section.sh build-wf-discover/discover-20261205-063746/bn6f_lifted.gba tools/traces/scn_w4b_r9_c122.trace 212400 212406 212401 212402 212403 212404
+    build/archive-2026-12/tools/dump_in_section.sh build-wf-discover/discover-20261205-063746/bn6f_lifted.gba tools/traces/scn_w4b_r9_c122.trace 212400 212406 212401 212402 212403 212404
     # who writes the 0xA0 object's header and state (orig full replay, port --handoff DIR 212400):
     mgba_run ... --watch-writes 0x203d340 12 212400 212404
   result: first game-RAM difference at the end of game frame 212401 (eT3BattleObject4 freed on the port, set to
@@ -92,7 +93,7 @@ evidence:
     difftest, same day; 5 captured calls (build-snapshots), 0 failures; 2000 random trials, 0 failures,
     1992 out of domain.
   reproduce: |
-    tools/suite.sh -j 8 --tag full-c122fix build-wf-c122/port-20261206-releaseobj/bn6f_lifted.gba
+    tools/verify/suite.sh -j 8 --tag full-c122fix build-wf-c122/port-20261206-releaseobj/bn6f_lifted.gba
     (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-wf-host/difftest -S ../build-snapshots/battle_releaseObject_80D9532 battle_releaseObject_80D9532)
   result: scn_w4b_r9_c122 451 checkpoints, 0 mismatches (137 before); 0 of 124 routes failed
 changes:

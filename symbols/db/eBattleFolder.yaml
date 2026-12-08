@@ -8,7 +8,7 @@ evidence:
 - method: runtime
   date: '2026-10-13'
   detail: Writing it changes the drawn hand as predicted.
-  reproduce: grep -n 'def try_hand' tools/vidsync/autosync.py
+  reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; grep -n ''def try_hand'' build/archive-2026-12/tools/vidsync/autosync.py'
 - method: runtime
   date: '2026-10-16'
   detail: 'vidsync run run7y: 9 fix(es) by the hand handler wrote eBattleFolder (games 439399..495714); after each,
@@ -111,8 +111,8 @@ evidence:
     hand is thrown away they move to the end of the folder (after the remaining chips, before the 0xFFFF tail of
     used chips) and the hand refills from the front, so the new hand is the kept chips then the folder''s next ones.
     Writing those next places just before the redraw changes the new hand as predicted (try_redraw).'
-  reproduce: 'probe in ~/vidsync on the driver PC: step data/auto/run8u.0/fix_0004 with loss_840159.json''s keys,
-    reading 0x203cdb0 (30 u16) each frame; grep -n ''def try_redraw'' tools/vidsync/autosync.py'
+  reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; probe in ~/vidsync on the driver PC: step data/auto/run8u.0/fix_0004 with loss_840159.json''s keys,
+    reading 0x203cdb0 (30 u16) each frame; grep -n ''def try_redraw'' build/archive-2026-12/tools/vidsync/autosync.py'
   result: 839709 226c 2403 34af 24a3 2603 22df ...; 839814 slot 3 = ffff; 839839 slot 2 = ffff; 839864 226c 2403
     2603 22df 2615 246c ... 266c 34af 24a3 ffff...
 - method: runtime
@@ -570,7 +570,7 @@ evidence:
     route folder) and the port matches the original over 4000 frames of scripted input in all five.'
   reproduce: ROOT=$PWD; . tools/common.sh; T=$TRACES/scn_r4_boss2.trace; $MGBA_RUN $ORIG_ROM --frames 400000 --game-frame-addr
     $GAME_FRAME_ADDR --quiet --bios $GBA_BIOS --input $T --until-game-frame 32700 --watch 0x0203CDB0 60 $(poke_args
-    $ORIG_ROM $T) | grep "game=3263[89]\|game=3264[01]"; tools/suite.sh --routes scn_r4_boss2 PORT.gba
+    $ORIG_ROM $T) | grep "game=3263[89]\|game=3264[01]"; tools/verify/suite.sh --routes scn_r4_boss2 PORT.gba
   result: 'game=32639 all 00; game=32640 2d 0b a1 12 a4 02 9c 04 ... (= the 60 bytes of tools/traces/scenarios/scn_r4_boss2.toml);
     suite: 201 checkpoints, 0 mismatches'
 - method: runtime

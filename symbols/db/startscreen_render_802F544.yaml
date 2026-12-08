@@ -71,21 +71,21 @@ evidence:
     and calls the typed function `start_screen_render`.'
   refs:
   - cport/src/game/start_screen.c
-  reproduce: 'python3 tools/sig/subsys_prompt.py asm03_0/start_802F544 --file start_screen.c --skip dead_802FA44
+  reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/subsys_prompt.py asm03_0/start_802F544 --file start_screen.c --skip dead_802FA44
     --entries startscreen_render_802F544 sub_802FDB0 copyObjAttributesToIWRAM_802FE0C > build/repro/prompt.txt
 
-    python3 tools/sig/convert.py opencode/deepseek-v4-pro build/repro/prompt.txt build/repro/start_screen.c   #
-    then the repair: tools/sig/pilot/repair1.txt'
+    python3 build/archive-2026-12/tools/sig/convert.py opencode/deepseek-v4-pro build/repro/prompt.txt build/repro/start_screen.c   #
+    then the repair: build/archive-2026-12/tools/sig/pilot/repair1.txt'
 - method: difftest
   date: '2026-10-12'
   detail: 'At the subsystem''s boundary (its 4 entry points), readable vs lifted original, on the original''s captured
     calls, on random inputs, and on a state sweep: the 40 captured calls of startscreen_render_802F544 with the
     state bytes (JumpTableOff_00/01), LogoShowTimer and the cursor set to every valid value (tools/sig/state_sweep.py),
     so every state handler runs from real memory.'
-  reproduce: '(cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -S ../build-snapshots/startscreen_render_802F544
+  reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -S ../build-snapshots/startscreen_render_802F544
     startscreen_render_802F544)
 
-    python3 tools/sig/state_sweep.py build-snapshots/startscreen_render_802F544 build/repro/sweep/startscreen_render_802F544
+    python3 build/archive-2026-12/tools/sig/state_sweep.py build-snapshots/startscreen_render_802F544 build/repro/sweep/startscreen_render_802F544
     ''0200AD10:1=0|4|8|12'' ''0200AD11:1=0|4|8|12|16'' ''0200AD14:2=0|1|300|2569|2570'' ''0200AD18:1=0|1|2''
 
     (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -S ../build/repro/sweep/startscreen_render_802F544
@@ -99,7 +99,7 @@ evidence:
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) vs the readable version from the same real entry states (captured calls,
     and the state sweep as the base).
-  reproduce: python3 tools/oracle.py --base build-snapshots --states 24 --out build/repro/oracle startscreen_render_802F544
+  reproduce: python3 tools/verify/oracle.py --base build-snapshots --states 24 --out build/repro/oracle startscreen_render_802F544
     sub_802FDB0 loc_802FDB4 copyObjAttributesToIWRAM_802FE0C
   result: 'no register in the contract differs; every state differs only in r14 (the original''s link register at
     the return), which the lifted original shows too in this run (an oracle artifact under triage on 2026-10-12):
@@ -109,7 +109,7 @@ evidence:
   detail: Palette, VRAM and OAM identical to the original at every checkpoint.
   reproduce: './wf verify --function startscreen_render_802F544 --snapshots build-snapshots
 
-    tools/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/beastsp.trace 220000'
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/beastsp.trace 220000'
   result: 16/16 routes identical (tools/wf/wf/routes.py, incl. title_mash_a), and beastsp (220000 frames) identical
 changes:
 - date: '2026-10-11'
@@ -193,8 +193,8 @@ signature:
   - 'model minimax/MiniMax-M3: Dropped r2-r4,r6-r9,r11,r12: they are set as locals (state index, palette/screen
     fade args, RNG seed) or saved in the prologue, not read on entry.'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/bounds.py && python3 build/archive-2026-12/tools/sig/derive.py && python3 build/archive-2026-12/tools/sig/ask.py run && python3
+    build/archive-2026-12/tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:55f53bdaf15eb35c

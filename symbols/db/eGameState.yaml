@@ -15,7 +15,7 @@ evidence:
   detail: 'Read and written by the sync driver: the subsystem byte (battle/map), MapGroup/MapNumber, LastMapGroup/LastMapNumber
     (a reload sets them its own way, so junctions write them), PlayerX/Y/Z at +0x24 (where a map reload puts MegaMan),
     and CurBattleDataPtr at +0x1C (set on an encounter''s trigger frame; writing another table entry picks the formation).'
-  reproduce: grep -n 'def try_formations' tools/vidsync/autosync.py; grep -n 'def try_relocate' tools/vidsync/autosync.py
+  reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; grep -n ''def try_formations'' build/archive-2026-12/tools/vidsync/autosync.py; grep -n ''def try_relocate'' build/archive-2026-12/tools/vidsync/autosync.py'
 - method: data-inspection
   date: '2026-10-13'
   detail: The internet mystery-data group table lists only groups >= 0x80 — the data behind the rule that Internet
@@ -27,8 +27,8 @@ evidence:
 - method: runtime
   date: '2026-10-13'
   detail: 'One-off emulator probe: +0 = 0x18 in the PET menu; +0x0E is the trigger code of MegaMan''s tile.'
-  reproduce: 'python3 tools/vidsync/probes/trig.py RESULT STATE G   # on the PC with the vidsync data: RESULT/STATE
-    from build-vidsync/data/auto/, run there through tools/vidsync/remote/py.sh; see docs/vidsync/SYMBOL_DOSSIER.md'
+  reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/vidsync/probes/trig.py RESULT STATE G   # on the PC with the vidsync data: RESULT/STATE
+    from build-vidsync/data/auto/, run there through build/archive-2026-12/tools/vidsync/remote/py.sh; see build/archive-2026-12/docs/vidsync/SYMBOL_DOSSIER.md'
 - method: runtime
   date: '2026-10-16'
   detail: 'vidsync run run7y: 4 fix(es) by the from handler wrote eGameState.oGameState_CurBattleDataPtr (games
@@ -1598,13 +1598,13 @@ evidence:
     frames of scripted battle input (101 checkpoints, 0 mismatches, same end save).'
   reproduce: 'build-tools/mgba_run bn6f/bn6f.gba --quiet --frames 400000 --bios roms/gba_bios.bin --input tools/traces/battles1.trace
     --game-frame-addr 0x020093D4 --until-game-frame 11012 --save tools/traces/battles1.sav --watch-writes 0x2001b9c 4 10980 11010
-    | grep watch; ./wf scenario build scn_battles1_virus; tools/suite.sh --routes scn_battles1_virus PORT.gba'
+    | grep watch; ./wf scenario build scn_battles1_virus; tools/verify/suite.sh --routes scn_battles1_virus PORT.gba'
   result: 'watch game=11005 hw=11178 pc=080aa59e lr=080aa6f9 addr=02001b9c e8->98; field at 11300: 0x80b4b98 (battles1) vs 0x80aef30
     (scn_battles1_virus); section result: 101 checkpoints (pal/vram/oam only), 0 mismatches'
 - method: runtime
   date: '2026-12-05'
   detail: 'Who writes CurBattleDataPtr (+0x1C), over all 27 recorded routes (710 battles, tools/traces/battles.tsv, made by
-    tools/traces/battle_index.py): a random encounter is stored by battle_tryEncounter_80AA4C0 (pc 0x080AA59E, or 0x080AA54A
+    tools/verify/battle_index.py): a random encounter is stored by battle_tryEncounter_80AA4C0 (pc 0x080AA59E, or 0x080AA54A
     for a preset pending encounter) on the frame the encounter roll passes; a forced battle (cutscene, event, boss) by StartBattle
     (pc 0x08005BD4; callers CutsceneCmd_start_fixed_battle, start_battle_809913C, chatbox_804247C). 568 random, 141 script,
     1 only by a route .poke (battle.trace). The subsystem byte (+0) reads 8 from the next game frame and 0x0C 16 frames after
