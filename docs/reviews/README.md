@@ -8,6 +8,7 @@ updated afterwards. The current direction is the newest assessment. Dates are th
 
 | File | Date | What |
 |---|---|---|
+| [2026-12-conversion-log.md](2026-12-conversion-log.md) | 12-08 | One row per Claude conversion batch (plan steps 1 and 3): functions, passed, installed, tokens, quota, suite tag; updated as batches land |
 | [2026-12-07-project-assessment.md](2026-12-07-project-assessment.md) | 12-07 | Progress, viability, methods, structure; the 10-step plan the user adopted |
 | [2026-12-07-second-opinion.md](2026-12-07-second-opinion.md) | 12-07 | Independent review for the assessment, unedited |
 | [2026-12-07-claude-pilot/](2026-12-07-claude-pilot/README.md) | 12-07 | Claude conversion cost pilot: 9 of 10 passed, about 12k tokens per function |
