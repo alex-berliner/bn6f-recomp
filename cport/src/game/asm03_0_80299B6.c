@@ -127,6 +127,27 @@ Next battle_tutorialCheckEmotionMsg(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t1_checkCustomChipMsg ── */
+/* Custom-chip message check. Returns 4 when the battle state byte (state+7) is 1,
+ * the object's byte at 0x19 is zero, and the byte at 1 is not 0x54; otherwise 0. */
+static u32 custom_chip_msg_result(u32 object, u32 toolkit) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+
+    if (LD8(battle_state + 7) != 1)
+        return 0;
+    if (LD8(object + 0x19) != 0)
+        return 0;
+    if (LD8(object + 1) == 0x54)
+        return 0;
+    return 4;
+}
+
+/* t1_checkCustomChipMsg(r5 = object, r10 = toolkit) -> r0 */
+Next t1_checkCustomChipMsg(void) {
+    R0 = custom_chip_msg_result(R5, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── firstBattleTutorial_step_8029A56 ── */
 /* register form: calls battle_getObjectStatusCode_8029AAA outside this file, which has no typed C interface yet */
 static u32 sub_8029AAA_register_form(void) {
@@ -348,6 +369,199 @@ Next battleTutorial_first_checkTextStep_8029B1C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_chipSelectAnimTick_8029C08 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r6, r7; } call_fifo_pushRecord16_8009FF8_result;
+/* register form: generated wrapper: fifo_pushRecord16_8009FF8 has no typed C interface yet */
+static inline call_fifo_pushRecord16_8009FF8_result call_fifo_pushRecord16_8009FF8(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(fifo_pushRecord16_8009FF8);
+    return (call_fifo_pushRecord16_8009FF8_result){ R4, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_setAffineTransform_802FE7A_result;
+/* register form: generated wrapper: sprite_setAffineTransform_802FE7A has no typed C interface yet */
+static inline call_sprite_setAffineTransform_802FE7A_result call_sprite_setAffineTransform_802FE7A(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_setAffineTransform_802FE7A);
+    return (call_sprite_setAffineTransform_802FE7A_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battleObject_chipSelectAnimTick_8029C08 (0x08029C08)
+ * Queues the chip-select pulse sprite record, then advances the pulse phase and,
+ * for phases 1..0x13, applies the affine transform for the current step.
+ *
+ * Register handling: a callee leaves its own results in r0..r3, so those outputs are
+ * kept as the callee left them (keep mask all ones) instead of being written here.
+ *
+ * Known gap: when sprite_setAffineTransform_802FE7A runs (phase 1..0x13), the flags it
+ * leaves cannot be reproduced by SET_FLAGS_CMP. Those N/Z/C/V values will not match. */
+typedef struct {
+    u32 r0, r1;             /* values, used where the matching keep mask is 0 */
+    u32 keep_r0, keep_r1;   /* all ones: keep the value the last callee left in the register */
+    u32 flag_lhs, flag_rhs; /* operands of the CMP that sets N/Z/C/V on this path */
+} ChipSelectTickResult;
+
+static ChipSelectTickResult chip_select_tick(u32 obj, u32 toolkit) {
+    ChipSelectTickResult res;
+    u8 jumpOffset;
+    u32 y = 0;
+    u32 attr;
+    u8 actor, phase;
+    u32 idx;
+    u8 table0, table1;
+
+    jumpOffset = LD8(obj + oS20364C0_JumpOffset01);
+
+    if (jumpOffset != 0x48 && jumpOffset != 0x44) {
+        y = LD16(LD32(toolkit + oToolkit_RenderInfoPtr) + 0x18);
+        if (y > 0x67) {
+            /* Off the bottom of the visible range: nothing to queue. */
+            res.r0 = jumpOffset;  res.keep_r0 = 0;
+            res.r1 = y;           res.keep_r1 = 0;
+            res.flag_lhs = y;     res.flag_rhs = 0x67;
+            return res;
+        }
+    }
+
+    /* Y position in bits 16..24 on top of the fixed attribute bits. */
+    attr = (((0x57 - y) & 0x1FF) << 16) + 0x800001FC;
+
+    actor = LD8(obj + oS20364C0_ActorIndex);
+    phase = LD8(obj + oS20364C0_PulsePhase);
+
+    /* Pulse wobble: nudge the Y field by one or two steps depending on the phase. */
+    if (phase >= 2 && phase <= 6) {
+        attr -= 1;
+        if (phase >= 3 && phase <= 4)
+            attr -= 1;
+    }
+    if (phase >= 5 && phase <= 11)
+        attr += 0x10000;
+    if (phase >= 2 && phase <= 3)
+        attr -= 0x10000;
+
+    attr |= (u32)actor << 25;
+
+    call_fifo_pushRecord16_8009FF8(attr, 0xB782, 1, 0);
+
+    /* Re-read the phase: the queue call may have run other code. */
+    phase = LD8(obj + oS20364C0_PulsePhase);
+
+    /* Default path: r0 = 0, r1 left by the queue call, flags from CMP 0, 0. */
+    res.r0 = 0;  res.keep_r0 = 0;
+    res.r1 = 0;  res.keep_r1 = ~0u;
+    res.flag_lhs = 0;
+    res.flag_rhs = 0;
+
+    if (phase == 0)
+        return res;
+
+    if (phase >= 0x14) {
+        /* Pulse finished: reset the phase and stop. */
+        ST8(obj + oS20364C0_PulsePhase, 0);
+        return res;
+    }
+
+    /* Advance the phase and apply this step's affine transform. */
+    ST8(obj + oS20364C0_PulsePhase, phase + 1);
+
+    idx = (u32)(phase - 1) << 1;
+    table0 = LD8(A_byte_8029CAC + idx);
+    table1 = LD8(A_byte_8029CAC + idx + 1);
+
+    call_sprite_setAffineTransform_802FE7A(table0, table1, table1, actor);
+
+    /* The transform call leaves r0 and r1 (and the flags, see the note above). */
+    res.keep_r0 = ~0u;
+    res.keep_r1 = ~0u;
+    return res;
+}
+
+Next battleObject_chipSelectAnimTick_8029C08(void) {
+    ChipSelectTickResult res = chip_select_tick(R5, R10);
+    R0 = (R0 & res.keep_r0) | (res.r0 & ~res.keep_r0);
+    R1 = (R1 & res.keep_r1) | (res.r1 & ~res.keep_r1);
+    SET_FLAGS_CMP(res.flag_lhs, res.flag_rhs);
+    RETURN_TO_CALLER();
+}
+
+/* ── customScreen_redrawChipSlot_8029CD4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r7; bool c, v; } call_CopyBackgroundTiles_result;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles_customScreen_redrawChipSlot_8029CD4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result){ R1, R2, R3, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Result registers of customScreen_redrawChipSlot_8029CD4. r2 and r3 are as the original leaves
+ * them. r4-r6 are the caller's values, which the original restores from its stack. */
+typedef struct {
+    u32 r2;
+    u32 r3;
+    u32 r4;
+    u32 r5;
+    u32 r6;
+} ChipSlotRedrawResult;
+
+/* Writes one chip slot's four (byte offset, tile id) entries into the tilemap, with the tile id
+ * offset by a base derived from the row. When draw_tiles is 0, also redraws the slot's background
+ * tile block. The caller's r4-r6 are passed in and returned unchanged, because the original
+ * saves and restores them around its calls. */
+static ChipSlotRedrawResult redraw_chip_slot(u32 column, u32 row, u32 draw_tiles,
+                                             u32 saved_r4, u32 saved_r5, u32 saved_r6) {
+    ChipSlotRedrawResult result;
+    u32 tile_base = 0x89 + (row << 1);
+    u32 map_cell = A_unk_2035000 + ((((column << 1) + 3) * 0x1E) + 0x16);
+    u32 entry_table = A_byte_8029D18;
+
+    for (u32 i = 0; i < 4; i++) {
+        u16 map_offset = LD16(entry_table + 4 * i);
+        u16 tile_id = LD16(entry_table + 4 * i + 2);
+        ST16(map_cell + map_offset, (u16)(tile_id + tile_base));
+    }
+
+    /* Without the background redraw, r2 and r3 keep their entry value and the table address. */
+    result.r2 = draw_tiles;
+    result.r3 = A_byte_8029D18;
+    if (draw_tiles == 0) {
+        call_CopyBackgroundTiles_result tiles =
+            call_CopyBackgroundTiles_customScreen_redrawChipSlot_8029CD4(0, 3, 3, A_customScreenChipSlotTileIds, 0xF, 0xA);
+        result.r2 = tiles.r2;
+        result.r3 = tiles.r3;
+    }
+
+    result.r4 = saved_r4;
+    result.r5 = saved_r5;
+    result.r6 = saved_r6;
+    return result;
+}
+
+/* customScreen_redrawChipSlot_8029CD4(r0 = column, r1 = row, r2 = draw_tiles) -> r2 r3,
+ * with r4-r6 preserved. */
+Next customScreen_redrawChipSlot_8029CD4(void) {
+    ChipSlotRedrawResult result = redraw_chip_slot(R0, R1, R2, R4, R5, R6);
+    R2 = result.r2;
+    R3 = result.r3;
+    R4 = result.r4;
+    R5 = result.r5;
+    R6 = result.r6;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8029D80 ── */
 /* sub_8029D80 (asm03_0.s:7860): fixed-argument wrapper around call_sub_3005EBA.
  * It loads the constant argument set (0xF, 4, 3, 0, 7, 2) into r0-r5, makes the
@@ -369,6 +583,105 @@ Next sub_8029D80(void) {
 
     R4 = saved_r4;
     R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── beastsp_uploadBeastImageAndTiles ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r6, r7; } call_QueueEightWordAlignedGFXTransfer_result;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result){ R6, R7 };
+}
+
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline void call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+}
+
+#define BEAST_IMAGE_BYTES   0x240       /* 9x2 tiles, 4bpp */
+#define BEAST_IMAGE_VRAM    0x0600A720  /* VRAM for the first slot's image */
+#define BEASTS_PER_SET      5
+#define BEAST_TILEMAP_BG    3
+#define BEAST_TILEMAP_X     1
+#define BEAST_TILEMAP_Y     1
+#define BEAST_WIDTH_TILES   9
+#define BEAST_HEIGHT_TILES  2
+#define BEAST_TILEMAP_BYTES (BEAST_WIDTH_TILES * BEAST_HEIGHT_TILES * 2)
+
+/* r4-r6 are reported as outputs, but come back as they were on entry. */
+typedef struct {
+    u32 r4, r5, r6;
+} KeptRegs;
+
+/* Show a beast's image in the given slot: queue its graphics for upload to VRAM,
+ * then write the slot's 9x2 tile map. A set_selector of 2 or more picks the
+ * second set of five images. */
+static KeptRegs upload_beast_image_and_tiles(u32 slot, u32 beast, s32 set_selector,
+                                             KeptRegs kept) {
+    u32 image = beast;
+    if (set_selector >= 2)
+        image += BEASTS_PER_SET;
+
+    call_QueueEightWordAlignedGFXTransfer(A_dword_86E7DCC + image * BEAST_IMAGE_BYTES,
+                                          BEAST_IMAGE_VRAM + slot * BEAST_IMAGE_BYTES,
+                                          BEAST_IMAGE_BYTES);
+
+    /* each slot has its own tile ids and sits two tile rows below the previous one */
+    call_CopyBackgroundTiles(BEAST_TILEMAP_X,
+                             BEAST_TILEMAP_Y + slot * BEAST_HEIGHT_TILES,
+                             BEAST_TILEMAP_BG,
+                             A_byte_8029DF8 + slot * BEAST_TILEMAP_BYTES,
+                             BEAST_WIDTH_TILES,
+                             BEAST_HEIGHT_TILES);
+
+    return kept;
+}
+
+/* beastsp_uploadBeastImageAndTiles(r0 = slot, r1 = beast, r2 = image set selector) */
+Next beastsp_uploadBeastImageAndTiles(void) {
+    KeptRegs kept = upload_beast_image_and_tiles(R0, R1, (s32)R2, (KeptRegs){ R4, R5, R6 });
+    R4 = kept.r4;
+    R5 = kept.r5;
+    R6 = kept.r6;
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_queueTileGfx ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_sprite_queueTileGfx;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_sprite_queueTileGfx call_QueueEightWordAlignedGFXTransfer_sprite_queueTileGfx(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_sprite_queueTileGfx){ R4, R5, R6, R7 };
+}
+
+/* sprite_queueTileGfx: queue an 0x20-byte tile upload.
+ * The source is tile `tileIndex` in the 0x20-byte-per-tile table at
+ * A_dword_86E944C; the destination is the fixed VRAM staging buffer
+ * at A_unk_3001AA0. Registers r4-r6 are left as the callee set them. */
+static void queue_tile_gfx(u32 tileIndex) {
+    u32 srcAddr = A_dword_86E944C + tileIndex * 0x20;
+    u32 destAddr = A_unk_3001AA0;
+    call_QueueEightWordAlignedGFXTransfer_sprite_queueTileGfx(srcAddr, destAddr, 0x20);
+}
+
+/* sprite_queueTileGfx(r0 = tile index) */
+Next sprite_queueTileGfx(void) {
+    queue_tile_gfx(R0);
     RETURN_TO_CALLER();
 }
 
