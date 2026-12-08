@@ -79,24 +79,35 @@ Next reqBBS_addBBSMessage_813e5dc(void) {
 }
 
 /* ── reqBBS_813E616 ── */
-/* reqBBS_813E616:
- * Reset the BBS (bulletin board) work areas: fill the board buffer at
- * 0x2001400 with the unused-entry marker 0x40 and clear the two 0x20-byte
- * entry tables at 0x2000FC0 and 0x2000FF0. */
-Next reqBBS_813E616(void) {
-    R0 = A_byte_2001400;
-    R1 = 0x200;
-    R2 = 0x40;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ByteFill has no typed C interface yet */
+static inline void call_ByteFill(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(ByteFill);
+}
 
-    R0 = A_BBSMessageCounts;
-    R1 = 0x20;
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result){ R2, R3 };
+}
 
-    R0 = A_unk_2000FF0;
-    R1 = 0x20;
-    GUEST_CALL(ZeroFillByWord);
+/* Reset the BBS buffers: fill the 0x200-byte work buffer with 0x40, then
+ * zero the 0x20-byte message-count table and the 0x20-byte block at 0x2000FF0. */
+static void reset_bbs_buffers(void) {
+    call_ByteFill(A_byte_2001400, 0x200, 0x40);
+    call_ZeroFillByWord(A_BBSMessageCounts, 0x20);
+    call_ZeroFillByWord(A_unk_2000FF0, 0x20);
+}
 
+/* reqBBS_813E616: no inputs beyond lr, no outputs. */
+Next reqBBS_813E616(void) {
+    reset_bbs_buffers();
     RETURN_TO_CALLER();
 }
 
@@ -669,25 +680,35 @@ Next reqBBS_813F868(void) {
 }
 
 /* ── reqBBS_initMemory_813F9DA ── */
-/* reqBBS_initMemory_813F9DA:
- * Reset the BBS (bulletin board) request state:
- *   - fill the request entry list (0x80 bytes) with 0x80 (free-slot marker)
- *   - clear the "requests sent" counter and one extra word
- * Leaves r2 = 0x80 (the fill value survives both clear calls). */
-Next reqBBS_initMemory_813F9DA(void) {
-    R0 = A_reqBBS_requestEntriesList;
-    R1 = 0x80;
-    R2 = 0x80;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ByteFill has no typed C interface yet */
+static inline void call_ByteFill_reqBBS_initMemory_813F9DA(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(ByteFill);
+}
 
-    R0 = A_reqBBS_numRequestsSent;
-    R1 = 4;
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_reqBBS_initMemory_813F9DA;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_reqBBS_initMemory_813F9DA call_ZeroFillByWord_reqBBS_initMemory_813F9DA(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_reqBBS_initMemory_813F9DA){ R2, R3 };
+}
 
-    R0 = A_unk_2000770;
-    R1 = 4;
-    GUEST_CALL(ZeroFillByWord);
+/* Clears the request-BBS work memory: the 0x80-byte request entries list,
+ * then the two 4-byte counters that follow it. */
+static void reqBBS_clearMemory(void) {
+    call_ByteFill_reqBBS_initMemory_813F9DA(A_reqBBS_requestEntriesList, 0x80, 0x80);
+    call_ZeroFillByWord_reqBBS_initMemory_813F9DA(A_reqBBS_numRequestsSent, 4);
+    call_ZeroFillByWord_reqBBS_initMemory_813F9DA(A_unk_2000770, 4);
+}
 
+/* reqBBS_initMemory_813F9DA: clears the request-BBS memory. No register outputs. */
+Next reqBBS_initMemory_813F9DA(void) {
+    reqBBS_clearMemory();
     RETURN_TO_CALLER();
 }
 
@@ -1875,23 +1896,28 @@ Next reqBBS_clearFlag_8140A0C(void) {
 }
 
 /* ── reqBBS_setFlags_8140A24 ── */
-/* reqBBS_setFlags_8140A24: mark the request-board (BBS) event flags as set.
- * Sets the 0x40 flags of EVENT_1640 and the 0x10 flags of EVENT_16C0 via
- * SetEventFlagRangeFromImmediate, then returns 0. */
-Next reqBBS_setFlags_8140A24(void) {
-    /* EVENT_1640: event word 0x16, 0x40 entries starting at byte flag 0x40 */
-    R0 = 0x16;
-    R1 = 0x40;
-    R2 = 0x40;
-    GUEST_CALL(SetEventFlagRangeFromImmediate); /* (u8 entryIdx, u8 byteFlagIdx, int numEntries) */
-
-    /* EVENT_16C0: event word 0x16, 0x10 entries starting at byte flag 0xC0 */
-    R0 = 0x16;
-    R1 = 0xC0;
-    R2 = 0x10;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5; } call_SetEventFlagRangeFromImmediate_result;
+/* register form: generated wrapper: SetEventFlagRangeFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagRangeFromImmediate_result call_SetEventFlagRangeFromImmediate(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(SetEventFlagRangeFromImmediate);
+    return (call_SetEventFlagRangeFromImmediate_result){ R1, R2, R3, R4, R5 };
+}
 
-    R0 = 0; /* always report success */
-    SET_FLAGS_NZ(R0);
+/* Sets the two event-flag ranges used by the BBS request (EVENT_1640 and EVENT_16C0). */
+static void set_reqbbs_event_flags(void) {
+    /* EVENT_1640: entry 0x16, byte flag 0x40, 0x40 entries */
+    call_SetEventFlagRangeFromImmediate(0x16, 0x40, 0x40);
+    /* EVENT_16C0: entry 0x16, byte flag 0xC0, 0x10 entries */
+    call_SetEventFlagRangeFromImmediate(0x16, 0xC0, 0x10);
+}
+
+/* reqBBS_setFlags_8140A24: no result in r0 beyond 0; r1 r2 r3 r5 are left by the callee. */
+Next reqBBS_setFlags_8140A24(void) {
+    set_reqbbs_event_flags();
+    R0 = 0;
     RETURN_TO_CALLER();
 }

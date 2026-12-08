@@ -2255,34 +2255,34 @@ Next owPlayer_clearInteractionLocked_809e23c(void) {
 }
 
 /* ── owPlayer_enableWallCollision_809e248 ── */
-/* owPlayer_enableWallCollision_809e248:
- * Turn wall collision back on for the overworld player object.
- * R10 is the toolkit pointer; returns R0 = 1 and the player object
- * pointer in R3, with flags set from R0 (the original's Thumb
- * "mov r0, #1" is an LSLS that sets NZ). */
-Next owPlayer_enableWallCollision_809e248(void) {
-    u32 player = LD32(LD32(R10 + oToolkit_GameStatePtr) + oGameState_OverworldPlayerObjectPtr);
+/* Mark the overworld player as wall-collidable.
+ * toolkit is the game toolkit pointer; returns the player object pointer. */
+static u32 enable_player_wall_collision(u32 toolkit) {
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+    ST8(playerObject + oOWPlayerObject_wallCollision_0c, TRUE);
+    return playerObject;
+}
 
-    R0 = 1;
-    ST8(player + oOWPlayerObject_wallCollision_0c, 1);
-    R3 = player;
-    SET_FLAGS_NZ(R0);
+/* owPlayer_enableWallCollision_809e248(r10 = toolkit) -> r3 = player object */
+Next owPlayer_enableWallCollision_809e248(void) {
+    R3 = enable_player_wall_collision(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_disableWallCollision_809e254 ── */
-/* owPlayer_disableWallCollision_809e254: clear the overworld player object's
- * wall-collision flag so the player can walk through walls.
- * outputs: r0 = 0 (FALSE), r3 = player object pointer, nz set from r0. */
+/* Clear the wall-collision flag on the overworld player object.
+ * Reached from the toolkit pointer; returns the player object pointer (left in r3). */
+static u32 owPlayer_clearWallCollision(u32 toolkit) {
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+    ST8(playerObject + oOWPlayerObject_wallCollision_0c, FALSE);
+    return playerObject;
+}
+
+/* owPlayer_disableWallCollision_809e254(r10 = toolkit) -> r3 = player object */
 Next owPlayer_disableWallCollision_809e254(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
-
-    R0 = 0; /* FALSE */
-    R3 = player;
-    SET_FLAGS_NZ(R0);
-    ST8(R3 + oOWPlayerObject_wallCollision_0c, R0);
-
+    R3 = owPlayer_clearWallCollision(R10);
     RETURN_TO_CALLER();
 }
 
@@ -2302,57 +2302,74 @@ Next ClearOWPlayerLayerIndexOverride(void) {
 }
 
 /* ── SetOWPlayerFacingDirection ── */
-/* SetOWPlayerFacingDirection(r0 = direction):
- * Store the given facing direction into the overworld player object.
- * r10 = toolkit pointer; also returns the player object pointer in r3. */
+/* Store the facing direction (low byte of the value) into the overworld player object.
+ * Returns the player object pointer, which the original leaves in r3. */
+static u32 set_ow_player_facing_direction(u8 facing, u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 player_object = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    ST8(player_object + oOWPlayerObject_FacingDirection, facing);
+    return player_object;
+}
+
+/* SetOWPlayerFacingDirection(r0 = facing, r10 = toolkit) -> r3 = player object */
 Next SetOWPlayerFacingDirection(void) {
-    u32 *gameState = (u32 *)LD32(R10 + oToolkit_GameStatePtr);
-    u32 *player = (u32 *)LD32((u32)gameState + oGameState_OverworldPlayerObjectPtr);
-    ST8((u32)player + oOWPlayerObject_FacingDirection, (u8)R0);
-    R3 = (u32)player;
+    R3 = set_ow_player_facing_direction((u8)R0, R10);
     RETURN_TO_CALLER();
 }
 
 /* ── GetOWPlayerFacingDirection ── */
-/* GetOWPlayerFacingDirection: return the direction the overworld player sprite
- * is currently facing (0..3), read from the player's overworld object. */
-Next GetOWPlayerFacingDirection(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+/* Returns the facing direction byte of the overworld player object.
+ * `toolkit` is the toolkit pointer the caller passes in r10. */
+static u32 get_ow_player_facing_direction(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    return LD8(player + oOWPlayerObject_FacingDirection);
+}
 
-    R0 = LD8(playerObject + oOWPlayerObject_FacingDirection);
+/* GetOWPlayerFacingDirection(r10 = toolkit) -> r0 = facing direction */
+Next GetOWPlayerFacingDirection(void) {
+    R0 = get_ow_player_facing_direction(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_setS2000aa0_param0x0to0x2_with0x40_0x40_0x0_respectively_809e2c2 ── */
+/* Sprite transform settings of the overworld player navi, kept in the persistent
+ * player state struct at eStruct2000aa0. Stores the three bytes and returns the
+ * struct address (the original leaves it in r3). */
+static u32 store_ow_navi_sprite_transform(u8 horizontal_compress, u8 vertical_compress, u8 rotation) {
+    u32 player_state = A_eStruct2000aa0;
 
-/* owPlayer_setS2000aa0_param0x0to0x2_with0x40_0x40_0x0_respectively_809e2c2:
- * reset the overworld player navi's sprite transform to its defaults
- * (horizontal compress 0x40, vertical compress 0x40, rotation 0) and store
- * them into the eStruct2000aa0 fields. Tail-calls
- * owPlayer_setS2000aa0_param0x0to0x2_809e2c8, which loads the struct pointer
- * into r3 and writes the three parameter bytes. */
+    ST8(player_state + oS2000aa0_OWPlayerNaviHorizontalCompress, horizontal_compress);
+    ST8(player_state + oS2000aa0_OWPlayerNaviVerticalCompress, vertical_compress);
+    ST8(player_state + oS2000aa0_OWPlayerNaviRotation, rotation);
+    return player_state;
+}
+
+/* Resets the overworld player navi's sprite transform to its defaults.
+ * Outputs: r1 = vertical compress, r2 = rotation, r3 = player state struct address. */
 Next owPlayer_setS2000aa0_param0x0to0x2_with0x40_0x40_0x0_respectively_809e2c2(void) {
-    R0 = DEFAULT_OW_PLAYER_NAVI_HORIZONTAL_COMPRESS;
+    R3 = store_ow_navi_sprite_transform(DEFAULT_OW_PLAYER_NAVI_HORIZONTAL_COMPRESS,
+                                        DEFAULT_OW_PLAYER_NAVI_VERTICAL_COMPRESS,
+                                        DEFAULT_OW_PLAYER_NAVI_ROTATION);
     R1 = DEFAULT_OW_PLAYER_NAVI_VERTICAL_COMPRESS;
     R2 = DEFAULT_OW_PLAYER_NAVI_ROTATION;
-    GUEST_CALL(owPlayer_setS2000aa0_param0x0to0x2_809e2c8);
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_setS2000aa0_param0x0to0x2_809e2c8 ── */
-/* owPlayer_setS2000aa0_param0x0to0x2_809e2c8(r0 = horizontal compress,
- * r1 = vertical compress, r2 = rotation): store the three navi sprite
- * transform settings into the persistent player state struct.
- * r3 = eStruct2000aa0 base address. */
+/* Store the three OW player Navi compression/rotation parameters in eStruct2000aa0.
+ * Returns the struct base address, which the original leaves in r3. */
+static u32 store_ow_player_navi_params(u8 horizontal_compress, u8 vertical_compress, u8 rotation) {
+    u32 base = A_eStruct2000aa0;
+    ST8(base + oS2000aa0_OWPlayerNaviHorizontalCompress, horizontal_compress);
+    ST8(base + oS2000aa0_OWPlayerNaviVerticalCompress, vertical_compress);
+    ST8(base + oS2000aa0_OWPlayerNaviRotation, rotation);
+    return base;
+}
+
+/* owPlayer_setS2000aa0_param0x0to0x2_809e2c8(r0 = horizontal, r1 = vertical, r2 = rotation) -> r3 */
 Next owPlayer_setS2000aa0_param0x0to0x2_809e2c8(void) {
-    u32 playerState = A_eStruct2000aa0;
-
-    ST8(playerState + 0, R0);
-    ST8(playerState + 1, R1);
-    ST8(playerState + 2, R2);
-
-    R3 = playerState;
+    R3 = store_ow_player_navi_params((u8)R0, (u8)R1, (u8)R2);
     RETURN_TO_CALLER();
 }
 
@@ -2372,71 +2389,82 @@ Next SetDefaultOWPlayerNaviColorShader(void) {
 }
 
 /* ── SetOWPlayerNaviColorShader ── */
-/* SetOWPlayerNaviColorShader(r0 = shader id):
- * Store the overworld player navi color shader id into the
- * eStruct2000aa0 struct field word_2000AA6 (base + 6).
- * Leaves r3 = eStruct2000aa0 (as the original does for its callers). */
+/* Store the low halfword of colorShader into the OW player navi color-shader slot.
+ * Returns the struct base address, which the original leaves in r3. */
+static u32 set_ow_player_navi_color_shader(u32 colorShader) {
+    u32 structBase = A_eStruct2000aa0;
+    ST16(structBase + oS2000aa0_OWPlayerNaviColorShader, colorShader);
+    return structBase;
+}
+
+/* SetOWPlayerNaviColorShader(r0 = color shader) -> r3 = struct base */
 Next SetOWPlayerNaviColorShader(void) {
-    R3 = A_eStruct2000aa0;
-    ST16(R3 + 6, R0); /* word_2000AA6 - 0x2000aa0 == 6 */
+    R3 = set_ow_player_navi_color_shader(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── ZeroOWPlayerNaviPaletteIndex ── */
-/* ZeroOWPlayerNaviPaletteIndex: 0809E2FC-0809E2FE THUMB, bn6f ow_player.s:2412
- * Zero the overworld player Navi's palette index (the byte at 0x2000AA5).
- * This entry point is tail-merged with SetOWPlayerNaviPaletteIndex, which
- * performs the same store using the index passed in r0; both leave the
- * pointer to the 0x2000AA0 struct in r3 (and r0 = 0 from the `mov r0, #0`). */
+/* Store 0 as the overworld player's navi palette index (byte_2000AA5 in the engine struct).
+ * Returns the engine struct address, which the original leaves in r3. */
+static u32 zero_ow_player_navi_palette_index(void) {
+    u32 engine = A_eStruct2000aa0;
+    ST8(engine + oS2000aa0_OWPlayerNaviPaletteIndex, 0);
+    return engine;
+}
+
+/* ZeroOWPlayerNaviPaletteIndex: sets the palette index to 0 and returns the struct pointer in r3.
+ * Tail-calls SetOWPlayerNaviPaletteIndex(0) in the original; r0 is clobbered. */
 Next ZeroOWPlayerNaviPaletteIndex(void) {
-    R3 = A_eStruct2000aa0;
-    R0 = 0;
-    ST8(R3 + 5 /* oS2000aa0_OWPlayerNaviPaletteIndex: byte_2000AA5 - 0x2000aa0 */, 0);
+    R3 = zero_ow_player_navi_palette_index();
     RETURN_TO_CALLER();
 }
 
 /* ── SetOWPlayerNaviPaletteIndex ── */
-/* SetOWPlayerNaviPaletteIndex(r0 = navi palette index):
- * stores the overworld player navi's palette index into the eStruct2000aa0
- * struct (field byte_2000AA5), leaving r3 pointing at that struct. */
+/* Store the overworld player Navi's palette index byte in the shared
+ * overworld state struct. Returns the struct's address, which the original
+ * leaves in r3. */
+static u32 store_ow_player_navi_palette_index(u8 palette_index) {
+    u32 ow_state = A_eStruct2000aa0;
+    ST8(ow_state + oS2000aa0_OWPlayerNaviPaletteIndex, palette_index);
+    return ow_state;
+}
+
+/* SetOWPlayerNaviPaletteIndex(r0 = palette index) -> r3 = overworld state struct */
 Next SetOWPlayerNaviPaletteIndex(void) {
-    R3 = A_eStruct2000aa0;
-    ST8(R3 + 5 /* byte_2000AA5 - 0x2000aa0 */, R0);
+    R3 = store_ow_player_navi_palette_index((u8)R0);
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_zeroS2000AA0Param0x4_809e312 ── */
-/* owPlayer_zeroS2000AA0Param0x4_809e312: clear the player sprite's byte at
- * 0x2000AA4 (the S2000aa0 struct's Sprite_04 field).
- *
- * The original is a two-instruction pair:
- *   owPlayer_zeroS2000AA0Param0x4:  mov r0, #0   (sets Z, clears N)
- *   owPlayer_setS2000AA0Param0x4:   ldr r3, =eStruct2000aa0
- *                                   strb r0, [r3, #4]
- * The setter is tiny, so it is inlined here; the observable results are
- * r0 = 0, r3 = &eStruct2000aa0, one byte stored at 0x2000AA4, and the Z
- * flag left set by the `mov r0, #0`. */
+/* Reset the overworld player's sprite id to 0.
+ * Returns the address of the player struct, which the original leaves in r3. */
+static u32 ow_player_clear_sprite_id(void) {
+    u32 player = A_eStruct2000aa0;
 
-/* Field offset from the disassembly: strb r0, [r3, #oS2000aa0_Sprite_04]
- * (byte_2000AA4 - 0x2000aa0). */
+    ST8(player + oS2000aa0_Sprite_04, 0);
+    return player;
+}
 
+/* owPlayer_zeroS2000AA0Param0x4_809e312() -> r0 = 0, r3 = player struct, nz from r0 */
 Next owPlayer_zeroS2000AA0Param0x4_809e312(void) {
+    R3 = ow_player_clear_sprite_id();
     R0 = 0;
-    SET_FLAGS_NZ(R0);               /* mov r0, #0 */
-
-    R3 = A_eStruct2000aa0;
-    ST8(A_eStruct2000aa0 + oS2000aa0_Sprite_04, R0);   /* strb r0, [r3, #4] */
-
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_setS2000AA0Param0x4_809e314 ── */
-/* owPlayer_setS2000AA0Param0x4_809e314(r0 = sprite id):
- * Store the overworld player's current sprite id into byte 4 of the
- * eStruct2000aa0 struct (byte_2000AA4). Leaves the struct's address in r3. */
+/* Store the low byte of value into the sprite parameter of eStruct2000aa0.
+ * Returns the struct's base address, which the original leaves in r3. */
+static u32 set_sprite_param_0x4(u8 value) {
+    u32 struct_base = A_eStruct2000aa0;
+    ST8(struct_base + oS2000aa0_Sprite_04, value);
+    return struct_base;
+}
+
+/* owPlayer_setS2000AA0Param0x4_809e314(r0 = value) -> r3 = &eStruct2000aa0 */
 Next owPlayer_setS2000AA0Param0x4_809e314(void) {
-    R3 = A_eStruct2000aa0;
-    ST8(R3 + 4, R0);
+    R3 = set_sprite_param_0x4((u8)R0);
     RETURN_TO_CALLER();
 }
 
@@ -2640,37 +2668,52 @@ Next ow_applyBeastOutForm(void) {
 }
 
 /* ── owMapObject_isHoveringElevator_0809E3A2 ── */
-/* owMapObject_isHoveringElevator_0809E3A2: test the flag byte at byte_2000AA8 (eStruct2000aa0 + 8).
- * Outputs: r3 = eStruct2000aa0 base address, Z flag set iff the byte is 0. */
+/* Reads the hovering-elevator byte (byte_2000AA8 = eStruct2000aa0 + 8).
+ * Non-zero means the player map object is hovering over an elevator. */
+static u8 read_elevator_hover_flag(void) {
+    return LD8(A_eStruct2000aa0 + 8);
+}
+
+/* owMapObject_isHoveringElevator_0809E3A2(lr) -> nz
+ * Sets Z when the hover flag is zero, so callers branch on the flag being clear or set.
+ * r0 and r3 are clobbered, so r0 holds the flag byte on return. */
 Next owMapObject_isHoveringElevator_0809E3A2(void) {
-    R3 = A_eStruct2000aa0;
-    R0 = LD8(A_eStruct2000aa0 + 8); /* byte_2000AA8 */
-    SET_FLAGS_NZ(R0);
+    u8 hovering = read_elevator_hover_flag();
+    R0 = hovering;
+    SET_FLAGS_NZ((u32)hovering);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_809E3AA ── */
-/* sub_809E3AA:
- * Clear the flag byte at byte_2000AA8 (offset 8 of eStruct2000aa0).
- * Leaves the struct's address in r3. */
+/* Clear the byte at eStruct2000aa0 + 8 (byte_2000AA8). */
+static void clear_ow_player_state_byte(void) {
+    ST8(A_eStruct2000aa0 + 8, 0);
+}
+
+/* sub_809E3AA: no inputs or outputs; r0 and r3 are scratch. */
 Next sub_809E3AA(void) {
-    R3 = A_eStruct2000aa0;
-    ST8(R3 + 8, 0);
+    clear_ow_player_state_byte();
     RETURN_TO_CALLER();
 }
 
 /* ── resetStruct2000aa0State_809E3B2 ── */
-/* resetStruct2000aa0State_809E3B2: reset the state struct at 0x2000AA0 — clear the byte flag
- * at +0x0B and the halfword counters at +0x0C, +0x10, +0x14 and +0x18. */
-Next resetStruct2000aa0State_809E3B2(void) {
+/* Clears the eStruct2000aa0 state fields: one byte at +0xB and four halfwords at
+ * +0xC, +0x10, +0x14 and +0x18. The original reloads r4-r7 from the stack on
+ * return, so the registers are unchanged and nothing is returned. */
+static void reset_struct2000aa0_state(void) {
     u32 state = A_eStruct2000aa0;
 
-    ST8(state + 0x0B, 0);
-    ST16(state + 0x0C, 0);
+    ST8(state + 0xB, 0);
+    ST16(state + 0xC, 0);
     ST16(state + 0x10, 0);
     ST16(state + 0x14, 0);
     ST16(state + 0x18, 0);
+}
 
+/* resetStruct2000aa0State_809E3B2: 0809E3B2-0809E3C4 THUMB, bn6f ow_player.s:2827
+ * inputs: lr; outputs: r4 r5 r6 r7 (unchanged); clobbers: nz r0 */
+Next resetStruct2000aa0State_809E3B2(void) {
+    reset_struct2000aa0_state();
     RETURN_TO_CALLER();
 }
 
@@ -2754,78 +2797,94 @@ Next clampPlayerPosition_809E3D6(void) {
 }
 
 /* ── getOWPlayerSpriteFrameParameters_809E434 ── */
-/* getOWPlayerSpriteFrameParameters_809E434:
- * Load the overworld player object from the current game state and return its
- * current sprite frame parameters (r0-r3, set by sprite_getFrameParameters).
- * r10 = toolkit, r5 is preserved. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; } call_sprite_getFrameParameters_result;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result call_sprite_getFrameParameters(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result){ R0, R1, R2, R3 };
+}
+
+/* Overworld player's sprite frame parameters:
+ * Toolkit -> GameState -> player object, then the sprite's frame parameters for that object. */
+static call_sprite_getFrameParameters_result get_ow_player_frame_params(u32 toolkit) {
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+    return call_sprite_getFrameParameters(playerObject);
+}
+
+/* getOWPlayerSpriteFrameParameters_809E434(r10 = toolkit) -> r0..r3; r5 is preserved.
+ * The sprite call may clobber r5, so restore the caller's value before returning. */
 Next getOWPlayerSpriteFrameParameters_809E434(void) {
     u32 savedR5 = R5;
-
-    /* toolkit->gameState->overworldPlayerObject */
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    R5 = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
-
-    GUEST_CALL(sprite_getFrameParameters);
-
+    call_sprite_getFrameParameters_result frame = get_ow_player_frame_params(R10);
+    R0 = frame.r0;
+    R1 = frame.r1;
+    R2 = frame.r2;
+    R3 = frame.r3;
     R5 = savedR5;
     RETURN_TO_CALLER();
 }
 
 /* ── MakeOWPlayerVisible ── */
-/* MakeOWPlayerVisible: set the "visible" bit (0x02) in the overworld player
- * object's flags so its sprite is rendered again.
- *   inputs:  R10 = toolkit pointer
- *   outputs: R0 = updated flags byte, R1 = OBJECT_FLAG_VISIBLE (2),
- *            R3 = player object pointer; nz flags reflect the updated flags.
- */
+/* Set the visible bit on the overworld player object.
+ * Returns the player object pointer. The original's ldrb uses oOWPlayerObject_Flags
+ * as an offset, so the load and store both apply it. */
+static u32 make_ow_player_visible(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    u8 flags = LD8(player + oOWPlayerObject_Flags);
+    ST8(player + oOWPlayerObject_Flags, flags | OBJECT_FLAG_VISIBLE);
+    return player;
+}
+
+/* MakeOWPlayerVisible(r10 = toolkit) -> r1 = OBJECT_FLAG_VISIBLE, r3 = player object */
 Next MakeOWPlayerVisible(void) {
-    /* Flags byte lives at offset 0 of the player object. */
-    u32 player = LD32(LD32(R10 + oToolkit_GameStatePtr)
-                      + oGameState_OverworldPlayerObjectPtr);
-
-    R0 = LD8(player);
-    R1 = 2;                 /* OBJECT_FLAG_VISIBLE */
-    R0 |= R1;
-    SET_FLAGS_NZ(R0);
-    ST8(player, R0);
-    R3 = player;
-
+    R3 = make_ow_player_visible(R10);
+    R1 = OBJECT_FLAG_VISIBLE;
     RETURN_TO_CALLER();
 }
 
 /* ── MakeOWPlayerInvisible ── */
-/* MakeOWPlayerInvisible: hide the player's overworld sprite.
- * Follows the game-state pointer chain from the toolkit (r10), then clears
- * the "visible" bit (0x02) of the player object's attribute byte.
- * Outputs: r0 = new flag byte, r1 = 2, r3 = player object pointer;
- * nz flags set from the new flag byte. */
+/* Clear OBJECT_FLAG_VISIBLE on the overworld player object.
+ * Returns the player object's address (the original leaves it in r3). */
+static u32 hide_overworld_player(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    u8 flags = LD8(player);
+    ST8(player, (u8)(flags & ~OBJECT_FLAG_VISIBLE));
+    return player;
+}
+
+/* MakeOWPlayerInvisible: r10 = toolkit -> r1 = OBJECT_FLAG_VISIBLE, r3 = player object */
 Next MakeOWPlayerInvisible(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
-
-    u32 flags = LD8(player);
-    R1 = 2; /* OBJECT_FLAG_VISIBLE */
-    flags &= ~R1;
-    ST8(player, flags);
-
-    R0 = flags;
-    R3 = player;
-    SET_FLAGS_NZ(flags);
+    R3 = hide_overworld_player(R10);
+    R1 = OBJECT_FLAG_VISIBLE;
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_isBusyOrCutsceneActive_809E462 ── */
-/* owPlayer_isBusyOrCutsceneActive_809E462:
- * Reads the flag byte at oGameState_OWPlayerBusyOrCutscene from the current game state.
- * Returns r0 = that byte, r1 = game state pointer, and sets NZ flags on it
- * so callers can branch on whether the flag is zero. */
-Next owPlayer_isBusyOrCutsceneActive_809E462(void) {
-    u32 *toolkit = (u32 *)R10;
-    u32 gameState = LD32((u32)toolkit + oToolkit_GameStatePtr);
+/* Reads the overworld player's busy/cutscene byte from the game state.
+ * Returns the game state pointer (the original leaves it in r1) and the byte
+ * (r0, which callers do not use). */
+typedef struct {
+    u32 game_state;
+    u32 busy;
+} OwBusyQuery;
 
-    R1 = gameState;
-    R0 = LD8(gameState + oGameState_OWPlayerBusyOrCutscene);
-    SET_FLAGS_NZ(R0);
+static OwBusyQuery owPlayer_queryBusy(u32 toolkit) {
+    OwBusyQuery query;
+    query.game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    query.busy = LD8(query.game_state + oGameState_OWPlayerBusyOrCutscene);
+    return query;
+}
+
+/* owPlayer_isBusyOrCutsceneActive_809E462(r10 = toolkit) -> r1 = game state, nz from the busy byte */
+Next owPlayer_isBusyOrCutsceneActive_809E462(void) {
+    OwBusyQuery query = owPlayer_queryBusy(R10);
+    R1 = query.game_state;
+    SET_FLAGS_NZ(query.busy);
     RETURN_TO_CALLER();
 }
 
