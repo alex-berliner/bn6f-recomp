@@ -2685,6 +2685,76 @@ Next chatbox_getCursorBlinkState_8031B7C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_checkCollisionWithTarget_8031B9A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result;
+/* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
+static inline call_battle_calcRelPosToTarget_803172E_result call_battle_calcRelPosToTarget_803172E(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_calcRelPosToTarget_803172E);
+    return (call_battle_calcRelPosToTarget_803172E_result){ R0 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r6, r7; } call_math_pointCrossHalfPlaneTest_8031594_result;
+/* register form: generated wrapper: math_pointCrossHalfPlaneTest_8031594 has no typed C interface yet */
+static inline call_math_pointCrossHalfPlaneTest_8031594_result call_math_pointCrossHalfPlaneTest_8031594(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(math_pointCrossHalfPlaneTest_8031594);
+    return (call_math_pointCrossHalfPlaneTest_8031594_result){ R0, R2, R3, R4, R6, R7 };
+}
+
+typedef struct { u32 r0, r5; } call_chatbox_getCursorBlinkState_8031B7C_result;
+/* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
+static inline call_chatbox_getCursorBlinkState_8031B7C_result call_chatbox_getCursorBlinkState_8031B7C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
+    return (call_chatbox_getCursorBlinkState_8031B7C_result){ R0, R5 };
+}
+
+/* Half-plane test constants passed to math_pointCrossHalfPlaneTest_8031594
+ * (values from the original's mov instructions; meanings not yet known). */
+#define COLLISION_HALF_PLANE_R2  4
+#define COLLISION_HALF_PLANE_R3  4
+#define COLLISION_HALF_PLANE_R4  0
+#define COLLISION_HALF_PLANE_R5  0x10
+
+typedef struct {
+    u32 r0;
+    u32 r5;
+} CollisionResult;
+
+/* Compute the target's relative position, test it against the half-plane,
+ * then read the cursor blink state from the result. */
+static CollisionResult battleObject_checkCollisionWithTarget(u32 r0, u32 r5) {
+    u32 relPos = call_battle_calcRelPosToTarget_803172E(r0, r5).r0;
+    u32 halfPlaneResult = call_math_pointCrossHalfPlaneTest_8031594(
+        relPos,
+        COLLISION_HALF_PLANE_R2,
+        COLLISION_HALF_PLANE_R3,
+        COLLISION_HALF_PLANE_R4,
+        COLLISION_HALF_PLANE_R5).r0;
+    call_chatbox_getCursorBlinkState_8031B7C_result blink =
+        call_chatbox_getCursorBlinkState_8031B7C(halfPlaneResult);
+
+    CollisionResult result;
+    result.r0 = blink.r0;
+    result.r5 = blink.r5;
+    return result;
+}
+
+/* battleObject_checkCollisionWithTarget_8031B9A: r0 r5 -> r0 r5 */
+Next battleObject_checkCollisionWithTarget_8031B9A(void) {
+    CollisionResult result = battleObject_checkCollisionWithTarget(R0, R5);
+    R0 = result.r0;
+    R5 = result.r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── text_setupTextboxAndStartPrint_8031BB2 ── */
 /* text_setupTextboxAndStartPrint_8031BB2 (r0, r5 = arguments passed through to the first helper):
  * text-engine routine that runs the standard three-step textbox setup:

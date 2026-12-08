@@ -25,6 +25,110 @@ Next toolkit_resetToolState_813B768(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_getByIndex_813B780 ── */
+/* Address of battle object slot `index`: the table holds 0x10-byte entries
+ * starting at StructArr_813944C. */
+static u32 battle_object_slot_address(u32 index) {
+    return A_StructArr_813944C + index * 0x10;
+}
+
+/* battleObject_getByIndex_813B780(r0 = index) -> r0 = slot address, r2 = 0x10 (entry size) */
+Next battleObject_getByIndex_813B780(void) {
+    R0 = battle_object_slot_address(R0);
+    R2 = 0x10;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_runAIDispatchTable_813B7A0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battleObject_getByIndex_813B780_result_battleObject_runAIDispatchTable_813B7A0;
+/* register form: generated wrapper: battleObject_getByIndex_813B780 has no typed C interface yet */
+static inline call_battleObject_getByIndex_813B780_result_battleObject_runAIDispatchTable_813B7A0 call_battleObject_getByIndex_813B780_battleObject_runAIDispatchTable_813B7A0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_getByIndex_813B780);
+    return (call_battleObject_getByIndex_813B780_result_battleObject_runAIDispatchTable_813B7A0){ R0 };
+}
+
+typedef struct { u32 r3; bool z, n, v; } call_TestEventFlag_result;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define CHIP_DATA_EVENT_FLAG_BASE 0x2660 /* one event flag per object index */
+
+/* register form: the table's handlers take their source pointer in r7 and their buffer in r4
+ * (read back afterwards), outside the normal argument registers. r4, r6 and r7 are restored
+ * because this function preserves them for its caller. */
+static u32 run_ai_handler(u32 handler, u32 action, u32 data_offset, u32 source, u32 buffer) {
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+
+    R0 = handler;
+    R1 = action << 2;
+    R2 = data_offset;
+    R4 = buffer;
+    R6 = action;
+    R7 = source;
+    GUEST_CALL_ADDR(handler);
+
+    u32 result = R4;
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    return result;
+}
+
+/* Run one of the four AI data handlers on an object's data. The object's event flag selects
+ * which of its two data pointers (+0x8 or +0xC) is used. Returns the handler's final buffer
+ * pointer (it starts at unk_2009F00). */
+static u32 run_object_ai_action(u32 object_index, u32 action) {
+    u32 entry = call_battleObject_getByIndex_813B780_battleObject_runAIDispatchTable_813B7A0(object_index).r0;
+
+    u32 data_offset = 8;
+    if (!call_TestEventFlag(CHIP_DATA_EVENT_FLAG_BASE + object_index).z) /* flag set */
+        data_offset = 0xC;
+
+    u32 source = LD32(entry + data_offset);
+    u32 handler = LD32(A_off_813B7D4 + (action << 2));
+    return run_ai_handler(handler, action, data_offset, source, A_unk_2009F00);
+}
+
+/* battleObject_runAIDispatchTable_813B7A0(r0 = object index, r1 = action) -> r0 */
+Next battleObject_runAIDispatchTable_813B7A0(void) {
+    R0 = run_object_ai_action(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_copyBeastSpChipData_813B7EC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool z, n, c, v; } call_CopyBytes_result;
+/* register form: generated wrapper: CopyBytes has no typed C interface yet */
+static inline call_CopyBytes_result call_CopyBytes(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyBytes);
+    return (call_CopyBytes_result){ R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Size of the beast SP chip data block copied by this routine, in bytes. */
+#define BEAST_SP_CHIP_DATA_BYTES 0x31
+
+/* Copy one beast SP chip data block from src to dest. */
+static void copy_beast_sp_chip_data(u32 src, u32 dest) {
+    call_CopyBytes(src, dest, BEAST_SP_CHIP_DATA_BYTES);
+}
+
+/* battleObject_copyBeastSpChipData_813B7EC(r7 = src, r4 = dest); r1 is left as CopyBytes leaves it. */
+Next battleObject_copyBeastSpChipData_813B7EC(void) {
+    copy_beast_sp_chip_data(R7, R4);
+    RETURN_TO_CALLER();
+}
+
 /* ── storeWorkByte_813B920 ── */
 /* Store a byte into the work buffer at 0x20096D8. r0 is the value;
  * r1 ends up holding the buffer address, as the original leaves it. */
@@ -500,6 +604,85 @@ Next battle_loadNavicustProgramTable_813BD10(void) {
 /* getWorkAreaPtr_2006CC0_813BD14: return the base address of the unk_2006CC0 data block in R7. */
 Next getWorkAreaPtr_2006CC0_813BD14(void) {
     R7 = A_unk_2006CC0;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_collectTargetsInRegion_813BD90 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r9, r10, r11, r12; } call_battleObject_runAIDispatchTable_813B7A0_result;
+/* register form: generated wrapper: battleObject_runAIDispatchTable_813B7A0 has no typed C interface yet */
+static inline call_battleObject_runAIDispatchTable_813B7A0_result call_battleObject_runAIDispatchTable_813B7A0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battleObject_runAIDispatchTable_813B7A0);
+    return (call_battleObject_runAIDispatchTable_813B7A0_result){ R0, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2; } call_beastAi_getAttackTypeAffinity_813C624_result;
+/* register form: generated wrapper: beastAi_getAttackTypeAffinity_813C624 has no typed C interface yet */
+static inline call_beastAi_getAttackTypeAffinity_813C624_result call_beastAi_getAttackTypeAffinity_813C624(u32 r1, u32 r2) {
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(beastAi_getAttackTypeAffinity_813C624);
+    return (call_beastAi_getAttackTypeAffinity_813C624_result){ R0, R1, R2 };
+}
+
+#define GRID_SIZE        7    /* the search window and the grid are 7x7 */
+#define GRID_HALF        3    /* offset from the window's centre to its edge */
+#define SEEN_LIST_LENGTH 0x31 /* entries in byte_2006C50 */
+
+/* True if the id is already in the list at byte_2006C50. */
+static bool is_in_seen_list(u32 id) {
+    for (s32 i = 0; i < SEEN_LIST_LENGTH; i++) {
+        if (LD8(A_byte_2006C50 + i) == id)
+            return true;
+    }
+    return false;
+}
+
+/* Scan the 7x7 window centred on panel (centerX, centerY). A cell is collected when
+ * the AI's region pattern covers it, it holds an id other than excludedIndex + 1 that
+ * is not in the seen list, and the affinity check on its panel returns zero in r1.
+ * Collected ids are appended as bytes at `out`; returns the new end of that buffer. */
+static u32 collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 regionArg,
+                                     u32 excludedIndex, u32 out, u32 toolkit) {
+    u32 excludedId = excludedIndex + 1;
+    u32 pattern = call_battleObject_runAIDispatchTable_813B7A0(object, regionArg).r0;
+
+    s32 left = (s32)(centerX - GRID_HALF);
+    s32 y = (s32)(centerY - GRID_HALF);
+    u32 gridRow = LD32(toolkit + oToolkit_Unk200414c_Ptr) + (u32)y * GRID_SIZE + (u32)left;
+
+    for (s32 row = 0; row < GRID_SIZE; row++) {
+        if (y >= 0 && y < GRID_SIZE) {
+            for (s32 column = 0; column < GRID_SIZE; column++) {
+                s32 x = (s32)((u32)left + (u32)column);
+                if (x < 0 || x >= GRID_SIZE)
+                    continue;
+                if (LD8(pattern + column) == 0)
+                    continue;
+
+                u32 id = LD8(gridRow + column);
+                if (id == 0 || id == excludedId || is_in_seen_list(id))
+                    continue;
+
+                if (call_beastAi_getAttackTypeAffinity_813C624((u32)x, (u32)y).r1 == 0) {
+                    ST8(out, id);
+                    out++;
+                }
+            }
+        }
+        gridRow += GRID_SIZE;
+        pattern += GRID_SIZE;
+        y++;
+    }
+    return out;
+}
+
+/* battleObject_collectTargetsInRegion_813BD90(r0 = object, r1 = panel x, r2 = panel y,
+ * r3 = region argument, r6 = excluded index, r8 = output buffer) -> r8 = buffer end */
+Next battleObject_collectTargetsInRegion_813BD90(void) {
+    R8 = collect_targets_in_region(R0, R1, R2, R3, R6, R8, R10);
     RETURN_TO_CALLER();
 }
 

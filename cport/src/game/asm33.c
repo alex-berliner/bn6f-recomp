@@ -414,6 +414,83 @@ Next chipFolder_init_812349C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_runUpdateHandlerByType_8123514 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_sfx_playChipUseSound_8123A50_result;
+/* register form: generated wrapper: sfx_playChipUseSound_8123A50 has no typed C interface yet */
+static inline call_sfx_playChipUseSound_8123A50_result call_sfx_playChipUseSound_8123A50(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sfx_playChipUseSound_8123A50);
+    return (call_sfx_playChipUseSound_8123A50_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_pet_menu_drawCharacterStatBlock_8123C98_result;
+/* register form: generated wrapper: pet_menu_drawCharacterStatBlock_8123C98 has no typed C interface yet */
+static inline call_pet_menu_drawCharacterStatBlock_8123C98_result call_pet_menu_drawCharacterStatBlock_8123C98(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(pet_menu_drawCharacterStatBlock_8123C98);
+    return (call_pet_menu_drawCharacterStatBlock_8123C98_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_pet_menu_drawStatusIcons_8123E58_result;
+/* register form: generated wrapper: pet_menu_drawStatusIcons_8123E58 has no typed C interface yet */
+static inline call_pet_menu_drawStatusIcons_8123E58_result call_pet_menu_drawStatusIcons_8123E58(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(pet_menu_drawStatusIcons_8123E58);
+    return (call_pet_menu_drawStatusIcons_8123E58_result){ R5 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_battleObject_runUpdateHandlerByType_8123514;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_battleObject_runUpdateHandlerByType_8123514 call_entity_runAllUpdateHandlers_80465BC_battleObject_runUpdateHandlerByType_8123514(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_battleObject_runUpdateHandlerByType_8123514){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_updateEStructSprites_80465F8_result_battleObject_runUpdateHandlerByType_8123514;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_battleObject_runUpdateHandlerByType_8123514 call_battle_updateEStructSprites_80465F8_battleObject_runUpdateHandlerByType_8123514(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_battleObject_runUpdateHandlerByType_8123514){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battleObject_runUpdateHandlerByType_8123514: runs the update handler picked by the
+ * object's type byte, then the shared sprite and entity updates.
+ * Input: r5 = battle object. The outputs are left by the last callee. */
+
+/* Calls one update handler through its code address with r5 = object.
+ * Returns the object pointer the handler left in r5; the rest of the update uses it.
+ * register form: the handler takes and returns its object in r5, and the handler's
+ * code address is only known at run time, so the call goes through GUEST_CALL_ADDR. */
+static u32 call_object_handler(u32 object, u32 handler_addr) {
+    R5 = object;
+    GUEST_CALL_ADDR(handler_addr);
+    return R5;
+}
+
+/* Runs the handler selected from the table by the object's byte 2. */
+static u32 run_type_handler(u32 object) {
+    u32 handler_index = LD8(object + 2);
+    u32 handler_addr = LD32(A_off_812353C + handler_index);
+    return call_object_handler(object, handler_addr);
+}
+
+/* Runs the type handler, then the chip-use sound, the pet menu draws,
+ * and the two global sprite and entity updates. */
+static void battle_object_update_by_type(u32 object) {
+    object = run_type_handler(object);
+    object = call_sfx_playChipUseSound_8123A50(object).r5;
+    object = call_pet_menu_drawCharacterStatBlock_8123C98(object).r5;
+    object = call_pet_menu_drawStatusIcons_8123E58(object).r5;
+    call_entity_runAllUpdateHandlers_80465BC_battleObject_runUpdateHandlerByType_8123514();
+    call_battle_updateEStructSprites_80465F8_battleObject_runUpdateHandlerByType_8123514();
+}
+
+Next battleObject_runUpdateHandlerByType_8123514(void) {
+    battle_object_update_by_type(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_updateFrame_8123558 ── */
 /* register form: calls battleObject_applyAIDataToAttackTable_8123BC0 outside this file, which has no typed C interface yet */
 static void call_8123bc0(void) {

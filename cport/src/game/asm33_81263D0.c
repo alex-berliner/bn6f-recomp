@@ -706,6 +706,52 @@ Next sub_812674C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_initChipSpriteSlotBuffer_8126818 ── */
+/* Slot-buffer setup for the chip sprite: writes the fixed attribute bytes, then the
+ * per-case fields. Returns the value for r2: the halfword read from the battle object
+ * when target is non-null, otherwise r2_in unchanged. */
+static void write_chip_slot_fields(u32 buf, u8 field3, u8 field7, u8 field2, u8 field6) {
+    ST8(buf + 3, field3);
+    ST8(buf + 7, field7);
+    ST8(buf + 2, field2);
+    ST8(buf + 6, field6);
+}
+
+static u32 init_chip_sprite_slot_buffer(u32 target, u32 battle_object, u32 toolkit, u32 r2_in) {
+    u32 buf = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
+
+    /* Fixed attribute bytes, written in every case. */
+    ST8(buf + 8, 0x3F);
+    ST8(buf + 9, 0x22);
+    ST8(buf + 0xA, 0x32);
+    ST8(buf + 1, 0x58);
+    ST8(buf + 5, 0x00);
+    ST8(buf + 0, 0xF0);
+    ST8(buf + 4, 0x9A);
+
+    if (target == 0) {
+        /* No target: the halfword is not read, so r2 keeps its entry value. */
+        write_chip_slot_fields(buf, 0x0E, 0x10, 0x50, 0x12);
+        return r2_in;
+    }
+
+    u32 halfword = LD16(battle_object + 0x3A);
+    if (halfword != 0) {
+        write_chip_slot_fields(buf, 0x0E, 0x11, 0x47, 0x12);
+        return halfword;
+    }
+
+    write_chip_slot_fields(buf, 0x0E, 0x11, 0x50, 0x12);
+    return halfword;
+}
+
+/* battleObject_initChipSpriteSlotBuffer_8126818(r0 = target, r5 = battle object,
+ * r10 = toolkit, r2 = entry value) -> r2. r4-r7 and the flags are left alone. */
+Next battleObject_initChipSpriteSlotBuffer_8126818(void) {
+    R2 = init_chip_sprite_slot_buffer(R0, R5, R10, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── HandleMegaManStatusMenu8126B4C ── */
 /* HandleMegaManStatusMenu8126B4C: top-level dispatcher for the MegaMan
  * status menu. The menu object's state byte ([R5+1]) selects one of three
@@ -1357,6 +1403,125 @@ static void sub_81272C4_impl(u32 obj_ptr) {
 /* battle_dispatchNextCmd_81272C4(r4 = saved, r5 = battle-object ptr, r10, lr) */
 Next battle_dispatchNextCmd_81272C4(void) {
     sub_81272C4_impl(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_dispatchCmdSpawnChild_812730C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_dispatchCmdSpawnChild_812730C;
+/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
+static inline call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_dispatchCmdSpawnChild_812730C call_battleObject_queueOamFromTableRow_811FAF4_battleObject_dispatchCmdSpawnChild_812730C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
+    return (call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_dispatchCmdSpawnChild_812730C){ R0, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1; bool v; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result;
+/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battleObject_advanceAnimTableBy0xFF_8120CC8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result){ R0, R1, OVERFLOW_FLAG() };
+}
+
+/* Operands of a CMP (lhs - rhs) whose C and V flags match a given pair. */
+typedef struct {
+    u32 lhs;
+    u32 rhs;
+} CmpOperands;
+
+/* Results of spawn_child_dispatch: the register values the caller expects,
+ * and the CMP that sets C and V. */
+typedef struct {
+    u32 new_byte;            /* r0: the rewritten object byte */
+    u32 shifted;             /* r1: the high nibble shifted into bits 4..7 */
+    u32 byte_off;            /* r2: the byte offset (the original's saved r3) */
+    u32 mask;                /* r3: the nibble mask left by the original */
+    u32 entry_r4;            /* r4: the caller's r4, restored by the original's pop */
+    CmpOperands carry_overflow_cmp;
+} SpawnChildResult;
+
+/* CMP operands giving C = carry and V = overflow. N and Z come out of the
+ * CMP as well, so the adapter sets them afterwards with SET_FLAGS_NZ. */
+static CmpOperands cmp_for_carry_overflow(bool carry, bool overflow) {
+    CmpOperands ops;
+    if (!overflow) {
+        ops.lhs = 0;                        /* 0 - 0 sets C; 0 - 1 clears it */
+        ops.rhs = carry ? 0 : 1;
+    } else if (carry) {
+        ops.lhs = 0x80000000u;              /* no borrow, signed overflow */
+        ops.rhs = 1;
+    } else {
+        ops.lhs = 0x7FFFFFFFu;              /* borrow, signed overflow */
+        ops.rhs = 0xFFFFFFFFu;
+    }
+    return ops;
+}
+
+/* Spawns a child OAM entry from the object's table row. When the byte's high
+ * nibble is 1, the animation table is advanced and the byte is rewritten.
+ * The byte's high nibble is then replaced by the shifted value. */
+static SpawnChildResult spawn_child_dispatch(u32 hi_word, u32 lo_base, u32 index_off,
+                                             u32 byte_off, u32 entry_r4, u32 obj,
+                                             u32 extra_b) {
+    SpawnChildResult out;
+
+    /* Position = lo_base + 16 * halfword at obj + index_off (0 when index_off is 0). */
+    u32 index_value = 0;
+    if (index_off != 0)
+        index_value = LD16(obj + index_off);
+    u32 pos = lo_base + index_value * 0x10;
+
+    /* The byte's low nibble is the queue's third argument. */
+    u32 byte_val = LD8(obj + byte_off);
+    call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_dispatchCmdSpawnChild_812730C q =
+        call_battleObject_queueOamFromTableRow_811FAF4_battleObject_dispatchCmdSpawnChild_812730C((hi_word << 16) | pos, 0x20002,
+                                                       byte_val & 0xF, entry_r4, extra_b);
+    u32 obj_now = q.r5;
+
+    /* High nibble minus one; zero means the nibble was 1. */
+    u32 nibble_minus_one = (byte_val >> 4) - 1;
+    u32 shift_source = nibble_minus_one;
+    bool overflow = false;          /* V from the SUBS is clear: nibble - 1 never overflows */
+    if (nibble_minus_one == 0) {
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8_result adv =
+            call_battleObject_advanceAnimTableBy0xFF_8120CC8(q.r0, q.r7);
+        ST8(obj_now + byte_off, adv.r0);
+        shift_source = adv.r1;
+        overflow = adv.v;
+    }
+
+    /* LSL #4 leaves bit 28 of the source in C. */
+    bool carry = ((shift_source >> 28) & 1) != 0;
+    u32 shifted = shift_source << 4;
+
+    /* Keep the low nibble of the current byte and merge in the shifted value. */
+    u32 new_byte = (LD8(obj_now + byte_off) & 0xF) | shifted;
+    ST8(obj_now + byte_off, new_byte);
+
+    out.new_byte = new_byte;
+    out.shifted = shifted;
+    out.byte_off = byte_off;
+    out.mask = 0xF;
+    out.entry_r4 = entry_r4;
+    out.carry_overflow_cmp = cmp_for_carry_overflow(carry, overflow);
+    return out;
+}
+
+/* battleObject_dispatchCmdSpawnChild_812730C (0812730C) */
+Next battleObject_dispatchCmdSpawnChild_812730C(void) {
+    SpawnChildResult res = spawn_child_dispatch(R0, R1, R2, R3, R4, R5, R6);
+    R0 = res.new_byte, R1 = res.shifted, R2 = res.byte_off, R3 = res.mask;
+    /* register form: the queueOam wrapper overwrites r4 with its argument; the
+     * original's pop {r4,pc} restores the caller's value, which no typed result carries. */
+    R4 = res.entry_r4;
+    SET_FLAGS_CMP(res.carry_overflow_cmp.lhs, res.carry_overflow_cmp.rhs);  /* C and V */
+    SET_FLAGS_NZ(res.new_byte);                                             /* N and Z */
     RETURN_TO_CALLER();
 }
 
@@ -2804,6 +2969,72 @@ Next battle_checkSubFlags_8128280(void) {
         }
     }
 
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_tickOamSubFlagAnimSlot_81282C0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r5, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_tickOamSubFlagAnimSlot_81282C0;
+/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
+static inline call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_tickOamSubFlagAnimSlot_81282C0 call_battleObject_queueOamFromTableRow_811FAF4_battleObject_tickOamSubFlagAnimSlot_81282C0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
+    return (call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_tickOamSubFlagAnimSlot_81282C0){ R0, R2, R3, R5, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_tickOamSubFlagAnimSlot_81282C0;
+/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_tickOamSubFlagAnimSlot_81282C0 call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_tickOamSubFlagAnimSlot_81282C0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_tickOamSubFlagAnimSlot_81282C0){ R0, R1, R2, R3 };
+}
+
+/* Per-slot animation state: two bytes per slot (current frame, ticks left). */
+#define ANIM_SLOT_SIZE     2
+#define ANIM_SLOT_FRAME    0
+#define ANIM_SLOT_TIMER    1
+
+/* Placement of each slot's sprite: all share one high halfword, and the low
+ * halfword steps by 0x10 per slot. */
+#define SLOT_POS_HIGH      0x17
+#define SLOT_POS_LOW_BASE  0x17
+#define SLOT_POS_SPACING   0x10
+
+/* Draw the slot's current animation frame, then count down its timer and move to
+ * the next frame when it runs out. */
+static void tick_oam_anim_slot(u32 slot) {
+    u32 state = A_unk_2026870 + slot * ANIM_SLOT_SIZE;
+    u32 frame = LD8(state + ANIM_SLOT_FRAME);
+    u32 position = (SLOT_POS_HIGH << 16) | (SLOT_POS_LOW_BASE + SLOT_POS_SPACING * slot);
+
+    u32 queued_r0 = call_battleObject_queueOamFromTableRow_811FAF4_battleObject_tickOamSubFlagAnimSlot_81282C0(
+        position, 0x10002, frame, A_byte_8127984, 0x4000).r0;
+
+    u32 ticks_left = LD8(state + ANIM_SLOT_TIMER) - 1;
+    ST8(state + ANIM_SLOT_TIMER, ticks_left);
+    if (ticks_left != 0)
+        return;
+
+    /* The advance routine takes the queue call's r0 and returns the new frame and duration. */
+    call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_tickOamSubFlagAnimSlot_81282C0 next =
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_tickOamSubFlagAnimSlot_81282C0(queued_r0, A_byte_812798A);
+    ST8(state + ANIM_SLOT_FRAME, next.r0);
+    ST8(state + ANIM_SLOT_TIMER, next.r1);
+}
+
+/* battleObject_tickOamSubFlagAnimSlot_81282C0(r0 = slot); r4, r5 and r7 are kept for the caller */
+Next battleObject_tickOamSubFlagAnimSlot_81282C0(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
+    tick_oam_anim_slot(R0);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

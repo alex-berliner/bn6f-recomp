@@ -8,6 +8,161 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── battleObject_runFloatingAnim_811CAEC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battleObject_getUnk_0cPtr_811CC68 has no typed C interface yet */
+static inline u32 call_battleObject_getUnk_0cPtr_811CC68_battleObject_runFloatingAnim_811CAEC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_getUnk_0cPtr_811CC68);
+    return R0;
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_setScaleParameters_result_battleObject_runFloatingAnim_811CAEC;
+/* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
+static inline call_sprite_setScaleParameters_result_battleObject_runFloatingAnim_811CAEC call_sprite_setScaleParameters_battleObject_runFloatingAnim_811CAEC(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_setScaleParameters);
+    return (call_sprite_setScaleParameters_result_battleObject_runFloatingAnim_811CAEC){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1; } call_sprite_getCoordinates_result;
+/* register form: generated wrapper: sprite_getCoordinates has no typed C interface yet */
+static inline call_sprite_getCoordinates_result call_sprite_getCoordinates(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getCoordinates);
+    return (call_sprite_getCoordinates_result){ R0, R1 };
+}
+
+typedef struct { u32 r3; } call_sprite_setCoordinates_result_battleObject_runFloatingAnim_811CAEC;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_battleObject_runFloatingAnim_811CAEC call_sprite_setCoordinates_battleObject_runFloatingAnim_811CAEC(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_battleObject_runFloatingAnim_811CAEC){ R3 };
+}
+
+/* register form: generated wrapper: counter_addU32_r5Plus0C_811CC60 has no typed C interface yet */
+static inline void call_counter_addU32_r5Plus0C_811CC60_battleObject_runFloatingAnim_811CAEC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(counter_addU32_r5Plus0C_811CC60);
+}
+
+/* battleObject_runFloatingAnim_811CAEC: one frame of a floating battle-object animation.
+ * The first frame copies the animation setup from the object's config table.
+ * Each frame then advances the phase, scales the sin/cos offsets by it, shrinks the
+ * radius toward 0, moves the sprite, and counts the timer down. When the timer runs
+ * out, the animation ends and a counter is bumped. */
+
+#define FLOAT_ANIM_STARTED        0x09  /* u8:  0 until the first frame sets it to 1 */
+#define FLOAT_ANIM_TIMER          0x10  /* s32: frames left */
+#define FLOAT_ANIM_PHASE          0x14  /* u16: angle accumulator */
+#define FLOAT_ANIM_SPEED          0x16  /* u16: added to phase each frame */
+#define FLOAT_ANIM_SPEED_ACCEL    0x18  /* u16: added to speed each frame */
+#define FLOAT_ANIM_RADIUS         0x1A  /* u16: amplitude, clamped at 0 */
+#define FLOAT_ANIM_RADIUS_STEP    0x1C  /* u16: subtracted from radius each frame */
+#define FLOAT_ANIM_STEP_ACCEL     0x1E  /* u16: added to radius step each frame */
+
+#define FLOAT_CFG_TIMER           0x02  /* config table offsets */
+#define FLOAT_CFG_ANGLE           0x04
+#define FLOAT_CFG_SPEED           0x06
+#define FLOAT_CFG_SPEED_ACCEL     0x08
+#define FLOAT_CFG_RADIUS_STEP     0x0A
+#define FLOAT_CFG_STEP_ACCEL      0x0C
+
+#define FLOAT_ANIM_END_COUNTER_VALUE 0x0E  /* passed to the counter when the float ends */
+
+typedef struct {
+    u32 done;  /* 1 when the animation ended this frame, else 0 */
+    u32 obj;   /* the object pointer after this frame (r5) */
+} FloatingAnimResult;
+
+/* First-frame setup: mark the animation started and load its timer, speed and radius step. */
+static void float_anim_start(u32 obj) {
+    u32 cfg;
+
+    ST8(obj + FLOAT_ANIM_STARTED, 1);
+    cfg = call_battleObject_getUnk_0cPtr_811CC68_battleObject_runFloatingAnim_811CAEC(obj);
+    ST32(obj + FLOAT_ANIM_TIMER, LD16(cfg + FLOAT_CFG_TIMER));
+    ST16(obj + FLOAT_ANIM_SPEED, LD16(cfg + FLOAT_CFG_SPEED));
+    ST16(obj + FLOAT_ANIM_SPEED_ACCEL, LD16(cfg + FLOAT_CFG_SPEED_ACCEL));
+    ST16(obj + FLOAT_ANIM_RADIUS_STEP, LD16(cfg + FLOAT_CFG_RADIUS_STEP));
+    ST16(obj + FLOAT_ANIM_STEP_ACCEL, LD16(cfg + FLOAT_CFG_STEP_ACCEL));
+}
+
+static FloatingAnimResult battle_object_run_floating_anim(u32 obj) {
+    FloatingAnimResult result;
+    call_sprite_getCoordinates_result coords;
+    u32 cfg, angle, phase, radius, scale;
+    u32 sin_offset, cos_offset, x, y;
+    u32 timer_before;
+    s32 radius_diff;
+
+    if (LD8(obj + FLOAT_ANIM_STARTED) == 0)
+        float_anim_start(obj);
+
+    /* Look up this frame's sin/cos for the configured angle. */
+    cfg = call_battleObject_getUnk_0cPtr_811CC68_battleObject_runFloatingAnim_811CAEC(obj);
+    angle = LD16(cfg + FLOAT_CFG_ANGLE);
+    sin_offset = (u32)LDS16(A_math_sinTable + (angle << 1));
+    cos_offset = (u32)LDS16(A_math_cosTable + (angle << 1));
+
+    /* Advance the phase, then scale the offsets by it (>> 4). */
+    phase = LD16(obj + FLOAT_ANIM_SPEED) + LD16(obj + FLOAT_ANIM_PHASE);
+    ST16(obj + FLOAT_ANIM_PHASE, phase);
+    sin_offset = (u32)((s32)(sin_offset * phase) >> 4);
+    cos_offset = (u32)((s32)(cos_offset * phase) >> 4);
+
+    /* Shrink the radius toward 0 and apply it as the sprite scale. */
+    radius_diff = (s32)LD16(obj + FLOAT_ANIM_RADIUS)
+                - (s32)LD16(obj + FLOAT_ANIM_RADIUS_STEP);
+    if (radius_diff < 0)
+        radius_diff = 0;
+    radius = (u32)radius_diff;
+    ST16(obj + FLOAT_ANIM_RADIUS, radius);
+    scale = radius >> 8;
+    obj = call_sprite_setScaleParameters_battleObject_runFloatingAnim_811CAEC(0, scale, scale, obj).r5;
+
+    /* Accelerate the speed and the radius step. */
+    ST16(obj + FLOAT_ANIM_SPEED,
+         LD16(obj + FLOAT_ANIM_SPEED) + LD16(obj + FLOAT_ANIM_SPEED_ACCEL));
+    ST16(obj + FLOAT_ANIM_RADIUS_STEP,
+         LD16(obj + FLOAT_ANIM_RADIUS_STEP) + LD16(obj + FLOAT_ANIM_STEP_ACCEL));
+
+    /* Place the sprite at its base position plus the swing offsets. */
+    coords = call_sprite_getCoordinates(obj);
+    x = (u32)((s32)((coords.r0 << 16) + sin_offset) >> 16);
+    y = (u32)((s32)((coords.r1 << 16) + cos_offset) >> 16);
+    call_sprite_setCoordinates_battleObject_runFloatingAnim_811CAEC(x, y, obj);
+
+    /* Count the timer down. The branch tests the value before the decrement. */
+    timer_before = LD32(obj + FLOAT_ANIM_TIMER);
+    ST32(obj + FLOAT_ANIM_TIMER, timer_before - 1);
+    if ((s32)timer_before >= 1) {
+        result.done = 0;
+    } else {
+        /* Timer expired: end the animation and notify the counter. */
+        ST8(obj + FLOAT_ANIM_STARTED, 0);
+        ST32(obj + FLOAT_ANIM_TIMER, 0);
+        call_counter_addU32_r5Plus0C_811CC60_battleObject_runFloatingAnim_811CAEC(FLOAT_ANIM_END_COUNTER_VALUE, obj);
+        result.done = 1;
+    }
+    result.obj = obj;
+    return result;
+}
+
+Next battleObject_runFloatingAnim_811CAEC(void) {
+    FloatingAnimResult res = battle_object_run_floating_anim(R5);
+    R5 = res.obj;
+    SET_FLAGS_NZ(res.done);
+    RETURN_TO_CALLER();
+}
+
 /* ── timerCountdown_step_811CBA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battleObject_getUnk_0cPtr_811CC68 has no typed C interface yet */
@@ -886,6 +1041,550 @@ static void init_beast_sp_object(u32 r1, u32 r5, u32 r6) {
 /* Entry point: r2, r3 and r5 are left by the last callee, so nothing is written here. */
 Next battleObject_beastSpInit_811E18C(void) {
     init_beast_sp_object(R1, R5, R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_setCoordsAndUpdateSprite_811E1D4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202_result;
+/* register form: generated wrapper: battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202 has no typed C interface yet */
+static inline call_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202_result call_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202);
+    return (call_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202_result){ R5 };
+}
+
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline void call_sprite_setCoordinates_battleObject_setCoordsAndUpdateSprite_811E1D4(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_battleObject_setCoordsAndUpdateSprite_811E1D4;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_battleObject_setCoordsAndUpdateSprite_811E1D4 call_sprite_update_battleObject_setCoordsAndUpdateSprite_811E1D4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_battleObject_setCoordsAndUpdateSprite_811E1D4){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battleObject_setCoordsAndUpdateSprite_811E1D4: 0811E1D4-0811E1FA THUMB, bn6f asm32.s:34030
+ *
+ * Sets or clears the 0x02 flag in the object's first byte, based on the
+ * config byte at +0xE, then places the sprite at (0xCC, 0x1E) and updates it.
+ * Flag 0x02 is set when config+0xE is zero and cleared otherwise. */
+static void battle_object_update_sprite(u32 battle_object, u32 config) {
+    u8 flags = LD8(battle_object);
+
+    if (LD8(config + 0xE) == 0)
+        flags |= 0x02;
+    else
+        flags &= (u8)~0x02u;
+    ST8(battle_object, flags);
+
+    /* The flags helper may change r5, so the sprite calls use the value it returns. */
+    u32 unit = call_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202(battle_object).r5;
+
+    call_sprite_setCoordinates_battleObject_setCoordsAndUpdateSprite_811E1D4(0xCC, 0x1E, unit);
+    call_sprite_update_battleObject_setCoordsAndUpdateSprite_811E1D4(unit);
+}
+
+/* Entry point: r5 = battle object, r6 = config block. */
+Next battleObject_setCoordsAndUpdateSprite_811E1D4(void) {
+    battle_object_update_sprite(R5, R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r5, r7; } call_battle_getAIDataVersionFields_81418E4_result;
+/* register form: generated wrapper: battle_getAIDataVersionFields_81418E4 has no typed C interface yet */
+static inline call_battle_getAIDataVersionFields_81418E4_result call_battle_getAIDataVersionFields_81418E4(void) {
+    GUEST_CALL(battle_getAIDataVersionFields_81418E4);
+    return (call_battle_getAIDataVersionFields_81418E4_result){ R0, R1, R2, R5, R7 };
+}
+
+/* register form: generated wrapper: sprite_setUnk0x2c has no typed C interface yet */
+static inline void call_sprite_setUnk0x2c_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setUnk0x2c);
+}
+
+/* Thumb-style logical shift right by a register: only the low byte of the
+ * amount counts, and a shift of 32 or more gives 0. */
+static u32 lsr_by_reg(u32 value, u32 amount) {
+    amount &= 0xFF;
+    if (amount >= 32)
+        return 0;
+    return value >> amount;
+}
+
+/* battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202 (0811E202):
+ * Clears four sprite flag bits chosen by the two AI data version fields.
+ * The flag word starts at 0x1FFFFFF8 (the original loads it into r7 before
+ * the getter, and the getter hands r7 back unchanged). Each field is split
+ * into v / 10 and v % 10 (the BIOS Div of svc 6, done here as C division
+ * with the same truncation). Each part selects one bit: (1 << 28) and
+ * (1 << 25) for the first field, (1 << 15) and (1 << 12) for the second.
+ * The sprite call gets the getter's r5 result; the caller's r5 is returned
+ * unchanged, as the original's pop restores it. */
+static u32 clear_sprite_flags_from_ai_version(u32 saved_r5) {
+    call_battle_getAIDataVersionFields_81418E4_result info =
+        call_battle_getAIDataVersionFields_81418E4();
+    u32 flags = 0x1FFFFFF8;
+    s32 version_a = (s32)info.r0;
+    s32 version_b = (s32)info.r1;
+
+    flags &= ~lsr_by_reg(1u << 28, (u32)(version_a / 10));
+    flags &= ~lsr_by_reg(1u << 25, (u32)(version_a % 10));
+    flags &= ~lsr_by_reg(1u << 15, (u32)(version_b / 10));
+    flags &= ~lsr_by_reg(1u << 12, (u32)(version_b % 10));
+
+    call_sprite_setUnk0x2c_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202(flags, info.r5);
+    return saved_r5;
+}
+
+Next battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202(void) {
+    R5 = clear_sprite_flags_from_ai_version(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_beastSp_init_811E26C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battleObject_beastSp_init_811E26C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battleObject_beastSp_init_811E26C;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battleObject_beastSp_init_811E26C call_sprite_loadAnimationData_battleObject_beastSp_init_811E26C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battleObject_beastSp_init_811E26C){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_battleObject_beastSp_init_811E26C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_beastSp_init_811E26C;
+/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
+static inline call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_beastSp_init_811E26C call_sprite_setSubEntryPaletteBank_800304A_battleObject_beastSp_init_811E26C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
+    return (call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_beastSp_init_811E26C){ R2 };
+}
+
+/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
+static inline void call_slotList_storeHalfwordAndClearField_800306C_battleObject_beastSp_init_811E26C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
+}
+
+/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
+static inline void call_sprite_setSubRecordFieldA_8003060_battleObject_beastSp_init_811E26C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
+}
+
+typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_battleObject_beastSp_init_811E26C;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_battleObject_beastSp_init_811E26C call_sprite_setPriority_8002E14_battleObject_beastSp_init_811E26C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_battleObject_beastSp_init_811E26C){ R1, R2 };
+}
+
+typedef struct { u32 r3; } call_sprite_setPalette_result_battleObject_beastSp_init_811E26C;
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline call_sprite_setPalette_result_battleObject_beastSp_init_811E26C call_sprite_setPalette_battleObject_beastSp_init_811E26C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+    return (call_sprite_setPalette_result_battleObject_beastSp_init_811E26C){ R3 };
+}
+
+typedef struct { u32 r2, r3, r5; } call_battleObject_beastSp_update_811E2B4_result;
+/* register form: generated wrapper: battleObject_beastSp_update_811E2B4 has no typed C interface yet */
+static inline call_battleObject_beastSp_update_811E2B4_result call_battleObject_beastSp_update_811E2B4(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battleObject_beastSp_update_811E2B4);
+    return (call_battleObject_beastSp_update_811E2B4_result){ R2, R3, R5 };
+}
+
+/* loc_8002774(r0 = a, r1 = b) -> void: no typed wrapper and no macro for this label,
+ * so call it through its code address (the bl target, 0x08002774 in the disassembly). */
+static void call_loc_8002774(u32 a, u32 b) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = a;
+    R1 = b;
+    GUEST_CALL_ADDR(0x8002774);
+}
+
+/* Sets up a beast-sprite battle object: marks its state byte, copies the animation id,
+ * loads the animation data, configures palette, priority and record fields, then runs
+ * the per-frame update. The update's r2/r3/r5 results stay in the registers as in the original.
+ * obj: object pointer (r5), arg1: passed through to loc_8002774 (r1), aux: passed to update (r6). */
+static void init_beastSp(u32 obj, u32 arg1, u32 aux) {
+    u32 cur = obj;   /* object pointer; loadAnimationData returns it in r5 */
+    u8 anim;
+
+    ST8(obj, 0x23);
+    call_loc_8002774(0x33, arg1);
+
+    anim = LD8(obj + 4);
+    ST8(obj + 5, anim);
+    call_sprite_setAnimation_battleObject_beastSp_init_811E26C(anim, cur);
+    cur = call_sprite_loadAnimationData_battleObject_beastSp_init_811E26C(cur).r5;
+    call_sprite_noShadow_battleObject_beastSp_init_811E26C(cur);
+    call_sprite_setSubEntryPaletteBank_800304A_battleObject_beastSp_init_811E26C(0xB, cur);
+    call_slotList_storeHalfwordAndClearField_800306C_battleObject_beastSp_init_811E26C(0x290, cur);
+    call_sprite_setSubRecordFieldA_8003060_battleObject_beastSp_init_811E26C(0, cur);
+    call_sprite_setPriority_8002E14_battleObject_beastSp_init_811E26C(0, cur);
+    call_sprite_setPalette_battleObject_beastSp_init_811E26C(0, cur);
+    ST8(cur + 8, 4);
+    call_battleObject_beastSp_update_811E2B4(cur, aux);
+}
+
+Next battleObject_beastSp_init_811E26C(void) {
+    init_beastSp(R5, R1, R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_beastSp_update_811E2B4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6; } call_battle_getScenarioEffectStateField_81421D0_result;
+/* register form: generated wrapper: battle_getScenarioEffectStateField_81421D0 has no typed C interface yet */
+static inline call_battle_getScenarioEffectStateField_81421D0_result call_battle_getScenarioEffectStateField_81421D0(void) {
+    GUEST_CALL(battle_getScenarioEffectStateField_81421D0);
+    return (call_battle_getScenarioEffectStateField_81421D0_result){ R0, R4, R5, R6 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battleObject_beastSp_update_811E2B4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r3, r4, r5; } call_sprite_loadAnimationData_result_battleObject_beastSp_update_811E2B4;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battleObject_beastSp_update_811E2B4 call_sprite_loadAnimationData_battleObject_beastSp_update_811E2B4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battleObject_beastSp_update_811E2B4){ R3, R4, R5 };
+}
+
+typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result;
+/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F70 has no typed C interface yet */
+static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result call_cutscene_checkOriginalCutsceneScriptPos_8036F70(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F70);
+    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3; } call_sprite_setCoordinates_result_battleObject_beastSp_update_811E2B4;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_battleObject_beastSp_update_811E2B4 call_sprite_setCoordinates_battleObject_beastSp_update_811E2B4(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_battleObject_beastSp_update_811E2B4){ R3 };
+}
+
+typedef struct { u32 r5; } call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314_result;
+/* register form: generated wrapper: battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314 has no typed C interface yet */
+static inline call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314_result call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314);
+    return (call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314_result){ R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_battleObject_beastSp_update_811E2B4;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_battleObject_beastSp_update_811E2B4 call_sprite_update_battleObject_beastSp_update_811E2B4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_battleObject_beastSp_update_811E2B4){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battleObject_beastSp_update_811E2B4 (0x0811E2B4): refresh the beast sprite of a battle object.
+ * obj:   the battle object record (r5)
+ * owner: the record it belongs to (r6); owner[0xD] selects bit 1 of obj[0]
+ * Sets that bit while owner[0xD] is zero and clears it otherwise. If obj[4] is nonzero,
+ * the animation index comes from the scenario effect state + 1. When that differs from
+ * obj[5], it is stored and the animation is reloaded. Then the sprite is placed (shifted
+ * left and down while the cutscene script is not at its original position) and updated. */
+static void beast_sp_update(u32 obj, u32 owner) {
+    /* Bit 1 of the flags byte follows owner[0xD]. */
+    u8 flags = LD8(obj);
+    if (LD8(owner + 0xD) == 0)
+        flags |= 2;
+    else
+        flags &= ~2u;
+    ST8(obj, flags);
+
+    /* Advance the animation when the scenario effect state says it changed. */
+    if (LD8(obj + 4) != 0) {
+        call_battle_getScenarioEffectStateField_81421D0_result scenario =
+            call_battle_getScenarioEffectStateField_81421D0();
+        u32 anim = scenario.r0 + 1;
+        obj = scenario.r5;
+        if (anim != LD8(obj + 5)) {
+            ST8(obj + 5, anim);
+            call_sprite_setAnimation_battleObject_beastSp_update_811E2B4(anim, obj);
+            obj = call_sprite_loadAnimationData_battleObject_beastSp_update_811E2B4(obj).r5;
+        }
+    }
+
+    /* Default position; shifted if the cutscene script is not at its original position. */
+    call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result onScript =
+        call_cutscene_checkOriginalCutsceneScriptPos_8036F70(A_dword_8089128);
+    u32 x = 0xDC;
+    u32 y = 0x24;
+    if (!onScript.z) {
+        x -= 0x14;
+        y += 8;
+    }
+
+    call_sprite_setCoordinates_battleObject_beastSp_update_811E2B4(x, y, obj);
+    obj = call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314(obj).r5;
+    call_sprite_update_battleObject_beastSp_update_811E2B4(obj);
+}
+
+Next battleObject_beastSp_update_811E2B4(void) {
+    beast_sp_update(R5, R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_dispatchCurStateAction_811E360 ── */
+/* Call the guest handler at `target` (a Thumb address from the table, bit 0 set).
+ * The original passes the target in r0 and branches with lr set to the return point.
+ * The handler reads the battle object from r5, which this call leaves untouched. */
+static void call_state_handler(u32 target) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(target);
+}
+
+/* Look up the handler for the object's current state and run it.
+ * The state is a byte at offset 8. It is used directly as a byte offset into a
+ * table of 32-bit handler addresses, so each entry is 4 bytes apart. */
+static void dispatch_cur_state_action(u32 battleObject) {
+    u8 state = LD8(battleObject + 8);
+    u32 handler = LD32(A_off_811E374 + state);
+    call_state_handler(handler);
+}
+
+/* battleObject_dispatchCurStateAction_811E360: takes the battle object in r5.
+ * Outputs (r2 r3 r5 r10 r11) are whatever the handler leaves behind. */
+Next battleObject_dispatchCurStateAction_811E360(void) {
+    dispatch_cur_state_action(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_initCutsceneSprite_811E384 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6; } call_initGuiSprite_8002770_result_battleObject_initCutsceneSprite_811E384;
+/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
+static inline call_initGuiSprite_8002770_result_battleObject_initCutsceneSprite_811E384 call_initGuiSprite_8002770_battleObject_initCutsceneSprite_811E384(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(initGuiSprite_8002770);
+    return (call_initGuiSprite_8002770_result_battleObject_initCutsceneSprite_811E384){ R4, R5, R6 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battleObject_initCutsceneSprite_811E384(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battleObject_initCutsceneSprite_811E384;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battleObject_initCutsceneSprite_811E384 call_sprite_loadAnimationData_battleObject_initCutsceneSprite_811E384(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battleObject_initCutsceneSprite_811E384){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_battleObject_initCutsceneSprite_811E384(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initCutsceneSprite_811E384;
+/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
+static inline call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initCutsceneSprite_811E384 call_sprite_setSubEntryPaletteBank_800304A_battleObject_initCutsceneSprite_811E384(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
+    return (call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initCutsceneSprite_811E384){ R2 };
+}
+
+/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
+static inline void call_slotList_storeHalfwordAndClearField_800306C_battleObject_initCutsceneSprite_811E384(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
+}
+
+/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
+static inline void call_sprite_setSubRecordFieldA_8003060_battleObject_initCutsceneSprite_811E384(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
+}
+
+typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_battleObject_initCutsceneSprite_811E384;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_battleObject_initCutsceneSprite_811E384 call_sprite_setPriority_8002E14_battleObject_initCutsceneSprite_811E384(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_battleObject_initCutsceneSprite_811E384){ R1, R2 };
+}
+
+typedef struct { u32 r3; } call_sprite_setPalette_result_battleObject_initCutsceneSprite_811E384;
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline call_sprite_setPalette_result_battleObject_initCutsceneSprite_811E384 call_sprite_setPalette_battleObject_initCutsceneSprite_811E384(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+    return (call_sprite_setPalette_result_battleObject_initCutsceneSprite_811E384){ R3 };
+}
+
+typedef struct { u32 r2, r3, r5; } call_battleObject_setCoordsFromCutsceneScript_811E3CC_result;
+/* register form: generated wrapper: battleObject_setCoordsFromCutsceneScript_811E3CC has no typed C interface yet */
+static inline call_battleObject_setCoordsFromCutsceneScript_811E3CC_result call_battleObject_setCoordsFromCutsceneScript_811E3CC(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battleObject_setCoordsFromCutsceneScript_811E3CC);
+    return (call_battleObject_setCoordsFromCutsceneScript_811E3CC_result){ R2, R3, R5 };
+}
+
+/* Initialize the cutscene sprite for battle object `obj`: set its type byte,
+ * load the sprite, its animation and palette, then place it from the cutscene
+ * script. `r1` and `r6` are the values the original receives on entry. */
+static void init_cutscene_sprite(u32 r1, u32 obj, u32 r6) {
+    ST8(obj, 0x23);
+
+    /* The GUI init call returns updated r5 and r6, which the rest of the code uses. */
+    call_initGuiSprite_8002770_result_battleObject_initCutsceneSprite_811E384 gui = call_initGuiSprite_8002770_battleObject_initCutsceneSprite_811E384(0x36, r1, obj);
+    obj = gui.r5;
+    r6 = gui.r6;
+
+    call_sprite_setAnimation_battleObject_initCutsceneSprite_811E384(0, obj);
+
+    call_sprite_loadAnimationData_result_battleObject_initCutsceneSprite_811E384 anim = call_sprite_loadAnimationData_battleObject_initCutsceneSprite_811E384(obj);
+    obj = anim.r5;
+
+    call_sprite_noShadow_battleObject_initCutsceneSprite_811E384(obj);
+    call_sprite_setSubEntryPaletteBank_800304A_battleObject_initCutsceneSprite_811E384(10, obj);
+    call_slotList_storeHalfwordAndClearField_800306C_battleObject_initCutsceneSprite_811E384(0x280, obj);
+    call_sprite_setSubRecordFieldA_8003060_battleObject_initCutsceneSprite_811E384(0, obj);
+    call_sprite_setPriority_8002E14_battleObject_initCutsceneSprite_811E384(0, obj);
+    call_sprite_setPalette_battleObject_initCutsceneSprite_811E384(0, obj);
+
+    ST8(obj + 8, 4);
+
+    /* The last call leaves its r2, r3 and r5 results in the registers. */
+    call_battleObject_setCoordsFromCutsceneScript_811E3CC(obj, r6);
+}
+
+Next battleObject_initCutsceneSprite_811E384(void) {
+    init_cutscene_sprite(R1, R5, R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_setCoordsFromCutsceneScript_811E3CC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6; } call_battle_getScenarioEffectStateField_81421D0_result_battleObject_setCoordsFromCutsceneScript_811E3CC;
+/* register form: generated wrapper: battle_getScenarioEffectStateField_81421D0 has no typed C interface yet */
+static inline call_battle_getScenarioEffectStateField_81421D0_result_battleObject_setCoordsFromCutsceneScript_811E3CC call_battle_getScenarioEffectStateField_81421D0_battleObject_setCoordsFromCutsceneScript_811E3CC(void) {
+    GUEST_CALL(battle_getScenarioEffectStateField_81421D0);
+    return (call_battle_getScenarioEffectStateField_81421D0_result_battleObject_setCoordsFromCutsceneScript_811E3CC){ R0, R4, R5, R6 };
+}
+
+typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result_battleObject_setCoordsFromCutsceneScript_811E3CC;
+/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F70 has no typed C interface yet */
+static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result_battleObject_setCoordsFromCutsceneScript_811E3CC call_cutscene_checkOriginalCutsceneScriptPos_8036F70_battleObject_setCoordsFromCutsceneScript_811E3CC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F70);
+    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result_battleObject_setCoordsFromCutsceneScript_811E3CC){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline void call_sprite_setCoordinates_battleObject_setCoordsFromCutsceneScript_811E3CC(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_battleObject_setCoordsFromCutsceneScript_811E3CC;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_battleObject_setCoordsFromCutsceneScript_811E3CC call_sprite_update_battleObject_setCoordsFromCutsceneScript_811E3CC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_battleObject_setCoordsFromCutsceneScript_811E3CC){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Battle object flags byte: bit 1 is set when the owner's byte at +0xD is zero. */
+#define OBJ_FLAG_FLIPPED 0x02
+
+/* Sprite placement. Y = row * 0x10 + 0xC; when the cutscene position check fails, shift X and Y. */
+#define SPRITE_BASE_X 0xDC
+#define SPRITE_ROW_HEIGHT 0x10
+#define SPRITE_BASE_Y 0xC
+#define SPRITE_ALT_X_SHIFT 0x14
+#define SPRITE_ALT_Y_SHIFT 8
+
+/* Place a battle object's sprite from its cutscene script position. */
+static void set_object_coords_from_cutscene(u32 object, u32 owner) {
+    /* Set bit 1 of the object's flags when the owner's flag byte is zero, clear it otherwise. */
+    u8 flags = LD8(object);
+    if (LD8(owner + 0xD) == 0)
+        flags |= OBJ_FLAG_FLIPPED;
+    else
+        flags &= ~OBJ_FLAG_FLIPPED;
+    ST8(object, flags);
+
+    /* The row comes from the scenario effect state. The sprite calls use the r5 that call returns. */
+    call_battle_getScenarioEffectStateField_81421D0_result_battleObject_setCoordsFromCutsceneScript_811E3CC effect =
+        call_battle_getScenarioEffectStateField_81421D0_battleObject_setCoordsFromCutsceneScript_811E3CC();
+    u32 spriteObj = effect.r5;
+    u32 x = SPRITE_BASE_X;
+    u32 y = effect.r0 * SPRITE_ROW_HEIGHT + SPRITE_BASE_Y;
+
+    /* Nudge the sprite when the cutscene script position check fails. */
+    call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result_battleObject_setCoordsFromCutsceneScript_811E3CC scriptPos =
+        call_cutscene_checkOriginalCutsceneScriptPos_8036F70_battleObject_setCoordsFromCutsceneScript_811E3CC(A_dword_8089128);
+    if (!scriptPos.z) {
+        x -= SPRITE_ALT_X_SHIFT;
+        y += SPRITE_ALT_Y_SHIFT;
+    }
+
+    call_sprite_setCoordinates_battleObject_setCoordsFromCutsceneScript_811E3CC(x, y, spriteObj);
+    call_sprite_update_battleObject_setCoordsFromCutsceneScript_811E3CC(spriteObj);
+}
+
+Next battleObject_setCoordsFromCutsceneScript_811E3CC(void) {
+    set_object_coords_from_cutscene(R5, R6);
     RETURN_TO_CALLER();
 }
 
@@ -2655,6 +3354,88 @@ Next menu_moveCursor_811FA36(void) {
     u32 ret = LD32(sp + 16);
     SP = sp + 20;
     RETURN_TO(ret);
+}
+
+/* ── battleObject_queueOamFromTableRow_811FAF4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r7; } call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueOamFromTableRow_811FAF4;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueOamFromTableRow_811FAF4 call_sprite_queueOamEntryThunk_802FE28_battleObject_queueOamFromTableRow_811FAF4(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueOamFromTableRow_811FAF4){ R7 };
+}
+
+#define ROW_BLINK_FLAG  0x80000000u  /* row bit 31: flicker, hidden one frame in every four */
+#define ROW_REPEAT_LAST 0xFFFF       /* table entry: hold the previous row */
+
+/* register form: r7 holds the next row across the OAM thunk, and the value in r7 after the
+ * call is this function's result, so r7 must be loaded before the call and restored after. */
+static u32 queue_oam_keeping_row(u32 attr01, u32 attr2, u32 layer, u32 position, u32 next_row) {
+    u32 saved_r7 = R7;
+    u32 result;
+
+    R7 = next_row;
+    result = call_sprite_queueOamEntryThunk_802FE28_battleObject_queueOamFromTableRow_811FAF4(attr01, attr2, layer, position).r7;
+    R7 = saved_r7;
+    return result;
+}
+
+/* Queue the sprite for one row of a u16 tile table and return the following row number.
+ *
+ * coords:  OAM attributes 0/1, merged with extra_attr; negative means draw nothing
+ * packed:  bits 0-7 list position, bits 8-15 layer, bits 16-31 palette bits for attribute 2
+ * row:     table row, plus ROW_BLINK_FLAG
+ *
+ * If nothing is drawn, the current row is returned and *leftover_r1 receives the value the
+ * original leaves in r1. If the sprite is queued, *leftover_r1 is not written, so r1 stays
+ * as the queueing routine left it. */
+static u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table,
+                                    u32 extra_attr, u32 toolkit, u32 *leftover_r1) {
+    u32 palette = packed >> 16;
+    u32 layer = (packed & 0xFFFF) >> 8;
+    u32 position = packed & 0xFF;
+    u32 current_row = row & ~ROW_BLINK_FLAG;
+    u32 offset, tile, next_row;
+
+    if ((s32)coords < 0) {
+        *leftover_r1 = layer;
+        return current_row;
+    }
+
+    if (row & ROW_BLINK_FLAG) {
+        u32 frame = LD16(LD32(toolkit + oToolkit_CurFramePtr));
+        if ((frame & 3) == 0) {
+            *leftover_r1 = 3;
+            return current_row;
+        }
+    }
+
+    offset = row << 1;  /* the blink flag shifts out */
+    tile = LD16(table + offset);
+    if (tile == ROW_REPEAT_LAST) {
+        offset -= 2;
+        tile = LD16(table + offset);
+    } else if (tile == 0) {
+        /* end of the animation: wrap to the first row */
+        tile = LD32(table);
+        offset = 0;
+    }
+    next_row = (offset >> 1) + 1;
+
+    return queue_oam_keeping_row(coords | extra_attr, tile | (palette << 10), layer, position,
+                                 next_row);
+}
+
+/* battleObject_queueOamFromTableRow_811FAF4(r0 = coords, r1 = packed attributes, r2 = row,
+ * r3 = tile table, r4 = extra attributes) -> r0 = next row */
+Next battleObject_queueOamFromTableRow_811FAF4(void) {
+    R0 = queue_oam_from_table_row(R0, R1, R2, R3, R4, R10, &R1);
+    SET_FLAGS_ADD(R0, 0);
+    RETURN_TO_CALLER();
 }
 
 /* ── submenu_ConfirmExitAndFade_811FB64 ── */

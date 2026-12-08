@@ -330,6 +330,251 @@ Next battle_tickIntroState_80174BE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_jumpLandStep_8017768 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_dispatchActorAIHandlers_result;
+/* register form: generated wrapper: battle_dispatchActorAIHandlers has no typed C interface yet */
+static inline call_battle_dispatchActorAIHandlers_result call_battle_dispatchActorAIHandlers(u32 r4, u32 r5, u32 r7, u32 r8) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
+    GUEST_CALL(battle_dispatchActorAIHandlers);
+    return (call_battle_dispatchActorAIHandlers_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline void call_object_setFlag1_battleObject_jumpLandStep_8017768(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+}
+
+typedef struct { u32 r1, r2; } call_object_clearFlag_result_battleObject_jumpLandStep_8017768;
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline call_object_clearFlag_result_battleObject_jumpLandStep_8017768 call_object_clearFlag_battleObject_jumpLandStep_8017768(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag);
+    return (call_object_clearFlag_result_battleObject_jumpLandStep_8017768){ R1, R2 };
+}
+
+/* register form: generated wrapper: battle_resetCollisionState_80101C4 has no typed C interface yet */
+static inline void call_battle_resetCollisionState_80101C4_battleObject_jumpLandStep_8017768(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_resetCollisionState_80101C4);
+}
+
+typedef struct { u32 r1, r2; } call_object_clearInvulnerableTime_result;
+/* register form: generated wrapper: object_clearInvulnerableTime has no typed C interface yet */
+static inline call_object_clearInvulnerableTime_result call_object_clearInvulnerableTime(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearInvulnerableTime);
+    return (call_object_clearInvulnerableTime_result){ R1, R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battleObject_jumpLandStep_8017768;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battleObject_jumpLandStep_8017768 call_PlaySoundEffect_battleObject_jumpLandStep_8017768(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battleObject_jumpLandStep_8017768){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: ClearAIDataUnk0x48Flag has no typed C interface yet */
+static inline void call_ClearAIDataUnk0x48Flag_battleObject_jumpLandStep_8017768(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ClearAIDataUnk0x48Flag);
+}
+
+typedef struct { u32 r3; } call_battleObject_clearPwrAtkState_8012EA8_result_battleObject_jumpLandStep_8017768;
+/* register form: generated wrapper: battleObject_clearPwrAtkState_8012EA8 has no typed C interface yet */
+static inline call_battleObject_clearPwrAtkState_8012EA8_result_battleObject_jumpLandStep_8017768 call_battleObject_clearPwrAtkState_8012EA8_battleObject_jumpLandStep_8017768(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_clearPwrAtkState_8012EA8);
+    return (call_battleObject_clearPwrAtkState_8012EA8_result_battleObject_jumpLandStep_8017768){ R3 };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_battleObject_jumpLandStep_8017768(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r3; } call_object_removePanelReserve_result;
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline call_object_removePanelReserve_result call_object_removePanelReserve(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+    return (call_object_removePanelReserve_result){ R3 };
+}
+
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r2, r3, r4, r6; bool c, v; } call_object_updateCollisionPanels_result;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result call_object_updateCollisionPanels(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result){ R2, R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; } call_object_getFlip_result;
+/* register form: generated wrapper: object_getFlip has no typed C interface yet */
+static inline call_object_getFlip_result call_object_getFlip(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlip);
+    return (call_object_getFlip_result){ R0 };
+}
+
+/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
+static inline void call_sprite_setFlip(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setFlip);
+}
+
+typedef struct { u32 r3; bool v; } call_tableAddSaturatedByte_800AB46_result_battleObject_jumpLandStep_8017768;
+/* register form: generated wrapper: tableAddSaturatedByte_800AB46 has no typed C interface yet */
+static inline call_tableAddSaturatedByte_800AB46_result_battleObject_jumpLandStep_8017768 call_tableAddSaturatedByte_800AB46_battleObject_jumpLandStep_8017768(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(tableAddSaturatedByte_800AB46);
+    return (call_tableAddSaturatedByte_800AB46_result_battleObject_jumpLandStep_8017768){ R3, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; } call_ClearAIData_Unk_44_Flag_result;
+/* register form: generated wrapper: ClearAIData_Unk_44_Flag has no typed C interface yet */
+static inline call_ClearAIData_Unk_44_Flag_result call_ClearAIData_Unk_44_Flag_battleObject_jumpLandStep_8017768(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ClearAIData_Unk_44_Flag);
+    return (call_ClearAIData_Unk_44_Flag_result){ R3 };
+}
+
+/* Collision data: signed halfword counting down how long the object stays held in the air */
+#define COLLISION_AIR_TIMER 0x2C
+
+/* Object flag that keeps the object floating while it is set */
+#define FLAG_FLOATING 0x80000000u
+
+typedef struct {
+    u32 r1, r2;
+    u32 flagLhs, flagRhs; /* operands of an addition that yields the final C and V */
+} JumpLandResult;
+
+/* Pack the final registers, choosing addends whose sum produces exactly carry and overflow. */
+static JumpLandResult jump_land_result(u32 r1, u32 r2, bool carry, bool overflow) {
+    JumpLandResult result;
+    result.r1 = r1;
+    result.r2 = r2;
+    if (carry) {
+        result.flagLhs = overflow ? 0x80000000u : 0xFFFFFFFFu;
+        result.flagRhs = overflow ? 0x80000000u : 1u;
+    } else {
+        result.flagLhs = overflow ? 0x7FFFFFFFu : 0u;
+        result.flagRhs = overflow ? 1u : 0u;
+    }
+    return result;
+}
+
+/* First frame: cancel the current action, drop onto the reserved panel and start the floating pose.
+ * Returns the overflow flag left by the final table update. */
+static bool jump_land_init(u32 object) {
+    call_object_setFlag1_battleObject_jumpLandStep_8017768(0x400000, object);
+    call_object_clearFlag_battleObject_jumpLandStep_8017768(0x100441, object);
+    call_battle_resetCollisionState_80101C4_battleObject_jumpLandStep_8017768(object);
+    u32 soundR2 = call_object_clearInvulnerableTime(object).r2;
+    call_PlaySoundEffect_battleObject_jumpLandStep_8017768(0x12D, soundR2);
+    call_ClearAIDataUnk0x48Flag_battleObject_jumpLandStep_8017768(0x20005F, object);
+    call_battleObject_clearPwrAtkState_8012EA8_battleObject_jumpLandStep_8017768(object);
+
+    if (!(call_object_getFlag_battleObject_jumpLandStep_8017768(object) & 0x1000)) {
+        /* move to the future panel and stand on the ground */
+        u32 panelX = LD8(object + oBattleObject_FuturePanelX);
+        ST8(object + oBattleObject_PanelX, panelX);
+        u32 panelY = LD8(object + oBattleObject_FuturePanelY);
+        ST8(object + oBattleObject_PanelY, panelY);
+        call_object_removePanelReserve(panelX, panelY, object);
+        call_object_setCoordinatesFromPanels(object);
+        call_object_updateCollisionPanels(object);
+        ST32(object + oBattleObject_Z, 0);
+    }
+
+    ST8(object + oBattleObject_CurAnim, 2);
+    ST8(object + oBattleObject_CurAnimCopy, 0xFF);
+    call_sprite_setFlip(call_object_getFlip(object).r0, object);
+
+    ST32(object + oBattleObject_RelatedObject1Ptr, 0);
+    u32 aiData = LD32(object + oBattleObject_AIDataPtr);
+    ST32(aiData + oAIData_TempAttackObjectPtr, 0);
+
+    u32 alliance = LD8(object + oBattleObject_Alliance);
+    bool overflow = call_tableAddSaturatedByte_800AB46_battleObject_jumpLandStep_8017768(alliance, 3, 1).v;
+
+    ST8(object + oBattleObject_PhaseInitialized, 4);
+    return overflow;
+}
+
+/* Per-frame step: bob the object while it floats, let button presses shorten the float,
+ * and once the floating flag is gone, land and switch to action 8. */
+static JumpLandResult jump_land_step(u32 r4, u32 object, u32 r7, u32 r8, bool overflow) {
+    if (LD8(object + oBattleObject_PhaseInitialized) == 0) {
+        object = call_battle_dispatchActorAIHandlers(r4, object, r7, r8).r5;
+        overflow = jump_land_init(object);
+    }
+
+    u32 aiData = LD32(object + oBattleObject_AIDataPtr);
+    if (LD16(aiData + oAIData_JoypadPressed) != 0) {
+        u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+        s32 timer = LDS16(collision + COLLISION_AIR_TIMER) - 1;
+        ST16(collision + COLLISION_AIR_TIMER, timer);
+        overflow = false; /* decrementing a halfword cannot overflow */
+        if (timer <= 0) {
+            ST16(collision + COLLISION_AIR_TIMER, 0);
+            call_object_clearFlag_battleObject_jumpLandStep_8017768(FLAG_FLOATING, object);
+        }
+    }
+
+    /* height follows a 32-entry wave, advancing every 4 timer ticks */
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 waveIndex = ((u32)LDS16(collision + COLLISION_AIR_TIMER) >> 2) & 0x1F;
+    u32 height = (u32)LDS8(A_byte_8017868 + waveIndex);
+    ST32(object + oBattleObject_Z, height << 16);
+
+    if (call_object_getFlag_battleObject_jumpLandStep_8017768(object) & FLAG_FLOATING)
+        return jump_land_result(FLAG_FLOATING, COLLISION_AIR_TIMER, false, overflow);
+
+    /* land */
+    call_ClearAIData_Unk_44_Flag_battleObject_jumpLandStep_8017768(0x1000003F, object);
+    u32 soundR2 = call_object_clearFlag_battleObject_jumpLandStep_8017768(0x400000, object).r2;
+    ST32(object + oBattleObject_Z, 0);
+    call_PlaySoundEffect_result_battleObject_jumpLandStep_8017768 sound = call_PlaySoundEffect_battleObject_jumpLandStep_8017768(0x124, soundR2);
+    ST8(object + oBattleObject_CurAnim, 0);
+    ST8(object + oBattleObject_CurAction, 8);
+    ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    return jump_land_result(sound.r1, sound.r2, sound.c, sound.v);
+}
+
+/* battleObject_jumpLandStep_8017768(r5 = battle object; r4, r7, r8 forwarded to the AI handlers) */
+Next battleObject_jumpLandStep_8017768(void) {
+    JumpLandResult result = jump_land_step(R4, R5, R7, R8, OVERFLOW_FLAG());
+    R1 = result.r1;
+    R2 = result.r2;
+    SET_FLAGS_ADD(result.flagLhs, result.flagRhs);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_endTurnMarkActed_8017888 ── */
 /* battle_endTurnMarkActed_8017888(r5 = battle object):
  * Turn-end handling for a battle object. If the battle flag 0x40 is set, the
@@ -839,6 +1084,81 @@ Next getIndexedSignedBytePair_8018842(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_computeAIStepForwardDeltaX_8018856 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_computeAIStepForwardDeltaX_8018856;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_computeAIStepForwardDeltaX_8018856 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_computeAIStepForwardDeltaX_8018856(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_computeAIStepForwardDeltaX_8018856){ R0, R6 };
+}
+
+typedef struct { u32 r1, r2; } call_chip_class_lookup_800FC9E_result;
+/* register form: generated wrapper: chip_class_lookup_800FC9E has no typed C interface yet */
+static inline call_chip_class_lookup_800FC9E_result call_chip_class_lookup_800FC9E(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chip_class_lookup_800FC9E);
+    return (call_chip_class_lookup_800FC9E_result){ R1, R2 };
+}
+
+typedef struct { u32 r0, r1, r3, r4; } call_getIndexedSignedBytePair_8018842_result;
+/* register form: generated wrapper: getIndexedSignedBytePair_8018842 has no typed C interface yet */
+static inline call_getIndexedSignedBytePair_8018842_result call_getIndexedSignedBytePair_8018842(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(getIndexedSignedBytePair_8018842);
+    return (call_getIndexedSignedBytePair_8018842_result){ R0, R1, R3, R4 };
+}
+
+typedef struct { u32 r0; } call_object_getFrontDirection_result;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result call_object_getFrontDirection(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result){ R0 };
+}
+
+/* Result of the AI forward-step X computation: the scaled delta (r0), and the
+ * second value of the pair lookup, which the original passes through in r1. */
+typedef struct {
+    u32 delta;
+    u32 pairSecond;
+} AIStepDeltaX;
+
+/* Looks up the battle navi's alliance-based stats for two keys, maps them to a
+ * chip class, reads a signed byte pair at pairIndex, and scales its first
+ * value by the object's front direction. */
+static AIStepDeltaX computeAIStepForwardDeltaX(u32 pairIndex, u32 object) {
+    u32 statA = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_computeAIStepForwardDeltaX_8018856(0x2C, object).r0;
+    u32 statB = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_computeAIStepForwardDeltaX_8018856(0x29, object).r0;
+
+    /* The original passes statB first and statA second. */
+    call_chip_class_lookup_800FC9E_result chip = call_chip_class_lookup_800FC9E(statB, statA);
+
+    call_getIndexedSignedBytePair_8018842_result pair =
+        call_getIndexedSignedBytePair_8018842(chip.r1, chip.r2, pairIndex);
+
+    u32 frontDirection = call_object_getFrontDirection(object).r0;
+
+    AIStepDeltaX result;
+    result.delta = pair.r0 * frontDirection;
+    result.pairSecond = pair.r1;
+    return result;
+}
+
+/* battleObject_computeAIStepForwardDeltaX_8018856: 08018856-08018886 THUMB, bn6f asm00_2.s:22240
+ * inputs: r0 r5 lr; outputs: r0 r1 r4 r6; preserved: r4 r6 */
+Next battleObject_computeAIStepForwardDeltaX_8018856(void) {
+    AIStepDeltaX result = computeAIStepForwardDeltaX(R0, R5);
+    R0 = result.delta;
+    R1 = result.pairSecond;
+    RETURN_TO_CALLER();
+}
+
 /* ── getAnmSeqRowIndexTableEntry_8018886 ── */
 /* getAnmSeqRowIndexTableEntry_8018886(r0 = table_index, r1 = sub_index):
  * Look up an entry in one of three sprite/animation tables.
@@ -985,6 +1305,26 @@ Next battle_SetObjectHitModifier_8019F86(void) {
     u32 *collisionData = (u32 *)LD32(R5 + oBattleObject_CollisionDataPtr);
     ST8((u32)collisionData + oCollisionData_HitModifierBase, R0);
     R1 = (u32)collisionData;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_setElement_8019F8C ── */
+/* Store an element byte on a battle object and split it into its two nibbles
+ * on the object's collision data: low nibble = primary, high nibble = secondary.
+ * Returns 0xF0, the high-nibble mask the original leaves in r2. */
+static u32 battle_object_set_element(u32 object, u32 element) {
+    u32 highMask = 0xF0;
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+
+    ST8(object + oBattleObject_Element, element);
+    ST8(collision + oCollisionData_PrimaryElement, element & 0x0F);
+    ST8(collision + oCollisionData_SecondaryElement, element & highMask);
+    return highMask;
+}
+
+/* battleObject_setElement_8019F8C(r0 = element, r5 = battle object) -> r2 (always 0xF0) */
+Next battleObject_setElement_8019F8C(void) {
+    R2 = battle_object_set_element(R5, R0);
     RETURN_TO_CALLER();
 }
 
@@ -1396,6 +1736,101 @@ Next object_getFlag2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_onCollision_801A200 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_battle_isBattleOver_result_battleObject_onCollision_801A200;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_battleObject_onCollision_801A200 call_battle_isBattleOver_battleObject_onCollision_801A200(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_battleObject_onCollision_801A200){ R0, R3 };
+}
+
+typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_result;
+/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_result call_GetBattleNaviStatsByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetBattleNaviStatsByte);
+    return (call_GetBattleNaviStatsByte_result){ R0, R1, R6 };
+}
+
+typedef struct { u32 r2, r4, r5, r6; } call_battle_setPlayerNaviStatsField0E_8015BEC_result;
+/* register form: generated wrapper: battle_setPlayerNaviStatsField0E_8015BEC has no typed C interface yet */
+static inline call_battle_setPlayerNaviStatsField0E_8015BEC_result call_battle_setPlayerNaviStatsField0E_8015BEC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_setPlayerNaviStatsField0E_8015BEC);
+    return (call_battle_setPlayerNaviStatsField0E_8015BEC_result){ R2, R4, R5, R6 };
+}
+
+/* register form: generated wrapper: navi_DecreaseMood_8015C12 has no typed C interface yet */
+static inline void call_navi_DecreaseMood_8015C12(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(navi_DecreaseMood_8015C12);
+}
+
+/* Collision data fields read here */
+#define COLLISION_MOOD_DAMAGE_OFFSET 0x8E  /* halfword passed to navi_DecreaseMood */
+#define COLLISION_HIT_FLAGS_OFFSET   0x90  /* halfword of flags for the hit taken */
+#define COLLISION_HIT_FLAG_8000      0x8000
+
+/* register form: the build provides no call_ wrapper for this flag-returning check
+ * (implicit declaration), so pass the object in r5 and read Z directly. */
+static bool ai_data_unk32_check(u32 object) {
+    R5 = object;
+    GUEST_CALL(battle_aiAIDataUnk32IsZero_801445C);
+    return ZERO_FLAG();
+}
+
+/* register form: the build provides no call_ wrapper for this flag-returning check
+ * (implicit declaration), so pass the object in r5 and read Z directly. */
+static bool ai_data_unk36_check(u32 object) {
+    R5 = object;
+    GUEST_CALL(battle_checkAIDataUnk36IsNonZero_8014490);
+    return ZERO_FLAG();
+}
+
+/* Handle the mood effects of a hit on a battle object (nothing once the battle is over).
+ * A hit flagged 0x8000 may also set the opposing navi's stats field 0x0E to 0xFF.
+ * Returns the value the original leaves in r2, which depends on the path taken;
+ * `r2` is the incoming value, kept when the battle is over. */
+static u32 apply_collision_mood(u32 object, u32 r2) {
+    if (call_battle_isBattleOver_battleObject_onCollision_801A200().r0 != 0)
+        return r2;
+
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 hit_flags = LD16(collision + COLLISION_HIT_FLAGS_OFFSET);
+
+    if (hit_flags == 0) {
+        r2 = COLLISION_HIT_FLAGS_OFFSET;
+    } else if (!(hit_flags & COLLISION_HIT_FLAG_8000)) {
+        r2 = COLLISION_HIT_FLAG_8000;
+    } else {
+        u32 opponent = LD8(object + oBattleObject_Alliance) ^ 1;
+        u32 transformation =
+            call_GetBattleNaviStatsByte(opponent, oNaviStats_Transformation).r0;
+        r2 = transformation;
+
+        /* only for transformations 0, 0xB and 0xC, and only if both AI data checks give Z */
+        if ((transformation == 0 || transformation == 0xB || transformation == 0xC)
+                && ai_data_unk32_check(object)
+                && ai_data_unk36_check(object)) {
+            r2 = call_battle_setPlayerNaviStatsField0E_8015BEC(opponent, 0xFF).r2;
+        }
+    }
+
+    u32 mood_damage = LD16(collision + COLLISION_MOOD_DAMAGE_OFFSET);
+    call_navi_DecreaseMood_8015C12(LD8(object + oBattleObject_Alliance), mood_damage);
+    return r2;
+}
+
+/* battleObject_onCollision_801A200(r5 = battle object) -> r2 */
+Next battleObject_onCollision_801A200(void) {
+    R2 = apply_collision_mood(R5, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_setCollisionStatusEffect1 ── */
 /* Store the low byte of `status` into the collision data that `object` points to.
  * Returns that collision data pointer, which the original leaves in r3. */
@@ -1504,6 +1939,48 @@ Next battleObject_resetCollisionState_801A2B0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_clearChipSelectionOnAirShoe_801A2CC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getBattleHandAddr_8010018_result;
+/* register form: generated wrapper: getBattleHandAddr_8010018 has no typed C interface yet */
+static inline call_getBattleHandAddr_8010018_result call_getBattleHandAddr_8010018(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getBattleHandAddr_8010018);
+    return (call_getBattleHandAddr_8010018_result){ R0 };
+}
+
+/* Clear the chip selection on a battle object whose collision flags include 0x10.
+ * Actor type 2 objects also free the chip slot held in their battle hand: the hand's
+ * slot count is incremented if the slot at the current count is occupied. */
+static void clear_chip_selection_on_air_shoe(u32 obj) {
+    u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
+    u32 flags = LD32(collision + oCollisionData_FlagsFromCollision);
+    if ((flags & 0x10) == 0)
+        return;
+
+    u32 ai = LD32(obj + oBattleObject_AIDataPtr);
+    u32 actorType = LD8(ai + oAIData_ActorType);
+
+    ST16(obj + oBattleObject_Chip, 0xFFFF);
+    if (actorType != 2) {
+        ST8(obj + oBattleObject_ChipsHeld, 0);
+        return;
+    }
+
+    u32 hand = call_getBattleHandAddr_8010018(LD8(obj + oBattleObject_Alliance)).r0;
+    u32 count = LD8(hand);
+    u32 slot = LD16(hand + count * 2 + 2);
+    if (slot == 0xFFFF)
+        return;
+    ST8(hand, count + 1);
+}
+
+/* battleObject_clearChipSelectionOnAirShoe_801A2CC(r5 = battle object) -> no outputs */
+Next battleObject_clearChipSelectionOnAirShoe_801A2CC(void) {
+    clear_chip_selection_on_air_shoe(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_toggleAllianceAndAccumulateCollisionToAiData_801A308 ── */
 /* battle_toggleAllianceAndAccumulateCollisionToAiData_801A308 (r5 = battle object):
  * Flip the object's alliance (player <-> enemy), fetch the AI data block for
@@ -1525,6 +2002,28 @@ Next battle_toggleAllianceAndAccumulateCollisionToAiData_801A308(void) {
     ST8(aiData + oAIData_CounterHealDamage, LD8(aiData + oAIData_CounterHealDamage) + collisionValue);
 
     R4 = savedR4;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_tickCounterTimer_801A420 ── */
+/* Count the object's counter-hit window down by one frame, stopping at 0.
+ * Returns the timer value from before the tick. */
+static u32 tick_counter_timer(u32 battle_object) {
+    u32 collision = LD32(battle_object + oBattleObject_CollisionDataPtr);
+    u32 timer = LD8(collision + oCollisionData_CounterTimer);
+
+    if (timer != 0)
+        ST8(collision + oCollisionData_CounterTimer, timer - 1);
+    return timer;
+}
+
+/* battleObject_tickCounterTimer_801A420(r5 = battle object) -> c, v */
+/* register form: C and V are outputs that keep the caller's values when the timer
+ * is already 0, so the flags may only be written on the path that ticks it. */
+Next battleObject_tickCounterTimer_801A420(void) {
+    u32 timer = tick_counter_timer(R5);
+    if (timer != 0)
+        SET_FLAGS_CMP(timer, 1);    /* flags of the original's `sub r0, #1` */
     RETURN_TO_CALLER();
 }
 
@@ -1813,6 +2312,117 @@ Next battle_ClearObjectCollisionResult_801A5E2(void) {
     ST32(collisionData + oCollisionData_LastHitObjectPtr, 0);
     ST32(collisionData + oCollisionData_LastHitObjectPtr + 4, 0); /* offset 0x4C */
 
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_handleFlashingInvisTick_801A5EE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getFlags has no typed C interface yet */
+static inline u32 call_battle_getFlags_battleObject_handleFlashingInvisTick_801A5EE(void) {
+    GUEST_CALL(battle_getFlags);
+    return R0;
+}
+
+/* register form: generated wrapper: object_getFlag2 has no typed C interface yet */
+static inline u32 call_object_getFlag2(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag2);
+    return R0;
+}
+
+typedef struct { u32 r2; } call_object_clearFlag2_result;
+/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
+static inline call_object_clearFlag2_result call_object_clearFlag2_battleObject_handleFlashingInvisTick_801A5EE(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag2);
+    return (call_object_clearFlag2_result){ R2 };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_battleObject_handleFlashingInvisTick_801A5EE(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2; } call_object_clearFlag_result_battleObject_handleFlashingInvisTick_801A5EE;
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline call_object_clearFlag_result_battleObject_handleFlashingInvisTick_801A5EE call_object_clearFlag_battleObject_handleFlashingInvisTick_801A5EE(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag);
+    return (call_object_clearFlag_result_battleObject_handleFlashingInvisTick_801A5EE){ R2 };
+}
+
+typedef struct { u32 r2; } call_object_setFlag1_result;
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline call_object_setFlag1_result call_object_setFlag1(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+    return (call_object_setFlag1_result){ R2 };
+}
+
+/* battleObject_handleFlashingInvisTick_801A5EE: 0801A5EE-0801A648 THUMB, bn6f asm00_2.s:24199 */
+/* Ticks down an object's flashing-invisible timer while the battle is active.
+ * The timer starts at 0x78 when the object has flag 2 set, and counts down
+ * one per tick. Flag 0x200 is set while the timer runs, and flag 0x202 is
+ * cleared once it finishes. A sound plays on the final tick if flag 2 is set. */
+static void handle_flashing_invis_tick(u32 object) {
+    u32 collision;
+    u16 timer;
+    u32 clear_r2;
+
+    /* Only run while the battle-state bit 0 is set */
+    if ((call_battle_getFlags_battleObject_handleFlashingInvisTick_801A5EE() & 1) == 0)
+        return;
+
+    collision = LD32(object + oBattleObject_CollisionDataPtr);
+
+    /* Start the timer when idle and the object asks for a flash */
+    if (LD16(collision + oCollisionData_FlashingInvisTimer) == 0) {
+        if (call_object_getFlag2(object) & 2)
+            ST16(collision + oCollisionData_FlashingInvisTimer, 0x78);
+    }
+
+    /* clearFlag2 returns r2; the sound effect below takes that value */
+    clear_r2 = call_object_clearFlag2_battleObject_handleFlashingInvisTick_801A5EE(2, object).r2;
+
+    timer = LD16(collision + oCollisionData_FlashingInvisTimer);
+    if (timer != 0) {
+        timer = (u16)(timer - 1);
+        ST16(collision + oCollisionData_FlashingInvisTimer, timer);
+
+        /* Still counting: keep the invisibility flag and stop here */
+        if (timer != 0) {
+            call_object_setFlag1(0x200, object);
+            return;
+        }
+
+        /* Timer just ran out: chime if the object asks for it */
+        if (call_object_getFlag_battleObject_handleFlashingInvisTick_801A5EE(object) & 2) {
+            call_PlaySoundEffect_result snd = call_PlaySoundEffect(0x94, clear_r2);
+            object = snd.r5;   /* the sound call may leave a different r5 */
+        }
+    }
+
+    call_object_clearFlag_battleObject_handleFlashingInvisTick_801A5EE(0x202, object);
+}
+
+/* Thin adapter: the object pointer arrives in r5, and the typed function does the work.
+ * Outputs r3 r4 r5 r10 are left as the callees leave them. */
+Next battleObject_handleFlashingInvisTick_801A5EE(void) {
+    handle_flashing_invis_tick(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2477,5 +3087,39 @@ static void apply_hit_modifiers(u32 object, u32 collision) {
 /* battleObject_applyHitModifierFlags_801AEB0(r5 = hit battle object, r7 = collision data) -> no outputs */
 Next battleObject_applyHitModifierFlags_801AEB0(void) {
     apply_hit_modifiers(R5, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_killIfBubbleFlag_801B9BC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_battleObject_killIfBubbleFlag_801B9BC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+/* Kills the object (HP = 0) when its bubble source has flag 0x100 set,
+ * but only while its AI data has DisableCounterDecrement == 1.
+ * Returns the object pointer unchanged. */
+static u32 battleObject_killIfBubbleFlag(u32 object) {
+    u32 aiData = LD32(object + oBattleObject_AIDataPtr);
+    if (aiData == 0)
+        return object;
+    if (LD8(aiData + oAIData_DisableCounterDecrement) != 1)
+        return object;
+    u32 bubbleSource = LD32(aiData + oAIData_BubbleSourceObjectPtr);
+    if (bubbleSource == 0)
+        return object;
+    u32 flags = call_object_getFlag_battleObject_killIfBubbleFlag_801B9BC(bubbleSource);
+    if ((flags & 0x100) == 0)
+        return object;
+    ST16(object + oBattleObject_HP, 0);
+    return object;
+}
+
+/* battleObject_killIfBubbleFlag_801B9BC(r5 = object) -> r5 */
+Next battleObject_killIfBubbleFlag_801B9BC(void) {
+    R5 = battleObject_killIfBubbleFlag(R5);
     RETURN_TO_CALLER();
 }

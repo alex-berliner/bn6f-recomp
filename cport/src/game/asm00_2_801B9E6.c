@@ -360,6 +360,44 @@ Next battle_checkObjectAction6Flag_801BABE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_clearCollisionIfHitAction_801BADE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_battleObject_resetCollisionState_801A2B0_result;
+/* register form: generated wrapper: battleObject_resetCollisionState_801A2B0 has no typed C interface yet */
+static inline call_battleObject_resetCollisionState_801A2B0_result call_battleObject_resetCollisionState_801A2B0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_resetCollisionState_801A2B0);
+    return (call_battleObject_resetCollisionState_801A2B0_result){ R2 };
+}
+
+/* Clears collision state for a battle object whose current action is 7 when the
+ * other object has its hit flag set (halfword at offset 0x80).
+ * Returns 1 if the collision state was reset, else 0. */
+#define OTHER_HIT_FLAG_OFFSET 0x80
+#define ACTION_HIT_CLEAR      7
+
+static u32 battleObject_clearCollisionIfHitAction(u32 battleObject, u32 otherObject) {
+    /* Only the one action triggers the reset. */
+    if (LD8(battleObject + oBattleObject_CurAction) != ACTION_HIT_CLEAR)
+        return 0;
+
+    /* Nothing to clear unless the other object's hit flag is set. */
+    if (LD16(otherObject + OTHER_HIT_FLAG_OFFSET) == 0)
+        return 0;
+
+    call_battleObject_resetCollisionState_801A2B0(battleObject);
+    return 1;
+}
+
+/* battleObject_clearCollisionIfHitAction_801BADE: r5 = battle object, r6 = other object -> r0 = 0/1.
+ * The original pushes and pops r4, so r4 is the same on exit as on entry. */
+Next battleObject_clearCollisionIfHitAction_801BADE(void) {
+    u32 saved_r4 = R4;
+    R0 = battleObject_clearCollisionIfHitAction(R5, R6);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── object_reservePanel ── */
 /* object_reservePanel(r0 = object whose panel is looked up, r5 = object that
  * wants to claim it):
@@ -668,6 +706,98 @@ Next object_updateSpriteTimestop(void) {
     }
 
     GUEST_CALL(sprite_update);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_tickSpriteAnim_801BC24 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isPaused_result_battleObject_tickSpriteAnim_801BC24;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result_battleObject_tickSpriteAnim_801BC24 call_battle_isPaused_battleObject_tickSpriteAnim_801BC24(void) {
+    GUEST_CALL(battle_isPaused);
+    return (call_battle_isPaused_result_battleObject_tickSpriteAnim_801BC24){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isTimeStop_result_battleObject_tickSpriteAnim_801BC24;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_battleObject_tickSpriteAnim_801BC24 call_battle_isTimeStop_battleObject_tickSpriteAnim_801BC24(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battleObject_tickSpriteAnim_801BC24){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_loadAnimationData_result_battleObject_tickSpriteAnim_801BC24;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battleObject_tickSpriteAnim_801BC24 call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battleObject_tickSpriteAnim_801BC24){ R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result call_sprite_update(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battleObject_tickSpriteAnim_801BC24: 0801BC24-0801BC64 THUMB, bn6f asm00_2.s:27227
+ *
+ * GAP, flagged for review: on several exits the original's outputs depend on the path.
+ *   - The tst-based exits (flag bit 0 clear, or flag bit 3 set) leave nz from the tst,
+ *     r0 as the flags byte and r1 as the tested mask.
+ *   - The callee-based exits leave nz/c/v and r0..r4 as the last callee left them.
+ * Expressing that needs a conditional in the adapter (to choose between SET_FLAGS_NZ
+ * and leaving the callee's flags), which the adapter may not contain. The call sequence
+ * and memory writes below are exact. Keep this entry in register form, or extend the
+ * adapter contract to allow one selected flag/result value. */
+
+#define OBJ_FLAG_ACTIVE            0x01  /* object animates only when this bit is set */
+#define OBJ_FLAG_HIDDEN            0x08  /* hidden objects are not animated */
+#define OBJ_FLAG_IGNORES_TIME_STOP 0x10  /* skips the time-stop check */
+
+static void battle_object_tick_sprite_anim(u32 obj) {
+    u8 flags;
+    u8 curAnim;
+    u8 lastAnim;
+
+    /* Nothing animates while the battle is paused. */
+    if (!call_battle_isPaused_battleObject_tickSpriteAnim_801BC24().z)
+        return;
+
+    flags = LD8(obj + oObjectHeader_Flags);
+    if (!(flags & OBJ_FLAG_ACTIVE) || (flags & OBJ_FLAG_HIDDEN))
+        return;
+
+    /* Ordinary objects freeze during time stop. */
+    if (!(flags & OBJ_FLAG_IGNORES_TIME_STOP)) {
+        if (!call_battle_isTimeStop_battleObject_tickSpriteAnim_801BC24().z)
+            return;
+    }
+
+    curAnim = LD8(obj + oBattleObject_CurAnim);
+    lastAnim = LD8(obj + oBattleObject_CurAnimCopy);
+    if (curAnim != lastAnim) {
+        /* Animation changed: load the new one and remember it as current. */
+        call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(curAnim, obj);
+        call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24(obj);
+        ST8(obj + oBattleObject_CurAnimCopy, LD8(obj + oBattleObject_CurAnim));
+    } else {
+        /* Same animation: just advance it. */
+        call_sprite_update(obj);
+    }
+}
+
+/* Thin adapter. The flag/register gap above applies to this entry point. */
+Next battleObject_tickSpriteAnim_801BC24(void) {
+    battle_object_tick_sprite_anim(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1284,6 +1414,94 @@ Next chatbox_uploadFrameTileGFX_801C304(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_tickCustomGauge_801C470 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isPaused_result_battleObject_tickCustomGauge_801C470;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result_battleObject_tickCustomGauge_801C470 call_battle_isPaused_battleObject_tickCustomGauge_801C470(void) {
+    GUEST_CALL(battle_isPaused);
+    return (call_battle_isPaused_result_battleObject_tickCustomGauge_801C470){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isTimeStop_result_battleObject_tickCustomGauge_801C470;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_battleObject_tickCustomGauge_801C470 call_battle_isTimeStop_battleObject_tickCustomGauge_801C470(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battleObject_tickCustomGauge_801C470){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: battle_getFlags has no typed C interface yet */
+static inline u32 call_battle_getFlags(void) {
+    GUEST_CALL(battle_getFlags);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r3; } call_battle_IsBattleEnding_800A97A_result;
+/* register form: generated wrapper: battle_IsBattleEnding_800A97A has no typed C interface yet */
+static inline call_battle_IsBattleEnding_800A97A_result call_battle_IsBattleEnding_800A97A(void) {
+    GUEST_CALL(battle_IsBattleEnding_800A97A);
+    return (call_battle_IsBattleEnding_800A97A_result){ R0, R1, R3 };
+}
+
+typedef struct { u32 r1, r2; } call_battle_setFlags_result;
+/* register form: generated wrapper: battle_setFlags has no typed C interface yet */
+static inline call_battle_setFlags_result call_battle_setFlags(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_setFlags);
+    return (call_battle_setFlags_result){ R1, R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R1, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Battle object custom gauge tick (0x801C470).
+ * Each tick adds the rate at +0x22 to the gauge at +0x20. Once the sum reaches
+ * GAUGE_MAX the gauge is clamped there, and unless the battle is ending, flag
+ * GAUGE_FLAG is set and the gauge-full sound plays. Nothing happens while the
+ * battle is paused, time-stopped, or GAUGE_FLAG is already set. */
+
+#define GAUGE_MAX       0x4000
+#define GAUGE_FLAG      2
+#define SFX_GAUGE_FULL  0x8F
+
+static void tick_custom_gauge(u32 obj) {
+    if (!call_battle_isPaused_battleObject_tickCustomGauge_801C470().z)
+        return;
+    if (!call_battle_isTimeStop_battleObject_tickCustomGauge_801C470().z)
+        return;
+    if (call_battle_getFlags() & GAUGE_FLAG)
+        return;
+
+    u32 rate = LD16(obj + 0x22);
+    u32 gauge = LD16(obj + 0x20);
+    u32 sum = rate + gauge;
+    ST16(obj + 0x20, sum);
+
+    /* The comparison uses the unclamped sum, as the original does. */
+    if (sum < GAUGE_MAX)
+        return;
+
+    ST16(obj + 0x20, GAUGE_MAX);
+
+    if (call_battle_IsBattleEnding_800A97A().r0 != 0)
+        return;
+
+    call_battle_setFlags_result flags = call_battle_setFlags(GAUGE_FLAG);
+    call_PlaySoundEffect(SFX_GAUGE_FULL, flags.r2);
+}
+
+/* battleObject_tickCustomGauge_801C470: r5 = battle object -> (no results) */
+Next battleObject_tickCustomGauge_801C470(void) {
+    tick_custom_gauge(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_playCounterHitSound_801C5F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r4; } call_battle_testFlag0x40_800A8F8_result;
@@ -1652,6 +1870,134 @@ Next sub_801CA80(void) {
     R6 = savedR6;
     R7 = savedR7;
     SP += 0x24 + 20;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_updateAnimAndState_801CADC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_result_battleObject_updateAnimAndState_801CADC;
+/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_result_battleObject_updateAnimAndState_801CADC call_GetBattleNaviStatsByte_battleObject_updateAnimAndState_801CADC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetBattleNaviStatsByte);
+    return (call_GetBattleNaviStatsByte_result_battleObject_updateAnimAndState_801CADC){ R0, R6 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_battleObject_loadBeastOutFormGfx_801CC34_result;
+/* register form: generated wrapper: battleObject_loadBeastOutFormGfx_801CC34 has no typed C interface yet */
+static inline call_battleObject_loadBeastOutFormGfx_801CC34_result call_battleObject_loadBeastOutFormGfx_801CC34(u32 r0, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battleObject_loadBeastOutFormGfx_801CC34);
+    return (call_battleObject_loadBeastOutFormGfx_801CC34_result){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_battle_updateObjectAnim_801CB38_result;
+/* register form: generated wrapper: battle_updateObjectAnim_801CB38 has no typed C interface yet */
+static inline call_battle_updateObjectAnim_801CB38_result call_battle_updateObjectAnim_801CB38(u32 r4, u32 r5, u32 r6) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_updateObjectAnim_801CB38);
+    return (call_battle_updateObjectAnim_801CB38_result){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battle_ai_tickPwrAtkPresses_801CC94_result;
+/* register form: generated wrapper: battle_ai_tickPwrAtkPresses_801CC94 has no typed C interface yet */
+static inline call_battle_ai_tickPwrAtkPresses_801CC94_result call_battle_ai_tickPwrAtkPresses_801CC94(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_ai_tickPwrAtkPresses_801CC94);
+    return (call_battle_ai_tickPwrAtkPresses_801CC94_result){ R4, R5, R6, R7 };
+}
+
+/* battleObject_updateAnimAndState_801CADC: 0801CADC-0801CB38 THUMB, bn6f asm00_2.s:29480 */
+
+/* Registers the function returns: r4..r7 as left by the final tick call. */
+typedef struct {
+    u32 reg4, reg5, reg6, reg7;
+} ObjectAnimRegs;
+
+/* Object fields used here:
+ *   +0x14 anim countdown (frames until the shown form is refreshed)
+ *   +0x15 shown form id
+ *   +0x17 requested form id (0xFF = none, use the player navi's stats)
+ *   +0x1F beast-out flag */
+static ObjectAnimRegs battleObject_updateAnimAndState(u32 reg4, u32 obj, u32 reg6, u32 toolkit) {
+    u32 form_id = LD8(obj + 0x17);
+    u32 anim_countdown;
+    u32 gfx_arg;
+    bool load_beast_gfx;
+    u32 anim_result;
+
+    /* No form requested: fall back to the player navi's stats byte. */
+    if (form_id == 0xFF) {
+        u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+        call_GetBattleNaviStatsByte_result_battleObject_updateAnimAndState_801CADC nav =
+            call_GetBattleNaviStatsByte_battleObject_updateAnimAndState_801CADC(LD8(battle_state + oBattleState_PlayerSide), 0x29);
+        form_id = nav.r0;
+        reg6 = nav.r6;
+    }
+
+    /* Decide between the beast-out gfx loader and the plain animation update. */
+    gfx_arg = form_id;
+    anim_countdown = LD8(obj + 0x14);
+    if (anim_countdown == 0) {
+        /* Idle: when the requested form differs from the shown one, start a 10-frame countdown. */
+        u32 shown_form = LD8(obj + 0x15);
+        if (form_id != shown_form && shown_form != 0xFF)
+            ST8(obj + 0x14, 0x0A);
+        load_beast_gfx = (form_id != 0);
+    } else {
+        anim_countdown -= 1;
+        ST8(obj + 0x14, anim_countdown);
+        if (anim_countdown == 0) {
+            /* Countdown finished: show the requested form now. */
+            ST8(obj + 0x15, form_id);
+            load_beast_gfx = (form_id != 0);
+        } else if (anim_countdown & 2) {
+            /* Mid-countdown, bit 1 set: the beast-out flag decides. */
+            u32 beast_flag = LD8(obj + 0x1F);
+            gfx_arg = beast_flag;
+            load_beast_gfx = (beast_flag != 0);
+        } else {
+            load_beast_gfx = (form_id != 0);
+        }
+    }
+
+    /* Run the chosen routine and store its result as the shown form. */
+    if (load_beast_gfx) {
+        call_battleObject_loadBeastOutFormGfx_801CC34_result gfx =
+            call_battleObject_loadBeastOutFormGfx_801CC34(gfx_arg, reg4, obj, reg6);
+        anim_result = gfx.r0;
+        reg4 = gfx.r4;
+        obj = gfx.r5;
+        reg6 = gfx.r6;
+    } else {
+        call_battle_updateObjectAnim_801CB38_result anim =
+            call_battle_updateObjectAnim_801CB38(reg4, obj, reg6);
+        anim_result = anim.r0;
+        reg4 = anim.r4;
+        obj = anim.r5;
+        reg6 = anim.r6;
+    }
+    ST8(obj + 0x15, anim_result);
+
+    /* Finish with the power-attack press tracking; its registers are the result. */
+    call_battle_ai_tickPwrAtkPresses_801CC94_result tick =
+        call_battle_ai_tickPwrAtkPresses_801CC94(obj);
+    return (ObjectAnimRegs){ tick.r4, tick.r5, tick.r6, tick.r7 };
+}
+
+/* Thin adapter: registers in, typed function, registers out. */
+Next battleObject_updateAnimAndState_801CADC(void) {
+    ObjectAnimRegs out = battleObject_updateAnimAndState(R4, R5, R6, R10);
+    R4 = out.reg4;
+    R5 = out.reg5;
+    R6 = out.reg6;
+    R7 = out.reg7;
     RETURN_TO_CALLER();
 }
 
@@ -2305,6 +2651,92 @@ static void set_flag_bits_bit1(void) {
 /* sub_801DB78() -> (callee's r1, r2; lr restored by the return) */
 Next sub_801DB78(void) {
     set_flag_bits_bit1();
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_registerCustomArm_801DB84 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_networkInvert_result_battleObject_registerCustomArm_801DB84;
+/* register form: generated wrapper: battle_networkInvert has no typed C interface yet */
+static inline call_battle_networkInvert_result_battleObject_registerCustomArm_801DB84 call_battle_networkInvert_battleObject_registerCustomArm_801DB84(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_networkInvert);
+    return (call_battle_networkInvert_result_battleObject_registerCustomArm_801DB84){ R0 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_getBattleArmPositionMaybe_8018810_result_battleObject_registerCustomArm_801DB84;
+/* register form: generated wrapper: getBattleArmPositionMaybe_8018810 has no typed C interface yet */
+static inline call_getBattleArmPositionMaybe_8018810_result_battleObject_registerCustomArm_801DB84 call_getBattleArmPositionMaybe_8018810_battleObject_registerCustomArm_801DB84(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(getBattleArmPositionMaybe_8018810);
+    return (call_getBattleArmPositionMaybe_8018810_result_battleObject_registerCustomArm_801DB84){ R0, R1, R2, R3, R4, R5 };
+}
+
+/* battleObject_registerCustomArm_801DB84: 0801DB84-0801DBD4 THUMB, bn6f asm00_2.s:31640 */
+
+#define ARM_SLOT_COUNT   6
+#define ARM_SLOT_SIZE    8
+#define ARM_SLOT_ACTIVE  0   /* u8: nonzero while the slot is in use */
+#define ARM_SLOT_POS     1   /* u8: first result of getBattleArmPositionMaybe_8018810 */
+#define ARM_SLOT_OFFSET  2   /* u8: -(second result) - 8 */
+#define ARM_SLOT_INVERT  3   /* u8: result of battle_networkInvert */
+#define ARM_SLOT_OBJECT  4   /* u32: battle object that owns the slot */
+
+typedef struct {
+    u32 r3;   /* value r3 holds when the original returns */
+    u32 r4;   /* entry r4, restored by the original's pop */
+} ArmRegisterResult;
+
+static ArmRegisterResult register_custom_arm(u32 battleObject, u32 entryR4) {
+    ArmRegisterResult result;
+    u32 invert;
+    u32 index;
+    u32 slot;
+    call_getBattleArmPositionMaybe_8018810_result_battleObject_registerCustomArm_801DB84 arm;
+
+    result.r4 = entryR4;
+    invert = call_battle_networkInvert_battleObject_registerCustomArm_801DB84(LD8(battleObject + oBattleObject_Alliance)).r0;
+
+    /* Already registered: report where the search stopped (r3 counts down from 6). */
+    for (index = 0; index < ARM_SLOT_COUNT; index++) {
+        slot = A_dword_20352E0 + index * ARM_SLOT_SIZE;
+        if (LD8(slot + ARM_SLOT_ACTIVE) != 0 &&
+            LD32(slot + ARM_SLOT_OBJECT) == battleObject) {
+            result.r3 = ARM_SLOT_COUNT - index;
+            return result;
+        }
+    }
+
+    /* Not registered: claim the first free slot. */
+    for (index = 0; index < ARM_SLOT_COUNT; index++) {
+        slot = A_dword_20352E0 + index * ARM_SLOT_SIZE;
+        if (LD8(slot + ARM_SLOT_ACTIVE) == 0) {
+            ST8(slot + ARM_SLOT_INVERT, (u8)invert);
+            arm = call_getBattleArmPositionMaybe_8018810_battleObject_registerCustomArm_801DB84(
+                LD16(battleObject + oBattleObject_NameID), 3,
+                LD8(battleObject + oBattleObject_Alliance),
+                LD8(battleObject + oBattleObject_DirectionFlip));
+            ST8(slot + ARM_SLOT_POS, (u8)arm.r0);
+            ST8(slot + ARM_SLOT_OFFSET, (u8)(0u - arm.r1 - 8u));
+            ST32(slot + ARM_SLOT_OBJECT, battleObject);
+            ST8(slot + ARM_SLOT_ACTIVE, 1);
+            result.r3 = arm.r3;
+            return result;
+        }
+    }
+
+    /* Pool full: the search loop leaves r3 at zero. */
+    result.r3 = 0;
+    return result;
+}
+
+Next battleObject_registerCustomArm_801DB84(void) {
+    ArmRegisterResult out = register_custom_arm(R5, R4);
+    R3 = out.r3;
+    R4 = out.r4;
     RETURN_TO_CALLER();
 }
 

@@ -1503,6 +1503,88 @@ Next battle_objectUpdate_8133400(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_submenuDispatchByBeastSpIndex_8133484 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_battleObject_submenuRenderFolderAndChips_81341A0_result_battleObject_submenuDispatchByBeastSpIndex_8133484;
+/* register form: generated wrapper: battleObject_submenuRenderFolderAndChips_81341A0 has no typed C interface yet */
+static inline call_battleObject_submenuRenderFolderAndChips_81341A0_result_battleObject_submenuDispatchByBeastSpIndex_8133484 call_battleObject_submenuRenderFolderAndChips_81341A0_battleObject_submenuDispatchByBeastSpIndex_8133484(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_submenuRenderFolderAndChips_81341A0);
+    return (call_battleObject_submenuRenderFolderAndChips_81341A0_result_battleObject_submenuDispatchByBeastSpIndex_8133484){ R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_submenu_clearBgIfClosed_8134594_result_battleObject_submenuDispatchByBeastSpIndex_8133484;
+/* register form: generated wrapper: submenu_clearBgIfClosed_8134594 has no typed C interface yet */
+static inline call_submenu_clearBgIfClosed_8134594_result_battleObject_submenuDispatchByBeastSpIndex_8133484 call_submenu_clearBgIfClosed_8134594_battleObject_submenuDispatchByBeastSpIndex_8133484(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(submenu_clearBgIfClosed_8134594);
+    return (call_submenu_clearBgIfClosed_8134594_result_battleObject_submenuDispatchByBeastSpIndex_8133484){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_object_resolveTableEntryByIndex_8134538_result_battleObject_submenuDispatchByBeastSpIndex_8133484;
+/* register form: generated wrapper: object_resolveTableEntryByIndex_8134538 has no typed C interface yet */
+static inline call_object_resolveTableEntryByIndex_8134538_result_battleObject_submenuDispatchByBeastSpIndex_8133484 call_object_resolveTableEntryByIndex_8134538_battleObject_submenuDispatchByBeastSpIndex_8133484(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_resolveTableEntryByIndex_8134538);
+    return (call_object_resolveTableEntryByIndex_8134538_result_battleObject_submenuDispatchByBeastSpIndex_8133484){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5; } call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battleObject_submenuDispatchByBeastSpIndex_8133484;
+/* register form: generated wrapper: battleObject_alignRowOffsetCheckSN3_81353DC has no typed C interface yet */
+static inline call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battleObject_submenuDispatchByBeastSpIndex_8133484 call_battleObject_alignRowOffsetCheckSN3_81353DC_battleObject_submenuDispatchByBeastSpIndex_8133484(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_alignRowOffsetCheckSN3_81353DC);
+    return (call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battleObject_submenuDispatchByBeastSpIndex_8133484){ R4, R5 };
+}
+
+typedef struct { u32 r2, r5, r6; } call_battle_aiRunTurnHandler_81353F0_result_battleObject_submenuDispatchByBeastSpIndex_8133484;
+/* register form: generated wrapper: battle_aiRunTurnHandler_81353F0 has no typed C interface yet */
+static inline call_battle_aiRunTurnHandler_81353F0_result_battleObject_submenuDispatchByBeastSpIndex_8133484 call_battle_aiRunTurnHandler_81353F0_battleObject_submenuDispatchByBeastSpIndex_8133484(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_aiRunTurnHandler_81353F0);
+    return (call_battle_aiRunTurnHandler_81353F0_result_battleObject_submenuDispatchByBeastSpIndex_8133484){ R2, R5, R6 };
+}
+
+/* Calls a guest handler through its code address (Thumb bit set) with the battle
+ * object in r5. The handler may leave a new r5, which the caller needs next, so
+ * both r0 and r5 are returned. */
+/* register form: the handler is reached only through a code address (mov lr, pc; bx r0),
+ * and it can change r5, so the caller must see the r5 it leaves behind. */
+typedef struct { u32 r0; u32 r5; } HandlerRegs;
+
+static HandlerRegs call_submenu_handler(u32 handler, u32 battle_object) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(handler);
+    return (HandlerRegs){ R0, R5 };
+}
+
+/* Runs the submenu handler picked by the byte at +3 of the battle object, then
+ * refreshes the submenu and runs the AI turn handlers for slots 5 and 6.
+ * Returns the battle object in r5 (the original leaves r5 as the last call set it). */
+static u32 battleObject_submenuDispatch(u32 battle_object) {
+    /* Table of handler code addresses, indexed by the byte at +3 (unscaled byte offset) */
+    u32 handler = LD32(A_off_81334B8 + LD8(battle_object + 3));
+    HandlerRegs after_handler = call_submenu_handler(handler, battle_object);
+    battle_object = after_handler.r5;
+
+    battle_object = call_battleObject_submenuRenderFolderAndChips_81341A0_battleObject_submenuDispatchByBeastSpIndex_8133484(battle_object).r5;
+    battle_object = call_submenu_clearBgIfClosed_8134594_battleObject_submenuDispatchByBeastSpIndex_8133484(battle_object).r5;
+    battle_object = call_object_resolveTableEntryByIndex_8134538_battleObject_submenuDispatchByBeastSpIndex_8133484(battle_object).r5;
+    battle_object = call_battleObject_alignRowOffsetCheckSN3_81353DC_battleObject_submenuDispatchByBeastSpIndex_8133484(battle_object).r5;
+
+    /* AI turn handlers for slot 5 (flag 0) and slot 6 (flag 1) */
+    battle_object = call_battle_aiRunTurnHandler_81353F0_battleObject_submenuDispatchByBeastSpIndex_8133484(5, 0, battle_object).r5;
+    battle_object = call_battle_aiRunTurnHandler_81353F0_battleObject_submenuDispatchByBeastSpIndex_8133484(6, 1, battle_object).r5;
+    return battle_object;
+}
+
+/* battleObject_submenuDispatchByBeastSpIndex_8133484: r5 -> r5 */
+Next battleObject_submenuDispatchByBeastSpIndex_8133484(void) {
+    R5 = battleObject_submenuDispatch(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── beastsp_handleInputAndScripts ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_submenu_isOpen_81355D8_result_beastsp_handleInputAndScripts;
@@ -3244,6 +3326,384 @@ Next chatbox_runScript_803FD9C_on_eTextScript2028A20(void) {
     u32 return_addr = LR;
     run_eTextScript2028A20_script(R0, R4, R5);
     LR = return_addr;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_submenuRenderFolderAndChips_81341A0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r7; } call_battle_drawChipSelectFighterNames_81200EC_result_battleObject_submenuRenderFolderAndChips_81341A0;
+/* register form: generated wrapper: battle_drawChipSelectFighterNames_81200EC has no typed C interface yet */
+static inline call_battle_drawChipSelectFighterNames_81200EC_result_battleObject_submenuRenderFolderAndChips_81341A0 call_battle_drawChipSelectFighterNames_81200EC_battleObject_submenuRenderFolderAndChips_81341A0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battle_drawChipSelectFighterNames_81200EC);
+    return (call_battle_drawChipSelectFighterNames_81200EC_result_battleObject_submenuRenderFolderAndChips_81341A0){ R7 };
+}
+
+typedef struct { u32 r3, r6, r7; } call_CopyBackgroundTiles_result_battleObject_submenuRenderFolderAndChips_81341A0;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_battleObject_submenuRenderFolderAndChips_81341A0 call_CopyBackgroundTiles_battleObject_submenuRenderFolderAndChips_81341A0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_battleObject_submenuRenderFolderAndChips_81341A0){ R3, R6, R7 };
+}
+
+typedef struct { u32 r7; } call_battle_loadFolderChipGfx_8120390_result_battleObject_submenuRenderFolderAndChips_81341A0;
+/* register form: generated wrapper: battle_loadFolderChipGfx_8120390 has no typed C interface yet */
+static inline call_battle_loadFolderChipGfx_8120390_result_battleObject_submenuRenderFolderAndChips_81341A0 call_battle_loadFolderChipGfx_8120390_battleObject_submenuRenderFolderAndChips_81341A0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_loadFolderChipGfx_8120390);
+    return (call_battle_loadFolderChipGfx_8120390_result_battleObject_submenuRenderFolderAndChips_81341A0){ R7 };
+}
+
+typedef struct { u32 r7; } call_battle_buildChipFolderOamPack_81203E4_result_battleObject_submenuRenderFolderAndChips_81341A0;
+/* register form: generated wrapper: battle_buildChipFolderOamPack_81203E4 has no typed C interface yet */
+static inline call_battle_buildChipFolderOamPack_81203E4_result_battleObject_submenuRenderFolderAndChips_81341A0 call_battle_buildChipFolderOamPack_81203E4_battleObject_submenuRenderFolderAndChips_81341A0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_buildChipFolderOamPack_81203E4);
+    return (call_battle_buildChipFolderOamPack_81203E4_result_battleObject_submenuRenderFolderAndChips_81341A0){ R7 };
+}
+
+typedef struct { u32 r7; } call_battle_loadChipIconSlots_8120458_result_battleObject_submenuRenderFolderAndChips_81341A0;
+/* register form: generated wrapper: battle_loadChipIconSlots_8120458 has no typed C interface yet */
+static inline call_battle_loadChipIconSlots_8120458_result_battleObject_submenuRenderFolderAndChips_81341A0 call_battle_loadChipIconSlots_8120458_battleObject_submenuRenderFolderAndChips_81341A0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battle_loadChipIconSlots_8120458);
+    return (call_battle_loadChipIconSlots_8120458_result_battleObject_submenuRenderFolderAndChips_81341A0){ R7 };
+}
+
+typedef struct { u32 r7; } call_battle_fillChipPackEntries_81204C4_result_battleObject_submenuRenderFolderAndChips_81341A0;
+/* register form: generated wrapper: battle_fillChipPackEntries_81204C4 has no typed C interface yet */
+static inline call_battle_fillChipPackEntries_81204C4_result_battleObject_submenuRenderFolderAndChips_81341A0 call_battle_fillChipPackEntries_81204C4_battleObject_submenuRenderFolderAndChips_81341A0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battle_fillChipPackEntries_81204C4);
+    return (call_battle_fillChipPackEntries_81204C4_result_battleObject_submenuRenderFolderAndChips_81341A0){ R7 };
+}
+
+typedef struct { u32 r2, r6, r7; bool c, v; } call_call_sub_3005EBA_result_battleObject_submenuRenderFolderAndChips_81341A0;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_battleObject_submenuRenderFolderAndChips_81341A0 call_call_sub_3005EBA_battleObject_submenuRenderFolderAndChips_81341A0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_battleObject_submenuRenderFolderAndChips_81341A0){ R2, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Submenu object fields */
+#define SUBMENU_SLIDE       0x18   /* s16: how many tile columns the panel has slid left */
+#define SUBMENU_PREV_SLIDE  0x1A   /* s16: slide amount to erase the old picture from */
+#define SUBMENU_LIST_POS    0x24   /* u16: position in the chip list */
+
+#define LIST_ROWS_battleObject_submenuRenderFolderAndChips_81341A0     7            /* chip rows shown at once */
+#define PANEL_BLOCK   2            /* background tile block the panel is drawn on */
+#define PANEL_TOP_battleObject_submenuRenderFolderAndChips_81341A0     4
+#define PANEL_HEIGHT_battleObject_submenuRenderFolderAndChips_81341A0  0xE
+
+/* Copy one vertical strip of the panel to the background, shifted by the slide amount. */
+static void draw_panel_strip(u32 submenu, s32 homeColumn, u32 tileIds, u32 width) {
+    s32 slide = LDS16(submenu + SUBMENU_SLIDE);
+
+    call_CopyBackgroundTiles_battleObject_submenuRenderFolderAndChips_81341A0((u32)(homeColumn - slide), PANEL_TOP_battleObject_submenuRenderFolderAndChips_81341A0, PANEL_BLOCK,
+                             tileIds, width, PANEL_HEIGHT_battleObject_submenuRenderFolderAndChips_81341A0);
+}
+
+/* Blank the columns uncovered at the left edge when the panel moves back right.
+ * The area is clipped at the left side of the screen. */
+static void clear_left_of_panel(s32 homeColumn, s32 slide, s32 width, u32 top, u32 height) {
+    s32 column = homeColumn - slide - width;
+
+    if (column < 0) {
+        width += column;
+        if (width < 0)
+            return;
+        column = 0;
+    }
+    call_call_sub_3005EBA_battleObject_submenuRenderFolderAndChips_81341A0((u32)column, top, PANEL_BLOCK, 0, (u32)width, height);
+}
+
+/* Build the chip folder submenu's tiles, draw each strip at its sliding position,
+ * then erase whatever the panel no longer covers. */
+static void render_folder_and_chips(u32 submenu) {
+    /* fighter names */
+    call_battle_drawChipSelectFighterNames_81200EC_battleObject_submenuRenderFolderAndChips_81341A0(
+        LD16(submenu + SUBMENU_LIST_POS), A_word_202A020, A_unk_2034458, 0xB, LIST_ROWS_battleObject_submenuRenderFolderAndChips_81341A0);
+    draw_panel_strip(submenu, 0xF, A_unk_2034458, 8);
+
+    /* chip graphics */
+    call_battle_loadFolderChipGfx_8120390_battleObject_submenuRenderFolderAndChips_81341A0(
+        LD16(submenu + SUBMENU_LIST_POS), A_word_202A020, A_submenuChipPanelTileIds,
+        A_byte_813317C, 0x6007200, LIST_ROWS_battleObject_submenuRenderFolderAndChips_81341A0);
+    draw_panel_strip(submenu, 0xD, A_submenuChipPanelTileIds, 2);
+
+    call_battle_buildChipFolderOamPack_81203E4_battleObject_submenuRenderFolderAndChips_81341A0(
+        LD16(submenu + SUBMENU_LIST_POS), A_word_202A020, A_chipFolderPageTileIds,
+        0xA35C, 0x6006B80, LIST_ROWS_battleObject_submenuRenderFolderAndChips_81341A0);
+    draw_panel_strip(submenu, 0x17, A_chipFolderPageTileIds, 2);
+
+    /* chip icons */
+    call_battle_loadChipIconSlots_8120458_battleObject_submenuRenderFolderAndChips_81341A0(
+        LD16(submenu + SUBMENU_LIST_POS), A_word_202A020, A_unk_20345A8, 0xB216, LIST_ROWS_battleObject_submenuRenderFolderAndChips_81341A0);
+    draw_panel_strip(submenu, 0x19, A_unk_20345A8, 1);
+
+    call_battle_fillChipPackEntries_81204C4_battleObject_submenuRenderFolderAndChips_81341A0(
+        LD16(submenu + SUBMENU_LIST_POS), A_word_202A020, A_unk_20345C4, 0x934F, LIST_ROWS_battleObject_submenuRenderFolderAndChips_81341A0);
+    draw_panel_strip(submenu, 0x1A, A_unk_20345C4, 2);
+
+    s32 slide = LDS16(submenu + SUBMENU_SLIDE);
+    s32 prevSlide = LDS16(submenu + SUBMENU_PREV_SLIDE);
+
+    if (slide >= prevSlide) {
+        /* moved left (or not at all): blank the columns uncovered on the right */
+        s32 column = 0x1C - slide;
+
+        if (column >= 0)
+            call_call_sub_3005EBA_battleObject_submenuRenderFolderAndChips_81341A0((u32)column, 2, PANEL_BLOCK, 0,
+                                  (u32)(slide - prevSlide), 0x10);
+    } else {
+        /* moved right: blank the columns uncovered on the left, in two parts */
+        s32 distance = prevSlide - slide;
+
+        clear_left_of_panel(0xB, slide, distance, 2, 2);
+        clear_left_of_panel(0xD, slide, distance, PANEL_TOP_battleObject_submenuRenderFolderAndChips_81341A0, PANEL_HEIGHT_battleObject_submenuRenderFolderAndChips_81341A0);
+    }
+}
+
+/* register form: r4 and r5 must come back unchanged, but the callee wrappers load both
+ * with their arguments, so the adapter saves and restores them. */
+/* battleObject_submenuRenderFolderAndChips_81341A0(r5 = submenu object) -> r5 unchanged */
+Next battleObject_submenuRenderFolderAndChips_81341A0(void) {
+    u32 savedR4 = R4;
+    u32 submenu = R5;
+
+    render_folder_and_chips(submenu);
+    R4 = savedR4;
+    R5 = submenu;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_drawFolderEditScreenGfx_8134310 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r7; } call_battle_drawChipSelectFighterNames_81200EC_result;
+/* register form: generated wrapper: battle_drawChipSelectFighterNames_81200EC has no typed C interface yet */
+static inline call_battle_drawChipSelectFighterNames_81200EC_result call_battle_drawChipSelectFighterNames_81200EC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battle_drawChipSelectFighterNames_81200EC);
+    return (call_battle_drawChipSelectFighterNames_81200EC_result){ R7 };
+}
+
+typedef struct { u32 r6, r7; } call_CopyBackgroundTiles_result_battleObject_drawFolderEditScreenGfx_8134310;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_battleObject_drawFolderEditScreenGfx_8134310 call_CopyBackgroundTiles_battleObject_drawFolderEditScreenGfx_8134310(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_battleObject_drawFolderEditScreenGfx_8134310){ R6, R7 };
+}
+
+typedef struct { u32 r7; } call_battle_loadFolderChipGfx_8120390_result;
+/* register form: generated wrapper: battle_loadFolderChipGfx_8120390 has no typed C interface yet */
+static inline call_battle_loadFolderChipGfx_8120390_result call_battle_loadFolderChipGfx_8120390(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_loadFolderChipGfx_8120390);
+    return (call_battle_loadFolderChipGfx_8120390_result){ R7 };
+}
+
+typedef struct { u32 r7; } call_battle_buildChipFolderOamPack_81203E4_result;
+/* register form: generated wrapper: battle_buildChipFolderOamPack_81203E4 has no typed C interface yet */
+static inline call_battle_buildChipFolderOamPack_81203E4_result call_battle_buildChipFolderOamPack_81203E4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_buildChipFolderOamPack_81203E4);
+    return (call_battle_buildChipFolderOamPack_81203E4_result){ R7 };
+}
+
+typedef struct { u32 r7; } call_battle_loadChipIconSlots_8120458_result;
+/* register form: generated wrapper: battle_loadChipIconSlots_8120458 has no typed C interface yet */
+static inline call_battle_loadChipIconSlots_8120458_result call_battle_loadChipIconSlots_8120458(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battle_loadChipIconSlots_8120458);
+    return (call_battle_loadChipIconSlots_8120458_result){ R7 };
+}
+
+typedef struct { u32 r7; } call_battle_fillChipPackEntries_81204C4_result;
+/* register form: generated wrapper: battle_fillChipPackEntries_81204C4 has no typed C interface yet */
+static inline call_battle_fillChipPackEntries_81204C4_result call_battle_fillChipPackEntries_81204C4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battle_fillChipPackEntries_81204C4);
+    return (call_battle_fillChipPackEntries_81204C4_result){ R7 };
+}
+
+typedef struct { u32 r7; } call_sub_8120618_result;
+/* register form: generated wrapper: sub_8120618 has no typed C interface yet */
+static inline call_sub_8120618_result call_sub_8120618(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(sub_8120618);
+    return (call_sub_8120618_result){ R7 };
+}
+
+typedef struct { bool c, v; } call_call_sub_3005EBA_result;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result call_call_sub_3005EBA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fields of the folder edit screen object */
+#define FOLDER_SCROLL_X       0x18  /* s16: current horizontal scroll, in tiles */
+#define FOLDER_PREV_SCROLL_X  0x1A  /* s16: scroll the columns are compared against to clear leftovers */
+#define FOLDER_LIST_TOP       0x2E  /* u16: chip list position passed to the row builders */
+
+enum {
+    LIST_ROWS = 7,            /* chip rows shown at once */
+    PANEL_TOP = 4,            /* tile row where the list starts */
+    PANEL_HEIGHT = 14,        /* two tiles per chip row */
+    PANEL_TILE_BLOCK = 2
+};
+
+/* Copy one column group of the chip list to the background, shifted left by the scroll. */
+static void copy_list_column(u32 object, u32 base_x, u32 tile_ids, u32 width) {
+    u32 x = base_x - (u32)LDS16(object + FOLDER_SCROLL_X);
+
+    call_CopyBackgroundTiles_battleObject_drawFolderEditScreenGfx_8134310(x, PANEL_TOP, PANEL_TILE_BLOCK, tile_ids, width, PANEL_HEIGHT);
+}
+
+/* Fill a vertical strip of the list area with tile 0. */
+static void clear_list_strip(s32 x, s32 width) {
+    call_call_sub_3005EBA((u32)x, PANEL_TOP, PANEL_TILE_BLOCK, 0, (u32)width, PANEL_HEIGHT);
+}
+
+/* Clear the columns that the list has scrolled away from. */
+static void clear_scrolled_columns(u32 object) {
+    s32 scroll = LDS16(object + FOLDER_SCROLL_X);
+    s32 delta = scroll - LDS16(object + FOLDER_PREV_SCROLL_X);
+
+    if (delta >= 0) {
+        /* clear to the right of the list */
+        s32 x = 0x30 - scroll;
+        if (x >= 0)
+            clear_list_strip(x, delta);
+    } else {
+        /* clear to the left of the list, clipped at column 0 */
+        s32 width = -delta;
+        s32 x = 0x1F - scroll - width;
+        if (x < 0) {
+            width += x;
+            if (width < 0)
+                return;
+            x = 0;
+        }
+        clear_list_strip(x, width);
+    }
+}
+
+/* Build and draw every column of the folder edit screen's chip list. */
+static void draw_folder_edit_screen(u32 object) {
+    /* chip names */
+    call_battle_drawChipSelectFighterNames_81200EC(
+        LD16(object + FOLDER_LIST_TOP), A_unk_202A3E0, A_eTileIds20345FC, 0xB, LIST_ROWS);
+    copy_list_column(object, 0x21, A_eTileIds20345FC, 8);
+
+    /* chip graphics */
+    call_battle_loadFolderChipGfx_8120390(
+        LD16(object + FOLDER_LIST_TOP), A_unk_202A3E0, A_eTileIds20346DC,
+        A_byte_81331B4, 0x6007600, LIST_ROWS);
+    copy_list_column(object, 0x1F, A_eTileIds20346DC, 2);
+
+    call_battle_buildChipFolderOamPack_81203E4(
+        LD16(object + FOLDER_LIST_TOP), A_unk_202A3E0, A_eTileIds2034714,
+        (0xA << 12) | 0x35C, 0x6006B80, LIST_ROWS);
+    copy_list_column(object, 0x29, A_eTileIds2034714, 2);
+
+    call_battle_loadChipIconSlots_8120458(
+        LD16(object + FOLDER_LIST_TOP), A_unk_202A3E0, A_eTileIds203474C,
+        (0xB << 12) | 0x216, LIST_ROWS);
+    copy_list_column(object, 0x2B, A_eTileIds203474C, 1);
+
+    call_battle_fillChipPackEntries_81204C4(
+        LD16(object + FOLDER_LIST_TOP), A_unk_202A3E0, A_eTileIds2034768,
+        (9 << 12) | 0x34F, LIST_ROWS);
+    copy_list_column(object, 0x2C, A_eTileIds2034768, 2);
+
+    call_sub_8120618(
+        LD16(object + FOLDER_LIST_TOP), A_unk_202A3E0, A_eTileIds20347A0,
+        (0xB << 12) | 0x200, LIST_ROWS);
+    copy_list_column(object, 0x2E, A_eTileIds20347A0, 2);
+
+    clear_scrolled_columns(object);
+}
+
+/* battleObject_drawFolderEditScreenGfx_8134310(r5 = object); r4 and r5 are preserved */
+Next battleObject_drawFolderEditScreenGfx_8134310(void) {
+    u32 object = R5;
+    u32 saved_r4 = R4;   /* the calls below load r4 and r5 with their own arguments */
+    draw_folder_edit_screen(object);
+    R4 = saved_r4;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -5458,6 +5918,52 @@ static u32 collect_key_item_surplus(u32 out_ptr) {
 /* battle_collectKeyItemSurplus(r6 = output list ptr, r10 = toolkit base) -> r2 r3 r5 r6 */
 Next battle_collectKeyItemSurplus(void) {
     R6 = collect_key_item_surplus(R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_hasKeyItem ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: beastsp_getCodeEntry has no typed C interface yet */
+static inline u32 call_beastsp_getCodeEntry(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(beastsp_getCodeEntry);
+    return R0;
+}
+
+typedef struct { u32 r0, r2; } call_battleObject_getByIndex_813B780_result;
+/* register form: generated wrapper: battleObject_getByIndex_813B780 has no typed C interface yet */
+static inline call_battleObject_getByIndex_813B780_result call_battleObject_getByIndex_813B780(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_getByIndex_813B780);
+    return (call_battleObject_getByIndex_813B780_result){ R0, R2 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_CheckKeyItem_result_battleObject_hasKeyItem;
+/* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
+static inline call_CheckKeyItem_result_battleObject_hasKeyItem call_CheckKeyItem_battleObject_hasKeyItem(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(CheckKeyItem);
+    return (call_CheckKeyItem_result_battleObject_hasKeyItem){ R0, R2, R3, R4, R5, R6, R7 };
+}
+
+/* Key-item check for the battle object in r5 (bn6f: battleObject_hasKeyItem, 08136364).
+ * The object's code index is the sum of two halfwords at +0x38 and +0x3A. That index
+ * resolves through beastsp_getCodeEntry to a code entry, and the entry's 16-bit ID
+ * minus 0x90 selects a battle object. Byte +3 of that object plus 0x4F is the key item
+ * ID to test. Returns CheckKeyItem's result (nonzero when the key item is held). */
+static u32 has_key_item_for_object(u32 battleObj) {
+    u32 codeIndex = (u32)LD16(battleObj + 0x3A) + (u32)LD16(battleObj + 0x38);
+    u32 codeEntry = call_beastsp_getCodeEntry(codeIndex);
+    u32 objectId = (u32)LD16(codeEntry) - 0x90;
+    u32 targetObject = call_battleObject_getByIndex_813B780(objectId).r0;
+    u32 keyItemId = (u32)LD8(targetObject + 3) + 0x4F;
+    return call_CheckKeyItem_battleObject_hasKeyItem(keyItemId).r0;
+}
+
+/* battleObject_hasKeyItem(r5 = battle object) -> r0; nz from r0 */
+Next battleObject_hasKeyItem(void) {
+    R0 = has_key_item_for_object(R5);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

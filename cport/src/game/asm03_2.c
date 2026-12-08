@@ -659,6 +659,46 @@ Next initWorkArea5_80468BA(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_initAIChipQueueSlot_80468C6 ── */
+/* AI chip queue layout (bn6f): 0x58-byte entries starting at byte_2011860. */
+#define AI_CHIP_QUEUE_BASE        A_byte_2011860
+#define AI_CHIP_QUEUE_ENTRY_SIZE  0x58
+#define AI_CHIP_QUEUE_KIND        9
+#define AI_QUEUE_KIND_OFF         0   /* byte: entry kind, set to 9 */
+#define AI_QUEUE_OWNER_OFF        1   /* byte: caller-supplied owner value */
+#define AI_QUEUE_DATA_OFF         4   /* word: caller-supplied data */
+#define AI_QUEUE_CLEARED_OFF      8   /* word: cleared to 0 */
+
+typedef struct {
+    u32 entry;   /* address of the initialized slot (returned in r0) */
+    u32 offset;  /* index * entry size (returned in r1) */
+} AiChipQueueSlot;
+
+/* Initialize the AI chip queue slot at `index` and return its address and offset. */
+static AiChipQueueSlot init_ai_chip_queue_slot(u32 owner, u32 index, u32 data) {
+    AiChipQueueSlot slot;
+    slot.offset = index * AI_CHIP_QUEUE_ENTRY_SIZE;
+    slot.entry = AI_CHIP_QUEUE_BASE + slot.offset;
+
+    ST8(slot.entry + AI_QUEUE_OWNER_OFF, owner);
+    ST8(slot.entry + AI_QUEUE_KIND_OFF, AI_CHIP_QUEUE_KIND);
+    ST32(slot.entry + AI_QUEUE_DATA_OFF, data);
+    ST32(slot.entry + AI_QUEUE_CLEARED_OFF, 0);
+    return slot;
+}
+
+/* battleObject_initAIChipQueueSlot_80468C6(r0 = owner, r1 = index, r2 = data)
+ * -> r0 = slot address, r1 = index * 0x58.
+ * r4 and r5-r7 are restored by the original's pop, so they are not written here.
+ * Flags: the final ADDS(slot, 0) leaves C = 0, V = 0. */
+Next battleObject_initAIChipQueueSlot_80468C6(void) {
+    AiChipQueueSlot slot = init_ai_chip_queue_slot(R0, R1, R2);
+    R0 = slot.entry;
+    R1 = slot.offset;
+    SET_FLAGS_ADD(slot.entry, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_clearScaleAndMakeUnscalable_80468E0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_makeUnscalable_result_sub_80468E0;
@@ -5890,6 +5930,27 @@ static u32 sub_804C844_impl(u32 obj) {
 
 Next sub_804C844(void) {
     R5 = sub_804C844_impl(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_dispatchBeastOutAction_804CBA4 ── */
+/* Dispatches a beast-out action through a per-stage handler table.
+ * The stage index is the byte at battle object + 0x10, used as a byte offset
+ * into the table at A_off_804CBB8. Each entry is a Thumb code address.
+ * The handler runs with the battle object still in r5. */
+static void call_guest_addr_battleObject_dispatchBeastOutAction_804CBA4(u32 address) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(address);
+}
+
+static void battleObject_dispatchBeastOutAction(u32 battleObj) {
+    u32 stage = LD8(battleObj + 0x10);
+    u32 handler = LD32(A_off_804CBB8 + stage);
+    call_guest_addr_battleObject_dispatchBeastOutAction_804CBA4(handler);
+}
+
+/* battleObject_dispatchBeastOutAction_804CBA4 (0804CBA4): inputs r5, lr; no results */
+Next battleObject_dispatchBeastOutAction_804CBA4(void) {
+    battleObject_dispatchBeastOutAction(R5);
     RETURN_TO_CALLER();
 }
 

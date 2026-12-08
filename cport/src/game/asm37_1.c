@@ -236,6 +236,45 @@ Next battle_performBeastOutBattleAiTick_81419A0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_tickBeastOutActionCooldown_8141A70 ── */
+/* Beast-out action cooldown tick for one battle object (obj = r5).
+ * Field offsets come from the bn6f disassembly; their game names are not known yet. */
+static void tickBeastOutActionCooldown(u32 obj) {
+    /* Nothing to do while the object's busy flag (+0xD) is set. */
+    if (LD8(obj + 0xD) != 0)
+        return;
+
+    /* Reset the two per-action flags and reload the 30-tick frame counter. */
+    ST8(obj + 0x13, 0);
+    ST8(obj + 0x17, 0);
+    ST8(obj + 0xC, 0x1E);
+
+    /* Count down the action timer at +0xB. Only act once it has run out. */
+    u8 timer = LD8(obj + 0xB);
+    ST8(obj + 0xB, (u8)(timer - 1));
+    if (timer > 1)
+        return;
+
+    /* Decrement the secondary counter at +0x11, stopping at zero. */
+    u8 secondary = LD8(obj + 0x11);
+    if (secondary != 0)
+        ST8(obj + 0x11, (u8)(secondary - 1));
+
+    /* Advance the main cooldown at +0x10. Past 0x50 it clears +0x11 and waits. */
+    u32 next = (u32)LD8(obj + 0x10) + 1;
+    if (next > 0x50) {
+        ST8(obj + 0x11, 0);
+        return;
+    }
+    ST8(obj + 0x10, (u8)next);
+    ST8(obj + 0xB, 2);
+}
+
+Next battleObject_tickBeastOutActionCooldown_8141A70(void) {
+    tickBeastOutActionCooldown(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getShiftedEnemyTableByte_81420B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_sub_8142080_result;
@@ -275,6 +314,20 @@ Next scenarioEffectAdvanceStep_8142178(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_scenarioEffectStateAddr_81421D8 ── */
+/* Address of scenario effect state 2000780, offset 0x18 into the struct.
+ * The original loads the base address from a literal pool and adds 0x18;
+ * it saves and restores r4-r7 around this, so the adapter leaves them alone. */
+static u32 scenario_effect_state_addr(void) {
+    return A_eScenarioEffectState2000780 + 0x18;
+}
+
+/* battleObject_scenarioEffectStateAddr_81421D8(lr = return) -> r0 = state address + 0x18 */
+Next battleObject_scenarioEffectStateAddr_81421D8(void) {
+    R0 = scenario_effect_state_addr();
+    RETURN_TO_CALLER();
+}
+
 /* ── getField0x18OfScenarioEffectState2000780_81421e0 ── */
 /* Reads the field at offset 0x18 (byte_2000798) of the scenario effect state
  * at eScenarioEffectState2000780. The original only clobbers r0; r4-r7 are
@@ -287,6 +340,85 @@ static u32 read_scenario_effect_state_field_18(void) {
 /* inputs: lr (unused)   outputs: r0 (r4-r7 preserved) */
 Next getField0x18OfScenarioEffectState2000780_81421e0(void) {
     R0 = read_scenario_effect_state_field_18();
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_perFrameUpdate_8142248 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; bool z, n; } call_battle_getBeastOutAvailability_81422BE_result;
+/* register form: generated wrapper: battle_getBeastOutAvailability_81422BE has no typed C interface yet */
+static inline call_battle_getBeastOutAvailability_81422BE_result call_battle_getBeastOutAvailability_81422BE(void) {
+    GUEST_CALL(battle_getBeastOutAvailability_81422BE);
+    return (call_battle_getBeastOutAvailability_81422BE_result){ R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_initWorkArea5_80468BA_result;
+/* register form: generated wrapper: initWorkArea5_80468BA has no typed C interface yet */
+static inline call_initWorkArea5_80468BA_result call_initWorkArea5_80468BA(void) {
+    GUEST_CALL(initWorkArea5_80468BA);
+    return (call_initWorkArea5_80468BA_result){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; bool v; } call_battleObject_initAIChipQueueSlot_80468C6_result_battleObject_perFrameUpdate_8142248;
+/* register form: generated wrapper: battleObject_initAIChipQueueSlot_80468C6 has no typed C interface yet */
+static inline call_battleObject_initAIChipQueueSlot_80468C6_result_battleObject_perFrameUpdate_8142248 call_battleObject_initAIChipQueueSlot_80468C6_battleObject_perFrameUpdate_8142248(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battleObject_initAIChipQueueSlot_80468C6);
+    return (call_battleObject_initAIChipQueueSlot_80468C6_result_battleObject_perFrameUpdate_8142248){ R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_callAIDispatch_8046818_result_battleObject_perFrameUpdate_8142248;
+/* register form: generated wrapper: battle_callAIDispatch_8046818 has no typed C interface yet */
+static inline call_battle_callAIDispatch_8046818_result_battleObject_perFrameUpdate_8142248 call_battle_callAIDispatch_8046818_battleObject_perFrameUpdate_8142248(void) {
+    GUEST_CALL(battle_callAIDispatch_8046818);
+    return (call_battle_callAIDispatch_8046818_result_battleObject_perFrameUpdate_8142248){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_updateSpriteGfxForAll_8046854_result_battleObject_perFrameUpdate_8142248;
+/* register form: generated wrapper: battleObject_updateSpriteGfxForAll_8046854 has no typed C interface yet */
+static inline call_battleObject_updateSpriteGfxForAll_8046854_result_battleObject_perFrameUpdate_8142248 call_battleObject_updateSpriteGfxForAll_8046854_battleObject_perFrameUpdate_8142248(void) {
+    GUEST_CALL(battleObject_updateSpriteGfxForAll_8046854);
+    return (call_battleObject_updateSpriteGfxForAll_8046854_result_battleObject_perFrameUpdate_8142248){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: battleObject_emptyStub_8142C90 has no typed C interface yet */
+static inline void call_battleObject_emptyStub_8142C90(void) {
+    GUEST_CALL(battleObject_emptyStub_8142C90);
+}
+
+/* Scenario effect state: the byte at +0x3 asks for a one-time AI chip queue reset. */
+#define SCENARIO_EFFECT_RESET_FLAG_OFS 0x3
+
+/* Per-frame battle object update. The beast-out check gates the AI work. When it passes,
+ * a pending reset flag is consumed once (re-initialising the AI chip queue), then AI dispatch
+ * and sprite graphics run. The empty stub is called on every path. */
+static void battleObject_perFrameUpdate(void) {
+    call_battle_getBeastOutAvailability_81422BE_result avail =
+        call_battle_getBeastOutAvailability_81422BE();
+
+    if (avail.z) {
+        /* The original reads the state pointer from r5 as the callee leaves it. */
+        u32 state = avail.r5;
+
+        if (LD8(state + SCENARIO_EFFECT_RESET_FLAG_OFS) != 0) {
+            ST8(state + SCENARIO_EFFECT_RESET_FLAG_OFS, 0);
+            call_initWorkArea5_80468BA();
+            call_battleObject_initAIChipQueueSlot_80468C6_battleObject_perFrameUpdate_8142248(3, 0, 0);
+        }
+
+        call_battle_callAIDispatch_8046818_battleObject_perFrameUpdate_8142248();
+        call_battleObject_updateSpriteGfxForAll_8046854_battleObject_perFrameUpdate_8142248();
+    }
+
+    call_battleObject_emptyStub_8142C90();
+}
+
+/* battleObject_perFrameUpdate_8142248: no arguments beyond r10 (consumed by the wrappers).
+ * Results are left in r8-r12 by the callees; r0 and the flags are clobbered. */
+Next battleObject_perFrameUpdate_8142248(void) {
+    battleObject_perFrameUpdate();
     RETURN_TO_CALLER();
 }
 
@@ -602,6 +734,25 @@ Next GetSoulWeaponCursorCameraCoords(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_getByIndex_81428C2 ── */
+/* Battle object pool: slots are 8 bytes apart, starting at byte_2006670. */
+#define BATTLE_OBJECT_POOL_BASE A_byte_2006670
+#define BATTLE_OBJECT_SLOT_SIZE 8
+
+/* Address of battle object `index`: pool base plus index * slot size. */
+static u32 battleObject_slotAddress(u32 index) {
+    return index * BATTLE_OBJECT_SLOT_SIZE + BATTLE_OBJECT_POOL_BASE;
+}
+
+/* battleObject_getByIndex_81428C2(r0 = index) -> r0 = slot address, r1 = slot size.
+ * The original loads r5 with the pool base but restores the caller's r5 on return
+ * (pop {r4-r7,pc}), so r5 is left untouched here. */
+Next battleObject_getByIndex_81428C2(void) {
+    R0 = battleObject_slotAddress(R0);
+    R1 = BATTLE_OBJECT_SLOT_SIZE;
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_getPlayerTileMapIndex_8142990 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; } call_ReadOWPlayerObjectCoords_result;
@@ -733,6 +884,82 @@ static u32 init_player_offset_matrix(void) {
  *            modify them internally but the framework accounts for that). */
 Next battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA(void) {
     R3 = init_player_offset_matrix();
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_getPanelChipByIndexAtPlayerPos_8142B28 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_ReadOWPlayerObjectCoords_result_battleObject_getPanelChipByIndexAtPlayerPos_8142B28;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result_battleObject_getPanelChipByIndexAtPlayerPos_8142B28 call_ReadOWPlayerObjectCoords_battleObject_getPanelChipByIndexAtPlayerPos_8142B28(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result_battleObject_getPanelChipByIndexAtPlayerPos_8142B28){ R1, R2, R3 };
+}
+
+typedef struct { u32 r0, r1; } call_battleObject_getByIndex_81428C2_result;
+/* register form: generated wrapper: battleObject_getByIndex_81428C2 has no typed C interface yet */
+static inline call_battleObject_getByIndex_81428C2_result call_battleObject_getByIndex_81428C2(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_getByIndex_81428C2);
+    return (call_battleObject_getByIndex_81428C2_result){ R0, R1 };
+}
+
+/* battleObject_getPanelChipByIndexAtPlayerPos_8142B28: returns the panel chip index
+ * of the player-position battle object's panel, or 0 when the object is not an
+ * active player object standing on the queried position. r1 is 1 when no lookup
+ * was made; after a lookup it is the value the last callee left in r1. */
+typedef struct {
+    u32 chip;   /* panel chip index (0 when none) */
+    u32 r1;     /* value for r1 on return */
+} PanelChipLookup;
+
+static PanelChipLookup find_player_panel_chip(u32 obj) {
+    PanelChipLookup out;
+    out.chip = 0;
+    out.r1 = 1;
+
+    /* Only an active object (byte 0 nonzero) with type 0xF qualifies. */
+    if (LD8(obj) == 0)
+        return out;
+    if (LD8(obj + 1) != 0xF)
+        return out;
+
+    /* Compare the object's stored position with the player's current coordinates. */
+    call_ReadOWPlayerObjectCoords_result_battleObject_getPanelChipByIndexAtPlayerPos_8142B28 coords = call_ReadOWPlayerObjectCoords_battleObject_getPanelChipByIndexAtPlayerPos_8142B28();
+    out.r1 = coords.r1;
+    if (LD32(obj + 0x14) != coords.r2)
+        return out;
+
+    /* Look up the panel object by index and read its chip index. */
+    call_battleObject_getByIndex_81428C2_result panel = call_battleObject_getByIndex_81428C2(LD8(obj + 4));
+    out.r1 = panel.r1;
+    out.chip = LD16(panel.r0 + 4);
+    return out;
+}
+
+/* Thin adapter: r5 = battle object pointer -> r0 = panel chip, r1 as described above.
+ * nz reflects r0. r2/r3 are left as the callees left them. */
+Next battleObject_getPanelChipByIndexAtPlayerPos_8142B28(void) {
+    PanelChipLookup found = find_player_panel_chip(R5);
+    R0 = found.chip;
+    R1 = found.r1;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_emptyStub_8142C90 ── */
+/* battleObject_emptyStub_8142C90: 08142C90-08142C94 THUMB, bn6f asm37_1.s:2302
+ * An empty stub. The original pushes r4-r7 and lr, then pops them back,
+ * returning to the caller. Nothing is computed, so the typed body is empty.
+ * The saved registers are restored unchanged, so the port does not reproduce
+ * the push/pop. Stack slots below SP keep the pushed values in the original;
+ * no caller reads them. */
+static void battleObject_emptyStub(void) {
+}
+
+/* inputs: lr. outputs: none. preserved: r4 r5 r6 r7 */
+Next battleObject_emptyStub_8142C90(void) {
+    battleObject_emptyStub();
     RETURN_TO_CALLER();
 }
 

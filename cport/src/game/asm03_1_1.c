@@ -1773,6 +1773,95 @@ Next sub_803C3E0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_setupCustomChipCursorState_803C59C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n, c, v; } call_library_isCommsBusy_8146BF4_result;
+/* register form: generated wrapper: library_isCommsBusy_8146BF4 has no typed C interface yet */
+static inline call_library_isCommsBusy_8146BF4_result call_library_isCommsBusy_8146BF4(void) {
+    GUEST_CALL(library_isCommsBusy_8146BF4);
+    return (call_library_isCommsBusy_8146BF4_result){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: sub_8146BB8 has no typed C interface yet */
+static inline u32 call_sub_8146BB8(void) {
+    GUEST_CALL(sub_8146BB8);
+    return R0;
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r3; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define CURSOR_OAM_FLAGS    0x40000000u  /* OAM attribute bits OR'd into the packed position word */
+#define CURSOR_OAM_TILE     0xE3F4u      /* tile/attribute word passed to the sprite queue */
+#define CURSOR_GFX_DEST     0x6017E80u   /* VRAM destination for the cursor tiles */
+#define CURSOR_GFX_SIZE     0x80u        /* bytes transferred per frame (eight words) */
+
+/* Refresh the custom chip cursor for one frame.
+ * Returns false if the comms check says to skip (the original returns early, with
+ * r0/r1 as they came in), true if the cursor was queued. */
+static bool refresh_custom_chip_cursor(u32 x, u32 y) {
+    /* Z set means skip. */
+    if (call_library_isCommsBusy_8146BF4().z)
+        return false;
+
+    /* Store the frame limit (current value minus one) in the byte after the frame counter. */
+    u32 frame_limit = call_sub_8146BB8() - 1;
+    ST8(A_byte_200BC61, frame_limit);
+
+    /* Queue the cursor sprite: x in the high half, y in the low half, plus the OAM flags. */
+    u32 position_word = CURSOR_OAM_FLAGS | (x << 16) | y;
+    call_sprite_queueOamEntryThunk_802FE28(position_word, CURSOR_OAM_TILE, 0, 0);
+
+    /* Advance the frame counter; the animation index is bits 4-5 of it. */
+    u32 frame_counter = LD8(A_byte_200BC60) + 1;
+    ST8(A_byte_200BC60, frame_counter);
+    u32 frame_index = (frame_counter >> 4) & 3;
+
+    /* Wrap back to the first frame when the index passes the stored limit. */
+    if (frame_index > LD8(A_byte_200BC61)) {
+        frame_index = 0;
+        ST8(A_byte_200BC60, 0);
+    }
+
+    /* Upload this frame's cursor tiles. */
+    u32 tile_src = A_CustomChipCursorTileGraphicsTable + (frame_index << 7);
+    call_QueueEightWordAlignedGFXTransfer(tile_src, CURSOR_GFX_DEST, CURSOR_GFX_SIZE);
+    return true;
+}
+
+/* battleObject_setupCustomChipCursorState_803C59C: r0 = x (high half), r1 = y -> r0 r1 (early path only), flags as left by the last callee.
+ * register form: on the early path the original restores r0/r1 to their entry values, but on the
+ * normal path they keep whatever the GFX callee left in them. A typed return cannot express
+ * "keep the callee's value", so the entry values are written back only when the refresh was skipped.
+ * Flags are not set here: the last flag-setting instruction is in the callee, as in the original. */
+Next battleObject_setupCustomChipCursorState_803C59C(void) {
+    u32 entry_r0 = R0;
+    u32 entry_r1 = R1;
+    if (!refresh_custom_chip_cursor(entry_r0, entry_r1)) {
+        R0 = entry_r0;
+        R1 = entry_r1;
+    }
+    RETURN_TO_CALLER();
+}
+
 /* ── keyItems_ResetInventoryAndGrantScenarioItems_803CD74 ── */
 /* keyItems_ResetInventoryAndGrantScenarioItems_803CD74: wipe the key-item inventory block (0x190 bytes) and re-grant the
  * starting key items: four copies of item 0x75 and one of item 0.

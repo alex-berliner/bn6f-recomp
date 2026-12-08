@@ -241,6 +241,86 @@ Next object_setAnimation(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_refreshSpriteAndArm_800F2C6 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getFlip_result;
+/* register form: generated wrapper: object_getFlip has no typed C interface yet */
+static inline call_object_getFlip_result call_object_getFlip(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlip);
+    return (call_object_getFlip_result){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_sprite_setFlip_result;
+/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
+static inline call_sprite_setFlip_result call_sprite_setFlip(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setFlip);
+    return (call_sprite_setFlip_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r4, r6; } call_battleObject_computeAIStepForwardDeltaX_8018856_result;
+/* register form: generated wrapper: battleObject_computeAIStepForwardDeltaX_8018856 has no typed C interface yet */
+static inline call_battleObject_computeAIStepForwardDeltaX_8018856_result call_battleObject_computeAIStepForwardDeltaX_8018856(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battleObject_computeAIStepForwardDeltaX_8018856);
+    return (call_battleObject_computeAIStepForwardDeltaX_8018856_result){ R0, R1, R4, R6 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r6, r7; bool c, v; } call_battleObject_setCustomGaugeBarAnimate_801DC06_result;
+/* register form: generated wrapper: battleObject_setCustomGaugeBarAnimate_801DC06 has no typed C interface yet */
+static inline call_battleObject_setCustomGaugeBarAnimate_801DC06_result call_battleObject_setCustomGaugeBarAnimate_801DC06(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battleObject_setCustomGaugeBarAnimate_801DC06);
+    return (call_battleObject_setCustomGaugeBarAnimate_801DC06_result){ R1, R2, R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battleRefreshTrackedObjectArmPos_801DBD4_result;
+/* register form: generated wrapper: battleRefreshTrackedObjectArmPos_801DBD4 has no typed C interface yet */
+static inline call_battleRefreshTrackedObjectArmPos_801DBD4_result call_battleRefreshTrackedObjectArmPos_801DBD4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleRefreshTrackedObjectArmPos_801DBD4);
+    return (call_battleRefreshTrackedObjectArmPos_801DBD4_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battleObject_refreshSpriteAndArm_800F2C6: refresh the object's sprite flip and arm.
+ * If its AI actor type is 2, drive the custom gauge bar with a forward-step delta;
+ * otherwise refresh the tracked arm position. */
+static void refresh_sprite_and_arm(u32 object) {
+    u32 flip = call_object_getFlip(object).r0;
+    call_sprite_setFlip(flip, object);
+
+    u32 aiData = LD32(object + oBattleObject_AIDataPtr);
+    if (aiData == 0)
+        return;
+
+    u32 actorType = LD8(aiData + oAIData_ActorType);
+    if (actorType != 2) {
+        /* register form: the callee sees r0 (AI data pointer) and r1 (actor type) as the
+         * original leaves them, but its wrapper only takes r5 */
+        R0 = aiData;
+        R1 = actorType;
+        call_battleRefreshTrackedObjectArmPos_801DBD4(object);
+        return;
+    }
+
+    /* register form: the callee sees r1 (actor type) as the original leaves it,
+     * but its wrapper only takes r0 and r5 */
+    R1 = actorType;
+    call_battleObject_computeAIStepForwardDeltaX_8018856_result step =
+        call_battleObject_computeAIStepForwardDeltaX_8018856(3, object);
+    call_battleObject_setCustomGaugeBarAnimate_801DC06(step.r0, 0u - step.r1, object);
+}
+
+Next battleObject_refreshSpriteAndArm_800F2C6(void) {
+    refresh_sprite_and_arm(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_followTargetObject_800F2F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_800F2FC_result;
@@ -581,6 +661,93 @@ Next clearEntryOfBattleStateBattleObjectList_800F656(void) {
     R1 = count;
     R2 = lastEntry;
     SET_FLAGS_CMP(count, 6);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_tryGetNextPanelInFacingDirection_800F964 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_battleObject_tryGetNextPanelInFacingDirection_800F964(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r4; } call_dirOffsetFromAlliance_800F9DE_result;
+/* register form: generated wrapper: dirOffsetFromAlliance_800F9DE has no typed C interface yet */
+static inline call_dirOffsetFromAlliance_800F9DE_result call_dirOffsetFromAlliance_800F9DE(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(dirOffsetFromAlliance_800F9DE);
+    return (call_dirOffsetFromAlliance_800F9DE_result){ R0, R1, R4 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_playerObjectMovingToPanelValidityRelated_800E618_result;
+/* register form: generated wrapper: playerObjectMovingToPanelValidityRelated_800E618 has no typed C interface yet */
+static inline call_playerObjectMovingToPanelValidityRelated_800E618_result call_playerObjectMovingToPanelValidityRelated_800E618(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(playerObjectMovingToPanelValidityRelated_800E618);
+    return (call_playerObjectMovingToPanelValidityRelated_800E618_result){ R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* battleObject_tryGetNextPanelInFacingDirection_800F964 (0x0800F964)
+ * Finds the panel one step from the object in its facing direction.
+ * Returns the panel position (r0 = x, r1 = y) if the object can move there,
+ * otherwise r0 = 0. r1 keeps the value the original leaves behind on each path. */
+
+#define OBJECT_FLAG_BIT_12 (1u << 12)
+
+typedef struct {
+    u32 r0, r1, r6, r7;
+} PanelStepResult;
+
+static PanelStepResult try_get_next_panel_in_facing_direction(u32 facing, u32 object,
+                                                              u32 saved_r6, u32 saved_r7) {
+    PanelStepResult res;
+    u32 flags;
+    call_dirOffsetFromAlliance_800F9DE_result offset;
+    call_playerObjectMovingToPanelValidityRelated_800E618_result validity;
+    u32 panel_x, panel_y;
+
+    /* The original pops r6/r7 on return, so they always come back unchanged. */
+    res.r6 = saved_r6;
+    res.r7 = saved_r7;
+
+    /* Object flag bit 12 blocks the step: return 0 with r1 = 0x1000. */
+    flags = call_object_getFlag_battleObject_tryGetNextPanelInFacingDirection_800F964(object);
+    if ((flags & OBJECT_FLAG_BIT_12) != 0) {
+        res.r0 = 0;
+        res.r1 = 0x1000;
+        return res;
+    }
+
+    /* Offset of one step in the facing direction, based on the object's alliance. */
+    offset = call_dirOffsetFromAlliance_800F9DE(facing, LD8(object + oBattleObject_Alliance));
+    panel_x = LD8(object + oBattleObject_PanelX) + offset.r0;
+    panel_y = LD8(object + oBattleObject_PanelY) + offset.r1;
+
+    /* If the target panel is not valid (Z set), return 0 and leave r1 as the callee left it. */
+    validity = call_playerObjectMovingToPanelValidityRelated_800E618(panel_x, panel_y, object);
+    if (validity.z) {
+        res.r0 = 0;
+        res.r1 = validity.r1;
+        return res;
+    }
+
+    res.r0 = panel_x;
+    res.r1 = panel_y;
+    return res;
+}
+
+/* battleObject_tryGetNextPanelInFacingDirection_800F964(r0 = facing, r5 = object) -> r0, r1 */
+Next battleObject_tryGetNextPanelInFacingDirection_800F964(void) {
+    PanelStepResult res = try_get_next_panel_in_facing_direction(R0, R5, R6, R7);
+    R0 = res.r0;
+    R1 = res.r1;
+    R6 = res.r6;
+    R7 = res.r7;
     RETURN_TO_CALLER();
 }
 
@@ -1136,6 +1303,107 @@ Next countActiveNaviBonuses_800FE52(void) {
     R0 = count_active_navi_bonuses(R5);
     /* r4 is restored from the stack by the original `pop {r4,pc}`; the typed function
      * never touched R4, so it still holds the caller's saved value. */
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_initAIData_800FEEC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_initAIData_800FEEC;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_initAIData_800FEEC call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_initAIData_800FEEC){ R0, R1, R6 };
+}
+
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_battleObject_initAIData_800FEEC(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
+
+/* register form: generated wrapper: ai_setBeastOutPwrAtk_800FFAA has no typed C interface yet */
+static inline void call_ai_setBeastOutPwrAtk_800FFAA(u32 r0, u32 r4) {
+    R0 = r0;
+    R4 = r4;
+    GUEST_CALL(ai_setBeastOutPwrAtk_800FFAA);
+}
+
+/* Table-row layout: 6 bytes per row of byte_8020354. */
+#define AI_TABLE_ROW_SIZE          6
+#define ROW_NAVI_BONUS_INDEX       0
+#define ROW_APWR_ATK               1
+#define ROW_BBUTTON                2
+#define ROW_BEAST_ARG              3
+#define ROW_BLEFT_ABILITY          4
+#define ROW_BEAST_OUT_APWR_ATK     5
+
+/* Navi-stat ids passed to GetBattleNaviStatsByte_AllianceFromBattleObject. */
+#define NAVI_STAT_TABLE_SELECT     0x2C  /* non-zero: AI data comes from a table row */
+#define NAVI_STAT_BONUS_MODE       0x44  /* read only in battle mode 9 */
+#define NAVI_STAT_B_BUTTON         0x04
+#define NAVI_STAT_BEAST_ARG        0x05
+#define NAVI_STAT_A_POWER_ATTACK   0x39
+#define NAVI_STAT_B_LEFT_ABILITY   0x07
+
+#define BATTLE_MODE_BONUS          9
+#define AI_UNSET                   0xFF
+
+/* Fill AI data from individual navi stats (table select stat was zero). */
+static void ai_init_from_navi_stats(u32 battleObject, u32 aiData) {
+    u32 naviBonusIndex = AI_UNSET;
+    if (call_GetBattleMode_battleObject_initAIData_800FEEC() == BATTLE_MODE_BONUS)
+        naviBonusIndex = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
+            NAVI_STAT_BONUS_MODE, battleObject).r0;
+    ST8(aiData + oAIData_NaviBonusIndex, naviBonusIndex);
+
+    ST8(aiData + oAIData_BButton,
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
+            NAVI_STAT_B_BUTTON, battleObject).r0);
+
+    call_ai_setBeastOutPwrAtk_800FFAA(
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
+            NAVI_STAT_BEAST_ARG, battleObject).r0,
+        aiData);
+
+    ST8(aiData + oAIData_APwrAtk,
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
+            NAVI_STAT_A_POWER_ATTACK, battleObject).r0);
+    ST8(aiData + oAIData_BLeftAbility,
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
+            NAVI_STAT_B_LEFT_ABILITY, battleObject).r0);
+    ST8(aiData + oAIData_BeastOutAPwrAtk, AI_UNSET);
+}
+
+/* Fill AI data from one 6-byte row of the table at byte_8020354. */
+static void ai_init_from_table_row(u32 row, u32 aiData) {
+    ST8(aiData + oAIData_NaviBonusIndex, LD8(row + ROW_NAVI_BONUS_INDEX));
+    ST8(aiData + oAIData_APwrAtk, LD8(row + ROW_APWR_ATK));
+    ST8(aiData + oAIData_BButton, LD8(row + ROW_BBUTTON));
+    call_ai_setBeastOutPwrAtk_800FFAA(LD8(row + ROW_BEAST_ARG), aiData);
+    ST8(aiData + oAIData_BLeftAbility, LD8(row + ROW_BLEFT_ABILITY));
+    ST8(aiData + oAIData_BeastOutAPwrAtk, LD8(row + ROW_BEAST_OUT_APWR_ATK));
+}
+
+/* Initialise the AI data block of one battle object.
+ * entryR4 is the caller's r4; the original restores it from the stack, so it is returned unchanged. */
+static u32 battleObject_initAIData(u32 battleObject, u32 entryR4) {
+    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
+    u32 tableIndex = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
+        NAVI_STAT_TABLE_SELECT, battleObject).r0;
+
+    if (tableIndex != 0)
+        ai_init_from_table_row(A_byte_8020354 + tableIndex * AI_TABLE_ROW_SIZE, aiData);
+    else
+        ai_init_from_navi_stats(battleObject, aiData);
+
+    return entryR4;
+}
+
+/* battleObject_initAIData_800FEEC(r5 = battle object, r4 = caller's r4) -> r4 */
+Next battleObject_initAIData_800FEEC(void) {
+    R4 = battleObject_initAIData(R5, R4);
     RETURN_TO_CALLER();
 }
 
@@ -1847,6 +2115,100 @@ Next battle_preUpdateAndGetPlayerObject_80103EC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_findClosestEnemyBattleObject_80103F8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_unpackVerActorTyAndAIIdx_800F29C_result;
+/* register form: generated wrapper: unpackVerActorTyAndAIIdx_800F29C has no typed C interface yet */
+static inline call_unpackVerActorTyAndAIIdx_800F29C_result call_unpackVerActorTyAndAIIdx_800F29C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(unpackVerActorTyAndAIIdx_800F29C);
+    return (call_unpackVerActorTyAndAIIdx_800F29C_result){ R0, R1, R2 };
+}
+
+typedef struct { u32 r0, r1, r2; } call_get_sqDistToPoint_result;
+/* register form: generated wrapper: get_sqDistToPoint has no typed C interface yet */
+static inline call_get_sqDistToPoint_result call_get_sqDistToPoint(u32 r0, u32 r1, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R3 = r3;
+    GUEST_CALL(get_sqDistToPoint);
+    return (call_get_sqDistToPoint_result){ R0, R1, R2 };
+}
+
+#define ACTORS_PER_ALLIANCE 4
+#define ACTOR_LIST_SIZE     0x10  /* bytes per alliance: 4 object pointers */
+#define CUR_STATE_SKIPPED   8     /* objects in this state are never targeted */
+
+/* The original's frame: 5 saved registers, then the {x, y} origin point. */
+#define FRAME_SIZE 28
+
+typedef struct {
+    u32 object;  /* closest matching battle object, or 0 if there is none */
+    u32 r1;      /* value the search leaves in r1 */
+} ClosestEnemy;
+
+/* Search one alliance's actor list for the object whose panel is closest to
+ * self's panel (squared distance). Ties keep the earlier list entry.
+ *
+ * register form: get_sqDistToPoint takes the guest address of the origin point,
+ * so the point lives on the guest stack. That address is also left in r3, so
+ * the frame has the original's size. */
+static ClosestEnemy find_closest_enemy(u32 alliance, u32 self, u32 toolkit) {
+    SP -= FRAME_SIZE;
+    u32 origin = SP;
+    ST32(origin, LD8(self + oBattleObject_PanelX));
+    ST32(origin + 4, LD8(self + oBattleObject_PanelY));
+
+    u32 slot = LD32(toolkit + oToolkit_BattleStatePtr)
+             + alliance * ACTOR_LIST_SIZE + oBattleState_BattleActors;
+    ClosestEnemy result = { 0, ACTOR_LIST_SIZE };
+
+    for (int i = 0; i < ACTORS_PER_ALLIANCE; i++, slot += 4) {
+        u32 object = LD32(slot);
+        if (object == 0)
+            continue;
+        if (LD8(object + oBattleObject_CurState) == CUR_STATE_SKIPPED)
+            continue;
+
+        /* only actor types 0, 1 and 2 can be targeted */
+        call_unpackVerActorTyAndAIIdx_800F29C_result name =
+            call_unpackVerActorTyAndAIIdx_800F29C(LD16(object + oBattleObject_NameID));
+        result.r1 = name.r1;
+        if (name.r0 != 2 && name.r0 != 0 && name.r0 != 1)
+            continue;
+
+        call_get_sqDistToPoint_result candidate = call_get_sqDistToPoint(
+            LD8(object + oBattleObject_PanelX),
+            LD8(object + oBattleObject_PanelY),
+            origin);
+        result.r1 = candidate.r1;
+
+        if (result.object != 0) {
+            call_get_sqDistToPoint_result best = call_get_sqDistToPoint(
+                LD8(result.object + oBattleObject_PanelX),
+                LD8(result.object + oBattleObject_PanelY),
+                origin);
+            result.r1 = candidate.r0;
+            if ((s32)best.r0 <= (s32)candidate.r0)
+                continue;
+        }
+        result.object = object;
+    }
+
+    SP += FRAME_SIZE;
+    return result;
+}
+
+/* battleObject_findClosestEnemyBattleObject_80103F8(r0 = alliance, r5 = self, r10 = toolkit)
+ * -> r0 = closest object or 0 */
+Next battleObject_findClosestEnemyBattleObject_80103F8(void) {
+    ClosestEnemy result = find_closest_enemy(R0, R5, R10);
+    R0 = result.object;
+    R1 = result.r1;
+    SET_FLAGS_ADD(result.object, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_aiAddTotalDamageTaken_8010548 ── */
 /* Add damage taken this turn to the AI's running total, capped at 0xFFFF.
  * The stored value is 16 bits, and the total is clamped before the store. */
@@ -2000,6 +2362,174 @@ Next battle_lowHPTileTrigger_8010660(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_stealChipFromEnemyNavi_8010740 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battleObject_stealChipFromEnemyNavi_8010740(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_result_battleObject_stealChipFromEnemyNavi_8010740;
+/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_result_battleObject_stealChipFromEnemyNavi_8010740 call_GetBattleNaviStatsByte_battleObject_stealChipFromEnemyNavi_8010740(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetBattleNaviStatsByte);
+    return (call_GetBattleNaviStatsByte_result_battleObject_stealChipFromEnemyNavi_8010740){ R0, R1, R6 };
+}
+
+typedef struct { u32 r0; bool c, v; } call_getChip8021DA8_result_battleObject_stealChipFromEnemyNavi_8010740;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_battleObject_stealChipFromEnemyNavi_8010740 call_getChip8021DA8_battleObject_stealChipFromEnemyNavi_8010740(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_battleObject_stealChipFromEnemyNavi_8010740){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r6, r7; } call_SetBattleNaviStatsByte_result;
+/* register form: generated wrapper: SetBattleNaviStatsByte has no typed C interface yet */
+static inline call_SetBattleNaviStatsByte_result call_SetBattleNaviStatsByte(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetBattleNaviStatsByte);
+    return (call_SetBattleNaviStatsByte_result){ R6, R7 };
+}
+
+typedef struct { u32 r0, r4, r5; } call_battle_findPlayer_result_battleObject_stealChipFromEnemyNavi_8010740;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result_battleObject_stealChipFromEnemyNavi_8010740 call_battle_findPlayer_battleObject_stealChipFromEnemyNavi_8010740(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result_battleObject_stealChipFromEnemyNavi_8010740){ R0, R4, R5 };
+}
+
+typedef struct { u32 r0, r4, r5; } call_sub_80E90FE_result_battleObject_stealChipFromEnemyNavi_8010740;
+/* register form: generated wrapper: sub_80E90FE has no typed C interface yet */
+static inline call_sub_80E90FE_result_battleObject_stealChipFromEnemyNavi_8010740 call_sub_80E90FE_battleObject_stealChipFromEnemyNavi_8010740(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(sub_80E90FE);
+    return (call_sub_80E90FE_result_battleObject_stealChipFromEnemyNavi_8010740){ R0, R4, R5 };
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_battle_queueEffectRequest_result_battleObject_stealChipFromEnemyNavi_8010740;
+/* register form: generated wrapper: battle_queueEffectRequest has no typed C interface yet */
+static inline call_battle_queueEffectRequest_result_battleObject_stealChipFromEnemyNavi_8010740 call_battle_queueEffectRequest_battleObject_stealChipFromEnemyNavi_8010740(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_queueEffectRequest);
+    return (call_battle_queueEffectRequest_result_battleObject_stealChipFromEnemyNavi_8010740){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Register state the steal routine hands back to the adapter. r4..r7 are the
+ * values the original restores on return (r5 is the value it pushed after
+ * battle_findPlayer). */
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7;
+} StealChipRegs;
+
+#define BATTLE_EFFECT_CHIP_STEAL  0x08u   /* GetBattleEffects bit: chip stealing enabled */
+#define NAVI_STAT_STEAL_INDEX     0x0Du   /* GetBattleNaviStatsByte index holding the steal flags */
+#define NAVI_STAT_NONE            0xFFu   /* byte value meaning no navi data */
+#define NAVI_STAT_STEAL_BIT       0x01u   /* set while a steal is pending; cleared when it is taken */
+#define CHIP_DATA_FLAGS_OFFSET    0x16u   /* ChipData byte holding the flags */
+#define CHIP_FLAG_STEALABLE       0x02u   /* chip may be stolen */
+#define STEAL_CHIP_EFFECT_ID      0x179u  /* effect id passed to sub_80E90FE */
+
+/* Steal a chip from the opposing navi: needs the steal effect enabled, a pending
+ * steal bit on the opponent's navi, and a stealable chip. Clears the steal bit
+ * and queues the steal effect on the target's panel. Returns 0 on any early exit.
+ *
+ * Callee-left values are read where the original reads them (r6 after each navi
+ * call, r4 and r5 after findPlayer and sub_80E90FE). Preserved registers are
+ * passed in and handed back unchanged.
+ *
+ * Known difference: on the two exits taken after the "cmp r0, #0xFF" test, the
+ * original leaves C/V from that compare. This port leaves them from the navi call,
+ * since a flag-setting macro cannot be applied on those paths only. */
+static StealChipRegs steal_chip_from_enemy_navi(u32 chip_index, u32 self_obj,
+                                                u32 entry_r2, u32 entry_r3,
+                                                u32 entry_r4, u32 entry_r6,
+                                                u32 entry_r7)
+{
+    /* Defaults for every early exit: r0 = 0, everything else as the original leaves it. */
+    StealChipRegs out = { 0, 0, entry_r2, entry_r3, entry_r4, self_obj, entry_r6, entry_r7 };
+
+    u32 effects = call_GetBattleEffects_battleObject_stealChipFromEnemyNavi_8010740();
+    out.r1 = BATTLE_EFFECT_CHIP_STEAL;
+    if ((effects & BATTLE_EFFECT_CHIP_STEAL) == 0)
+        return out;
+
+    /* The opponent is the other alliance. */
+    u32 opponent = (u32)(LD8(self_obj + oBattleObject_Alliance) ^ 1);
+    call_GetBattleNaviStatsByte_result_battleObject_stealChipFromEnemyNavi_8010740 navi =
+        call_GetBattleNaviStatsByte_battleObject_stealChipFromEnemyNavi_8010740(opponent, NAVI_STAT_STEAL_INDEX);
+    out.r1 = navi.r1;
+    if (navi.r0 == NAVI_STAT_NONE)
+        return out;
+    out.r2 = 1;
+    if ((navi.r0 & NAVI_STAT_STEAL_BIT) == 0)
+        return out;
+
+    /* The chip being stolen must allow it. */
+    call_getChip8021DA8_result_battleObject_stealChipFromEnemyNavi_8010740 chip = call_getChip8021DA8_battleObject_stealChipFromEnemyNavi_8010740(chip_index);
+    u32 chip_flags = LD8(chip.r0 + CHIP_DATA_FLAGS_OFFSET);
+    out.r1 = chip_flags;
+    out.r2 = 2;
+    if ((chip_flags & CHIP_FLAG_STEALABLE) == 0)
+        return out;
+
+    /* Clear the pending steal bit. The original feeds r6 from the previous
+     * navi call into this one, so that value is used here too. */
+    call_GetBattleNaviStatsByte_result_battleObject_stealChipFromEnemyNavi_8010740 navi2 =
+        call_GetBattleNaviStatsByte_battleObject_stealChipFromEnemyNavi_8010740(navi.r6, NAVI_STAT_STEAL_INDEX);
+    u32 new_byte = navi2.r0 & ~NAVI_STAT_STEAL_BIT;
+    call_SetBattleNaviStatsByte_result set_result =
+        call_SetBattleNaviStatsByte(navi2.r6, NAVI_STAT_STEAL_INDEX, new_byte);
+
+    /* Queue the steal effect on the target's panel. */
+    call_battle_findPlayer_result_battleObject_stealChipFromEnemyNavi_8010740 found = call_battle_findPlayer_battleObject_stealChipFromEnemyNavi_8010740(set_result.r6);
+    u32 target = found.r0;
+
+    u32 panel_x = LD8(target + oBattleObject_PanelX);
+    u32 panel_y = LD8(target + oBattleObject_PanelY);
+    call_sub_80E90FE_result_battleObject_stealChipFromEnemyNavi_8010740 effect = call_sub_80E90FE_battleObject_stealChipFromEnemyNavi_8010740(panel_x, panel_y, 0, 0,
+                                                      found.r4 << 16, target, 0,
+                                                      STEAL_CHIP_EFFECT_ID);
+
+    u32 target_alliance = LD8(effect.r5 + oBattleObject_Alliance);
+    call_battle_queueEffectRequest_result_battleObject_stealChipFromEnemyNavi_8010740 queued =
+        call_battle_queueEffectRequest_battleObject_stealChipFromEnemyNavi_8010740(target_alliance, 1, effect.r0, effect.r4, effect.r5);
+
+    /* Success: return 1. r5 comes back as the value found by battle_findPlayer. */
+    out.r0 = 1;
+    out.r1 = queued.r1;
+    out.r2 = queued.r2;
+    out.r3 = queued.r3;
+    out.r5 = found.r5;
+    return out;
+}
+
+/* battleObject_stealChipFromEnemyNavi_8010740(r0 = chip index, r5 = self object,
+ * with the caller's r2..r4, r6, r7 preserved) -> r0 = 1 if a chip was stolen, else 0 */
+Next battleObject_stealChipFromEnemyNavi_8010740(void) {
+    StealChipRegs regs = steal_chip_from_enemy_navi(R0, R5, R2, R3, R4, R6, R7);
+    R0 = regs.r0, R1 = regs.r1, R2 = regs.r2, R3 = regs.r3,
+    R4 = regs.r4, R5 = regs.r5, R6 = regs.r6, R7 = regs.r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_IsNoCustomPlusActive_80107C0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
@@ -2086,6 +2616,83 @@ static u32 per_frame_ai_update(u32 orig_r4, u32 battle_object_ptr) {
 
 Next battle_tickBattleObject_80107D4(void) {
     R4 = per_frame_ai_update(R4, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6; bool c, v; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C){ R0, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2; } call_battleObject_setElement_8019F8C_result;
+/* register form: generated wrapper: battleObject_setElement_8019F8C has no typed C interface yet */
+static inline call_battleObject_setElement_8019F8C_result call_battleObject_setElement_8019F8C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battleObject_setElement_8019F8C);
+    return (call_battleObject_setElement_8019F8C_result){ R2 };
+}
+
+/* register form: generated wrapper: battleObject_SetSecondaryElementWeakness_8019F9E has no typed C interface yet */
+static inline void call_battleObject_SetSecondaryElementWeakness_8019F9E(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battleObject_SetSecondaryElementWeakness_8019F9E);
+}
+
+/* battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C: 0801086C-080108FC THUMB, bn6f asm00_2.s:4206
+ * Looks up the primary and secondary element of a battle object's navi stats, applies
+ * the element, then applies the secondary weakness from the stat tables.
+ * Inputs: r5 = battle object. Clobbers r0, r1, lr; preserves r4 and r6. */
+
+/* Navi stat byte offsets read by GetBattleNaviStatsByte_AllianceFromBattleObject. */
+#define NAVI_STAT_PRIMARY_ELEMENT    0x29
+#define NAVI_STAT_SECONDARY_ELEMENT  0x2C
+#define NAVI_STAT_FALLBACK_ELEMENT   0x10
+
+static void setup_secondary_element_weakness(u32 battle_object) {
+    u32 element;
+    u32 weakness_index;
+
+    /* Element: the primary stat indexes the element table; if it is zero, try the
+     * secondary stat; if that is also zero, use the fallback stat as the element. */
+    u32 primary_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
+        NAVI_STAT_PRIMARY_ELEMENT, battle_object).r0;
+    if (primary_index != 0) {
+        element = LD8(A_byte_80108B8 + primary_index);
+    } else {
+        u32 secondary_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
+            NAVI_STAT_SECONDARY_ELEMENT, battle_object).r0;
+        if (secondary_index != 0) {
+            element = LD8(A_byte_80108B8 + secondary_index);
+        } else {
+            element = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
+                NAVI_STAT_FALLBACK_ELEMENT, battle_object).r0;
+        }
+    }
+    call_battleObject_setElement_8019F8C(element, battle_object);
+
+    /* Secondary weakness: the secondary stat indexes the weakness table; if it is
+     * zero, fall back to the primary stat. */
+    weakness_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
+        NAVI_STAT_SECONDARY_ELEMENT, battle_object).r0;
+    if (weakness_index == 0) {
+        weakness_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
+            NAVI_STAT_PRIMARY_ELEMENT, battle_object).r0;
+    }
+    call_battleObject_SetSecondaryElementWeakness_8019F9E(
+        LD8(A_byte_80108D1 + weakness_index), battle_object);
+}
+
+/* Thin adapter: r5 = battle object. Registers and flags left by the final callee stand. */
+Next battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(void) {
+    setup_secondary_element_weakness(R5);
     RETURN_TO_CALLER();
 }
 

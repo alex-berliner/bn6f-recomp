@@ -3649,6 +3649,122 @@ Next battle_dispatchBeastOutGuiState_811C11C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_initBeastOutOverworldGui_811C13C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6; } call_initGuiSprite_8002770_result_battleObject_initBeastOutOverworldGui_811C13C;
+/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
+static inline call_initGuiSprite_8002770_result_battleObject_initBeastOutOverworldGui_811C13C call_initGuiSprite_8002770_battleObject_initBeastOutOverworldGui_811C13C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(initGuiSprite_8002770);
+    return (call_initGuiSprite_8002770_result_battleObject_initBeastOutOverworldGui_811C13C){ R4, R5, R6 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battleObject_initBeastOutOverworldGui_811C13C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battleObject_initBeastOutOverworldGui_811C13C;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battleObject_initBeastOutOverworldGui_811C13C call_sprite_loadAnimationData_battleObject_initBeastOutOverworldGui_811C13C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battleObject_initBeastOutOverworldGui_811C13C){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_battleObject_initBeastOutOverworldGui_811C13C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initBeastOutOverworldGui_811C13C;
+/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
+static inline call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initBeastOutOverworldGui_811C13C call_sprite_setSubEntryPaletteBank_800304A_battleObject_initBeastOutOverworldGui_811C13C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
+    return (call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initBeastOutOverworldGui_811C13C){ R2 };
+}
+
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline void call_sprite_setPalette_battleObject_initBeastOutOverworldGui_811C13C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+}
+
+typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_battleObject_initBeastOutOverworldGui_811C13C;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_battleObject_initBeastOutOverworldGui_811C13C call_sprite_setPriority_8002E14_battleObject_initBeastOutOverworldGui_811C13C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_battleObject_initBeastOutOverworldGui_811C13C){ R1, R2 };
+}
+
+/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
+static inline void call_slotList_storeHalfwordAndClearField_800306C_battleObject_initBeastOutOverworldGui_811C13C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
+}
+
+/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
+static inline void call_sprite_setSubRecordFieldA_8003060_battleObject_initBeastOutOverworldGui_811C13C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
+}
+
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline void call_sprite_setCoordinates_battleObject_initBeastOutOverworldGui_811C13C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+}
+
+typedef struct { u32 r2, r3, r5; } call_reqBBS_updateFrame_811C18C_result;
+/* register form: generated wrapper: reqBBS_updateFrame_811C18C has no typed C interface yet */
+static inline call_reqBBS_updateFrame_811C18C_result call_reqBBS_updateFrame_811C18C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_updateFrame_811C18C);
+    return (call_reqBBS_updateFrame_811C18C_result){ R2, R3, R5 };
+}
+
+/* Sets up the beast-out overworld GUI sprite for a battle object.
+ * Writes the sprite-state byte at +0 and +8, then runs the sprite setup
+ * calls in order, threading the object pointer through the calls that
+ * return an updated r5. */
+static void init_beast_out_overworld_gui(u32 gui_arg, u32 battle_object) {
+    u32 obj = battle_object;
+
+    ST8(obj, 0x23);
+    obj = call_initGuiSprite_8002770_battleObject_initBeastOutOverworldGui_811C13C(0x3E, gui_arg, obj).r5;
+    call_sprite_setAnimation_battleObject_initBeastOutOverworldGui_811C13C(0, obj);
+    obj = call_sprite_loadAnimationData_battleObject_initBeastOutOverworldGui_811C13C(obj).r5;
+    call_sprite_noShadow_battleObject_initBeastOutOverworldGui_811C13C(obj);
+    call_sprite_setSubEntryPaletteBank_800304A_battleObject_initBeastOutOverworldGui_811C13C(0, obj);
+    call_sprite_setPalette_battleObject_initBeastOutOverworldGui_811C13C(0, obj);
+    call_sprite_setPriority_8002E14_battleObject_initBeastOutOverworldGui_811C13C(3, obj);
+    call_slotList_storeHalfwordAndClearField_800306C_battleObject_initBeastOutOverworldGui_811C13C(0x390, obj);
+    call_sprite_setSubRecordFieldA_8003060_battleObject_initBeastOutOverworldGui_811C13C(0, obj);
+    ST8(obj + 8, 4);
+    call_sprite_setCoordinates_battleObject_initBeastOutOverworldGui_811C13C(0xD8, 7, obj);
+    call_reqBBS_updateFrame_811C18C(obj);
+}
+
+/* battleObject_initBeastOutOverworldGui_811C13C: inputs r1 (gui arg), r5 (battle object) */
+Next battleObject_initBeastOutOverworldGui_811C13C(void) {
+    init_beast_out_overworld_gui(R1, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── reqBBS_updateFrame_811C18C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: reqBBS_81406FC has no typed C interface yet */

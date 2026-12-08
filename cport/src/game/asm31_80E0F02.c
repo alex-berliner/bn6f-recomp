@@ -370,6 +370,175 @@ Next snakearm_initObject(void)
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_snakeArmTick_80E1566 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_snakeArmTick_80E1566;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_snakeArmTick_80E1566 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_snakeArmTick_80E1566(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_snakeArmTick_80E1566){ R0, R6 };
+}
+
+typedef struct { u32 r0, r2; } call_battle_networkInvert_result_battleObject_snakeArmTick_80E1566;
+/* register form: generated wrapper: battle_networkInvert has no typed C interface yet */
+static inline call_battle_networkInvert_result_battleObject_snakeArmTick_80E1566 call_battle_networkInvert_battleObject_snakeArmTick_80E1566(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_networkInvert);
+    return (call_battle_networkInvert_result_battleObject_snakeArmTick_80E1566){ R0, R2 };
+}
+
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isTimeStop_result_battleObject_snakeArmTick_80E1566;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_battleObject_snakeArmTick_80E1566 call_battle_isTimeStop_battleObject_snakeArmTick_80E1566(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battleObject_snakeArmTick_80E1566){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r3; } call_battle_isBattleOver_result_battleObject_snakeArmTick_80E1566;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_battleObject_snakeArmTick_80E1566 call_battle_isBattleOver_battleObject_snakeArmTick_80E1566(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_battleObject_snakeArmTick_80E1566){ R0, R3 };
+}
+
+typedef struct { u32 r0, r5; } call_battle_ai_findEnemyTargets_80E1670_result;
+/* register form: generated wrapper: battle_ai_findEnemyTargets_80E1670 has no typed C interface yet */
+static inline call_battle_ai_findEnemyTargets_80E1670_result call_battle_ai_findEnemyTargets_80E1670(u32 r5, u32 r6, u32 r7) {
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_ai_findEnemyTargets_80E1670);
+    return (call_battle_ai_findEnemyTargets_80E1670_result){ R0, R5 };
+}
+
+typedef struct { u32 r0, r1, r4, r5; } call_getBattleArmPositionMaybe_8018810_result_battleObject_snakeArmTick_80E1566;
+/* register form: generated wrapper: getBattleArmPositionMaybe_8018810 has no typed C interface yet */
+static inline call_getBattleArmPositionMaybe_8018810_result_battleObject_snakeArmTick_80E1566 call_getBattleArmPositionMaybe_8018810_battleObject_snakeArmTick_80E1566(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(getBattleArmPositionMaybe_8018810);
+    return (call_getBattleArmPositionMaybe_8018810_result_battleObject_snakeArmTick_80E1566){ R0, R1, R4, R5 };
+}
+
+typedef struct { u32 r2, r3, r5, r6; } call_object_setPanelsFromCoordinates_result_battleObject_snakeArmTick_80E1566;
+/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
+static inline call_object_setPanelsFromCoordinates_result_battleObject_snakeArmTick_80E1566 call_object_setPanelsFromCoordinates_battleObject_snakeArmTick_80E1566(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setPanelsFromCoordinates);
+    return (call_object_setPanelsFromCoordinates_result_battleObject_snakeArmTick_80E1566){ R2, R3, R5, R6 };
+}
+
+typedef struct { bool z, n, c, v; } call_object_isCurrentPanelValid_result;
+/* register form: generated wrapper: object_isCurrentPanelValid has no typed C interface yet */
+static inline call_object_isCurrentPanelValid_result call_object_isCurrentPanelValid(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_isCurrentPanelValid);
+    return (call_object_isCurrentPanelValid_result){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_battleObject_snakeArmTick_80E1566;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_battleObject_snakeArmTick_80E1566 call_object_freeMemory_battleObject_snakeArmTick_80E1566(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_battleObject_snakeArmTick_80E1566){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_updateSpriteTimestop_result_battleObject_snakeArmTick_80E1566;
+/* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
+static inline call_object_updateSpriteTimestop_result_battleObject_snakeArmTick_80E1566 call_object_updateSpriteTimestop_battleObject_snakeArmTick_80E1566(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSpriteTimestop);
+    return (call_object_updateSpriteTimestop_result_battleObject_snakeArmTick_80E1566){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define OBJECT_FLAG_BIT_02      0x02       /* object header flag recomputed on every tick */
+#define ARM_Y_Z_LIFT            (8 << 16)  /* 8 pixels, 16.16 fixed point */
+
+/* Move the snake arm to the arm position of the enemy it targets. */
+static void snake_arm_follow_target(u32 arm, u32 r6, u32 r7) {
+    u32 target = call_battle_ai_findEnemyTargets_80E1670(arm, r6, r7).r0;
+    u32 nameId = LD16(target + oBattleObject_NameID);
+    u32 offsetX, offsetZ;
+
+    /* Names 0x173..0x178 playing animation 0x4F get no arm offset */
+    if (nameId >= 0x173 && nameId <= 0x178 &&
+        LD8(target + oBattleObject_CurAnim) == 0x4F) {
+        offsetX = 0;
+        offsetZ = 0;
+    } else {
+        u32 alliance = LD8(target + oBattleObject_Alliance);
+        u32 flip = LD8(target + oBattleObject_DirectionFlip);
+        call_getBattleArmPositionMaybe_8018810_result_battleObject_snakeArmTick_80E1566 armPos =
+            call_getBattleArmPositionMaybe_8018810_battleObject_snakeArmTick_80E1566(nameId, 0x11, alliance, flip);
+        offsetX = armPos.r0;
+        offsetZ = armPos.r1;
+    }
+
+    /* target coordinates plus the arm offset */
+    u32 x = LD32(target + oBattleObject_X);
+    u32 y = LD32(target + oBattleObject_X + 4);
+    u32 z = LD32(target + oBattleObject_X + 8);
+    x += offsetX << 16;
+    z += offsetZ << 16;
+    y += ARM_Y_Z_LIFT;
+    z += ARM_Y_Z_LIFT;
+    ST32(arm + oBattleObject_X, x);
+    ST32(arm + oBattleObject_X + 4, y);
+    ST32(arm + oBattleObject_X + 8, z);
+}
+
+/* Per-frame update of the snake arm battle object. */
+static void snake_arm_tick(u32 arm, u32 r6, u32 r7) {
+    ST8(arm + oObjectHeader_Flags, LD8(arm + oObjectHeader_Flags) & ~OBJECT_FLAG_BIT_02);
+
+    /* Set the flag again if navi stat 0x29 is zero, stat 0x2C is in 0xB..0x18
+     * and the (network-adjusted) alliance of the arm is 0 */
+    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_snakeArmTick_80E1566(0x29, arm).r0 == 0) {
+        s32 stat = (s32)call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_snakeArmTick_80E1566(0x2C, arm).r0;
+        if (stat >= 0xB && stat <= 0x18) {
+            u32 alliance = LD8(arm + oBattleObject_Alliance);
+            call_battle_networkInvert_result_battleObject_snakeArmTick_80E1566 inverted = call_battle_networkInvert_battleObject_snakeArmTick_80E1566(alliance);
+            if (inverted.r0 == 0)
+                ST8(arm + oObjectHeader_Flags, LD8(arm + oObjectHeader_Flags) | OBJECT_FLAG_BIT_02);
+        }
+    }
+
+    /* nothing else happens during time stop */
+    if (!call_battle_isTimeStop_battleObject_snakeArmTick_80E1566().z)
+        return;
+
+    if (call_battle_isBattleOver_battleObject_snakeArmTick_80E1566().r0 == 0) {
+        /* follow the target while the second extra var is zero */
+        if (LD32(arm + oBattleObject_ExtraVars + 4) == 0)
+            snake_arm_follow_target(arm, r6, r7);
+
+        call_object_setPanelsFromCoordinates_battleObject_snakeArmTick_80E1566(arm);
+        if (call_object_isCurrentPanelValid(arm).z)
+            ST8(arm + oObjectHeader_Flags, LD8(arm + oObjectHeader_Flags) & ~OBJECT_FLAG_BIT_02);
+
+        /* stay alive while the word the first extra var points to is set */
+        if (LD32(LD32(arm + oBattleObject_ExtraVars)) != 0) {
+            call_object_updateSpriteTimestop_battleObject_snakeArmTick_80E1566(arm);
+            return;
+        }
+    }
+
+    /* battle over or arm released: clear the owner's word and free the object */
+    ST32(LD32(arm + oBattleObject_ExtraVars), 0);
+    call_object_freeMemory_battleObject_snakeArmTick_80E1566(arm);
+}
+
+/* battleObject_snakeArmTick_80E1566(r5 = arm object; r6, r7 forwarded to the target search) */
+Next battleObject_snakeArmTick_80E1566(void) {
+    snake_arm_tick(R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnAndLinkTypeF_80E1620 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_object_spawnType4_result_sub_80E1620;
@@ -1126,6 +1295,32 @@ Next battle_objectSetTimerFromParam1Table_80E19DC(void) {
 #undef oBattleObject_Param1
 #undef oBattleObject_CurStateActionPhaseAndPhaseInitialized
 #undef CUR_STATE_UPDATE
+
+/* ── battleObject_runActionDispatcher_80E19F4 ── */
+/* Register form: calls a handler through its code address. The handler reads the
+ * battle object from r5 and may change any guest register, so the adapter's
+ * r5..r12 outputs are the values the handler left behind. The guest LR is saved
+ * and restored because the call overwrites it, and the adapter returns through it. */
+static void call_action_handler(u32 handler_addr, u32 object) {
+    u32 saved_lr = LR;
+    R5 = object;
+    GUEST_CALL_ADDR(handler_addr);
+    LR = saved_lr;
+}
+
+/* Run the handler for the object's current action. The handler table at
+ * A_off_80E1A08 holds one code address per CurAction value. */
+static void dispatch_current_action(u32 object) {
+    u32 current_action = LD8(object + oBattleObject_CurAction);
+    u32 handler_addr = LD32(A_off_80E1A08 + current_action);
+    call_action_handler(handler_addr, object);
+}
+
+/* battleObject_runActionDispatcher_80E19F4(r5 = battle object) -> r5 r8..r12 as left by the handler */
+Next battleObject_runActionDispatcher_80E19F4(void) {
+    dispatch_current_action(R5);
+    RETURN_TO_CALLER();
+}
 
 /* ── battle_object_freeWithPhaseReset_80E1A5E ── */
 /* battle_object_freeWithPhaseReset_80E1A5E(r5 = battle object):
@@ -4871,6 +5066,274 @@ Next battle_commitPanelMove(void) {
     u32 savedR6 = R6;    /* preserved overall, but clobbered by a callee */
     battle_commitPanelMove_run(R3, R5);
     R6 = savedR6;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_slashBeastWaveUpdate_80EAE28 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_battle_flagAiTarget_80E1654_result;
+/* register form: generated wrapper: battle_flagAiTarget_80E1654 has no typed C interface yet */
+static inline call_battle_flagAiTarget_80E1654_result call_battle_flagAiTarget_80E1654(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_flagAiTarget_80E1654);
+    return (call_battle_flagAiTarget_80E1654_result){ R1 };
+}
+
+typedef struct { u32 r0, r1, r3, r4; bool c, v; } call_battle_aiAttack_checkMysteryDataUnk_80F02A2_result_battleObject_slashBeastWaveUpdate_80EAE28;
+/* register form: generated wrapper: battle_aiAttack_checkMysteryDataUnk_80F02A2 has no typed C interface yet */
+static inline call_battle_aiAttack_checkMysteryDataUnk_80F02A2_result_battleObject_slashBeastWaveUpdate_80EAE28 call_battle_aiAttack_checkMysteryDataUnk_80F02A2_battleObject_slashBeastWaveUpdate_80EAE28(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battle_aiAttack_checkMysteryDataUnk_80F02A2);
+    return (call_battle_aiAttack_checkMysteryDataUnk_80F02A2_result_battleObject_slashBeastWaveUpdate_80EAE28){ R0, R1, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_object_setAnimation_result_battleObject_slashBeastWaveUpdate_80EAE28;
+/* register form: generated wrapper: object_setAnimation has no typed C interface yet */
+static inline call_object_setAnimation_result_battleObject_slashBeastWaveUpdate_80EAE28 call_object_setAnimation_battleObject_slashBeastWaveUpdate_80EAE28(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAnimation);
+    return (call_object_setAnimation_result_battleObject_slashBeastWaveUpdate_80EAE28){ R1 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_naviAi_changePanel_8013CC4_result_battleObject_slashBeastWaveUpdate_80EAE28;
+/* register form: generated wrapper: naviAi_changePanel_8013CC4 has no typed C interface yet */
+static inline call_naviAi_changePanel_8013CC4_result_battleObject_slashBeastWaveUpdate_80EAE28 call_naviAi_changePanel_8013CC4_battleObject_slashBeastWaveUpdate_80EAE28(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(naviAi_changePanel_8013CC4);
+    return (call_naviAi_changePanel_8013CC4_result_battleObject_slashBeastWaveUpdate_80EAE28){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_slashBeastWaveUpdate_80EAE28;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_slashBeastWaveUpdate_80EAE28 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_slashBeastWaveUpdate_80EAE28(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_slashBeastWaveUpdate_80EAE28){ R0, R6 };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+/* register form: generated wrapper: battle_objectCheckGuardAction_80EAF1A has no typed C interface yet */
+static inline u32 call_battle_objectCheckGuardAction_80EAF1A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_objectCheckGuardAction_80EAF1A);
+    return R0;
+}
+
+/* register form: generated wrapper: getSlashBeastWaveAttackLockonTypeMaybe_80EAF26 has no typed C interface yet */
+static inline u32 call_getSlashBeastWaveAttackLockonTypeMaybe_80EAF26(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(getSlashBeastWaveAttackLockonTypeMaybe_80EAF26);
+    return R0;
+}
+
+typedef struct { u32 r0; } call_getChip8021DA8_result;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result call_getChip8021DA8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result){ R0 };
+}
+
+typedef struct { u32 r0, r1; } call_ai_getTargetObjectPos_result;
+/* register form: generated wrapper: ai_getTargetObjectPos has no typed C interface yet */
+static inline call_ai_getTargetObjectPos_result call_ai_getTargetObjectPos(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(ai_getTargetObjectPos);
+    return (call_ai_getTargetObjectPos_result){ R0, R1 };
+}
+
+typedef struct { u32 r0, r1, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_beastJumpLockOn_8026554_result;
+/* register form: generated wrapper: battle_beastJumpLockOn_8026554 has no typed C interface yet */
+static inline call_battle_beastJumpLockOn_8026554_result call_battle_beastJumpLockOn_8026554(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_beastJumpLockOn_8026554);
+    return (call_battle_beastJumpLockOn_8026554_result){ R0, R1, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_battleObject_slashBeastWaveUpdate_80EAE28(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r1, r2, r3, r4, r6; } call_object_updateCollisionPanels_result_battleObject_slashBeastWaveUpdate_80EAE28;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result_battleObject_slashBeastWaveUpdate_80EAE28 call_object_updateCollisionPanels_battleObject_slashBeastWaveUpdate_80EAE28(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result_battleObject_slashBeastWaveUpdate_80EAE28){ R1, R2, R3, R4, R6 };
+}
+
+/* register form: generated wrapper: GetBattlePanelColumnPattern has no typed C interface yet */
+static inline u32 call_GetBattlePanelColumnPattern_battleObject_slashBeastWaveUpdate_80EAE28(void) {
+    GUEST_CALL(GetBattlePanelColumnPattern);
+    return R0;
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sub_800F2FC_result_battleObject_slashBeastWaveUpdate_80EAE28;
+/* register form: generated wrapper: sub_800F2FC has no typed C interface yet */
+static inline call_sub_800F2FC_result_battleObject_slashBeastWaveUpdate_80EAE28 call_sub_800F2FC_battleObject_slashBeastWaveUpdate_80EAE28(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_800F2FC);
+    return (call_sub_800F2FC_result_battleObject_slashBeastWaveUpdate_80EAE28){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1; bool c, v; } call_object_getCoordinatesForPanels_result_battleObject_slashBeastWaveUpdate_80EAE28;
+/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
+static inline call_object_getCoordinatesForPanels_result_battleObject_slashBeastWaveUpdate_80EAE28 call_object_getCoordinatesForPanels_battleObject_slashBeastWaveUpdate_80EAE28(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getCoordinatesForPanels);
+    return (call_object_getCoordinatesForPanels_result_battleObject_slashBeastWaveUpdate_80EAE28){ R0, R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3, r5, r6; } call_spawnBattleIllusion_result;
+/* register form: generated wrapper: spawnBattleIllusion has no typed C interface yet */
+static inline call_spawnBattleIllusion_result call_spawnBattleIllusion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(spawnBattleIllusion);
+    return (call_spawnBattleIllusion_result){ R3, R5, R6 };
+}
+
+/* Slash Beast Wave update (battleObject_slashBeastWaveUpdate_80EAE28).
+ * The wave keeps a small state block (r3) with a started flag, the panel the
+ * beast came from, and a countdown. When the countdown ends, the beast jumps
+ * to its target panel and leaves illusions along the way. */
+
+#define SLASH_WAVE_PHASE         0    /* u16: phase word, set to 8 when the wave ends */
+#define SLASH_WAVE_STARTED       1    /* u8: 0 until the first update runs */
+#define SLASH_WAVE_PREV_X        2    /* u8: panel X before the jump */
+#define SLASH_WAVE_PREV_Y        3    /* u8: panel Y before the jump */
+#define SLASH_WAVE_TIMER         8    /* u16: frames left before the jump */
+#define CHIP_LOCKON_TYPE_OFFSET  0x17 /* chip data: lock-on type byte */
+
+/* Lock-on type for the jump: 0 if the object is flagged, otherwise a guard
+ * action, a lock-on override, or the chip's own lock-on type. */
+static u32 slash_wave_pick_lock_type(u32 obj, u32 attackVars) {
+    u32 naviStat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_slashBeastWaveUpdate_80EAE28(0x2C, obj).r0;
+    if (naviStat != 0x17 && naviStat != 0x18 &&
+        (call_object_getFlag(obj) & 0xA000) != 0)
+        return 0;
+
+    u32 guardAction = call_battle_objectCheckGuardAction_80EAF1A(obj);
+    if (guardAction != 0)
+        return guardAction;
+
+    u32 lockOnOverride = call_getSlashBeastWaveAttackLockonTypeMaybe_80EAF26(obj, attackVars);
+    if (lockOnOverride != 0)
+        return lockOnOverride;
+
+    u32 chipId = LD16(attackVars + oAIAttackVars_ChipID);
+    u32 chip = call_getChip8021DA8(chipId).r0;
+    return LD8(chip + CHIP_LOCKON_TYPE_OFFSET);
+}
+
+/* Draws two illusions: one at the old panel, one halfway to the new position. */
+static void spawn_panel_illusions(u32 fromPanelX, u32 fromPanelY, u32 obj) {
+    call_object_getCoordinatesForPanels_result_battleObject_slashBeastWaveUpdate_80EAE28 from =
+        call_object_getCoordinatesForPanels_battleObject_slashBeastWaveUpdate_80EAE28(fromPanelX, fromPanelY);
+    u32 startZ = LD32(obj + oBattleObject_Z);
+    call_spawnBattleIllusion(from.r0, from.r1, startZ, 8, obj);
+
+    u32 midX = (u32)((s32)(from.r0 + LD32(obj + oBattleObject_X)) >> 1);
+    u32 midY = (u32)((s32)(from.r1 + LD32(obj + oBattleObject_Y)) >> 1);
+    u32 midZ = (u32)((s32)(startZ + LD32(obj + oBattleObject_Z)) >> 1);
+    call_spawnBattleIllusion(midX, midY, midZ, 0, obj);
+}
+
+static void slash_wave_update(u32 state, u32 obj, u32 attackVars) {
+    /* First update: start the wave and arm the countdown */
+    if (LD8(state + SLASH_WAVE_STARTED) == 0) {
+        ST8(state + SLASH_WAVE_STARTED, 1);
+        call_battle_flagAiTarget_80E1654(obj);
+        if (call_battle_aiAttack_checkMysteryDataUnk_80F02A2_battleObject_slashBeastWaveUpdate_80EAE28(obj, attackVars).r0 != 0)
+            call_object_setAnimation_battleObject_slashBeastWaveUpdate_80EAE28(4, obj);
+        ST16(state + SLASH_WAVE_TIMER, 3);
+    }
+
+    /* Count down; act only on the frame it reaches zero */
+    u32 timer = (u32)LD16(state + SLASH_WAVE_TIMER) - 1;
+    ST16(state + SLASH_WAVE_TIMER, timer);
+    if (timer != 0)
+        return;
+
+    /* Move the beast to its target panel */
+    u32 panelX = LD8(obj + oBattleObject_PanelX);
+    u32 panelY = LD8(obj + oBattleObject_PanelY);
+    call_naviAi_changePanel_8013CC4_battleObject_slashBeastWaveUpdate_80EAE28(panelX, panelY, obj);
+
+    u32 lockType = slash_wave_pick_lock_type(obj, attackVars);
+    call_ai_getTargetObjectPos_result target = call_ai_getTargetObjectPos(obj);
+    call_battle_beastJumpLockOn_8026554_result jump =
+        call_battle_beastJumpLockOn_8026554(target.r0, target.r1, lockType, lockType, obj);
+
+    u32 newX, newY;
+    if (jump.r0 != 0) {
+        newX = jump.r0;
+        newY = jump.r1;
+    } else {
+        newX = LD8(obj + oBattleObject_PanelX);
+        newY = LD8(obj + oBattleObject_PanelY);
+    }
+
+    /* Remember where the beast was, then move it */
+    u32 oldX = LD8(obj + oBattleObject_PanelX);
+    u32 oldY = LD8(obj + oBattleObject_PanelY);
+    ST8(state + SLASH_WAVE_PREV_X, oldX);
+    ST8(state + SLASH_WAVE_PREV_Y, oldY);
+    ST8(obj + oBattleObject_PanelX, newX);
+    ST8(obj + oBattleObject_PanelY, newY);
+
+    call_object_setCoordinatesFromPanels_battleObject_slashBeastWaveUpdate_80EAE28(obj);
+    call_object_updateCollisionPanels_battleObject_slashBeastWaveUpdate_80EAE28(obj);
+
+    /* Certain panel patterns on a targeted object also trigger a follow-up */
+    if (LD32(attackVars + oAIAttackVars_TargetObjectPtr) != 0) {
+        u32 column = call_GetBattlePanelColumnPattern_battleObject_slashBeastWaveUpdate_80EAE28();
+        if (column == 0x31 || column == 0x23 || column == 0x33)
+            call_sub_800F2FC_battleObject_slashBeastWaveUpdate_80EAE28(LD32(attackVars + oAIAttackVars_TargetObjectPtr), obj);
+    }
+
+    /* If the beast actually moved, leave illusions along the path */
+    u32 prevX = LD8(state + SLASH_WAVE_PREV_X);
+    u32 prevY = LD8(state + SLASH_WAVE_PREV_Y);
+    if (prevX != LD8(obj + oBattleObject_PanelX) || prevY != LD8(obj + oBattleObject_PanelY))
+        spawn_panel_illusions(prevX, prevY, obj);
+
+    /* Finish: return to the idle animation and set the phase word */
+    call_object_setAnimation_battleObject_slashBeastWaveUpdate_80EAE28(0, obj);
+    ST16(state + SLASH_WAVE_PHASE, 8);
+}
+
+Next battleObject_slashBeastWaveUpdate_80EAE28(void) {
+    /* register form: the callees return new values in r4, r6 and r7, but the
+     * original keeps them as on entry (pop {r4,r6,...}), so save them and write them back */
+    u32 keepR4 = R4, keepR6 = R6, keepR7 = R7;
+    slash_wave_update(R3, R5, keepR7);
+    R4 = keepR4;
+    R6 = keepR6;
+    R7 = keepR7;
     RETURN_TO_CALLER();
 }
 

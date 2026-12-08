@@ -8,6 +8,42 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── battleObject_runUpdateJumpTable_80895A8 ── */
+/* Each object's state byte indexes a table of 32-bit handler addresses. The
+ * original adds the raw state byte to the table base, not a scaled index,
+ * so the same offset is kept here. */
+#define BATTLE_OBJECT_SUBSTATE_OFFSET 0x70
+
+/* Calls one update handler through its code address. The handler gets
+ * r0 = its table entry, r1 = the jump table base, and r7 = the object's
+ * sub-struct. r7 is restored afterwards, as the original's pop does.
+ * Returns the handler's r0.
+ * register form: the handler is reached through a code address and reads
+ * its sub-struct and table base from r7 and r1, so those are set directly. */
+static u32 call_update_handler(u32 handler, u32 substate) {
+    u32 saved_r7 = R7;
+    R0 = handler;
+    R1 = A_jt_80895C0;
+    R7 = substate;
+    GUEST_CALL_ADDR(handler);
+    R7 = saved_r7;
+    return R0;
+}
+
+/* Runs the update handler selected by the object's state byte.
+ * Returns the handler's result, which sets the flags for the caller. */
+static u32 battleObject_runUpdate(u32 object) {
+    u8 state = LD8(object);
+    u32 handler = LD32(A_jt_80895C0 + state);
+    return call_update_handler(handler, object + BATTLE_OBJECT_SUBSTATE_OFFSET);
+}
+
+Next battleObject_runUpdateJumpTable_80895A8(void) {
+    u32 result = battleObject_runUpdate(R5);
+    SET_FLAGS_NZ(result);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_scenarioEffectInputHandler_8089704 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5, r6; } call_battle_getScenarioEffectStateField_81421D0_result_battleObject_scenarioEffectInputHandler_8089704;
