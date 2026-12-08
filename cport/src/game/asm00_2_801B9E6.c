@@ -2287,168 +2287,256 @@ Next sub_801DB6C(void) {
 }
 
 /* ── sub_801DB78 ── */
-/* sub_801DB78: wrapper that calls flagSetBits_eStruct2035280_801BEB8 with r0 = 2.
- * The value is built as "mov r0,#1; lsl r0,#1", and the LSL is a
- * flag-setting instruction: it loads the carry flag with the bit
- * shifted out of bit 31 (0 here). flagSetBits_eStruct2035280_801BEB8's reported flags depend
- * on the incoming carry, so this must be reproduced exactly. The LSL leaves V
- * alone, so V is not touched here either. */
-Next sub_801DB78(void) {
-    R0 = 1u << 1;            /* r0 = 2 */
-    SET_FLAGS_NZ(R0);        /* "lsl r0, r0, #1" on 1: N=0, Z=0 */
-    cpu.c = 0;               /* register form: C=0 (bit 31 of 1 was clear) without touching V; no flag macro sets only N/Z/C */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_sub_801DB78;
+/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
+static inline call_flagSetBits_eStruct2035280_801BEB8_result_sub_801DB78 call_flagSetBits_eStruct2035280_801BEB8_sub_801DB78(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
+    return (call_flagSetBits_eStruct2035280_801BEB8_result_sub_801DB78){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* sub_801DB78: calls flagSetBits with r0 = 1 << 1 (= 2). The callee's results
+ * (r1, r2, flags) stay in the guest registers, so nothing is written here. */
+static void set_flag_bits_bit1(void) {
+    call_flagSetBits_eStruct2035280_801BEB8_sub_801DB78(1u << 1);
+}
+
+/* sub_801DB78() -> (callee's r1, r2; lr restored by the return) */
+Next sub_801DB78(void) {
+    set_flag_bits_bit1();
     RETURN_TO_CALLER();
 }
 
 /* ── battleRefreshTrackedObjectArmPos_801DBD4 ── */
-/* Object position table: six 8-byte slots at 0x20352E0 (dword_20352E0,
- * addressed here through the eStruct2035280 Size field symbol).  Each slot:
- *   +0  active flag
- *   +1  stored x position
- *   +2  stored y position
- *   +4  pointer to the battle object being tracked                    */
-#define POS_TABLE  A_dword_20352E0
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_getBattleArmPositionMaybe_8018810_result;
+/* register form: generated wrapper: getBattleArmPositionMaybe_8018810 has no typed C interface yet */
+static inline call_getBattleArmPositionMaybe_8018810_result call_getBattleArmPositionMaybe_8018810(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(getBattleArmPositionMaybe_8018810);
+    return (call_getBattleArmPositionMaybe_8018810_result){ R0, R1, R2, R3, R4, R5 };
+}
 
-/* battleRefreshTrackedObjectArmPos_801DBD4(r5 = battle object):
- * Find the table slot that tracks this battle object and refresh its
- * stored arm position (x, and -y - 8) from the object's sprite data.
- * R0 = 1 (flags as described below) if no slot tracks the object. */
-Next battleRefreshTrackedObjectArmPos_801DBD4(void) {
-    u32 slot = POS_TABLE;
+/* battleRefreshTrackedObjectArmPos_801DBD4: 0801DBD4-0801DC06 THUMB, bn6f asm00_2.s:31691
+ *
+ * Looks up the object in the 6-slot arm-tracking table (8 bytes per slot:
+ * u8 in_use at +0, u32 object at +4, arm bytes written at +1 and +2).
+ * If found, recomputes the arm position for that slot. If not, leaves the slot table alone.
+ */
+#define ARM_TRACK_SLOT_COUNT 6
+#define ARM_TRACK_SLOT_SIZE  8
 
-    for (R3 = 6; R3 != 0; R3--) {
-        R2 = LD8(slot);
-        if (R2 != 0 && LD32(slot + 4) == R5) {
-            /* Found the slot: derive the arm position from the object. */
-            R0 = LD16(R5 + oBattleObject_NameID);
-            R1 = 3;
-            R2 = LD8(R5 + oBattleObject_Alliance);
-            R3 = LD8(R5 + oBattleObject_DirectionFlip);
-            GUEST_CALL(getBattleArmPositionMaybe_8018810);
+typedef struct {
+    u32 r1;       /* final r1 */
+    u32 r2;       /* final r2 */
+    u32 r3;       /* final r3 */
+    u32 cmp_lhs;  /* operands of the last SUBS/CMP, which set the final C and V */
+    u32 cmp_rhs;
+} ArmRefreshResult;
 
-            /* R0 = x; negate the y result and raise it by 8 pixels. */
-            u32 flippedY = 0 - R1;      /* neg r1, r1 */
-            R1 = flippedY - 8;          /* sub r1, #8 */
-            SET_FLAGS_CMP(flippedY, 8);
-            ST8(slot + 1, R0);
-            ST8(slot + 2, R1);
-            RETURN_TO_CALLER();
+static ArmRefreshResult refresh_tracked_arm_pos(u32 object, u32 r1_in) {
+    ArmRefreshResult res;
+    u32 entry = A_dword_20352E0;
+    u32 slot;
+    u8 flag = 0;
+    bool found = false;
+
+    /* Find the slot that tracks this object. Only slots in use are compared. */
+    for (slot = 0; slot < ARM_TRACK_SLOT_COUNT; slot++) {
+        flag = LD8(entry);
+        if (flag != 0 && LD32(entry + 4) == object) {
+            found = true;
+            break;
         }
-        slot += 8;
+        entry += ARM_TRACK_SLOT_SIZE;
     }
 
-    /* No slot tracks this object: R0 = 1.  The original leaves N/Z clear
-     * from `mov r0,#1` and C set / V clear from the loop's final
-     * `subs r3,#1`; CMP 1,0 reproduces that exact flag state.  R1 keeps
-     * its incoming value, R2 the last slot's flag byte and R3 the
-     * exhausted counter, as callers may observe. */
-    R0 = 1;
-    SET_FLAGS_CMP(1, 0);
+    if (!found) {
+        /* r1 passes through, r2 keeps the last slot's flag byte, r3 ends at 0.
+         * The final SUBS r3, #1 computes 1 - 1. */
+        res.r1 = r1_in;
+        res.r2 = flag;
+        res.r3 = 0;
+        res.cmp_lhs = 1;
+        res.cmp_rhs = 1;
+        return res;
+    }
+
+    /* Ask the arm-position routine for this object's values. */
+    {
+        call_getBattleArmPositionMaybe_8018810_result pos =
+            call_getBattleArmPositionMaybe_8018810(
+                LD16(object + oBattleObject_NameID),
+                3,
+                LD8(object + oBattleObject_Alliance),
+                LD8(object + oBattleObject_DirectionFlip));
+
+        /* Store the arm X byte and the negated, offset Y byte into the slot. */
+        u32 negated = 0u - pos.r1;
+        u32 arm_y = negated - 8;
+        ST8(entry + 1, pos.r0);
+        ST8(entry + 2, arm_y);
+
+        /* r2 and r3 are left as the callee set them. */
+        res.r1 = arm_y;
+        res.r2 = pos.r2;
+        res.r3 = pos.r3;
+        res.cmp_lhs = negated;   /* the final SUBS is negated - 8 */
+        res.cmp_rhs = 8;
+    }
+    return res;
+}
+
+/* Thin adapter: r5 = object, r1 = passed-through value, outputs r1 r2 r3 and C/V. */
+Next battleRefreshTrackedObjectArmPos_801DBD4(void) {
+    ArmRefreshResult res = refresh_tracked_arm_pos(R5, R1);
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_setCustomGaugeBarAnimate_801DC06 ── */
-/* battleObject_setCustomGaugeBarAnimate_801DC06(r0 = value byte, r1 = amount byte, r5 = id):
- * Scans the 6-slot registry at dword_20352E0 (8 bytes per slot: +0 "in use"
- * flag, +4 id word) for an active slot whose id matches r5.  On a hit, stores
- * r0 at slot+1 and r1-8 at slot+2, and returns with r0 = value, r1 = amount-8.
- * If no slot matches, returns r0 = 1.  r4/r6/r7 are preserved (pushed/popped);
- * r2 ends as the last "in use" byte read and r3 as the remaining-slot count
- * (0 when the scan ran out of slots). */
-Next battleObject_setCustomGaugeBarAnimate_801DC06(void) {
-    u32 value = R0;   /* byte written to slot+1 on a hit */
-    u32 amount = R1;  /* slot+2 receives amount - 8 */
-    u32 id = R5;      /* id being looked up */
-    u32 slot = A_dword_20352E0;
-    u32 remaining = 6;
+/* Gauge-bar animation slot table at dword_20352E0: 6 slots of 8 bytes.
+ * Slot layout: +0 u8 in-use flag, +1 u8 param A, +2 u8 param B, +4 u32 key. */
+#define GAUGE_ANIM_TABLE        A_dword_20352E0
+#define GAUGE_ANIM_SLOT_COUNT   6
+#define GAUGE_ANIM_SLOT_SIZE    8
+#define GAUGE_ANIM_OFF_IN_USE   0
+#define GAUGE_ANIM_OFF_PARAM_A  1
+#define GAUGE_ANIM_OFF_PARAM_B  2
+#define GAUGE_ANIM_OFF_KEY      4
 
-    for (;;) {
-        u32 in_use = LD8(slot);
-        R2 = in_use;      /* original keeps the last flag byte read in r2 */
-        R3 = remaining;   /* ...and the not-yet-checked slot count in r3 */
-        if (in_use != 0 && LD32(slot + 4) == id)
-            break;
+typedef struct {
+    u32 r1;       /* value returned in r1 */
+    u32 r2;       /* value returned in r2 */
+    u32 r3;       /* value returned in r3 */
+    u32 flags_a;  /* operands of the subtraction that sets C and V */
+    u32 flags_b;
+} GaugeAnimResult;
 
-        slot += 8;
-        SET_FLAGS_CMP(remaining, 1); /* "subs r3, #1" */
-        remaining--;
-        R3 = remaining;
-        if (remaining == 0) {
-            /* No matching slot: return 1 ("mov r0, #1" only refreshes nz) */
-            R0 = 1;
-            SET_FLAGS_NZ(1);
-            RETURN_TO_CALLER();
+/* Find the slot in use for `key`. If found, store param A and (param B - 8)
+ * into it. If not found, change nothing. */
+static GaugeAnimResult set_gauge_anim_for_key(u32 param_a, u32 param_b, u32 key) {
+    GaugeAnimResult res;
+    u8 in_use = 0;
+    u32 i;
+
+    for (i = 0; i < GAUGE_ANIM_SLOT_COUNT; i++) {
+        u32 slot = GAUGE_ANIM_TABLE + i * GAUGE_ANIM_SLOT_SIZE;
+        in_use = LD8(slot + GAUGE_ANIM_OFF_IN_USE);
+        if (in_use != 0 && LD32(slot + GAUGE_ANIM_OFF_KEY) == key) {
+            ST8(slot + GAUGE_ANIM_OFF_PARAM_A, param_a);
+            ST8(slot + GAUGE_ANIM_OFF_PARAM_B, param_b - 8);
+            res.r1 = param_b - 8;
+            res.r2 = in_use;
+            res.r3 = GAUGE_ANIM_SLOT_COUNT - i;
+            /* Last flag-setting op was SUBS r1, #8 */
+            res.flags_a = param_b;
+            res.flags_b = 8;
+            return res;
         }
     }
 
-    /* Found: patch the slot's value/amount bytes */
-    ST8(slot + 1, value);
-    SET_FLAGS_CMP(amount, 8); /* "subs r1, #8" */
-    ST8(slot + 2, amount - 8);
-    R0 = value;
-    R1 = amount - 8;
+    /* Not found: r1 is unchanged, r2 holds the last slot's flag, r3 ends at 0.
+     * Last flag-setting op was SUBS r3, #1 (1 - 1). */
+    res.r1 = param_b;
+    res.r2 = in_use;
+    res.r3 = 0;
+    res.flags_a = 1;
+    res.flags_b = 1;
+    return res;
+}
+
+/* sub_801DC06(r0 = param A, r1 = param B, r5 = key) -> r1, r2, r3, C, V
+ * r0 is clobbered and r4, r6, r7 are restored by the original's pop. */
+Next battleObject_setCustomGaugeBarAnimate_801DC06(void) {
+    GaugeAnimResult res = set_gauge_anim_for_key(R0, R1, R5);
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    SET_FLAGS_CMP(res.flags_a, res.flags_b);
     RETURN_TO_CALLER();
 }
 
 /* ── releaseSlotByValue_801DC36 ── */
-/* releaseSlotByValue_801DC36(r5 = entry value to release):
- * Searches the six 8-byte slots of the table at dword_20352E0 (each slot is a
- * u8 "in use" flag followed by a u32 value) for the first occupied slot whose
- * value equals r5, and clears that slot. Leaves r0 = 0 if a slot was cleared,
- * r0 = 1 if none matched. r2 ends up holding the last flag byte read and r3
- * the number of slots that were still unexamined. The c/v flags come from the
- * last comparison executed: the value comparison on a match, the final
- * "subs r3, #1" (1 - 1) when the table is exhausted. */
-Next releaseSlotByValue_801DC36(void) {
-    u32 slot = A_dword_20352E0; /* == dword_20352E0, start of the slot table */
-    u32 slotsLeft = 6;
+/* Slot table at dword_20352E0: 6 entries of 8 bytes each.
+ * Word 0 is a flag byte (0 = free), word 1 holds a value.
+ * Frees the first in-use entry whose value equals `value`.
+ * Returns r0 = 0 if an entry was freed, else 1.
+ * r2 is the flag byte of the last entry examined.
+ * r3 is the number of entries left when the search stopped. */
+typedef struct {
+    u32 r0;
+    u32 r2;
+    u32 r3;
+} SlotReleaseResult;
 
-    while (1) {
-        R2 = LD8(slot);
-        if (R2 != 0) {
-            u32 value = LD32(slot + 4);
-            if (value == R5) {
-                /* Found it: flag the comparison for the caller, then clear the slot. */
-                SET_FLAGS_CMP(value, R5);
-                ST32(slot, 0);
-                ST32(slot + 4, 0);
-                R0 = 0;
-                R3 = slotsLeft;
-                RETURN_TO_CALLER();
+static SlotReleaseResult release_slot_by_value(u32 value) {
+    u32 slot = A_dword_20352E0;
+    u32 remaining = 6;
+    u32 flag = 0;
+
+    while (remaining != 0) {
+        flag = LD8(slot);
+        if (flag != 0 && LD32(slot + 4) == value) {
+            ST32(slot, 0);
+            ST32(slot + 4, 0);
+            {
+                SlotReleaseResult found = {.r0 = 0, .r2 = flag, .r3 = remaining};
+                return found;
             }
         }
-
-        /* Move to the next slot and count down; the flags of the final
-         * decrement (1 - 1) are what the caller sees when nothing matched. */
         slot += 8;
-        SET_FLAGS_CMP(slotsLeft, 1);
-        slotsLeft--;
-        if (slotsLeft == 0)
-            break;
+        remaining--;
     }
 
-    R0 = 1;
-    R3 = 0;
+    {
+        SlotReleaseResult not_found = {.r0 = 1, .r2 = flag, .r3 = 0};
+        return not_found;
+    }
+}
+
+/* releaseSlotByValue_801DC36: r5 = value -> r0 (0 freed, 1 not found), r2, r3.
+ * r4, r6, r7 are restored by the original's pop, so they are left untouched. */
+Next releaseSlotByValue_801DC36(void) {
+    SlotReleaseResult result = release_slot_by_value(R5);
+    R0 = result.r0;
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_setFlag0x04_eStruct2035280_801DC6E ── */
-/* battle_setFlag0x04_eStruct2035280_801DC6E: invoke flagSetBits_eStruct2035280_801BEB8 with r0 = 4 (bit flag 1 << 2).
- *
- * The LSL that builds the argument is the last flag-setting instruction
- * before the call, and flagSetBits_eStruct2035280_801BEB8 preserves the flags, so the state it
- * leaves must survive to our caller: shifting 1 left by 2 pushes no set
- * bit out, giving N=0, Z=0, C=0 (result 4, no bits shifted out); V is
- * left as the caller had it. */
-Next battle_setFlag0x04_eStruct2035280_801DC6E(void) {
-    R0 = 1u;
-    R1 = 2u;
-    R0 = R0 << R1;          /* r0 = 1 << 2 = 4 */
-    SET_FLAGS_NZ(R0);       /* N=0, Z=0, as the LSL */
-    cpu.c = 0;              /* register form: C=0 (no bit shifted out) without touching V; no flag macro sets only N/Z/C */
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_battle_setFlag0x04_eStruct2035280_801DC6E;
+/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
+static inline call_flagSetBits_eStruct2035280_801BEB8_result_battle_setFlag0x04_eStruct2035280_801DC6E call_flagSetBits_eStruct2035280_801BEB8_battle_setFlag0x04_eStruct2035280_801DC6E(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
+    return (call_flagSetBits_eStruct2035280_801BEB8_result_battle_setFlag0x04_eStruct2035280_801DC6E){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Sets flag bit 0x04 (bit 2) via flagSetBits_eStruct2035280_801BEB8.
+ * The original sets r0 = 1 << 2 and calls the routine. The callee leaves
+ * r1, r2 and the flags behind, so nothing is returned here. */
+static void set_flag_bit_0x04(void) {
+    const u32 flag_bit = 1u << 2;   /* 0x04 */
+    call_flagSetBits_eStruct2035280_801BEB8_battle_setFlag0x04_eStruct2035280_801DC6E(flag_bit);
+}
+
+/* battle_setFlag0x04_eStruct2035280_801DC6E: 0801DC6E-0801DC7C THUMB
+ *   inputs:  c lr
+ *   outputs: r0 r1 r2 lr
+ *   clobbers: nz c
+ *   preserved: - */
+Next battle_setFlag0x04_eStruct2035280_801DC6E(void) {
+    set_flag_bit_0x04();
     RETURN_TO_CALLER();
 }
 
@@ -2607,43 +2695,44 @@ Next sub_801DD34(void) {
 }
 
 /* ── sub_801DDD8 ── */
-/* sub_801DDD8:
- * Runs a fixed two-call sequence:
- *
- *   call_sub_3005EBA(6, 0, 3, 0, 0x12, 2)   -- six arguments in r0..r5
- *   flags_clearBits_20352C4_801BEC2(0x10, 4, ...)               -- r0 = 1 << 4; r2/r3 still hold
- *                                              whatever the first callee left
- *
- * The caller's r4/r5 are scratch here: they are overwritten with call
- * arguments and restored on the way out.  Everything else on return
- * (r0..r3, flags) is whatever flags_clearBits_20352C4_801BEC2 left behind. */
-Next sub_801DDD8(void) {
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-
-    /* call_sub_3005EBA(6, 0, 3, 0, 0x12, 2) */
-    R0 = 6;
-    R1 = 0;
-    R2 = 3;
-    R3 = 0;
-    R4 = 0x12;
-    R5 = 2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; bool c, v; } call_call_sub_3005EBA_result_sub_801DDD8;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_sub_801DDD8 call_call_sub_3005EBA_sub_801DDD8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_sub_801DDD8){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* mov r0,#1; mov r1,#4; lsl r0,r1: r0 = 0x10.  The Thumb LSL is the
-     * last flag-setting instruction before the next call: N/Z come from
-     * the result and C from the bit shifted out of 0x00000001, which is
-     * 0.  flags_clearBits_20352C4_801BEC2 is entered with exactly those flags. */
-    R0 = 1;
-    R1 = 4;
-    R0 = R0 << 4;
-    SET_FLAGS_NZ(R0);
-    cpu.c = 0;
-
+typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801DDD8;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801DDD8 call_flags_clearBits_20352C4_801BEC2_sub_801DDD8(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801DDD8){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
+/* Setup call, then clear flag bit 4 (0x10) via flags_clearBits.
+ * The wrappers leave r0..r3 and r6/r7 as the original does. */
+static void setup_and_clear_flag_bit4(void) {
+    call_call_sub_3005EBA_sub_801DDD8(6, 0, 3, 0, 0x12, 2);
+    call_flags_clearBits_20352C4_801BEC2_sub_801DDD8(1u << 4);
+}
+
+/* sub_801DDD8: performs the setup call and the flag clear.
+ * The original pops r4/r5 from its stack frame on return, so the adapter
+ * restores the caller's values after the callee overwrites them. */
+Next sub_801DDD8(void) {
+    u32 caller_r4 = R4;
+    u32 caller_r5 = R5;
+    setup_and_clear_flag_bit4();
+    R4 = caller_r4;
+    R5 = caller_r5;
     RETURN_TO_CALLER();
 }
 
@@ -2755,24 +2844,54 @@ Next battle_loadBgTileset_801DE82(void) {
 }
 
 /* ── custGauge_Init_801DED0 ── */
-/* custGauge_Init_801DED0: reset the custom gauge and reload its graphics.
- * Clears the gauge state, queues the gauge tiles from ROM into VRAM,
- * then runs the gauge-init routine (0x10) and dispatches to the
- * gauge handler (0x10). */
-Next custGauge_Init_801DED0(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ClearCustGauge has no typed C interface yet */
+static inline void call_ClearCustGauge_custGauge_Init_801DED0(void) {
     GUEST_CALL(ClearCustGauge);
+}
 
-    R0 = A_custGaugeGfxTiles; /* source: custom gauge tile data in ROM */
-    R1 = 0x600C440;       /* destination: VRAM */
-    R2 = 0x380;           /* transfer size */
+typedef struct { u32 r3, r4, r5, r6, r7; bool c, v; } call_QueueEightWordAlignedGFXTransfer_result_custGauge_Init_801DED0;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_custGauge_Init_801DED0 call_QueueEightWordAlignedGFXTransfer_custGauge_Init_801DED0(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_custGauge_Init_801DED0){ R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R0 = 0x10;
+typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_custGauge_Init_801DED0;
+/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
+static inline call_eStruct2035280_SetRequestBits_801BECC_result_custGauge_Init_801DED0 call_eStruct2035280_SetRequestBits_801BECC_custGauge_Init_801DED0(u32 r0) {
+    R0 = r0;
     GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
+    return (call_eStruct2035280_SetRequestBits_801BECC_result_custGauge_Init_801DED0){ R1, R2 };
+}
 
-    R0 = 0x10;
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_dispatch_801DA48_result_custGauge_Init_801DED0;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result_custGauge_Init_801DED0 call_dispatch_801DA48_custGauge_Init_801DED0(u32 r0) {
+    R0 = r0;
     GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result_custGauge_Init_801DED0){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+}
 
+/* Reload the customization gauge: clear its state, upload its tiles to VRAM,
+ * then request the gauge update and dispatch it. */
+static void custGauge_Init(void) {
+    call_ClearCustGauge_custGauge_Init_801DED0();
+
+    /* Copy the gauge tiles (0x380 bytes) into VRAM at 0x0600C440. */
+    call_QueueEightWordAlignedGFXTransfer_custGauge_Init_801DED0(A_custGaugeGfxTiles, 0x600C440, 0x380);
+
+    call_eStruct2035280_SetRequestBits_801BECC_custGauge_Init_801DED0(0x10);
+    call_dispatch_801DA48_custGauge_Init_801DED0(0x10);
+}
+
+/* custGauge_Init_801DED0: no register results. The callees leave r4-r12 as the
+ * original does, so this adapter only needs to run the typed function and return. */
+Next custGauge_Init_801DED0(void) {
+    custGauge_Init();
     RETURN_TO_CALLER();
 }
 
@@ -2856,23 +2975,39 @@ Next battle_customGaugeResetForNewTurn(void) {
 }
 
 /* ── battle_setEnemyCountFromNaviStats_801DF8C ── */
-/* battle_setEnemyCountFromNaviStats_801DF8C(r0 = value): store a halfword into word_20352A2 (the 0x22 field of
- * the eStruct2035280 struct). */
+/* Store the enemy count halfword at eStruct2035280 + 0x22 (word_20352A2).
+ * The original also loads the struct base into r1; r1 is a clobber, so it is not reproduced. */
+static void battle_setEnemyCount(u16 enemyCount) {
+    ST16(A_eStruct2035280 + 0x22, enemyCount);
+}
+
+/* battle_setEnemyCountFromNaviStats_801DF8C(r0 = enemy count) -> nothing */
 Next battle_setEnemyCountFromNaviStats_801DF8C(void) {
-    ST16(A_eStruct2035280 + 0x22, R0);
+    battle_setEnemyCount((u16)R0);
     RETURN_TO_CALLER();
 }
 
 /* ── ClearCustGauge ── */
-/* ClearCustGauge: clear the custom gauge (zero its progress counter at
- * word_20352A0), then let battle_clearFlags reset the gauge-related flag
- * bits (0x12). Result registers come from battle_clearFlags. */
-Next ClearCustGauge(void) {
-    ST16(A_eStruct2035280 + 0x20, 0);
-
-    R0 = 0x12;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_battle_clearFlags_result;
+/* register form: generated wrapper: battle_clearFlags has no typed C interface yet */
+static inline call_battle_clearFlags_result call_battle_clearFlags(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_clearFlags);
+    return (call_battle_clearFlags_result){ R2 };
+}
 
+/* ClearCustGauge: zero the 16-bit custom-gauge field at eStruct2035280+0x20,
+ * then clear battle flags 0x12. */
+static void clear_cust_gauge(void) {
+    ST16(A_eStruct2035280 + 0x20, 0);
+    call_battle_clearFlags(0x12);
+}
+
+/* Entry point. Takes no arguments and returns nothing; the original leaves
+ * no outputs or flags for callers. */
+Next ClearCustGauge(void) {
+    clear_cust_gauge();
     RETURN_TO_CALLER();
 }
 
@@ -2890,242 +3025,334 @@ Next GetCustGauge(void) {
 }
 
 /* ── chatbox_openMessageWindow_801DFEA ── */
-/* chatbox_openMessageWindow_801DFEA: lay out and activate a message window.
- *
- * First the window geometry is set up through call_sub_3005EBA:
- * origin (0,0), 0x12 x 3 cells, box style 0x11, palette/layer 2.
- * Then flags_clearBits_20352C4_801BEC2 is called with mode bits 0x40 to start the window.
- *
- * r4/r5 are only used to carry the 5th/6th arguments into
- * call_sub_3005EBA; they are restored to their entry values before
- * returning. r6/r7 are never touched. Exits with r0 = 0x40, r3 = 0,
- * r1/r2 as left by flags_clearBits_20352C4_801BEC2, and the flags of the `lsl r0, r0, #6`
- * (N=0, Z=0, C=0, V unchanged) unless flags_clearBits_20352C4_801BEC2 sets its own. */
-Next chatbox_openMessageWindow_801DFEA(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-
-    /* call_sub_3005EBA(0, 0x12, 3, 0, 0x11, 2): build the window */
-    R0 = 0;
-    R1 = 0x12;
-    R2 = 3;
-    R3 = 0;
-    R4 = 0x11;
-    R5 = 2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; bool v; } call_call_sub_3005EBA_result_chatbox_openMessageWindow_801DFEA;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_chatbox_openMessageWindow_801DFEA call_call_sub_3005EBA_chatbox_openMessageWindow_801DFEA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_chatbox_openMessageWindow_801DFEA){ R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
 
-    /* flags_clearBits_20352C4_801BEC2(0x40): start the window running */
-    R0 = 1 << 6;          /* mov r0,#1; lsl r0,#6 -> 0x40 */
-    SET_FLAGS_NZ(R0);     /* result 0x40: N=0, Z=0 */
-    cpu.c = 0;            /* no bit shifted out of the lsl */
+typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_chatbox_openMessageWindow_801DFEA;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline call_flags_clearBits_20352C4_801BEC2_result_chatbox_openMessageWindow_801DFEA call_flags_clearBits_20352C4_801BEC2_chatbox_openMessageWindow_801DFEA(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (call_flags_clearBits_20352C4_801BEC2_result_chatbox_openMessageWindow_801DFEA){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* pop {r4,r5}: the caller's values are live again on return */
-    R4 = saved_r4;
-    R5 = saved_r5;
+/* Values the adapter must restore: the original pushes r4/r5 and pops them back. */
+typedef struct {
+    u32 r4;
+    u32 r5;
+} ChatboxSavedRegs;
 
+/* Open the message window (layout 0x12 x 0x11 region, mode 2/3 as given to
+ * call_sub_3005EBA), then clear bit 6 (0x40) in the flags word.
+ * Callee results are left in the guest registers by the wrappers; the caller's
+ * r4/r5 are handed back unchanged, as the original's pop restores them. */
+static ChatboxSavedRegs chatbox_openMessageWindow(u32 saved_r4, u32 saved_r5) {
+    call_call_sub_3005EBA_chatbox_openMessageWindow_801DFEA(0, 0x12, 3, 0, 0x11, 2);
+    call_flags_clearBits_20352C4_801BEC2_chatbox_openMessageWindow_801DFEA(1u << 6);
+    return (ChatboxSavedRegs){ saved_r4, saved_r5 };
+}
+
+/* 0801DFEA: push {r4,r5,lr} ... pop {r4,r5,pc} */
+Next chatbox_openMessageWindow_801DFEA(void) {
+    u32 return_lr = LR;
+    ChatboxSavedRegs saved = chatbox_openMessageWindow(R4, R5);
+    R4 = saved.r4;
+    R5 = saved.r5;
+    LR = return_lr;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_setUnkFlags44_0x40_801E006 ── */
-/* battle_setUnkFlags44_0x40_801E006: wrapper that invokes flagSetBits_eStruct2035280_801BEB8 with the argument 0x40
- * (built as mov r0,#1; lsl r0,r0,#6).
- *
- * The immediate LSL is the last flag-setting instruction of this function
- * that the callee leaves untouched, and callers branch on these flags right
- * after the call, so its flag effects must be reproduced:
- *   result 0x40 -> N=0, Z=0; shifted-out bit 26 of 1 -> C=0; V unchanged. */
-Next battle_setUnkFlags44_0x40_801E006(void) {
-    R0 = 1 << 6;              /* argument for flagSetBits_eStruct2035280_801BEB8 */
-    SET_FLAGS_NZ(R0);         /* flags as left by `lsl r0, r0, #6`: N=0, Z=0 */
-    cpu.c = 0;                /* register form: C=0 without touching V (the LSL leaves it alone); no flag macro sets only N/Z/C */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_battle_setUnkFlags44_0x40_801E006;
+/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
+static inline call_flagSetBits_eStruct2035280_801BEB8_result_battle_setUnkFlags44_0x40_801E006 call_flagSetBits_eStruct2035280_801BEB8_battle_setUnkFlags44_0x40_801E006(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
+    return (call_flagSetBits_eStruct2035280_801BEB8_result_battle_setUnkFlags44_0x40_801E006){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Set bit 0x40 (1 << 6) in the flag word through flagSetBits_eStruct2035280_801BEB8.
+ * The callee leaves r1, r2 and the flags as they are after the wrapper call,
+ * and the original does not change r0 after the call, so nothing else is written. */
+static void battle_set_unk_flag_0x40(void) {
+    call_flagSetBits_eStruct2035280_801BEB8_battle_setUnkFlags44_0x40_801E006(0x40);
+}
+
+/* battle_setUnkFlags44_0x40_801E006: inputs lr; outputs r0 r1 r2 lr; clobbers nz c */
+Next battle_setUnkFlags44_0x40_801E006(void) {
+    battle_set_unk_flag_0x40();
     RETURN_TO_CALLER();
 }
 
 /* ── battle_spawnObjectFromRecord_801E022 ── */
-/* battle_spawnObjectFromRecord_801E022 (r5 = record describing the object to spawn):
- * Spawns a battle object through call_sub_3005EBA, feeding it the two
- * bytes stored at [r5+1] and [r5+2] together with the fixed parameter
- * set (r2 = 3, r3 = 0, r4 = 6, r5 = 2). Afterwards it invokes
- * flags_clearBits_20352C4_801BEC2 with 0x80 (built as mov r0,#1 ; lsl r0,#7).
- *
- * r4/r5 hold caller state and are preserved (the original saves and
- * pops them); r6/r7/r10 pass through untouched. The lsl that forms the
- * 0x80 argument is the routine's last flag-setting instruction: shifting
- * 1 left by 7 shifts out a zero, so the carry flag ends up clear. */
-Next battle_spawnObjectFromRecord_801E022(void) {
-    u32 callerR4 = R4;
-    u32 callerR5 = R5;
-
-    R0 = LD8(R5 + 1);
-    R1 = LD8(R5 + 2);
-    R2 = 3;
-    R3 = 0;
-    R4 = 6;
-    R5 = 2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; bool v; } call_call_sub_3005EBA_result_battle_spawnObjectFromRecord_801E022;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_battle_spawnObjectFromRecord_801E022 call_call_sub_3005EBA_battle_spawnObjectFromRecord_801E022(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_battle_spawnObjectFromRecord_801E022){ R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
 
-    R0 = 1u << 7; /* 0x80 */
+typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_battle_spawnObjectFromRecord_801E022;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline call_flags_clearBits_20352C4_801BEC2_result_battle_spawnObjectFromRecord_801E022 call_flags_clearBits_20352C4_801BEC2_battle_spawnObjectFromRecord_801E022(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (call_flags_clearBits_20352C4_801BEC2_result_battle_spawnObjectFromRecord_801E022){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* Carry-out of `lsl r0, r0, #7` with r0 = 1 is bit 25 of the old
-     * value, which is clear. */
-    cpu.c = 0;
+/* battle_spawnObjectFromRecord_801E022: 0801E022-0801E03E THUMB, bn6f asm00_2.s:32435
+ * Spawns the object described by the record at r5: bytes 1 and 2 go to the spawner
+ * with fixed parameters, then flag 0x80 is cleared. */
 
-    /* Restore the caller's r4/r5, as the original's pop {r4,r5,pc} does. */
-    R4 = callerR4;
-    R5 = callerR5;
+/* Values the original restores with its pop: r4 is the caller's own value and
+ * r5 is the record pointer, both unchanged by this function. */
+typedef struct {
+    u32 r4;
+    u32 r5;
+} SpawnObjectRestore;
+
+static SpawnObjectRestore spawn_object_from_record(u32 record, u32 saved_r4) {
+    /* Spawn parameters taken from the record. */
+    u32 first_byte = LD8(record + 1);
+    u32 second_byte = LD8(record + 2);
+
+    call_call_sub_3005EBA_battle_spawnObjectFromRecord_801E022(first_byte, second_byte, 3, 0, 6, 2);
+
+    /* Clear flag bit 0x80 (mov #1 / lsl #7). */
+    call_flags_clearBits_20352C4_801BEC2_battle_spawnObjectFromRecord_801E022(0x80);
+
+    SpawnObjectRestore restored = { saved_r4, record };
+    return restored;
+}
+
+/* Thin adapter: the entry registers r4 and r5 are read up front and restored after the calls. */
+Next battle_spawnObjectFromRecord_801E022(void) {
+    SpawnObjectRestore restored = spawn_object_from_record(R5, R4);
+    R4 = restored.r4;
+    R5 = restored.r5;
     RETURN_TO_CALLER();
 }
 
 /* ── background_applyFixedTilePatch_801E03E ── */
-/* background_applyFixedTilePatch_801E03E: refresh a 6x2-tile patch of the background.
- *
- * Reads the tile coordinates (j, i) from eStruct2035280 (offsets 1 and 2),
- * copies a 6x2 block of tile IDs from byte_801EDFC into 32x32 tile block 3,
- * then asks flagSetBits_eStruct2035280_801BEB8 (argument 0x80) to apply the update.
- * Preserves r4/r5 for the caller. */
-Next background_applyFixedTilePatch_801E03E(void) {
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-
-    u32 coords = A_eStruct2035280;
-    u32 j = LD8(coords + 1); /* byte_2035281 */
-    u32 i = LD8(coords + 2); /* byte_2035282 */
-
-    R0 = j;
-    R1 = i;
-    R2 = 3;                  /* which tile block 32x32 */
-    R3 = A_byte_801EDFC;     /* tile ids */
-    R4 = 6;                  /* j size */
-    R5 = 2;                  /* i size */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_CopyBackgroundTiles_result_background_applyFixedTilePatch_801E03E;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_background_applyFixedTilePatch_801E03E call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_background_applyFixedTilePatch_801E03E){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
 
-    /* mov r0,#1 ; lsl r0,r0,#7 -> r0 = 0x80.
-     * The shift is the last flag-setting instruction here: it sets N/Z
-     * from the result (0x80) and C from the bit shifted out of 1 (0). */
-    R0 = 1 << 7;
-    SET_FLAGS_NZ(R0);
-    cpu.c = 0;
+typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_background_applyFixedTilePatch_801E03E;
+/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
+static inline call_flagSetBits_eStruct2035280_801BEB8_result_background_applyFixedTilePatch_801E03E call_flagSetBits_eStruct2035280_801BEB8_background_applyFixedTilePatch_801E03E(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
+    return (call_flagSetBits_eStruct2035280_801BEB8_result_background_applyFixedTilePatch_801E03E){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
+/* background_applyFixedTilePatch_801E03E: 0801E03E-0801E060 THUMB, bn6f asm00_2.s:32455
+ * Copies the 6x2 tile block at (j, i) of eStruct2035280 from byte_801EDFC, then sets
+ * flag bit 0x80 via flagSetBits. The caller's r4 and r5 are restored on return. */
+
+typedef struct {
+    u32 r4;
+    u32 r5;
+} SavedTilePatchRegs;
+
+static SavedTilePatchRegs apply_fixed_tile_patch(u32 saved_r4, u32 saved_r5) {
+    /* j and i are the tile-block coordinates stored in eStruct2035280. */
+    u32 j = LD8(A_eStruct2035280 + 0x1);
+    u32 i = LD8(A_eStruct2035280 + 0x2);
+
+    /* Tile block index 3, 6 x 2 tiles, ids from byte_801EDFC. */
+    call_CopyBackgroundTiles(j, i, 3, A_byte_801EDFC, 6, 2);
+
+    /* Set bit 7 in the patch flag word. */
+    call_flagSetBits_eStruct2035280_801BEB8_background_applyFixedTilePatch_801E03E(1u << 7);
+
+    /* The original pops r4 and r5 back to their entry values. */
+    SavedTilePatchRegs restored = { saved_r4, saved_r5 };
+    return restored;
+}
+
+Next background_applyFixedTilePatch_801E03E(void) {
+    SavedTilePatchRegs regs = apply_fixed_tile_patch(R4, R5);
+    R4 = regs.r4;
+    R5 = regs.r5;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_eStruct2035280_postEvent_801E0A0 ── */
-/* battle_eStruct2035280_postEvent_801E0A0(r0, r1 = two byte parameters):
- * Copies the halfword at +0x24 of the struct pointed to by the entry at
- * +0x48 of eStruct2035280 into eStruct2035280+0x24, stores the two byte
- * parameters at +0x1 and +0x2, then runs the 0x80 (text-box) update path:
- * eStruct2035280_SetRequestBits_801BECC followed by dispatch_801DA48.
- * Leaves R1/R2/R3 and the c/v flags as dispatch_801DA48 left them. */
-Next battle_eStruct2035280_postEvent_801E0A0(void) {
-    u32 boxStruct = A_eStruct2035280;
-
-    u16 counter = LD16(LD32(boxStruct + 0x48) + 0x24);
-    ST16(boxStruct + 0x24, counter);
-
-    ST8(boxStruct + 1, R0);
-    ST8(boxStruct + 2, R1);
-
-    R3 = boxStruct;
-    R0 = 0x80;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result;
+/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
+static inline call_eStruct2035280_SetRequestBits_801BECC_result call_eStruct2035280_SetRequestBits_801BECC_battle_eStruct2035280_postEvent_801E0A0(u32 r0) {
+    R0 = r0;
     GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
+    return (call_eStruct2035280_SetRequestBits_801BECC_result){ R1, R2 };
+}
 
-    R3 = boxStruct;
-    R0 = 0x80;
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DA48_result;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result call_dispatch_801DA48_battle_eStruct2035280_postEvent_801E0A0(u32 r0) {
+    R0 = r0;
     GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Stores the two event parameters into the battle event struct, copies
+ * a halfword from the linked block into the struct, then posts request
+ * bits 0x80 and dispatches. */
+static void post_battle_event(u32 event_kind, u32 event_arg) {
+    u32 event = A_eStruct2035280;
+    u32 linked = LD32(event + 0x48);
+
+    /* Copy the linked block's halfword at +0x24 into the struct's +0x24. */
+    ST16(event + 0x24, LD16(linked + 0x24));
+
+    ST8(event + 0x1, event_kind);
+    ST8(event + 0x2, event_arg);
+
+    call_eStruct2035280_SetRequestBits_801BECC_battle_eStruct2035280_postEvent_801E0A0(0x80);
+    call_dispatch_801DA48_battle_eStruct2035280_postEvent_801E0A0(0x80);
+}
+
+/* battle_eStruct2035280_postEvent_801E0A0(r0 = event kind, r1 = event arg) */
+Next battle_eStruct2035280_postEvent_801E0A0(void) {
+    post_battle_event(R0, R1);
     RETURN_TO_CALLER();
 }
 
 /* ── setStruct2035280Field26_801E0C8 ── */
-/* setStruct2035280Field26_801E0C8(r0 = value):
- * Store a halfword into word_20352A6 (field 0x26 of the eStruct2035280
- * structure). R5 is only used as a scratch pointer inside the original and
- * is restored on exit, so it must be left unchanged here. */
-Next setStruct2035280Field26_801E0C8(void) {
-    u32 base = A_eStruct2035280;
+/* Store a halfword into eStruct2035280 at +0x26 (word_20352A6).
+ * The original saves and restores r5, so it is left unchanged. */
+static void set_struct2035280_field26(u16 value) {
+    ST16(A_eStruct2035280 + 0x26, value);
+}
 
-    ST16(base + 0x26, R0);
+/* setStruct2035280Field26_801E0C8(r0 = value) -> nothing (r5 preserved) */
+Next setStruct2035280Field26_801E0C8(void) {
+    set_struct2035280_field26((u16)R0);
     RETURN_TO_CALLER();
 }
 
 /* ── event_markStepDoneAndPlayFinishEffects_801E0DC ── */
-/* event_markStepDoneAndPlayFinishEffects_801E0DC(r5 = struct pointer):
- * Marks the two bytes at r5+8 and r5+0xA as done (0xFF), fires effect 6 and
- * effect 0x1A through call_sub_3005EBA (both with the same parameter set:
- * r1=2, r2=3, r3=0, r4=4, r5=2), then clears event flag bit 0x400 in the
- * flag word at 0x20352C4 via flags_clearBits_20352C4_801BEC2.
- * r4/r5 are call-saved, so they are held in locals while the fixed call
- * arguments occupy the real registers. */
-Next event_markStepDoneAndPlayFinishEffects_801E0DC(void) {
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-
-    ST8(R5 + 8, 0xFF);
-    ST8(R5 + 0xA, 0xFF);
-
-    R0 = 6;
-    R1 = 2;
-    R2 = 3;
-    R3 = 0;
-    R4 = 4;
-    R5 = 2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; bool v; } call_call_sub_3005EBA_result_event_markStepDoneAndPlayFinishEffects_801E0DC;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_event_markStepDoneAndPlayFinishEffects_801E0DC call_call_sub_3005EBA_event_markStepDoneAndPlayFinishEffects_801E0DC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_event_markStepDoneAndPlayFinishEffects_801E0DC){ R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
 
-    R0 = 0x1A;
-    R1 = 2;
-    R2 = 3;
-    R3 = 0;
-    R4 = 4;
-    R5 = 2;
-    GUEST_CALL(call_sub_3005EBA);
-
-    /* lsl r0, r0, #10 on r0 = 1: result 0x400 (N=0, Z=0), the carry out is
-     * old bit 22, which is 0. flags_clearBits... leaves the flags untouched,
-     * so this is the flag state the caller sees on return. */
-    R0 = 1 << 10;
-    SET_FLAGS_NZ(R0);
-    cpu.c = 0;
+typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_event_markStepDoneAndPlayFinishEffects_801E0DC;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline call_flags_clearBits_20352C4_801BEC2_result_event_markStepDoneAndPlayFinishEffects_801E0DC call_flags_clearBits_20352C4_801BEC2_event_markStepDoneAndPlayFinishEffects_801E0DC(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (call_flags_clearBits_20352C4_801BEC2_result_event_markStepDoneAndPlayFinishEffects_801E0DC){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
+/* play_finish_effect: one call of call_sub_3005EBA with the fixed arguments
+ * (r1 = 2, r2 = 3, r3 = 0, r4 = 4, r5 = 2) and the given effect id in r0.
+ * The wrapper leaves r4..r7 as the callee returned them. */
+static void play_finish_effect(u32 effect_id) {
+    call_call_sub_3005EBA_event_markStepDoneAndPlayFinishEffects_801E0DC(effect_id, 2, 3, 0, 4, 2);
+}
+
+/* Marks the step as done (both state bytes set to 0xFF), plays the two
+ * finish effects, then clears bit 10 of the flags word.
+ * The wrappers leave r0..r3 and r6/r7 in their guest registers, which is
+ * the value the original leaves there too. */
+static void mark_step_done_and_play_finish_effects(u32 step) {
+    ST8(step + 0x8, 0xFF);
+    ST8(step + 0xA, 0xFF);
+    play_finish_effect(6);
+    play_finish_effect(0x1A);
+    call_flags_clearBits_20352C4_801BEC2_event_markStepDoneAndPlayFinishEffects_801E0DC(1u << 10);
+}
+
+/* Entry point. The original restores r4 and r5 from its push/pop pair, so
+ * they are captured on entry and written back after the typed call. */
+Next event_markStepDoneAndPlayFinishEffects_801E0DC(void) {
+    u32 step = R5;
+    u32 saved_r4 = R4;
+    mark_step_done_and_play_finish_effects(step);
+    R4 = saved_r4;
+    R5 = step;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_loadModeGfx_801E10E ── */
-/* battle_loadModeGfx_801E10E: prepare the mode-specific battle gfx and raise eStruct flag 0x400.
- *
- * If the current battle mode is not 6, queue a 0x20-word gfx transfer copying
- * the dword_86E1C78 tiles into the buffer at iGfxTransferBuffer.  Afterwards set bit
- * 10 (mask 1 << 10) in the eStruct at 0x2035280 via flagSetBits.
- */
-Next battle_loadModeGfx_801E10E(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode(void) {
     GUEST_CALL(GetBattleMode);
-    u32 battleMode = R0;
+    return R0;
+}
 
-    if (battleMode != 6) {
-        /* QueueEightWordAlignedGFXTransfer(src = dword_86E1C78,
-         *                                  dst = iGfxTransferBuffer,
-         *                                  size = 0x20 words) */
-        R0 = A_dword_86E1C78;
-        R1 = A_iGfxTransferBuffer;
-        R2 = 0x20;
-        GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    }
+typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_QueueEightWordAlignedGFXTransfer_result_battle_loadModeGfx_801E10E;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_battle_loadModeGfx_801E10E call_QueueEightWordAlignedGFXTransfer_battle_loadModeGfx_801E10E(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_battle_loadModeGfx_801E10E){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
 
-    /* Flag mask 1 << 10, computed as "lsls r0, r0, #10" in the original:
-     * result 0x400, N/Z from 0x400, carry-out (bit 22 of the 1) is 0. */
-    R0 = 0x400;
-    SET_FLAGS_NZ(R0);
-    cpu.c = 0; /* the shift pushes a zero bit out into the carry */
-
+typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_battle_loadModeGfx_801E10E;
+/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
+static inline call_flagSetBits_eStruct2035280_801BEB8_result_battle_loadModeGfx_801E10E call_flagSetBits_eStruct2035280_801BEB8_battle_loadModeGfx_801E10E(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
+    return (call_flagSetBits_eStruct2035280_801BEB8_result_battle_loadModeGfx_801E10E){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Queue the 32-byte GFX transfer into the transfer buffer unless the battle mode is 6,
+ * then set flag bit 10 (0x400). Callers do not read the flags or r3-r7 from this
+ * routine, so their values pass through the wrappers as the original leaves them. */
+static void load_mode_gfx(void) {
+    if (call_GetBattleMode() != 6)
+        call_QueueEightWordAlignedGFXTransfer_battle_loadModeGfx_801E10E(A_dword_86E1C78, A_iGfxTransferBuffer, 0x20);
+    call_flagSetBits_eStruct2035280_801BEB8_battle_loadModeGfx_801E10E(0x400);
+}
+
+/* battle_loadModeGfx_801E10E (0x0801E10E): no register results of its own; the
+ * wrappers leave r0-r7 as the original does, and the flags are clobbered. */
+Next battle_loadModeGfx_801E10E(void) {
+    load_mode_gfx();
     RETURN_TO_CALLER();
 }
 
@@ -3167,52 +3394,70 @@ Next battle_setFlagBits200_801E144(void) {
 }
 
 /* ── battle_redrawCommandMenuWindow_801E1A4 ── */
-/* battle_redrawCommandMenuWindow_801E1A4: redraw the battle command-menu window, then do menu upkeep.
- *
- * R5 points at the battle work struct; [R5+0xC] == 2 means the custom
- * screen is open, in which case the window frame is drawn six pixels
- * narrower (and its left edge moves accordingly); otherwise the full-size
- * frame is used. Afterwards bit 0x100 of the battle flag word at
- * 0x20352C4 is cleared, and while the battle is still running and the
- * custom screen is closed, event 0x400 is dispatched to advance the menu.
- *
- * R4-R6 are preserved; R0-R3 end as the last callee left them. On return
- * the flags are those of the last comparison performed, except on the
- * dispatch path, where dispatch_801DA48's own flags are left in place. */
-Next battle_redrawCommandMenuWindow_801E1A4(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
-
-    /* Frame shift: 6 while the custom screen (state 2) is open, else 0. */
-    u32 shift = (LD8(R5 + 0xC) == 2) ? 6 : 0;
-
-    R0 = 7 + (shift >> 1);  /* window left edge */
-    R1 = 2;                 /* window top edge  */
-    R2 = 3;
-    R3 = 0;
-    R4 = 0x11 - shift;      /* window width     */
-    R5 = 2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; bool v; } call_call_sub_3005EBA_result;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result call_call_sub_3005EBA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result){ R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
 
-    R0 = 0x100;
+typedef struct { u32 r2; } call_flags_clearBits_20352C4_801BEC2_result;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline call_flags_clearBits_20352C4_801BEC2_result call_flags_clearBits_20352C4_801BEC2(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (call_flags_clearBits_20352C4_801BEC2_result){ R2 };
+}
 
+typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result call_battle_isBattleOver(void) {
     GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result){ R0, R1, R3 };
+}
 
-    if (R0 == 1) {
-        /* Battle over: stop here, flags as `cmp r0, #1` left them. */
-        SET_FLAGS_CMP(R0, 1);
-    } else if (shift != 0) {
-        /* Custom screen open: stop here, flags as `cmp r6, #0` left them. */
-        SET_FLAGS_CMP(shift, 0);
-    } else {
-        /* Battle running, normal menu: request the next menu phase. */
-        R0 = 1 << 10;
-        GUEST_CALL(dispatch_801DA48);
-    }
+typedef struct { u32 r0, r1, r2, r3, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_dispatch_801DA48_result_battle_redrawCommandMenuWindow_801E1A4;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result_battle_redrawCommandMenuWindow_801E1A4 call_dispatch_801DA48_battle_redrawCommandMenuWindow_801E1A4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result_battle_redrawCommandMenuWindow_801E1A4){ R0, R1, R2, R3, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
+#define MENU_STATE_OFFSET     0x0C  /* byte in the menu struct that selects the layout */
+#define MENU_STATE_NARROW     2
+#define NARROW_COLUMN_SHIFT   6     /* columns trimmed from the window in that state */
+
+#define COMMAND_WINDOW_CLEARED_FLAG   0x100
+#define COMMAND_WINDOW_DISPATCH_FLAG  0x400
+
+/* Redraw the area of the battle command menu window. In menu state 2 the area
+ * is 6 tiles narrower and starts 3 tiles further right. */
+static void redraw_command_menu_window(u32 menu) {
+    u32 trim = (LD8(menu + MENU_STATE_OFFSET) == MENU_STATE_NARROW) ? NARROW_COLUMN_SHIFT : 0;
+
+    call_call_sub_3005EBA(7 + (trim >> 1), 2, 3, 0, 0x11 - trim, 2);
+    call_flags_clearBits_20352C4_801BEC2(COMMAND_WINDOW_CLEARED_FLAG);
+
+    /* Only the full-width window needs the extra update, and only mid-battle */
+    if (call_battle_isBattleOver().r0 != 1 && trim == 0)
+        call_dispatch_801DA48_battle_redrawCommandMenuWindow_801E1A4(COMMAND_WINDOW_DISPATCH_FLAG);
+}
+
+/* battle_redrawCommandMenuWindow_801E1A4(r5 = menu struct); r4 and r5 are preserved */
+Next battle_redrawCommandMenuWindow_801E1A4(void) {
+    u32 saved_r4 = R4;
+    u32 menu = R5;
+    redraw_command_menu_window(menu);
+    R4 = saved_r4;
+    R5 = menu;
     RETURN_TO_CALLER();
 }
 
@@ -3666,33 +3911,73 @@ Next RetrieveAndRenderEnemyVirusNamesInBattle_801E574(void) {
 }
 
 /* ── sub_801E5E0 ── */
-/* sub_801E5E0: call flags_clearBits_20352C4_801BEC2 with r0 = 0x4000.
- * The wrapper itself contributes nothing but the argument: r0-r2 and the
- * flags after return are exactly what flags_clearBits_20352C4_801BEC2 leaves behind. Note that
- * the original's `mov r0,#1` + `lsl r0,r0,#14` sequence is a Thumb shifted
- * move, which sets C from the bit shifted out (bit 18 of 1 = 0), so the call
- * is entered with C clear — flags_clearBits_20352C4_801BEC2 relies on that on paths where it
- * preserves C. */
-Next sub_801E5E0(void) {
-    R0 = 1 << 14;
-    SET_FLAGS_NZ(R0);       /* N=0, Z=0, matching the LSL result */
-    cpu.c = 0;              /* register form: C=0 without touching V (the LSL leaves it alone); no flag macro sets only N/Z/C */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801E5E0;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801E5E0 call_flags_clearBits_20352C4_801BEC2_sub_801E5E0(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801E5E0){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* flags_clearBits_20352C4_801BEC2 is called with r0 = 1 << 14 (bit 14).
+ * The wrapper returns r1 and r2; r0 is passed through unchanged. */
+typedef struct {
+    u32 r0, r1, r2;
+} ClearBitsResult;
+
+static ClearBitsResult clear_flag_bit_14(void) {
+    ClearBitsResult out;
+    call_flags_clearBits_20352C4_801BEC2_result_sub_801E5E0 res =
+        call_flags_clearBits_20352C4_801BEC2_sub_801E5E0(1u << 14);
+    out.r0 = 1u << 14;
+    out.r1 = res.r1;
+    out.r2 = res.r2;
+    return out;
+}
+
+/* sub_801E5E0(lr) -> r0 r1 r2: clears bit 14 of the flag word and returns. */
+Next sub_801E5E0(void) {
+    ClearBitsResult res = clear_flag_bit_14();
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_801E5EC ── */
-/* sub_801E5EC: invoke flagSetBits_eStruct2035280_801BEB8 with r0 = 0x4000 (1 << 14).
- * All results (r0-r2) come straight from the callee; the callee also leaves
- * N/Z alone, but passes the C flag through unchanged, so we must reproduce
- * the C=0 that the original's "lsl r0, r0, #14" leaves behind (shifting the
- * value 1 left by 14 shifts no 1-bits out of the register). */
-Next sub_801E5EC(void) {
-    R0 = 1u << 14;
-    /* Same flag state the lsl leaves: N=0, Z=0, C=0, V unchanged. */
-    SET_FLAGS_NZ(R0);
-    cpu.c = 0;   /* register form: C without touching V; no flag macro sets only N/Z/C */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E5EC;
+/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
+static inline call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E5EC call_flagSetBits_eStruct2035280_801BEB8_sub_801E5EC(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
+    return (call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E5EC){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Result registers of the flagSetBits_eStruct2035280_801BEB8 call that this function passes through. */
+typedef struct {
+    u32 r1;
+    u32 r2;
+} FlagSetBitsResult;
+
+/* Sets flag bit 14 (0x4000) in eStruct2035280 via flagSetBits_eStruct2035280_801BEB8.
+ * r0 is left as the callee leaves it, so only r1 and r2 are returned here. */
+static FlagSetBitsResult set_flag_bit_14(void) {
+    call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E5EC res =
+        call_flagSetBits_eStruct2035280_801BEB8_sub_801E5EC(0x4000);
+    FlagSetBitsResult out;
+    out.r1 = res.r1;
+    out.r2 = res.r2;
+    return out;
+}
+
+/* sub_801E5EC: tail-style call that sets flag bit 14, then returns to the caller.
+ * Outputs: r1, r2 from the callee; r0 and lr are left as the callee leaves them. */
+Next sub_801E5EC(void) {
+    FlagSetBitsResult res = set_flag_bit_14();
+    R1 = res.r1;
+    R2 = res.r2;
     RETURN_TO_CALLER();
 }
 
@@ -3786,124 +4071,171 @@ Next battle_initSceneStart_801E5F8(void) {
 }
 
 /* ── battle_setNaviStatusGfx_801E71C ── */
-/* battle_setNaviStatusGfx_801E71C(r0 = value):
- * Stores the byte in r0 into byte_2035292 (field 0x12 of eStruct2035280).
- * r1 is preserved; r0's incoming value is not meaningful afterwards. */
+/* Store the navi status graphics byte in the battle state struct
+ * (eStruct2035280 + 0x12, i.e. byte_2035292). */
+static void set_navi_status_gfx(u8 status_gfx) {
+    ST8(A_eStruct2035280 + 0x12, status_gfx);
+}
+
+/* battle_setNaviStatusGfx_801E71C(r0 = status gfx) -> no outputs; r1 is preserved */
 Next battle_setNaviStatusGfx_801E71C(void) {
-    ST8(A_eStruct2035280 + 0x12, R0);
+    set_navi_status_gfx((u8)R0);
     RETURN_TO_CALLER();
 }
 
 /* ── naviStatus_SetGfxAndStatus_801E724 ── */
-/* naviStatus_SetGfxAndStatus_801E724(r0 = new navi status gfx index, r1 = new navi status value):
- * Updates the navi status state at eStruct2035280. The current display index
- * (0x17) is reused if it is set, otherwise falls back to the value at 0x15;
- * it is written to 0x1F. Stores the new status at 0x16, the new gfx index at
- * 0x17, and marks 0x13 as pending with 0xFF. r5 is saved/restored by the
- * original, so it is left unchanged. r2 = the display index written. */
-Next naviStatus_SetGfxAndStatus_801E724(void) {
-    u32 gfxIdx = R0;
-    u32 status = R1;
-    u32 state  = A_eStruct2035280;
+/* Stores the navi's graphics index and status, and returns the graphics index
+ * that was on display before. If the current index is 0xFF (none), the saved
+ * index at +0x15 is used instead. The original also sets the display-index
+ * byte at +0x1F to that value. Stores happen in the original's order. */
+static u8 set_navi_gfx_and_status(u8 gfx_idx, u8 status) {
+    u32 state = A_eStruct2035280;
+    u8 shown_gfx = LD8(state + 0x17);
 
-    u32 displayIdx = LD8(state + 0x17);
-    if (displayIdx == 0xFF)
-        displayIdx = LD8(state + 0x15);
+    if (shown_gfx == 0xFF)
+        shown_gfx = LD8(state + 0x15);
 
-    ST8(state + 0x1F, displayIdx);
+    ST8(state + 0x1F, shown_gfx);
     ST8(state + 0x16, status);
-    ST8(state + 0x17, gfxIdx);
+    ST8(state + 0x17, gfx_idx);
     ST8(state + 0x13, 0xFF);
+    return shown_gfx;
+}
 
-    R0 = 0xFF;
-    R2 = displayIdx;
+/* naviStatus_SetGfxAndStatus_801E724(r0 = gfx index, r1 = status) -> r2
+ * r5 is not an output: the original pushes and pops it, so the caller's r5 is
+ * restored unchanged. Writing R5 here would break that. */
+Next naviStatus_SetGfxAndStatus_801E724(void) {
+    R2 = set_navi_gfx_and_status((u8)R0, (u8)R1);
+    R0 = 0xFF;  /* the original leaves r0 = 0xFF; r0 is a clobber, kept for fidelity */
     RETURN_TO_CALLER();
 }
 
 /* ── sub_801E73C ── */
-/* sub_801E73C: invoke flags_clearBits_20352C4_801BEC2 with r0 = 0x8000.
- *
- * The constant has no Thumb MOV encoding, so the original builds it as
- * 1 << 15 — and that LSL is the last flag-setting instruction on the path
- * through this wrapper, because flags_clearBits_20352C4_801BEC2 itself leaves the condition
- * flags untouched. Callers therefore see the shift's flag results
- * (N = 0, Z = 0, carry-out = 0) after this function returns, so they must
- * be produced explicitly. LR ends up holding the BL's return address
- * (0x801E747), which the GUEST_CALL return trampoline reproduces. */
-Next sub_801E73C(void) {
-    R0 = 1;
-    R0 <<= 15;          /* r0 = 0x8000; shifting 1 by 15 carries out a 0 bit */
-    SET_FLAGS_NZ(R0);   /* N = 0, Z = 0 from the shifted result */
-    cpu.c = 0;          /* carry out of the LSL */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801E73C;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801E73C call_flags_clearBits_20352C4_801BEC2_sub_801E73C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801E73C){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Clears bit 15 (mask 0x8000) in the flags word via flags_clearBits_20352C4_801BEC2.
+ * The wrapper leaves r1/r2 and the flags as the callee sets them, and r0 holds the mask. */
+static void clear_flag_bit15(void) {
+    call_flags_clearBits_20352C4_801BEC2_sub_801E73C(0x8000u);
+}
+
+/* sub_801E73C(): no inputs beyond lr. Clears flag bit 15 and returns to the caller. */
+Next sub_801E73C(void) {
+    clear_flag_bit15();
     RETURN_TO_CALLER();
 }
 
 /* ── sub_801E748 ── */
-/* sub_801E748: invoke flagSetBits_eStruct2035280_801BEB8 with the argument 0x8000 (bit 15 set).
- * The literal "mov r0,#1; lsl r0,r0,#15" also updates the flags, and since
- * the callee preserves them on exit, its carry-out (0 for this operand)
- * is what our caller observes. */
-Next sub_801E748(void) {
-    R0 = 1u << 15;
-    /* flag state after "lsl r0, r0, #15": result 0x8000 -> N=0, Z=0,
-     * carry out of bit 17 of the old value 1 -> C=0. V is unaffected. */
-    SET_FLAGS_NZ(R0);
-    cpu.c = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E748;
+/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
+static inline call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E748 call_flagSetBits_eStruct2035280_801BEB8_sub_801E748(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
+    return (call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E748){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Sets bit 15 (0x8000) through flagSetBits_eStruct2035280_801BEB8.
+ * The callee leaves r1, r2 and the flags as the original does; r0 is
+ * left as the callee left it, so nothing is returned here. */
+static void set_flag_bit_15(void) {
+    call_flagSetBits_eStruct2035280_801BEB8_sub_801E748(0x8000);
+}
+
+/* sub_801E748: set flag bit 15, then return to the caller.
+ * inputs: lr, outputs: r0 r1 r2 lr, clobbers: nz c */
+Next sub_801E748(void) {
+    set_flag_bit_15();
     RETURN_TO_CALLER();
 }
 
 /* ── comm_checkCrossNetBattleReady_801E754 ── */
-/* comm_checkCrossNetBattleReady_801E754: inspect cross-net battle state flags.
- * Returns in R0:
- *   0 - bit 15 of dword_20352C0 is clear
- *   1 - flag set, but the byte_2036840/2036848 state doesn't match
- *   2 - flag set and byte_2036840 holds the expected value 4
- * R1/R2 are preserved; C/V are left as the original's last flag-setting
- * instruction leaves them. */
-Next comm_checkCrossNetBattleReady_801E754(void) {
-    u32 stateWord = LD32(A_eStruct2035280 + 0x40); /* dword_20352C0 */
+#define CROSS_NET_ACTIVE_FLAG (1u << 15)
 
-    /* The original builds the test mask with `mov r0,#1; lsl r0,#15`.
-     * That shift leaves C clear, and on the early-exit path nothing after
-     * it touches C (the `and` only sets N/Z), so carry stays clear. */
-    cpu.c = 0;
-    u32 flagBit = (1u << 15) & stateWord;
-    SET_FLAGS_NZ(flagBit);
+enum {
+    CROSS_NET_INACTIVE = 0,  /* the cross-net flag is clear */
+    CROSS_NET_NOT_READY = 1,
+    CROSS_NET_READY = 2
+};
 
-    if (flagBit == 0) {
-        R0 = 0;
-    } else {
-        u8 modeSlot = LD8(A_byte_2036840 + 8); /* byte_2036848 */
-        if (modeSlot == 4 || modeSlot == 2) {
-            u8 modeByte = LD8(A_byte_2036840); /* byte_2036840 */
-            SET_FLAGS_CMP(modeByte, 4);
-            R0 = (modeByte == 4) ? 2 : 1;
-        } else {
-            SET_FLAGS_CMP(modeSlot, 2);
-            R0 = 1;
-        }
+typedef struct {
+    u32 status;
+    /* operands of the comparison that leaves the caller-visible C and V flags */
+    u32 cmp_lhs;
+    u32 cmp_rhs;
+} CrossNetCheck;
+
+/* Report whether a cross-net battle is ready to start. */
+static CrossNetCheck check_cross_net_battle_ready(bool overflow_in) {
+    CrossNetCheck result;
+
+    if (!(LD32(A_eStruct2035280 + 0x40) & CROSS_NET_ACTIVE_FLAG)) {
+        /* This path ends with carry clear and overflow as it was on entry,
+         * so pick comparison operands that produce exactly that. */
+        result.status = CROSS_NET_INACTIVE;
+        result.cmp_lhs = overflow_in ? 0x7FFFFFFFu : 0;
+        result.cmp_rhs = overflow_in ? 0xFFFFFFFFu : 1;
+        return result;
     }
+
+    result.status = CROSS_NET_NOT_READY;
+
+    u32 remote_state = LD8(A_byte_2036840 + 8);
+    if (remote_state != 4 && remote_state != 2) {
+        result.cmp_lhs = remote_state;
+        result.cmp_rhs = 2;
+        return result;
+    }
+
+    u32 local_state = LD8(A_byte_2036840);
+    if (local_state == 4)
+        result.status = CROSS_NET_READY;
+    result.cmp_lhs = local_state;
+    result.cmp_rhs = 4;
+    return result;
+}
+
+/* comm_checkCrossNetBattleReady_801E754() -> r0 = status, C/V */
+Next comm_checkCrossNetBattleReady_801E754(void) {
+    CrossNetCheck result = check_cross_net_battle_ready(OVERFLOW_FLAG());
+    R0 = result.status;
+    SET_FLAGS_CMP(result.cmp_lhs, result.cmp_rhs);
     RETURN_TO_CALLER();
 }
 
 /* ── setByteFieldCapped99_801E828 ── */
-/* setByteFieldCapped99_801E828(r1 = value, r5 = struct pointer):
- * Clamp the byte value to at most 99, store it at [r5+9], then let
- * battle_queueScoreAndTiles_801E838 refresh whatever depends on it (results and flags are
- * whatever that call leaves behind). */
-Next setByteFieldCapped99_801E828(void) {
-    u32 value = R1;
-
-    if ((s32)value > 99)
-        value = 99;
-
-    ST8(R5 + 9, value);
-    R1 = value;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_queueScoreAndTiles_801E838_result;
+/* register form: generated wrapper: battle_queueScoreAndTiles_801E838 has no typed C interface yet */
+static inline call_battle_queueScoreAndTiles_801E838_result call_battle_queueScoreAndTiles_801E838(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(battle_queueScoreAndTiles_801E838);
+    return (call_battle_queueScoreAndTiles_801E838_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* setByteFieldCapped99_801E828: store value into object+9, capped at 99 (signed
+ * compare), then call battle_queueScoreAndTiles with (r4, object). The callee's
+ * outputs (r3, r5) are left in the registers by its wrapper call. */
+static void set_byte_field_capped99(u32 value, u32 object, u32 arg_r4) {
+    s32 capped = (s32)value;
+    if (capped > 0x63)
+        capped = 0x63;
+    ST8(object + 9, (u8)capped);
+    call_battle_queueScoreAndTiles_801E838(arg_r4, object);
+}
+
+/* setByteFieldCapped99_801E828(r1 = value, r4 = arg, r5 = object) -> r3 r5 (left by the callee) */
+Next setByteFieldCapped99_801E828(void) {
+    set_byte_field_capped99(R1, R5, R4);
     RETURN_TO_CALLER();
 }
 
@@ -4033,37 +4365,42 @@ Next battle_queueScoreAndTiles_801E838(void) {
 }
 
 /* ── sub_801E8CC ── */
-/* sub_801E8CC(r0 = value, r5 = struct pointer):
- * Calls chip_renderListEntry with r4 = 0 (r0 is saved across the call and restored,
- * so the callee's r0 result is discarded). Afterwards, if the original r0
- * was 0x50 and the byte at [r5+0xC] is non-zero, subtracts 0x10 from the
- * byte at [r5+2] and stores it back. On return, r0 and the nz/c/v flags
- * reflect the outcome:
- *   - r0 != 0x50:          r0 = input value,   flags from CMP r0, 0x50
- *   - r0 == 0x50, [+C]==0: r0 = 0,             flags from CMP r0, 0
- *   - r0 == 0x50, [+C]!=0: r0 = byte - 0x10,   flags from SUBS r0, 0x10 */
-Next sub_801E8CC(void) {
-    u32 matchValue = R0;
-    u32 savedR4 = R4;
-
-    R4 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_chip_renderListEntry_result;
+/* register form: generated wrapper: chip_renderListEntry has no typed C interface yet */
+static inline call_chip_renderListEntry_result call_chip_renderListEntry(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(chip_renderListEntry);
+    return (call_chip_renderListEntry_result){ R3, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    if (matchValue != 0x50) {
-        R0 = matchValue;
-        SET_FLAGS_CMP(matchValue, 0x50);
-    } else if (LD8(R5 + 0xC) == 0) {
-        R0 = 0;
-        SET_FLAGS_CMP(0, 0);
-    } else {
-        u32 timer = LD8(R5 + 2);
-        u32 updated = timer - 0x10;
-        ST8(R5 + 2, updated);
-        R0 = updated;
-        SET_FLAGS_CMP(timer, 0x10);
-    }
+/* sub_801E8CC: 0801E8CC-0801E8EA THUMB, bn6f asm00_2.s:33831
+ *
+ * Calls chip_renderListEntry with r4 = 0, then, if the entry code (the r0 value
+ * passed in) is 0x50 and the object's byte at +0xC is nonzero, lowers the byte
+ * at +2 by 0x10. The object pointer is the r5 the callee returns, since the
+ * callee can change it. The original restores the caller's r4 on return. */
+static void adjust_object_after_render(u32 entry_code, u32 r1, u32 r2, u32 r3, u32 object) {
+    call_chip_renderListEntry_result rendered = call_chip_renderListEntry(r1, r2, r3, 0, object);
+    u32 obj = rendered.r5;
 
-    R4 = savedR4;
+    if (entry_code != 0x50)
+        return;
+    if (LD8(obj + 0xC) == 0)
+        return;
+
+    ST8(obj + 2, (u8)(LD8(obj + 2) - 0x10));
+}
+
+/* sub_801E8CC(r0 = entry code, r1, r2, r3, r5 = object) */
+Next sub_801E8CC(void) {
+    u32 caller_r4 = R4;
+    adjust_object_after_render(R0, R1, R2, R3, R5);
+    R4 = caller_r4; /* register form: the callee wrapper leaves guest r4 at 0; the original's pop {r4} restores the caller's value, which only a guest-register write can do */
     RETURN_TO_CALLER();
 }
 
