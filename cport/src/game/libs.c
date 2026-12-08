@@ -583,25 +583,21 @@ Next sub_814692C(void) {
 }
 
 /* ── library_isCommsBusy_8146BF4 ── */
-/* library_isCommsBusy_8146BF4: read the state byte of the object referenced by dword_2010CC0
- * (dword_2010CC0 -> struct; first byte is its state code).
- * R0 = 1 if the state is 0 or 1, else 0. NZ/C/V are left as the original's
- * final CMP + MOV sequence leaves them so callers can branch on the result. */
+/* Returns 1 when the comms state byte is 0 or 1, else 0.
+ * The state byte is read through the pointer stored at dword_2010CC0. */
+static u32 is_comms_busy(void) {
+    u32 state_ptr = LD32(A_dword_2010CC0);
+    u8 state = LD8(state_ptr);
+    return state <= 1 ? 1 : 0;
+}
+
+/* library_isCommsBusy_8146BF4(lr) -> r0; sets N, Z, C, V.
+ * The original's last flag-setting instruction is the MOVS of r0, which leaves
+ * N = 0, Z = (r0 == 0), and C = 1, V = 0 from the preceding CMP. CMP r0, #0
+ * reproduces exactly those flags. */
 Next library_isCommsBusy_8146BF4(void) {
-    u32 state = LD8(LD32(A_dword_2010CC0));
-
-    SET_FLAGS_CMP(state, 1);
-    if (state == 1) {
-        R0 = 1;
-    } else {
-        SET_FLAGS_CMP(state, 0);
-        if (state != 0)
-            R0 = 0;
-        else
-            R0 = 1;
-    }
-    SET_FLAGS_NZ(R0);
-
+    R0 = is_comms_busy();
+    SET_FLAGS_CMP(R0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -1152,45 +1148,56 @@ Next STWI_init_all(void) {
 }
 
 /* ── STWI_init_timer ── */
-/* STWI_init_timer(r0 = callback slot, r1 = timer id):
- * Install STWI_intr_timer as the handler stored at *r0 and record the timer id
- * in the STWI work area (pSTWIWork). Then enable the timer's IRQ bit in
- * REG_IE, briefly disabling interrupts (REG_IME) around the update so the new
- * bit can't fire mid-write.
+/* STWI_init_timer (0814C1E4): install the timer interrupt handler, record the
+ * timer index in the STWI work struct, and enable that timer's IRQ in IE while
+ * IME is masked.
  *
- * Results left for the caller:
- *   r2 = REG_IME value as it was before the update
- *   r3 = &REG_IME (InterruptMasterEnableRegister)
- * r4/r5 are clobbered internally but restored, so they stay as they came in. */
+ * Adapter contract: r0 = handler slot address, r1 = timer index (low byte).
+ * Outputs: r2 = old IME value, r3 = IME register address.
+ * r5 is restored by the original's pop {r4,r5}, so it is never written here;
+ * r4 is untouched as well.
+ */
+
+#define STWI_WORK_TIMER_INDEX  0xA   /* byte in the STWI work struct: timer number 0-3 */
+#define STWI_TIMER_IRQ_BASE    8     /* IE bit for timer 0; timer n is bit 3 + n */
+
+/* IE enable bit for a timer. ARM register shifts of 32 or more give 0. */
+static u32 timer_irq_bit(u8 timer_index) {
+    if (timer_index >= 32)
+        return 0;
+    return (u32)STWI_TIMER_IRQ_BASE << timer_index;
+}
+
+/* Installs the handler, records the timer index, enables the IRQ with IME
+ * masked, and returns the IME value from before the update. */
+static u32 stwi_init_timer(u32 handler_slot, u8 timer_index) {
+    u32 work;
+    u16 old_ime;
+    u16 ie;
+
+    /* Install the timer interrupt handler (Thumb address, so +1). */
+    ST32(handler_slot, A_STWI_intr_timer + 1);
+
+    /* Record which timer this work struct uses. */
+    work = LD32(A_pSTWIWork);
+    ST8(work + STWI_WORK_TIMER_INDEX, timer_index);
+
+    /* Mask IME while enabling the timer's IRQ in IE, then restore IME. */
+    old_ime = LD16(A_InterruptMasterEnableRegister);
+    ST16(A_InterruptMasterEnableRegister, 0);
+
+    ie = LD16(A_InterruptEnableRegister);
+    ST16(A_InterruptEnableRegister, (u16)(ie | timer_irq_bit(timer_index)));
+
+    ST16(A_InterruptMasterEnableRegister, old_ime);
+
+    return old_ime;
+}
+
+/* STWI_init_timer(r0 = handler slot, r1 = timer index) -> r2 (old IME), r3 (IME address) */
 Next STWI_init_timer(void) {
-    u32 slot = R0;
-    u32 timerId = R1;
-
-    /* Hook the timer interrupt handler into the caller's callback slot. */
-    ST32(slot, A_STWI_intr_timer | 1);
-
-    /* Save the timer id in the STWI work area. */
-    u32 workSlot = A_pSTWIWork;
-    u32 work = LD32(workSlot);
-    ST8(work + 0xA, timerId);
-
-    /* Turn interrupts off while we update the enable mask. */
-    u32 imeReg = A_InterruptMasterEnableRegister;
-    u32 savedIme = LD16(imeReg);
-    ST16(imeReg, 0);
-
-    /* Set the IRQ enable bit for the selected timer (bit 3 << timer id),
-     * keeping any enables that were already requested. */
-    u32 ieReg = A_InterruptEnableRegister;
-    u32 idByte = LD8(work + 0xA);          /* reread the id just stored */
-    u32 timerBit = LSL_REG(8, idByte & 0xFF);
-    ST16(ieReg, timerBit | LD16(ieReg));
-
-    /* Restore the previous interrupt master enable state. */
-    ST16(imeReg, savedIme);
-
-    R2 = savedIme;
-    R3 = imeReg;
+    R2 = stwi_init_timer(R0, (u8)R1);
+    R3 = A_InterruptMasterEnableRegister;
     RETURN_TO_CALLER();
 }
 
@@ -1204,42 +1211,72 @@ Next STWI_init_Callback_M(void) {
 }
 
 /* ── STWI_init_Callback_S ── */
-/* STWI_init_Callback_S:
- * Registers the default (NULL) callback for the STWI wireless lib and
- * returns to our caller. Equivalent to STWI_set_Callback_S(NULL). */
-Next STWI_init_Callback_S(void) {
-    R0 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: STWI_set_Callback_S has no typed C interface yet */
+static inline void call_STWI_set_Callback_S(u32 r0) {
+    R0 = r0;
     GUEST_CALL(STWI_set_Callback_S);
+}
+
+/* STWI_init_Callback_S: clears the STWI callback by calling STWI_set_Callback_S(0),
+ * then returns to the caller. */
+static void stwi_clear_callback(void) {
+    call_STWI_set_Callback_S(0);
+}
+
+/* STWI_init_Callback_S: the return address is read from LR on entry and restored
+ * before returning, since the call above overwrites LR. */
+Next STWI_init_Callback_S(void) {
+    u32 return_address = LR;
+    stwi_clear_callback();
+    LR = return_address;
     RETURN_TO_CALLER();
 }
 
 /* ── STWI_set_Callback_M ── */
-/* STWI_set_Callback_M(r0 = callback function pointer):
- * Store the given callback into the STWI work struct's callback slot (offset 0x18),
- * so the wireless library invokes it when a message arrives. */
+/* STWI_set_Callback_M: store the callback in the STWI work struct.
+ * Field offset 0x18 holds the callback; r0 is the callback value. */
+#define oSTWIWork_Callback 0x18
+
+static void stwi_set_callback(u32 callback) {
+    u32 work = LD32(A_pSTWIWork);
+    ST32(work + oSTWIWork_Callback, callback);
+}
+
+/* STWI_set_Callback_M(r0 = callback) -> no outputs */
 Next STWI_set_Callback_M(void) {
-    u32 stwiWork = LD32(A_pSTWIWork);
-
-    ST32(stwiWork + 0x18, R0);
-
+    stwi_set_callback(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── STWI_set_Callback_S ── */
-/* STWI_set_Callback_S(r0 = callback function pointer):
- * Register r0 as the "send done" callback in the STWI library's work struct. */
+/* Store a new callback pointer in the STWI work struct (field at +0x1C).
+ * Clobbers r1 only, as the original does. */
+static void set_stwi_callback(u32 callback) {
+    u32 work = LD32(A_pSTWIWork);   /* pSTWIWork holds a pointer to the work struct */
+    ST32(work + 0x1C, callback);    /* work->Callback */
+}
+
+/* STWI_set_Callback_S(r0 = callback) */
 Next STWI_set_Callback_S(void) {
-    u32 stwiWork = LD32(A_pSTWIWork);
-    ST32(stwiWork + 0x1C, R0); /* oStwiWork_Callback */
+    set_stwi_callback(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── STWI_set_Callback_ID ── */
-/* STWI_set_Callback_ID(r0 = callback ID):
- * Store the given ID as the STWI (wireless) callback ID in the STWI work
- * struct pointed to by pSTWIWork. */
+/* STWI_set_Callback_ID: 0814C378-0814C384 THUMB, bn6f libs.s:18136
+ * Stores the callback ID (r0) into the STWI work struct at offset 0x20.
+ * Clobbers r1 (not preserved). */
+
+/* Store callback_id at +0x20 of the struct that pSTWIWork points to. */
+static void set_STWI_callback_id(u32 callback_id) {
+    u32 stwi_work = LD32(A_pSTWIWork);   /* load the work-struct pointer */
+    ST32(stwi_work + 0x20, callback_id); /* +0x20: callback ID field */
+}
+
+/* STWI_set_Callback_ID(r0 = callback id) -> nothing */
 Next STWI_set_Callback_ID(void) {
-    ST32(LD32(A_pSTWIWork) + 0x20, R0);
+    set_STWI_callback_id(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1510,37 +1547,46 @@ Next Sio32IDIntr(void) {
 }
 
 /* ── SWI_CpuFastSet ── */
-/* SWI_CpuFastSet(r0 = src, r1 = dest, r2 = length | mode):
- * BIOS call 0xC. Copies or fills words in 8-word bursts.
- *   r2 bit 24 set: fill dest with the word at [src]; otherwise copy.
- * Length (bits 0-20) is rounded up by the BIOS to a multiple of 8 words;
- * both addresses must be 4-byte aligned. */
+/* SWI_CpuFastSet (BIOS 0x0C): copy or fill a block of words.
+ * r0 = source address (4-byte aligned), r1 = destination address (4-byte aligned),
+ * r2 = word count (bits 0-20, rounded up to a multiple of 8) | fixed-source flag (bit 24).
+ * No results; the destination memory is written. Clobbers r0-r3. */
+
+/* register form: the whole routine is one BIOS call, and the arguments are already
+ * in r0-r2 when it is entered, so swi_call(0xC) passes them through unchanged. */
 Next SWI_CpuFastSet(void) {
     swi_call(0xC);
     RETURN_TO_CALLER();
 }
 
 /* ── SWI_CpuSet ── */
-/* SWI_CpuSet: thin wrapper around BIOS CpuSet (svc 0xB).
- *   r0 = source address (word-aligned for 32-bit transfers, halfword-aligned for 16-bit)
- *   r1 = destination address (same alignment rules)
- *   r2 = length/mode: bits 0-20 = element count, bit 24 = fixed source (fill),
- *        bit 26 = 32-bit transfers when set, 16-bit otherwise.
- * No return value; the result is the data written to the destination.
- * r0 is clobbered by the BIOS; r1-r3 pass through unchanged. */
+/* SWI_CpuSet: BIOS CpuSet (svc 0xB). Copies or fills memory. The source is in r0,
+ * the destination in r1 and the length/mode word in r2. The BIOS does all the work,
+ * so there is no result to compute and no flags to set. */
+/* register form: a BIOS SWI reads its arguments from r0-r2 and has no C equivalent */
 Next SWI_CpuSet(void) {
     swi_call(0xB);
     RETURN_TO_CALLER();
 }
 
 /* ── SWI_Div ── */
-/* SWI_Div(r0 = dividend, r1 = divisor):
- * Thin wrapper around the BIOS signed-division call (svc 6). The BIOS itself
- * produces the results: r0 = dividend / divisor, r1 = dividend % divisor
- * (both signed), and r3 = abs(quotient) as an unsigned value. r2 and lr are
- * passed through untouched. */
-Next SWI_Div(void) {
+/* SWI_Div (BIOS Div, svc 6): signed r0 / r1.
+ * Returns the quotient in r0, the remainder in r1 and |quotient| in r3.
+ * The BIOS leaves r1, r2 and r3 in the registers, so only r0 is returned here.
+ * Calling the BIOS itself keeps its edge cases (division by zero, INT_MIN / -1)
+ * identical to the original. */
+
+/* register form: the BIOS reads its operands from r0/r1 and leaves its results in r0-r3 */
+static u32 bios_div(u32 number, u32 denom) {
+    R0 = number;
+    R1 = denom;
     swi_call(6);
+    return R0;
+}
+
+/* SWI_Div(r0 = number, r1 = denom) -> r0 = quotient; r1, r2, r3 as the BIOS leaves them */
+Next SWI_Div(void) {
+    R0 = bios_div(R0, R1);
     RETURN_TO_CALLER();
 }
 

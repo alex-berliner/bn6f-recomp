@@ -3775,59 +3775,64 @@ Next chatbox_F8_playeranimation(void) {
 }
 
 /* ── chatbox_cmd_playerFixedAnim_8041EE8 ── */
-/* owPlayer_RequestFixedAnimation_809E14C is not declared in the shared headers, so forward-declare it
- * here; it is a normal `Next ... (void)` game function. */
-Next owPlayer_RequestFixedAnimation_809E14C(void);
-
-/* chatbox_cmd_playerFixedAnim_8041EE8 — chatbox script command handler.
- *
- * Inputs:  r4 = pointer into the chatbox script (the command's operand
- *              byte sits at [r4 + 2]),
- *          r5 = chatbox work area,
- *          r10 = toolkit.
- *
- * What it does:
- *   1. sets bit 0 of the chatbox 0x3E flag word (the original loads the
- *      immediate 1 directly; no named constant exists for this bit),
- *   2. copies byte 0x14 of the overworld player object into the chatbox
- *      work area at offset 0x3C,
- *   3. passes the command's operand byte (and the player object in r7) to
- *      owPlayer_RequestFixedAnimation_809E14C, whose result comes back in r1,
- *   4. advances the script pointer past the 3-byte command.
- *
- * Outputs: r0 = 0, r1 = owPlayer_RequestFixedAnimation_809E14C's result, r2 = copied player byte,
- *          r4 = advanced script pointer, r7 = player object pointer.
- *          Flags: N/Z from "mov r0,#0" (Z set, N clear), C/V left over
- *          from the ADDS on the script pointer. r5, r6 and lr preserved.
- */
-
-Next chatbox_cmd_playerFixedAnim_8041EE8(void) {
-    /* mark the flag bit for this command in the chatbox state */
-    R0 = 1; /* FLAGS_3E bit 0 */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: chatbox_setflags_3e has no typed C interface yet */
+static inline void call_chatbox_setflags_3e_chatbox_cmd_playerFixedAnim_8041EE8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(chatbox_setflags_3e);
+}
 
-    /* look up the overworld player object and copy its byte 0x14
-     * into the chatbox work area */
-    R7 = LD32(LD32(R10 + oToolkit_GameStatePtr) + oGameState_OverworldPlayerObjectPtr);
-    R2 = LD8(R7 + 0x14);
-    ST8(R5 + 0x3C, R2);
-
-    /* operand byte of the current script command. (The original's
-     * "cmp r0,#7 / bgt next-line" here is a no-op — both paths fall
-     * through, and the call below overwrites the flags anyway.) */
-    R0 = LD8(R4 + 2);
-
+typedef struct { u32 r3, r4, r5, r6, r7; } call_owPlayer_RequestFixedAnimation_809E14C_result;
+/* register form: generated wrapper: owPlayer_RequestFixedAnimation_809E14C has no typed C interface yet */
+static inline call_owPlayer_RequestFixedAnimation_809E14C_result call_owPlayer_RequestFixedAnimation_809E14C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(owPlayer_RequestFixedAnimation_809E14C);
+    return (call_owPlayer_RequestFixedAnimation_809E14C_result){ R3, R4, R5, R6, R7 };
+}
 
-    /* advance to the next 3-byte command. The increment's carry/overflow
-     * must survive, and mov r0,#0 afterwards forces N=0/Z=1 on top of
-     * them without touching C/V. */
-    u32 prevPos = R4;
-    R4 = prevPos + 3;
-    SET_FLAGS_ADD(prevPos, 3);
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
+#define CHATBOX_SAVED_PLAYER_STATE 0x3C  /* chatbox byte that keeps the player's old value */
+#define OW_PLAYER_STATE_14         0x14  /* overworld player byte saved before the animation */
 
+typedef struct {
+    u32 status;        /* command result: 0 */
+    u32 saved_state;   /* player byte copied into the chatbox */
+    u32 next_script;   /* script pointer past this 3-byte command */
+} PlayerFixedAnimResult;
+
+/* register form: the original holds the player object in r7 across this call, and the
+ * wrapper does not set r7, so r7 must be loaded here for it to end as the original leaves it. */
+static void request_fixed_animation(u32 animation, u32 player) {
+    R7 = player;
+    call_owPlayer_RequestFixedAnimation_809E14C(animation);
+}
+
+/* Text script command: put the overworld player into a fixed animation.
+ * The animation number is the command's third byte. */
+static PlayerFixedAnimResult cmd_player_fixed_anim(u32 script, u32 chatbox, u32 toolkit) {
+    PlayerFixedAnimResult result;
+
+    call_chatbox_setflags_3e_chatbox_cmd_playerFixedAnim_8041EE8(FLAGS_3E_UNK_0001, chatbox);
+
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+
+    result.saved_state = LD8(player + OW_PLAYER_STATE_14);
+    ST8(chatbox + CHATBOX_SAVED_PLAYER_STATE, result.saved_state);
+
+    request_fixed_animation(LD8(script + 2), player);
+
+    result.status = 0;
+    result.next_script = script + 3;
+    return result;
+}
+
+/* chatbox_cmd_playerFixedAnim_8041EE8(r4 = script, r5 = chatbox, r10 = toolkit) -> r0, r2, r4 */
+Next chatbox_cmd_playerFixedAnim_8041EE8(void) {
+    PlayerFixedAnimResult result = cmd_player_fixed_anim(R4, R5, R10);
+    R0 = result.status;
+    R2 = result.saved_state;
+    R4 = result.next_script;
     RETURN_TO_CALLER();
 }
 
@@ -4329,30 +4334,44 @@ Next chatbox_PlayScriptSoundCue_80422D4(void) {
 }
 
 /* ── chatbox_cmdPlayMusic_80422E8 ── */
-/* chatbox_cmdPlayMusic_80422E8(r4 = chatbox script pointer):
- * Play the music track given as a little-endian u16 in the current chatbox
- * script command, then advance the script pointer past the command.
- * Leaves r4 pointing at the next command and returns r0 = 1.
- * Flags on exit: n/z from "movs r0, #1", c/v from "adds r4, #4". */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlayMusic_result;
+/* register form: generated wrapper: PlayMusic has no typed C interface yet */
+static inline call_PlayMusic_result call_PlayMusic(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlayMusic);
+    return (call_PlayMusic_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+/* Register results of chatbox_cmdPlayMusic_80422E8 (r0 r2 r3 r4 r5 r6 r7 r10). */
+typedef struct {
+    u32 r0, r2, r3, r4, r5, r6, r7, r10;
+} ChatboxMusicRegs;
+
+/* Play the 16-bit song index stored at script_ptr+2 (low byte) and script_ptr+3 (high byte).
+ * Advances the script pointer past this 4-byte command and reports success (1). */
+static ChatboxMusicRegs chatbox_cmd_play_music(u32 script_ptr, u32 r2_in) {
+    u32 song = (u32)LD8(script_ptr + 2) | ((u32)LD8(script_ptr + 3) << 8);
+    call_PlayMusic_result played = call_PlayMusic(song, r2_in);
+
+    ChatboxMusicRegs out;
+    out.r0 = 1;                      /* command completed */
+    out.r2 = played.r2;
+    out.r3 = played.r3;
+    out.r4 = played.r4 + 4;          /* skip the 4-byte command */
+    out.r5 = played.r5;
+    out.r6 = played.r6;
+    out.r7 = played.r7;
+    out.r10 = played.r10;
+    return out;
+}
+
+/* chatbox_cmdPlayMusic_80422E8: 080422E8-080422FC THUMB, bn6f chatbox.s:5554 */
 Next chatbox_cmdPlayMusic_80422E8(void) {
-    u32 songLow  = LD8(R4 + 2);
-    u32 songHigh = LD8(R4 + 3);
-
-    /* Match the original's register state at the call: r1 holds the
-     * shifted high byte, r0 the full halfword. */
-    R1 = songHigh << 8;
-    R0 = songLow | R1;
-    GUEST_CALL(PlayMusic);      /* PlayMusic(song) */
-
-    {
-        u32 old = R4;
-        R4 = old + 4;
-        SET_FLAGS_ADD(old, 4);  /* c/v from "adds r4, #4" */
-    }
-
-    R0 = 1;
-    SET_FLAGS_NZ(R0);           /* n/z from "movs r0, #1" */
-
+    ChatboxMusicRegs out = chatbox_cmd_play_music(R4, R2);
+    R0 = out.r0, R2 = out.r2, R3 = out.r3, R4 = out.r4;
+    R5 = out.r5, R6 = out.r6, R7 = out.r7, R10 = out.r10;
     RETURN_TO_CALLER();
 }
 

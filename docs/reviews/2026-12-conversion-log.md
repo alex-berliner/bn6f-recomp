@@ -35,6 +35,7 @@ runs on the spare after each batch.
 | 2026-12-07 | convert+retype batch 22 | 40 | 40 | 39 | 288k | 24% / 75% -> 28% / 76% | cc-22-1: 123 of 123 | d970e919 |
 | 2026-12-07 | convert+retype batch 23 | 71 | 71 | 70 | 1273k | 28% / 76% -> 28% / 76% | cc-23-0: 123 of 123 | next commit |
 
+| 2026-12-08 | 48 named functions | 48 | 48 | 47 | 1.30M | 35% / 1% -> 1% / 2% | cc-24-8: 123 of 123 | PENDING-24 |
 Notes
 - Quota (5-hour / weekly, `tools/claude_usage.sh`): from retype batch 3 on the meter was read once per batch, at its commit; "before" is the reading at the commit of the batch run just before it (for batch 15, pilot part 2).
 - The ow_player pilot: owMapObject_handlePlayerInteract_809D9E0 passed its 40 captured calls and failed 21 routes; it was taken out.
