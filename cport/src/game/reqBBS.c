@@ -111,6 +111,126 @@ Next reqBBS_813E616(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── reqBBS_init_s_2005780 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline void call_ZeroFillByWord_reqBBS_init_s_2005780(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+}
+
+/* Request-BBS GUI layout, from the reqBBS_GUI offsets used in the disassembly. */
+#define REQ_BBS_GUI_SIZE               0x2C  /* bytes zero-filled at the start of reqBBS_GUI */
+#define REQ_BBS_GUI_UNK_04             0x04  /* holds the entry index */
+#define REQ_BBS_GUI_NUM_POINTS         0x0D
+#define REQ_BBS_GUI_TOTAL_POINTS_INDEX 0x0E
+#define REQ_BBS_GUI_UNK_0F             0x0F
+#define REQ_BBS_GUI_TEXTUAL_POINTERS   0x28  /* pointer to the current entry's text */
+#define REQ_BBS_TEXTUAL_ENTRY_SIZE     0x2C  /* bytes per reqBBS_textualPointers entry */
+
+/* Resets the request-BBS GUI for text entry `index`. The point-count bytes
+ * survive the reset; everything else in the GUI block is cleared, then the
+ * index is stored and the entry pointer is set to that entry's text.
+ * Returns reqBBS_textualPointers, which the original leaves in r2. */
+static u32 reqBBS_reset_gui_for_entry(u32 index) {
+    u32 gui = A_eReqBBSGui;
+
+    /* Keep the three point-count bytes across the clear. */
+    u8 numPoints = LD8(gui + REQ_BBS_GUI_NUM_POINTS);
+    u8 totalPointsIndex = LD8(gui + REQ_BBS_GUI_TOTAL_POINTS_INDEX);
+    u8 unk0F = LD8(gui + REQ_BBS_GUI_UNK_0F);
+
+    call_ZeroFillByWord_reqBBS_init_s_2005780(gui, REQ_BBS_GUI_SIZE);
+
+    ST8(gui + REQ_BBS_GUI_NUM_POINTS, numPoints);
+    ST8(gui + REQ_BBS_GUI_TOTAL_POINTS_INDEX, totalPointsIndex);
+    ST8(gui + REQ_BBS_GUI_UNK_0F, unk0F);
+    ST8(gui + REQ_BBS_GUI_UNK_04, index);
+
+    /* Point the entry pointer at this index's text. */
+    ST32(gui + REQ_BBS_GUI_TEXTUAL_POINTERS,
+         A_reqBBS_textualPointers + index * REQ_BBS_TEXTUAL_ENTRY_SIZE);
+
+    return A_reqBBS_textualPointers;
+}
+
+/* reqBBS_init_s_2005780(r0 = entry index) -> r2 = reqBBS_textualPointers */
+Next reqBBS_init_s_2005780(void) {
+    R2 = reqBBS_reset_gui_for_entry(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_subsystemCotnrol ── */
+/* reqBBS_subsystemCotnrol (0813F404-0813F474): runs the handler for the current
+ * ReqBBS subsystem. The handler address comes from ReqBBSSubSystemJumpTable at the
+ * byte stored in eReqBBSGui + SubsystemJumpTableOffset. */
+
+/* register form: the handler is guest code that may clobber r4-r9, r12 and lr.
+ * The original saves them with push {r4-r7,lr} and push {r1-r3} (where r1=r8,
+ * r2=r9, r3=r12), then restores them with the matching pops. This helper makes the
+ * same stack writes and reads, so memory and SP match the original. */
+static void call_reqbbs_handler(u32 handler, u32 table_offset, u32 gui) {
+    u32 saved_lr = LR;
+    u32 sp;
+
+    /* push {r4-r7,lr} */
+    sp = SP - 20;
+    ST32(sp, R4);
+    ST32(sp + 4, R5);
+    ST32(sp + 8, R6);
+    ST32(sp + 12, R7);
+    ST32(sp + 16, saved_lr);
+    SP = sp;
+
+    /* push {r1-r3}: mov r1,r8 / mov r2,r9 / mov r3,r12 happen first */
+    sp = SP - 12;
+    ST32(sp, R8);
+    ST32(sp + 4, R9);
+    ST32(sp + 8, R12);
+    SP = sp;
+
+    /* The handler sees r0 = its address, r1 = table offset, r2 = r9, r3 = r12,
+     * r5 = the GUI struct. */
+    R0 = handler;
+    R1 = table_offset;
+    R2 = R9;
+    R3 = R12;
+    R5 = gui;
+    GUEST_CALL_ADDR(handler);
+
+    /* pop {r1-r3}, then mov r8,r1 / mov r9,r2 / mov r12,r3 */
+    sp = SP;
+    R8 = LD32(sp);
+    R9 = LD32(sp + 4);
+    R12 = LD32(sp + 8);
+    SP = sp + 12;
+
+    /* pop {r4-r7,pc}: the saved lr becomes the return address */
+    sp = SP;
+    R4 = LD32(sp);
+    R5 = LD32(sp + 4);
+    R6 = LD32(sp + 8);
+    R7 = LD32(sp + 12);
+    LR = LD32(sp + 16);
+    SP = sp + 20;
+}
+
+/* Reads the current subsystem's jump-table offset and handler, then runs the handler. */
+static void reqbbs_subsystem_control(void) {
+    u32 gui = A_eReqBBSGui;
+    u32 table_offset = LD8(gui + oReqBBSGui_SubsystemJumpTableOffset);
+    u32 handler = LD32(A_ReqBBSSubSystemJumpTable + table_offset);
+    call_reqbbs_handler(handler, table_offset, gui);
+}
+
+/* Outputs r4-r9 and r12 are restored by the helper, so the adapter writes no results.
+ * r10 and r11 are left as the handler leaves them. */
+Next reqBBS_subsystemCotnrol(void) {
+    reqbbs_subsystem_control();
+    RETURN_TO_CALLER();
+}
+
 /* ── OpenReqBBSMenu813F474 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_OpenReqBBSMenu813F474;
@@ -1837,6 +1957,61 @@ Next reqBBS_813FEB0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── reqBBS_renderRequestNames ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_reqBBS_renderRequestNames;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_reqBBS_renderRequestNames call_renderTextGfx_8045F8C_reqBBS_renderRequestNames(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_reqBBS_renderRequestNames){ R8, R9, R10, R11, R12 };
+}
+
+#define REQBBS_NAME_COUNT   8
+#define REQBBS_NAME_STRIDE  0x800   /* bytes between name slots in both buffers (0x80 << 4) */
+#define REQBBS_NAME_STYLE   0x17
+#define REQBBS_NAME_FLAG    1
+
+/* Renders the 8 request names for entry_index into the decomp buffer and VRAM.
+ * owner is the caller's object; its +0x28 field points at the request data.
+ * The original's epilogue restores the entry r5, so it is not returned here. */
+static void render_request_names(u32 entry_index, u32 owner) {
+    u32 request_table = entry_index + A_reqBBS_eRequestEntriesIDs;
+    u32 request_data = LD32(LD32(owner + 0x28));
+    u32 dest_gfx = A_eDecompBuffer2013A00;
+    u32 dest_vram = 0x6004000;
+    u32 i;
+
+    for (i = 0; i < REQBBS_NAME_COUNT; i++) {
+        u32 request_id = LD8(request_table + i);
+        call_renderTextGfx_8045F8C_reqBBS_renderRequestNames(request_data, request_id, dest_gfx, dest_vram,
+                                   REQBBS_NAME_STYLE, REQBBS_NAME_FLAG,
+                                   A_dword_86A5D60, 0);
+        dest_gfx += REQBBS_NAME_STRIDE;
+        dest_vram += REQBBS_NAME_STRIDE;
+    }
+}
+
+/* reqBBS_renderRequestNames(r0 = entry index, r5 = owner) -> no outputs; r4-r7 preserved */
+Next reqBBS_renderRequestNames(void) {
+    /* register form: the renderTextGfx wrapper overwrites r4-r7 with its own arguments,
+     * while the original's push/pop {r4-r7} restores the entry values, so restore them here */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    render_request_names(R0, saved_r5);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── reqBBS_anim_814004C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_TestEventFlag_result_reqBBS_anim_814004C;
@@ -2286,6 +2461,54 @@ Next reqBBS_drawChatbox_dup1(void) {
     draw_chatbox_tiles();
     R4 = saved_r4;
     R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_renderSelectedEntry_HeaderText ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_renderTextGfx_8045F8C_result_reqBBS_renderSelectedEntry_HeaderText;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_reqBBS_renderSelectedEntry_HeaderText call_renderTextGfx_8045F8C_reqBBS_renderSelectedEntry_HeaderText(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_reqBBS_renderSelectedEntry_HeaderText){ R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Draws the header text for the currently selected request entry.
+ * The entry ID is indexed by page position plus cursor position. */
+static void render_selected_entry_header(u32 gui) {
+    u16 page_pos = LD16(gui + oReqBBSGui_PagePos);
+    u16 cursor_pos = LD16(gui + oReqBBSGui_CursorPos);
+    u32 entry_index = (u32)page_pos + cursor_pos;
+    u8 entry_id = LD8(A_reqBBS_eRequestEntriesIDs + entry_index);
+
+    /* GUI field 0x28 points to the textual pointer table; its first entry is the text source. */
+    u32 text_table = LD32(gui + 0x28);
+    u32 text_ptr = LD32(text_table);
+
+    /* Render into the text graphics buffer with the original's fixed arguments. */
+    call_renderTextGfx_8045F8C_reqBBS_renderSelectedEntry_HeaderText(text_ptr, entry_id, A_byte_201B200, 0x6008400,
+                               0x17, 1, A_dword_86A5D60, 0);
+}
+
+/* Adapter: r5 = GUI struct pointer. The callee's argument setup overwrites r4-r7,
+ * so their entry values are saved and restored, as the original's pop does.
+ * r5 is an output and receives its entry value back. r10 and r11 are left as the callee returns them. */
+Next reqBBS_renderSelectedEntry_HeaderText(void) {
+    /* register form: the wrapper's argument setup overwrites the preserved r4-r7; restore their entry values as the original's pop does */
+    u32 preserved[4] = { R4, R5, R6, R7 };
+    render_selected_entry_header(R5);
+    R4 = preserved[0];
+    R5 = preserved[1];
+    R6 = preserved[2];
+    R7 = preserved[3];
     RETURN_TO_CALLER();
 }
 
@@ -3335,6 +3558,37 @@ static void set_reqbbs_event_flags(void) {
 /* reqBBS_setFlags_8140A24: no result in r0 beyond 0; r1 r2 r3 r5 are left by the callee. */
 Next reqBBS_setFlags_8140A24(void) {
     set_reqbbs_event_flags();
+    R0 = 0;
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_setFlags_8140A40 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5; } call_SetEventFlagRangeFromImmediate_result_reqBBS_setFlags_8140A40;
+/* register form: generated wrapper: SetEventFlagRangeFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagRangeFromImmediate_result_reqBBS_setFlags_8140A40 call_SetEventFlagRangeFromImmediate_reqBBS_setFlags_8140A40(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetEventFlagRangeFromImmediate);
+    return (call_SetEventFlagRangeFromImmediate_result_reqBBS_setFlags_8140A40){ R1, R2, R3, R4, R5 };
+}
+
+/* Event flag ranges that the request BBS sets on entry (bn6f reqBBS.s). */
+#define EVENT_16F3_ENTRY_IDX 0x16
+#define EVENT_16F3_BYTE_IDX  0xF3
+#define EVENT_16C0_ENTRY_IDX 0x16
+#define EVENT_16C0_BYTE_IDX  0xC0
+
+/* Sets the EVENT_16F3 range (13 entries) and the EVENT_16C0 range (16 entries). */
+static void set_reqbbs_event_flags_reqBBS_setFlags_8140A40(void) {
+    call_SetEventFlagRangeFromImmediate_reqBBS_setFlags_8140A40(EVENT_16F3_ENTRY_IDX, EVENT_16F3_BYTE_IDX, 0xD);
+    call_SetEventFlagRangeFromImmediate_reqBBS_setFlags_8140A40(EVENT_16C0_ENTRY_IDX, EVENT_16C0_BYTE_IDX, 0x10);
+}
+
+/* reqBBS_setFlags_8140A40: returns 0 in r0. The callee leaves r1 r2 r3 r5 as they are. */
+Next reqBBS_setFlags_8140A40(void) {
+    set_reqbbs_event_flags_reqBBS_setFlags_8140A40();
     R0 = 0;
     RETURN_TO_CALLER();
 }

@@ -2537,6 +2537,68 @@ Next battle_despawnEnemyObject(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── spawnIllusionObject_80E33FA ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5; } call_object_spawnType4_result_spawnIllusionObject_80E33FA;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_spawnIllusionObject_80E33FA call_object_spawnType4_spawnIllusionObject_80E33FA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_spawnIllusionObject_80E33FA){ R1, R2, R3, R4, R5 };
+}
+
+/* Registers the original leaves behind after spawning an illusion object. */
+typedef struct {
+    u32 r0, r1, r2, r3, r5;
+} illusion_spawn_result;
+
+/* Spawn a 0x28-byte object of type 4. If the spawn returns NULL, nothing is written.
+ * Otherwise the new object links to the parent, copies the parent's alliance,
+ * stores the two extra vars and sets header flag 4. */
+static illusion_spawn_result spawn_illusion_object(u32 r1, u32 r2, u32 r3, u32 r4,
+                                                   u32 parent, u32 extra0, u32 extra1) {
+    call_object_spawnType4_result_spawnIllusionObject_80E33FA spawned = call_object_spawnType4_spawnIllusionObject_80E33FA(0x28, r1, r2, r3, r4);
+    u32 object = spawned.r5;
+
+    illusion_spawn_result out;
+    out.r0 = object;
+    out.r1 = spawned.r1;
+    out.r2 = spawned.r2;
+    out.r3 = spawned.r3;
+    out.r5 = parent;              /* the original restores its saved r5 (the parent) */
+
+    if (object == 0)
+        return out;
+
+    ST32(object + oBattleObject_RelatedObject1Ptr, parent);
+    ST32(object + oBattleObject_ExtraVars, extra0);
+    ST32(object + oBattleObject_ExtraVars + 4, extra1);
+    ST8(object + oBattleObject_Alliance, LD8(parent + oBattleObject_Alliance));
+
+    /* Set bit 2 in the object's header flags. */
+    u8 flags = (u8)(LD8(object + oObjectHeader_Flags) | 4);
+    ST8(object + oObjectHeader_Flags, flags);
+    out.r1 = flags;
+    out.r2 = 4;
+    return out;
+}
+
+/* spawnIllusionObject_80E33FA(r1..r4 = spawn args, r5 = parent, r6/r7 = extra vars)
+ * -> r0 = new object or 0, r1/r2/r3 as left by the spawn, r5 = parent. */
+Next spawnIllusionObject_80E33FA(void) {
+    illusion_spawn_result res = spawn_illusion_object(R1, R2, R3, R4, R5, R6, R7);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    R5 = res.r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_objectSetExtraVar3_80E341E ── */
 /* Store a value into a battle object's scratch slot 3 of its extra-vars block
  * (used by the AI as a general-purpose memory cell). */

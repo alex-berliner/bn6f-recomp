@@ -2456,6 +2456,94 @@ Next spawnEnemy_80073E2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── spawnMysteryData_8007424 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result){ R0, R2, R3, R7 };
+}
+
+typedef struct { u32 r0, r7; } call_rng_pickRandomHalfwordFromTableEntry_80DA9FE_result;
+/* register form: generated wrapper: rng_pickRandomHalfwordFromTableEntry_80DA9FE has no typed C interface yet */
+static inline call_rng_pickRandomHalfwordFromTableEntry_80DA9FE_result call_rng_pickRandomHalfwordFromTableEntry_80DA9FE(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(rng_pickRandomHalfwordFromTableEntry_80DA9FE);
+    return (call_rng_pickRandomHalfwordFromTableEntry_80DA9FE_result){ R0, R7 };
+}
+
+typedef struct { u32 r5, r6, r7; } call_battle_spawnTypeA9ObjectAtPanel_80DA9DC_result;
+/* register form: generated wrapper: battle_spawnTypeA9ObjectAtPanel_80DA9DC has no typed C interface yet */
+static inline call_battle_spawnTypeA9ObjectAtPanel_80DA9DC_result call_battle_spawnTypeA9ObjectAtPanel_80DA9DC(u32 r0, u32 r1, u32 r2, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R4 = r4;
+    GUEST_CALL(battle_spawnTypeA9ObjectAtPanel_80DA9DC);
+    return (call_battle_spawnTypeA9ObjectAtPanel_80DA9DC_result){ R5, R6, R7 };
+}
+
+/* spawnMysteryData_8007424: roll once against the low nibble of byte 2 of the
+ * EnemySetup record. If the roll beats it, spawn a mystery-data object on the
+ * panel given by byte 1, using a random entry from the table selected by the
+ * high nibble of byte 2.
+ * r4 and r5 are passed in only so they can be returned unchanged on the paths
+ * that do not touch them (the original restores r4 with its pop). */
+typedef struct {
+    u32 r4, r5, r6, r7;
+} MysteryDataResult;
+
+static MysteryDataResult spawn_mystery_data(u32 setup, u32 r4_entry, u32 r5_entry) {
+    MysteryDataResult res;
+
+    call_GetPositiveSignedRNG_result rng = call_GetPositiveSignedRNG();
+    /* BIOS Div by 15: remainder takes the sign of the dividend, as C's % does. */
+    s32 roll_remainder = (s32)rng.r0 % 15;
+
+    u8 spawn_byte = (u8)LD8(setup + 2);
+
+    /* Default result: nothing spawned. r4/r5 unchanged, r6 is the setup pointer,
+     * r7 is left by GetPositiveSignedRNG. */
+    res.r4 = r4_entry;
+    res.r5 = r5_entry;
+    res.r6 = setup;
+    res.r7 = rng.r7;
+
+    if ((s32)spawn_byte <= roll_remainder)
+        return res;
+
+    /* High nibble picks the random halfword from the table. */
+    u32 table_index = spawn_byte >> 4;
+    call_rng_pickRandomHalfwordFromTableEntry_80DA9FE_result pick =
+        call_rng_pickRandomHalfwordFromTableEntry_80DA9FE(table_index);
+
+    /* Byte 1: high nibble is the panel row, low 3 bits are the panel column. */
+    u8 panel_byte = (u8)LD8(setup + 1);
+    u32 panel_y = panel_byte >> 4;
+    u32 panel_x = panel_byte & 7;
+
+    call_battle_spawnTypeA9ObjectAtPanel_80DA9DC_result spawn =
+        call_battle_spawnTypeA9ObjectAtPanel_80DA9DC(panel_x, panel_y, 0, pick.r0);
+
+    /* The original restores r4 from its stack save, so it returns to the entry value. */
+    res.r4 = r4_entry;
+    res.r5 = spawn.r5;
+    res.r6 = spawn.r6;
+    res.r7 = spawn.r7;
+    return res;
+}
+
+/* spawnMysteryData_8007424: r6 = EnemySetup* -> r4 r5 r6 r7 */
+Next spawnMysteryData_8007424(void) {
+    MysteryDataResult res = spawn_mystery_data(R6, R4, R5);
+    R4 = res.r4;
+    R5 = res.r5;
+    R6 = res.r6;
+    R7 = res.r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── spawnMetalCube_800748A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3; } call_object_getPanelParameters_result;

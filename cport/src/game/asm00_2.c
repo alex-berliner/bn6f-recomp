@@ -1803,6 +1803,54 @@ Next object_setDefaultCounterTime(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── setChipsForPlayerObjects_800FDC0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4; } call_setChipsForPlayerObject_800FDEA_result;
+/* register form: generated wrapper: setChipsForPlayerObject_800FDEA has no typed C interface yet */
+static inline call_setChipsForPlayerObject_800FDEA_result call_setChipsForPlayerObject_800FDEA(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(setChipsForPlayerObject_800FDEA);
+    return (call_setChipsForPlayerObject_800FDEA_result){ R4 };
+}
+
+#define ALIVE_PLAYER_ACTOR_SLOTS 8
+#define ACTOR_TYPE_WITH_CHIPS 2
+
+/* The caller's r4 and r5, which this function hands back unchanged. */
+typedef struct {
+    u32 r4;
+    u32 r5;
+} SavedRegisters;
+
+/* Set up the chips of every alive player actor whose AI data marks it as actor type 2.
+ * The per-object call changes r4 and r5, so their incoming values are returned. */
+static SavedRegisters set_chips_for_player_objects(u32 toolkit, SavedRegisters saved) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 actor_slot = battle_state + oBattleState_AlivePlayerActors;
+
+    for (s32 i = 0; i < ALIVE_PLAYER_ACTOR_SLOTS; i++, actor_slot += 4) {
+        u32 object = LD32(actor_slot);
+        if (object == 0)
+            continue;
+
+        u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
+        if (ai_data == 0)
+            continue;
+
+        if (LD8(ai_data + oAIData_ActorType) == ACTOR_TYPE_WITH_CHIPS)
+            call_setChipsForPlayerObject_800FDEA(object);
+    }
+    return saved;
+}
+
+/* setChipsForPlayerObjects_800FDC0(r10 = toolkit); r4, r5, r6 are preserved */
+Next setChipsForPlayerObjects_800FDC0(void) {
+    SavedRegisters saved = set_chips_for_player_objects(R10, (SavedRegisters){ R4, R5 });
+    R4 = saved.r4;
+    R5 = saved.r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── setChipsForPlayerObject_800FDEA ── */
 /* setChipsForPlayerObject_800FDEA(r5 = battle object):
  * Record on a battle object which chips it holds from its alliance's battle

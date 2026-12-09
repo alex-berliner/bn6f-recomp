@@ -456,6 +456,137 @@ Next decompSprites_80029A8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_decompressTemp ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_sprite_clearSlot_8002BCC_result;
+/* register form: generated wrapper: sprite_clearSlot_8002BCC has no typed C interface yet */
+static inline call_sprite_clearSlot_8002BCC_result call_sprite_clearSlot_8002BCC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_clearSlot_8002BCC);
+    return (call_sprite_clearSlot_8002BCC_result){ R0, R5 };
+}
+
+/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
+static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompressTemp(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+}
+
+/* sprite_decompressTemp (08002B30, bn6f sprite.s:821).
+ * The sprite key is (r0 << 8) | r1. If the key is not yet in the slot's 12-entry
+ * key list and its LZ77 data fits below the buffer limit, the data is decompressed
+ * to the slot's free pointer and the key is recorded.
+ * Returns r0 = 1 on success, 0 on failure. r1..r3 on exit hold the entry values of
+ * r8, r9, r12; r4..r9 and r12 are unchanged. */
+
+#define SLOT_KEY_LIST_OFFSET   4        /* 12 halfword keys follow the count byte */
+#define SLOT_KEY_LIST_BYTES    0x18     /* 12 entries * 2 bytes */
+#define SLOT_DEST_LIST_OFFSET  0x1C     /* 12 destination pointers, 4 bytes each */
+#define SLOT_MAX_ENTRIES       0xC
+#define SLOT_FREE_PTR_OFFSET   (A_dword_200DCEC - A_byte_200DCA0)
+#define SLOT_BUFFER_LIMIT      A_dword_2033000
+
+/* Result of the lookup/decompress step. cmp_a and cmp_b are the operands of the
+ * last flag-setting compare on that path (SET_FLAGS_CMP gives the C and V flags). */
+typedef struct {
+    u32 loaded;
+    u32 cmp_a, cmp_b;
+} DecompressOutcome;
+
+typedef struct {
+    u32 loaded;          /* r0 on exit */
+    u32 cmp_a, cmp_b;    /* operands of the last flag-setting compare */
+    u32 r5;              /* r5 on exit: entry value, restored by the original's pop */
+    u32 r1, r2, r3;      /* r1..r3 on exit: entry r8, r9, r12, restored by the original's pops */
+} SpriteDecompressResult;
+
+static DecompressOutcome outcome(u32 loaded, u32 cmp_a, u32 cmp_b) {
+    DecompressOutcome out;
+    out.loaded = loaded;
+    out.cmp_a = cmp_a;
+    out.cmp_b = cmp_b;
+    return out;
+}
+
+/* Checks the slot's key list and, for a new key, decompresses its data.
+ * key: the sprite key returned by sprite_clearSlot_8002BCC (r0).
+ * slot: the slot pointer returned by sprite_clearSlot_8002BCC (r5). */
+static DecompressOutcome decompress_new_sprite(u32 key, u32 slot) {
+    u32 free_ptr = LD32(slot + SLOT_FREE_PTR_OFFSET);
+    u32 i;
+
+    /* Key already listed in this slot: nothing to do. */
+    for (i = 0; i < SLOT_KEY_LIST_BYTES; i += 2) {
+        u32 listed = LD16(slot + SLOT_KEY_LIST_OFFSET + i);
+        if (key == listed)
+            return outcome(0, key, listed);
+    }
+
+    /* Look up the compressed data. The sprite has data only when bit 31 is set. */
+    u32 table = LD32(A_SpritePointersList + (key >> 8));
+    u32 data_word = LD32(table + ((key & 0xFF) << 2));
+    if ((s32)data_word >= 0)
+        return outcome(0, data_word, 0);
+    u32 src = data_word & 0x7FFFFFFF;
+
+    /* The decompressed size is in the LZ77 header. It must stay below the buffer limit. */
+    u32 size = LD32(src) >> 8;
+    u32 new_free = free_ptr + size;
+    if ((s32)new_free >= (s32)SLOT_BUFFER_LIMIT)
+        return outcome(0, new_free, SLOT_BUFFER_LIMIT);
+
+    /* The slot must have room for one more entry. */
+    u32 count = LD8(slot);
+    if ((s32)count >= SLOT_MAX_ENTRIES)
+        return outcome(0, count, SLOT_MAX_ENTRIES);
+
+    /* Record the key and the destination (free pointer + 4), then decompress into free_ptr.
+     * The slot count is not changed here. */
+    ST16(slot + SLOT_KEY_LIST_OFFSET + count * 2, key);
+    ST32(slot + SLOT_DEST_LIST_OFFSET + count * 4, free_ptr + 4);
+    call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompressTemp(src, free_ptr);
+
+    /* Last flag-setting op on this path: SUBS of (free_ptr + 4) by 4. */
+    return outcome(1, free_ptr + 4, 4);
+}
+
+static SpriteDecompressResult sprite_decompress_temp(u32 entry_r0, u32 entry_r1,
+                                                     u32 entry_r5, u32 entry_r8,
+                                                     u32 entry_r9, u32 entry_r12) {
+    SpriteDecompressResult res;
+    DecompressOutcome done;
+    call_sprite_clearSlot_8002BCC_result cleared;
+
+    /* register form: sprite_clearSlot_8002BCC reads the shifted key from r0, but its
+     * generated wrapper only takes r5, so r0 must be set in the guest register first. */
+    R0 = (entry_r0 << 8) | entry_r1;
+    cleared = call_sprite_clearSlot_8002BCC(A_byte_200DCA0);
+
+    done = decompress_new_sprite(cleared.r0, cleared.r5);
+
+    res.loaded = done.loaded;
+    res.cmp_a = done.cmp_a;
+    res.cmp_b = done.cmp_b;
+    res.r5 = entry_r5;
+    res.r1 = entry_r8;
+    res.r2 = entry_r9;
+    res.r3 = entry_r12;
+    return res;
+}
+
+/* sprite_decompressTemp: r0 = result, r1..r3 = entry r8, r9, r12, r5 restored, C/V from the last compare. */
+Next sprite_decompressTemp(void) {
+    SpriteDecompressResult res = sprite_decompress_temp(R0, R1, R5, R8, R9, R12);
+    R0 = res.loaded;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    R5 = res.r5;
+    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_clearSlot_8002BCC ── */
 /* Reset one sprite slot. The byte at `base` is the slot index. The 16-bit entry
  * at base + 4 + 2*index is set to 0x7FFF, and the 32-bit entry at
@@ -533,6 +664,43 @@ Next sprite_setAlpha_8002c7a(void) {
     R3 = res.r3;
     SET_FLAGS_CMP(0, res.neg_src);
     SET_FLAGS_NZ(res.r0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_disableAlpha ── */
+/* sprite_disableAlpha: clears the alpha bits (0x0C) in the sprite flags of an object's sprite.
+ * The sprite block sits at the object base plus the high nibble of the header's
+ * TypeAndSpriteOffset byte, in 16-byte steps.
+ * Returns the sprite address, the updated flags, and the offset used for the
+ * ADDS-style carry/overflow flags. */
+typedef struct {
+    u32 offset;   /* high nibble of the type/offset byte, scaled to bytes (16-byte steps) */
+    u32 sprite;   /* object base + offset: address of the sprite block */
+    u32 flags;    /* sprite flags with the alpha bits cleared */
+} SpriteAlphaResult;
+
+static SpriteAlphaResult disable_sprite_alpha(u32 object) {
+    SpriteAlphaResult result;
+    u32 type_and_offset = LD8(object + oObjectHeader_TypeAndSpriteOffset);
+
+    /* Keep only the high nibble, scaled to bytes. */
+    result.offset = type_and_offset & 0xF0;
+    result.sprite = object + result.offset;
+
+    /* Clear the alpha bits (0x0C) in the sprite flags and write them back. */
+    result.flags = LD8(result.sprite + oObjectSprite_SpriteFlags) & ~0x0Cu;
+    ST8(result.sprite + oObjectSprite_SpriteFlags, result.flags);
+
+    return result;
+}
+
+/* sprite_disableAlpha(r5 = object) -> r1 = new sprite flags, r3 = sprite address.
+ * C and V come from the address calculation (ADDS offset, object), as in the original. */
+Next sprite_disableAlpha(void) {
+    SpriteAlphaResult res = disable_sprite_alpha(R5);
+    R1 = res.flags;
+    R3 = res.sprite;
+    SET_FLAGS_ADD(res.offset, R5);
     RETURN_TO_CALLER();
 }
 

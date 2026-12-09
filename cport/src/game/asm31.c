@@ -4890,6 +4890,70 @@ Next battleObject_updateSprite_80C464C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── spawn_t1_0x47_probablyGeneric_80C468C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r4, r5, r6, r7; } call_object_spawnType1_result_spawn_t1_0x47_probablyGeneric_80C468C;
+/* register form: generated wrapper: object_spawnType1 has no typed C interface yet */
+static inline call_object_spawnType1_result_spawn_t1_0x47_probablyGeneric_80C468C call_object_spawnType1_spawn_t1_0x47_probablyGeneric_80C468C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType1);
+    return (call_object_spawnType1_result_spawn_t1_0x47_probablyGeneric_80C468C){ R1, R4, R5, R6, R7 };
+}
+
+enum {
+    SPAWNED_OBJECT_ID = 0x57,   /* type-1 object index passed to the spawner */
+    SPAWNED_FLAG_BIT  = 0x04,   /* header flag set on the new object */
+};
+
+typedef struct {
+    u32 object;     /* the new object, or 0 if none could be spawned */
+    u32 r1;         /* new header flags, or what the spawner left in r1 */
+    u32 r2;         /* the flag bit, or the first extra var if nothing spawned */
+    u32 extra_var1; /* second extra var, handed back unchanged */
+    u32 parent;     /* spawning object, handed back unchanged */
+} ChildSpawn;
+
+/* Spawn object 0x57 as a child of `parent`: link it back to the parent, copy the
+ * parent's alliance, store two extra vars and set a header flag. */
+static ChildSpawn spawn_child_object(u32 x, u32 y, u32 z, u32 params, u32 parent) {
+    call_object_spawnType1_result_spawn_t1_0x47_probablyGeneric_80C468C spawned =
+        call_object_spawnType1_spawn_t1_0x47_probablyGeneric_80C468C(SPAWNED_OBJECT_ID, x, y, z, params);
+    u32 child = spawned.r5;
+    ChildSpawn result = { child, spawned.r1, y, z, parent };
+
+    if (child == 0)
+        return result;
+
+    ST32(child + oBattleObject_RelatedObject1Ptr, parent);
+    ST8(child + oBattleObject_Alliance, LD8(parent + oBattleObject_Alliance));
+    /* the y and z arguments double as the child's first two extra vars */
+    ST32(child + oBattleObject_ExtraVars, y);
+    ST32(child + oBattleObject_ExtraVars + 4, z);
+
+    u32 flags = LD8(child + oObjectHeader_Flags) | SPAWNED_FLAG_BIT;
+    ST8(child + oObjectHeader_Flags, flags);
+
+    result.r1 = flags;
+    result.r2 = SPAWNED_FLAG_BIT;
+    return result;
+}
+
+/* spawn_t1_0x47(r1 = x, r2 = y, r3 = z, r4 = params, r5 = parent) -> r0 = new object or 0 */
+Next spawn_t1_0x47_probablyGeneric_80C468C(void) {
+    ChildSpawn spawn = spawn_child_object(R1, R2, R3, R4, R5);
+    R0 = spawn.object;
+    R1 = spawn.r1;
+    R2 = spawn.r2;
+    R3 = spawn.extra_var1;
+    R5 = spawn.parent;
+    SET_FLAGS_ADD(R0, 0);   /* C and V clear, from `mov r0, r5` */
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_setObjectStateActionPhase8 ── */
 /* Advance an object into action phase 8: store the phase and report it in r1. */
 static u32 battle_setObjectStateActionPhase8_impl(u32 object) {
@@ -9645,6 +9709,91 @@ Next battle_refreshObjectCollisionFromExtraVars_80C6AB8(void) {
         R0 = statusEffect;
         GUEST_CALL(object_setCollisionStatusEffect1);
     }
+    RETURN_TO_CALLER();
+}
+
+/* ── spawn_t3_0x12_80C6ADA ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_spawn_t3_0x12_80C6ADA;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_spawn_t3_0x12_80C6ADA call_object_spawnType3_spawn_t3_0x12_80C6ADA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_spawn_t3_0x12_80C6ADA){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1; } call_BasicBattleObjectInitialize_result;
+/* register form: generated wrapper: BasicBattleObjectInitialize has no typed C interface yet */
+static inline call_BasicBattleObjectInitialize_result call_BasicBattleObjectInitialize(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(BasicBattleObjectInitialize);
+    return (call_BasicBattleObjectInitialize_result){ R1 };
+}
+
+/* spawn_t3_0x12_80C6ADA (080C6ADA): spawn a type-3 object with ID 0x12, then
+ * initialize it with BasicBattleObjectInitialize if the spawn returned a
+ * nonzero handle in r5.
+ *
+ * Entry: r0-r2 are saved and r3/r4 are passed through unchanged. After the spawn
+ * the original restores r1-r3 and r5 from the stack, so r1 = entry r0,
+ * r2 = entry r1, r3 = entry r2, r5 = entry r5, whatever the spawn returned. */
+
+#define OBJECT_SPAWN_TYPE3_ID 0x12
+
+typedef struct {
+    u32 r1;
+    u32 r2;
+    u32 r3;
+    u32 r5;
+    u32 r7;
+} SpawnT3Result;
+
+static SpawnT3Result spawn_t3_then_init(u32 saved_r0, u32 saved_r1, u32 saved_r2,
+                                        u32 arg3, u32 arg4, u32 saved_r5) {
+    call_object_spawnType3_result_spawn_t3_0x12_80C6ADA spawned =
+        call_object_spawnType3_spawn_t3_0x12_80C6ADA(OBJECT_SPAWN_TYPE3_ID, saved_r1, saved_r2, arg3, arg4);
+
+    /* Values restored from the stack, which the spawn call does not change. */
+    SpawnT3Result out;
+    out.r1 = saved_r0;
+    out.r2 = saved_r1;
+    out.r3 = saved_r2;
+    out.r5 = saved_r5;
+    out.r7 = spawned.r7;
+
+    /* The original branches on the flags from `mov r0, r5` (the spawn's r5).
+     * Zero means nothing was spawned, so skip the initialization. */
+    if (spawned.r5 != 0) {
+        /* r0 = spawn handle, r1-r3 = saved entry r0-r2, r5 = saved entry r5,
+         * r6 = r6 as returned by the spawn. */
+        call_BasicBattleObjectInitialize_result init =
+            call_BasicBattleObjectInitialize(spawned.r5, saved_r0, saved_r1, saved_r2,
+                                             saved_r5, spawned.r6);
+        /* Only r1 is visible through the wrapper. The original's r2, r3, r5 and r7
+         * after this call are whatever BasicBattleObjectInitialize leaves, so
+         * they keep the values set above. */
+        out.r1 = init.r1;
+    }
+    return out;
+}
+
+/* spawn_t3_0x12_80C6ADA: r0 r1 r2 r3 r4 r5 r6 lr in, r1 r2 r3 r5 r7 out */
+Next spawn_t3_0x12_80C6ADA(void) {
+    SpawnT3Result out = spawn_t3_then_init(R0, R1, R2, R3, R4, R5);
+    R1 = out.r1;
+    R2 = out.r2;
+    R3 = out.r3;
+    R5 = out.r5;
+    R7 = out.r7;
     RETURN_TO_CALLER();
 }
 

@@ -12820,6 +12820,59 @@ Next npc_updateState23(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_applyAnimRequest ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sprite_applyAnimRequest(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r4, r5; } call_sprite_loadAnimationData_result_sprite_applyAnimRequest;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sprite_applyAnimRequest call_sprite_loadAnimationData_sprite_applyAnimRequest(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_sprite_applyAnimRequest){ R4, R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_applyAnimRequest;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sprite_applyAnimRequest call_sprite_update_sprite_applyAnimRequest(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sprite_applyAnimRequest){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sprite_applyAnimRequest: 08118A88-08118AA8 THUMB, bn6f asm32.s:22732
+ *
+ * Marks the sprite's animation request as pending. If the requested animation
+ * (byte +0x0D) differs from the current one (byte +0x0C), switch to it and
+ * load its data. Then always update the sprite.
+ * Returns the sprite pointer unchanged (r5). */
+static u32 sprite_apply_anim_request(u32 sprite) {
+    ST8(sprite, 1);                              /* mark request pending */
+    ST8(sprite + 0xC, 0);                        /* clear current animation */
+
+    u8 current_anim = LD8(sprite + 0xC);
+    u8 requested_anim = LD8(sprite + 0xD);
+
+    if (current_anim != requested_anim) {
+        call_sprite_setAnimation_sprite_applyAnimRequest(current_anim, sprite);
+        call_sprite_loadAnimationData_sprite_applyAnimRequest(sprite);
+    }
+
+    call_sprite_update_sprite_applyAnimRequest(sprite);
+    return sprite;
+}
+
+/* Thin adapter: r5 = sprite pointer, in and out. */
+Next sprite_applyAnimRequest(void) {
+    R5 = sprite_apply_anim_request(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── table_getNextLinkedRecord_8118B98 ── */
 /* Step from one record of a linked table to the next: the high nibble of
  * the byte at offset 2 within each record holds the stride (in units of

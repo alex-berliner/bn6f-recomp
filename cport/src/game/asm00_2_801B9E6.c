@@ -1326,6 +1326,56 @@ Next battle_dispatchFlaggedUpdates_801BEE0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── runFlaggedCallbacks_801BF64 ── */
+/* Calls one callback through its Thumb code address. The original keeps the loop
+ * cursor in r6 and the remaining mask in r7 across the call, and the callback may read
+ * them, so they are set for the call. The original's pop restores the caller's r5-r7
+ * and lr, so they are saved and put back here.
+ * register form: the callee reads r5-r7 and lr as the original leaves them, so the
+ * guest registers are set and restored around GUEST_CALL_ADDR. */
+static void call_callback(u32 code_address, u32 eStruct, u32 cursor, u32 mask_bits) {
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_lr = LR;
+    R5 = eStruct;
+    R6 = cursor;
+    R7 = mask_bits;
+    GUEST_CALL_ADDR(code_address);
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    LR = saved_lr;
+}
+
+/* Walks the flag mask at eStruct2035280+0x44 from bit 0 upward. Each set bit calls the
+ * callback at entry i of the table at off_801BF88. The walk stops once the remaining
+ * mask is zero. */
+static void run_flagged_callbacks(void) {
+    u32 eStruct = A_eStruct2035280;
+    u32 mask = LD32(eStruct + 0x44);
+    u32 entry = A_off_801BF88;
+
+    for (;;) {
+        u32 bit = mask & 1u;
+        mask >>= 1;
+        if (bit) {
+            call_callback(LD32(entry), eStruct, entry, mask);
+            entry += 4;
+        } else if (mask == 0) {
+            return;
+        } else {
+            entry += 4;
+        }
+    }
+}
+
+/* runFlaggedCallbacks_801BF64: the last flag-setting instruction is the lsr that
+ * shifted out a zero bit, so C is clear on return. V is whatever the last callback left
+ * in the original; SET_FLAGS_CMP(0, 1) clears V, which is a known gap. */
+Next runFlaggedCallbacks_801BF64(void) {
+    run_flagged_callbacks();
+    SET_FLAGS_CMP(0, 1);
+    RETURN_TO_CALLER();
+}
+
 /* ── nullsub_58 ── */
 /* nullsub_58: empty stub at 0x0801BFEC — does nothing. */
 Next nullsub_58(void) {

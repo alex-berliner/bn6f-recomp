@@ -234,6 +234,33 @@ Next sprite_setCoordinates(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_addCoordinates ── */
+/* sprite_addCoordinates: 0800308A-080030A8 THUMB, bn6f sprite.s:1860 */
+#define SPRITE_BLOCK_SELECT_OFS 2    /* byte whose high nibble picks the sprite block */
+#define SPRITE_X_OFS            0xC  /* signed 16-bit X position */
+#define SPRITE_Y_OFS            0xE  /* signed 16-bit Y position */
+
+/* Adds (dx, dy) to the X/Y position of the sprite block that obj selects.
+ * The block is found by taking the high nibble of the byte at obj+2 and
+ * adding it (as a multiple of 16) to obj. Returns the new X position. */
+static u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj) {
+    u32 block = obj + (LD8(obj + SPRITE_BLOCK_SELECT_OFS) & 0xF0);
+
+    u32 new_x = dx + (u32)LDS16(block + SPRITE_X_OFS);
+    ST16(block + SPRITE_X_OFS, new_x);
+
+    u32 new_y = dy + (u32)LDS16(block + SPRITE_Y_OFS);
+    ST16(block + SPRITE_Y_OFS, new_y);
+
+    return new_x;
+}
+
+/* sprite_addCoordinates(r0 = dx, r1 = dy, r5 = sprite object) -> r0 = new X */
+Next sprite_addCoordinates(void) {
+    R0 = sprite_add_coordinates(R0, R1, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_getShadowOffsetForFrame_80030BA ── */
 /* Shadow offset entry is a 5-byte record: flag byte + signed X/Y at +1, +2.
  * A flag of 0xFF terminates the list. */

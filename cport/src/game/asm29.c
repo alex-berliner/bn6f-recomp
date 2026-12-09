@@ -1586,6 +1586,152 @@ Next sub_80A55CC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── reqBBS_updateBobbingCameraAndPlayChime_80A55D4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5, r6; } call_pickBBSMsgForMapGroup_80A5764_result;
+/* register form: generated wrapper: pickBBSMsgForMapGroup_80A5764 has no typed C interface yet */
+static inline call_pickBBSMsgForMapGroup_80A5764_result call_pickBBSMsgForMapGroup_80A5764(void) {
+    GUEST_CALL(pickBBSMsgForMapGroup_80A5764);
+    return (call_pickBBSMsgForMapGroup_80A5764_result){ R0, R5, R6 };
+}
+
+typedef struct { u32 r0, r2, r5, r6; } call_sub_80A5690_result;
+/* register form: generated wrapper: sub_80A5690 has no typed C interface yet */
+static inline call_sub_80A5690_result call_sub_80A5690(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(sub_80A5690);
+    return (call_sub_80A5690_result){ R0, R2, R5, R6 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9; } call_sub_8003694_result_reqBBS_updateBobbingCameraAndPlayChime_80A55D4;
+/* register form: generated wrapper: sub_8003694 has no typed C interface yet */
+static inline call_sub_8003694_result_reqBBS_updateBobbingCameraAndPlayChime_80A55D4 call_sub_8003694_reqBBS_updateBobbingCameraAndPlayChime_80A55D4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_8003694);
+    return (call_sub_8003694_result_reqBBS_updateBobbingCameraAndPlayChime_80A55D4){ R2, R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_reqBBS_updateBobbingCameraAndPlayChime_80A55D4;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_reqBBS_updateBobbingCameraAndPlayChime_80A55D4 call_TestEventFlagFromImmediate_reqBBS_updateBobbingCameraAndPlayChime_80A55D4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_reqBBS_updateBobbingCameraAndPlayChime_80A55D4){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r6, r10; } call_PlaySoundEffect_result_reqBBS_updateBobbingCameraAndPlayChime_80A55D4;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_reqBBS_updateBobbingCameraAndPlayChime_80A55D4 call_PlaySoundEffect_reqBBS_updateBobbingCameraAndPlayChime_80A55D4(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_reqBBS_updateBobbingCameraAndPlayChime_80A55D4){ R2, R6, R10 };
+}
+
+/* Field offsets for the bobbing camera object (r5) and the BBS object (r6). */
+#define BOBBING_PENDING_OFS       0x05  /* u8: a queued move waits to be applied */
+#define BOBBING_PHASE_OFS         0x06  /* u8: 1 = bob finished, idle until the timer restarts it */
+#define BOBBING_AXIS_OFS          0x07  /* u8: 0 = +X, 1 = +Y, 2 = -X, 3 = -Y */
+#define BOBBING_STATE_OFS         0x08  /* u8: set to 8 when the bob ends on the chime path */
+#define BOBBING_X_OFS             0x0C  /* s32: current X offset */
+#define BOBBING_Y_OFS             0x10  /* s32: current Y offset */
+#define BOBBING_TARGET_X_OFS      0x24  /* s32: queued X offset */
+#define BOBBING_TARGET_Y_OFS      0x28  /* s32: queued Y offset */
+#define BOBBING_TIMER_OFS         0x2C  /* u32: frames until the next bob cycle */
+#define BOBBING_TIMER_RELOAD      0x12
+
+#define BBS_STATE_OFS             0x08  /* u8 on the BBS object: 2 = chime suppressed */
+#define BBS_CHIME_COOLDOWN_OFS    0x0F  /* u8 on the BBS object */
+#define BBS_CHIME_COOLDOWN_FRAMES 10
+
+#define SFX_BBS_CHIME             0x17F
+#define EVENT_FLAG_4EB_GROUP      0x4
+#define EVENT_FLAG_4EB_INDEX      0xEB
+
+/* Advances the bobbing camera by one frame. Callees may return new object
+ * pointers in r5/r6, so every use below reads the most recent values. */
+static void update_bobbing_camera_and_play_chime(u32 cam, u32 bbs) {
+    /* Count the bob timer down; when it runs out, reload it and restart the bob phase. */
+    u32 timer = LD32(cam + BOBBING_TIMER_OFS) - 1;
+    ST32(cam + BOBBING_TIMER_OFS, timer);
+    if (timer == 0) {
+        ST32(cam + BOBBING_TIMER_OFS, BOBBING_TIMER_RELOAD);
+        ST8(cam + BOBBING_PHASE_OFS, 0);
+    }
+    if (LD8(cam + BOBBING_PHASE_OFS) == 1)
+        return;
+
+    /* Step the bob by the amount the message picker returns. */
+    call_pickBBSMsgForMapGroup_80A5764_result pick = call_pickBBSMsgForMapGroup_80A5764();
+    u32 step = pick.r0;
+    cam = pick.r5;
+    bbs = pick.r6;
+
+    u8 axis = LD8(cam + BOBBING_AXIS_OFS);
+    if (axis == 0)
+        ST32(cam + BOBBING_X_OFS, LD32(cam + BOBBING_X_OFS) + step);
+    else if (axis == 1)
+        ST32(cam + BOBBING_Y_OFS, LD32(cam + BOBBING_Y_OFS) + step);
+    else if (axis == 2)
+        ST32(cam + BOBBING_X_OFS, LD32(cam + BOBBING_X_OFS) - step);
+    else
+        ST32(cam + BOBBING_Y_OFS, LD32(cam + BOBBING_Y_OFS) - step);
+
+    /* Check whether the camera has reached its position. */
+    call_sub_80A5690_result pos = call_sub_80A5690(cam, bbs);
+    cam = pos.r5;
+    bbs = pos.r6;
+    u32 r2 = pos.r2;
+    if (pos.r0 != 1) {
+        call_sub_8003694_result_reqBBS_updateBobbingCameraAndPlayChime_80A55D4 helper = call_sub_8003694_reqBBS_updateBobbingCameraAndPlayChime_80A55D4(cam + BOBBING_X_OFS);
+        cam = helper.r5;
+        bbs = helper.r6;
+        r2 = helper.r2;
+        if (r2 != 0) {
+            /* Not settled: queue the move for a later frame. */
+            ST8(cam + BOBBING_PENDING_OFS, 1);
+            return;
+        }
+    }
+
+    /* Event flag 0x4EB, or BBS state 2, ends the bob on the chime path. */
+    if (!call_TestEventFlagFromImmediate_reqBBS_updateBobbingCameraAndPlayChime_80A55D4(EVENT_FLAG_4EB_GROUP, EVENT_FLAG_4EB_INDEX).z
+        || LD8(bbs + BBS_STATE_OFS) == 2) {
+        ST8(cam + BOBBING_STATE_OFS, 8);
+        return;
+    }
+
+    /* Apply a queued move: the target offsets become current and the bob restarts. */
+    if (LD8(cam + BOBBING_PENDING_OFS) == 0)
+        return;
+    ST32(cam + BOBBING_X_OFS, LD32(cam + BOBBING_TARGET_X_OFS));
+    ST32(cam + BOBBING_Y_OFS, LD32(cam + BOBBING_TARGET_Y_OFS));
+    ST8(cam + BOBBING_PENDING_OFS, 0);
+    ST8(cam + BOBBING_PHASE_OFS, 1);
+
+    /* Play the chime unless it is still cooling down. */
+    if (LD8(bbs + BBS_CHIME_COOLDOWN_OFS) != 0)
+        return;
+    call_PlaySoundEffect_result_reqBBS_updateBobbingCameraAndPlayChime_80A55D4 snd = call_PlaySoundEffect_reqBBS_updateBobbingCameraAndPlayChime_80A55D4(SFX_BBS_CHIME, r2);
+    bbs = snd.r6;
+    ST8(bbs + BBS_CHIME_COOLDOWN_OFS, BBS_CHIME_COOLDOWN_FRAMES);
+}
+
+/* Thin adapter. The original pops r4-r7 on exit, so the values the callees left in
+ * those registers are discarded and the entry values are restored. */
+Next reqBBS_updateBobbingCameraAndPlayChime_80A55D4(void) {
+    u32 entry_r4 = R4, entry_r7 = R7;
+    u32 cam = R5, bbs = R6;
+    update_bobbing_camera_and_play_chime(cam, bbs);
+    R4 = entry_r4;
+    R5 = cam;
+    R6 = bbs;
+    R7 = entry_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80A5690 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r4; } call_sub_80A5724_result;
@@ -5388,6 +5534,108 @@ Next battleObject_dispatchCurAction_80A7C84(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── spawnBeastSpEncounterObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_sprite_load_result_spawnBeastSpEncounterObject;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_spawnBeastSpEncounterObject call_sprite_load_spawnBeastSpEncounterObject(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_spawnBeastSpEncounterObject){ R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_spawnBeastSpEncounterObject(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_spawnBeastSpEncounterObject;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_spawnBeastSpEncounterObject call_sprite_loadAnimationData_spawnBeastSpEncounterObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_spawnBeastSpEncounterObject){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_spawnBeastSpEncounterObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_spawnBeastSpEncounterObject;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_spawnBeastSpEncounterObject call_sprite_setPriority_8002E14_spawnBeastSpEncounterObject(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_spawnBeastSpEncounterObject){ R1, R2 };
+}
+
+typedef struct { bool v; } call_sprite_setPalette_result_spawnBeastSpEncounterObject;
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline call_sprite_setPalette_result_spawnBeastSpEncounterObject call_sprite_setPalette_spawnBeastSpEncounterObject(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+    return (call_sprite_setPalette_result_spawnBeastSpEncounterObject){ OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline void call_SpawnOverworldMapObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+}
+
+typedef struct { u32 r2; } call_owMapObject_updateBeastSpEncounter_80A7CEA_result;
+/* register form: generated wrapper: owMapObject_updateBeastSpEncounter_80A7CEA has no typed C interface yet */
+static inline call_owMapObject_updateBeastSpEncounter_80A7CEA_result call_owMapObject_updateBeastSpEncounter_80A7CEA(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(owMapObject_updateBeastSpEncounter_80A7CEA);
+    return (call_owMapObject_updateBeastSpEncounter_80A7CEA_result){ R2 };
+}
+
+/* spawnBeastSpEncounterObject: 080A7CA4-080A7CEA
+ * Sets up the Beast SP encounter map object at obj: tags it, loads and configures
+ * its sprite, places it on the overworld, then runs its encounter update.
+ * saved_r4 is the caller's r4, which the original restores after the placement call.
+ * Returns the r2 value from that update. */
+static u32 spawn_beast_sp_encounter_object(u32 obj, u32 saved_r4) {
+    ST8(obj, 3);                                    /* object type 3 */
+
+    call_sprite_load_spawnBeastSpEncounterObject(0x80, 0x1C, 0x4B, obj);        /* load sprite graphics */
+    call_sprite_setAnimation_spawnBeastSpEncounterObject(0, obj);
+    call_sprite_loadAnimationData_spawnBeastSpEncounterObject(obj);
+    call_sprite_noShadow_spawnBeastSpEncounterObject(obj);
+    call_sprite_setPriority_8002E14_spawnBeastSpEncounterObject(2, obj);
+    call_sprite_setPalette_spawnBeastSpEncounterObject(1, obj);
+
+    /* Place the object at the position stored in its record (+0xC, +0x10, +0x14). */
+    call_SpawnOverworldMapObject(0, LD32(obj + 0xC), LD32(obj + 0x10),
+                                 LD32(obj + 0x14), 0x7A);
+    /* register form: the placement call's 5th argument (0x7A) stays in r4 after the
+     * wrapper returns; the original pops the saved value back, so restore it here. */
+    R4 = saved_r4;
+
+    ST8(obj + 8, 4);                                /* encounter state 4 */
+    return call_owMapObject_updateBeastSpEncounter_80A7CEA(obj).r2;
+}
+
+/* spawnBeastSpEncounterObject(r5 = object, r4 = preserved) -> r2 */
+Next spawnBeastSpEncounterObject(void) {
+    R2 = spawn_beast_sp_encounter_object(R5, R4);
+    RETURN_TO_CALLER();
+}
+
 /* ── owMapObject_updateBeastSpEncounter_80A7CEA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5; } call_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE_result;
@@ -7408,6 +7656,42 @@ static void spawn_scenario_effect_object(u32 obj) {
  *   preserved: r4 r5 r6 r7 r8 r9 r12 */
 Next overworldObject_spawnFromScenarioEffectIndex_80A8748(void) {
     spawn_scenario_effect_object(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_applyFrameAttrMode8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_sprite_getFrameParameters_result_sprite_applyFrameAttrMode8;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_sprite_applyFrameAttrMode8 call_sprite_getFrameParameters_sprite_applyFrameAttrMode8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_sprite_applyFrameAttrMode8){ R0 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_sprite_applyFrameAttrMode8;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sprite_applyFrameAttrMode8 call_sprite_update_sprite_applyFrameAttrMode8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sprite_applyFrameAttrMode8){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sprite_applyFrameAttrMode8(r5 = sprite): if the sprite's frame parameters have
+ * bit 7 set, store mode 8 to the byte at sprite+8, then update the sprite.
+ * r2 is left as sprite_update leaves it. */
+static void apply_frame_attr_mode8(u32 sprite) {
+    u32 frame_params = call_sprite_getFrameParameters_sprite_applyFrameAttrMode8(sprite).r0;
+
+    if ((frame_params & 0x80) != 0)
+        ST8(sprite + 8, 8);
+
+    call_sprite_update_sprite_applyFrameAttrMode8(sprite);
+}
+
+/* sprite_applyFrameAttrMode8: r5 = sprite -> r2 (from sprite_update) */
+Next sprite_applyFrameAttrMode8(void) {
+    apply_frame_attr_mode8(R5);
     RETURN_TO_CALLER();
 }
 

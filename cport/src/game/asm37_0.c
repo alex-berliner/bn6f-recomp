@@ -209,6 +209,43 @@ Next toolkit_getUnk2004190EntryPtr_813B9FC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── req_queueAddEntry ── */
+/* Request queue: 49 entries of 8 bytes; an entry is free when its first halfword is zero. */
+#define REQ_QUEUE_SLOTS      0x31
+#define REQ_QUEUE_ENTRY_SIZE 8
+
+/* Writes one request into the first free slot of the queue at toolkit->Unk2004190_Ptr.
+ * Returns the slot index if queued. If the queue is full, returns the last halfword
+ * read, which the original leaves in r0. */
+static u32 req_queueAddEntry_body(u32 toolkit, u32 attr01, u32 attr2,
+                                  u32 layer, u32 position, u32 extra) {
+    u32 entry = LD32(toolkit + oToolkit_Unk2004190_Ptr);
+    u32 slot;
+    u32 head = 0;
+
+    for (slot = 0; slot < REQ_QUEUE_SLOTS; slot++) {
+        head = LD16(entry);
+        if (head == 0) {
+            ST16(entry, attr01);
+            ST8(entry + 3, attr2);
+            ST8(entry + 4, layer);
+            ST8(entry + 5, position);
+            ST8(entry + 6, extra);
+            return slot;
+        }
+        entry += REQ_QUEUE_ENTRY_SIZE;
+    }
+    return head;
+}
+
+/* req_queueAddEntry: r0 = attr01, r1 = attr2, r2 = layer, r3 = position,
+ * r4 = extra, r10 = toolkit pointer. Returns r0. r5 and r7 are restored by the
+ * original's pop, so they are left unchanged. */
+Next req_queueAddEntry(void) {
+    R0 = req_queueAddEntry_body(R10, R0, R1, R2, R3, R4);
+    RETURN_TO_CALLER();
+}
+
 /* ── navicust_validatePartPlacement ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r7, r8, r9, r10, r11, r12; bool z, n; } call_battle_checkPanelPlacement_813BB00_result;
@@ -2337,6 +2374,48 @@ Next zeroFill_813D960(void) {
     GUEST_CALL(ZeroFillByWord);
 
     ST8(A_eS200BC50 + 7, savedByte);
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_tryInitLink ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: crt0_start_800027C has no typed C interface yet */
+static inline void call_crt0_start_800027C(void) {
+    GUEST_CALL(crt0_start_800027C);
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r12; bool c, v; } call_rfu_initLinkSession_result;
+/* register form: generated wrapper: rfu_initLinkSession has no typed C interface yet */
+static inline call_rfu_initLinkSession_result call_rfu_initLinkSession(void) {
+    GUEST_CALL(rfu_initLinkSession);
+    return (call_rfu_initLinkSession_result){ R0, R2, R3, R4, R5, R6, R7, R8, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: sub_813D62C has no typed C interface yet */
+static inline void call_sub_813D62C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_813D62C);
+}
+
+/* rfu_tryInitLink: 0813DAC0-0813DADC THUMB, bn6f asm37_0.s:4869.
+ * Start the RFU and open a link session. If the session came up, add 4 to the
+ * byte at link_state+2, then close with a zero argument to sub_813D62C. */
+static void try_init_link(u32 link_state) {
+    call_crt0_start_800027C();
+
+    call_rfu_initLinkSession_result session = call_rfu_initLinkSession();
+    if (session.r0 != 0) {
+        u8 counter = LD8(link_state + 2);
+        ST8(link_state + 2, (u8)(counter + 4));
+    }
+
+    call_sub_813D62C(0);
+}
+
+/* rfu_tryInitLink: inputs r5; no results of its own. The callees leave
+ * r2 r3 r6 r7 r8 r12 as the original does. */
+Next rfu_tryInitLink(void) {
+    try_init_link(R5);
     RETURN_TO_CALLER();
 }
 

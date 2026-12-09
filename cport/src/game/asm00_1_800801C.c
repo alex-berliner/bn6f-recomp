@@ -4265,6 +4265,23 @@ Next clearWorkArea_2000FA0_800AB22(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── setIndexedTableByte ── */
+/* setIndexedTableByte: 0800AB2E-0800AB3A THUMB, bn6f asm00_1.s:17945
+ * Stores one byte into a 16-byte row of the table at byte_203EAE0:
+ * the row is selected by `index`, and the byte goes at `offset` within it.
+ * Returns the row address (the original leaves it in r3). */
+static u32 set_indexed_table_byte(u32 index, u32 offset, u8 value) {
+    u32 row = A_byte_203EAE0 + index * 0x10;
+    ST8(row + offset, value);
+    return row;
+}
+
+/* setIndexedTableByte(r0 = index, r1 = offset, r2 = value) -> r3 = row address */
+Next setIndexedTableByte(void) {
+    R3 = set_indexed_table_byte(R0, R1, (u8)R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── table_GetByte16Row_203EAE0_800AB3A ── */
 /* table_GetByte16Row_203EAE0_800AB3A(r0 = row, r1 = column):
  * read one byte from a 16-byte-per-row table at byte_203EAE0.

@@ -160,6 +160,115 @@ Next sub_8046154(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_blitTileEntryToBitBuffer ── */
+/* ARM register-specified shifts: only the bottom byte of the amount counts,
+ * and any amount of 32 or more shifts every bit out. */
+static u32 lsl_by_reg(u32 value, u32 amount) {
+    amount &= 0xFF;
+    return amount >= 32 ? 0 : value << amount;
+}
+
+static u32 lsr_by_reg(u32 value, u32 amount) {
+    amount &= 0xFF;
+    return amount >= 32 ? 0 : value >> amount;
+}
+
+/* Blit context at A_byte_200A220 */
+enum {
+    CTX_ROW_PITCH   = 0x00, /* byte: destination bytes advanced per row */
+    CTX_TABLE_SEL   = 0x03, /* byte: selects which advance table to use */
+    CTX_SRC_BASE    = 0x18, /* dword_200A238: tile data base */
+    CTX_BIT_CURSOR  = 0x1C, /* dword_200A23C: write position, in bits */
+    CTX_BUF_BASE    = 0x20, /* dword_200A240: bit buffer base */
+    CTX_BIAS        = 0x38, /* dword_200A258: added to both words of each row */
+    CTX_ADVANCE_SUM = 0x3C  /* dword_200A25C: running total of advances */
+};
+
+#define BLIT_ROWS        12
+#define BLIT_ROW_BYTES   8
+#define BLIT_ENTRY_BYTES 0x60
+
+typedef struct {
+    u32 r4_after;   /* value r4 is left with */
+    u32 last_dst;   /* destination of the last row written (r5) */
+    u32 rows_left;  /* loop counter after the loop: 0xFFFFFFFF (r6) */
+    u32 span;       /* advance * 4 + starting bit offset (r12) */
+} BlitTileResult;
+
+/* Blits one 12-row tile entry (96 bytes) into the bit buffer at the current
+ * bit cursor, shifted by the cursor's sub-word offset, then advances the
+ * cursor by the entry's width. */
+static BlitTileResult blit_tile_entry(u32 entry_index) {
+    u32 ctx = A_byte_200A220;
+
+    u32 bias = LD32(ctx + CTX_BIAS);
+    u32 cursor = LD32(ctx + CTX_BIT_CURSOR);
+    u32 bit_shift = cursor & 31;                                  /* offset within the word */
+    u32 dst = LD32(ctx + CTX_BUF_BASE) + (cursor >> 5) * 4;       /* word containing the cursor */
+    u32 src = LD32(ctx + CTX_SRC_BASE) + entry_index * BLIT_ENTRY_BYTES;
+
+    /* Width of this entry, from the table chosen by the mode byte */
+    u32 table_sel = (u32)LD8(ctx + CTX_TABLE_SEL) << 2;
+    u32 advance_table = LD32(A_off_8046284 + table_sel);
+    u32 advance = LD8(advance_table + entry_index);
+
+    /* Advance the running totals */
+    ST32(ctx + CTX_ADVANCE_SUM, LD32(ctx + CTX_ADVANCE_SUM) + advance);
+    u32 advance_bits = advance << 2;
+    ST32(ctx + CTX_BIT_CURSOR, cursor + advance_bits);
+
+    u32 trim_shift = 0x40 - advance_bits;   /* trims the high word of each row */
+    u32 span = advance_bits + bit_shift;    /* how far this entry reaches in bits */
+
+    u32 last_dst = dst;
+    s32 rows_left = BLIT_ROWS - 1;
+    do {
+        u32 w0 = LD32(src) + bias;
+        u32 w1 = LD32(src + 4) + bias;
+        w1 = lsr_by_reg(lsl_by_reg(w1, trim_shift), trim_shift);
+
+        /* Bits of w1 that spill into the next word */
+        u32 spill = lsr_by_reg(w1, 32 - bit_shift);
+
+        /* Shift the row into place and merge it with the existing word */
+        u32 new_w1 = lsl_by_reg(w1, bit_shift) | lsr_by_reg(w0, 32 - bit_shift);
+        u32 kept = lsr_by_reg(lsl_by_reg(LD32(dst), 32 - bit_shift), 32 - bit_shift);
+        u32 new_w0 = lsl_by_reg(w0, bit_shift) | kept;
+
+        ST32(dst, new_w0);
+        last_dst = dst;
+
+        /* Write the following words only if the entry reaches into them */
+        if ((s32)span > 0x20) {
+            ST32(dst + 4, new_w1);
+            if ((s32)(span - 0x20) > 0x20)
+                ST32(dst + 8, spill);
+        }
+
+        src += BLIT_ROW_BYTES;
+        dst += LD8(ctx + CTX_ROW_PITCH);
+        rows_left--;
+    } while (rows_left >= 0);
+
+    /* r4 ends at span - 0x20, or span - 0x40 when the second word test ran */
+    BlitTileResult result;
+    result.r4_after = ((s32)span > 0x20) ? span - 0x40 : span - 0x20;
+    result.last_dst = last_dst;
+    result.rows_left = (u32)rows_left;
+    result.span = span;
+    return result;
+}
+
+/* sprite_blitTileEntryToBitBuffer(r1 = entry index) -> r4 r5 r6 r12 */
+Next sprite_blitTileEntryToBitBuffer(void) {
+    BlitTileResult out = blit_tile_entry(R1);
+    R4 = out.r4_after;
+    R5 = out.last_dst;
+    R6 = out.rows_left;
+    R12 = out.span;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_804634C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r4, r6, r7; bool c, v; } call_sub_8046356_result;
@@ -1209,6 +1318,203 @@ Next ShopControl(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── shop_initScreen_8046D4C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_packShopChipLists_8048DF8_result;
+/* register form: generated wrapper: packShopChipLists_8048DF8 has no typed C interface yet */
+static inline call_packShopChipLists_8048DF8_result call_packShopChipLists_8048DF8(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(packShopChipLists_8048DF8);
+    return (call_packShopChipLists_8048DF8_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_copyData_804747C_result;
+/* register form: generated wrapper: copyData_804747C has no typed C interface yet */
+static inline call_copyData_804747C_result call_copyData_804747C(void) {
+    GUEST_CALL(copyData_804747C);
+    return (call_copyData_804747C_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_text_decompressMessageAssets_80471F8_result;
+/* register form: generated wrapper: text_decompressMessageAssets_80471F8 has no typed C interface yet */
+static inline call_text_decompressMessageAssets_80471F8_result call_text_decompressMessageAssets_80471F8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(text_decompressMessageAssets_80471F8);
+    return (call_text_decompressMessageAssets_80471F8_result){ R5 };
+}
+
+typedef struct { u32 r0, r5; } call_sub_8047B88_result_shop_initScreen_8046D4C;
+/* register form: generated wrapper: sub_8047B88 has no typed C interface yet */
+static inline call_sub_8047B88_result_shop_initScreen_8046D4C call_sub_8047B88_shop_initScreen_8046D4C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_8047B88);
+    return (call_sub_8047B88_result_shop_initScreen_8046D4C){ R0, R5 };
+}
+
+typedef struct { u32 r5, r10, r11; } call_chatbox_uploadWindowTileGfx_804754C_result;
+/* register form: generated wrapper: chatbox_uploadWindowTileGfx_804754C has no typed C interface yet */
+static inline call_chatbox_uploadWindowTileGfx_804754C_result call_chatbox_uploadWindowTileGfx_804754C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(chatbox_uploadWindowTileGfx_804754C);
+    return (call_chatbox_uploadWindowTileGfx_804754C_result){ R5, R10, R11 };
+}
+
+/* register form: generated wrapper: copy_table_80469F0_to_202F800_8047CEC has no typed C interface yet */
+static inline void call_copy_table_80469F0_to_202F800_8047CEC_shop_initScreen_8046D4C(void) {
+    GUEST_CALL(copy_table_80469F0_to_202F800_8047CEC);
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_drawChipListFiveRows_8047594_result_shop_initScreen_8046D4C;
+/* register form: generated wrapper: drawChipListFiveRows_8047594 has no typed C interface yet */
+static inline call_drawChipListFiveRows_8047594_result_shop_initScreen_8046D4C call_drawChipListFiveRows_8047594_shop_initScreen_8046D4C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(drawChipListFiveRows_8047594);
+    return (call_drawChipListFiveRows_8047594_result_shop_initScreen_8046D4C){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_mail_redrawSelectedEntry_804758C_result_shop_initScreen_8046D4C;
+/* register form: generated wrapper: mail_redrawSelectedEntry_804758C has no typed C interface yet */
+static inline call_mail_redrawSelectedEntry_804758C_result_shop_initScreen_8046D4C call_mail_redrawSelectedEntry_804758C_shop_initScreen_8046D4C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(mail_redrawSelectedEntry_804758C);
+    return (call_mail_redrawSelectedEntry_804758C_result_shop_initScreen_8046D4C){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_background_LoadAreaTiles_8047800_result_shop_initScreen_8046D4C;
+/* register form: generated wrapper: background_LoadAreaTiles_8047800 has no typed C interface yet */
+static inline call_background_LoadAreaTiles_8047800_result_shop_initScreen_8046D4C call_background_LoadAreaTiles_8047800_shop_initScreen_8046D4C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(background_LoadAreaTiles_8047800);
+    return (call_background_LoadAreaTiles_8047800_result_shop_initScreen_8046D4C){ R1, R2, R3, R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result_shop_initScreen_8046D4C;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_shop_initScreen_8046D4C call_battle_spawnEStructRecordsFromTable_80465A0_shop_initScreen_8046D4C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_shop_initScreen_8046D4C){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_result_shop_initScreen_8046D4C;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_shop_initScreen_8046D4C call_chatbox_runScript_shop_initScreen_8046D4C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_shop_initScreen_8046D4C){ R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
+static inline void call_SetRenderInfoLCDControl_shop_initScreen_8046D4C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetRenderInfoLCDControl);
+}
+
+/* register form: generated wrapper: renderInfo_8001788 has no typed C interface yet */
+static inline void call_renderInfo_8001788_shop_initScreen_8046D4C(void) {
+    GUEST_CALL(renderInfo_8001788);
+}
+
+/* register form: generated wrapper: renderInfo_80017A0 has no typed C interface yet */
+static inline void call_renderInfo_80017A0_shop_initScreen_8046D4C(void) {
+    GUEST_CALL(renderInfo_80017A0);
+}
+
+/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
+static inline void call_toolkit_applyOverlayPalette_80015FC_shop_initScreen_8046D4C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_SetScreenFade_result_shop_initScreen_8046D4C;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_shop_initScreen_8046D4C call_SetScreenFade_shop_initScreen_8046D4C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_shop_initScreen_8046D4C){ R1, R2, R3, R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_gameState_getProtectedBugfrags_803D0F4_result;
+/* register form: generated wrapper: gameState_getProtectedBugfrags_803D0F4 has no typed C interface yet */
+static inline call_gameState_getProtectedBugfrags_803D0F4_result call_gameState_getProtectedBugfrags_803D0F4(void) {
+    GUEST_CALL(gameState_getProtectedBugfrags_803D0F4);
+    return (call_gameState_getProtectedBugfrags_803D0F4_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_protectedZennyOrZero_803D06C_result;
+/* register form: generated wrapper: protectedZennyOrZero_803D06C has no typed C interface yet */
+static inline call_protectedZennyOrZero_803D06C_result call_protectedZennyOrZero_803D06C(void) {
+    GUEST_CALL(protectedZennyOrZero_803D06C);
+    return (call_protectedZennyOrZero_803D06C_result){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1; } call_storeObfuscatedRandomToken_804733C_result;
+/* register form: generated wrapper: storeObfuscatedRandomToken_804733C has no typed C interface yet */
+static inline call_storeObfuscatedRandomToken_804733C_result call_storeObfuscatedRandomToken_804733C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(storeObfuscatedRandomToken_804733C);
+    return (call_storeObfuscatedRandomToken_804733C_result){ R1 };
+}
+
+/* Shop screen setup: builds the chip lists, uploads graphics, draws the
+ * screen, and stores the protected Zenny/bugfrag value and a random token
+ * in the shop object. */
+static void init_shop_screen(u32 shop) {
+    u32 protected_value;
+
+    call_packShopChipLists_8048DF8(LD8(shop + 4), A_byte_2019A00, A_byte_201AE00);
+    shop = call_copyData_804747C().r5;
+    shop = call_text_decompressMessageAssets_80471F8(shop).r5;
+
+    {
+        call_sub_8047B88_result_shop_initScreen_8046D4C sub = call_sub_8047B88_shop_initScreen_8046D4C(0, shop);
+        shop = sub.r5;
+        ST16(shop + 0x12, (u16)sub.r0);
+    }
+
+    shop = call_chatbox_uploadWindowTileGfx_804754C(shop).r5;
+    call_copy_table_80469F0_to_202F800_8047CEC_shop_initScreen_8046D4C();
+    shop = call_drawChipListFiveRows_8047594_shop_initScreen_8046D4C(0, A_byte_2019A00, shop).r5;
+    shop = call_mail_redrawSelectedEntry_804758C_shop_initScreen_8046D4C(shop).r5;
+    shop = call_background_LoadAreaTiles_8047800_shop_initScreen_8046D4C(shop).r5;
+    shop = call_battle_spawnEStructRecordsFromTable_80465A0_shop_initScreen_8046D4C(A_byte_8046B8C).r5;
+    shop = call_chatbox_runScript_shop_initScreen_8046D4C(LD32(shop + 0x24), 0).r5;
+
+    call_SetRenderInfoLCDControl_shop_initScreen_8046D4C(0x1F40);
+    call_renderInfo_8001788_shop_initScreen_8046D4C();
+    call_renderInfo_80017A0_shop_initScreen_8046D4C();
+    call_toolkit_applyOverlayPalette_80015FC_shop_initScreen_8046D4C(0x18);
+    shop = call_SetScreenFade_shop_initScreen_8046D4C(8, 0xC).r5;
+
+    /* Pick the protected value based on the state byte pointed to by [shop+0x1C]. */
+    if (LD32(LD32(shop + 0x1C)) == 1) {
+        call_gameState_getProtectedBugfrags_803D0F4_result bugfrags = call_gameState_getProtectedBugfrags_803D0F4();
+        shop = bugfrags.r5;
+        protected_value = bugfrags.r0;
+    } else {
+        call_protectedZennyOrZero_803D06C_result zenny = call_protectedZennyOrZero_803D06C();
+        shop = zenny.r5;
+        protected_value = zenny.r0;
+    }
+
+    ST32(shop + 0x28, protected_value);
+    call_storeObfuscatedRandomToken_804733C(protected_value, shop);
+    ST8(shop, 4);
+}
+
+Next shop_initScreen_8046D4C(void) {
+    init_shop_screen(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_objectAdvanceCounterToState8_8046DDC ── */
 /* battle_objectAdvanceCounterToState8_8046DDC: advance the counter at (R5+8) by 2. Once it reaches 0x15,
  * clamp it there and move the object at R5 into state 8 (byte at R5+0).
@@ -1774,6 +2080,233 @@ Next chatbox_stepContextScript_8047028(void) {
 
     R0 = 0;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── shopBuyMenu_updateFrame_8047134 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r6, r7; bool v; } call_call_sub_3005EBA_result;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result call_call_sub_3005EBA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result){ R2, R4, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result call_entity_runAllUpdateHandlers_80465BC(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result call_battle_updateEStructSprites_80465F8(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_dispatchStateHandler_81179AE_result;
+/* register form: generated wrapper: dispatchStateHandler_81179AE has no typed C interface yet */
+static inline call_dispatchStateHandler_81179AE_result call_dispatchStateHandler_81179AE(void) {
+    GUEST_CALL(dispatchStateHandler_81179AE);
+    return (call_dispatchStateHandler_81179AE_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5; bool z, n; } call_battle_clearMatchedQueue_result;
+/* register form: generated wrapper: battle_clearMatchedQueue has no typed C interface yet */
+static inline call_battle_clearMatchedQueue_result call_battle_clearMatchedQueue(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_clearMatchedQueue);
+    return (call_battle_clearMatchedQueue_result){ R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r5; } call_sub_8047B88_result;
+/* register form: generated wrapper: sub_8047B88 has no typed C interface yet */
+static inline call_sub_8047B88_result call_sub_8047B88(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_8047B88);
+    return (call_sub_8047B88_result){ R0, R5 };
+}
+
+/* register form: generated wrapper: menu_clampListScrollAfterCountChange_8047CB6 has no typed C interface yet */
+static inline void call_menu_clampListScrollAfterCountChange_8047CB6(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(menu_clampListScrollAfterCountChange_8047CB6);
+}
+
+/* register form: generated wrapper: copy_table_80469F0_to_202F800_8047CEC has no typed C interface yet */
+static inline void call_copy_table_80469F0_to_202F800_8047CEC(void) {
+    GUEST_CALL(copy_table_80469F0_to_202F800_8047CEC);
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_drawChipListFiveRows_8047594_result;
+/* register form: generated wrapper: drawChipListFiveRows_8047594 has no typed C interface yet */
+static inline call_drawChipListFiveRows_8047594_result call_drawChipListFiveRows_8047594(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(drawChipListFiveRows_8047594);
+    return (call_drawChipListFiveRows_8047594_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5; } call_ow_runEventStepFromStateTable_result;
+/* register form: generated wrapper: ow_runEventStepFromStateTable has no typed C interface yet */
+static inline call_ow_runEventStepFromStateTable_result call_ow_runEventStepFromStateTable(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(ow_runEventStepFromStateTable);
+    return (call_ow_runEventStepFromStateTable_result){ R5 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_mail_redrawSelectedEntry_804758C_result;
+/* register form: generated wrapper: mail_redrawSelectedEntry_804758C has no typed C interface yet */
+static inline call_mail_redrawSelectedEntry_804758C_result call_mail_redrawSelectedEntry_804758C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(mail_redrawSelectedEntry_804758C);
+    return (call_mail_redrawSelectedEntry_804758C_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_background_LoadAreaTiles_8047800_result;
+/* register form: generated wrapper: background_LoadAreaTiles_8047800 has no typed C interface yet */
+static inline call_background_LoadAreaTiles_8047800_result call_background_LoadAreaTiles_8047800(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(background_LoadAreaTiles_8047800);
+    return (call_background_LoadAreaTiles_8047800_result){ R1, R2, R3, R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_sprite_emitColumnEntry_80472E8_result;
+/* register form: generated wrapper: sprite_emitColumnEntry_80472E8 has no typed C interface yet */
+static inline call_sprite_emitColumnEntry_80472E8_result call_sprite_emitColumnEntry_80472E8(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_emitColumnEntry_80472E8);
+    return (call_sprite_emitColumnEntry_80472E8_result){ R1, R2, R3, R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_shopBuyMenu_queueScrollArrowOam_804722C_result;
+/* register form: generated wrapper: shopBuyMenu_queueScrollArrowOam_804722C has no typed C interface yet */
+static inline call_shopBuyMenu_queueScrollArrowOam_804722C_result call_shopBuyMenu_queueScrollArrowOam_804722C(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(shopBuyMenu_queueScrollArrowOam_804722C);
+    return (call_shopBuyMenu_queueScrollArrowOam_804722C_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Shop "buy" menu work area (offsets from r5) */
+#define SHOPMENU_STATE          0x00
+#define SHOPMENU_ANIM           0x0B  /* cursor animation counter */
+#define SHOPMENU_REBUILD_FLAG   0x0D  /* item count must be recounted */
+#define SHOPMENU_BUSY_TIMER     0x0E
+#define SHOPMENU_ITEM_COUNT     0x12
+#define SHOPMENU_CURSOR_ROW     0x14
+#define SHOPMENU_SCROLL         0x18
+
+#define SHOP_VISIBLE_ROWS       5
+
+typedef struct {
+    u32 r1;             /* value left in r1 */
+    u32 cmp_a, cmp_b;   /* a comparison that gives the final C and V flags */
+} ShopFrameEnd;
+
+static ShopFrameEnd shop_frame_end(u32 r1, u32 cmp_a, u32 cmp_b) {
+    ShopFrameEnd end = { r1, cmp_a, cmp_b };
+    return end;
+}
+
+/* End the frame with the C and V flags that the last arrow draw returned. */
+static ShopFrameEnd shop_frame_end_with_flags(u32 r1, bool carry, bool overflow) {
+    if (overflow)
+        return carry ? shop_frame_end(r1, 0x80000000u, 1)
+                     : shop_frame_end(r1, 0x7FFFFFFFu, 0xFFFFFFFFu);
+    return carry ? shop_frame_end(r1, 0, 0)
+                 : shop_frame_end(r1, 0, 1);
+}
+
+/* One frame of the shop's buy menu: update the scene, refresh the item list if
+ * needed, then draw the cursor and the scroll arrows. */
+static ShopFrameEnd shop_buy_menu_update_frame(u32 menu, u32 toolkit) {
+    call_call_sub_3005EBA(0, 0, 2, 0, 0x20, 0x14);
+    call_entity_runAllUpdateHandlers_80465BC();
+    call_battle_updateEStructSprites_80465F8();
+    call_dispatchStateHandler_81179AE();
+
+    /* The list is redrawn unless nothing is queued, busy or waiting for a recount */
+    bool redraw_list = true;
+    if (call_battle_clearMatchedQueue(menu).z && LD16(menu + SHOPMENU_BUSY_TIMER) == 0) {
+        if (LD8(menu + SHOPMENU_REBUILD_FLAG) == 0) {
+            redraw_list = false;
+        } else {
+            ST8(menu + SHOPMENU_REBUILD_FLAG, 0);
+            u32 item_count = call_sub_8047B88(0, menu).r0;
+            ST16(menu + SHOPMENU_ITEM_COUNT, item_count);
+        }
+    }
+
+    if (redraw_list) {
+        call_menu_clampListScrollAfterCountChange_8047CB6(menu);
+        call_copy_table_80469F0_to_202F800_8047CEC();
+        call_drawChipListFiveRows_8047594(LD16(menu + SHOPMENU_SCROLL), A_byte_2019A00, menu);
+        call_ow_runEventStepFromStateTable(menu);
+    }
+
+    call_mail_redrawSelectedEntry_804758C(menu);
+    u32 r1 = call_background_LoadAreaTiles_8047800(menu).r1;
+
+    /* Move the background one step on both axes */
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info + 0x10, LD16(render_info + 0x10) - 1);
+    ST16(render_info + 0x12, LD16(render_info + 0x12) - 1);
+
+    /* No cursor or arrows in these menu states */
+    u32 state = LD8(menu + SHOPMENU_STATE);
+    if (state == 4 || state == 0xC || state == 0x10)
+        return shop_frame_end(r1, state, state);
+
+    /* Cursor next to the selected row */
+    u32 cursor_y = (LD16(menu + SHOPMENU_CURSOR_ROW) << 4) + 8;
+    call_sprite_emitColumnEntry_80472E8_result cursor =
+        call_sprite_emitColumnEntry_80472E8(0, cursor_y, LD8(menu + SHOPMENU_ANIM));
+    r1 = cursor.r1;
+    if (LD8(menu + SHOPMENU_STATE) == 8)
+        ST8(menu + SHOPMENU_ANIM, cursor.r2);
+
+    /* Scroll arrows only matter once the list fills the window */
+    u32 item_count = LD16(menu + SHOPMENU_ITEM_COUNT);
+    if (item_count < SHOP_VISIBLE_ROWS)
+        return shop_frame_end(r1, item_count, SHOP_VISIBLE_ROWS);
+
+    /* Up arrow: there are items above the window */
+    if (LD16(menu + SHOPMENU_SCROLL) != 0)
+        call_shopBuyMenu_queueScrollArrowOam_804722C(0x50, 3, 0, menu);
+
+    /* Down arrow: there are items below the window */
+    u32 scroll = LD16(menu + SHOPMENU_SCROLL);
+    u32 items_from_top = LD16(menu + SHOPMENU_ITEM_COUNT) - scroll;
+    if ((s32)items_from_top <= SHOP_VISIBLE_ROWS)
+        return shop_frame_end(scroll, items_from_top, SHOP_VISIBLE_ROWS);
+
+    call_shopBuyMenu_queueScrollArrowOam_804722C_result arrow =
+        call_shopBuyMenu_queueScrollArrowOam_804722C(0x50, 0x55, 1, menu);
+    return shop_frame_end_with_flags(arrow.r1, arrow.c, arrow.v);
+}
+
+/* shopBuyMenu_updateFrame_8047134(r5 = menu work area, r10 = toolkit) -> r1, c, v */
+Next shopBuyMenu_updateFrame_8047134(void) {
+    u32 saved_r4 = R4, menu = R5, saved_r6 = R6, saved_r7 = R7;
+    ShopFrameEnd end = shop_buy_menu_update_frame(menu, R10);
+    R1 = end.r1;
+    SET_FLAGS_CMP(end.cmp_a, end.cmp_b);
+    R4 = saved_r4, R5 = menu, R6 = saved_r6, R7 = saved_r7;   /* r4-r7 are preserved */
     RETURN_TO_CALLER();
 }
 

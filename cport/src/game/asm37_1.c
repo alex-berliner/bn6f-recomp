@@ -823,6 +823,20 @@ Next beast_getMapGroupIdBase(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── scenario_setEffectState0E ── */
+/* Store one byte into the scenario effect state block at offset 0x0E.
+ * The original loads the block address into r5 and restores r5 on return,
+ * so only the store is visible. */
+static void scenario_set_effect_state_0E(u8 value) {
+    ST8(A_eScenarioEffectState2000780 + 0xE, value);
+}
+
+/* scenario_setEffectState0E(r0 = value) -> no results; r4-r7 preserved (r6 is untouched) */
+Next scenario_setEffectState0E(void) {
+    scenario_set_effect_state_0E((u8)R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleScenarioEffect_isActive_814216E ── */
 /* Returns the active flag byte of the scenario effect state (state + 0xE).
  * Callers only test it for zero or nonzero. */
@@ -1069,6 +1083,227 @@ static void clear_scenario_effect_value(void) {
 /* Thin adapter: no register arguments are read; LR is used only by RETURN_TO_CALLER. */
 Next e_clearScenarioEffectValue(void) {
     clear_scenario_effect_value();
+    RETURN_TO_CALLER();
+}
+
+/* ── soulWeapons_apply_8142510 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5; } call_SetEventFlagRangeFromImmediate_result;
+/* register form: generated wrapper: SetEventFlagRangeFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagRangeFromImmediate_result call_SetEventFlagRangeFromImmediate(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetEventFlagRangeFromImmediate);
+    return (call_SetEventFlagRangeFromImmediate_result){ R1, R2, R3, R4, R5 };
+}
+
+typedef struct { u32 r0, r4, r5, r7; } call_battle_getSoulWeaponBase_81427CE_result_soulWeapons_apply_8142510;
+/* register form: generated wrapper: battle_getSoulWeaponBase_81427CE has no typed C interface yet */
+static inline call_battle_getSoulWeaponBase_81427CE_result_soulWeapons_apply_8142510 call_battle_getSoulWeaponBase_81427CE_soulWeapons_apply_8142510(void) {
+    GUEST_CALL(battle_getSoulWeaponBase_81427CE);
+    return (call_battle_getSoulWeaponBase_81427CE_result_soulWeapons_apply_8142510){ R0, R4, R5, R7 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlag_result_soulWeapons_apply_8142510;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_soulWeapons_apply_8142510 call_TestEventFlag_soulWeapons_apply_8142510(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_soulWeapons_apply_8142510){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r7; } call_getSoulWeaponsMapParam_result_soulWeapons_apply_8142510;
+/* register form: generated wrapper: getSoulWeaponsMapParam has no typed C interface yet */
+static inline call_getSoulWeaponsMapParam_result_soulWeapons_apply_8142510 call_getSoulWeaponsMapParam_soulWeapons_apply_8142510(void) {
+    GUEST_CALL(getSoulWeaponsMapParam);
+    return (call_getSoulWeaponsMapParam_result_soulWeapons_apply_8142510){ R7 };
+}
+
+typedef struct { u32 r1, r3; bool z, n, v; } call_TestEventFlagFromImmediate_result_soulWeapons_apply_8142510;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_soulWeapons_apply_8142510 call_TestEventFlagFromImmediate_soulWeapons_apply_8142510(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_soulWeapons_apply_8142510){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r6; } call_clearSoulWeaponsMapState_result;
+/* register form: generated wrapper: clearSoulWeaponsMapState has no typed C interface yet */
+static inline call_clearSoulWeaponsMapState_result call_clearSoulWeaponsMapState(void) {
+    GUEST_CALL(clearSoulWeaponsMapState);
+    return (call_clearSoulWeaponsMapState_result){ R2, R6 };
+}
+
+typedef struct { u32 r6; } call_scenario_setEffectState0E_result;
+/* register form: generated wrapper: scenario_setEffectState0E has no typed C interface yet */
+static inline call_scenario_setEffectState0E_result call_scenario_setEffectState0E(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(scenario_setEffectState0E);
+    return (call_scenario_setEffectState0E_result){ R6 };
+}
+
+typedef struct { u32 r0, r4, r5, r6; } call_GetSoulWeaponsMapIndex_result_soulWeapons_apply_8142510;
+/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
+static inline call_GetSoulWeaponsMapIndex_result_soulWeapons_apply_8142510 call_GetSoulWeaponsMapIndex_soulWeapons_apply_8142510(void) {
+    GUEST_CALL(GetSoulWeaponsMapIndex);
+    return (call_GetSoulWeaponsMapIndex_result_soulWeapons_apply_8142510){ R0, R4, R5, R6 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_soulWeapons_getFormDataOffset_result;
+/* register form: generated wrapper: soulWeapons_getFormDataOffset has no typed C interface yet */
+static inline call_soulWeapons_getFormDataOffset_result call_soulWeapons_getFormDataOffset(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(soulWeapons_getFormDataOffset);
+    return (call_soulWeapons_getFormDataOffset_result){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2; } call_SpawnOverworldMapObject_result_soulWeapons_apply_8142510;
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline call_SpawnOverworldMapObject_result_soulWeapons_apply_8142510 call_SpawnOverworldMapObject_soulWeapons_apply_8142510(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+    return (call_SpawnOverworldMapObject_result_soulWeapons_apply_8142510){ R2 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_scenarioEffectAdvanceStep_8142178_result;
+/* register form: generated wrapper: scenarioEffectAdvanceStep_8142178 has no typed C interface yet */
+static inline call_scenarioEffectAdvanceStep_8142178_result call_scenarioEffectAdvanceStep_8142178(void) {
+    GUEST_CALL(scenarioEffectAdvanceStep_8142178);
+    return (call_scenarioEffectAdvanceStep_8142178_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r3; } call_ClearEventFlag_result_soulWeapons_apply_8142510;
+/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
+static inline call_ClearEventFlag_result_soulWeapons_apply_8142510 call_ClearEventFlag_soulWeapons_apply_8142510(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ClearEventFlag);
+    return (call_ClearEventFlag_result_soulWeapons_apply_8142510){ R1, R3 };
+}
+
+/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 has no typed C interface yet */
+static inline void call_reqBBS_setFlag_e17b0f7_8140A00_soulWeapons_apply_8142510(void) {
+    GUEST_CALL(reqBBS_setFlag_e17b0f7_8140A00);
+}
+
+/* register form: generated wrapper: ow_setMapMusic has no typed C interface yet */
+static inline void call_ow_setMapMusic(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ow_setMapMusic);
+}
+
+typedef struct { u32 r2, r5; } call_StartCutscene_result_soulWeapons_apply_8142510;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result_soulWeapons_apply_8142510 call_StartCutscene_soulWeapons_apply_8142510(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result_soulWeapons_apply_8142510){ R2, R5 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result_soulWeapons_apply_8142510;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result_soulWeapons_apply_8142510 call_ClearEventFlagFromImmediate_soulWeapons_apply_8142510(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result_soulWeapons_apply_8142510){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define SOUL_WEAPON_OBJECT_FLAGS 0x1650   /* first of 0x18 event flags, one per target */
+#define SOUL_WEAPON_MUSIC        0x21
+#define SOUL_WEAPON_MAP_OBJECT   0x0F
+#define TARGET_STATE_SIZE        8        /* per-target record at byte_2006670 */
+#define TARGET_ENTRY_SIZE        4        /* per-target entry in the map's table */
+
+/* No wrapper exists for loc_80353EA, so call it directly. */
+static void run_loc_80353EA(void) { /* register form: calls loc_80353EA, which has no typed C interface yet (noted by the tool) */
+    GUEST_CALL(loc_80353EA);
+}
+
+/* Spawn the targets listed for the current map whose event flag is not yet set.
+ * When reset_state is true, each target's state record is first reloaded from
+ * the map's table. r2 is the value SpawnOverworldMapObject receives in r2,
+ * carried over from earlier calls. */
+static void spawn_targets(bool reset_state, u32 r2) {
+    u32 map_index = call_GetSoulWeaponsMapIndex_soulWeapons_apply_8142510().r0;
+    u32 entry = LD32(A_off_814230C + map_index * 4);
+    u32 state = A_byte_2006670;
+
+    /* The table ends with a zero halfword. */
+    for (u32 i = 0; LD16(entry) != 0; i++, state += TARGET_STATE_SIZE, entry += TARGET_ENTRY_SIZE) {
+        if (reset_state) {
+            ST16(state + 4, LD16(entry));
+            ST8(state + 2, LD8(entry + 3));
+            ST8(state + 3, LD8(entry + 2));
+        }
+
+        u32 target_flag = call_soulWeapons_getFormDataOffset(i).r0;
+        call_TestEventFlag_result_soulWeapons_apply_8142510 test = call_TestEventFlag_soulWeapons_apply_8142510(target_flag);
+        if (test.z) {
+            r2 = call_SpawnOverworldMapObject_soulWeapons_apply_8142510(SOUL_WEAPON_MAP_OBJECT, test.r1, r2, test.r3, i).r2;
+            call_scenarioEffectAdvanceStep_8142178();
+            call_ClearEventFlag_soulWeapons_apply_8142510(SOUL_WEAPON_OBJECT_FLAGS + i);
+        }
+    }
+}
+
+/* Set up the Soul Weapons minigame on the current map, if it is active. */
+static void soul_weapons_apply(u32 toolkit) {
+    /* Set all the per-target flags; spawned targets get theirs cleared below. */
+    u32 r2 = call_SetEventFlagRangeFromImmediate(0x16, 0x50, 0x18).r2;
+
+    u32 active_flag = call_battle_getSoulWeaponBase_81427CE_soulWeapons_apply_8142510().r0;
+    if (call_TestEventFlag_soulWeapons_apply_8142510(active_flag).z)
+        return;
+
+    call_getSoulWeaponsMapParam_soulWeapons_apply_8142510();
+
+    /* EVENT_740: start the map's targets afresh. */
+    bool reset_state = !call_TestEventFlagFromImmediate_soulWeapons_apply_8142510(0x07, 0x40).z;
+    if (reset_state)
+        r2 = call_clearSoulWeaponsMapState().r2;
+
+    call_scenario_setEffectState0E(0);
+    spawn_targets(reset_state, r2);
+
+    call_reqBBS_setFlag_e17b0f7_8140A00_soulWeapons_apply_8142510();
+    call_ow_setMapMusic(SOUL_WEAPON_MUSIC);
+
+    if (call_TestEventFlagFromImmediate_soulWeapons_apply_8142510(0x00, 0x28).z       /* EVENT_28 clear */
+        && (s32)call_GetSoulWeaponsMapIndex_soulWeapons_apply_8142510().r0 < 6)
+        run_loc_80353EA();
+
+    /* Store the per-map byte into the struct at toolkit+0x3C. */
+    u32 map_index = call_GetSoulWeaponsMapIndex_soulWeapons_apply_8142510().r0;
+    u8 map_value = LD8(A_byte_8142610 + map_index);
+    ST8(LD32(toolkit + 0x3C) + 0x15, map_value);
+
+    if (!call_TestEventFlagFromImmediate_soulWeapons_apply_8142510(0x07, 0x44).z)     /* EVENT_744 */
+        call_StartCutscene_soulWeapons_apply_8142510(A_byte_8089448, 0);
+
+    call_ClearEventFlagFromImmediate_soulWeapons_apply_8142510(0x07, 0x40);           /* EVENT_740 */
+    call_ClearEventFlagFromImmediate_soulWeapons_apply_8142510(0x07, 0x42);           /* EVENT_742 */
+    call_ClearEventFlagFromImmediate_soulWeapons_apply_8142510(0x07, 0x43);           /* EVENT_743 */
+    call_ClearEventFlagFromImmediate_soulWeapons_apply_8142510(0x07, 0x46);           /* EVENT_746 */
+    call_ClearEventFlagFromImmediate_soulWeapons_apply_8142510(0x07, 0x47);           /* EVENT_747 */
+}
+
+/* soulWeapons_apply_8142510(r10 = toolkit) */
+/* register form: the called game functions leave their own values in r4-r7,
+ * which this function must hand back to its caller unchanged. */
+Next soulWeapons_apply_8142510(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    soul_weapons_apply(R10);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -1418,6 +1653,31 @@ Next getSoulWeaponsMapParam(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── soulWeapons_getFormDataOffset ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4; } call_GetSoulWeaponsMapIndex_result_soulWeapons_getFormDataOffset;
+/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
+static inline call_GetSoulWeaponsMapIndex_result_soulWeapons_getFormDataOffset call_GetSoulWeaponsMapIndex_soulWeapons_getFormDataOffset(void) {
+    GUEST_CALL(GetSoulWeaponsMapIndex);
+    return (call_GetSoulWeaponsMapIndex_result_soulWeapons_getFormDataOffset){ R0, R4 };
+}
+
+/* Returns the byte offset of this soul weapon's form data: a per-map table entry
+ * (indexed by the soul weapons map index) plus the caller's base value.
+ * The original adds the base it saved on entry, not the callee's r4. */
+static u32 soulWeapons_formDataOffset(u32 base) {
+    call_GetSoulWeaponsMapIndex_result_soulWeapons_getFormDataOffset map = call_GetSoulWeaponsMapIndex_soulWeapons_getFormDataOffset();
+    u32 index = map.r0;
+    u16 tableEntry = LD16(A_byte_81427BC + (index << 1));
+    return (u32)tableEntry + base;
+}
+
+/* soulWeapons_getFormDataOffset: r0 = base -> r0 = form data offset */
+Next soulWeapons_getFormDataOffset(void) {
+    R0 = soulWeapons_formDataOffset(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getSoulWeaponBase_81427CE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_GetSoulWeaponsMapIndex_result_battle_getSoulWeaponBase_81427CE;
@@ -1638,6 +1898,97 @@ static u32 battleObject_slotAddress(u32 index) {
 Next battleObject_getByIndex_81428C2(void) {
     R0 = battleObject_slotAddress(R0);
     R1 = BATTLE_OBJECT_SLOT_SIZE;
+    RETURN_TO_CALLER();
+}
+
+/* ── selectSoulWeaponCursorDir ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5, r6, r7; } call_ow_getPlayerTileMapIndex_8142990_result;
+/* register form: generated wrapper: ow_getPlayerTileMapIndex_8142990 has no typed C interface yet */
+static inline call_ow_getPlayerTileMapIndex_8142990_result call_ow_getPlayerTileMapIndex_8142990(void) {
+    GUEST_CALL(ow_getPlayerTileMapIndex_8142990);
+    return (call_ow_getPlayerTileMapIndex_8142990_result){ R0, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */
+static inline u32 call_GetOWPlayerFacingDirection_selectSoulWeaponCursorDir(void) {
+    GUEST_CALL(GetOWPlayerFacingDirection);
+    return R0;
+}
+
+typedef struct { u32 r0, r4, r6, r7; } call_movePackedCoordsByDir_result;
+/* register form: generated wrapper: movePackedCoordsByDir has no typed C interface yet */
+static inline call_movePackedCoordsByDir_result call_movePackedCoordsByDir(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(movePackedCoordsByDir);
+    return (call_movePackedCoordsByDir_result){ R0, R4, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; } call_ReadOWPlayerObjectCoords_result_selectSoulWeaponCursorDir;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result_selectSoulWeaponCursorDir call_ReadOWPlayerObjectCoords_selectSoulWeaponCursorDir(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result_selectSoulWeaponCursorDir){ R0, R1, R2, R3 };
+}
+
+typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_GetSoulWeaponCursorCameraCoords_result_selectSoulWeaponCursorDir;
+/* register form: generated wrapper: GetSoulWeaponCursorCameraCoords has no typed C interface yet */
+static inline call_GetSoulWeaponCursorCameraCoords_result_selectSoulWeaponCursorDir call_GetSoulWeaponCursorCameraCoords_selectSoulWeaponCursorDir(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetSoulWeaponCursorCameraCoords);
+    return (call_GetSoulWeaponCursorCameraCoords_result_selectSoulWeaponCursorDir){ R0, R1, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r2, r3; } call_calc_hypotFixed12_result;
+/* register form: generated wrapper: calc_hypotFixed12 has no typed C interface yet */
+static inline call_calc_hypotFixed12_result call_calc_hypotFixed12(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(calc_hypotFixed12);
+    return (call_calc_hypotFixed12_result){ R0, R2, R3 };
+}
+
+/* Distance from the player's object position to the soul weapon cursor's
+ * camera position, for a cursor placed on the given packed tile. */
+static u32 cursor_distance_to_player(u32 tile_packed, u32 player_x, u32 player_y) {
+    call_GetSoulWeaponCursorCameraCoords_result_selectSoulWeaponCursorDir cam =
+        call_GetSoulWeaponCursorCameraCoords_selectSoulWeaponCursorDir(tile_packed);
+    return call_calc_hypotFixed12(cam.r0 - player_x, cam.r1 - player_y).r0;
+}
+
+/* Returns the packed tile the soul weapon cursor should move to.
+ * Odd facing: one step straight ahead.
+ * Even facing: one step to each side; keep the candidate closer to the
+ * player's object position (ties go to the clockwise-side candidate). */
+static u32 select_soul_weapon_cursor_dir(void) {
+    u32 player_tile = call_ow_getPlayerTileMapIndex_8142990().r0;
+    u32 facing = call_GetOWPlayerFacingDirection_selectSoulWeaponCursorDir();
+
+    if (facing & 1)
+        return call_movePackedCoordsByDir(player_tile, facing, 1).r0;
+
+    /* Neighbouring directions, wrapped to 0..7. */
+    u32 left_dir = (facing - 1) & 7;
+    u32 right_dir = (facing + 1) & 7;
+    u32 left_tile = call_movePackedCoordsByDir(player_tile, left_dir, 1).r0;
+    u32 right_tile = call_movePackedCoordsByDir(player_tile, right_dir, 1).r0;
+
+    call_ReadOWPlayerObjectCoords_result_selectSoulWeaponCursorDir player = call_ReadOWPlayerObjectCoords_selectSoulWeaponCursorDir();
+    u32 left_dist = cursor_distance_to_player(left_tile, player.r0, player.r1);
+    u32 right_dist = cursor_distance_to_player(right_tile, player.r0, player.r1);
+
+    /* Signed comparison, as in the original. */
+    if ((s32)right_dist <= (s32)left_dist)
+        return right_tile;
+    return left_tile;
+}
+
+/* selectSoulWeaponCursorDir (0x081428D4): r0 = chosen packed tile.
+ * The original's pop restores r5, so r5 is left as it was on entry. */
+Next selectSoulWeaponCursorDir(void) {
+    R0 = select_soul_weapon_cursor_dir();
     RETURN_TO_CALLER();
 }
 
