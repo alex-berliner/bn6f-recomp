@@ -648,6 +648,86 @@ Next battle_checkPlayerActorStoryFlag_808CC10(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_pickBattleStateInitPtr_808CC34 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3, r4, r5, r6; bool z, n; } call_battle_checkPlayerActorStoryFlag_808CC10_result;
+/* register form: generated wrapper: battle_checkPlayerActorStoryFlag_808CC10 has no typed C interface yet */
+static inline call_battle_checkPlayerActorStoryFlag_808CC10_result call_battle_checkPlayerActorStoryFlag_808CC10(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_checkPlayerActorStoryFlag_808CC10);
+    return (call_battle_checkPlayerActorStoryFlag_808CC10_result){ R3, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r6, r10; bool z, n; } call_battle_chatbox_setCursorTextFromEventFlag_808CF8C_result;
+/* register form: generated wrapper: battle_chatbox_setCursorTextFromEventFlag_808CF8C has no typed C interface yet */
+static inline call_battle_chatbox_setCursorTextFromEventFlag_808CF8C_result call_battle_chatbox_setCursorTextFromEventFlag_808CF8C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_chatbox_setCursorTextFromEventFlag_808CF8C);
+    return (call_battle_chatbox_setCursorTextFromEventFlag_808CF8C_result){ R2, R3, R4, R6, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: ai_getAIModeForMapGroup_808D084 has no typed C interface yet */
+static inline u32 call_ai_getAIModeForMapGroup_808D084_battle_pickBattleStateInitPtr_808CC34(void) {
+    GUEST_CALL(ai_getAIModeForMapGroup_808D084);
+    return R0;
+}
+
+typedef struct { u32 r1, r2, r3, r4, r6, r8; bool z, n; } call_battle_checkLockedEventTable_808CDC4_result;
+/* register form: generated wrapper: battle_checkLockedEventTable_808CDC4 has no typed C interface yet */
+static inline call_battle_checkLockedEventTable_808CDC4_result call_battle_checkLockedEventTable_808CDC4(void) {
+    GUEST_CALL(battle_checkLockedEventTable_808CDC4);
+    return (call_battle_checkLockedEventTable_808CDC4_result){ R1, R2, R3, R4, R6, R8, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct {
+    u32 init_ptr;   /* chosen battle state init table */
+    u32 ai_mode;    /* extra value passed back in r1 */
+} BattleStateInitPick;
+
+/* Choose the battle state init table for the current story progress.
+ * Checks, in order: event flag 0x9D4, player actor story flag, chatbox cursor
+ * text flag (also fetches the AI mode of the map group), then the locked
+ * event table (returns its r1 as the mode). If none apply, returns 0, 0. */
+static BattleStateInitPick pick_battle_state_init_ptr(u32 r5) {
+    BattleStateInitPick pick;
+    pick.init_ptr = 0;
+    pick.ai_mode = 0;
+
+    if (!call_TestEventFlagFromImmediate(9, 0xD4).z) {
+        pick.init_ptr = A_byte_808C930;
+    } else if (!call_battle_checkPlayerActorStoryFlag_808CC10(r5).z) {
+        pick.init_ptr = A_byte_808CA48;
+    } else if (!call_battle_chatbox_setCursorTextFromEventFlag_808CF8C(r5).z) {
+        pick.init_ptr = A_byte_808C428;
+        pick.ai_mode = call_ai_getAIModeForMapGroup_808D084_battle_pickBattleStateInitPtr_808CC34();
+    } else {
+        call_battle_checkLockedEventTable_808CDC4_result locked =
+            call_battle_checkLockedEventTable_808CDC4();
+        if (!locked.z) {
+            pick.init_ptr = A_byte_808C74C;
+            pick.ai_mode = locked.r1;
+        }
+    }
+    return pick;
+}
+
+/* battle_pickBattleStateInitPtr_808CC34(r5 = story state arg) -> r0 = init ptr, r1 = AI mode */
+Next battle_pickBattleStateInitPtr_808CC34(void) {
+    BattleStateInitPick pick = pick_battle_state_init_ptr(R5);
+    R0 = pick.init_ptr;
+    R1 = pick.ai_mode;
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_storePlayerPosDup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup;
@@ -1235,6 +1315,124 @@ Next battle_chatbox_setCursorTextFromEventFlag_808CF8C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── jackIn_attemptJackInCheck_808CFB8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; } call_ReadOWPlayerObjectCoords_result_jackIn_attemptJackInCheck_808CFB8;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result_jackIn_attemptJackInCheck_808CFB8 call_ReadOWPlayerObjectCoords_jackIn_attemptJackInCheck_808CFB8(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result_jackIn_attemptJackInCheck_808CFB8){ R0, R1, R2, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r4, r5; } call_battleObject_computePanelOffsetFromCoords_808D034_result;
+/* register form: generated wrapper: battleObject_computePanelOffsetFromCoords_808D034 has no typed C interface yet */
+static inline call_battleObject_computePanelOffsetFromCoords_808D034_result call_battleObject_computePanelOffsetFromCoords_808D034(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battleObject_computePanelOffsetFromCoords_808D034);
+    return (call_battleObject_computePanelOffsetFromCoords_808D034_result){ R0, R1, R2, R4, R5 };
+}
+
+typedef struct { u32 r2, r4, r5; bool z, n; } call_ai_isPosInModeArea_result;
+/* register form: generated wrapper: ai_isPosInModeArea has no typed C interface yet */
+static inline call_ai_isPosInModeArea_result call_ai_isPosInModeArea(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ai_isPosInModeArea);
+    return (call_ai_isPosInModeArea_result){ R2, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+/* Fields of the jack-in state block (pointer stored at dword_808CA44). */
+#define JACKIN_RESULT        (A_byte_2000B44 - 0x2000B40)  /* u8: 0 none, 1 new spot, 2 already used */
+#define JACKIN_REJECT_COUNT  (A_word_2000B46 - 0x2000B40)  /* u16: saturating counter */
+#define JACKIN_SPOT_GROUP    (A_byte_2000B48 - 0x2000B40)  /* u8: bitfield word index + 0x72 */
+#define JACKIN_SPOT_ID       (A_byte_2000B49 - 0x2000B40)  /* u8: 0x71..0x90 -> bit 0..31 */
+#define JACKIN_PANEL         (A_word_2000B52 - 0x2000B40)  /* u16: current panel */
+#define JACKIN_LAST_PANEL    (A_word_2000B54 - 0x2000B40)  /* u16: panel last checked */
+#define JACKIN_USED_BITS     0x20                          /* u32 bitfields of used spots */
+
+#define SOUND_JACKIN_REJECT  0x11B
+
+typedef struct {
+    u32 result;   /* r0 */
+    u32 r2;       /* r2 as the original leaves it */
+} JackInCheck;
+
+static JackInCheck attempt_jack_in_check(void) {
+    u32 state = LD32(A_dword_808CA44);
+    JackInCheck out;
+    out.result = 0;
+
+    call_ReadOWPlayerObjectCoords_result_jackIn_attemptJackInCheck_808CFB8 coords = call_ReadOWPlayerObjectCoords_jackIn_attemptJackInCheck_808CFB8();
+    call_battleObject_computePanelOffsetFromCoords_808D034_result panel =
+        call_battleObject_computePanelOffsetFromCoords_808D034(coords.r0, coords.r1, state);
+    out.r2 = panel.r2;
+
+    ST16(state + JACKIN_PANEL, panel.r2);
+    if (panel.r2 != LD16(state + JACKIN_LAST_PANEL)) {
+        /* Player moved to a different panel: check for a jack-in area there. */
+        ST16(state + JACKIN_LAST_PANEL, panel.r2);
+        call_ai_isPosInModeArea_result area = call_ai_isPosInModeArea(panel.r0, panel.r1);
+        out.r2 = area.r2;
+
+        if (!area.z) {
+            out.result = 1;
+            u32 group = LD8(state + JACKIN_SPOT_GROUP);
+            s32 spot = (s32)LD8(state + JACKIN_SPOT_ID);
+
+            if (spot >= 0x71 && spot <= 0x90) {
+                u32 bits_offset = JACKIN_USED_BITS + ((group - 0x72) << 2);
+                u32 used_bits = LD32(state + bits_offset);
+                u32 spot_bit = 1u << (spot - 0x71);
+                out.r2 = bits_offset;
+
+                if (used_bits & spot_bit) {
+                    /* Spot already used: bump the reject counter and buzz. */
+                    s32 count = (s32)LD16(state + JACKIN_REJECT_COUNT) + 1;
+                    if (count >= 0xFFFF)
+                        count = 0xFFFF;
+                    ST16(state + JACKIN_REJECT_COUNT, (u32)count);
+
+                    call_PlaySoundEffect_result snd =
+                        call_PlaySoundEffect(SOUND_JACKIN_REJECT, bits_offset);
+                    snd = call_PlaySoundEffect(SOUND_CANT_JACK_IN, snd.r2);
+                    out.r2 = snd.r2;
+                    out.result = 2;
+                } else {
+                    /* First visit: mark the spot as used. */
+                    ST32(state + bits_offset, used_bits | spot_bit);
+                }
+            }
+        }
+    }
+
+    ST8(state + JACKIN_RESULT, out.result);
+    return out;
+}
+
+/* jackIn_attemptJackInCheck_808CFB8() -> r0 = result (0/1/2), r2.
+ * The original pushes/pops r4-r7, so r4/r5 are restored after the callees change them. */
+Next jackIn_attemptJackInCheck_808CFB8(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    JackInCheck res = attempt_jack_in_check();
+    R0 = res.result;
+    R2 = res.r2;
+    R4 = saved_r4;
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_computePanelOffsetFromCoords_808D034 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; } call_ai_getAIModeForChipForMapGroup_808D060_result;
@@ -1353,6 +1551,77 @@ static u32 get_ai_mode_for_map_group(u32 toolkit) {
 /* ai_getAIModeForMapGroup_808D084(r10 = toolkit) -> r0 */
 Next ai_getAIModeForMapGroup_808D084(void) {
     R0 = get_ai_mode_for_map_group(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_isPosInModeArea ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ai_getAIModeForMapGroup_808D084 has no typed C interface yet */
+static inline u32 call_ai_getAIModeForMapGroup_808D084_ai_isPosInModeArea(void) {
+    GUEST_CALL(ai_getAIModeForMapGroup_808D084);
+    return R0;
+}
+
+typedef struct {
+    u32 result;   /* 1 if the position is inside the area, else 0 */
+    u32 r2;       /* index + 1 when the original computes it, else the value passed in */
+} PosInModeAreaResult;
+
+#define AI_MODE_AREA_TABLE   A_byte_808D0FC
+#define AI_MODE_EXTRA_OFFSET (A_byte_808D104 - A_byte_808D0FC)
+
+/* Check whether a map position lies inside the area for the current AI mode.
+ * The table holds a (min, max) byte pair per mode. Mode 3 tests the Y coordinate (y)
+ * against its pair; every other mode tests the X coordinate (x).
+ * Mode 1 also accepts positions left of its X range when they meet an extra
+ * minimum X / minimum Y pair. */
+static PosInModeAreaResult is_pos_in_mode_area(s32 x, s32 y, u32 r2) {
+    PosInModeAreaResult out;
+    u32 mode = call_ai_getAIModeForMapGroup_808D084_ai_isPosInModeArea();
+    u32 index = mode << 1;
+    s32 lo = LD8(AI_MODE_AREA_TABLE + index);
+    s32 hi;
+
+    out.result = 0;
+    out.r2 = r2;
+
+    if (mode == 3) {
+        if (y > lo)
+            return out;
+        out.r2 = index + 1;
+        hi = LD8(AI_MODE_AREA_TABLE + out.r2);
+        if (y < hi)
+            return out;
+        out.result = 1;
+        return out;
+    }
+
+    if (x >= lo) {
+        out.r2 = index + 1;
+        hi = LD8(AI_MODE_AREA_TABLE + out.r2);
+        if (x <= hi)
+            out.result = 1;
+        return out;
+    }
+
+    if (index == 2) {
+        s32 extra_min_x = LD8(AI_MODE_AREA_TABLE + AI_MODE_EXTRA_OFFSET);
+        s32 extra_min_y = LD8(AI_MODE_AREA_TABLE + AI_MODE_EXTRA_OFFSET + 1);
+        if (x >= extra_min_x && y >= extra_min_y)
+            out.result = 1;
+    }
+    return out;
+}
+
+/* ai_isPosInModeArea(r0 = x, r1 = y) -> r0 = inside flag (Z set when outside), r2.
+ * r1, r4..r7 are restored by the original, so they are left alone. */
+Next ai_isPosInModeArea(void) {
+    u32 saved_r1 = R1;
+    PosInModeAreaResult res = is_pos_in_mode_area((s32)R0, (s32)saved_r1, R2);
+    R2 = res.r2;
+    R0 = res.result;
+    R1 = saved_r1;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

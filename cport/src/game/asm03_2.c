@@ -890,6 +890,71 @@ Next initWorkArea5Entries_80467D8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_callAIDispatch_8046818 ── */
+#define AI_SLOT_COUNT   5
+#define AI_SLOT_SIZE    0x58
+#define AI_SLOT_ACTIVE  1
+
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r12;
+} SavedRegs_battle_callAIDispatch_8046818;
+
+/* register form: the original keeps its caller's r4-r9/r12 on the stack and
+ * restores them on exit, and the AI handlers run with r4 = entry r8 and
+ * r6 = entry r12. Handlers may change r4/r6, and that persists between
+ * iterations, so the guest registers have to be set and restored here. */
+static void enter_dispatch(SavedRegs_battle_callAIDispatch_8046818 *saved) {
+    saved->r4 = R4;
+    saved->r5 = R5;
+    saved->r6 = R6;
+    saved->r7 = R7;
+    saved->r8 = R8;
+    saved->r9 = R9;
+    saved->r12 = R12;
+    R4 = R8;
+    R6 = R12;
+}
+
+/* register form: give back the caller's registers, as the original's final pops do */
+static void leave_dispatch(const SavedRegs_battle_callAIDispatch_8046818 *saved) {
+    R4 = saved->r4;
+    R5 = saved->r5;
+    R6 = saved->r6;
+    R7 = saved->r7;
+    R8 = saved->r8;
+    R9 = saved->r9;
+    R12 = saved->r12;
+}
+
+/* register form: the AI handlers take the slot pointer in r5 and the slot index in r7 */
+static void call_ai_handler(u32 handler, u32 slot, u32 index) {
+    R5 = slot;
+    R7 = index;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the AI handler of every active slot in the 5-entry AI table. */
+static void run_ai_dispatch(void) {
+    SavedRegs_battle_callAIDispatch_8046818 saved;
+    u32 slot = A_byte_2011860;
+    u32 index;
+
+    enter_dispatch(&saved);
+    for (index = 0; index < AI_SLOT_COUNT; index++) {
+        if (LD8(slot) & AI_SLOT_ACTIVE) {
+            u32 handler = LD32(A_off_804679C + (LD8(slot + 1) << 2));
+            call_ai_handler(handler, slot, index);
+        }
+        slot += AI_SLOT_SIZE;
+    }
+    leave_dispatch(&saved);
+}
+
+Next battle_callAIDispatch_8046818(void) {
+    run_ai_dispatch();
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_updateSpriteGfxForAll_8046854 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; } call_battleObject_updateHitboxPanelOverlap_804692C_result;

@@ -2062,6 +2062,48 @@ Next cutscene_addPhaseTableStepToXY_809B9EC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_loadBeastSpDmg_809BA14 ── */
+/* Beast special damage values kept in the cutscene state block at +0x70. */
+#define BEAST_SP_DMG_BLOCK_OFFSET   0x70
+#define BEAST_SP_DMG_COUNT_MAX      0x10
+
+typedef struct {
+    u32 values[4];   /* words at +0x00, +0x04, +0x08, +0x0C */
+    u32 count;       /* word at +0x14, capped at 16 (signed compare) */
+} BeastSpDmg;
+
+/* Read the beast special damage parameters from the cutscene state.
+ * The count is capped at 16; values compared as signed, so negative
+ * counts pass through unchanged. */
+static BeastSpDmg load_beast_sp_dmg(u32 toolkit) {
+    u32 cutscene_state = LD32(toolkit + oToolkit_CutsceneStatePtr);
+    u32 block = cutscene_state + BEAST_SP_DMG_BLOCK_OFFSET;
+    BeastSpDmg result;
+
+    result.values[0] = LD32(block);
+    result.values[1] = LD32(block + 4);
+    result.values[2] = LD32(block + 8);
+    result.values[3] = LD32(block + 0xC);
+
+    s32 count = (s32)LD32(block + 0x14);
+    if (count > BEAST_SP_DMG_COUNT_MAX)
+        count = BEAST_SP_DMG_COUNT_MAX;
+    result.count = (u32)count;
+    return result;
+}
+
+/* battle_loadBeastSpDmg_809BA14(r10 = toolkit) -> r0..r3 = values, r4 = capped count
+ * (r5/r6 are saved and restored by the original, so they stay unchanged) */
+Next battle_loadBeastSpDmg_809BA14(void) {
+    BeastSpDmg dmg = load_beast_sp_dmg(R10);
+    R0 = dmg.values[0];
+    R1 = dmg.values[1];
+    R2 = dmg.values[2];
+    R3 = dmg.values[3];
+    R4 = dmg.count;
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_warpTableSpawnAndTeleport ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_ow_warpTableSpawnAndTeleport;

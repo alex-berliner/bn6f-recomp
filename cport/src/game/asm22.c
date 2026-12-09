@@ -211,6 +211,142 @@ Next startScreen_runBeastCutscene_8086FD8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_beastSpStartCutscene ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_StartCutscene_result_battle_beastSpStartCutscene;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result_battle_beastSpStartCutscene call_StartCutscene_battle_beastSpStartCutscene(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result_battle_beastSpStartCutscene){ R5 };
+}
+
+/* Start the beast special-attack cutscene. Picks one of two scripts depending on
+ * whether the object's byte at +0xC matches its byte at +6 (adjusted down by 0x28
+ * when that value is 0x32 or more). Returns r5 as StartCutscene leaves it. */
+static u32 battle_beast_sp_start_cutscene(u32 obj) {
+    u32 param = LD8(obj + 0xC);
+    u32 compare = LD8(obj + 6);
+    u32 script;
+
+    if ((s32)compare >= 0x32)
+        compare -= 0x28;
+
+    if (param == compare)
+        script = A_byte_80868C8 + 0x20;
+    else
+        script = A_byte_8086678 + 0x20;
+
+    return call_StartCutscene_battle_beastSpStartCutscene(script, param).r5;
+}
+
+/* battle_beastSpStartCutscene(r5 = object pointer, r10 unchanged) -> r5 */
+Next battle_beastSpStartCutscene(void) {
+    R5 = battle_beast_sp_start_cutscene(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_aiGetCurActionPanelY_8087140 ── */
+/* Offsets used by this lookup (raw values from the original). */
+#define TOOLKIT_AI_DATA_PTR_OFFSET      0x3C  /* toolkit -> AI data block */
+#define AI_DATA_CUR_ACTION_PTR_OFFSET   0x18  /* AI data -> current action record */
+#define ACTION_PANEL_Y_OFFSET           0x13  /* action record -> target panel Y (byte) */
+
+/* Return the panel Y coordinate of the AI's current action, read through
+ * toolkit -> AI data -> current action record. */
+static u8 ai_get_cur_action_panel_y(u32 toolkit) {
+    u32 ai_data = LD32(toolkit + TOOLKIT_AI_DATA_PTR_OFFSET);
+    u32 action  = LD32(ai_data + AI_DATA_CUR_ACTION_PTR_OFFSET);
+    return LD8(action + ACTION_PANEL_Y_OFFSET);
+}
+
+/* battle_aiGetCurActionPanelY_8087140(r10 = toolkit) -> r0 = panel Y */
+Next battle_aiGetCurActionPanelY_8087140(void) {
+    R0 = ai_get_cur_action_panel_y(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── init_playerTrailCoords ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords call_ReadOWPlayerObjectCoords_init_playerTrailCoords(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords){ R0, R1, R2 };
+}
+
+#define TRAIL_ENTRY_COUNT  10
+#define TRAIL_ENTRY_SIZE   0x0C
+#define TRAIL_X_OFFSET     0x10
+#define TRAIL_Y_OFFSET     0x14
+#define TRAIL_Z_OFFSET     0x18
+
+/* Fill every entry of the player trail buffer with the player object's
+ * current overworld coordinates (X, Y, Z). Entries are 12 bytes apart. */
+static void init_player_trail_coords(u32 trailBase) {
+    call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords pos = call_ReadOWPlayerObjectCoords_init_playerTrailCoords();
+    u32 i;
+
+    for (i = 0; i < TRAIL_ENTRY_COUNT; i++)
+        ST32(trailBase + TRAIL_X_OFFSET + i * TRAIL_ENTRY_SIZE, pos.r0);
+    for (i = 0; i < TRAIL_ENTRY_COUNT; i++)
+        ST32(trailBase + TRAIL_Y_OFFSET + i * TRAIL_ENTRY_SIZE, pos.r1);
+    for (i = 0; i < TRAIL_ENTRY_COUNT; i++)
+        ST32(trailBase + TRAIL_Z_OFFSET + i * TRAIL_ENTRY_SIZE, pos.r2);
+}
+
+/* init_playerTrailCoords(r5 = trail buffer base); r4-r7 preserved */
+Next init_playerTrailCoords(void) {
+    init_player_trail_coords(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_beastSpRefreshAIDataFromBattleObject_8087184 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result){ R0, R1, R2 };
+}
+
+/* Coordinate history kept in the object: 10 slots of (x, y, z) words. */
+#define COORD_HISTORY_OFFSET   0x10
+#define COORD_SLOT_SIZE        12
+#define COORD_HISTORY_SLOTS    10
+
+/* Push the overworld player's current coordinates into the object's
+ * coordinate history. Each older entry moves one slot up and the oldest
+ * is dropped. Copying runs from the highest slot downward, so no source
+ * slot is overwritten before it is read. */
+static void refresh_coord_history(u32 object) {
+    for (int slot = COORD_HISTORY_SLOTS - 2; slot >= 0; slot--) {
+        u32 src = object + COORD_HISTORY_OFFSET + slot * COORD_SLOT_SIZE;
+        u32 dst = src + COORD_SLOT_SIZE;
+        u32 x = LD32(src);
+        u32 y = LD32(src + 4);
+        u32 z = LD32(src + 8);
+        ST32(dst, x);
+        ST32(dst + 4, y);
+        ST32(dst + 8, z);
+    }
+
+    /* Newest entry: where the player stands right now. The callee's r2
+     * (z) stays in R2 as the original leaves it. */
+    call_ReadOWPlayerObjectCoords_result pos = call_ReadOWPlayerObjectCoords();
+    ST32(object + COORD_HISTORY_OFFSET, pos.r0);
+    ST32(object + COORD_HISTORY_OFFSET + 4, pos.r1);
+    ST32(object + COORD_HISTORY_OFFSET + 8, pos.r2);
+}
+
+/* battle_beastSpRefreshAIDataFromBattleObject_8087184(r5 = object)
+ * r2 is left from ReadOWPlayerObjectCoords; r5 is unchanged. */
+Next battle_beastSpRefreshAIDataFromBattleObject_8087184(void) {
+    refresh_coord_history(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── npc_checkStateEventFlag_80871C0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_sub_80871C0;

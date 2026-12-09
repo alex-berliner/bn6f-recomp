@@ -292,6 +292,29 @@ Next npc_inChatbox_809EADA(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── npc_inChatbox_curAction_809EB04 ── */
+/* Call a guest function through a code address.
+ * register form: the callee reads r3, r5, r10 and leaves results in r5, r10, r11,
+ * so those registers must stay as they are across the call. */
+static void call_action_handler(u32 handler) {
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the current chatbox action of an overworld NPC.
+ * The NPC's movement flag (0 or 4) indexes a two-entry table:
+ * 0 = init handler, 4 = wait-for-close handler. */
+static void npc_inChatbox_run_current_action(u32 npc) {
+    u32 flag = LD8(npc + oOverworldNPCObject_MovementFlag_0a);
+    u32 handler = LD32(A_off_809EB14 + flag);
+    call_action_handler(handler);
+}
+
+/* npc_inChatbox_curAction_809EB04(r3, r5 = NPC object, r10) -> r5, r10, r11 */
+Next npc_inChatbox_curAction_809EB04(void) {
+    npc_inChatbox_run_current_action(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── npc_inChatbox_curAction_init_809EB20 ── */
 /* register form: calls calcAngle_800117C outside this file, which has no typed C interface yet */
 static s32 call_calc_angle(s32 dy, s32 dx) {
@@ -544,6 +567,105 @@ Next npc_decrementSecondaryTimer_809ec1c(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── NPCCommand_free_and_end ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_sprite_load_result;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result call_sprite_load_NPCCommand_free_and_end(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result){ R4, R5 };
+}
+
+typedef struct { u32 r4, r5; } call_sprite_loadAnimationData_result;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result call_sprite_loadAnimationData(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result){ R4, R5 };
+}
+
+typedef struct { u32 r2, r5; bool c; } call_FreeOverworldNPCObject_result;
+/* register form: generated wrapper: FreeOverworldNPCObject has no typed C interface yet */
+static inline call_FreeOverworldNPCObject_result call_FreeOverworldNPCObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(FreeOverworldNPCObject);
+    return (call_FreeOverworldNPCObject_result){ R2, R5, CARRY_FLAG() };
+}
+
+typedef struct { u32 r0; bool z, n; } call_npc_disableScript0x19_809f51e_result;
+/* register form: generated wrapper: npc_disableScript0x19_809f51e has no typed C interface yet */
+static inline call_npc_disableScript0x19_809f51e_result call_npc_disableScript0x19_809f51e(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(npc_disableScript0x19_809f51e);
+    return (call_npc_disableScript0x19_809f51e_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* NPC script command "free and end": mark the object active, give it the
+ * placeholder sprite (0x80, 0x1C, 0xA0) with its animation data, free the
+ * overworld NPC slot, then disable the NPC's script.
+ * r2 and r5 end as the callees leave them; r5 stays the object pointer. */
+static void npc_free_and_end(u32 npc) {
+    ST8(npc + oObjectHeader_Flags, OBJECT_FLAG_ACTIVE);
+    call_sprite_load_NPCCommand_free_and_end(0x80, 0x1C, 0xA0, npc);
+    call_sprite_loadAnimationData(npc);
+    call_FreeOverworldNPCObject(npc);
+    call_npc_disableScript0x19_809f51e(npc);
+}
+
+/* NPCCommand_free_and_end(r5 = NPC object) */
+Next NPCCommand_free_and_end(void) {
+    npc_free_and_end(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── NPCCommand_jump_if_flag_set ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ReadNPCScriptHalfword has no typed C interface yet */
+static inline u32 call_ReadNPCScriptHalfword(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ReadNPCScriptHalfword);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n; } call_TestEventFlag_result;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3; } call_ReadNPCScriptWord_result_NPCCommand_jump_if_flag_set;
+/* register form: generated wrapper: ReadNPCScriptWord has no typed C interface yet */
+static inline call_ReadNPCScriptWord_result_NPCCommand_jump_if_flag_set call_ReadNPCScriptWord_NPCCommand_jump_if_flag_set(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ReadNPCScriptWord);
+    return (call_ReadNPCScriptWord_result_NPCCommand_jump_if_flag_set){ R0, R1, R2, R3 };
+}
+
+/* NPC script command: jump if an event flag is set.
+ * Script layout: [opcode][u16 flag][u32 jump target] = 7 bytes.
+ * If the flag is set, returns the jump target read from the script;
+ * otherwise returns the pointer to the next command (current + 7). */
+static u32 npc_jump_if_flag_set(u32 script_ptr) {
+    u32 flag = call_ReadNPCScriptHalfword(script_ptr + 1);
+
+    if (call_TestEventFlag(flag).z)       /* Z set: flag is not set */
+        return script_ptr + 7;
+
+    return call_ReadNPCScriptWord_NPCCommand_jump_if_flag_set(script_ptr + 3).r0;
+}
+
+/* NPCCommand_jump_if_flag_set(r6 = script pointer) -> r6 = next script pointer */
+Next NPCCommand_jump_if_flag_set(void) {
+    R6 = npc_jump_if_flag_set(R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── NPCCommand_jump_if_flag_clear ── */
 /* register form: calls ReadNPCScriptHalfword outside this file, which has no typed C interface yet */
 static u16 read_npc_script_halfword(u32 addr) {
@@ -654,6 +776,20 @@ static u32 clear_event_flag_advance(u32 script_ptr) {
 Next NPCCommand_clear_event_flag(void) {
     R6 = clear_event_flag_advance(R6);
     SET_FLAGS_NZ(R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── NPCCommand_set_active_and_visible ── */
+/* NPC script command: mark the object active and visible, then step past
+ * the one-byte command. Returns the advanced script pointer. */
+static u32 npc_set_active_and_visible(u32 object, u32 script) {
+    ST8(object + oObjectHeader_Flags, OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE);
+    return script + 1;
+}
+
+/* NPCCommand_set_active_and_visible(r5 = object, r6 = script pointer) -> r6 */
+Next NPCCommand_set_active_and_visible(void) {
+    R6 = npc_set_active_and_visible(R5, R6);
     RETURN_TO_CALLER();
 }
 
@@ -1354,6 +1490,39 @@ Next NPCCommand_wait_anim_frame(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── NPCCommand_set_color_shader ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ReadNPCScriptHalfword has no typed C interface yet */
+static inline u32 call_ReadNPCScriptHalfword_NPCCommand_set_color_shader(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ReadNPCScriptHalfword);
+    return R0;
+}
+
+typedef struct { u32 r3; } call_sprite_setColorShader_result;
+/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
+static inline call_sprite_setColorShader_result call_sprite_setColorShader(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setColorShader);
+    return (call_sprite_setColorShader_result){ R3 };
+}
+
+/* NPC script command: set the color shader of the NPC sprite.
+ * Reads a halfword operand at script+1, applies it as the sprite's color shader,
+ * and returns the script pointer advanced past the 3-byte command. */
+static u32 npc_set_color_shader(u32 script, u32 sprite) {
+    u32 shader = call_ReadNPCScriptHalfword_NPCCommand_set_color_shader(script + 1);
+    call_sprite_setColorShader(shader, sprite);
+    return script + 3;
+}
+
+/* NPCCommand_set_color_shader(r5 = sprite, r6 = script pointer) -> r6 = next command */
+Next NPCCommand_set_color_shader(void) {
+    R6 = npc_set_color_shader(R6, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── NPCCommand_set_animation_force_update ── */
 /* Copy the animation selection from the script byte at script+1 into the NPC object,
  * and store its bitwise complement in the update field so the animation is forced to refresh.
@@ -1428,6 +1597,31 @@ static u32 npc_command_set_transform(u32 sprite, u32 command) {
  * so RETURN_TO_CALLER returns to the original caller (the original pop {pc}). */
 Next NPCCommand_set_transform(void) {
     R6 = npc_command_set_transform(R5, R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── NPCCommand_remove_transform ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; } call_sprite_makeUnscalable_result_NPCCommand_remove_transform;
+/* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
+static inline call_sprite_makeUnscalable_result_NPCCommand_remove_transform call_sprite_makeUnscalable_NPCCommand_remove_transform(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_makeUnscalable);
+    return (call_sprite_makeUnscalable_result_NPCCommand_remove_transform){ R0, R1, R2, R3, R5 };
+}
+
+/* NPC script command "remove transform": restore the NPC's sprite to normal
+ * (unscaled) drawing, then advance the script past this one-byte command.
+ * Returns the updated script pointer. */
+static u32 npc_cmd_remove_transform(u32 npc, u32 script) {
+    call_sprite_makeUnscalable_NPCCommand_remove_transform(npc);
+    return script + 1;
+}
+
+/* NPCCommand_remove_transform(r5 = NPC object, r6 = script pointer) -> r6
+ * (r2 is left behind by sprite_makeUnscalable; r5 is unchanged) */
+Next NPCCommand_remove_transform(void) {
+    R6 = npc_cmd_remove_transform(R5, R6);
     RETURN_TO_CALLER();
 }
 

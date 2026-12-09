@@ -2874,6 +2874,125 @@ Next battle_ai_checkBeastOutTrigger_80A5C74(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_aiBeastSPageStep_80A5C9C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_sprite_updateAnimFacingPlayer_result;
+/* register form: generated wrapper: sprite_updateAnimFacingPlayer has no typed C interface yet */
+static inline call_sprite_updateAnimFacingPlayer_result call_sprite_updateAnimFacingPlayer(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(sprite_updateAnimFacingPlayer);
+    return (call_sprite_updateAnimFacingPlayer_result){ R4, R5 };
+}
+
+typedef struct { bool c, v; } call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0_result;
+/* register form: generated wrapper: owPlayer_lockPlayerForNonNPCDialogue_809E0B0 has no typed C interface yet */
+static inline call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0_result call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(void) {
+    GUEST_CALL(owPlayer_lockPlayerForNonNPCDialogue_809E0B0);
+    return (call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4; } call_sub_80A5E44_result;
+/* register form: generated wrapper: sub_80A5E44 has no typed C interface yet */
+static inline call_sub_80A5E44_result call_sub_80A5E44(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_80A5E44);
+    return (call_sub_80A5E44_result){ R4 };
+}
+
+typedef struct { u32 r4, r5; } call_reqBBS_RunTextScriptWhoAmI_result;
+/* register form: generated wrapper: reqBBS_RunTextScriptWhoAmI has no typed C interface yet */
+static inline call_reqBBS_RunTextScriptWhoAmI_result call_reqBBS_RunTextScriptWhoAmI(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(reqBBS_RunTextScriptWhoAmI);
+    return (call_reqBBS_RunTextScriptWhoAmI_result){ R4, R5 };
+}
+
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_aiBeastSPageStep_80A5C9C;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_battle_aiBeastSPageStep_80A5C9C call_chatbox_mask_eFlags2009F38_battle_aiBeastSPageStep_80A5C9C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_battle_aiBeastSPageStep_80A5C9C){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result;
+/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
+static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C(void) {
+    GUEST_CALL(chatbox_GetState_8045F4C);
+    return (call_chatbox_GetState_8045F4C_result){ R0 };
+}
+
+/* register form: generated wrapper: owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 has no typed C interface yet */
+static inline void call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
+    GUEST_CALL(owPlayer_unlockPlayerAfterNonNPCDialogue_809E122);
+}
+
+typedef struct {
+    u32 r0;
+    u32 r5;
+} BeastSPageStepResult;
+
+#define BEAST_PAGE_STEP_OFFSET 0xA   /* step counter in the AI object */
+#define BEAST_PAGE_TEXT_ARG    6     /* text script argument byte in the AI object */
+#define CHATBOX_FLAG_ACTIVE    0x80
+#define STEP_RUNNING           2     /* returned while the dialogue is still going */
+
+/* One step of the Beast's "S page" dialogue.
+ * Step 0: face the player, lock the player and start the text script.
+ * Later steps: wait for the chatbox to finish, then unlock the player and
+ * return 1 if the chatbox state is 0, else 0. While waiting, returns 2. */
+static BeastSPageStepResult beast_s_page_step(u32 obj) {
+    BeastSPageStepResult res;
+    u32 step = LD8(obj + BEAST_PAGE_STEP_OFFSET);
+
+    if (step == 0) {
+        u32 r4, r5;
+
+        call_sprite_updateAnimFacingPlayer_result face = call_sprite_updateAnimFacingPlayer(step, obj);
+        r5 = face.r5;
+        call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0();
+        call_sub_80A5E44(r5);
+        call_reqBBS_RunTextScriptWhoAmI_result script =
+            call_reqBBS_RunTextScriptWhoAmI(0, LD8(r5 + BEAST_PAGE_TEXT_ARG));
+        r4 = script.r4;
+        r5 = script.r5;
+        ST8(r5 + BEAST_PAGE_STEP_OFFSET, r4 + 1);
+
+        res.r0 = STEP_RUNNING;
+        res.r5 = r5;
+        return res;
+    }
+
+    res.r5 = obj;
+    if (!call_chatbox_mask_eFlags2009F38_battle_aiBeastSPageStep_80A5C9C(CHATBOX_FLAG_ACTIVE).z) {
+        /* chatbox flag still set: keep waiting */
+        res.r0 = STEP_RUNNING;
+        return res;
+    }
+
+    {
+        u32 state = call_chatbox_GetState_8045F4C().r0;
+        u32 done = (state == 0) ? 1 : 0;
+        ST8(obj + BEAST_PAGE_STEP_OFFSET, 0);
+        call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122();
+        res.r0 = done;
+    }
+    return res;
+}
+
+/* battle_aiBeastSPageStep_80A5C9C(r5 = AI object) -> r0 result, r5
+ * r4 is preserved (the original pushes/pops it), so restore it after the callees. */
+Next battle_aiBeastSPageStep_80A5C9C(void) {
+    u32 saved_r4 = R4;
+    BeastSPageStepResult res = beast_s_page_step(R5);
+    R0 = res.r0;
+    R5 = res.r5;
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_beastOutGetMapEntry ── */
 /* battle_beastOutGetMapEntry: 080A5D0C-080A5D48 THUMB, bn6f asm29.s:2073
  * Returns the map entry pointer in r0 and the table index (row * 4) in r2.
@@ -3034,6 +3153,33 @@ static void load_beast_out_form_params(u32 object, u32 dest) {
 /* battle_loadBeastOutFormParams(r5 = object, r6 = destination) */
 Next battle_loadBeastOutFormParams(void) {
     load_beast_out_form_params(R5, R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_loadAIDataEntry_80A6014 ── */
+/* Record a battle object's AI data in the shared AI table at byte_2000EC0.
+ * Per object slot (index = object byte 4):
+ *   +0x0A + slot <- low byte of the object's word at +0x24
+ *   +0x0E + slot <- object byte 7
+ *   +0x12 + slot <- object byte 6
+ * Then three words from the AI data block (+0x88, +0x8C, +0x90) are copied
+ * into the table's global words dword_2000F94/F98/F9C. */
+static void load_ai_data_entry(u32 battleObject, u32 aiData) {
+    const u32 table = A_byte_2000EC0;
+    u32 slot = LD8(battleObject + 4);
+
+    ST8(table + 0x0A + slot, LD32(battleObject + 0x24));
+    ST8(table + 0x0E + slot, LD8(battleObject + 7));
+    ST8(table + 0x12 + slot, LD8(battleObject + 6));
+
+    ST32(A_dword_2000F94, LD32(aiData + 0x88));
+    ST32(A_dword_2000F98, LD32(aiData + 0x8C));
+    ST32(A_dword_2000F9C, LD32(aiData + 0x90));
+}
+
+/* battleObject_loadAIDataEntry_80A6014(r5 = battle object, r6 = AI data); r5 unchanged */
+Next battleObject_loadAIDataEntry_80A6014(void) {
+    load_ai_data_entry(R5, R6);
     RETURN_TO_CALLER();
 }
 
@@ -3760,6 +3906,95 @@ static u32 pick_beast_sp_face(u32 obj) {
  * The store to [r5,#0x30] happens inside the typed function. */
 Next battleObject_pickBeastSpFace_80A708C(void) {
     R0 = pick_beast_sp_face(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_beastOut_checkPlayerInBoxTrigger_80A70FC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n, c, v; } call_TestEventFlagFromImmediate_result_battle_beastOut_checkPlayerInBoxTrigger_80A70FC;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_battle_beastOut_checkPlayerInBoxTrigger_80A70FC call_TestEventFlagFromImmediate_battle_beastOut_checkPlayerInBoxTrigger_80A70FC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_battle_beastOut_checkPlayerInBoxTrigger_80A70FC){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result_battle_beastOut_checkPlayerInBoxTrigger_80A70FC;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result_battle_beastOut_checkPlayerInBoxTrigger_80A70FC call_ReadOWPlayerObjectCoords_battle_beastOut_checkPlayerInBoxTrigger_80A70FC(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result_battle_beastOut_checkPlayerInBoxTrigger_80A70FC){ R0, R1, R2 };
+}
+
+typedef struct { u32 r0, r2; } call_overworldObject_withinBoxCheck_signed_80011D6_result;
+/* register form: generated wrapper: overworldObject_withinBoxCheck_signed_80011D6 has no typed C interface yet */
+static inline call_overworldObject_withinBoxCheck_signed_80011D6_result call_overworldObject_withinBoxCheck_signed_80011D6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(overworldObject_withinBoxCheck_signed_80011D6);
+    return (call_overworldObject_withinBoxCheck_signed_80011D6_result){ R0, R2 };
+}
+
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline void call_SetEventFlagFromImmediate_battle_beastOut_checkPlayerInBoxTrigger_80A70FC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+}
+
+#define BEASTOUT_TRIGGER_BOX_SIZE 0x120000
+#define BEASTOUT_EVENT_HI 5
+#define BEASTOUT_EVENT_LO 0xF1
+
+/* If the beast-out trigger flag (EVENT_5F1) isn't set yet, check whether the
+ * trigger box around the object contains the player (when the player's
+ * coordinate flag is 0) or the stored position, and if so set the flag and
+ * mark the object as triggered. */
+static void check_player_in_box_trigger(u32 obj, u32 state) {
+    u32 boxX, boxY;
+    bool triggered = false;
+
+    if (!call_TestEventFlagFromImmediate_battle_beastOut_checkPlayerInBoxTrigger_80A70FC(BEASTOUT_EVENT_HI, BEASTOUT_EVENT_LO).z)
+        return;
+
+    call_ReadOWPlayerObjectCoords_result_battle_beastOut_checkPlayerInBoxTrigger_80A70FC player = call_ReadOWPlayerObjectCoords_battle_beastOut_checkPlayerInBoxTrigger_80A70FC();
+
+    if (player.r2 == 0) {
+        boxX = LD32(obj + 0xC);
+        boxY = LD32(obj + 0x10);
+        if (call_overworldObject_withinBoxCheck_signed_80011D6(
+                boxX, boxY, player.r0, player.r1, BEASTOUT_TRIGGER_BOX_SIZE).r0 == 1
+            && LD32(state + 0x84) == 0) {
+            triggered = true;
+        }
+    }
+
+    if (!triggered) {
+        boxX = LD32(obj + 0xC);
+        boxY = LD32(obj + 0x10);
+        if (LD32(state + 0x84) != 0)
+            return;
+        if (call_overworldObject_withinBoxCheck_signed_80011D6(
+                boxX, boxY, LD32(state + 0x7C), LD32(state + 0x80),
+                BEASTOUT_TRIGGER_BOX_SIZE).r0 != 1)
+            return;
+    }
+
+    call_SetEventFlagFromImmediate_battle_beastOut_checkPlayerInBoxTrigger_80A70FC(BEASTOUT_EVENT_HI, BEASTOUT_EVENT_LO);
+    ST32(obj + 0x34, 1);
+}
+
+/* battle_beastOut_checkPlayerInBoxTrigger_80A70FC(r5 = object, r6 = state)
+ * register form: the original pushes/pops r4, but the box-check wrapper
+ * overwrites R4, so it is saved here and restored before returning. */
+Next battle_beastOut_checkPlayerInBoxTrigger_80A70FC(void) {
+    u32 savedR4 = R4;
+    check_player_in_box_trigger(R5, R6);
+    R4 = savedR4;
     RETURN_TO_CALLER();
 }
 

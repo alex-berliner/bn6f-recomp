@@ -765,6 +765,96 @@ Next clearWorkArea_808FE64(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── cutsceneWeather_update_808FE74 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r5, r8; bool z, n; } call_weatherComp_checkRingCapture_809019C_result;
+/* register form: generated wrapper: weatherComp_checkRingCapture_809019C has no typed C interface yet */
+static inline call_weatherComp_checkRingCapture_809019C_result call_weatherComp_checkRingCapture_809019C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(weatherComp_checkRingCapture_809019C);
+    return (call_weatherComp_checkRingCapture_809019C_result){ R5, R8, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_weatherComp_layOrbTrail_809005C_result;
+/* register form: generated wrapper: weatherComp_layOrbTrail_809005C has no typed C interface yet */
+static inline call_weatherComp_layOrbTrail_809005C_result call_weatherComp_layOrbTrail_809005C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(weatherComp_layOrbTrail_809005C);
+    return (call_weatherComp_layOrbTrail_809005C_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r5; } call_weatherComp_spawnObject1DNearPlayer_80900C8_result;
+/* register form: generated wrapper: weatherComp_spawnObject1DNearPlayer_80900C8 has no typed C interface yet */
+static inline call_weatherComp_spawnObject1DNearPlayer_80900C8_result call_weatherComp_spawnObject1DNearPlayer_80900C8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(weatherComp_spawnObject1DNearPlayer_80900C8);
+    return (call_weatherComp_spawnObject1DNearPlayer_80900C8_result){ R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; } call_weatherComp_pickScript_8090104_result;
+/* register form: generated wrapper: weatherComp_pickScript_8090104 has no typed C interface yet */
+static inline call_weatherComp_pickScript_8090104_result call_weatherComp_pickScript_8090104(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(weatherComp_pickScript_8090104);
+    return (call_weatherComp_pickScript_8090104_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3; bool z, n; } call_StartCutscene_result;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Per-frame update of the cutscene weather controller.
+ * Once the screen fade has finished, it checks whether a ring was captured.
+ * If none was, it lays the orb trail and, when the trail asks for it, spawns
+ * object 0x1D near the player. Then it picks a cutscene script and starts it
+ * if one was chosen. */
+static void update_cutscene_weather(void) {
+    u32 weather = LD32(A_off_808FDB8);    /* weather component state */
+
+    /* IsScreenFadeActive: Z set while the fade is still running */
+    if (call_IsScreenFadeActive().z)
+        return;
+
+    call_weatherComp_checkRingCapture_809019C_result capture =
+        call_weatherComp_checkRingCapture_809019C(weather);
+    weather = capture.r5;
+
+    if (capture.z) {
+        /* No ring captured: lay the trail, then maybe spawn the object */
+        if (!call_weatherComp_layOrbTrail_809005C(weather).z)
+            weather = call_weatherComp_spawnObject1DNearPlayer_80900C8(weather).r5;
+    }
+
+    call_weatherComp_pickScript_8090104_result pick =
+        call_weatherComp_pickScript_8090104(weather);
+    if (pick.r0 != 0)
+        call_StartCutscene(pick.r0, pick.r1);
+}
+
+/* cutsceneWeather_update_808FE74(r10 = toolkit) -> (callee results left in r1-r3, r8-r12)
+ * The original pushes/pops r4-r7, so r4 and r5 (changed by the callees'
+ * wrappers) are restored before returning. */
+Next cutsceneWeather_update_808FE74(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    update_cutscene_weather();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_runBattleFrameForCyberWorld_808FEA4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5; } call_battleObject_togglePlayerAllyLockout_808FF44_result;

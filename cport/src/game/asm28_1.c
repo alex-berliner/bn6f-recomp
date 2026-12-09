@@ -331,6 +331,88 @@ Next clearMysteryDataEventFlags_809FB04(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── getMysteryDataRewards ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_getMysteryDataRewards;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_getMysteryDataRewards call_TestEventFlag_getMysteryDataRewards(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_getMysteryDataRewards){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: sub_809FADE has no typed C interface yet */
+static inline u32 call_sub_809FADE(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_809FADE);
+    return R0;
+}
+
+/* Count entries in a reward list (8 bytes each, terminated by a zero first byte). */
+static s32 count_reward_entries(u32 list) {
+    s32 count = 0;
+    while (LD8(list) != 0) {
+        count++;
+        list += 8;
+    }
+    return count;
+}
+
+/* Pick a reward index: the configured maximum if it is below the entry count,
+ * otherwise the last entry (count - 1). */
+static u32 clamp_to_list(s32 limit, s32 count) {
+    if (limit < count)
+        return (u32)limit;
+    return (u32)(count - 1);
+}
+
+/* Returns the two reward indices (list 1 in .r0, list 2 in .r1) for a Mystery Data.
+ * If the event flag is set, the stored values from sub_809FADE are used directly. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} MysteryDataRewards;
+
+static MysteryDataRewards get_mystery_data_rewards(u32 type, u32 list1, u32 list2, u32 flag) {
+    MysteryDataRewards out;
+    s32 count;
+    u32 data;
+
+    if (type == UNK_MYSTERY_DATA_2 || type == UNK_MYSTERY_DATA_4) {
+        /* Fixed variants: always pick the first entry (or -1 if the list is empty) */
+        count = count_reward_entries(list1);
+        out.r0 = clamp_to_list(0, count);
+        count = count_reward_entries(list2);
+        out.r1 = clamp_to_list(0, count);
+        return out;
+    }
+
+    /* Blue/Purple (and any other type): depends on the event flag */
+    if (call_TestEventFlag_getMysteryDataRewards(flag).z) {
+        data = call_sub_809FADE(flag);
+        out.r1 = LD8(data + 1);
+        out.r0 = LD8(data);
+        return out;
+    }
+
+    count = count_reward_entries(list1);
+    data = call_sub_809FADE(flag);
+    out.r0 = clamp_to_list((s32)(LD8(data) + 1), count);
+
+    count = count_reward_entries(list2);
+    data = call_sub_809FADE(flag);
+    out.r1 = clamp_to_list((s32)(LD8(data + 1) + 1), count);
+    return out;
+}
+
+/* getMysteryDataRewards(r0 = type, r1 = list1, r2 = list2, r3 = event flag) -> r0, r1 */
+Next getMysteryDataRewards(void) {
+    MysteryDataRewards rewards = get_mystery_data_rewards(R0, R1, R2, R3);
+    R0 = rewards.r0;
+    R1 = rewards.r1;
+    RETURN_TO_CALLER();
+}
+
 /* ── mysteryData_resolveMapGroupEntry_809FBF2 ── */
 /* mysteryData_resolveMapGroupEntry_809FBF2(r0 = map group id, r1 = base pointer):
  * Resolve the pointer for the requested map group. Group 5 (the mystery
@@ -348,6 +430,102 @@ Next mysteryData_resolveMapGroupEntry_809FBF2(void) {
         R0 = base;
     }
 
+    RETURN_TO_CALLER();
+}
+
+/* ── mysteryData_registerNpcVisit ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_809FADE has no typed C interface yet */
+static inline u32 call_sub_809FADE_mysteryData_registerNpcVisit(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_809FADE);
+    return R0;
+}
+
+typedef struct { u32 r0, r5, r6, r7; } call_mysteryData_resolveMapGroupEntry_809FBF2_result;
+/* register form: generated wrapper: mysteryData_resolveMapGroupEntry_809FBF2 has no typed C interface yet */
+static inline call_mysteryData_resolveMapGroupEntry_809FBF2_result call_mysteryData_resolveMapGroupEntry_809FBF2(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(mysteryData_resolveMapGroupEntry_809FBF2);
+    return (call_mysteryData_resolveMapGroupEntry_809FBF2_result){ R0, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: sub_809FE36 has no typed C interface yet */
+static inline u32 call_sub_809FE36(u32 r0, u32 r4) {
+    R0 = r0;
+    R4 = r4;
+    GUEST_CALL(sub_809FE36);
+    return R0;
+}
+
+/* Result of registering an NPC visit: r0 from the visit handler, plus the
+ * entry's second byte and the resolved data pointer left in r1/r2. */
+typedef struct {
+    u32 result;     /* r0 */
+    u32 entryByte1; /* r1 */
+    u32 dataPtr;    /* r2 */
+} NpcVisitResult;
+
+#define MYSTERY_ENTRY_SIZE   0xC
+#define INTERNET_MAP_GROUP   0x80
+
+/* Look up the mystery data entry for npcId on the current map and, if there
+ * is one, hand it to the visit registration routine. */
+static NpcVisitResult register_npc_visit(u32 npcId, u32 toolkit) {
+    NpcVisitResult res;
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 mapGroup = LD8(gameState + oGameState_MapGroup);
+    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
+    u32 groupTable;
+
+    /* Internet maps are numbered from 0x80 and use their own table */
+    if (mapGroup >= INTERNET_MAP_GROUP) {
+        mapGroup -= INTERNET_MAP_GROUP;
+        groupTable = A_InternetMysteryDataMapGroupEntries;
+    } else {
+        groupTable = A_RealWorldMysteryDataMapGroupEntries;
+    }
+
+    u32 mapTable = LD32(groupTable + mapGroup * 8 + 4);
+    u32 entry = LD32(mapTable + mapNumber * 4);
+
+    /* Scan the map's entry list (terminated by a zero first byte) for this NPC */
+    for (;;) {
+        if (LD8(entry) == 0) {
+            res.result = 0;
+            res.entryByte1 = 0xFF;
+            res.dataPtr = 0xFF;
+            return res;
+        }
+        if (LD16(entry + 2) == npcId)
+            break;
+        entry += MYSTERY_ENTRY_SIZE;
+    }
+
+    u32 entryKind = LD8(entry);
+    u32 entryByte1 = LD8(entry + 1);
+
+    u32 visitInfo = call_sub_809FADE_mysteryData_registerNpcVisit(npcId);
+    u32 dataPtr = LD32(entry + 4) + LD8(visitInfo) * 8 + 2;
+
+    /* Resolve the map group entry (its result pointer is indexed but unused) */
+    call_mysteryData_resolveMapGroupEntry_809FBF2(entryKind, LD32(entry + 8));
+
+    res.result = call_sub_809FE36(entryKind, npcId);
+    res.entryByte1 = entryByte1;
+    res.dataPtr = dataPtr;
+    return res;
+}
+
+/* mysteryData_registerNpcVisit(r0 = npc id) -> r0, r1, r2 */
+Next mysteryData_registerNpcVisit(void) {
+    u32 savedR4 = R4;   /* the original pushes/pops r4; sub_809FE36 takes it as an argument */
+    NpcVisitResult res = register_npc_visit(R0, R10);
+    R4 = savedR4;
+    R0 = res.result;
+    R1 = res.entryByte1;
+    R2 = res.dataPtr;
     RETURN_TO_CALLER();
 }
 
