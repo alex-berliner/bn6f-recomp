@@ -471,6 +471,32 @@ Next setFieldsInThreeTableEntries_811980C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── e_setField13 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_e_setField13;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_e_setField13 call_getStructFrom2008450_e_setField13(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_e_setField13){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* e_setField13: look up the entry for id with getStructFrom2008450. If it is
+ * found (Z clear), store the low byte of value at entry+0x13. */
+static void set_field13(u32 value, u32 id) {
+    call_getStructFrom2008450_result_e_setField13 found = call_getStructFrom2008450_e_setField13(id);
+    if (found.z)
+        return;
+    ST8(found.r1 + 0x13, value);
+}
+
+/* e_setField13(r0 = value, r1 = id). The callee leaves r2 set, and r5/r6 are
+ * preserved, so the adapter writes no outputs. */
+Next e_setField13(void) {
+    set_field13(R0, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_setPositionForIdRange3_8119854 ── */
 /* sprite_setPositionForIdRange3_8119854(r0 = x, r1 = y, r2 = first sprite id):
  * Position the group of three sprites whose ids run from r2 to r2+2 at
@@ -743,6 +769,73 @@ Next battleObject_beastSpAdvanceAndDrawTiles_8119A48(void) {
     u32 s4 = R4, s5 = R5, s6 = R6, s7 = R7, s10 = R10;
     beast_sp_advance_and_draw(R5);
     R4 = s4; R5 = s5; R6 = s6; R7 = s7; R10 = s10;
+    RETURN_TO_CALLER();
+}
+
+/* ── copyBgTilesFromTable ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r6, r7; } call_CopyBackgroundTiles_result;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result){ R6, R7 };
+}
+
+/* copyBgTilesFromTable: 08119AA0-08119ACC THUMB, bn6f asm32.s:24929
+ * Calls CopyBackgroundTiles once per row of a 10-row tile-ID table, starting at
+ * column j and stepping the table pointer by 4 bytes per row. Runs `count` calls
+ * (at least one), stopping early after 10 rows.
+ * Returns the final count (r2) and table pointer (r3). */
+typedef struct {
+    u32 r2;
+    u32 r3;
+} CopyBgTilesResult;
+
+static CopyBgTilesResult copy_bg_tiles_from_table(u32 column, u32 row, u32 count, u32 tileIds) {
+    u32 remaining = count;
+    u32 ptr = tileIds;
+    u32 rowIndex = 0;
+
+    for (;;) {
+        call_CopyBackgroundTiles(column, row, 0, ptr, 1, 2);
+
+        /* The original tests the count after decrementing it, with a signed
+         * "greater than zero" check: continue only if the old count is > 1. */
+        bool moreRows = (s32)remaining > 1;
+        remaining -= 1;
+        if (!moreRows)
+            break;
+
+        column += 1;
+        ptr += 4;
+        rowIndex += 1;
+        if (rowIndex >= 10)
+            break;
+    }
+
+    CopyBgTilesResult result;
+    result.r2 = remaining;
+    result.r3 = ptr;
+    return result;
+}
+
+/* copyBgTilesFromTable(r0 = j, r1 = i, r2 = count) -> r2, r3.
+ * The wrapper call overwrites r1, r4 and r5 (its argument registers), but the
+ * original restores them from the stack, so they are saved here and written back. */
+Next copyBgTilesFromTable(void) {
+    u32 entryR1 = R1, entryR4 = R4, entryR5 = R5;
+    CopyBgTilesResult res = copy_bg_tiles_from_table(R0, R1, R2, A_hword_811992C);
+    R1 = entryR1;
+    R4 = entryR4;
+    R5 = entryR5;
+    R2 = res.r2;
+    R3 = res.r3;
     RETURN_TO_CALLER();
 }
 

@@ -3176,6 +3176,107 @@ Next battle_sceneFrameSetup_801DA24(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── dispatch_801DA48 ── */
+/* Size of the dispatcher's stack frame (r5-r7 and lr). */
+#define DISPATCH_FRAME_SIZE 16
+
+/* Run one routine from the table. Each routine expects eStruct2035280 in r5. */
+/* register form: the routines take their context in r5 (with the table cursor and
+ * remaining mask live in r6/r7), and the dispatcher must leave r5-r7 as it found them.
+ * They also run below the dispatcher's stack frame: some leave stack addresses in
+ * registers that are returned to the caller, so SP must match. */
+static void call_table_routine(u32 routine, u32 entry, u32 remaining_mask) {
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+
+    SP -= DISPATCH_FRAME_SIZE;
+    R0 = routine;
+    R5 = A_eStruct2035280;
+    R6 = entry;
+    R7 = remaining_mask;
+    GUEST_CALL_ADDR(routine);
+    SP += DISPATCH_FRAME_SIZE;
+
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+}
+
+/* Run every routine of off_801DA6C whose bit is set in the mask, from bit 0 upward. */
+static void run_selected_routines(u32 mask) {
+    u32 entry = A_off_801DA6C;
+
+    while (mask != 0) {
+        bool selected = mask & 1;
+        mask >>= 1;
+        if (selected)
+            call_table_routine(LD32(entry), entry, mask);
+        entry += 4;
+    }
+}
+
+/* dispatch_801DA48(r0 = routine bit mask) */
+Next dispatch_801DA48(void) {
+    run_selected_routines(R0);
+    SET_FLAGS_ADD(0, 0);   /* the loop always ends with Z set, N, C and V clear */
+    RETURN_TO_CALLER();
+}
+
+/* ── dispatch_801DACC ── */
+typedef struct {
+    u32 r0;             /* r0 left by the last handler, or the input mask if none ran */
+    u32 overflow_seed;  /* SET_FLAGS_ADD operand that reproduces the final V flag */
+} DispatchResult;
+
+/* register form: the handlers take the HUD state in r5, and the dispatcher's
+ * table cursor and remaining bits are live in r6/r7; r5-r7 are restored afterwards. */
+static u32 call_update_handler_dispatch_801DACC(u32 handler, u32 table_entry, u32 remaining) {
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+
+    R0 = handler;
+    R5 = A_eStruct2035280;
+    R6 = table_entry;
+    R7 = remaining;
+    GUEST_CALL_ADDR(handler);
+
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    return R0;
+}
+
+/* Run the update handler for every requested bit that is also enabled in
+ * eStruct2035280's flags, lowest bit first (these redraw parts of the battle
+ * and custom-screen graphics). */
+static DispatchResult run_update_handlers(u32 requested, bool entry_overflow) {
+    u32 pending = LD32(A_eStruct2035280 + oStruct2035280_UnkFlags_44) & requested;
+    DispatchResult result;
+
+    result.r0 = requested;
+    /* V is untouched when nothing is pending, and cleared otherwise.
+     * 0x7FFFFFFF + 1 overflows without carry; 0 + 0 does neither. */
+    result.overflow_seed = (pending == 0 && entry_overflow) ? 0x7FFFFFFF : 0;
+
+    for (u32 entry = A_off_801DAF0; pending != 0; entry += 4) {
+        bool wanted = (pending & 1) != 0;
+
+        pending >>= 1;
+        if (wanted)
+            result.r0 = call_update_handler_dispatch_801DACC(LD32(entry), entry, pending);
+    }
+    return result;
+}
+
+/* dispatch_801DACC(r0 = flags) */
+Next dispatch_801DACC(void) {
+    DispatchResult result = run_update_handlers(R0, OVERFLOW_FLAG());
+    R0 = result.r0;
+    SET_FLAGS_ADD(result.overflow_seed, result.overflow_seed & 1); /* C = 0, V */
+    SET_FLAGS_NZ(0);                                               /* Z set, N clear */
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_801DB54 ── */
 /* sub_801DB54: call flags_clearBits_20352C4_801BEC2 with r0 = 1 (flags and r0-r2 come from the callee). */
 Next sub_801DB54(void) {
@@ -5670,6 +5771,208 @@ Next sub_801E8CC(void) {
     u32 caller_r4 = R4;
     adjust_object_after_render(R0, R1, R2, R3, R5);
     R4 = caller_r4; /* register form: the callee wrapper leaves guest r4 at 0; the original's pop {r4} restores the caller's value, which only a guest-register write can do */
+    RETURN_TO_CALLER();
+}
+
+/* ── chip_renderListEntry ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_chip_SelectNameTextTable_8027D10_result_chip_renderListEntry;
+/* register form: generated wrapper: chip_SelectNameTextTable_8027D10 has no typed C interface yet */
+static inline call_chip_SelectNameTextTable_8027D10_result_chip_renderListEntry call_chip_SelectNameTextTable_8027D10_chip_renderListEntry(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chip_SelectNameTextTable_8027D10);
+    return (call_chip_SelectNameTextTable_8027D10_result_chip_renderListEntry){ R0, R1 };
+}
+
+typedef struct { u32 r2, r3; } call_selectPlayerSide_801EA5A_result;
+/* register form: generated wrapper: selectPlayerSide_801EA5A has no typed C interface yet */
+static inline call_selectPlayerSide_801EA5A_result call_selectPlayerSide_801EA5A(void) {
+    GUEST_CALL(selectPlayerSide_801EA5A);
+    return (call_selectPlayerSide_801EA5A_result){ R2, R3 };
+}
+
+typedef struct { u32 r0, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_chip_renderListEntry;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_chip_renderListEntry call_renderTextGfx_8045F8C_chip_renderListEntry(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_chip_renderListEntry){ R0, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0; } call_getChip8021DA8_result_chip_renderListEntry;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_chip_renderListEntry call_getChip8021DA8_chip_renderListEntry(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_chip_renderListEntry){ R0 };
+}
+
+typedef struct { u32 r0, r2, r3, r7; } call_memory_bcdConvert_result_chip_renderListEntry;
+/* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
+static inline call_memory_bcdConvert_result_chip_renderListEntry call_memory_bcdConvert_chip_renderListEntry(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(memory_bcdConvert);
+    return (call_memory_bcdConvert_result_chip_renderListEntry){ R0, R2, R3, R7 };
+}
+
+typedef struct { u32 r0; } call_countHexDigits_8000C5C_result_chip_renderListEntry;
+/* register form: generated wrapper: countHexDigits_8000C5C has no typed C interface yet */
+static inline call_countHexDigits_8000C5C_result_chip_renderListEntry call_countHexDigits_8000C5C_chip_renderListEntry(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(countHexDigits_8000C5C);
+    return (call_countHexDigits_8000C5C_result_chip_renderListEntry){ R0 };
+}
+
+typedef struct { u32 r5, r6; } call_sub_801EA34_result;
+/* register form: generated wrapper: sub_801EA34 has no typed C interface yet */
+static inline call_sub_801EA34_result call_sub_801EA34(u32 r1, u32 r4) {
+    R1 = r1;
+    R4 = r4;
+    GUEST_CALL(sub_801EA34);
+    return (call_sub_801EA34_result){ R5, R6 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_chip_renderListEntry;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_chip_renderListEntry call_QueueEightWordAlignedGFXTransfer_chip_renderListEntry(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_chip_renderListEntry){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3; } call_QueueGFXTransfersInList_result_chip_renderListEntry;
+/* register form: generated wrapper: QueueGFXTransfersInList has no typed C interface yet */
+static inline call_QueueGFXTransfersInList_result_chip_renderListEntry call_QueueGFXTransfersInList_chip_renderListEntry(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(QueueGFXTransfersInList);
+    return (call_QueueGFXTransfersInList_result_chip_renderListEntry){ R1, R2, R3 };
+}
+
+/* chip_renderListEntry: 0801E95C-0801EA34 THUMB, bn6f asm00_2.s:33913 */
+
+/* Chip entry fields (offsets from the entry pointer). */
+#define RLE_OFF_CLEAR_A     0x0   /* cleared on entry */
+#define RLE_OFF_CLEAR_B     0x1   /* cleared on entry */
+#define RLE_OFF_LAYOUT      0x2   /* layout offset, updated last */
+#define RLE_OFF_ID          0x4   /* chip id halfword */
+#define RLE_OFF_CLEAR_C     0x7   /* cleared on entry */
+#define RLE_OFF_RESULT      0x9   /* low byte of the name render result */
+#define RLE_OFF_DIGITS_A    0xA   /* digit count of the first number (halfword with 0xB, cleared) */
+#define RLE_OFF_DIGITS_B    0xB   /* digit count of the second number, plus 1 */
+#define RLE_OFF_MARK        0xC   /* set to 1 when bit 15 of the value is set */
+
+/* Chip data (returned by getChip8021DA8). */
+#define RLE_CHIP_FLAGS_OFF  0x9   /* flags byte */
+#define RLE_FLAG_NUMBERS    0x2   /* chip draws its numbers */
+
+#define RLE_BIT_MARK        0x8000u
+#define RLE_MASK_DIGITS     0x7800u
+
+/* Entry values that the original restores with its pop. */
+typedef struct {
+    u32 r4, r5, r6, r7;
+} RenderListEntryRegs;
+
+/* ARM LSL by register: uses the shift amount as given; 32 or more gives 0. */
+static u32 rle_lsl_by_register(u32 value, u32 shift) {
+    if (shift >= 32)
+        return 0;
+    return value << shift;
+}
+
+/* BCD value combined with a glyph pattern shifted by the digit count. */
+static u32 rle_glyph_word(u32 bcd, u32 digits, u32 pattern) {
+    u32 shift = (digits << 2) & 0xFF;   /* register shifts use the low byte */
+    return bcd | rle_lsl_by_register(pattern, shift);
+}
+
+static RenderListEntryRegs render_list_entry(u32 value, u32 tailValue, u32 chipId,
+                                             u32 listPos, u32 chip,
+                                             u32 entryR6, u32 entryR7) {
+    /* Table index for the glyph tables. */
+    u32 tableOffset = listPos << 2;
+
+    /* Reset the entry and store the chip id. */
+    ST8(chip + RLE_OFF_CLEAR_A, 0);
+    ST8(chip + RLE_OFF_CLEAR_B, 0);
+    ST8(chip + RLE_OFF_CLEAR_C, 0);
+    ST16(chip + RLE_OFF_DIGITS_A, 0);
+    ST8(chip + RLE_OFF_MARK, 0);
+    ST16(chip + RLE_OFF_ID, chipId);
+
+    /* Draw the chip name and keep its result byte. */
+    u32 id = LD16(chip + RLE_OFF_ID);
+    call_chip_SelectNameTextTable_8027D10_result_chip_renderListEntry nameTable =
+        call_chip_SelectNameTextTable_8027D10_chip_renderListEntry(id);
+    call_selectPlayerSide_801EA5A_result side = call_selectPlayerSide_801EA5A();
+    u32 renderResult = call_renderTextGfx_8045F8C_chip_renderListEntry(nameTable.r0, nameTable.r1,
+                                                  side.r2, side.r3,
+                                                  8, 1, A_dword_86B7AE0, 0).r0;
+    ST8(chip + RLE_OFF_RESULT, renderResult);
+
+    /* Numbers are drawn only when the chip's data enables them. */
+    u32 chipData = call_getChip8021DA8_chip_renderListEntry(LD16(chip + RLE_OFF_ID)).r0;
+    if (LD8(chipData + RLE_CHIP_FLAGS_OFF) & RLE_FLAG_NUMBERS) {
+        /* Bit 15 marks the entry and is then removed from the value. */
+        if (value & RLE_BIT_MARK) {
+            value &= ~RLE_BIT_MARK;
+            ST8(chip + RLE_OFF_MARK, 1);
+        }
+        value &= ~RLE_MASK_DIGITS;
+
+        if (value != 0) {
+            /* First number, glyph pattern 0xAAAA. */
+            u32 bcdA = call_memory_bcdConvert_chip_renderListEntry(value).r0;
+            u32 digitsA = call_countHexDigits_8000C5C_chip_renderListEntry(bcdA).r0;
+            ST8(chip + RLE_OFF_DIGITS_A, digitsA);
+            call_sub_801EA34(LD32(A_dword_801EA7C + tableOffset),
+                             rle_glyph_word(bcdA, digitsA, 0xAAAA));
+
+            /* Second number from the tail value, glyph pattern 0xAAAB. */
+            u32 secondValue = tailValue & ~RLE_MASK_DIGITS;
+            if (secondValue != 0) {
+                u32 bcdB = call_memory_bcdConvert_chip_renderListEntry(secondValue).r0;
+                u32 digitsB = call_countHexDigits_8000C5C_chip_renderListEntry(bcdB).r0;
+                ST8(chip + RLE_OFF_DIGITS_B, digitsB + 1);
+                call_sub_801EA34(LD32(A_dword_801EA88 + tableOffset),
+                                 rle_glyph_word(bcdB, digitsB, 0xAAAB));
+            }
+        }
+    }
+
+    /* Layout offset from the total digit width and the mark. */
+    u32 digitTotal = LD8(chip + RLE_OFF_RESULT)
+                   + LD8(chip + RLE_OFF_DIGITS_A)
+                   + LD8(chip + RLE_OFF_DIGITS_B);
+    u32 layout = ((0xF - digitTotal) << 2)
+               - ((LD8(chip + RLE_OFF_MARK) << 4) * listPos)
+               + LD8(chip + RLE_OFF_LAYOUT);
+    ST8(chip + RLE_OFF_LAYOUT, layout);
+
+    /* Queue the glyph graphics. */
+    call_QueueEightWordAlignedGFXTransfer_chip_renderListEntry(A_dword_86E1C78, A_gfxIWRAMTransferBuffer, 0x20);
+    call_QueueGFXTransfersInList_chip_renderListEntry(A_off_801EAB0);
+
+    /* Restore the registers the original pops back. */
+    RenderListEntryRegs out = { listPos, chip, entryR6, entryR7 };
+    return out;
+}
+
+Next chip_renderListEntry(void) {
+    RenderListEntryRegs out = render_list_entry(R1, R2, R3, R4, R5, R6, R7);
+    R4 = out.r4;
+    R5 = out.r5;
+    R6 = out.r6;
+    R7 = out.r7;
     RETURN_TO_CALLER();
 }
 

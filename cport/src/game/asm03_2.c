@@ -607,6 +607,41 @@ Next sub_8046696(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── e_clearAllEntitySpriteScales ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result;
+/* register form: generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A has no typed C interface yet */
+static inline call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result call_sprite_clearScaleCounterAndMakeUnscalable_804668A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_clearScaleCounterAndMakeUnscalable_804668A);
+    return (call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+#define SPRITE_SLOT_COUNT 15
+#define SPRITE_SLOT_SIZE  0x58
+
+/* Clear the scale counter and disable scaling on every active entry of
+ * eStructArr2008450. The first byte of an entry is nonzero while it is in use.
+ * r2/r3 are left as the last per-entry call leaves them. */
+static void clear_all_entity_sprite_scales(void) {
+    for (s32 slot = 0; slot < SPRITE_SLOT_COUNT; slot++) {
+        u32 entry = A_eStructArr2008450 + slot * SPRITE_SLOT_SIZE;
+
+        if (LD8(entry) != 0)
+            call_sprite_clearScaleCounterAndMakeUnscalable_804668A(entry);
+    }
+}
+
+/* e_clearAllEntitySpriteScales() */
+/* register form: the per-entry callee takes its argument in r5, which its wrapper
+ * overwrites, while this function must preserve the caller's r5. */
+Next e_clearAllEntitySpriteScales(void) {
+    u32 caller_r5 = R5;
+    clear_all_entity_sprite_scales();
+    R5 = caller_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── getStructFrom2008450 ── */
 /* getStructFrom2008450(r0 = struct index): address one of the fixed 0x58-byte
  * entries of eStructArr2008450 and load the byte at its start (its "in use"
@@ -5941,6 +5976,26 @@ Next battle_dispatchJumpByActorSlotAndAction_804C404(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── clearRenderFlags ── */
+/* Mask of render-info bits that clearRenderFlags clears (the original's constant at dword_804C4AC). */
+#define RENDER_FLAGS_CLEAR_MASK 0x4800
+
+/* Clears the mask bits in the 16-bit render flags word that the toolkit's
+ * RenderInfo block points to. Returns the mask so the adapter can set r2. */
+static u32 clear_render_flags(u32 toolkit) {
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u16 flags = LD16(render_info);
+    ST16(render_info, (u16)(flags & ~RENDER_FLAGS_CLEAR_MASK));
+    return RENDER_FLAGS_CLEAR_MASK;
+}
+
+/* clearRenderFlags: r10 = toolkit pointer, lr = return address. Outputs r2 (mask).
+ * r5 is preserved by the original, so it is left untouched. r0, r1 and the flags are clobbered. */
+Next clearRenderFlags(void) {
+    R2 = clear_render_flags(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_render_startBlurEffect_804C43C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result;
@@ -6373,6 +6428,33 @@ static void battleObject_dispatchBeastOutAction(u32 battleObj) {
 /* battleObject_dispatchBeastOutAction_804CBA4 (0804CBA4): inputs r5, lr; no results */
 Next battleObject_dispatchBeastOutAction_804CBA4(void) {
     battleObject_dispatchBeastOutAction(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── clear_renderBlendEffect ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_zeroFill_e2009740_result;
+/* register form: generated wrapper: zeroFill_e2009740 has no typed C interface yet */
+static inline call_zeroFill_e2009740_result call_zeroFill_e2009740(void) {
+    GUEST_CALL(zeroFill_e2009740);
+    return (call_zeroFill_e2009740_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* clear_renderBlendEffect: r10 = toolkit. Clears bit 0x800 in the render info
+ * control halfword, writes 0x3F0B to its +0xA halfword, then runs zeroFill.
+ * zeroFill's results (r2, r3) are left in place for the caller. */
+static void clear_blend_effect(u32 toolkit) {
+    u32 renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u16 control = LD16(renderInfo);
+    control = (u16)(control & ~0x800u);
+    ST16(renderInfo, control);
+    ST16(renderInfo + 0xA, 0x3F0B);
+    call_zeroFill_e2009740();
+}
+
+/* clear_renderBlendEffect(r10 = toolkit) */
+Next clear_renderBlendEffect(void) {
+    clear_blend_effect(R10);
     RETURN_TO_CALLER();
 }
 

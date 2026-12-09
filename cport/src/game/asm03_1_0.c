@@ -1928,6 +1928,221 @@ Next map_8034B4C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── cutscene_8034BB8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_IsCutsceneScriptNonNull_result_cutscene_8034BB8;
+/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
+static inline call_IsCutsceneScriptNonNull_result_cutscene_8034BB8 call_IsCutsceneScriptNonNull_cutscene_8034BB8(void) {
+    GUEST_CALL(IsCutsceneScriptNonNull);
+    return (call_IsCutsceneScriptNonNull_result_cutscene_8034BB8){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r8, r9, r10, r11; } call_RunContinuousMapScript_result;
+/* register form: generated wrapper: RunContinuousMapScript has no typed C interface yet */
+static inline call_RunContinuousMapScript_result call_RunContinuousMapScript(u32 r2, u32 r8, u32 r9, u32 r11) {
+    R2 = r2;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    GUEST_CALL(RunContinuousMapScript);
+    return (call_RunContinuousMapScript_result){ R2, R8, R9, R10, R11 };
+}
+
+typedef struct { u32 r2, r10; } call_overworldCoordInteractionUpdate_809C968_result;
+/* register form: generated wrapper: overworldCoordInteractionUpdate_809C968 has no typed C interface yet */
+static inline call_overworldCoordInteractionUpdate_809C968_result call_overworldCoordInteractionUpdate_809C968(void) {
+    GUEST_CALL(overworldCoordInteractionUpdate_809C968);
+    return (call_overworldCoordInteractionUpdate_809C968_result){ R2, R10 };
+}
+
+typedef struct { u32 r1, r3; bool z, n; } call_playerAdvanceForwardCheck_8034C6E_result;
+/* register form: generated wrapper: playerAdvanceForwardCheck_8034C6E has no typed C interface yet */
+static inline call_playerAdvanceForwardCheck_8034C6E_result call_playerAdvanceForwardCheck_8034C6E(void) {
+    GUEST_CALL(playerAdvanceForwardCheck_8034C6E);
+    return (call_playerAdvanceForwardCheck_8034C6E_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2; } call_HandleCoordinateInteractionCutscene_result;
+/* register form: generated wrapper: HandleCoordinateInteractionCutscene has no typed C interface yet */
+static inline call_HandleCoordinateInteractionCutscene_result call_HandleCoordinateInteractionCutscene(void) {
+    GUEST_CALL(HandleCoordinateInteractionCutscene);
+    return (call_HandleCoordinateInteractionCutscene_result){ R2 };
+}
+
+typedef struct { u32 r2, r8, r9, r10, r11; } call_maybeStartEntranceCutscene_8034F68_result;
+/* register form: generated wrapper: maybeStartEntranceCutscene_8034F68 has no typed C interface yet */
+static inline call_maybeStartEntranceCutscene_8034F68_result call_maybeStartEntranceCutscene_8034F68(void) {
+    GUEST_CALL(maybeStartEntranceCutscene_8034F68);
+    return (call_maybeStartEntranceCutscene_8034F68_result){ R2, R8, R9, R10, R11 };
+}
+
+typedef struct { u32 r2; } call_npc_80350BC_result;
+/* register form: generated wrapper: npc_80350BC has no typed C interface yet */
+static inline call_npc_80350BC_result call_npc_80350BC(void) {
+    GUEST_CALL(npc_80350BC);
+    return (call_npc_80350BC_result){ R2 };
+}
+
+typedef struct { u32 r2; } call_cutscene_runTriggeredOverworldCutscene_8034DB0_result;
+/* register form: generated wrapper: cutscene_runTriggeredOverworldCutscene_8034DB0 has no typed C interface yet */
+static inline call_cutscene_runTriggeredOverworldCutscene_8034DB0_result call_cutscene_runTriggeredOverworldCutscene_8034DB0(void) {
+    GUEST_CALL(cutscene_runTriggeredOverworldCutscene_8034DB0);
+    return (call_cutscene_runTriggeredOverworldCutscene_8034DB0_result){ R2 };
+}
+
+typedef struct { u32 r2, r8, r9, r10, r11; } call_cutscene_tryJackInOrJackOut_8034CB6_result;
+/* register form: generated wrapper: cutscene_tryJackInOrJackOut_8034CB6 has no typed C interface yet */
+static inline call_cutscene_tryJackInOrJackOut_8034CB6_result call_cutscene_tryJackInOrJackOut_8034CB6(void) {
+    GUEST_CALL(cutscene_tryJackInOrJackOut_8034CB6);
+    return (call_cutscene_tryJackInOrJackOut_8034CB6_result){ R2, R8, R9, R10, R11 };
+}
+
+typedef struct { u32 r2; } call_cutscene_tryStartLMessageCutscene_8034D7C_result;
+/* register form: generated wrapper: cutscene_tryStartLMessageCutscene_8034D7C has no typed C interface yet */
+static inline call_cutscene_tryStartLMessageCutscene_8034D7C_result call_cutscene_tryStartLMessageCutscene_8034D7C(void) {
+    GUEST_CALL(cutscene_tryStartLMessageCutscene_8034D7C);
+    return (call_cutscene_tryStartLMessageCutscene_8034D7C_result){ R2 };
+}
+
+typedef struct { u32 r2, r8, r9, r10, r11; } call_ghostNaviCheck_8035274_result;
+/* register form: generated wrapper: ghostNaviCheck_8035274 has no typed C interface yet */
+static inline call_ghostNaviCheck_8035274_result call_ghostNaviCheck_8035274(void) {
+    GUEST_CALL(ghostNaviCheck_8035274);
+    return (call_ghostNaviCheck_8035274_result){ R2, R8, R9, R10, R11 };
+}
+
+typedef struct { u32 r2; } call_tryStartNotificationCutscene_8035054_result;
+/* register form: generated wrapper: tryStartNotificationCutscene_8035054 has no typed C interface yet */
+static inline call_tryStartNotificationCutscene_8035054_result call_tryStartNotificationCutscene_8035054(void) {
+    GUEST_CALL(tryStartNotificationCutscene_8035054);
+    return (call_tryStartNotificationCutscene_8035054_result){ R2 };
+}
+
+typedef struct { u32 r2; } call_cutscene_TryStartNotification_8035084_result;
+/* register form: generated wrapper: cutscene_TryStartNotification_8035084 has no typed C interface yet */
+static inline call_cutscene_TryStartNotification_8035084_result call_cutscene_TryStartNotification_8035084(void) {
+    GUEST_CALL(cutscene_TryStartNotification_8035084);
+    return (call_cutscene_TryStartNotification_8035084_result){ R2 };
+}
+
+typedef struct { u32 r1, r2, r3; } call_tryStartBbsGuiCutscene_809CF2C_result;
+/* register form: generated wrapper: tryStartBbsGuiCutscene_809CF2C has no typed C interface yet */
+static inline call_tryStartBbsGuiCutscene_809CF2C_result call_tryStartBbsGuiCutscene_809CF2C(void) {
+    GUEST_CALL(tryStartBbsGuiCutscene_809CF2C);
+    return (call_tryStartBbsGuiCutscene_809CF2C_result){ R1, R2, R3 };
+}
+
+typedef struct { u32 r1, r2, r3, r9, r10, r11; } call_RunSecondaryContinuousMapScript_result;
+/* register form: generated wrapper: RunSecondaryContinuousMapScript has no typed C interface yet */
+static inline call_RunSecondaryContinuousMapScript_result call_RunSecondaryContinuousMapScript(u32 r2, u32 r8, u32 r9, u32 r11) {
+    R2 = r2;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    GUEST_CALL(RunSecondaryContinuousMapScript);
+    return (call_RunSecondaryContinuousMapScript_result){ R1, R2, R3, R9, R10, R11 };
+}
+
+typedef struct { u32 r10, r11; } call_RunCutscene_result;
+/* register form: generated wrapper: RunCutscene has no typed C interface yet */
+static inline call_RunCutscene_result call_RunCutscene(u32 r1, u32 r2, u32 r3, u32 r9, u32 r11) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R9 = r9;
+    R11 = r11;
+    GUEST_CALL(RunCutscene);
+    return (call_RunCutscene_result){ R10, R11 };
+}
+
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline void call_ClearEventFlagFromImmediate_cutscene_8034BB8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+}
+
+/* Cutscene step, run once per frame by the overworld loop.
+ * While no script is active, map triggers are checked first. A running
+ * secondary map script and an active cutscene are always advanced.
+ * ctx8, ctx9 and ctx11 hold the map-script context values; last_r2 holds
+ * the most recent r2 result. */
+static void cutscene_frame(u32 ctx8, u32 ctx9, u32 ctx11) {
+    u32 last_r2 = ctx8;
+
+    /* No script active: check for triggers. */
+    if (call_IsCutsceneScriptNonNull_cutscene_8034BB8().z) {
+        call_RunContinuousMapScript_result map =
+            call_RunContinuousMapScript(last_r2, ctx8, ctx9, ctx11);
+        last_r2 = map.r2;
+        ctx8 = map.r8;
+        ctx9 = map.r9;
+        ctx11 = map.r11;
+
+        last_r2 = call_overworldCoordInteractionUpdate_809C968().r2;
+
+        /* Skip the trigger chain while the player is advancing forward. */
+        if (!call_playerAdvanceForwardCheck_8034C6E().z) {
+            last_r2 = call_HandleCoordinateInteractionCutscene().r2;
+
+            call_maybeStartEntranceCutscene_8034F68_result entrance =
+                call_maybeStartEntranceCutscene_8034F68();
+            last_r2 = entrance.r2;
+            ctx8 = entrance.r8;
+            ctx9 = entrance.r9;
+            ctx11 = entrance.r11;
+
+            last_r2 = call_npc_80350BC().r2;
+            last_r2 = call_cutscene_runTriggeredOverworldCutscene_8034DB0().r2;
+
+            call_cutscene_tryJackInOrJackOut_8034CB6_result jack_in_out =
+                call_cutscene_tryJackInOrJackOut_8034CB6();
+            last_r2 = jack_in_out.r2;
+            ctx8 = jack_in_out.r8;
+            ctx9 = jack_in_out.r9;
+            ctx11 = jack_in_out.r11;
+
+            last_r2 = call_cutscene_tryStartLMessageCutscene_8034D7C().r2;
+
+            call_ghostNaviCheck_8035274_result ghost = call_ghostNaviCheck_8035274();
+            last_r2 = ghost.r2;
+            ctx8 = ghost.r8;
+            ctx9 = ghost.r9;
+            ctx11 = ghost.r11;
+
+            last_r2 = call_tryStartNotificationCutscene_8035054().r2;
+            last_r2 = call_cutscene_TryStartNotification_8035084().r2;
+            last_r2 = call_tryStartBbsGuiCutscene_809CF2C().r2;
+        }
+    }
+
+    /* The secondary map script always runs. */
+    call_RunSecondaryContinuousMapScript_result secondary =
+        call_RunSecondaryContinuousMapScript(last_r2, ctx8, ctx9, ctx11);
+
+    /* If a cutscene is now active, run it and clear its one-shot flags. */
+    if (!call_IsCutsceneScriptNonNull_cutscene_8034BB8().z) {
+        call_RunCutscene(secondary.r1, secondary.r2, secondary.r3,
+                         secondary.r9, secondary.r11);
+        call_ClearEventFlagFromImmediate_cutscene_8034BB8(0x07, 0x42);   /* EVENT_742 */
+        call_ClearEventFlagFromImmediate_cutscene_8034BB8(0x07, 0x43);   /* EVENT_743 */
+        call_ClearEventFlagFromImmediate_cutscene_8034BB8(0x09, 0x62);   /* EVENT_962 */
+        call_ClearEventFlagFromImmediate_cutscene_8034BB8(0x09, 0x63);   /* EVENT_963 */
+    }
+}
+
+/* Thin entry point. The original pops its saved r8, r9 and r12 copies back
+ * on return, so r2, r8 and r9 are restored to their entry values here. */
+Next cutscene_8034BB8(void) {
+    u32 saved_r8 = R8;
+    u32 saved_r9 = R9;
+    cutscene_frame(saved_r8, saved_r9, R11);
+    R2 = saved_r8;
+    R8 = saved_r8;
+    R9 = saved_r9;
+    RETURN_TO_CALLER();
+}
+
 /* ── check_playerCanAdvanceForward_8034C36 ── */
 /* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
 static bool screen_fade_active_sub_8034C36(void) {
@@ -2078,6 +2293,244 @@ static bool is_not_slip_running_and_not_in_cutscene(void) {
 Next IsNotSlipRunningAndNotInCutscene(void) {
     R0 = is_not_slip_running_and_not_in_cutscene();
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── cutscene_tryJackInOrJackOut_8034CB6 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_IsNotSlipRunningAndNotInCutscene_result;
+/* register form: generated wrapper: IsNotSlipRunningAndNotInCutscene has no typed C interface yet */
+static inline call_IsNotSlipRunningAndNotInCutscene_result call_IsNotSlipRunningAndNotInCutscene(void) {
+    GUEST_CALL(IsNotSlipRunningAndNotInCutscene);
+    return (call_IsNotSlipRunningAndNotInCutscene_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6 call_TestEventFlagFromImmediate_cutscene_tryJackInOrJackOut_8034CB6(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkCoordinateTrigger_8031a7a_result;
+/* register form: generated wrapper: checkCoordinateTrigger_8031a7a has no typed C interface yet */
+static inline call_checkCoordinateTrigger_8031a7a_result call_checkCoordinateTrigger_8031a7a(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(checkCoordinateTrigger_8031a7a);
+    return (call_checkCoordinateTrigger_8031a7a_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlag_result_cutscene_tryJackInOrJackOut_8034CB6;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_cutscene_tryJackInOrJackOut_8034CB6 call_TestEventFlag_cutscene_tryJackInOrJackOut_8034CB6(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_cutscene_tryJackInOrJackOut_8034CB6){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2; } call_StartCutscene_result_cutscene_tryJackInOrJackOut_8034CB6;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result_cutscene_tryJackInOrJackOut_8034CB6 call_StartCutscene_cutscene_tryJackInOrJackOut_8034CB6(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result_cutscene_tryJackInOrJackOut_8034CB6){ R2 };
+}
+
+typedef struct { u32 r2, r10; } call_PlaySoundEffect_result_cutscene_tryJackInOrJackOut_8034CB6;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_cutscene_tryJackInOrJackOut_8034CB6 call_PlaySoundEffect_cutscene_tryJackInOrJackOut_8034CB6(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_cutscene_tryJackInOrJackOut_8034CB6){ R2, R10 };
+}
+
+/* cutscene_tryJackInOrJackOut_8034CB6: 08034CB6-08034D7C THUMB, bn6f asm03_1_0.s:2198
+ *
+ * Tries to start a jack-in or jack-out cutscene. Returns 1 when nothing was
+ * started (the original's r0 = 1 path) and 0 after a jack-in cutscene starts.
+ * r2 is tracked explicitly: some exits leave the joypad halfword or the
+ * 0x16D0 flag base in r2, and the rest take it from the last callee. */
+
+/* Return value of the jack-in check, plus the value r2 holds on exit. */
+typedef struct {
+    u32 r0;
+    u32 r2;
+} jack_in_result;
+
+/* Result of checkCoordinateTrigger: its r0 value and the r2 it leaves. */
+typedef struct {
+    u32 value;
+    u32 r2;
+} coord_trigger_result;
+
+/* Table at dword_8034D6C: 8-byte entries { map key, offset }, ended by key 0xFF.
+ * Returns the offset for map_key, or 0 when the map is not listed. */
+static u32 find_jack_in_offset(u16 map_key) {
+    u32 entry = A_dword_8034D6C;
+    while (LD32(entry) != 0xFF) {
+        if (LD32(entry) == map_key)
+            return LD32(entry + 4);
+        entry += 8;
+    }
+    return 0;
+}
+
+/* Checks the player's position against the jack-in tiles.
+ * register form: checkCoordinateTrigger takes the guest address of a 3-word
+ * block, so the block is built in guest stack memory. */
+static coord_trigger_result check_player_coordinate(u32 x, u32 y, u32 z) {
+    SP -= 0xC;
+    ST32(SP, x);
+    ST32(SP + 4, y);
+    ST32(SP + 8, z);
+    call_checkCoordinateTrigger_8031a7a_result check = call_checkCoordinateTrigger_8031a7a(SP);
+    SP += 0xC;
+    return (coord_trigger_result){ check.r0, check.r2 };
+}
+
+/* Plays the "can't jack in" sound and refuses the request (r0 = 1). */
+static jack_in_result refuse_jack_in(u32 r2) {
+    u32 r2_after_sound = call_PlaySoundEffect_cutscene_tryJackInOrJackOut_8034CB6(SOUND_CANT_JACK_IN, r2).r2;
+    return (jack_in_result){ 1, r2_after_sound };
+}
+
+static jack_in_result try_jack_in_or_jack_out(u32 toolkit, u32 r2_entry) {
+    /* Nothing happens while a slip is running or a cutscene is playing. */
+    if (call_IsNotSlipRunningAndNotInCutscene().z)
+        return (jack_in_result){ 1, r2_entry };
+
+    /* Bit 0x100 of the joypad halfword (offset 2) must be set. */
+    u32 buttons = LD16(LD32(toolkit + oToolkit_JoypadPtr) + 2);
+    if ((buttons & 0x100) == 0)
+        return (jack_in_result){ 1, buttons };
+
+    /* movflag EVENT_1727 is passed as r0 = 0x17, r1 = 0x27.
+     * Z clear means the flag is set, and then we do nothing. */
+    call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6 immediate = call_TestEventFlagFromImmediate_cutscene_tryJackInOrJackOut_8034CB6(0x17, 0x27);
+    if (!immediate.z)
+        return (jack_in_result){ 1, buttons };
+
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u16 map_key = LD16(game_state + oGameState_MapGroup);
+    u8 map_group = LD8(game_state + oGameState_MapGroup);
+
+    /* High map groups (0x80 and up) offer a jack-out instead.
+     * The original passes r1 from the flag check unchanged. */
+    if (map_group >= 0x80) {
+        call_StartCutscene_result_cutscene_tryJackInOrJackOut_8034CB6 ask = call_StartCutscene_cutscene_tryJackInOrJackOut_8034CB6(A_CutsceneScriptAskJackOut_80988E4, immediate.r1);
+        return (jack_in_result){ 1, ask.r2 };
+    }
+
+    /* Find the map's offset, then check the player's Z position with it. */
+    u32 map_offset = find_jack_in_offset(map_key);
+    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    coord_trigger_result trigger = check_player_coordinate(
+        LD32(player + 0x1C),
+        LD32(player + 0x20),
+        LD32(player + 0x24) + map_offset);
+
+    /* The tile index is trigger.value - 0x40 and must be in 0..0x17. */
+    if ((s32)trigger.value < 0x40 || (s32)trigger.value >= 0x58)
+        return refuse_jack_in(trigger.r2);
+
+    u32 index = trigger.value - 0x40;
+
+    /* Flag 0x16D0 + index set means this tile is already used. */
+    call_TestEventFlag_result_cutscene_tryJackInOrJackOut_8034CB6 blocked = call_TestEventFlag_cutscene_tryJackInOrJackOut_8034CB6(0x16D0 + index);
+    if (!blocked.z)
+        return refuse_jack_in(0x16D0);
+
+    /* The tile table entry must be valid (not 0xFF). */
+    u32 tile_table = LD32(game_state + oGameState_Unk_64);
+    u8 tile_value = LD8(tile_table + index);
+    if (tile_value == 0xFF)
+        return refuse_jack_in(0x16D0);
+
+    /* Start the jack-in cutscene with (index << 8) | tile_value. */
+    call_StartCutscene_result_cutscene_tryJackInOrJackOut_8034CB6 jacked = call_StartCutscene_cutscene_tryJackInOrJackOut_8034CB6(
+        A_CutsceneScriptJackIn_8098824,
+        (u32)tile_value | (index << 8));
+    return (jack_in_result){ 0, jacked.r2 };
+}
+
+/* Thin adapter: r10 is the toolkit pointer, r2 is passed in so it can be returned unchanged. */
+Next cutscene_tryJackInOrJackOut_8034CB6(void) {
+    jack_in_result result = try_jack_in_or_jack_out(R10, R2);
+    R0 = result.r0;
+    R2 = result.r2;
+    RETURN_TO_CALLER();
+}
+
+/* ── cutscene_tryStartLMessageCutscene_8034D7C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_IsNotSlipRunningAndNotInCutscene_result_cutscene_tryStartLMessageCutscene_8034D7C;
+/* register form: generated wrapper: IsNotSlipRunningAndNotInCutscene has no typed C interface yet */
+static inline call_IsNotSlipRunningAndNotInCutscene_result_cutscene_tryStartLMessageCutscene_8034D7C call_IsNotSlipRunningAndNotInCutscene_cutscene_tryStartLMessageCutscene_8034D7C(void) {
+    GUEST_CALL(IsNotSlipRunningAndNotInCutscene);
+    return (call_IsNotSlipRunningAndNotInCutscene_result_cutscene_tryStartLMessageCutscene_8034D7C){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCutscene_8034D7C;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCutscene_8034D7C call_TestEventFlagFromImmediate_cutscene_tryStartLMessageCutscene_8034D7C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCutscene_8034D7C){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2; } call_StartCutscene_result_cutscene_tryStartLMessageCutscene_8034D7C;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result_cutscene_tryStartLMessageCutscene_8034D7C call_StartCutscene_cutscene_tryStartLMessageCutscene_8034D7C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result_cutscene_tryStartLMessageCutscene_8034D7C){ R2 };
+}
+
+/* cutscene_tryStartLMessageCutscene_8034D7C (08034D7C-08034DB0 THUMB, bn6f asm03_1_0.s:2298)
+ *
+ * Starts the L-message cutscene when the player may start one: not slipping and not
+ * already in a cutscene, L (0x200) held on the joypad, and the L-message event flag clear.
+ *
+ * Returns the value of r2 the original leaves behind. The r0 result (0 = started, 1 = not)
+ * is clobbered for every caller, so it is not returned.
+ *
+ * Caveat: on the two early exits that follow a call (IsNotSlip says no, or the flag is
+ * set), the original leaves r2 as that callee wrote it. The generated wrappers do not
+ * return r2, so those paths return 0 here. Verify them against the original on real states.
+ */
+static u32 try_start_l_message_cutscene(u32 toolkit) {
+    /* beq: IsNotSlip reported slipping or in a cutscene */
+    if (call_IsNotSlipRunningAndNotInCutscene_cutscene_tryStartLMessageCutscene_8034D7C().z)
+        return 0;
+
+    /* Read the joypad's held-buttons halfword and check for L */
+    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+    u32 held = LD16(joypad + 2);
+    if ((held & 0x200) == 0)
+        return held;
+
+    /* EVENT_L_MESSAGE_ACTIVE (movflag expands to r0 = 0x17, r1 = 0x28).
+     * bne: the flag is already set, so do not start the cutscene. */
+    call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCutscene_8034D7C flag =
+        call_TestEventFlagFromImmediate_cutscene_tryStartLMessageCutscene_8034D7C(0x17, 0x28);
+    if (!flag.z)
+        return 0;
+
+    /* Start the L-message cutscene script; r1 is passed through from the flag test */
+    call_StartCutscene_result_cutscene_tryStartLMessageCutscene_8034D7C started =
+        call_StartCutscene_cutscene_tryStartLMessageCutscene_8034D7C(A_CutsceneScriptLMessage_80991F4, flag.r1);
+    return started.r2;
+}
+
+/* 08034D7C: entry point. Inputs: r10 (toolkit). Outputs: r2. */
+Next cutscene_tryStartLMessageCutscene_8034D7C(void) {
+    R2 = try_start_l_message_cutscene(R10);
     RETURN_TO_CALLER();
 }
 
@@ -2325,6 +2778,87 @@ Next maybeStartEntranceCutscene_8034F68(void) {
     u32 r10_in = R10;
     R2 = r2_in;     /* caller-preserved on this path; original leaves r2 unchanged */
     maybe_start_entrance_cutscene(r10_in, r2_in);
+    RETURN_TO_CALLER();
+}
+
+/* ── cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 call_TestEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { bool z, n; } call_IsCutsceneScriptNonNull_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8;
+/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
+static inline call_IsCutsceneScriptNonNull_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 call_IsCutsceneScriptNonNull_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(void) {
+    GUEST_CALL(IsCutsceneScriptNonNull);
+    return (call_IsCutsceneScriptNonNull_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r5; } call_StartCutscene_result;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result){ R2, R5 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* True when the game state's current map or map group differs from the last one,
+ * i.e. the player just arrived on a new map. */
+static bool map_changed_since_last(u32 game_state) {
+    if (LD8(game_state + oGameState_MapNumber) != LD8(game_state + oGameState_LastMapNumber))
+        return true;
+    return LD8(game_state + oGameState_MapGroup) != LD8(game_state + oGameState_LastMapGroup);
+}
+
+/* Starts the on-map-enter cutscene after a jack-in, if conditions allow.
+ * The three jack-in flags are cleared on every path. */
+static void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+
+    /* Start only if the map changed, EVENT_1703 is clear and no cutscene is running.
+     * Each call's Z flag is clear when the condition is false (the flag is set, or
+     * a script is present), so we continue when Z is set. */
+    bool may_start = map_changed_since_last(game_state)
+                  && call_TestEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(0x17, 3).z        /* EVENT_1703 */
+                  && call_IsCutsceneScriptNonNull_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8().z;
+
+    if (!may_start) {
+        call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(0x17, 3);                     /* EVENT_1703 */
+        call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(0x17, 0x24);                  /* EVENT_1724 */
+        call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(1, 0x27);                     /* EVENT_127 */
+        return;
+    }
+
+    /* EVENT_127 selects the alternate script. The test's r1 result is passed on
+     * to StartCutscene as its parameter, as the original leaves it in r1. */
+    u32 script = A_CutsceneScriptOnMapEnterAfterJackIn_809895C;
+    call_TestEventFlagFromImmediate_result_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 ev127 = call_TestEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(1, 0x27);
+    if (!ev127.z)
+        script = A_byte_80989C1;
+
+    call_StartCutscene(script, ev127.r1);
+    call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(0x17, 3);                         /* EVENT_1703 */
+    call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(1, 0x27);                         /* EVENT_127 */
+}
+
+/* cutscene_TryStartOnMapEnterAfterJackIn_8034FB8: r10 = toolkit -> (no outputs) */
+Next cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(void) {
+    try_start_cutscene_on_map_enter_after_jack_in(R10);
     RETURN_TO_CALLER();
 }
 

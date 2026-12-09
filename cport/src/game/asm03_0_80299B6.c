@@ -3265,6 +3265,86 @@ Next sub_802C6EC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── drawChipNameTileRow ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r7; } call_blitTileBlockToRowBuffer_802C4B6_result_drawChipNameTileRow;
+/* register form: generated wrapper: blitTileBlockToRowBuffer_802C4B6 has no typed C interface yet */
+static inline call_blitTileBlockToRowBuffer_802C4B6_result_drawChipNameTileRow call_blitTileBlockToRowBuffer_802C4B6_drawChipNameTileRow(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(blitTileBlockToRowBuffer_802C4B6);
+    return (call_blitTileBlockToRowBuffer_802C4B6_result_drawChipNameTileRow){ R5, R7 };
+}
+
+/* Tile constants from the original's literal pool. */
+#define CHIP_NAME_TILE_PAIR   0x91E4u       /* first of two consecutive tile numbers (second is +1) */
+#define CHIP_NAME_LINE1_DEST  0x600BA80u    /* destination for the first name line */
+#define CHIP_NAME_LINE2_DEST  0x600BC80u    /* destination for the second name line */
+
+/* Draws one chip-name tile row. packed = (name table index << 8) | glyph.
+ * caller_r1 is the caller's r1, passed to the final text draw as the original does. */
+static void draw_chip_name_tile_row(u32 packed, u32 caller_r1) {
+    u32 name_index, name_ptr, glyph, row_buf;
+
+    /* register form: the 0x70-byte row buffer lives on the guest stack and is passed to
+     * blitTileBlockToRowBuffer by address, so SP must be moved to place it. The 12 bytes
+     * above it stand in for the original's saved r0/r1/buffer pushes, keeping callees at
+     * the same stack depth. */
+    SP -= 0x84;
+    row_buf = SP + 12;
+
+    /* Look up the chip name text for this table index and draw it. */
+    name_index = (packed >> 8) << 2;
+    name_ptr = LD32(A_off_802C7C4 + name_index);
+    glyph = packed & 0xFF;
+    call_renderTextGfx_8045F8C(name_ptr, glyph, A_unk_2035320, CHIP_NAME_LINE1_DEST,
+                               8, 1, A_dword_86B7AE0, 8);
+
+    /* Blit the separator tiles into the first line. */
+    call_blitTileBlockToRowBuffer_802C4B6_drawChipNameTileRow(2, 0xC, A_byte_802C7EC, 9, 2);
+
+    /* Build the two-tile pair in the row buffer and blit it into the second line. */
+    ST16(row_buf, CHIP_NAME_TILE_PAIR);
+    ST16(row_buf + 2, CHIP_NAME_TILE_PAIR + 1);
+    call_blitTileBlockToRowBuffer_802C4B6_drawChipNameTileRow(0xB, 0xC, row_buf, 1, 2);
+
+    /* Final text draw, with the caller's r1 restored as the original does. */
+    call_renderTextGfx_8045F8C(A_TextScript86EF71C, caller_r1, A_unk_2035520, CHIP_NAME_LINE2_DEST,
+                               1, 1, A_dword_86B7AE0, 8);
+
+    /* register form: releases the frame reserved above. */
+    SP += 0x84;
+}
+
+/* drawChipNameTileRow: 0802C75C-0802C810 THUMB.
+ * inputs: r0 r1 r10 lr; outputs: r2 r5 r6 r7 r8 r9 r10 r11 r12;
+ * clobbers: nz c v r0 r1 r3 r4 lr; preserved: r5 r8 r9. */
+Next drawChipNameTileRow(void) {
+    /* The original pops r5 back on exit, and the calls clobber it, so keep the entry value. */
+    u32 saved_r5 = R5;
+    draw_chip_name_tile_row(R0, R1);
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_drawChipSelectRowTilemapBlock_802C810 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r6, r7; } call_blitTileBlockToRowBuffer_802C4B6_result_battle_drawChipSelectRowTilemapBlock_802C810;

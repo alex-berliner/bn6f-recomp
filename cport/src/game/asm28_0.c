@@ -967,6 +967,77 @@ Next chatbox_animateWindowOpen(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── clearBeastOutState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_ClearEventFlagFromImmediate_result;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result){ R3 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_doPETEffect_8033fc0_result;
+/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
+static inline call_doPETEffect_8033fc0_result call_doPETEffect_8033fc0(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(doPETEffect_8033fc0);
+    return (call_doPETEffect_8033fc0_result){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result;
+/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
+static inline call_scenario_initEffectState_8003962_result call_scenario_initEffectState_8003962(void) {
+    GUEST_CALL(scenario_initEffectState_8003962);
+    return (call_scenario_initEffectState_8003962_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_zeroFill_8003AB2_result;
+/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
+static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2(void) {
+    GUEST_CALL(zeroFill_8003AB2);
+    return (call_zeroFill_8003AB2_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: scenario_ClearEffectActiveFlag_800399A has no typed C interface yet */
+static inline void call_scenario_ClearEffectActiveFlag_800399A(void) {
+    GUEST_CALL(scenario_ClearEffectActiveFlag_800399A);
+}
+
+typedef struct { u32 r1; } call_event_ackNewFlagByte_8003AEA_result;
+/* register form: generated wrapper: event_ackNewFlagByte_8003AEA has no typed C interface yet */
+static inline call_event_ackNewFlagByte_8003AEA_result call_event_ackNewFlagByte_8003AEA(void) {
+    GUEST_CALL(event_ackNewFlagByte_8003AEA);
+    return (call_event_ackNewFlagByte_8003AEA_result){ R1 };
+}
+
+/* clearBeastOutState: clears the two beast-out event flags, runs the PET
+ * effect setup and teardown calls, and returns 0 (the original's final
+ * `mov r0, #0`). The incoming r2 is passed through to doPETEffect_8033fc0. */
+static u32 clear_beast_out_state(u32 effect_arg) {
+    /* EVENT_F5: flag halves r0 = 0x00, r1 = 0xF5 */
+    call_ClearEventFlagFromImmediate(0x00, 0xF5);
+    /* EVENT_1725: flag halves r0 = 0x17, r1 = 0x25 */
+    call_ClearEventFlagFromImmediate(0x17, 0x25);
+
+    call_doPETEffect_8033fc0(1, effect_arg);
+    call_scenario_initEffectState_8003962();
+    call_zeroFill_8003AB2();
+    call_scenario_ClearEffectActiveFlag_800399A();
+    call_event_ackNewFlagByte_8003AEA();
+
+    return 0;
+}
+
+/* clearBeastOutState(r2 = effect_arg, r10 = preserved) -> r0 = 0, flags from r0 */
+Next clearBeastOutState(void) {
+    R0 = clear_beast_out_state(R2);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── pet_exitToPetMenuReturnZero_809ADA8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; } call_pet_returnToPetMenu_result;
@@ -1155,6 +1226,345 @@ Next ow_periodicObjectSpawner(void) {
     OwPeriodicSpawnRegs regs = periodic_object_spawn(R4, R5, R6, R7, R10);
     R4 = regs.r4, R5 = regs.r5, R6 = regs.r6, R7 = regs.r7;
     R0 = 1;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── cutscene_stepMoveByPhaseTableThenSound_809B890 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r6; } call_cutscene_addPhaseTableStepToXY_809B9EC_result;
+/* register form: generated wrapper: cutscene_addPhaseTableStepToXY_809B9EC has no typed C interface yet */
+static inline call_cutscene_addPhaseTableStepToXY_809B9EC_result call_cutscene_addPhaseTableStepToXY_809B9EC(u32 r3, u32 r4, u32 r6) {
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(cutscene_addPhaseTableStepToXY_809B9EC);
+    return (call_cutscene_addPhaseTableStepToXY_809B9EC_result){ R1, R2, R3, R6 };
+}
+
+typedef struct { u32 r1, r3; bool z, n; } call_checkSubEntryHiddenFlag_8002E04_result;
+/* register form: generated wrapper: checkSubEntryHiddenFlag_8002E04 has no typed C interface yet */
+static inline call_checkSubEntryHiddenFlag_8002E04_result call_checkSubEntryHiddenFlag_8002E04(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(checkSubEntryHiddenFlag_8002E04);
+    return (call_checkSubEntryHiddenFlag_8002E04_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r10; bool c, v; } call_PlaySoundEffect_result_cutscene_stepMoveByPhaseTableThenSound_809B890;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_cutscene_stepMoveByPhaseTableThenSound_809B890 call_PlaySoundEffect_cutscene_stepMoveByPhaseTableThenSound_809B890(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_cutscene_stepMoveByPhaseTableThenSound_809B890){ R1, R2, R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Offsets in the object (r5) and its phase-table control block (obj + 0x70). */
+#define PHASE_OBJ_FRAME_COUNTER   0x14  /* object's frame counter */
+#define PHASE_OBJ_TABLE_PTR       0x34  /* pointer to the phase table */
+#define PHASE_OBJ_CTRL_BLOCK      0x70  /* offset of the control block from the object */
+#define PHASE_CTRL_COUNTDOWN      0x14  /* control block: frames until the next step */
+#define PHASE_CTRL_SUB_ENTRY_PTR  0x10  /* control block: sub-entry for the hidden-flag check */
+#define PHASE_CTRL_SOUND_PLAYED   0x1C  /* control block: sound already triggered */
+#define PHASE_TABLE_THRESHOLD_0   0x18  /* phase table: end frame of phase 0 */
+#define PHASE_TABLE_THRESHOLD_1   0x1A  /* phase table: end frame of phase 1 */
+#define PHASE_TABLE_THRESHOLD_2   0x1C  /* phase table: end frame of phase 2 */
+#define PHASE_SOUND_EFFECT_ID     0x18C /* 0x8D + 0xFF */
+
+/* Values the adapter writes back to the guest registers. */
+struct PhaseStepOut {
+    u32 r0;  /* 0 = all phases done, 1 = step queued */
+    u32 r3;  /* left by the last call; the frame counter when no step was queued */
+    u32 r4;  /* restored to entry value */
+    u32 r5;  /* the object, restored */
+    u32 r6;  /* restored to entry value */
+    u32 r7;  /* restored to entry value */
+};
+
+/* Advances the object's frame counter and countdown, queues the current
+ * phase-table step, and plays the sound once when the sub-entry check passes.
+ * The original restores r4-r7 on every exit, so the entry values are passed in
+ * and returned unchanged. */
+static struct PhaseStepOut step_phase_table(u32 obj, u32 savedR4, u32 savedR6, u32 savedR7) {
+    struct PhaseStepOut out;
+    u32 table = LD32(obj + PHASE_OBJ_TABLE_PTR);
+    u32 ctrl = obj + PHASE_OBJ_CTRL_BLOCK;
+    u32 frame;
+    s32 countdown;
+    u32 phase;
+    call_cutscene_addPhaseTableStepToXY_809B9EC_result step;
+
+    out.r4 = savedR4;
+    out.r5 = obj;
+    out.r6 = savedR6;
+    out.r7 = savedR7;
+
+    /* Advance the object's frame counter. */
+    frame = LD32(obj + PHASE_OBJ_FRAME_COUNTER) + 1;
+    ST32(obj + PHASE_OBJ_FRAME_COUNTER, frame);
+
+    /* Count the control block's countdown down, but never below zero. */
+    countdown = (s32)LD32(ctrl + PHASE_CTRL_COUNTDOWN);
+    if (countdown >= 1)
+        ST32(ctrl + PHASE_CTRL_COUNTDOWN, (u32)(countdown - 1));
+
+    /* Pick the phase from the frame counter. */
+    if ((s32)frame < (s32)LD16(table + PHASE_TABLE_THRESHOLD_0)) {
+        phase = 0;
+    } else if ((s32)frame < (s32)LD16(table + PHASE_TABLE_THRESHOLD_1)) {
+        phase = 1;
+    } else if ((s32)frame < (s32)LD16(table + PHASE_TABLE_THRESHOLD_2)) {
+        phase = 2;
+    } else {
+        /* All phases finished: nothing queued, r3 still holds the frame counter. */
+        out.r0 = 0;
+        out.r3 = frame;
+        return out;
+    }
+
+    /* Queue this phase's movement step. */
+    step = call_cutscene_addPhaseTableStepToXY_809B9EC(A_byte_809B8F0, phase, ctrl);
+    out.r0 = 1;
+    out.r3 = step.r3;
+
+    /* The callee hands back r6, and the original continues with that value. */
+    ctrl = step.r6;
+
+    /* Play the sound once, after the sub-entry check passes. */
+    if (LD32(ctrl + PHASE_CTRL_SOUND_PLAYED) == 0) {
+        call_checkSubEntryHiddenFlag_8002E04_result sub =
+            call_checkSubEntryHiddenFlag_8002E04(LD32(ctrl + PHASE_CTRL_SUB_ENTRY_PTR));
+        out.r3 = sub.r3;
+        if (!sub.z) {
+            call_PlaySoundEffect_result_cutscene_stepMoveByPhaseTableThenSound_809B890 sound;
+            ST32(ctrl + PHASE_CTRL_SOUND_PLAYED, 1);
+            /* r2 is the value left by the step call. */
+            sound = call_PlaySoundEffect_cutscene_stepMoveByPhaseTableThenSound_809B890(PHASE_SOUND_EFFECT_ID, step.r2);
+            out.r3 = sound.r3;
+        }
+    }
+    return out;
+}
+
+/* cutscene_stepMoveByPhaseTableThenSound_809B890 (r5 = object) -> r0, nz.
+ * Entry r4, r6, r7 are read first, since the callees may change them. */
+Next cutscene_stepMoveByPhaseTableThenSound_809B890(void) {
+    struct PhaseStepOut out = step_phase_table(R5, R4, R6, R7);
+    R0 = out.r0, R3 = out.r3, R4 = out.r4, R5 = out.r5;
+    R6 = out.r6, R7 = out.r7;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── cutscene_stepMoveByPhaseTable_809B974 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r6; } call_cutscene_addPhaseTableStepToXY_809B9EC_result_cutscene_stepMoveByPhaseTable_809B974;
+/* register form: generated wrapper: cutscene_addPhaseTableStepToXY_809B9EC has no typed C interface yet */
+static inline call_cutscene_addPhaseTableStepToXY_809B9EC_result_cutscene_stepMoveByPhaseTable_809B974 call_cutscene_addPhaseTableStepToXY_809B9EC_cutscene_stepMoveByPhaseTable_809B974(u32 r3, u32 r4, u32 r6) {
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(cutscene_addPhaseTableStepToXY_809B9EC);
+    return (call_cutscene_addPhaseTableStepToXY_809B9EC_result_cutscene_stepMoveByPhaseTable_809B974){ R1, R2, R3, R6 };
+}
+
+typedef struct { u32 r1, r2, r3, r10; bool c, v; } call_PlaySoundEffect_result_cutscene_stepMoveByPhaseTable_809B974;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_cutscene_stepMoveByPhaseTable_809B974 call_PlaySoundEffect_cutscene_stepMoveByPhaseTable_809B974(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_cutscene_stepMoveByPhaseTable_809B974){ R1, R2, R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* cutscene_stepMoveByPhaseTable_809B974: advance a scripted move by one frame.
+ * Counts down the move timer (sets obj+0x09 when it runs out), picks the current
+ * phase from the frame count and the table's three thresholds, queues that phase's
+ * step, and plays the move sound once. The original pops r4-r7 back to their entry
+ * values, so those are passed in and returned unchanged. */
+
+#define MOVE_SOUND_ID 0x18D   /* 0x8E + 0xFF in the original */
+
+typedef struct {
+    u32 r4, r5, r6, r7;
+} StepMoveRegs;
+
+static StepMoveRegs cutscene_step_move_by_phase_table(u32 obj, u32 entry_r4,
+                                                      u32 entry_r6, u32 entry_r7) {
+    u32 table = LD32(obj + 0x34);   /* phase table with three u16 thresholds */
+    u32 sub = obj + 0x70;           /* sub-object: move timer at +0x18, sound flag at +0x1C */
+    u32 frame;
+    u32 phase = 0;
+    call_cutscene_addPhaseTableStepToXY_809B9EC_result_cutscene_stepMoveByPhaseTable_809B974 step;
+    StepMoveRegs out;
+
+    /* Advance the frame counter and count down the move timer. */
+    frame = LD32(obj + 0x14) + 1;
+    ST32(obj + 0x14, frame);
+    {
+        s32 timer = (s32)LD32(sub + 0x18);
+        if (timer < 1)
+            ST8(obj + 0x09, 1);                 /* timer ran out */
+        else
+            ST32(sub + 0x18, (u32)(timer - 1));
+    }
+
+    /* Phase = how many of the three thresholds the frame has reached (0..3). */
+    if ((s32)frame >= (s32)LD16(table + 0x2A)) {
+        phase = 1;
+        if ((s32)frame >= (s32)LD16(table + 0x2C)) {
+            phase = 2;
+            if ((s32)frame >= (s32)LD16(table + 0x2E))
+                phase = 3;
+        }
+    }
+
+    /* Queue this frame's step of the move. The callee leaves its r6 (the
+     * sub-object pointer) and r2 in place, and both are read back from the result. */
+    step = call_cutscene_addPhaseTableStepToXY_809B9EC_cutscene_stepMoveByPhaseTable_809B974(A_byte_809B9CC, phase, sub);
+    sub = step.r6;
+
+    /* Play the move sound the first time this move reaches its sound flag. */
+    if (LD32(sub + 0x1C) == 0) {
+        ST32(sub + 0x1C, 1);
+        call_PlaySoundEffect_cutscene_stepMoveByPhaseTable_809B974(MOVE_SOUND_ID, step.r2);
+    }
+
+    out.r4 = entry_r4;
+    out.r5 = obj;
+    out.r6 = entry_r6;
+    out.r7 = entry_r7;
+    return out;
+}
+
+/* cutscene_stepMoveByPhaseTable_809B974(r5 = object) -> flags NZ from the final mov r0,#1 */
+Next cutscene_stepMoveByPhaseTable_809B974(void) {
+    StepMoveRegs regs = cutscene_step_move_by_phase_table(R5, R4, R6, R7);
+    R4 = regs.r4;
+    R5 = regs.r5;
+    R6 = regs.r6;   /* preserved by the original's pop */
+    R7 = regs.r7;
+    SET_FLAGS_NZ(1);
+    RETURN_TO_CALLER();
+}
+
+/* ── cutscene_addPhaseTableStepToXY_809B9EC ── */
+/* Result of one phase-table step: the updated X and Y positions, the scaled
+ * Y delta left in r2, and the object pointer, which is unchanged. */
+typedef struct {
+    u32 x;   /* r1: new X position, stored at obj+0 */
+    u32 dy;  /* r2: scaled Y delta (the original leaves it in r2) */
+    u32 y;   /* r3: new Y position, stored at obj+4 */
+    u32 obj; /* r6: object pointer, unchanged */
+} StepResult;
+
+/* Advance an object's X/Y position by one step of a phase table.
+ * table:      base of the phase table (r3 on entry)
+ * step_index: index into the table, scaled by 2 (r4 on entry)
+ * obj:        object whose phase index is at +0xC and whose X/Y are at +0/+4 */
+static StepResult add_phase_table_step(u32 table, u32 step_index, u32 obj) {
+    /* Each phase is 8 bytes; each step is a pair of signed bytes (dx, dy). */
+    u32 phase_offset = LD32(obj + 0xC) << 3;
+    u32 entry = table + phase_offset + (step_index << 1);
+
+    /* Signed deltas, scaled into the 32-bit position's fixed-point range (<< 14). */
+    u32 dx = (u32)(s32)LDS8(entry) << 14;
+    u32 dy = (u32)(s32)LDS8(entry + 1) << 14;
+
+    u32 x = LD32(obj) + dx;
+    ST32(obj, x);
+
+    u32 y = LD32(obj + 4) + dy;
+    ST32(obj + 4, y);
+
+    StepResult result = {x, dy, y, obj};
+    return result;
+}
+
+/* cutscene_addPhaseTableStepToXY_809B9EC: 0809B9EC-0809BA14 THUMB, bn6f asm28_0.s:3731
+ * inputs: r3 r4 r6 lr   outputs: r1 r2 r3 r6   clobbers: nz c v r0   preserved: r4 r5 r6 r7 */
+Next cutscene_addPhaseTableStepToXY_809B9EC(void) {
+    StepResult step = add_phase_table_step(R3, R4, R6);
+    R1 = step.x;
+    R2 = step.dy;
+    R3 = step.y;
+    R6 = step.obj;
+    RETURN_TO_CALLER();
+}
+
+/* ── cutscene_stepMoveByPhaseTableUntilEnd_809BEC0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_cutscene_addPhaseTableStepToXY_809B9EC_result_cutscene_stepMoveByPhaseTableUntilEnd_809BEC0;
+/* register form: generated wrapper: cutscene_addPhaseTableStepToXY_809B9EC has no typed C interface yet */
+static inline call_cutscene_addPhaseTableStepToXY_809B9EC_result_cutscene_stepMoveByPhaseTableUntilEnd_809BEC0 call_cutscene_addPhaseTableStepToXY_809B9EC_cutscene_stepMoveByPhaseTableUntilEnd_809BEC0(u32 r3, u32 r4, u32 r6) {
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(cutscene_addPhaseTableStepToXY_809B9EC);
+    return (call_cutscene_addPhaseTableStepToXY_809B9EC_result_cutscene_stepMoveByPhaseTableUntilEnd_809BEC0){ R1, R2, R3 };
+}
+
+/* cutscene_stepMoveByPhaseTableUntilEnd_809BEC0: 0809BEC0-0809BFE8 THUMB, bn6f asm28_0.s:4053
+ *   inputs:  r5 (object)   lr
+ *   outputs: nz r1 r2 r3 r4 r5 r7
+ *   clobbers (unused by callers): c v r0 lr
+ *   preserved: r4 r5 r6 r7 (the original pops them back from its push) */
+
+#define PHASE_BLOCK_OFF      0x70   /* phase state block inside the object */
+#define PHASE_TABLE_PTR_OFF  0x1C   /* block + 0x1C: pointer to the phase table */
+#define PHASE_TIMER_OFF      0x14   /* block + 0x14: countdown, stops at 0 */
+#define STEP_COUNTER_OFF     0x14   /* object + 0x14: frame step counter */
+#define TABLE_THRESHOLD_OFF  0x08   /* table + 8/0xA/0xC: u16 end frame of each phase */
+#define PHASE_COUNT          3
+
+typedef struct {
+    u32 queued;   /* 1: a phase move step was queued, 0: the table has run out */
+    u32 counter;  /* step counter to hand back in r3 */
+} PhaseStepResult;
+
+static PhaseStepResult step_phase_table_until_end(u32 obj) {
+    PhaseStepResult out;
+    u32 phase = obj + PHASE_BLOCK_OFF;
+    u32 table = LD32(phase + PHASE_TABLE_PTR_OFF);
+
+    /* Advance the step counter once per call. */
+    u32 counter = LD32(obj + STEP_COUNTER_OFF) + 1;
+    ST32(obj + STEP_COUNTER_OFF, counter);
+
+    /* Count the timer down, but never below zero. */
+    s32 timer = (s32)LD32(phase + PHASE_TIMER_OFF);
+    if (timer >= 1)
+        ST32(phase + PHASE_TIMER_OFF, (u32)(timer - 1));
+
+    /* Find the first phase whose end frame is still ahead. */
+    for (u32 index = 0; index < PHASE_COUNT; index++) {
+        u32 end_frame = LD16(table + TABLE_THRESHOLD_OFF + index * 2);
+        if ((s32)counter < (s32)end_frame) {
+            call_cutscene_addPhaseTableStepToXY_809B9EC_result_cutscene_stepMoveByPhaseTableUntilEnd_809BEC0 step =
+                call_cutscene_addPhaseTableStepToXY_809B9EC_cutscene_stepMoveByPhaseTableUntilEnd_809BEC0(A_byte_809BF04, index, phase);
+            out.queued = 1;
+            out.counter = step.r3;
+            return out;
+        }
+    }
+
+    /* Past the last phase: the table is finished. */
+    out.queued = 0;
+    out.counter = counter;
+    return out;
+}
+
+Next cutscene_stepMoveByPhaseTableUntilEnd_809BEC0(void) {
+    /* The wrapper call overwrites guest r4 and r6 with its arguments; the original
+     * restores them from its push. Read the entry values now, write them back below. */
+    u32 entry_r4 = R4, entry_r6 = R6;   /* register form: r6 is preserved, not an output, and the
+                                           callee's argument setup clobbers it; only a guest write
+                                           can hand the entry value back, as the original's pop does */
+    PhaseStepResult res = step_phase_table_until_end(R5);
+    R0 = res.queued;
+    R3 = res.counter;
+    R4 = entry_r4;
+    R6 = entry_r6;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

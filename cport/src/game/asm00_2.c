@@ -4939,6 +4939,63 @@ Next battle_beastPwrAtk_addScaledBase_8012642(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── computeBeastDamageCap_801265A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_computeBeastDamageCap_801265A;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_computeBeastDamageCap_801265A call_GetBattleNaviStatsByte_AllianceFromBattleObject_computeBeastDamageCap_801265A(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_computeBeastDamageCap_801265A){ R0, R6 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result_computeBeastDamageCap_801265A;
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
+static inline call_callPossiblyGetBattleEmotion_8015B54_result_computeBeastDamageCap_801265A call_callPossiblyGetBattleEmotion_8015B54_computeBeastDamageCap_801265A(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+    return (call_callPossiblyGetBattleEmotion_8015B54_result_computeBeastDamageCap_801265A){ R0, R2, R3, R4, R5, R6 };
+}
+
+/* Battle Navi beast damage cap (0801265A).
+ * Sums two navi stat bytes and a table bonus, then caps the result at 10.
+ * In emotion state 5 the cap is a flat 1. */
+
+#define BEAST_DAMAGE_CAP_MAX 10
+#define BEAST_EMOTION_STATE_FLAT 5
+#define BEAST_FLAT_DAMAGE_CAP 1
+
+static u32 compute_beast_damage_cap(u32 battle_object) {
+    /* Both stat reads happen before the table lookup, in the original's order. */
+    u32 navi_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_computeBeastDamageCap_801265A(
+        oNaviStats_NaviIndex, battle_object).r0;
+    u32 second_stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_computeBeastDamageCap_801265A(
+        1, battle_object).r0;
+    u32 damage_cap = second_stat + LD8(A_byte_80126A4 + navi_index);
+
+    u32 alliance = LD8(battle_object + oBattleObject_Alliance);
+    u32 emotion_state = call_callPossiblyGetBattleEmotion_8015B54_computeBeastDamageCap_801265A(alliance).r0;
+
+    if (emotion_state == BEAST_EMOTION_STATE_FLAT) {
+        damage_cap = BEAST_FLAT_DAMAGE_CAP;
+    } else {
+        u32 transformation = call_GetBattleNaviStatsByte_AllianceFromBattleObject_computeBeastDamageCap_801265A(
+            oNaviStats_Transformation, battle_object).r0;
+        damage_cap += LD8(A_off_80126B0 + transformation);
+    }
+
+    /* Signed compare, as the original's ble: only the upper bound is clamped. */
+    if ((s32)damage_cap > BEAST_DAMAGE_CAP_MAX)
+        damage_cap = BEAST_DAMAGE_CAP_MAX;
+    return damage_cap;
+}
+
+Next computeBeastDamageCap_801265A(void) {
+    R0 = compute_beast_damage_cap(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_isChipSpecialDarkInvisQualifying_8012ABC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetBattleMode has no typed C interface yet */

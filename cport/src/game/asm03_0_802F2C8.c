@@ -1425,6 +1425,220 @@ Next decompressCoordEventData_8030aa4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── coordEvent_initTableHeader_8030B0C ── */
+/* Start a coord-event table. The table header at dword_2011D10 gets:
+ *   - the read pointer, advanced past the first 4 bytes of the data,
+ *   - the low halfword of the data's first word, stored at word_2011D14,
+ *   - 0xFE at byte_2011D18 and byte_2011D19 (end-of-entry markers). */
+static void coordEvent_initTableHeader(u32 dataPtr) {
+    u32 firstWord = LD32(dataPtr);
+
+    ST16(A_word_2011D14, (u16)firstWord);
+    ST32(A_dword_2011D10, dataPtr + 4);
+    ST8(A_byte_2011D18, 0xFE);
+    ST8(A_byte_2011D19, 0xFE);
+}
+
+/* coordEvent_initTableHeader_8030B0C: r0 = pointer to table data; no outputs. */
+Next coordEvent_initTableHeader_8030B0C(void) {
+    coordEvent_initTableHeader(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── checkCollision_8030b6a ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_owObject_lineDraw_8030CAC_result;
+/* register form: generated wrapper: owObject_lineDraw_8030CAC has no typed C interface yet */
+static inline call_owObject_lineDraw_8030CAC_result call_owObject_lineDraw_8030CAC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(owObject_lineDraw_8030CAC);
+    return (call_owObject_lineDraw_8030CAC_result){ R0, R5 };
+}
+
+typedef struct { u32 r2, r3; } call_findFirstEntryWithId_8030B1E_result;
+/* register form: generated wrapper: findFirstEntryWithId_8030B1E has no typed C interface yet */
+static inline call_findFirstEntryWithId_8030B1E_result call_findFirstEntryWithId_8030B1E(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(findFirstEntryWithId_8030B1E);
+    return (call_findFirstEntryWithId_8030B1E_result){ R2, R3 };
+}
+
+typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* checkCollision_8030b6a: 08030B6A-08030CAC THUMB, bn6f asm03_0.s:24014
+ * Scans the id list in the collision state block for the object in r0. Each record whose
+ * id matches is tested against the object's position (signed 16-bit field at +0xA). An
+ * event flag may veto the record, and otherwise its handler runs. Handler results add to
+ * the hit total. A handler that reports zero with a total below 4 moves on to the next
+ * record; a non-zero result restarts the pass. Returns the r12 accumulator when the list is
+ * exhausted, or 0 after the object-stack copy. The entry values of r4-r9 and r12 are
+ * written back on exit, as the original's pops do. */
+
+#define COLL_BASE_ADDR          A_dword_2011D10   /* collision state block */
+#define COLL_OFF_DATA           0x00   /* u32: pointer to the record data */
+#define COLL_OFF_PASS_HALF      0x06   /* u16: zeroed at the start of each pass */
+#define COLL_OFF_PASS_BYTE      0x0A   /* u8: zeroed at the start of each pass */
+#define COLL_OFF_HIT_TOTAL      0x0B   /* u8: running total of handler results */
+#define COLL_OFF_FLAG_BYTE      0x0C   /* u8: flag byte of the last matched record */
+#define COLL_OFF_CURSOR         0x10   /* u32: scan position in the id list */
+#define COLL_OFF_SCAN_END       0x14   /* u32: end of the id list */
+#define COLL_OFF_SCAN_START     0x18   /* u32: first id-list entry */
+#define COLL_CURSOR_STEP        0x10   /* size of one id-list entry */
+#define COLL_RECORD_STEP        4      /* size of one record: u16 id, u16 data offset */
+#define COLL_OBJ_POS            0x0A   /* signed 16-bit object field tested against the record range */
+#define COLL_EVENT_FLAG_BASE    0x1640 /* first event flag used by record flag bytes */
+#define COLL_OBJECT_PTR         A_dword_200F3D0  /* holds the current object pointer */
+#define COLL_HANDLER_TABLE      A_dword_8030C40  /* table of handler code addresses */
+
+typedef struct {
+    u32 r0, r1, r2, r3, r12;
+} CollisionHandlerRegs;
+
+/* register form: GUEST_CALL_ADDR returns only R0, but the handler's r1, r2, r3 and r12
+ * results are read here after the call. The handler is reached through a table, so no
+ * wrapper covers it. */
+static CollisionHandlerRegs call_collision_handler(u32 handler, u32 obj, u32 id, u32 record,
+                                                   u32 arg3, u32 base, u32 rec,
+                                                   u32 idx4, u32 acc) {
+    R0 = obj;
+    R1 = id;
+    R2 = record;
+    R3 = arg3;
+    R5 = base;
+    R6 = idx4;
+    R7 = rec;
+    R12 = acc;
+    GUEST_CALL_ADDR(handler);
+    return (CollisionHandlerRegs){ R0, R1, R2, R3, R12 };
+}
+
+/* One full scan. Returns the accumulator, or 0 if a handler result pushed the hit total to 4
+ * or more (after copying the object's words, as the original does). */
+static u32 scan_collision_list(u32 obj) {
+    u32 base = COLL_BASE_ADDR;
+    u32 acc = 0;   /* the r12 accumulator, updated by handler calls */
+
+    ST32(COLL_OBJECT_PTR, obj);
+    ST8(base + COLL_OFF_HIT_TOTAL, 0);
+
+    for (;;) {   /* one pass over the id list; a handler result may restart it */
+        ST32(base + COLL_OFF_SCAN_END, base + COLL_OFF_SCAN_START);
+        ST8(base + COLL_OFF_PASS_BYTE, 0);
+        ST16(base + COLL_OFF_PASS_HALF, 0);
+
+        call_owObject_lineDraw_8030CAC_result ld = call_owObject_lineDraw_8030CAC(obj, base);
+        obj = ld.r0;
+        base = ld.r5;
+
+        u32 cursor = base + COLL_OFF_SCAN_START;
+        ST32(base + COLL_OFF_CURSOR, cursor);
+
+        bool restart = false;
+        while (cursor != LD32(base + COLL_OFF_SCAN_END)) {
+            u32 id = LD16(cursor);
+            call_findFirstEntryWithId_8030B1E_result found =
+                call_findFirstEntryWithId_8030B1E(id, base);
+
+            u32 record = found.r2;
+            while (record != 0 && LD16(record) == id) {
+                /* record: data pointer + offset gives min, range, flag byte, handler index */
+                u32 rec = LD32(base + COLL_OFF_DATA) + LD16(record + 2);
+                s32 min = (s32)LDS8(rec);
+                s32 max = min + (s32)LD8(rec + 2);
+                s32 pos = (s32)LDS16(obj + COLL_OBJ_POS);
+
+                if (pos < min || pos > max) {       /* outside the range: next record */
+                    record += COLL_RECORD_STEP;
+                    continue;
+                }
+
+                u8 flags = LD8(rec + 1);
+                ST8(base + COLL_OFF_FLAG_BYTE, flags);
+
+                u32 arg3 = (u32)pos;
+                if (flags & 0x80) {
+                    /* the high bit gates the record on an event flag */
+                    call_TestEventFlag_result te =
+                        call_TestEventFlag(COLL_EVENT_FLAG_BASE + (flags & 0x7F));
+                    if (!te.z) {                    /* flag already set: skip this record */
+                        record += COLL_RECORD_STEP;
+                        continue;
+                    }
+                    arg3 = te.r3;
+                }
+
+                u32 idx4 = (u32)LD8(rec + 3) << 2;
+                u32 handler = LD32(COLL_HANDLER_TABLE + idx4);
+                CollisionHandlerRegs h = call_collision_handler(handler, obj, id, record,
+                                                                arg3, base, rec, idx4, acc);
+                obj = h.r0;
+                id = h.r1;
+                acc = h.r12;
+
+                s32 hits = (s32)(LD8(base + COLL_OFF_HIT_TOTAL) + h.r3);
+                ST8(base + COLL_OFF_HIT_TOTAL, (u32)hits);
+
+                if (hits >= 4) {
+                    /* enough hits: copy the words at +0x0C..+0x14 over the first three
+                     * words of the object pointer saved at entry, then finish with 0 */
+                    u32 p = LD32(COLL_OBJECT_PTR);
+                    ST32(p, LD32(p + 0x0C));
+                    ST32(p + 4, LD32(p + 0x10));
+                    ST32(p + 8, LD32(p + 0x14));
+                    return 0;
+                }
+                if (h.r3 != 0) {                    /* handler asked for a rescan */
+                    restart = true;
+                    break;
+                }
+                record = h.r2 + COLL_RECORD_STEP;   /* continue with the next record */
+            }
+
+            if (restart)
+                break;
+
+            /* no more matching records for this id: advance the cursor */
+            cursor = LD32(base + COLL_OFF_CURSOR) + COLL_CURSOR_STEP;
+            ST32(base + COLL_OFF_CURSOR, cursor);
+        }
+
+        if (!restart)
+            return acc;
+    }
+}
+
+/* register form: the original pushes r4-r9 and r12 on entry and pops them back on every
+ * exit. The callees it reaches may leave these changed, so their entry values are kept
+ * here and written back once the scan has finished. */
+static u32 check_collision(u32 obj) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+
+    u32 result = scan_collision_list(obj);
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    R8 = saved_r8;
+    R9 = saved_r9;
+    R12 = saved_r12;
+    return result;
+}
+
+Next checkCollision_8030b6a(void) {
+    R0 = check_collision(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── owObject_lineDraw_8030CAC ── */
 /* Field offsets in OWObjectCoords used by the Bresenham line routine */
 #define OW_CUR_X   2
@@ -3404,6 +3618,131 @@ Next overworldObject55_ReadStreamEntry_8031A68(void) {
     ST8(state + 6, 0xFE);            /* byte_2013926: terminator/sentinel */
     ST8(state + 7, 0xFE);            /* byte_2013927: terminator/sentinel */
 
+    RETURN_TO_CALLER();
+}
+
+/* ── checkCoordinateTrigger_8031a7a ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; } call_getOWObjectGridCellIndex_80316F8_result;
+/* register form: generated wrapper: getOWObjectGridCellIndex_80316F8 has no typed C interface yet */
+static inline call_getOWObjectGridCellIndex_80316F8_result call_getOWObjectGridCellIndex_80316F8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(getOWObjectGridCellIndex_80316F8);
+    return (call_getOWObjectGridCellIndex_80316F8_result){ R1, R3 };
+}
+
+typedef struct { u32 r2; } call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a;
+/* register form: generated wrapper: findFirstEntryWithId_8030B1E has no typed C interface yet */
+static inline call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a call_findFirstEntryWithId_8030B1E_checkCoordinateTrigger_8031a7a(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(findFirstEntryWithId_8030B1E);
+    return (call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a){ R2 };
+}
+
+typedef struct { bool z, n; } call_TestEventFlag_result_checkCoordinateTrigger_8031a7a;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_checkCoordinateTrigger_8031a7a call_TestEventFlag_checkCoordinateTrigger_8031a7a(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_checkCoordinateTrigger_8031a7a){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+#define TRIGGER_X_OFFSET      0xA     /* s16 coordinate in the caller's position data that is range-checked */
+#define TRIGGER_LAST_FLAGGED  0xE     /* results up to this one also need their event flag set */
+#define TRIGGER_FLAG_BASE     0x16EF  /* event flag of result N is TRIGGER_FLAG_BASE + N */
+
+typedef struct {
+    u32 id;      /* trigger that fired, or 0 if none (or its event flag is clear) */
+    u32 result;  /* what the trigger's shape test returned */
+    u32 type;    /* the trigger's shape type */
+} CoordinateTrigger;
+
+/* register form: a call through a jump-table address, whose shape tests receive the
+ * lookup state in fixed registers (r0-r7 and r12), which no typed wrapper covers.
+ * A nonzero result means "hit". */
+static u32 run_trigger_test(u32 handler, u32 coords, u32 cell, u32 entry, u32 width,
+                            u32 triggers, u32 table_offset, u32 record, u32 type) {
+    R0 = coords;
+    R1 = cell;
+    R2 = entry;
+    R3 = width;
+    R4 = handler;
+    R5 = triggers;
+    R6 = table_offset;
+    R7 = record;
+    R12 = type;
+    GUEST_CALL_ADDR(handler);
+    return R0;
+}
+
+/* Find the first trigger in the grid cell under `coords` that the position hits. */
+static CoordinateTrigger find_coordinate_trigger(u32 coords) {
+    CoordinateTrigger trigger = { 0, 0, 0 };
+    u32 cell, entry;
+
+    ST32(A_dword_200F3D0, coords);
+    cell = call_getOWObjectGridCellIndex_80316F8(coords, A_dword_2013920).r1;
+    entry = call_findFirstEntryWithId_8030B1E_checkCoordinateTrigger_8031a7a(cell, A_dword_2013920).r2;
+    if (entry == 0)
+        return trigger;
+
+    /* entries are { u16 cell; u16 record offset }, grouped by cell */
+    for (; LD16(entry) == cell; entry += 4) {
+        u32 record = LD16(entry + 2) + LD32(A_dword_2013920);
+        s32 start = LDS8(record);
+        s32 position = LDS16(coords + TRIGGER_X_OFFSET);
+        u32 width, type, table_offset, handler, result;
+
+        if (position < start)
+            continue;
+        width = LD8(record + 2);
+        if (position > (s32)(start + width))
+            continue;
+
+        /* run the shape test for this record's type */
+        ST32(A_dword_2013934, record);
+        type = LD8(record + 3);
+        table_offset = type * 4;
+        handler = LD32(A_jt_8031B10 + table_offset);
+        result = run_trigger_test(handler, coords, cell, entry, width,
+                                  A_dword_2013920, table_offset, record, type);
+        if (result == 0)
+            continue;
+
+        trigger.id = result;
+        trigger.result = result;
+        trigger.type = type;
+        /* TestEventFlag: Z set when the flag is clear */
+        if ((s32)result <= TRIGGER_LAST_FLAGGED &&
+            call_TestEventFlag_checkCoordinateTrigger_8031a7a(result + TRIGGER_FLAG_BASE).z)
+            trigger.id = 0;
+        return trigger;
+    }
+    return trigger;
+}
+
+/* checkCoordinateTrigger_8031a7a(r0 = coords) -> r0 = trigger id, r1 = test result, r2 = type */
+/* register form: the lookup and the trigger tests overwrite r4-r9 and r12, which must be
+ * restored for the caller, and the original also returns the entry value of r8 in r3 */
+Next checkCoordinateTrigger_8031a7a(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+
+    CoordinateTrigger trigger = find_coordinate_trigger(R0);
+
+    R0 = trigger.id;
+    R1 = trigger.result;
+    R2 = trigger.type;
+    R3 = saved_r8;
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    R8 = saved_r8;
+    R9 = saved_r9;
+    R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 

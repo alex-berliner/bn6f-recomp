@@ -1246,6 +1246,31 @@ Next sub_8006580(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── copyWordsWrapper ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c; } call_CopyWords_result;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result call_CopyWords_copyWordsWrapper(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
+}
+
+/* Copy `size` 32-bit words from `src` to `dest` by calling CopyWords.
+ * CopyWords leaves r0-r3 and the flags as they are, and the caller
+ * relies on them, so nothing is recomputed here. */
+static void copy_words_wrapper(u32 src, u32 dest, u32 size) {
+    call_CopyWords_copyWordsWrapper(src, dest, size);
+}
+
+/* copyWordsWrapper(r0 = src, r1 = dest, r2 = size) -> r0-r3, flags as left by CopyWords */
+Next copyWordsWrapper(void) {
+    copy_words_wrapper(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8006910 ── */
 /* Store 0x80 to the byte at byte_20081B0 and return it.
  * Also reports the address through *address so the adapter can set r1. */

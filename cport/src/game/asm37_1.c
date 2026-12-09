@@ -782,6 +782,23 @@ Next scenarioEffectAdvanceStep_8142178(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── e_scenarioEffectDecrementCounter ── */
+/* Frame/step counter at offset 0xE of the scenario effect state (byte_200078E). */
+#define SCENARIO_EFFECT_COUNTER (A_eScenarioEffectState2000780 + (A_byte_200078E - 0x2000780))
+
+/* Count the current scenario effect's counter down by one (wraps from 0 to 0xFF). */
+static void decrement_scenario_effect_counter(void) {
+    u8 counter = LD8(SCENARIO_EFFECT_COUNTER);
+    ST8(SCENARIO_EFFECT_COUNTER, (u8)(counter - 1));
+}
+
+/* e_scenarioEffectDecrementCounter()
+ * r5 is restored by the original's pop, so it is left as the caller had it. */
+Next e_scenarioEffectDecrementCounter(void) {
+    decrement_scenario_effect_counter();
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_checkScenarioEffectActive_8142190 ── */
 /* Reads the scenario effect state byte at (state + 0x10 + offset).
  * Returns the byte; the caller's flags come from it (Z set when it is zero). */
@@ -792,6 +809,43 @@ static u32 read_scenario_effect_byte(u32 offset) {
 /* battle_checkScenarioEffectActive_8142190(r0 = offset) -> r0, flags NZ from r0 */
 Next battle_checkScenarioEffectActive_8142190(void) {
     R0 = read_scenario_effect_byte(R0);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── e_scenarioEffectStateCountersAnySet ── */
+/* e_scenarioEffectStateCountersAnySet: 0814219C-081421B2 THUMB, bn6f asm37_1.s:955
+ *
+ * Sums the four counter bytes at offsets 0x10..0x13 of the scenario effect
+ * state block. Returns r0 = the sum and r1 = the last byte read, and sets
+ * the Z flag from the sum (tst r0, r0). The original saves and restores
+ * r4-r7, so r5 and r7 come back unchanged. */
+
+typedef struct {
+    u32 sum;        /* r0: total of the four counters */
+    u32 last_byte;  /* r1: the final counter byte read */
+} EffectCounterTotals;
+
+static EffectCounterTotals sum_effect_state_counters(void) {
+    u32 base = A_eScenarioEffectState2000780;
+    u32 sum = 0;
+    u32 last_byte = 0;
+
+    for (u32 offset = 0x10; offset <= 0x13; offset++) {
+        last_byte = LD8(base + offset);
+        sum += last_byte;
+    }
+
+    EffectCounterTotals totals = { sum, last_byte };
+    return totals;
+}
+
+/* e_scenarioEffectStateCountersAnySet(void): returns r0 = sum, r1 = last byte,
+ * with N/Z set from the sum. */
+Next e_scenarioEffectStateCountersAnySet(void) {
+    EffectCounterTotals totals = sum_effect_state_counters();
+    R0 = totals.sum;
+    R1 = totals.last_byte;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -914,6 +968,22 @@ static void battleObject_perFrameUpdate(void) {
  * Results are left in r8-r12 by the callees; r0 and the flags are clobbered. */
 Next battleObject_perFrameUpdate_8142248(void) {
     battleObject_perFrameUpdate();
+    RETURN_TO_CALLER();
+}
+
+/* ── e_clearScenarioEffectValue ── */
+/* e_clearScenarioEffectValue: 081422B4-081422BE THUMB, bn6f asm37_1.s:1155
+ * Zeroes the scenario effect value at eScenarioEffectState2000780 + 0x10
+ * (dword_2000790). The original saves and restores r4-r7 and lr around this,
+ * so r5 is back to its entry value on return. r0 is clobbered and needs no
+ * final value. */
+static void clear_scenario_effect_value(void) {
+    ST32(A_dword_2000790, 0);
+}
+
+/* Thin adapter: no register arguments are read; LR is used only by RETURN_TO_CALLER. */
+Next e_clearScenarioEffectValue(void) {
+    clear_scenario_effect_value();
     RETURN_TO_CALLER();
 }
 
@@ -1151,6 +1221,91 @@ static u32 get_soul_weapons_map_index(u32 toolkit) {
  * original's pop, so they are left untouched. Flags are clobbered. */
 Next GetSoulWeaponsMapIndex(void) {
     R0 = get_soul_weapons_map_index(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── clearSoulWeaponsMapState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6; } call_GetSoulWeaponsMapIndex_result_clearSoulWeaponsMapState;
+/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
+static inline call_GetSoulWeaponsMapIndex_result_clearSoulWeaponsMapState call_GetSoulWeaponsMapIndex_clearSoulWeaponsMapState(void) {
+    GUEST_CALL(GetSoulWeaponsMapIndex);
+    return (call_GetSoulWeaponsMapIndex_result_clearSoulWeaponsMapState){ R0, R4, R5, R6 };
+}
+
+typedef struct { u32 r0, r7; } call_getSoulWeaponsMapParam_result;
+/* register form: generated wrapper: getSoulWeaponsMapParam has no typed C interface yet */
+static inline call_getSoulWeaponsMapParam_result call_getSoulWeaponsMapParam(void) {
+    GUEST_CALL(getSoulWeaponsMapParam);
+    return (call_getSoulWeaponsMapParam_result){ R0, R7 };
+}
+
+typedef struct { u32 r3; } call_ClearEventFlag_result;
+/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
+static inline call_ClearEventFlag_result call_ClearEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ClearEventFlag);
+    return (call_ClearEventFlag_result){ R3 };
+}
+
+typedef struct { u32 r1, r2, r3; bool v; } call_ZeroFillByWord_result_clearSoulWeaponsMapState;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_clearSoulWeaponsMapState call_ZeroFillByWord_clearSoulWeaponsMapState(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_clearSoulWeaponsMapState){ R1, R2, R3, OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: getSoulWeaponId has no typed C interface yet */
+static inline u32 call_getSoulWeaponId(void) {
+    GUEST_CALL(getSoulWeaponId);
+    return R0;
+}
+
+typedef struct { u32 r1, r3; bool z, n, v; } call_TestEventFlag_result_clearSoulWeaponsMapState;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_clearSoulWeaponsMapState call_TestEventFlag_clearSoulWeaponsMapState(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_clearSoulWeaponsMapState){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: sub_814227A has no typed C interface yet */
+static inline void call_sub_814227A(void) {
+    GUEST_CALL(sub_814227A);
+}
+
+/* Clears the event flags of the current soul weapon's map entries (one per
+ * entry, counted down from the last), wipes the 0xA0-byte block at 0x02006670,
+ * then re-runs the soul weapon's event handler only if its flag is still set. */
+static void clear_soul_weapons_map_state(void) {
+    call_GetSoulWeaponsMapIndex_result_clearSoulWeaponsMapState map_index = call_GetSoulWeaponsMapIndex_clearSoulWeaponsMapState();
+    u32 index = map_index.r0;
+
+    /* Halfword table entry for this soul weapon: the base of its event flags */
+    u32 flag_base = LD16(A_byte_8142774 + index * 2);
+
+    call_getSoulWeaponsMapParam_result map_param = call_getSoulWeaponsMapParam();
+    u32 entry_count = map_param.r0;
+
+    /* Clear flag_base + i for i = entry_count-1 down to 0 */
+    s32 i = (s32)entry_count;
+    while (i > 0) {
+        i--;
+        call_ClearEventFlag(flag_base + (u32)i);
+    }
+
+    call_ZeroFillByWord_clearSoulWeaponsMapState(A_byte_2006670, 0xA0);
+
+    /* Only if the soul weapon's flag is still set (Z clear) */
+    u32 soul_weapon_id = call_getSoulWeaponId();
+    if (!call_TestEventFlag_clearSoulWeaponsMapState(soul_weapon_id).z)
+        call_sub_814227A();
+}
+
+Next clearSoulWeaponsMapState(void) {
+    clear_soul_weapons_map_state();
     RETURN_TO_CALLER();
 }
 

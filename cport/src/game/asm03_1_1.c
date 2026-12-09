@@ -4650,3 +4650,41 @@ Next copyTileData_803FC64(void) {
     copy_tile_data();
     RETURN_TO_CALLER();
 }
+
+/* ── clearChatboxAndEvent ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_clearChatboxAndEvent;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_clearChatboxAndEvent call_ZeroFillByWord_clearChatboxAndEvent(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_clearChatboxAndEvent){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2; } call_chatbox_clear_eFlags2009F38_result;
+/* register form: generated wrapper: chatbox_clear_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_clear_eFlags2009F38_result call_chatbox_clear_eFlags2009F38(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_clear_eFlags2009F38);
+    return (call_chatbox_clear_eFlags2009F38_result){ R2 };
+}
+
+/* Size in bytes of the chatbox buffer to zero (word-aligned). Stored as a literal in the original. */
+#define CHATBOX_BUFFER_BYTES 0x230
+
+/* Argument passed to chatbox_clear_eFlags2009F38 to clear the chatbox event. */
+#define CHATBOX_CLEAR_EVENT_ID 0xC8
+
+/* Zero the chatbox buffer of the toolkit, then clear the chatbox event. */
+static void clear_chatbox_and_event(u32 toolkit) {
+    u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
+    call_ZeroFillByWord_clearChatboxAndEvent(chatbox, CHATBOX_BUFFER_BYTES);
+    call_chatbox_clear_eFlags2009F38(CHATBOX_CLEAR_EVENT_ID);
+}
+
+/* clearChatboxAndEvent(r10 = toolkit) -> nothing */
+Next clearChatboxAndEvent(void) {
+    clear_chatbox_and_event(R10);
+    RETURN_TO_CALLER();
+}

@@ -1667,6 +1667,52 @@ Next battleObject_runAITurnPhase_8123C00(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chipFolder_initEntryList ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_battle_initEmotionTableEntry_8046670_result;
+/* register form: generated wrapper: battle_initEmotionTableEntry_8046670 has no typed C interface yet */
+static inline call_battle_initEmotionTableEntry_8046670_result call_battle_initEmotionTableEntry_8046670(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battle_initEmotionTableEntry_8046670);
+    return (call_battle_initEmotionTableEntry_8046670_result){ R0, R1, R4, R5, R6, R7 };
+}
+
+/* Arguments of the object spawned for each folder list entry */
+#define FOLDER_ENTRY_TYPE        0x15
+#define FOLDER_ENTRY_FIRST_SLOT  7
+#define FOLDER_ENTRY_SELECTED    0x00001      /* this entry is the one under the cursor */
+#define FOLDER_ENTRY_ENABLED     0x10000      /* set on every entry */
+#define FOLDER_ENTRY_INDEX_SHIFT 8
+
+/* Set up one on-screen entry for each item in the chip folder list, marking the
+ * one the menu currently has selected. At least one entry is always set up. */
+static void init_folder_entry_list(u32 toolkit, u32 menu) {
+    u32 folder_state = LD32(toolkit + oToolkit_S2001c04_Ptr);
+    s32 entry_count = LD8(folder_state + 5);
+    s32 index = 0;
+
+    do {
+        u32 params = (u32)index << FOLDER_ENTRY_INDEX_SHIFT;
+
+        if (LD8(menu + 0xC) == (u32)index)
+            params |= FOLDER_ENTRY_SELECTED;
+        params |= FOLDER_ENTRY_ENABLED;
+
+        call_battle_initEmotionTableEntry_8046670(FOLDER_ENTRY_TYPE,
+                                                  FOLDER_ENTRY_FIRST_SLOT + index,
+                                                  params);
+        index++;
+    } while (index < entry_count);
+}
+
+/* chipFolder_initEntryList(r5 = menu state, r10 = toolkit) */
+Next chipFolder_initEntryList(void) {
+    init_folder_entry_list(R10, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8123D54 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_battle_spawnEStructRecordsFromTable_80465A0_result;

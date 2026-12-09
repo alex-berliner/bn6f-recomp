@@ -5088,6 +5088,101 @@ Next folder_moveChipEntry(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── e_recountChipCopies ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_ZeroFillByEightWords_result_e_recountChipCopies;
+/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
+static inline call_ZeroFillByEightWords_result_e_recountChipCopies call_ZeroFillByEightWords_e_recountChipCopies(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByEightWords);
+    return (call_ZeroFillByEightWords_result_e_recountChipCopies){ R1, R2, R3 };
+}
+
+/* e_recountChipCopies: 08134EA8-08134F40 THUMB, bn6f asm36.s:10423 */
+
+#define CHIP_ROW_SIZE          0x20   /* one chip slot is a 0x20-byte row */
+#define CHIP_ROW_ID            0x00   /* u16 chip id in the row, first pass */
+#define CHIP_ROW_TAG           0x14   /* u16 chip id in the row, second pass; the word here gets the copy count */
+#define CHIP_TABLE_ENTRY_SIZE  4      /* table entry: u16 chip id, u16 copy count */
+#define CHIP_TABLE_CLEAR_WORDS 0x78   /* second argument of ZeroFillByEightWords */
+
+/* Offset of the entry for chip_id, or of the first empty entry if chip_id is not in the table. */
+static u32 find_chip_entry(u32 table, u32 chip_id) {
+    u32 off = 0;
+    while (LD16(table + off) != 0 && LD16(table + off) != chip_id)
+        off += CHIP_TABLE_ENTRY_SIZE;
+    return off;
+}
+
+/* First pass for one row: count one copy of its chip. Returns false for empty rows. */
+static bool tally_chip_row(u32 row, u32 table) {
+    u32 chip_id = LD16(row + CHIP_ROW_ID);
+    if (chip_id == 0)
+        return false;
+
+    u32 entry = table + find_chip_entry(table, chip_id);
+    if (LD16(entry) == 0) {
+        /* New chip: store its id and a copy count of 1 (low byte only). */
+        ST16(entry, chip_id);
+        ST8(entry + 2, 1);
+    } else {
+        ST16(entry + 2, LD16(entry + 2) + 1);
+    }
+    return true;
+}
+
+/* Second pass for one row: put the table's copy count in the high half of the row word. */
+static void stamp_row_copies(u32 row, u32 table) {
+    u32 chip_id = LD16(row + CHIP_ROW_TAG);
+    if (chip_id == 0)
+        return;
+
+    u32 entry = table + find_chip_entry(table, chip_id);
+    u32 copies = LD16(entry + 2);
+    u32 old_word = LD32(row + CHIP_ROW_TAG);
+    ST32(row + CHIP_ROW_TAG, (copies << 16) | (old_word & 0xFFFF));
+}
+
+/* Rebuilds the copy table for chip slot `chip_slot` and returns the number of chips counted. */
+static u32 recount_chip_copies(u32 chip_slot) {
+    u32 table = A_unk_20343E0;
+    u32 first = A_word_202A020;
+    u32 end = first + chip_slot * CHIP_ROW_SIZE;
+    u32 copies = 0;
+    u32 row;
+
+    call_ZeroFillByEightWords_e_recountChipCopies(table, CHIP_TABLE_CLEAR_WORDS);
+
+    /* Pass 1: tally every row from the first slot up to the chip slot (at least one row). */
+    row = first;
+    do {
+        if (tally_chip_row(row, table))
+            copies++;
+        row += CHIP_ROW_SIZE;
+    } while ((s32)row < (s32)end);
+
+    /* Pass 2: write each row's copy count. */
+    row = first;
+    do {
+        stamp_row_copies(row, table);
+        row += CHIP_ROW_SIZE;
+    } while ((s32)row < (s32)end);
+
+    return copies;
+}
+
+/* Adapter. r0 = chip slot; returns the count in r0. r2 becomes the count only when it is
+ * nonzero; otherwise it keeps the value left by ZeroFillByEightWords. r5 and r7 are restored
+ * by the original's pop, so they are not written here. */
+Next e_recountChipCopies(void) {
+    u32 copies = recount_chip_copies(R0);
+    u32 keep = 0u - (u32)(copies != 0);   /* all ones when at least one copy was counted */
+    R0 = copies;
+    R2 = (copies & keep) | (R2 & ~keep);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8134F40 ── */
 /* Slot table at unk_202A3E0: 0x20-byte records. Within a record, u16 +0x14 is
  * the in-use marker (zero ends the list), u16 +0x16 is a hit counter, and
@@ -7071,6 +7166,33 @@ Next beastsp_feedBoardCodeInput(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── e_beastSpStepDispatch ── */
+/* Calls the handler at the given Thumb code address with r0 = handler and r1 = step,
+ * as the original's "mov lr, pc; bx r0" does. The original keeps its return address on
+ * the stack (push {lr} / pop {pc}), so the return address is saved here and restored after. */
+static void call_step_handler(u32 handler, u32 step) {
+    /* register form: an indirect call through a code address; the caller's return
+     * address in LR is saved and restored around it, matching the original's push/pop */
+    u32 return_lr = LR;
+    GUEST_CALL_ADDR(handler);
+    LR = return_lr;
+}
+
+/* Runs the beast step handler selected by the byte at obj+3. The handler address is
+ * read from the dispatch table at A_off_81368E8, indexed by that byte. */
+static void dispatch_beast_step(u32 obj) {
+    u32 step = LD8(obj + 3);
+    u32 handler = LD32(A_off_81368E8 + step);
+    call_step_handler(handler, step);
+}
+
+/* e_beastSpStepDispatch: 081368D4-0813691C THUMB, bn6f asm36.s:14091
+ * inputs: r2 r4 r5 r6 r7 r9 r10 r11 r12 lr; outputs: r5 r8 r9 r10 r11 r12 */
+Next e_beastSpStepDispatch(void) {
+    dispatch_beast_step(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_beastOutStepSlotEvery20Frames_813691C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; bool z, n; } call_battle_checkItemFlagFor_813B9B4_result;
@@ -7338,6 +7460,46 @@ static void camera_subtract_scroll_offset(u32 toolkit, u16 offset) {
  * r4-r7 and lr are preserved, so the adapter returns to the caller unchanged. */
 Next camera_subScrollOffset(void) {
     camera_subtract_scroll_offset(R10, (u16)R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── copy_loadBackgroundChunk ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline void call_CopyBackgroundTiles_copy_loadBackgroundChunk(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+}
+
+/* Copy one 32x32 background chunk's tile ids into the tile buffer.
+ * chunk_index selects the tile-id table entry (word table, index << 2).
+ * chunk points at the chunk descriptor; its byte at +0xF indexes a
+ * byte table that gives the destination tile block.
+ * Returns chunk unchanged (the original restores r5 from the stack). */
+static u32 load_background_chunk(u32 chunk_index, u32 chunk) {
+    u32 table_offset = chunk_index << 2;
+    u32 block_index = LD8(chunk + 0xF);
+    u32 tile_block = LD8(A_dword_8136B9C + block_index);
+    u32 tile_ids = LD32(A_off_8136B90 + table_offset);
+
+    /* Copy a 0x20 x 3 tile region starting at column 0 of the block. */
+    call_CopyBackgroundTiles_copy_loadBackgroundChunk(0, tile_block, 3, tile_ids, 0x20, 3);
+    return chunk;
+}
+
+/* copy_loadBackgroundChunk(r0 = chunk index, r5 = chunk) -> r5 */
+Next copy_loadBackgroundChunk(void) {
+    /* register form: the CopyBackgroundTiles wrapper overwrites r4 with its
+     * argument (0x20), but the original pops r4 back from the stack, so the
+     * adapter restores the entry value after the call. */
+    u32 entry_r4 = R4;
+    R5 = load_background_chunk(R0, R5);
+    R4 = entry_r4;
     RETURN_TO_CALLER();
 }
 
@@ -7807,6 +7969,33 @@ static void sub_81375CC_impl(u32 addr) {
 /* sub_81375CC(r5 = address) -> nothing (r0 and flags clobbered, not preserved) */
 Next sub_81375CC(void) {
     sub_81375CC_impl(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── clearBeastSpState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlagFromImmediate_result_clearBeastSpState;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result_clearBeastSpState call_ClearEventFlagFromImmediate_clearBeastSpState(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result_clearBeastSpState){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* clearBeastSpState: 081375D8-081375F4 THUMB, bn6f asm36.s:15917
+ * Resets the two beast SP state bytes (+2, +3) of the object in r5,
+ * then clears event flags EVENT_EE and EVENT_EF.
+ * inputs: r5 (object pointer); outputs: none. */
+static void clear_beast_sp_state(u32 object) {
+    ST8(object + 2, 0);
+    ST8(object + 3, 0);
+    call_ClearEventFlagFromImmediate_clearBeastSpState(0, EVENT_EE);
+    call_ClearEventFlagFromImmediate_clearBeastSpState(0, EVENT_EF);
+}
+
+Next clearBeastSpState(void) {
+    clear_beast_sp_state(R5);
     RETURN_TO_CALLER();
 }
 

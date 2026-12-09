@@ -351,6 +351,111 @@ Next lookupValueForIdInTableAt_200DCA0_8002986(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── decompSprites_80029A8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r4; } call_enemy_getArmPosition_800F26C_result;
+/* register form: generated wrapper: enemy_getArmPosition_800F26C has no typed C interface yet */
+static inline call_enemy_getArmPosition_800F26C_result call_enemy_getArmPosition_800F26C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(enemy_getArmPosition_800F26C);
+    return (call_enemy_getArmPosition_800F26C_result){ R0, R1, R4 };
+}
+
+typedef struct { u32 r3; } call_SWI_LZ77UnCompReadNormalWrite8bit_result;
+/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
+static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){ R3 };
+}
+
+/* Layout of the decompressed-sprite cache at byte_200DCA0 */
+#define SPRITE_CACHE        A_byte_200DCA0
+#define CACHE_COUNT         0x00    /* u8: number of slots in use */
+#define CACHE_IDS           0x04    /* u16[12]: sprite id held by each slot */
+#define CACHE_DATA_PTRS     0x1C    /* u32[12]: decompressed data of each slot */
+#define CACHE_NEXT_FREE     0x4C    /* u32: next free byte of the decompression area */
+#define CACHE_SLOTS         12
+#define CACHE_AREA_END      A_dword_2033000
+
+#define LIST_ENTRY_SIZE     4
+#define LIST_TYPE_MASK      0xF0
+#define LIST_TYPE_END       0xF0
+#define LIST_TYPE_EMPTY     0x00
+
+/* Turn a list entry's index into a sprite id: (category offset << 8) | sprite number.
+ * register form: the sprite table base lives in r4 across enemy_getArmPosition_800F26C,
+ * which returns r4, but its wrapper takes no r4 argument. The caller's r4 is restored. */
+static u32 lookup_sprite_id(u32 index, u32 *spriteTable) {
+    u32 callerR4 = R4;
+    R4 = *spriteTable;
+    call_enemy_getArmPosition_800F26C_result sprite = call_enemy_getArmPosition_800F26C(index);
+    *spriteTable = sprite.r4;
+    R4 = callerR4;
+    return (sprite.r0 << 8) | sprite.r1;
+}
+
+static bool is_sprite_cached(u32 spriteId) {
+    for (u32 slot = 0; slot < CACHE_SLOTS; slot++) {
+        if (LD16(SPRITE_CACHE + CACHE_IDS + slot * 2) == spriteId)
+            return true;
+    }
+    return false;
+}
+
+/* Decompress every compressed sprite named in the list that is not cached yet.
+ * Returns false if the decompression area or the cache slots run out. */
+static bool decompress_listed_sprites(u32 entry) {
+    u32 dest = LD32(SPRITE_CACHE + CACHE_NEXT_FREE);
+    u32 spriteTable = A_SpritePointersList;
+
+    for (;; entry += LIST_ENTRY_SIZE) {
+        u32 type = LD8(entry) & LIST_TYPE_MASK;
+        if (type == LIST_TYPE_END)
+            return true;
+        if (type == LIST_TYPE_EMPTY)
+            continue;
+
+        /* 9-bit index: byte 2 plus the low bit of byte 3 */
+        u32 index = LD8(entry + 2);
+        index += (LD8(entry + 3) & 1) << 8;
+
+        u32 spriteId = lookup_sprite_id(index, &spriteTable);
+        if (is_sprite_cached(spriteId))
+            continue;
+
+        u32 categoryTable = LD32(spriteTable + (spriteId >> 8));
+        u32 spritePtr = LD32(categoryTable + (spriteId & 0xFF) * 4);
+        if ((s32)spritePtr >= 0)
+            continue;                       /* top bit clear: not compressed */
+
+        u32 src = spritePtr & 0x7FFFFFFF;
+        u32 size = LD32(src) >> 8;          /* size from the LZ77 header */
+        if ((s32)(dest + size) >= (s32)CACHE_AREA_END)
+            return false;
+
+        if (LD8(SPRITE_CACHE + CACHE_COUNT) >= CACHE_SLOTS)
+            return false;
+
+        /* claim a slot, then decompress into it */
+        u32 slot = LD8(SPRITE_CACHE + CACHE_COUNT);
+        ST16(SPRITE_CACHE + CACHE_IDS + slot * 2, spriteId);
+        ST32(SPRITE_CACHE + CACHE_DATA_PTRS + slot * 4, dest + 4);
+        ST8(SPRITE_CACHE + CACHE_COUNT, slot + 1);
+        call_SWI_LZ77UnCompReadNormalWrite8bit(src, dest);
+
+        dest += size;
+        ST32(SPRITE_CACHE + CACHE_NEXT_FREE, dest);
+    }
+}
+
+/* decompSprites_80029A8(r0 = sprite list) -> r0 = 1 if the whole list fit, else 0 */
+Next decompSprites_80029A8(void) {
+    R0 = decompress_listed_sprites(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_clearSlot_8002BCC ── */
 /* Reset one sprite slot. The byte at `base` is the slot index. The 16-bit entry
  * at base + 4 + 2*index is set to 0x7FFF, and the 32-bit entry at
