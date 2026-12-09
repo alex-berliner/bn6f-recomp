@@ -5148,6 +5148,104 @@ Next battle_dispatchAIActionByAction_80A7E4C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_waitThenSetAnim ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_object_waitThenSetAnim(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_sprite_loadAnimationData_result_object_waitThenSetAnim;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_object_waitThenSetAnim call_sprite_loadAnimationData_object_waitThenSetAnim(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_object_waitThenSetAnim){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Object fields used by the animation wait (offsets from the object pointer). */
+#define OBJ_WAIT_TIMER  0x24   /* frames left before the next animation switch */
+#define OBJ_STATE_BYTE  0x09   /* set to 8 once the new animation is loaded */
+#define ANIM_ID_OFFSET  0x03   /* animation id byte inside the animation source */
+
+/* Count the wait timer down one frame. While it stays positive, do nothing.
+ * When it runs out, start the animation named in anim_source and mark the
+ * object's state byte. */
+static void wait_then_set_anim(u32 obj, u32 anim_source) {
+    u32 old_timer = LD32(obj + OBJ_WAIT_TIMER);
+    ST32(obj + OBJ_WAIT_TIMER, old_timer - 1u);
+
+    /* bgt after "sub #1" is taken when (old_timer - 1) > 0 as a signed value,
+     * which is exactly old_timer > 1 as a signed value (no wraparound issue). */
+    if ((s32)old_timer > 1)
+        return;
+
+    u8 anim_id = LD8(anim_source + ANIM_ID_OFFSET);
+    call_sprite_setAnimation_object_waitThenSetAnim(anim_id, obj);
+
+    /* Use the object pointer the loader returns, as the original does. */
+    call_sprite_loadAnimationData_result_object_waitThenSetAnim loaded = call_sprite_loadAnimationData_object_waitThenSetAnim(obj);
+    ST8(loaded.r5 + OBJ_STATE_BYTE, 8);
+}
+
+/* object_waitThenSetAnim: inputs r5 (object), r7 (animation source); no outputs. */
+Next object_waitThenSetAnim(void) {
+    wait_then_set_anim(R5, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_playAnimAndState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_object_playAnimAndState(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5; } call_sprite_loadAnimationData_result_object_playAnimAndState;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_object_playAnimAndState call_sprite_loadAnimationData_object_playAnimAndState(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_object_playAnimAndState){ R1, R2, R3, R4, R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlaySoundEffect_result_object_playAnimAndState;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_object_playAnimAndState call_PlaySoundEffect_object_playAnimAndState(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_object_playAnimAndState){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define SFX_OBJECT_ANIM 0x17D   /* sound effect id played when an object starts an animation */
+
+/* Start the object's animation, play its sound effect, and set its state to 4.
+ * anim_owner supplies the animation id (byte at +3) plus 0xC.
+ * Returns the r10 that PlaySoundEffect leaves behind. */
+static u32 object_play_anim_and_state(u32 object, u32 anim_owner) {
+    u32 anim_index = (u32)LD8(anim_owner + 3) + 0xC;
+
+    call_sprite_setAnimation_object_playAnimAndState(anim_index, object);
+    call_sprite_loadAnimationData_result_object_playAnimAndState loaded = call_sprite_loadAnimationData_object_playAnimAndState(object);
+
+    /* PlaySoundEffect takes r2 from the animation load, and its r5 result is the object */
+    call_PlaySoundEffect_result_object_playAnimAndState sfx = call_PlaySoundEffect_object_playAnimAndState(SFX_OBJECT_ANIM, loaded.r2);
+
+    ST8(sfx.r5 + 9, 4);
+    return sfx.r10;
+}
+
+/* object_playAnimAndState: r5 = object, r7 = animation owner -> r10 */
+Next object_playAnimAndState(void) {
+    R10 = object_play_anim_and_state(R5, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_setPalette8IfFrameFlagSet_80A7F14 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_sub_80A7F14;
@@ -8964,6 +9062,33 @@ Next beastsp_updateMotion(void) {
     beastsp_updateMotion_result res = beastsp_updateMotion_body(R2, R5, R10);
     R5 = res.sprite;
     R10 = res.r10;
+    RETURN_TO_CALLER();
+}
+
+/* ── object_tick8SetState ── */
+/* object_tick8SetState: 080A9E48-080A9E5E THUMB, bn6f asm29.s:10266 */
+
+#define OBJ_TICK_TIMER_OFF  0x24  /* u16 frame counter inside the object */
+#define OBJ_STATE_OFF_object_tick8SetState       0x09  /* u8 state byte inside the object */
+#define TICK_PERIOD         8     /* frames per state step */
+#define STATE_AFTER_PERIOD  0x0C  /* state written when the period elapses */
+
+/* Advance the object's 16-bit tick counter by one frame. When the counter
+ * reaches TICK_PERIOD, reset it and move the object to the next state.
+ * The sum is kept at full width so a wrap from 0xFFFF still counts as
+ * reaching the period, matching the original's 32-bit compare. */
+static void tick_object_timer(u32 obj) {
+    u32 ticks = (u32)LD16(obj + OBJ_TICK_TIMER_OFF) + 1;
+    ST16(obj + OBJ_TICK_TIMER_OFF, ticks);
+    if (ticks < TICK_PERIOD)
+        return;
+    ST16(obj + OBJ_TICK_TIMER_OFF, 0);
+    ST8(obj + OBJ_STATE_OFF_object_tick8SetState, STATE_AFTER_PERIOD);
+}
+
+/* object_tick8SetState(r5 = object base) -> r5 unchanged */
+Next object_tick8SetState(void) {
+    tick_object_timer(R5);
     RETURN_TO_CALLER();
 }
 

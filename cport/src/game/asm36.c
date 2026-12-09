@@ -8064,6 +8064,91 @@ Next navicust_boardCursorUp(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_setState30IfAnyUnk2004190EntryActive ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_toolkit_getUnk2004190EntryPtr_813B9FC_result_object_setState30IfAnyUnk2004190EntryActive;
+/* register form: generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC has no typed C interface yet */
+static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result_object_setState30IfAnyUnk2004190EntryActive call_toolkit_getUnk2004190EntryPtr_813B9FC_object_setState30IfAnyUnk2004190EntryActive(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(toolkit_getUnk2004190EntryPtr_813B9FC);
+    return (call_toolkit_getUnk2004190EntryPtr_813B9FC_result_object_setState30IfAnyUnk2004190EntryActive){ R0, R2 };
+}
+
+/* register form: generated wrapper: beastsp_getCodeEntry has no typed C interface yet */
+static inline u32 call_beastsp_getCodeEntry_object_setState30IfAnyUnk2004190EntryActive(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(beastsp_getCodeEntry);
+    return R0;
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_object_setState30IfAnyUnk2004190EntryActive;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_object_setState30IfAnyUnk2004190EntryActive call_PlaySoundEffect_object_setState30IfAnyUnk2004190EntryActive(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_object_setState30IfAnyUnk2004190EntryActive){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2, r5; } call_chatbox_runScript_803FD9C_on_eTextScript201D280_result_object_setState30IfAnyUnk2004190EntryActive;
+/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201D280 has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_on_eTextScript201D280_result_object_setState30IfAnyUnk2004190EntryActive call_chatbox_runScript_803FD9C_on_eTextScript201D280_object_setState30IfAnyUnk2004190EntryActive(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201D280);
+    return (call_chatbox_runScript_803FD9C_on_eTextScript201D280_result_object_setState30IfAnyUnk2004190EntryActive){ R2, R5 };
+}
+
+/* object_setState30IfAnyUnk2004190EntryActive: 081367C0-08136804 THUMB, bn6f asm36.s:13957
+ *
+ * Scans the 0x19 entry slots for the first active one. If one is found, the
+ * object's state is set to 0x30 (exit submenu), with a few side effects first:
+ * a type-4 object takes its display value from the matching code entry, and the
+ * exit sound and a chat script are triggered. If no slot is active, nothing
+ * changes. */
+
+#define ENTRY_SLOT_COUNT 0x19
+
+/* Finishes the state change for an object whose entry is active.
+ * entryR2 is the r2 the slot lookup left behind; it is passed to PlaySoundEffect. */
+static void finish_state30(u32 obj, u32 entryR2) {
+    /* Type-4 objects copy a derived value from a code entry. */
+    if (LD8(obj + 2) == 4) {
+        u32 codeEntry = call_beastsp_getCodeEntry_object_setState30IfAnyUnk2004190EntryActive((u32)LD16(obj + 0x24) + (u32)LD16(obj + 0x20));
+        ST16(obj + 0x1A, (u32)(LD16(codeEntry) - 0x90));
+    }
+
+    /* Remember the old state, then switch to state 0x30. */
+    ST8(obj + 0x16, LD8(obj + 2));
+    ST8(obj + 2, 0x30);
+
+    /* Play the exit sound, then run chat script 4. The sound call's r4/r5
+     * outputs are what the chat call receives. */
+    call_PlaySoundEffect_result_object_setState30IfAnyUnk2004190EntryActive sound = call_PlaySoundEffect_object_setState30IfAnyUnk2004190EntryActive(SOUND_EXIT_SUBMENU, entryR2);
+    call_chatbox_runScript_803FD9C_on_eTextScript201D280_object_setState30IfAnyUnk2004190EntryActive(4, sound.r4, sound.r5);
+}
+
+/* Looks for the first active entry slot and finishes the state change if one is found. */
+static void set_state30_if_entry_active(u32 obj) {
+    for (u32 slot = 0; slot < ENTRY_SLOT_COUNT; slot++) {
+        call_toolkit_getUnk2004190EntryPtr_813B9FC_result_object_setState30IfAnyUnk2004190EntryActive entry =
+            call_toolkit_getUnk2004190EntryPtr_813B9FC_object_setState30IfAnyUnk2004190EntryActive(slot);
+
+        /* A non-zero halfword at the slot means the entry is active. */
+        if (LD16(entry.r0) != 0) {
+            finish_state30(obj, entry.r2);
+            return;
+        }
+    }
+}
+
+/* Entry point: r5 = object pointer. Sets r5 and r10 as the callees leave them. */
+Next object_setState30IfAnyUnk2004190EntryActive(void) {
+    set_state30_if_entry_active(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── beastsp_feedBoardCodeInput ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: beastsp_getCodeEntry has no typed C interface yet */

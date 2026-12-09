@@ -9704,6 +9704,67 @@ Next battle_objectUpdateByKind_8116F34(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_refreshSpriteAnim ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_object_refreshSpriteAnim(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_object_refreshSpriteAnim;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_object_refreshSpriteAnim call_sprite_loadAnimationData_object_refreshSpriteAnim(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_object_refreshSpriteAnim){ R2, R4, R5 };
+}
+
+typedef struct { u32 r1, r3; } call_sprite_noShadow_result_object_refreshSpriteAnim;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline call_sprite_noShadow_result_object_refreshSpriteAnim call_sprite_noShadow_object_refreshSpriteAnim(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+    return (call_sprite_noShadow_result_object_refreshSpriteAnim){ R1, R3 };
+}
+
+/* register form: generated wrapper: sprite_setPaletteUnlessFieldsEqual_81170AC has no typed C interface yet */
+static inline void call_sprite_setPaletteUnlessFieldsEqual_81170AC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_setPaletteUnlessFieldsEqual_81170AC);
+}
+
+/* object_refreshSpriteAnim (0x08116F60): refresh the sprite animation state of an
+ * object. Sets the animation mode from the object's 16-bit field at +0xE, reloads
+ * the animation data and shadow state, then applies the palette unless the object
+ * is in mode 3 or its byte at +5 is nonzero. Returns the object pointer, which is
+ * the only value the caller relies on afterwards. */
+static u32 refresh_sprite_anim(u32 object) {
+    /* Animation mode is 1 when the 16-bit field at +0xE is zero, else 0. */
+    u32 anim_mode = (LD16(object + 0xE) == 0) ? 1 : 0;
+    call_sprite_setAnimation_object_refreshSpriteAnim(anim_mode, object);
+
+    /* loadAnimationData reports r5 back; keep using the returned pointer. */
+    object = call_sprite_loadAnimationData_object_refreshSpriteAnim(object).r5;
+    call_sprite_noShadow_object_refreshSpriteAnim(object);
+
+    /* Skip the palette update for mode-3 objects and for objects whose byte at +5 is set. */
+    if (LD8(object + 4) == 3)
+        return object;
+    if (LD8(object + 5) != 0)
+        return object;
+
+    call_sprite_setPaletteUnlessFieldsEqual_81170AC(object);
+    return object;
+}
+
+/* Thin adapter: r5 = object in, r5 = object out. */
+Next object_refreshSpriteAnim(void) {
+    R5 = refresh_sprite_anim(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_objectUpdateWithFieldC_8116F8C ── */
 /* battle_objectUpdateWithFieldC_8116F8C: update hook for the object in r5.
  * Runs the "before" update for the object, then passes the object's

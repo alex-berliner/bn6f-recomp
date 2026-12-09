@@ -2138,6 +2138,80 @@ Next object_setCollisionRegion(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_updateCollisionData ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_object_getTableEntry_801A0BA_result_object_updateCollisionData;
+/* register form: generated wrapper: object_getTableEntry_801A0BA has no typed C interface yet */
+static inline call_object_getTableEntry_801A0BA_result_object_updateCollisionData call_object_getTableEntry_801A0BA_object_updateCollisionData(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getTableEntry_801A0BA);
+    return (call_object_getTableEntry_801A0BA_result_object_updateCollisionData){ R0, R3 };
+}
+
+typedef struct { u32 r0, r1; } call_battle_isTimeStop_result_object_updateCollisionData;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_object_updateCollisionData call_battle_isTimeStop_object_updateCollisionData(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_object_updateCollisionData){ R0, R1 };
+}
+
+typedef struct { u32 r0, r1, r3, r6; bool z, n, c, v; } call_object_applySelfCollision_8019F44_result;
+/* register form: generated wrapper: object_applySelfCollision_8019F44 has no typed C interface yet */
+static inline call_object_applySelfCollision_8019F44_result call_object_applySelfCollision_8019F44(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_applySelfCollision_8019F44);
+    return (call_object_applySelfCollision_8019F44_result){ R0, R1, R3, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Bit OR'd into a self collision entry while time is stopped. */
+#define COLLISION_TIME_STOP_BIT 0x10000u
+
+/* Writes the hit data for one battle object into its collision block and
+ * returns the target-side table argument, which the original leaves in r2
+ * unless time is stopped. The self-side lookup uses the caller's r1 as its
+ * second argument, as the original does. */
+static u32 update_collision_data(u32 obj, u32 hit_modifier_base,
+                                 u32 self_table_arg, u32 target_table_arg) {
+    u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
+    u32 result_r2 = target_table_arg;
+    u32 apply_arg_r1;
+
+    ST8(collision + oCollisionData_HitModifierBase, hit_modifier_base);
+    ST16(collision + oCollisionData_SelfDamage, LD16(obj + oBattleObject_Damage));
+
+    /* Collision type flags for this object's alliance, self side then target side. */
+    u32 self_flags = call_object_getTableEntry_801A0BA_object_updateCollisionData(
+        LD8(obj + oBattleObject_Alliance), self_table_arg).r0;
+    ST32(collision + oCollisionData_SelfCollisionTypeFlags, self_flags);
+
+    u32 target_flags = call_object_getTableEntry_801A0BA_object_updateCollisionData(
+        LD8(obj + oBattleObject_Alliance), target_table_arg).r0;
+    ST32(collision + oCollisionData_TargetCollisionTypeFlags, target_flags);
+
+    /* While time is stopped, mark the self collision entry with the stop bit. */
+    call_battle_isTimeStop_result_object_updateCollisionData time_stop = call_battle_isTimeStop_object_updateCollisionData();
+    apply_arg_r1 = time_stop.r1;
+    if (time_stop.r0 != 0) {
+        apply_arg_r1 = COLLISION_TIME_STOP_BIT;
+        result_r2 = LD32(collision + oCollisionData_SelfCollisionTypeFlags)
+                    | COLLISION_TIME_STOP_BIT;
+        ST32(collision + oCollisionData_SelfCollisionTypeFlags, result_r2);
+    }
+
+    /* Its outputs (r0, r1, r3, r6 and the flags) are left in place for the caller. */
+    call_object_applySelfCollision_8019F44(collision, apply_arg_r1, obj);
+    return result_r2;
+}
+
+/* object_updateCollisionData: 0801A082-0801A0BA THUMB */
+Next object_updateCollisionData(void) {
+    R2 = update_collision_data(R5, R3, R1, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_getTableEntry_801A0BA ── */
 /* object_getTableEntry_801A0BA(r0 = column index, r1 = row index):
  * fetch one 32-bit entry from the two-dimensional table at byte_8019C7C
@@ -2249,6 +2323,142 @@ Next object_clearFlag2(void) {
 Next object_getFlag2(void) {
     u32 collision = LD32(R5 + oBattleObject_CollisionDataPtr);
     R0 = LD32(collision + oCollisionData_ObjectFlags2);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_updatePoisonPanelStatus_801A186 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_battle_isTimeStop_result_object_updatePoisonPanelStatus_801A186;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_object_updatePoisonPanelStatus_801A186 call_battle_isTimeStop_object_updatePoisonPanelStatus_801A186(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_object_updatePoisonPanelStatus_801A186){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_battle_isPaused_result_object_updatePoisonPanelStatus_801A186;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result_object_updatePoisonPanelStatus_801A186 call_battle_isPaused_object_updatePoisonPanelStatus_801A186(void) {
+    GUEST_CALL(battle_isPaused);
+    return (call_battle_isPaused_result_object_updatePoisonPanelStatus_801A186){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_updatePoisonPanelStatus_801A186;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_object_updatePoisonPanelStatus_801A186 call_object_getPanelDataOffset_object_updatePoisonPanelStatus_801A186(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result_object_updatePoisonPanelStatus_801A186){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_object_updatePoisonPanelStatus_801A186(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+/* register form: generated wrapper: object_addHP has no typed C interface yet */
+static inline void call_object_addHP(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_addHP);
+}
+
+/* object_updatePoisonPanelStatus_801A186 (0801A186): per-frame check for a battle object
+ * standing on a poison panel. Ticks the poison timer, and on the healing panel code
+ * may add 1 HP.
+ *
+ * Only the battle-state path sets r2; every other path leaves r2 as the callees left it.
+ * Note: the original leaves r2 as object_addHP left it, and object_addHP is assumed to
+ * preserve r2 (its contract lists no register outputs). */
+
+typedef struct {
+    bool set_r2;   /* true: adapter writes r2 = r2_value */
+    u32 r2_value;
+} PoisonPanelResult;
+
+#define GAME_HEADER_FLAG_MASK 0x8000028u   /* dword_801A1FC (=GameHeader) */
+#define POISON_PANEL_TYPE     4
+#define POISON_TIMER_RELOAD   6
+#define POISON_COUNTER_OFFSET 0x8C         /* u16 counter in collision data, unnamed in asm */
+
+static PoisonPanelResult leave_r2(void) {
+    PoisonPanelResult r = { false, 0 };
+    return r;
+}
+
+static PoisonPanelResult update_poison_panel(u32 object, u32 toolkit) {
+    u32 collision, panel, panel_type, kind, flags, battle_state, gate;
+    s32 timer_after;
+
+    /* Nothing happens while time is stopped or the battle is paused. */
+    if (!call_battle_isTimeStop_object_updatePoisonPanelStatus_801A186().z)
+        return leave_r2();
+    if (!call_battle_isPaused_object_updatePoisonPanelStatus_801A186().z)
+        return leave_r2();
+
+    collision = LD32(object + oBattleObject_CollisionDataPtr);
+    if (LD8(collision + oCollisionData_Region) == 0)
+        return leave_r2();
+
+    panel = call_object_getPanelDataOffset_object_updatePoisonPanelStatus_801A186(LD8(collision + oCollisionData_PanelX),
+                                           LD8(collision + oCollisionData_PanelY)).r0;
+    if (panel == 0)
+        return leave_r2();
+
+    panel_type = LD8(panel + oPanelData_Type);
+    if (panel_type == POISON_PANEL_TYPE) {
+        flags = call_object_getFlag_object_updatePoisonPanelStatus_801A186(object);
+        if ((flags & GAME_HEADER_FLAG_MASK) == 0) {
+            /* Poison panel without the protection flag: count the timer down. */
+            timer_after = (s32)LD8(collision + oCollisionData_PoisonPanelTimer) - 1;
+            ST8(collision + oCollisionData_PoisonPanelTimer, (u32)timer_after);
+            if (timer_after >= 0)
+                return leave_r2();
+            /* Timer ran out: reload it and bump the poison counter. */
+            ST8(collision + oCollisionData_PoisonPanelTimer, POISON_TIMER_RELOAD);
+            ST16(collision + POISON_COUNTER_OFFSET,
+                 LD16(collision + POISON_COUNTER_OFFSET) + 1);
+            return leave_r2();
+        }
+        /* Protected: the original falls through with the flag value in r0. */
+        kind = flags;
+    } else {
+        kind = panel_type;
+    }
+
+    /* Not a poison tick: reset the timer, then check for the healing case. */
+    ST8(collision + oCollisionData_PoisonPanelTimer, 0);
+    if (kind != 6)
+        return leave_r2();
+    if ((LD8(object + oBattleObject_Element) & 0xF) != 4)
+        return leave_r2();
+
+    battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    /* Gate on the turn counter, or on the step counter when HP is 9 or less. */
+    gate = LD8(battle_state + oBattleState_PanelTurnCount);
+    if ((s32)LD16(object + oBattleObject_HP) <= 9)
+        gate = LD8(battle_state + oBattleState_PanelTurnStepCounter);
+    if (gate != 0)
+        return leave_r2();
+
+    call_object_addHP(1, object);
+
+    {
+        PoisonPanelResult r = { true, battle_state };
+        return r;
+    }
+}
+
+Next object_updatePoisonPanelStatus_801A186(void) {
+    u32 entry_r7 = R7;
+    PoisonPanelResult res = update_poison_panel(R5, R10);
+    /* Write r2 only when the typed function computed it; otherwise keep the value
+     * the callees left in r2. Mask is all ones when set_r2 is true, else zero. */
+    u32 mask = 0u - (u32)res.set_r2;
+    R2 = (res.r2_value & mask) | (R2 & ~mask);
+    R7 = entry_r7;   /* the original's pop restores r7 to its entry value */
     RETURN_TO_CALLER();
 }
 
@@ -2518,6 +2728,121 @@ Next battle_toggleAllianceAndAccumulateCollisionToAiData_801A308(void) {
     ST8(aiData + oAIData_CounterHealDamage, LD8(aiData + oAIData_CounterHealDamage) + collisionValue);
 
     R4 = savedR4;
+    RETURN_TO_CALLER();
+}
+
+/* ── object_tickIcePanelFreeze_801A36A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_battle_isPaused_result;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result call_battle_isPaused(void) {
+    GUEST_CALL(battle_isPaused);
+    return (call_battle_isPaused_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_battle_isTimeStop_result_object_tickIcePanelFreeze_801A36A;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_object_tickIcePanelFreeze_801A36A call_battle_isTimeStop_object_tickIcePanelFreeze_801A36A(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_object_tickIcePanelFreeze_801A36A){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_object_tickIcePanelFreeze_801A36A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result call_object_getPanelDataOffset(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2; } call_battle_startPlayerContact_result;
+/* register form: generated wrapper: battle_startPlayerContact has no typed C interface yet */
+static inline call_battle_startPlayerContact_result call_battle_startPlayerContact(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_startPlayerContact);
+    return (call_battle_startPlayerContact_result){ R2 };
+}
+
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline void call_object_clearFlag_object_tickIcePanelFreeze_801A36A(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag);
+}
+
+typedef struct { u32 r2; } call_sub_801A3DA_result;
+/* register form: generated wrapper: sub_801A3DA has no typed C interface yet */
+static inline call_sub_801A3DA_result call_sub_801A3DA(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_801A3DA);
+    return (call_sub_801A3DA_result){ R2 };
+}
+
+/* Ice-panel freeze constants (bn6f object_tickIcePanelFreeze_801A36A). */
+#define ICE_FREEZE_BLOCK_FLAGS   0x100040u   /* object flags that stop the panel check */
+#define ICE_FREEZE_RELEASE_FLAG  (1u << 19)  /* set while a freeze is ending */
+#define PANEL_TYPE_ICE           7
+#define PANEL_TYPE_CONTACT_MIN   9
+#define PANEL_TYPE_CONTACT_MAX   12
+
+/* Ticks the ice-panel freeze on an object standing on a panel.
+ * Returns nothing; each callee leaves its own results in registers. */
+static void ice_panel_freeze_tick(u32 object) {
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    bool release = false;   /* the freeze countdown ran out this tick */
+
+    /* The countdown runs only while the battle is neither paused nor time-stopped. */
+    if (call_battle_isPaused().z && call_battle_isTimeStop_object_tickIcePanelFreeze_801A36A().z) {
+        u32 aiData = LD32(object + oBattleObject_AIDataPtr);
+        u16 timer = LD16(aiData + oAIData_CollisionFreezeTimer);
+        if (timer != 0) {
+            timer--;
+            ST16(aiData + oAIData_CollisionFreezeTimer, timer);
+            release = (timer == 0);
+        }
+    }
+
+    if (!release) {
+        /* Not released by the timer: blocking flags end the tick. */
+        if (call_object_getFlag_object_tickIcePanelFreeze_801A36A(object) & ICE_FREEZE_BLOCK_FLAGS)
+            return;
+
+        /* Player contact on the panel types in the contact range. */
+        u32 panelX = LD8(collision + oCollisionData_PanelX);
+        u32 panelY = LD8(collision + oCollisionData_PanelY);
+        u32 panel = call_object_getPanelDataOffset(panelX, panelY).r0;
+        u8 panelType = LD8(panel + oPanelData_Type);
+        if (panelType >= PANEL_TYPE_CONTACT_MIN && panelType <= PANEL_TYPE_CONTACT_MAX) {
+            call_battle_startPlayerContact(object);
+            return;
+        }
+
+        /* Otherwise the freeze only ends here if the release flag is set. */
+        if (!(call_object_getFlag_object_tickIcePanelFreeze_801A36A(object) & ICE_FREEZE_RELEASE_FLAG))
+            return;
+    }
+
+    /* Release: clear the flag, then run the follow-up on an ice panel. */
+    call_object_clearFlag_object_tickIcePanelFreeze_801A36A(ICE_FREEZE_RELEASE_FLAG, object);
+    u32 panelX = LD8(collision + oCollisionData_PanelX);
+    u32 panelY = LD8(collision + oCollisionData_PanelY);
+    u32 panel = call_object_getPanelDataOffset(panelX, panelY).r0;
+    if (panel == 0)
+        return;
+    if (LD8(panel + oPanelData_Type) == PANEL_TYPE_ICE)
+        call_sub_801A3DA(object);
+}
+
+Next object_tickIcePanelFreeze_801A36A(void) {
+    ice_panel_freeze_tick(R5);
     RETURN_TO_CALLER();
 }
 

@@ -364,6 +364,171 @@ Next object_drawChipName(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_undimScreen ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battleObject_getIndex_800B892 has no typed C interface yet */
+static inline u32 call_battleObject_getIndex_800B892_object_undimScreen(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_getIndex_800B892);
+    return R0;
+}
+
+typedef struct { u32 r2, r5; } call_SetScreenFade_result;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result){ R2, R5 };
+}
+
+typedef struct { u32 r0, r1, r3; bool c, v; } call_IsScreenFadeActive_result;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result){ R0, R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* object_undimScreen (0800BC88): fade the battle object's screen back in, then
+ * destroy the object once the fade has finished. Returns the object unchanged. */
+
+/* Set the object's current state to DESTROY. */
+static void destroy_battle_object(u32 object) {
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+}
+
+static u32 undim_battle_object(u32 object) {
+    /* First visit: pick the screen fade for this object's side. */
+    if (LD8(object + oBattleObject_PhaseInitialized) == 0) {
+        u32 alliance = LD8(object + oBattleObject_Alliance);
+        u32 index = call_battleObject_getIndex_800B892_object_undimScreen(alliance ^ 1);
+
+        /* Only indices 0 and 5 get a fade; any other object is destroyed right away. */
+        if (index != 5 && index != 0) {
+            destroy_battle_object(object);
+            return object;
+        }
+
+        call_SetScreenFade(0x38, 4);
+        ST8(object + oBattleObject_PhaseInitialized, 4);
+    }
+
+    /* Wait while the fade is still running, then destroy the object. */
+    if (call_IsScreenFadeActive().r0 != 0)
+        return object;
+
+    destroy_battle_object(object);
+    return object;
+}
+
+Next object_undimScreen(void) {
+    R5 = undim_battle_object(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_timefreezeEnd ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result call_object_freeMemory(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: object_setBattleEffectParam2_800B884 has no typed C interface yet */
+static inline void call_object_setBattleEffectParam2_800B884_object_timefreezeEnd(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_setBattleEffectParam2_800B884);
+}
+
+/* register form: generated wrapper: battleObject_getIndex_800B892 has no typed C interface yet */
+static inline u32 call_battleObject_getIndex_800B892(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_getIndex_800B892);
+    return R0;
+}
+
+/* register form: generated wrapper: sub_800B8D8 has no typed C interface yet */
+static inline u32 call_sub_800B8D8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_800B8D8);
+    return R0;
+}
+
+typedef struct { u32 r0; } call_byte_203CF00_getEntryPtr_800BF5C_result;
+/* register form: generated wrapper: byte_203CF00_getEntryPtr_800BF5C has no typed C interface yet */
+static inline call_byte_203CF00_getEntryPtr_800BF5C_result call_byte_203CF00_getEntryPtr_800BF5C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(byte_203CF00_getEntryPtr_800BF5C);
+    return (call_byte_203CF00_getEntryPtr_800BF5C_result){ R0 };
+}
+
+/* register form: generated wrapper: battle_resetObjAnimState_800B89C has no typed C interface yet */
+static inline void call_battle_resetObjAnimState_800B89C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_resetObjAnimState_800B89C);
+}
+
+typedef struct { u32 r2; } call_battle_clearFlags_result;
+/* register form: generated wrapper: battle_clearFlags has no typed C interface yet */
+static inline call_battle_clearFlags_result call_battle_clearFlags(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_clearFlags);
+    return (call_battle_clearFlags_result){ R2 };
+}
+
+/* Alliance byte of a battle object, and the opposing side (alliance ^ 1). */
+static u32 alliance_of(u32 obj) {
+    return LD8(obj + oBattleObject_Alliance);
+}
+
+static u32 opposing_side(u32 obj) {
+    return alliance_of(obj) ^ 1;
+}
+
+/* Clear the opposing side's freeze entry: relink its timer and zero its link field. */
+static void clear_opposing_freeze_entry(u32 obj) {
+    u32 entry = call_byte_203CF00_getEntryPtr_800BF5C(opposing_side(obj)).r0;
+    u32 linked = LD32(entry + 8);
+    if (linked != 0) {
+        ST32(linked + 8, 8);
+        ST8(linked + 0xB, 4);
+    }
+    ST32(entry + 0xC, 0);
+}
+
+/* Ends the time freeze for battle object obj. Returns obj (the original's r5),
+ * or the value returned by object_freeMemory when that path is taken. */
+static u32 end_time_freeze(u32 obj) {
+    if (LD8(obj + oBattleObject_PhaseInitialized) != 0)
+        return call_object_freeMemory(obj).r5;
+
+    call_object_setBattleEffectParam2_800B884_object_timefreezeEnd(alliance_of(obj), 5);
+    u32 index = call_battleObject_getIndex_800B892(opposing_side(obj));
+    if (index != 5 && index != 0)
+        return obj;
+
+    if (call_sub_800B8D8(alliance_of(obj)) != 0) {
+        clear_opposing_freeze_entry(obj);
+        call_battle_resetObjAnimState_800B89C(opposing_side(obj));
+        call_battle_clearFlags(4);
+    }
+
+    call_object_setBattleEffectParam2_800B884_object_timefreezeEnd(alliance_of(obj), 0);
+    call_battle_resetObjAnimState_800B89C(alliance_of(obj));
+    u32 entry = call_byte_203CF00_getEntryPtr_800BF5C(alliance_of(obj)).r0;
+    ST32(entry + 0xC, 0);
+    return call_object_freeMemory(obj).r5;
+}
+
+/* object_timefreezeEnd(r5 = battle object) -> r5 */
+Next object_timefreezeEnd(void) {
+    R5 = end_time_freeze(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_800BDB2 ── */
 /* sub_800BDB2 — battle object phase dispatcher.
  *
@@ -1254,6 +1419,29 @@ Next object_highlightPanel(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_setPanelType ── */
+/* object_setPanelType: 0800CC0A-0800CC14 THUMB, bn6f object.s:2754.
+ * A trampoline: calls the real routine _object_setPanelType through a code
+ * pointer (Thumb address + 1), then returns to the caller. The callee's
+ * registers and flags (c, v, r1-r3, r5-r7) are left as the callee returns them.
+ * r4-r6 are restored to their entry values, as the original's pop does. */
+
+/* Call the routine at _object_setPanelType with the current registers as its inputs. */
+static void call_object_setPanelType_routine(void) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(A__object_setPanelType + 1);
+}
+
+/* inputs: r0 r1 r2 r7 r10 lr; outputs: c v r1 r2 r3 r4 r5 r6 r7 */
+Next object_setPanelType(void) {
+    /* register form: the original's push/pop restores r4-r6 to their entry values */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
+    call_object_setPanelType_routine();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    RETURN_TO_CALLER();
+}
+
 /* ── object_setPanelAlliance ── */
 /* object_setPanelAlliance(r0 = object, r1 = param, r2 = alliance):
  * Claim the panel the given battle object stands on for `alliance`: look up
@@ -1408,6 +1596,125 @@ Next object_isPanelSolid(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_highlightCurrentCollisionPanels ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_highlightPanelRegion_result;
+/* register form: generated wrapper: object_highlightPanelRegion has no typed C interface yet */
+static inline call_object_highlightPanelRegion_result call_object_highlightPanelRegion(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_highlightPanelRegion);
+    return (call_object_highlightPanelRegion_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* object_highlightCurrentCollisionPanels: highlights the panel region that the
+ * object's collision data describes. Panel X/Y and the region come from the
+ * collision data; the flip bit is XORed into the alliance to pick the highlight
+ * variant. The callee's result registers and flags pass through unchanged. */
+static void highlight_current_collision_panels(u32 object) {
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 panel_x = LD8(collision + oCollisionData_PanelX);
+    u32 panel_y = LD8(collision + oCollisionData_PanelY);
+    u32 region = LD8(collision + oCollisionData_Region);
+    u32 alliance = LD8(object + oBattleObject_Alliance);
+    u32 flip = LD8(object + oBattleObject_DirectionFlip);
+
+    call_object_highlightPanelRegion(panel_x, panel_y, region, alliance ^ flip);
+}
+
+/* Entry point: object in r5; returns to lr. r0-r3 and the flags are left by the
+ * callee, as in the original. r4 and lr are saved and restored, matching the
+ * original's push {r4,lr} / pop {r4,pc}. */
+Next object_highlightCurrentCollisionPanels(void) {
+    u32 saved_r4 = R4;
+    u32 saved_lr = LR;
+
+    highlight_current_collision_panels(R5);
+
+    R4 = saved_r4;
+    LR = saved_lr;
+    RETURN_TO_CALLER();
+}
+
+/* ── object_highlightPanelRegion ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getFlipDirection_result;
+/* register form: generated wrapper: object_getFlipDirection has no typed C interface yet */
+static inline call_object_getFlipDirection_result call_object_getFlipDirection(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getFlipDirection);
+    return (call_object_getFlipDirection_result){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3; } call_object_highlightPanel_result;
+/* register form: generated wrapper: object_highlightPanel has no typed C interface yet */
+static inline call_object_highlightPanel_result call_object_highlightPanel(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_highlightPanel);
+    return (call_object_highlightPanel_result){ R1, R2, R3 };
+}
+
+#define PANEL_LIST_END_object_highlightPanelRegion 0x7F
+
+/* Registers the region highlight leaves behind for its caller */
+typedef struct {
+    u32 r2;
+    u32 r3;
+} HighlightRegionLeftovers;
+
+/* register form: object_highlightPanel takes only r0/r1 but can return with r2/r3
+ * untouched, and callers of the region highlight see them, so r2/r3 must hold the
+ * original's values at the time of the call. */
+static call_object_highlightPanel_result highlight_panel_keeping(u32 x, u32 y,
+                                                                 u32 carried_r2,
+                                                                 u32 carried_r3) {
+    R2 = carried_r2;
+    R3 = carried_r3;
+    return call_object_highlightPanel(x, y);
+}
+
+/* Highlight every panel of a shape, placed relative to (panelX, panelY).
+ * shape indexes PanelOffsetListsPointerTable; each list holds signed (dx, dy)
+ * byte pairs and ends with 0x7F.
+ * flipArgs packs the two arguments of object_getFlipDirection (low byte, and
+ * the rest above it); its result mirrors the x offsets. */
+static HighlightRegionLeftovers highlight_panel_region(u32 panelX, u32 panelY,
+                                                       u32 shape, u32 flipArgs) {
+    u32 flipSide = flipArgs & 0xFF;
+    u32 flipMode = flipArgs >> 8;
+    u32 xDirection = call_object_getFlipDirection(flipSide, flipMode).r0;
+    u32 offset = LD32(A_PanelOffsetListsPointerTable + shape * 4);
+
+    /* values left in r2/r3 if the list is empty */
+    HighlightRegionLeftovers leftovers = { shape * 4, flipMode };
+
+    while (LD8(offset) != PANEL_LIST_END_object_highlightPanelRegion) {
+        u32 x = panelX + (u32)LDS8(offset) * xDirection;
+        u32 y = (u32)LDS8(offset + 1) + panelY;
+        call_object_highlightPanel_result highlighted =
+            highlight_panel_keeping(x, y, panelY, leftovers.r3);
+
+        leftovers.r2 = highlighted.r2;
+        leftovers.r3 = highlighted.r3;
+        offset += 2;
+    }
+    return leftovers;
+}
+
+/* object_highlightPanelRegion(r0 = panel x, r1 = panel y, r2 = shape, r3 = flip args) */
+Next object_highlightPanelRegion(void) {
+    HighlightRegionLeftovers leftovers = highlight_panel_region(R0, R1, R2, R3);
+    R0 = PANEL_LIST_END_object_highlightPanelRegion;            /* the terminator that ended the loop */
+    R2 = leftovers.r2;
+    R3 = leftovers.r3;
+    SET_FLAGS_CMP(R0, PANEL_LIST_END_object_highlightPanelRegion);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_getPanelsExceptCurrentFiltered ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_getPanelParameters_result;
@@ -1455,6 +1762,73 @@ Next object_getPanelsExceptCurrentFiltered(void) {
     R3 = forbidden;
     R7 = panel_list;
     SET_FLAGS_ADD(R0, 0);       /* clears C and V */
+    RETURN_TO_CALLER();
+}
+
+/* ── object_getPanelsInColumnIgnoreRowFiltered ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5; } call_object_checkPanelParameters_result_object_getPanelsInColumnIgnoreRowFiltered;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_object_getPanelsInColumnIgnoreRowFiltered call_object_checkPanelParameters_object_getPanelsInColumnIgnoreRowFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_object_getPanelsInColumnIgnoreRowFiltered){ R0, R4, R5 };
+}
+
+/* Scan rows 1..3 of one panel column. Rows other than the ignored row are checked
+ * with object_checkPanelParameters; each passing row is stored at out_base[count] as
+ * bits | (row << 4). The ignored row stays the entry value for the whole scan, and the
+ * callee's r4 is not used for the comparison. r2..r5 and the end row are returned so
+ * the adapter can restore them. */
+typedef struct {
+    u32 count;
+    u32 end_row;
+    u32 r2;
+    u32 r3;
+    u32 r4;
+    u32 r5;
+} PanelColumnScan_object_getPanelsInColumnIgnoreRowFiltered;
+
+static PanelColumnScan_object_getPanelsInColumnIgnoreRowFiltered scan_panel_column_object_getPanelsInColumnIgnoreRowFiltered(u32 bits, u32 ignored_row, u32 arg2, u32 arg3,
+                                         u32 out_base, u32 entry_r4, u32 entry_r5) {
+    PanelColumnScan_object_getPanelsInColumnIgnoreRowFiltered scan;
+    u32 count = 0;
+    u32 row;
+
+    for (row = 1; row <= 3; row++) {
+        if (row == ignored_row)
+            continue;
+
+        if (call_object_checkPanelParameters_object_getPanelsInColumnIgnoreRowFiltered(bits, row, arg2, arg3).r0 == 0)
+            continue;
+
+        /* Pack the row into the high nibble and store one byte per panel. */
+        ST8(out_base + count, bits | (row << 4));
+        count++;
+    }
+
+    scan.count = count;
+    scan.end_row = row;
+    scan.r2 = arg2;
+    scan.r3 = arg3;
+    scan.r4 = entry_r4;
+    scan.r5 = entry_r5;
+    return scan;
+}
+
+/* Thin adapter: r0 = bits, r1 = ignored row, r2/r3 = passed to the check,
+ * r7 = output buffer. Returns r0 = count stored, r1 = 4 (end of scan). */
+Next object_getPanelsInColumnIgnoreRowFiltered(void) {
+    PanelColumnScan_object_getPanelsInColumnIgnoreRowFiltered scan = scan_panel_column_object_getPanelsInColumnIgnoreRowFiltered(R0, R1, R2, R3, R7, R4, R5);
+    R0 = scan.count;
+    R1 = scan.end_row;
+    R2 = scan.r2;
+    R3 = scan.r3;
+    R4 = scan.r4;
+    R5 = scan.r5;
     RETURN_TO_CALLER();
 }
 
@@ -1653,6 +2027,138 @@ Next object_getClosestPanelMatchingRowFiltered(void) {
     R0 = found.position;
     R1 = found.r1, R2 = found.r2, R3 = found.r3, R4 = found.r4, R5 = found.r5;
     SET_FLAGS_NZ(found.flagValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_getFirstPanelInDirectionFiltered ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5; bool c, v; } call_object_checkPanelParameters_result_object_getFirstPanelInDirectionFiltered;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_object_getFirstPanelInDirectionFiltered call_object_checkPanelParameters_object_getFirstPanelInDirectionFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_object_getFirstPanelInDirectionFiltered){ R0, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; bool c, v; } call_object_isValidPanel_result_object_getFirstPanelInDirectionFiltered;
+/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
+static inline call_object_isValidPanel_result_object_getFirstPanelInDirectionFiltered call_object_isValidPanel_object_getFirstPanelInDirectionFiltered(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_isValidPanel);
+    return (call_object_isValidPanel_result_object_getFirstPanelInDirectionFiltered){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Result of the panel search, plus the caller's arguments that survive it. */
+typedef struct {
+    u32 panelX;          /* column of the first matching panel, or 0 if none */
+    u32 panelY;          /* row searched, handed back unchanged */
+    u32 requiredFlags;   /* panel filter, handed back unchanged */
+    u32 forbiddenFlags;  /* panel filter, handed back unchanged */
+    u32 flagValue;       /* value the N/Z flags reflect: the last panel check, or 0 */
+} PanelSearch;
+
+/* Walk along row panelY from column panelX, stepping by stepX, until a panel
+ * passes the parameter filter or the walk leaves the board. The starting panel
+ * is checked too. The C and V flags are left as the last callee set them. */
+static PanelSearch find_first_panel_in_direction(u32 panelX, u32 panelY,
+                                                 u32 requiredFlags, u32 forbiddenFlags,
+                                                 u32 stepX) {
+    PanelSearch search = { 0, panelY, requiredFlags, forbiddenFlags, 0 };
+
+    do {
+        u32 matches = call_object_checkPanelParameters_object_getFirstPanelInDirectionFiltered(panelX, panelY,
+                                                       requiredFlags, forbiddenFlags).r0;
+        if (matches != 0) {
+            search.panelX = panelX;
+            search.flagValue = matches;
+            return search;
+        }
+        panelX += stepX;
+    } while (call_object_isValidPanel_object_getFirstPanelInDirectionFiltered(panelX, panelY).r0 != 0);
+
+    return search;
+}
+
+/* object_getFirstPanelInDirectionFiltered(r0 = panel X, r1 = panel Y,
+ * r2 = required flags, r3 = forbidden flags, r4 = X step) -> r0 = panel X or 0;
+ * r1-r3 keep their entry values */
+Next object_getFirstPanelInDirectionFiltered(void) {
+    PanelSearch search = find_first_panel_in_direction(R0, R1, R2, R3, R4);
+    R0 = search.panelX;
+    R1 = search.panelY;
+    R2 = search.requiredFlags;
+    R3 = search.forbiddenFlags;
+    SET_FLAGS_NZ(search.flagValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_getPanelRegion ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getAllianceDirection_result_object_getPanelRegion;
+/* register form: generated wrapper: object_getAllianceDirection has no typed C interface yet */
+static inline call_object_getAllianceDirection_result_object_getPanelRegion call_object_getAllianceDirection_object_getPanelRegion(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(object_getAllianceDirection);
+    return (call_object_getAllianceDirection_result_object_getPanelRegion){ R0 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_object_checkPanelParameters_result_object_getPanelRegion;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_object_getPanelRegion call_object_checkPanelParameters_object_getPanelRegion(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_object_getPanelRegion){ R0, R1, R2, R3, R4, R5 };
+}
+
+/* Marks the end of a panel offset list */
+#define PANEL_LIST_END 0x7F
+
+typedef struct {
+    u32 count;    /* number of panels written to the output list */
+    u32 r1_left;  /* value the original leaves in r1 */
+} PanelRegion;
+
+/* Collect the panels of a region shape around (x, y) that pass the panel flag check.
+ * The shape is a list of (dx, dy) byte pairs, with dx mirrored to face the alliance's
+ * direction. Each accepted panel is written to out_list as one byte, x | (y << 4). */
+static PanelRegion get_panel_region(u32 x, u32 y, u32 required_flags, u32 forbidden_flags,
+                                    u32 shape, u32 alliance, u32 out_list) {
+    u32 offset = LD32(A_PanelOffsetListsPointerTable + (shape << 2));
+    u32 direction = call_object_getAllianceDirection_object_getPanelRegion(alliance).r0;
+    PanelRegion region = { 0, y };  /* r1 stays y if the shape is empty */
+
+    for (; LDS8(offset) != PANEL_LIST_END; offset += 2) {
+        u32 panel_x = (u32)LDS8(offset) * direction + x;
+        u32 panel_y = (u32)LDS8(offset + 1) + y;
+
+        call_object_checkPanelParameters_result_object_getPanelRegion check =
+            call_object_checkPanelParameters_object_getPanelRegion(panel_x, panel_y, required_flags, forbidden_flags);
+        region.r1_left = check.r1;
+
+        if (check.r0 != 0) {
+            u32 shifted_y = panel_y << 4;
+            ST8(out_list + region.count, panel_x | shifted_y);
+            region.count++;
+            region.r1_left = shifted_y;
+        }
+    }
+    return region;
+}
+
+/* object_getPanelRegion(r0 = x, r1 = y, r2 = required flags, r3 = forbidden flags,
+ *                       r4 = shape index, r6 = alliance, r7 = output list) -> r0 = count */
+Next object_getPanelRegion(void) {
+    PanelRegion region = get_panel_region(R0, R1, R2, R3, R4, R6, R7);
+    R0 = region.count;
+    R1 = region.r1_left;
+    SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -2456,6 +2962,58 @@ Next battle_dispatchObjectContactHandler_800E498(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_getDirDelta ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getEnemyDirection_result;
+/* register form: generated wrapper: object_getEnemyDirection has no typed C interface yet */
+static inline call_object_getEnemyDirection_result call_object_getEnemyDirection(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getEnemyDirection);
+    return (call_object_getEnemyDirection_result){ R0 };
+}
+
+/* object_getDirDelta: 0800E4C8-0800E500 THUMB, bn6f object.s:5324
+ *
+ * Looks up a 4-byte delta entry by index (entry_index << 2):
+ *   +0 s8  delta_x   (scaled by the enemy's facing direction)
+ *   +1 s8  delta_y
+ *   +2 u8  flags
+ * Returns the scaled x delta in r0, delta_y in r1, flags in r2.
+ */
+
+#define DIR_DELTA_TABLE       A_byte_800E4E8
+#define DIR_DELTA_ENTRY_SHIFT 2
+
+typedef struct {
+    u32 scaled_dx;  /* r0: enemy direction * delta_x */
+    u32 dy;         /* r1: delta_y, sign-extended */
+    u32 flags;      /* r2: flags byte, zero-extended */
+} DirDeltaResult;
+
+static DirDeltaResult get_dir_delta(u32 entry_index, u32 object) {
+    DirDeltaResult out;
+
+    /* The enemy's facing direction is computed first, as in the original. */
+    u32 dir = call_object_getEnemyDirection(object).r0;
+
+    u32 entry = DIR_DELTA_TABLE + (entry_index << DIR_DELTA_ENTRY_SHIFT);
+    s32 delta_x = (s32)LDS8(entry + 0);
+    s32 delta_y = (s32)LDS8(entry + 1);
+
+    out.scaled_dx = dir * (u32)delta_x;
+    out.dy = (u32)delta_y;
+    out.flags = LD8(entry + 2);
+    return out;
+}
+
+Next object_getDirDelta(void) {
+    DirDeltaResult res = get_dir_delta(R0, R5);
+    R0 = res.scaled_dx;
+    R1 = res.dy;
+    R2 = res.flags;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getHitModifierOffsets_800E548 ── */
 /* register form: calls object_getEnemyDirection outside this file, which has no typed C interface yet */
 static u32 get_enemy_direction(u32 object_ptr, u32 r4_in, u32 r6_in) {
@@ -2827,6 +3385,77 @@ Next sub_800E994(void) {
     R1 = res.dy;
     SET_FLAGS_CMP(res.flag_src, 2);
     SET_FLAGS_NZ(res.code);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_setCounterTime ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+/* object_setCounterTime (0800E9DC): stores r0 into the collision data at +0xD.
+ * The store is skipped when the AI type is 2 and GetBattleEffects() has bit 3 clear.
+ *
+ * Register handling:
+ *   - r0 is preserved. The callee's return value overwrites it in the guest
+ *     registers, so the adapter writes the entry value back.
+ *   - r3 is the collision pointer when the store runs. On the skip path the
+ *     original leaves r3 as the callee left it. The port passes the entry r3 in
+ *     and returns it on that path, which is exact when the callee preserves r3.
+ *   - On the call path, TST leaves C and V as the callee left them. Those come
+ *     from the earlier CMP(ai_type, 2), which gives C = 1 and V = 0. CMP(masked, 0)
+ *     gives the same C and V, and N and Z match the TST result. */
+typedef struct {
+    u32 r1;
+    u32 r2;
+    u32 r3;
+    u32 flag_lhs;   /* flags come from CMP(flag_lhs, flag_rhs) */
+    u32 flag_rhs;
+} CounterResult;
+
+static CounterResult set_counter_time(u32 value, u32 battle_obj, u32 entry_r3) {
+    CounterResult out;
+    u32 ai_data = LD32(battle_obj + oBattleObject_AIDataPtr);
+    u32 ai_type = LD8(ai_data);
+    u32 coll;
+
+    /* Default path: flags from CMP(ai_type, 2) */
+    out.r1 = ai_type;
+    out.r2 = ai_data;
+    out.flag_lhs = ai_type;
+    out.flag_rhs = 2;
+    out.r3 = entry_r3;
+
+    if (ai_type == 2) {
+        /* Store only if bit 3 of the battle effects is set */
+        u32 effects = call_GetBattleEffects();
+        u32 masked = effects & 8;
+
+        out.r1 = 8;
+        out.flag_lhs = masked;   /* TST: N and Z from masked */
+        out.flag_rhs = 0;
+        if (masked == 0)
+            return out;          /* skip the store; r3 stays as the callee left it */
+    }
+
+    coll = LD32(battle_obj + oBattleObject_CollisionDataPtr);
+    ST8(coll + 0xD, value);
+    out.r3 = coll;
+    return out;
+}
+
+/* object_setCounterTime(r0 = value, r5 = battle object, r3 = entry r3) */
+Next object_setCounterTime(void) {
+    u32 value = R0;
+    CounterResult res = set_counter_time(value, R5, R3);
+    R0 = value;                  /* r0 is preserved; the callee's return clobbered it */
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    SET_FLAGS_CMP(res.flag_lhs, res.flag_rhs);
     RETURN_TO_CALLER();
 }
 

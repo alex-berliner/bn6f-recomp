@@ -3872,6 +3872,55 @@ Next t1_0x55_updateFromRelatedObject_80C4146(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_spawnType55Linked ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5, r6, r7; } call_object_spawnType1_result_object_spawnType55Linked;
+/* register form: generated wrapper: object_spawnType1 has no typed C interface yet */
+static inline call_object_spawnType1_result_object_spawnType55Linked call_object_spawnType1_object_spawnType55Linked(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType1);
+    return (call_object_spawnType1_result_object_spawnType55Linked){ R1, R2, R3, R5, R6, R7 };
+}
+
+/* object_spawnType55Linked: spawn a type-0x55 object at (x, y, z) with params.
+ * On success, link it to the parent object: copy the parent's position and
+ * alliance, point its RelatedObject1Ptr at the parent, and set the 0x14 flag bits.
+ * Returns the new object, or 0 if the spawn failed. */
+#define OBJECT_TYPE_LINKED 0x55
+#define OBJECT_FLAGS_LINKED 0x14
+
+static u32 spawn_linked_object_object_spawnType55Linked(u32 parent, u32 x, u32 y, u32 z, u32 params) {
+    u32 child = call_object_spawnType1_object_spawnType55Linked(OBJECT_TYPE_LINKED, x, y, z, params).r5;
+    u8 flags;
+
+    if (child == 0)
+        return 0;
+
+    /* Inherit the parent's position and alliance. */
+    ST32(child + oBattleObject_X, LD32(parent + oBattleObject_X));
+    ST32(child + oBattleObject_Y, LD32(parent + oBattleObject_Y));
+    ST32(child + oBattleObject_Z, LD32(parent + oBattleObject_Z));
+    ST8(child + oBattleObject_Alliance, LD8(parent + oBattleObject_Alliance));
+
+    /* Link the child back to the parent and mark it with the linked flags. */
+    ST32(child + oBattleObject_RelatedObject1Ptr, parent);
+    flags = LD8(child + oObjectHeader_Flags);
+    ST8(child + oObjectHeader_Flags, flags | OBJECT_FLAGS_LINKED);
+
+    return child;
+}
+
+Next object_spawnType55Linked(void) {
+    u32 parent = R5;   /* the spawner's R5 is restored on exit */
+    R0 = spawn_linked_object_object_spawnType55Linked(parent, R1, R2, R3, R4);
+    R5 = parent;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_setActionPhase8 ── */
 /* battle_setActionPhase8(r0 = battle object or NULL, r1 = passed in) -> r1
  * Sets the object's action phase to 8 when the pointer is non-null.
@@ -6012,6 +6061,108 @@ Next battle_object_stepLifetimeDestroyOnHit_80C532E(void) {
     R0 = LD32(obj + oBattleObject_CollisionDataPtr);
     GUEST_CALL(object_freeCollisionData);
     GUEST_CALL(object_freeMemory);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_spawnCollisionRegion ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_object_spawnCollisionRegion;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_object_spawnCollisionRegion call_object_spawnType3_object_spawnCollisionRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_object_spawnCollisionRegion){ R4, R5, R6, R7 };
+}
+
+/* object_spawnCollisionRegion: 080C536A-080C53A6 THUMB, bn6f asm31.s:30357
+ *
+ * Spawns a type-3 object. If that succeeds, copies the template object's
+ * alliance/direction flip, sets the spawned object's panel position and
+ * element, and stores the bytes of the color argument in its extra vars.
+ *
+ * Results written by the adapter:
+ *   r0 = spawned object, or 0 if the spawn failed
+ *   r1, r2 = panel_x, panel_y on failure; 0, 0xFF on success
+ *   r3 = element
+ *   r5 = template object (restored from the stack)
+ *   r4, r6, r7 are left by the object_spawnType3 wrapper.
+ *
+ * Flags: N=0 and Z=1 on both paths. C is bit 23 of the color on success.
+ * The original keeps the carry object_spawnType3 left on failure, but the
+ * wrapper returns no flags and no SET_FLAGS form sets C alone, so C is 0 there.
+ * SET_FLAGS_ADD also clears V on both paths, where the original leaves it as
+ * object_spawnType3 left it. */
+
+typedef struct {
+    u32 r0, r1, r2, r3, r5;
+    u32 flag_a, flag_b;   /* SET_FLAGS_ADD operands: sum 0, carry = C */
+} CollisionRegionResult;
+
+static CollisionRegionResult spawn_collision_region_impl(u32 panel_x, u32 panel_y,
+                                                         u32 element, u32 spawn_r3,
+                                                         u32 spawn_r4, u32 template_obj) {
+    call_object_spawnType3_result_object_spawnCollisionRegion spawn =
+        call_object_spawnType3_object_spawnCollisionRegion(3, panel_y, element, spawn_r3, spawn_r4);
+    u32 obj = spawn.r5;
+    u32 carry = 0;
+    CollisionRegionResult res;
+
+    /* Values that hold on failure; the success path overwrites r1 and r2. */
+    res.r0 = obj;
+    res.r1 = panel_x;
+    res.r2 = panel_y;
+    res.r3 = element;
+    res.r5 = template_obj;
+
+    if (obj != 0) {
+        /* Panel position, element and damage-disabler from the spawn arguments. */
+        ST8(obj + oBattleObject_PanelX, panel_x);
+        ST8(obj + oBattleObject_PanelY, panel_y);
+        ST8(obj + oBattleObject_Element, element);
+        ST32(obj + oBattleObject_DamageAndStaminaDamageCounterDisabler, spawn.r6);
+
+        /* Copy the alliance/direction flip from the template object. */
+        ST16(obj + oBattleObject_AllianceAndDirectionFlip,
+             LD16(template_obj + oBattleObject_AllianceAndDirectionFlip));
+
+        /* Split the color into four bytes in the extra vars (each slot 4 bytes apart). */
+        {
+            u32 color = spawn.r7;
+            ST32(obj + oBattleObject_ExtraVars, color & 0xFF);
+            ST32(obj + oBattleObject_ExtraVars + 4, (color >> 8) & 0xFF);
+            ST32(obj + oBattleObject_ExtraVars + 8, (color >> 16) & 0xFF);
+            ST32(obj + oBattleObject_ExtraVars + 0xC, (color >> 24) & 0xFF);
+            ST32(obj + oBattleObject_ExtraVars + 0x10, 0);
+
+            /* The last LSR by 24 leaves bit 23 in the carry flag. */
+            carry = (color >> 23) & 1;
+        }
+
+        res.r1 = 0;
+        res.r2 = 0xFF;
+    }
+
+    /* Result 0 with carry = 'carry': 0xFFFFFFFF + 1 carries, 0 + 0 does not. */
+    res.flag_a = 0u - carry;
+    res.flag_b = carry;
+    return res;
+}
+
+/* object_spawnCollisionRegion(r0 = panel_x, r1 = panel_y, r2 = element,
+ *                             r3, r4, r5 = template object) -> r0, r1, r2, r3, r5 */
+Next object_spawnCollisionRegion(void) {
+    CollisionRegionResult res =
+        spawn_collision_region_impl(R0, R1, R2, R3, R4, R5);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    R5 = res.r5;
+    SET_FLAGS_ADD(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
 
@@ -8742,6 +8893,59 @@ Next battleObject_initTrainArrowVariant_80C60CC(void) {
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── object_spawnLinkedType3 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_object_spawnType3_result_object_spawnLinkedType3;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_object_spawnLinkedType3 call_object_spawnType3_object_spawnLinkedType3(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_object_spawnLinkedType3){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* object_spawnLinkedType3: 080C6248-080C6264 THUMB, bn6f asm31.s:32396
+ * Spawns object type 0xB and, if the spawn succeeded, links it to the caller's
+ * object (owner): copies the owner's alliance/direction flags, points the new
+ * object back at the owner, and passes on the owner's extra variables.
+ * Returns the spawned object (0 on failure) in r0; r1 is the copied halfword
+ * on success, else the callee's r1; r5 is restored to the owner. */
+
+typedef struct {
+    u32 object;   /* r0: new object pointer, or 0 if the spawn failed */
+    u32 r1;       /* r1 after the call */
+    u32 owner;    /* r5: restored to the caller's value */
+} SpawnLinkedResult;
+
+static SpawnLinkedResult spawn_linked_type3(u32 r1, u32 r2, u32 r3, u32 r4, u32 owner) {
+    call_object_spawnType3_result_object_spawnLinkedType3 spawned = call_object_spawnType3_object_spawnLinkedType3(0xB, r1, r2, r3, r4);
+    u32 object = spawned.r5;
+    SpawnLinkedResult result = { object, spawned.r1, owner };
+
+    if (object == 0)
+        return result;
+
+    /* Link the new object to its owner. */
+    ST32(object + oBattleObject_DamageAndStaminaDamageCounterDisabler, spawned.r6);
+    result.r1 = LD16(owner + oBattleObject_AllianceAndDirectionFlip);
+    ST16(object + oBattleObject_AllianceAndDirectionFlip, result.r1);
+    ST32(object + oBattleObject_RelatedObject1Ptr, owner);
+    ST32(object + oBattleObject_ExtraVars, spawned.r7);
+
+    return result;
+}
+
+Next object_spawnLinkedType3(void) {
+    SpawnLinkedResult result = spawn_linked_type3(R1, R2, R3, R4, R5);
+    R0 = result.object;
+    R1 = result.r1;
+    R5 = result.owner;
     RETURN_TO_CALLER();
 }
 

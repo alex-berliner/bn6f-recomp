@@ -2656,6 +2656,31 @@ Next battle_finishObjectPhase_80E3950(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_freeClearingSelfRef ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_object_freeClearingSelfRef;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_object_freeClearingSelfRef call_object_freeMemory_object_freeClearingSelfRef(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_object_freeClearingSelfRef){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* object_freeClearingSelfRef: if the object's extra-vars slot points back at the
+ * object, clear that slot, then free the object. */
+static void free_object_clearing_self_ref(u32 object) {
+    u32 extraVars = LD32(object + oBattleObject_ExtraVars);
+    if (LD32(extraVars) == object)
+        ST32(extraVars, 0);
+    call_object_freeMemory_object_freeClearingSelfRef(object);
+}
+
+/* object_freeClearingSelfRef(r5 = object) -> r5 as left by object_freeMemory */
+Next object_freeClearingSelfRef(void) {
+    free_object_clearing_self_ref(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnLinkedPanelObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r5, r6, r7; } call_object_spawnType4_result_battle_spawnLinkedPanelObject;
