@@ -4759,6 +4759,95 @@ Next battle_checkSpawnCellCost(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── folderEdit_AConfirmPress_8134A3C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_folderEdit_AConfirmPress_8134A3C;
+/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+static inline call_IsButtonPressed_result_folderEdit_AConfirmPress_8134A3C call_IsButtonPressed_folderEdit_AConfirmPress_8134A3C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsButtonPressed);
+    return (call_IsButtonPressed_result_folderEdit_AConfirmPress_8134A3C){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2; } call_sub_8134ABC_result;
+/* register form: generated wrapper: sub_8134ABC has no typed C interface yet */
+static inline call_sub_8134ABC_result call_sub_8134ABC(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(sub_8134ABC);
+    return (call_sub_8134ABC_result){ R2 };
+}
+
+typedef struct { u32 r2, r5, r6, r10; } call_sub_8134ADC_result;
+/* register form: generated wrapper: sub_8134ADC has no typed C interface yet */
+static inline call_sub_8134ADC_result call_sub_8134ADC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8134ADC);
+    return (call_sub_8134ADC_result){ R2, R5, R6, R10 };
+}
+
+typedef struct { u32 r2, r5, r6, r10; } call_folder_moveChipEntry_result;
+/* register form: generated wrapper: folder_moveChipEntry has no typed C interface yet */
+static inline call_folder_moveChipEntry_result call_folder_moveChipEntry(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(folder_moveChipEntry);
+    return (call_folder_moveChipEntry_result){ R2, R5, R6, R10 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+/* folderEdit_AConfirmPress_8134A3C: A-button handling on the folder edit screen.
+ * state (r5) points at the folder-edit state block. Returns the handled flag from the
+ * last step taken, or 0 if A was not pressed.
+ * Assumption: sub_8134ABC leaves r0 as passed in (its wrapper reports only r2), so
+ * newValue still holds r0 after the call. */
+
+#define FOLDER_SLOT_A         0x44  /* first slot byte; its shadow is at +1 */
+#define FOLDER_SLOT_B         0x48  /* second slot byte; its shadow is at +1 */
+#define FOLDER_SOURCE_OFFSET  3     /* byte the new slot value is derived from */
+
+static u32 folder_AConfirmPress(u32 state) {
+    if (call_IsButtonPressed_folderEdit_AConfirmPress_8134A3C(JOYPAD_A).z)
+        return 0;
+
+    /* Use the second slot when the first is already in use. */
+    bool firstSlotFilled = LD8(state + FOLDER_SLOT_A) != 0;
+    u32 slot = firstSlotFilled ? FOLDER_SLOT_B : FOLDER_SLOT_A;
+    u32 newValue = (LD8(state + FOLDER_SOURCE_OFFSET) >> 2) + 1;
+    ST8(state + slot, newValue);
+
+    call_sub_8134ABC_result lookup = call_sub_8134ABC(newValue, slot, state);
+
+    if (!firstSlotFilled)
+        return call_PlaySoundEffect(SOUND_MENU_SELECT, lookup.r2).r6;
+
+    if (newValue == LD8(state + FOLDER_SLOT_A)) {
+        /* Copy each slot into its shadow byte, then move the chip entry. */
+        ST8(state + FOLDER_SLOT_A + 1, LD8(state + FOLDER_SLOT_A));
+        ST8(state + FOLDER_SLOT_B + 1, LD8(state + FOLDER_SLOT_B));
+        return call_folder_moveChipEntry(state).r6;
+    }
+
+    /* Swap the slots into their shadow bytes, then run sub_8134ADC. */
+    ST8(state + FOLDER_SLOT_B + 1, LD8(state + FOLDER_SLOT_A));
+    ST8(state + FOLDER_SLOT_A + 1, LD8(state + FOLDER_SLOT_B));
+    return call_sub_8134ADC(state).r6;
+}
+
+Next folderEdit_AConfirmPress_8134A3C(void) {
+    R0 = folder_AConfirmPress(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── folder_moveChipEntry ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_folder_moveChipEntry;
@@ -5324,6 +5413,58 @@ Next sub_8134FB0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── folder_retargetIndex ── */
+/* folder_retargetIndex: 08135038-08135054 THUMB, bn6f asm36.s:10675
+ *
+ * Checks the 16-bit folder index at obj+0x1C.
+ * If it equals new_index, it is replaced with alt_index.
+ * Else if it equals alt_index, it is replaced with new_index.
+ * Otherwise the field is left alone.
+ *
+ * The original's r4 result (0 or 1) is overwritten by its final
+ * pop {r4,pc}, so callers see r4 unchanged and nothing is returned.
+ */
+#define FOLDER_INDEX_OFFSET 0x1C   /* obj+0x1C: current folder index (u16) */
+
+static void folder_retarget_index(u32 obj, u32 new_index, u32 alt_index) {
+    u32 current = LD16(obj + FOLDER_INDEX_OFFSET);
+
+    if (current == new_index) {
+        ST16(obj + FOLDER_INDEX_OFFSET, (u16)alt_index);
+    } else if (current == alt_index) {
+        ST16(obj + FOLDER_INDEX_OFFSET, (u16)new_index);
+    }
+}
+
+/* folder_retargetIndex(r2 = new index, r3 = alt index, r5 = object)
+ * r4 is restored by the original's pop, so it is not written here. */
+Next folder_retargetIndex(void) {
+    folder_retarget_index(R5, R2, R3);
+    RETURN_TO_CALLER();
+}
+
+/* ── folder_swapCursorIndex ── */
+/* Swap a cursor index between two values. The field offset comes from a
+ * table indexed by selector. If the current value equals valueA it becomes
+ * valueB, and if it equals valueB it becomes valueA. Otherwise nothing is
+ * written. */
+static void folder_swap_cursor_value(u32 base, u32 selector, u32 valueA, u32 valueB) {
+    u32 field = LD32(A_off_8135078 + selector);
+    u32 current = LD32(base + field);
+
+    if (current == valueA)
+        ST32(base + field, valueB);
+    else if (current == valueB)
+        ST32(base + field, valueA);
+}
+
+/* folder_swapCursorIndex(r0 = selector, r2 = valueA, r3 = valueB, r5 = base).
+ * r4 and r6 are restored by the original's pop, so they are left untouched. */
+Next folder_swapCursorIndex(void) {
+    folder_swap_cursor_value(R5, R0, R2, R3);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8135184 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_getChip8021DA8_result;
@@ -5361,6 +5502,80 @@ static u32 count_matching_chips(u32 wanted, u32 owner) {
  * r2 is left by the getChip call and r4-r7 are restored, so neither is written here. */
 Next sub_8135184(void) {
     R0 = count_matching_chips(R0, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── folder_chipMoveError ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_folder_chipMoveError;
+/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript2028A20 has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_folder_chipMoveError call_chatbox_runScript_803FD9C_on_eTextScript2028A20_folder_chipMoveError(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript2028A20);
+    return (call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_folder_chipMoveError){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r10; } call_PlaySoundEffect_result_folder_chipMoveError;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_folder_chipMoveError call_PlaySoundEffect_folder_chipMoveError(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_folder_chipMoveError){ R1, R2, R3, R5, R10 };
+}
+
+/* Show the chip-move error line in the chatbox, play the error sound, and
+ * mark the folder slot as rejected. The original leaves r4 holding its entry
+ * value on the mode-5 rejection path, so `chatbox` starts as `entry_r4`. */
+static void chip_move_error_show(u32 flag, u32 message, u32 mode, u32 index,
+                                 u32 entry_r4, u32 state, u32 toolkit) {
+    u32 chatbox = entry_r4;
+    u32 script;
+
+    if (flag == 0) {
+        if (mode == 5) {
+            script = 8;
+        } else {
+            /* Script id comes from a table indexed by the slot */
+            script = LD8(A_byte_813523C + index);
+            chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
+            ST32(chatbox + 0x4C, message);
+        }
+    } else {
+        chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
+        ST32(chatbox + 0x4C, message);
+        if (mode == 5) {
+            script = 9;
+        } else {
+            script = 7;
+            if (mode == 1)
+                script = 6;
+        }
+    }
+
+    /* Show the chatbox line; its r2 result is what the sound call receives. */
+    call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_folder_chipMoveError text =
+        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_folder_chipMoveError(script, chatbox, state);
+    call_PlaySoundEffect_result_folder_chipMoveError sound =
+        call_PlaySoundEffect_folder_chipMoveError(SOUND_CANT_JACK_IN, text.r2);
+
+    /* Continue with r5 as the sound call left it. */
+    u32 slot = sound.r5;
+    ST8(slot + 0xD, LD8(slot + 3));   /* copy the slot's byte 3 to byte 0xD */
+    ST8(slot + 2, 8);                 /* mark the slot as rejected */
+}
+
+/* folder_chipMoveError: 081351F4-08135244 THUMB, bn6f asm36.s:10942
+ * inputs: r0 r1 r2 r3 r4 r5 r10; outputs: r2 r5 r10 (left by the callees)
+ * r4 is preserved: the original pops its entry value back from the stack. */
+Next folder_chipMoveError(void) {
+    u32 entry_r4 = R4;
+    chip_move_error_show(R0, R1, R2, R3, entry_r4, R5, R10);
+    /* register form: the callee wrappers leave r4 holding the chatbox pointer,
+     * and no typed result carries r4, so the entry value is restored here */
+    R4 = entry_r4;
     RETURN_TO_CALLER();
 }
 
@@ -7444,6 +7659,97 @@ static u32 beast_out_timer_tick(u32 beast, u32 toolkit) {
 /* battle_beastOutTimerTick: r5 = beast object, r10 = toolkit. Returns r5. */
 Next battle_beastOutTimerTick(void) {
     R5 = beast_out_timer_tick(R5, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── e_waitChatboxThenFadeOut ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_e_waitChatboxThenFadeOut;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_e_waitChatboxThenFadeOut call_chatbox_mask_eFlags2009F38_e_waitChatboxThenFadeOut(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_e_waitChatboxThenFadeOut){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: sub_813BAA8 has no typed C interface yet */
+static inline void call_sub_813BAA8_e_waitChatboxThenFadeOut(void) {
+    GUEST_CALL(sub_813BAA8);
+}
+
+typedef struct { u32 r1; bool z, n; } call_chatbox_GetState_8045F4C_result_e_waitChatboxThenFadeOut;
+/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
+static inline call_chatbox_GetState_8045F4C_result_e_waitChatboxThenFadeOut call_chatbox_GetState_8045F4C_e_waitChatboxThenFadeOut(void) {
+    GUEST_CALL(chatbox_GetState_8045F4C);
+    return (call_chatbox_GetState_8045F4C_result_e_waitChatboxThenFadeOut){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r5; bool z, n; } call_chatbox_8040818_result_e_waitChatboxThenFadeOut;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result_e_waitChatboxThenFadeOut call_chatbox_8040818_e_waitChatboxThenFadeOut(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result_e_waitChatboxThenFadeOut){ R0, R1, R2, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_8136BDC_result;
+/* register form: generated wrapper: sub_8136BDC has no typed C interface yet */
+static inline call_sub_8136BDC_result call_sub_8136BDC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8136BDC);
+    return (call_sub_8136BDC_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_e_waitChatboxThenFadeOut;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_e_waitChatboxThenFadeOut call_SetScreenFade_e_waitChatboxThenFadeOut(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_e_waitChatboxThenFadeOut){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Chatbox fade-out steps (bn6f): state byte at [r5], flag masks passed to chatbox_mask_eFlags2009F38. */
+#define CHATBOX_STATE_DONE   0x28   /* state byte value meaning the chatbox has finished */
+#define CHATBOX_FLAG_HOLD    0x80   /* flag that holds the fade while set */
+#define CHATBOX_FLAG_BUSY    0x20   /* second flag that holds the fade while set */
+#define FADE_STYLE           0xC    /* SetScreenFade mode used for the chatbox fade */
+#define FADE_STEPS           0x10   /* SetScreenFade duration */
+
+/* Set the chatbox to its closing state, then start the screen fade. */
+static void begin_fade_out(u32 state) {
+    ST8(state + 1, 8);
+    ST8(state + 2, 0);
+    ST8(state + 3, 0);
+    call_SetScreenFade_e_waitChatboxThenFadeOut(FADE_STYLE, FADE_STEPS);
+    call_chatbox_8040818_e_waitChatboxThenFadeOut();
+}
+
+/* Wait until the chatbox is free to close, then fade out.
+ * Returns early (leaving the chatbox alone) while either flag is held
+ * or the chatbox is still busy. */
+static void wait_chatbox_then_fade_out(u32 state) {
+    if (LD8(state) != CHATBOX_STATE_DONE) {
+        /* Z set means the flag test came back zero: keep waiting. */
+        if (call_chatbox_mask_eFlags2009F38_e_waitChatboxThenFadeOut(CHATBOX_FLAG_HOLD).z)
+            return;
+        if (call_chatbox_mask_eFlags2009F38_e_waitChatboxThenFadeOut(CHATBOX_FLAG_BUSY).z)
+            return;
+
+        call_sub_813BAA8_e_waitChatboxThenFadeOut();
+
+        /* Z clear means the chatbox is still open: finish its update and stop. */
+        if (!call_chatbox_GetState_8045F4C_e_waitChatboxThenFadeOut().z) {
+            call_chatbox_8040818_result_e_waitChatboxThenFadeOut chatbox = call_chatbox_8040818_e_waitChatboxThenFadeOut();
+            call_sub_8136BDC(chatbox.r5);
+            return;
+        }
+    }
+    begin_fade_out(state);
+}
+
+/* Thin adapter: r5 holds the chatbox state pointer on entry. */
+Next e_waitChatboxThenFadeOut(void) {
+    wait_chatbox_then_fade_out(R5);
     RETURN_TO_CALLER();
 }
 

@@ -1702,6 +1702,34 @@ Next battle_getChipWordIfUsable(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── getChipID_802A54E ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4; bool z, n; } call_tooManyGigasMegasAntiCheatHappensHere_800B022_result;
+/* register form: generated wrapper: tooManyGigasMegasAntiCheatHappensHere_800B022 has no typed C interface yet */
+static inline call_tooManyGigasMegasAntiCheatHappensHere_800B022_result call_tooManyGigasMegasAntiCheatHappensHere_800B022(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(tooManyGigasMegasAntiCheatHappensHere_800B022);
+    return (call_tooManyGigasMegasAntiCheatHappensHere_800B022_result){ R4, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* getChipID_802A54E: 0802A54E-0802A564 THUMB
+ * Returns r0 unchanged when the anti-cheat check passes; otherwise returns the
+ * fallback chip ID 0x3785. Callers only read r0, and r1-r7 are preserved. */
+#define CHIP_ID_FALLBACK 0x3785u
+
+static u32 get_chip_id(u32 r0) {
+    call_tooManyGigasMegasAntiCheatHappensHere_800B022_result check = call_tooManyGigasMegasAntiCheatHappensHere_800B022(r0);
+    if (!check.z)                 /* Z clear: the check failed, use the fallback ID */
+        return CHIP_ID_FALLBACK;
+    return r0;
+}
+
+/* getChipID_802A54E(r0 = ...) -> r0 */
+Next getChipID_802A54E(void) {
+    R0 = get_chip_id(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getActorEmotion_802A564 ── */
 /* battle_getActorEmotion_802A564: fetch the current battle emotion for the acting object.
  * r10 = toolkit; r5 = battle object. Loads the battle state's "unk_0d" byte

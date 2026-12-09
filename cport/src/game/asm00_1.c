@@ -1236,6 +1236,128 @@ Next Clear_eStruct2000780(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── initScenarioEffect_8003914 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_initScenarioEffect_8003914;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_initScenarioEffect_8003914 call_ZeroFillByWord_initScenarioEffect_8003914(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_initScenarioEffect_8003914){ R2, R3 };
+}
+
+#define SCENARIO_EFFECT_STATE_SIZE_initScenarioEffect_8003914 0x48
+#define SCENARIO_EFFECT_ENTRY_SIZE_initScenarioEffect_8003914 0x10   /* size of one jt_80038E8 entry */
+
+/* Offsets into eScenarioEffectState2000780 */
+enum {
+    SCENARIO_EFFECT_ACTIVE = 0x0,
+    SCENARIO_EFFECT_ID     = 0x1,
+    SCENARIO_EFFECT_BYTE_2 = 0x2,   /* initialised from the table entry's word at 0xC */
+    SCENARIO_EFFECT_BYTE_3 = 0x3,
+    SCENARIO_EFFECT_WORD_4 = 0x4    /* initialised from the table entry's word at 0x8 */
+};
+
+/* Reset the scenario effect state and start the effect `effect_id`, loading its
+ * initial values from the effect table. Returns the byte offset of the effect's
+ * table entry, which determines the carry and overflow flags on exit. */
+static u32 init_scenario_effect(u32 effect_id) {
+    const u32 state = A_eScenarioEffectState2000780;
+    u32 entry_offset, entry;
+
+    call_ZeroFillByWord_initScenarioEffect_8003914(state, SCENARIO_EFFECT_STATE_SIZE_initScenarioEffect_8003914);
+    ST8(state + SCENARIO_EFFECT_ID, effect_id);
+
+    entry_offset = LD8(state + SCENARIO_EFFECT_ID) * SCENARIO_EFFECT_ENTRY_SIZE_initScenarioEffect_8003914;
+    entry = A_jt_80038E8 + entry_offset;
+
+    ST32(state + SCENARIO_EFFECT_WORD_4, LD32(entry + 0x8));
+    ST8(state + SCENARIO_EFFECT_BYTE_2, LD32(entry + 0xC));
+
+    ST8(state + SCENARIO_EFFECT_ACTIVE, 1);
+    ST8(state + SCENARIO_EFFECT_BYTE_3, 1);
+
+    return entry_offset;
+}
+
+/* initScenarioEffect_8003914(r0 = effect id) -> r0 = 1, r1 = table entry size */
+Next initScenarioEffect_8003914(void) {
+    u32 entry_offset = init_scenario_effect(R0);
+    R0 = 1;
+    R1 = SCENARIO_EFFECT_ENTRY_SIZE_initScenarioEffect_8003914;
+    SET_FLAGS_ADD(A_jt_80038E8, entry_offset);   /* C and V come from the entry address sum */
+    SET_FLAGS_NZ(R0);                            /* N and Z come from the final mov */
+    RETURN_TO_CALLER();
+}
+
+/* ── endScenarioEffectMaybe_8003940 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_endScenarioEffectMaybe_8003940;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_endScenarioEffectMaybe_8003940 call_ZeroFillByWord_endScenarioEffectMaybe_8003940(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_endScenarioEffectMaybe_8003940){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* endScenarioEffectMaybe_8003940: 08003940-08003962 THUMB, bn6f asm00_1.s:1496 */
+
+#define SCENARIO_EFFECT_ENTRY_SIZE   0x10  /* bytes per jump-table entry */
+#define SCENARIO_EFFECT_ENTRY_END_FN 4     /* offset of the custom end-function pointer */
+#define SCENARIO_EFFECT_STATE_SIZE   0x48  /* bytes of scenario-effect state to clear */
+
+/* Jump-table entry for the scenario effect currently in the state block. */
+static u32 current_scenario_effect_entry(void) {
+    u32 effect_index = LD8(A_byte_2000781);
+    return A_jt_80038E8 + effect_index * SCENARIO_EFFECT_ENTRY_SIZE;
+}
+
+/* Calls the custom end function `function`, which expects the registers the
+ * original leaves in place: r1 = entry size, r5 = state block, r7 = jump-table
+ * entry. The original pushes r4-r7 and lr before the call and pops r4-r7 after
+ * it, so the stack frame and the restored registers are reproduced here.
+ * Register form: the callee reads guest registers that C cannot pass as
+ * parameters, and the stack frame is set up with SP. */
+static void call_custom_end_function(u32 function) {
+    SP -= 20;
+    ST32(SP, R4);
+    ST32(SP + 4, R5);
+    ST32(SP + 8, R6);
+    ST32(SP + 12, R7);
+    ST32(SP + 16, LR);
+
+    R1 = SCENARIO_EFFECT_ENTRY_SIZE;
+    R5 = A_eScenarioEffectState2000780;
+    R7 = current_scenario_effect_entry();
+    GUEST_CALL_ADDR(function);
+
+    R4 = LD32(SP);
+    R5 = LD32(SP + 4);
+    R6 = LD32(SP + 8);
+    R7 = LD32(SP + 12);
+    SP += 20;
+}
+
+/* Runs the current scenario effect's custom end function, if it has one,
+ * then clears the effect state. */
+static void end_scenario_effect(void) {
+    u32 entry = current_scenario_effect_entry();
+    u32 custom_end = LD32(entry + SCENARIO_EFFECT_ENTRY_END_FN);
+
+    if (custom_end != 0)
+        call_custom_end_function(custom_end);
+
+    call_ZeroFillByWord_endScenarioEffectMaybe_8003940(A_eScenarioEffectState2000780, SCENARIO_EFFECT_STATE_SIZE);
+}
+
+/* Thin adapter for the original entry point. */
+Next endScenarioEffectMaybe_8003940(void) {
+    end_scenario_effect();
+    RETURN_TO_CALLER();
+}
+
 /* ── scenario_initEffectState_8003962 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_scenario_initEffectState_8003962;
@@ -1354,6 +1476,120 @@ Next battle_ClearEStruct2001010_8003A58(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── initMinigameEffect_8003a64 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_initMinigameEffect_8003a64;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_initMinigameEffect_8003a64 call_ZeroFillByWord_initMinigameEffect_8003a64(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_initMinigameEffect_8003a64){ R2, R3 };
+}
+
+/* initMinigameEffect_8003a64: clears the effect state block, stores the effect index
+ * (low byte of the argument), and copies that effect's 16-byte table entry into it.
+ * The final ADD sets C and V, so its operands are returned for the adapter. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 add_lhs;
+    u32 add_rhs;
+} MinigameEffectResult;
+
+static MinigameEffectResult init_minigame_effect(u32 effect_arg) {
+    u8 effect_index = (u8)effect_arg;
+    u32 state = A_eStruct2001010;
+    u32 table_offset = (u32)effect_index * 0x10;
+    u32 table_entry;
+    MinigameEffectResult res;
+
+    call_ZeroFillByWord_initMinigameEffect_8003a64(state, 0x48);
+
+    ST8(state + (A_byte_2001011 - 0x2001010), effect_index);
+
+    table_entry = A_off_80039F8 + table_offset;
+    ST32(state + (A_dword_2001014 - 0x2001010), LD32(table_entry + 0x8));
+    ST8(state + (A_byte_2001012 - 0x2001010), LD32(table_entry + 0xC));
+    ST8(state, 1);
+    ST8(state + (A_byte_2001013 - 0x2001010), 1);
+
+    res.r0 = 1;
+    res.r1 = 0x10;
+    res.add_lhs = A_off_80039F8;
+    res.add_rhs = table_offset;
+    return res;
+}
+
+/* initMinigameEffect_8003a64: r0 = effect argument; returns r0 = 1, r1 = 0x10.
+ * Flags: C and V come from the ADD, N and Z from the MOV of 1. */
+Next initMinigameEffect_8003a64(void) {
+    MinigameEffectResult res = init_minigame_effect(R0);
+    R0 = res.r0;
+    R1 = res.r1;
+    SET_FLAGS_ADD(res.add_lhs, res.add_rhs);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── endMinigameEffectMaybe_8003a90 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_ZeroFillByWord_result_endMinigameEffectMaybe_8003a90;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_endMinigameEffectMaybe_8003a90 call_ZeroFillByWord_endMinigameEffectMaybe_8003a90(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_endMinigameEffectMaybe_8003a90){ R1, R2, R3 };
+}
+
+/* Calls a minigame's custom end handler (guest code at `handler`). The original sets
+ * r1 = 0x10, r5 = state base and r7 = table entry before the call. Returns the r5 the
+ * handler leaves behind, because the original clears memory at that pointer next.
+ * The original's pop restores r4-r7 afterwards, so they are put back here. */
+/* register form: the handler is guest code that reads r1, r5 and r7 as inputs, and the
+ * original restores r4-r7 when the function returns */
+static u32 call_custom_end_handler(u32 handler, u32 state_base, u32 table_entry) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+
+    R1 = 0x10;
+    R5 = state_base;
+    R7 = table_entry;
+    GUEST_CALL_ADDR(handler);
+
+    u32 handler_r5 = R5;
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    return handler_r5;
+}
+
+/* Runs the minigame's custom end handler from its table entry (if it has one), then
+ * clears the minigame state block. The block pointer is whatever r5 the handler left. */
+static void end_minigame_effect(void) {
+    u32 state_base = A_eStruct2001010;
+    u32 slot = LD8(state_base + (A_byte_2001011 - A_eStruct2001010));
+    u32 table_entry = A_off_80039F8 + slot * 0x10;
+    u32 end_handler = LD32(table_entry + 4);
+    u32 clear_base = state_base;
+
+    if (end_handler != 0)
+        clear_base = call_custom_end_handler(end_handler, state_base, table_entry);
+
+    call_ZeroFillByWord_endMinigameEffectMaybe_8003a90(clear_base, 0x48);
+}
+
+/* endMinigameEffectMaybe_8003a90: 08003A90-08003AB2 THUMB, bn6f asm00_1.s:1695
+ * The original's push/pop of r4-r7 is not reproduced; the helper restores those registers. */
+Next endMinigameEffectMaybe_8003a90(void) {
+    end_minigame_effect();
+    RETURN_TO_CALLER();
+}
+
 /* ── zeroFill_8003AB2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_zeroFill_8003AB2;
@@ -1383,6 +1619,26 @@ static void init_struct_2001010(void) {
 /* zeroFill_8003AB2() */
 Next zeroFill_8003AB2(void) {
     init_struct_2001010();
+    RETURN_TO_CALLER();
+}
+
+/* ── e_setFlag2001010Bit7 ── */
+/* Set bit 7 of the flag byte at eStruct2001010 if the byte is nonzero.
+ * Returns 0x80 after setting the bit. If the byte is zero, nothing is written
+ * and r1 is returned unchanged. */
+static u32 set_flag2001010_bit7(u32 r1) {
+    u8 flags = LD8(A_eStruct2001010);
+    if (flags == 0)
+        return r1;
+    ST8(A_eStruct2001010, flags | 0x80);
+    return 0x80;
+}
+
+/* e_setFlag2001010Bit7(lr = return address) -> r1 = r1 or 0x80.
+ * r5 is loaded from the literal pool but restored by the original's pop,
+ * so the caller's r5 is returned unchanged; the adapter must not write R5. */
+Next e_setFlag2001010Bit7(void) {
+    R1 = set_flag2001010_bit7(R1);
     RETURN_TO_CALLER();
 }
 
@@ -3925,6 +4181,260 @@ Next mainState_resetGameAndGoto28_8005524(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── gamestate_runOverworldSceneStep_80055CE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_80339CC_result_gamestate_runOverworldSceneStep_80055CE;
+/* register form: generated wrapper: dispatch_80339CC has no typed C interface yet */
+static inline call_dispatch_80339CC_result_gamestate_runOverworldSceneStep_80055CE call_dispatch_80339CC_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(dispatch_80339CC);
+    return (call_dispatch_80339CC_result_gamestate_runOverworldSceneStep_80055CE){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_scenario_runEffectStateJumptable_80039AA_result_gamestate_runOverworldSceneStep_80055CE;
+/* register form: generated wrapper: scenario_runEffectStateJumptable_80039AA has no typed C interface yet */
+static inline call_scenario_runEffectStateJumptable_80039AA_result_gamestate_runOverworldSceneStep_80055CE call_scenario_runEffectStateJumptable_80039AA_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(scenario_runEffectStateJumptable_80039AA);
+    return (call_scenario_runEffectStateJumptable_80039AA_result_gamestate_runOverworldSceneStep_80055CE){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_object_dispatchByType_8003AFA_result_gamestate_runOverworldSceneStep_80055CE;
+/* register form: generated wrapper: object_dispatchByType_8003AFA has no typed C interface yet */
+static inline call_object_dispatchByType_8003AFA_result_gamestate_runOverworldSceneStep_80055CE call_object_dispatchByType_8003AFA_gamestate_runOverworldSceneStep_80055CE(u32 r4, u32 r6) {
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(object_dispatchByType_8003AFA);
+    return (call_object_dispatchByType_8003AFA_result_gamestate_runOverworldSceneStep_80055CE){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: sprite_setRenderFlushState_80027B4 has no typed C interface yet */
+static inline void call_sprite_setRenderFlushState_80027B4_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(sprite_setRenderFlushState_80027B4);
+}
+
+/* register form: generated wrapper: sprite_resetPaletteCount_800286C has no typed C interface yet */
+static inline void call_sprite_resetPaletteCount_800286C_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(sprite_resetPaletteCount_800286C);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_owMapObject_renderAll_8003BF4_result_gamestate_runOverworldSceneStep_80055CE;
+/* register form: generated wrapper: owMapObject_renderAll_8003BF4 has no typed C interface yet */
+static inline call_owMapObject_renderAll_8003BF4_result_gamestate_runOverworldSceneStep_80055CE call_owMapObject_renderAll_8003BF4_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(owMapObject_renderAll_8003BF4);
+    return (call_owMapObject_renderAll_8003BF4_result_gamestate_runOverworldSceneStep_80055CE){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: scene_perFrame_paletteGroupRecordInit_8003E98 has no typed C interface yet */
+static inline void call_scene_perFrame_paletteGroupRecordInit_8003E98_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(scene_perFrame_paletteGroupRecordInit_8003E98);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_drawSprites_800467C_result_gamestate_runOverworldSceneStep_80055CE;
+/* register form: generated wrapper: npc_drawSprites_800467C has no typed C interface yet */
+static inline call_npc_drawSprites_800467C_result_gamestate_runOverworldSceneStep_80055CE call_npc_drawSprites_800467C_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(npc_drawSprites_800467C);
+    return (call_npc_drawSprites_800467C_result_gamestate_runOverworldSceneStep_80055CE){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: sprite_finalizeBattleSpriteGroupQueue_8004298 has no typed C interface yet */
+static inline void call_sprite_finalizeBattleSpriteGroupQueue_8004298_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(sprite_finalizeBattleSpriteGroupQueue_8004298);
+}
+
+/* register form: generated wrapper: sprite_finishGroup_8004590 has no typed C interface yet */
+static inline void call_sprite_finishGroup_8004590_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(sprite_finishGroup_8004590);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_owMapObject_queueSprites_8004934_result_gamestate_runOverworldSceneStep_80055CE;
+/* register form: generated wrapper: owMapObject_queueSprites_8004934 has no typed C interface yet */
+static inline call_owMapObject_queueSprites_8004934_result_gamestate_runOverworldSceneStep_80055CE call_owMapObject_queueSprites_8004934_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(owMapObject_queueSprites_8004934);
+    return (call_owMapObject_queueSprites_8004934_result_gamestate_runOverworldSceneStep_80055CE){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_event_runArmedCallback_80024AE_result_gamestate_runOverworldSceneStep_80055CE;
+/* register form: generated wrapper: event_runArmedCallback_80024AE has no typed C interface yet */
+static inline call_event_runArmedCallback_80024AE_result_gamestate_runOverworldSceneStep_80055CE call_event_runArmedCallback_80024AE_gamestate_runOverworldSceneStep_80055CE(u32 r4, u32 r6, u32 r7) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(event_runArmedCallback_80024AE);
+    return (call_event_runArmedCallback_80024AE_result_gamestate_runOverworldSceneStep_80055CE){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_gamestate_runOverworldSceneStep_80055CE;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_gamestate_runOverworldSceneStep_80055CE call_IsScreenFadeActive_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_gamestate_runOverworldSceneStep_80055CE){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r5; } call_chatbox_8040818_result_gamestate_runOverworldSceneStep_80055CE;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result_gamestate_runOverworldSceneStep_80055CE call_chatbox_8040818_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result_gamestate_runOverworldSceneStep_80055CE){ R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result_gamestate_runOverworldSceneStep_80055CE;
+/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
+static inline call_FreeAllObjectsOfSpecifiedTypes_result_gamestate_runOverworldSceneStep_80055CE call_FreeAllObjectsOfSpecifiedTypes_gamestate_runOverworldSceneStep_80055CE(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
+    return (call_FreeAllObjectsOfSpecifiedTypes_result_gamestate_runOverworldSceneStep_80055CE){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3; } call_npc_clearOverworldNpcStateWord_8004702_result_gamestate_runOverworldSceneStep_80055CE;
+/* register form: generated wrapper: npc_clearOverworldNpcStateWord_8004702 has no typed C interface yet */
+static inline call_npc_clearOverworldNpcStateWord_8004702_result_gamestate_runOverworldSceneStep_80055CE call_npc_clearOverworldNpcStateWord_8004702_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(npc_clearOverworldNpcStateWord_8004702);
+    return (call_npc_clearOverworldNpcStateWord_8004702_result_gamestate_runOverworldSceneStep_80055CE){ R2, R3 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_resetAllGraphicsState_8005F40_result_gamestate_runOverworldSceneStep_80055CE;
+/* register form: generated wrapper: resetAllGraphicsState_8005F40 has no typed C interface yet */
+static inline call_resetAllGraphicsState_8005F40_result_gamestate_runOverworldSceneStep_80055CE call_resetAllGraphicsState_8005F40_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(resetAllGraphicsState_8005F40);
+    return (call_resetAllGraphicsState_8005F40_result_gamestate_runOverworldSceneStep_80055CE){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_runSetupStepAndClearWorkArea_8005F6C_result_gamestate_runOverworldSceneStep_80055CE;
+/* register form: generated wrapper: runSetupStepAndClearWorkArea_8005F6C has no typed C interface yet */
+static inline call_runSetupStepAndClearWorkArea_8005F6C_result_gamestate_runOverworldSceneStep_80055CE call_runSetupStepAndClearWorkArea_8005F6C_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(runSetupStepAndClearWorkArea_8005F6C);
+    return (call_runSetupStepAndClearWorkArea_8005F6C_result_gamestate_runOverworldSceneStep_80055CE){ R2, R3, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: sprite_initBattleFadeGfxState_80027C4 has no typed C interface yet */
+static inline void call_sprite_initBattleFadeGfxState_80027C4_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(sprite_initBattleFadeGfxState_80027C4);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_zeroFill_80024A2_result_gamestate_runOverworldSceneStep_80055CE;
+/* register form: generated wrapper: zeroFill_80024A2 has no typed C interface yet */
+static inline call_zeroFill_80024A2_result_gamestate_runOverworldSceneStep_80055CE call_zeroFill_80024A2_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(zeroFill_80024A2);
+    return (call_zeroFill_80024A2_result_gamestate_runOverworldSceneStep_80055CE){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result_gamestate_runOverworldSceneStep_80055CE;
+/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
+static inline call_scenario_initEffectState_8003962_result_gamestate_runOverworldSceneStep_80055CE call_scenario_initEffectState_8003962_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(scenario_initEffectState_8003962);
+    return (call_scenario_initEffectState_8003962_result_gamestate_runOverworldSceneStep_80055CE){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_zeroFill_8003AB2_result_gamestate_runOverworldSceneStep_80055CE;
+/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
+static inline call_zeroFill_8003AB2_result_gamestate_runOverworldSceneStep_80055CE call_zeroFill_8003AB2_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(zeroFill_8003AB2);
+    return (call_zeroFill_8003AB2_result_gamestate_runOverworldSceneStep_80055CE){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_RandomizeExtraToolkitPointers_result_gamestate_runOverworldSceneStep_80055CE;
+/* register form: generated wrapper: RandomizeExtraToolkitPointers has no typed C interface yet */
+static inline call_RandomizeExtraToolkitPointers_result_gamestate_runOverworldSceneStep_80055CE call_RandomizeExtraToolkitPointers_gamestate_runOverworldSceneStep_80055CE(void) {
+    GUEST_CALL(RandomizeExtraToolkitPointers);
+    return (call_RandomizeExtraToolkitPointers_result_gamestate_runOverworldSceneStep_80055CE){ R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r6, r8, r9, r10, r11, r12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result_gamestate_runOverworldSceneStep_80055CE;
+/* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
+static inline call_reloadCurNaviStatBoosts_813c3ac_result_gamestate_runOverworldSceneStep_80055CE call_reloadCurNaviStatBoosts_813c3ac_gamestate_runOverworldSceneStep_80055CE(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
+    return (call_reloadCurNaviStatBoosts_813c3ac_result_gamestate_runOverworldSceneStep_80055CE){ R2, R3, R4, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Overworld scene step: run the per-frame update and draw chain, then, unless the
+ * screen-fade check sets Z (beq locret), reset the scene and set the main
+ * jumptable state to 0x44. Returns the r8..r12 the original leaves behind. */
+typedef struct {
+    u32 r8, r9, r10, r11, r12;
+} OverworldStepRegs;
+
+static OverworldStepRegs overworld_scene_step(void) {
+    OverworldStepRegs out;
+    call_scenario_runEffectStateJumptable_80039AA_result_gamestate_runOverworldSceneStep_80055CE scenario;
+    call_owMapObject_queueSprites_8004934_result_gamestate_runOverworldSceneStep_80055CE queued;
+    call_event_runArmedCallback_80024AE_result_gamestate_runOverworldSceneStep_80055CE armed;
+    call_chatbox_8040818_result_gamestate_runOverworldSceneStep_80055CE chatbox;
+    call_FreeAllObjectsOfSpecifiedTypes_result_gamestate_runOverworldSceneStep_80055CE freed;
+    call_RandomizeExtraToolkitPointers_result_gamestate_runOverworldSceneStep_80055CE extra;
+    call_reloadCurNaviStatBoosts_813c3ac_result_gamestate_runOverworldSceneStep_80055CE reloaded;
+    u32 toolkit;
+
+    /* Per-frame update and draw chain. */
+    call_dispatch_80339CC_gamestate_runOverworldSceneStep_80055CE();
+    scenario = call_scenario_runEffectStateJumptable_80039AA_gamestate_runOverworldSceneStep_80055CE();
+    call_object_dispatchByType_8003AFA_gamestate_runOverworldSceneStep_80055CE(scenario.r4, scenario.r6);
+    call_sprite_setRenderFlushState_80027B4_gamestate_runOverworldSceneStep_80055CE();
+    call_sprite_resetPaletteCount_800286C_gamestate_runOverworldSceneStep_80055CE();
+    call_owMapObject_renderAll_8003BF4_gamestate_runOverworldSceneStep_80055CE();
+    call_scene_perFrame_paletteGroupRecordInit_8003E98_gamestate_runOverworldSceneStep_80055CE();
+    call_npc_drawSprites_800467C_gamestate_runOverworldSceneStep_80055CE();
+    call_sprite_finalizeBattleSpriteGroupQueue_8004298_gamestate_runOverworldSceneStep_80055CE();
+    call_sprite_finishGroup_8004590_gamestate_runOverworldSceneStep_80055CE();
+    queued = call_owMapObject_queueSprites_8004934_gamestate_runOverworldSceneStep_80055CE();
+    armed = call_event_runArmedCallback_80024AE_gamestate_runOverworldSceneStep_80055CE(queued.r4, queued.r6, queued.r7);
+
+    /* Skip the scene reset when the fade check sets Z. */
+    if (call_IsScreenFadeActive_gamestate_runOverworldSceneStep_80055CE().z) {
+        out.r8 = armed.r8;
+        out.r9 = armed.r9;
+        out.r10 = armed.r10;
+        out.r11 = armed.r11;
+        out.r12 = armed.r12;
+        return out;
+    }
+
+    /* Scene reset. */
+    chatbox = call_chatbox_8040818_gamestate_runOverworldSceneStep_80055CE();
+    freed = call_FreeAllObjectsOfSpecifiedTypes_gamestate_runOverworldSceneStep_80055CE(0x21, armed.r4, chatbox.r5, armed.r6, armed.r7);
+    call_npc_clearOverworldNpcStateWord_8004702_gamestate_runOverworldSceneStep_80055CE();
+    call_resetAllGraphicsState_8005F40_gamestate_runOverworldSceneStep_80055CE();
+    call_runSetupStepAndClearWorkArea_8005F6C_gamestate_runOverworldSceneStep_80055CE();
+    call_sprite_initBattleFadeGfxState_80027C4_gamestate_runOverworldSceneStep_80055CE();
+    call_zeroFill_80024A2_gamestate_runOverworldSceneStep_80055CE();
+    call_scenario_initEffectState_8003962_gamestate_runOverworldSceneStep_80055CE();
+    call_zeroFill_8003AB2_gamestate_runOverworldSceneStep_80055CE();
+    extra = call_RandomizeExtraToolkitPointers_gamestate_runOverworldSceneStep_80055CE();
+    reloaded = call_reloadCurNaviStatBoosts_813c3ac_gamestate_runOverworldSceneStep_80055CE(extra.r4, extra.r5, extra.r6, extra.r7,
+                                                    freed.r9, freed.r11, freed.r12);
+
+    /* Set the main jumptable state to 0x44 through the toolkit's pointer.
+     * (The original's load of the game-state pointer into r5 is dead and omitted.) */
+    toolkit = reloaded.r10;
+    ST8(LD32(toolkit + oToolkit_MainJumptableIndexPtr), 0x44);
+
+    out.r8 = reloaded.r8;
+    out.r9 = reloaded.r9;
+    out.r10 = reloaded.r10;
+    out.r11 = reloaded.r11;
+    out.r12 = reloaded.r12;
+    return out;
+}
+
+Next gamestate_runOverworldSceneStep_80055CE(void) {
+    OverworldStepRegs out = overworld_scene_step();
+    R8 = out.r8;
+    R9 = out.r9;
+    R10 = out.r10;
+    R11 = out.r11;
+    R12 = out.r12;
+    RETURN_TO_CALLER();
+}
+
 /* ── scenario_finalizeFrameOrRestart_8005642 ── */
 /* Main-jumptable state that scenario_finalizeFrameOrRestart_8005642 switches into once the scenario restart
  * sequence has run. */
@@ -4871,6 +5381,166 @@ static void check_then_start_battle(u32 toolkit) {
  * starts the queued battle and fades the screen. r10 = toolkit. */
 Next checkThenStartBattle_8005A8C(void) {
     check_then_start_battle(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── gamestate_openPetMenuOnStartPress_8005AF4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_gamestate_openPetMenuOnStartPress_8005AF4;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_gamestate_openPetMenuOnStartPress_8005AF4 call_TestEventFlagFromImmediate_gamestate_openPetMenuOnStartPress_8005AF4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_gamestate_openPetMenuOnStartPress_8005AF4){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_owPlayer_isBusyOrCutsceneActive_809E462_result;
+/* register form: generated wrapper: owPlayer_isBusyOrCutsceneActive_809E462 has no typed C interface yet */
+static inline call_owPlayer_isBusyOrCutsceneActive_809E462_result call_owPlayer_isBusyOrCutsceneActive_809E462(void) {
+    GUEST_CALL(owPlayer_isBusyOrCutsceneActive_809E462);
+    return (call_owPlayer_isBusyOrCutsceneActive_809E462_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_warp_LoadCurrentAndReadUnk10_8005F28_result;
+/* register form: generated wrapper: warp_LoadCurrentAndReadUnk10_8005F28 has no typed C interface yet */
+static inline call_warp_LoadCurrentAndReadUnk10_8005F28_result call_warp_LoadCurrentAndReadUnk10_8005F28(void) {
+    GUEST_CALL(warp_LoadCurrentAndReadUnk10_8005F28);
+    return (call_warp_LoadCurrentAndReadUnk10_8005F28_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_TestPETMenuDataFlag_result;
+/* register form: generated wrapper: TestPETMenuDataFlag has no typed C interface yet */
+static inline call_TestPETMenuDataFlag_result call_TestPETMenuDataFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestPETMenuDataFlag);
+    return (call_TestPETMenuDataFlag_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_gamestate_openPetMenuOnStartPress_8005AF4;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_gamestate_openPetMenuOnStartPress_8005AF4 call_IsScreenFadeActive_gamestate_openPetMenuOnStartPress_8005AF4(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_gamestate_openPetMenuOnStartPress_8005AF4){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; bool z, n; } call_IsCutsceneScriptNonNull_result;
+/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
+static inline call_IsCutsceneScriptNonNull_result call_IsCutsceneScriptNonNull(void) {
+    GUEST_CALL(IsCutsceneScriptNonNull);
+    return (call_IsCutsceneScriptNonNull_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result;
+/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+static inline call_IsButtonPressed_result call_IsButtonPressed(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsButtonPressed);
+    return (call_IsButtonPressed_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_gamestate_openPetMenuOnStartPress_8005AF4;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_gamestate_openPetMenuOnStartPress_8005AF4 call_PlaySoundEffect_gamestate_openPetMenuOnStartPress_8005AF4(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_gamestate_openPetMenuOnStartPress_8005AF4){ R2, R4, R5, R6, R7, R10 };
+}
+
+/* register form: generated wrapper: updatePlayerGameState_800107A has no typed C interface yet */
+static inline void call_updatePlayerGameState_800107A_gamestate_openPetMenuOnStartPress_8005AF4(void) {
+    GUEST_CALL(updatePlayerGameState_800107A);
+}
+
+typedef struct { u32 r5; } call_pet_initMenu_811EC10_result;
+/* register form: generated wrapper: pet_initMenu_811EC10 has no typed C interface yet */
+static inline call_pet_initMenu_811EC10_result call_pet_initMenu_811EC10(void) {
+    GUEST_CALL(pet_initMenu_811EC10);
+    return (call_pet_initMenu_811EC10_result){ R5 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result_gamestate_openPetMenuOnStartPress_8005AF4;
+/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
+static inline call_scenario_initEffectState_8003962_result_gamestate_openPetMenuOnStartPress_8005AF4 call_scenario_initEffectState_8003962_gamestate_openPetMenuOnStartPress_8005AF4(void) {
+    GUEST_CALL(scenario_initEffectState_8003962);
+    return (call_scenario_initEffectState_8003962_result_gamestate_openPetMenuOnStartPress_8005AF4){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_zeroFill_8003AB2_result_gamestate_openPetMenuOnStartPress_8005AF4;
+/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
+static inline call_zeroFill_8003AB2_result_gamestate_openPetMenuOnStartPress_8005AF4 call_zeroFill_8003AB2_gamestate_openPetMenuOnStartPress_8005AF4(void) {
+    GUEST_CALL(zeroFill_8003AB2);
+    return (call_zeroFill_8003AB2_result_gamestate_openPetMenuOnStartPress_8005AF4){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Event flag bank passed as r0 to TestEventFlagFromImmediate for every flag checked here. */
+#define PET_MENU_FLAG_BANK 0x17
+
+/* TestEventFlagFromImmediate: Z clear when the flag is set. */
+static bool pet_menu_flag_is_set(u32 flag) {
+    return !call_TestEventFlagFromImmediate_gamestate_openPetMenuOnStartPress_8005AF4(PET_MENU_FLAG_BANK, flag).z;
+}
+
+/* Opens the PET menu when Start is pressed on the overworld (subsystem 4) and nothing
+ * blocks it. If the PET menu data flag is already set, only the subsystem index changes.
+ * Returns nothing; r10 is preserved. */
+static void open_pet_menu_on_start(u32 toolkit) {
+    u32 gamestate = LD32(toolkit + oToolkit_GameStatePtr);
+
+    if (LD8(gamestate + oGameState_SubsystemIndex) != 4)    /* not on the overworld */
+        return;
+    if (pet_menu_flag_is_set(EVENT_1717_PLAYER_ADVANCE_FORWARD))
+        return;
+    if (pet_menu_flag_is_set(EVENT_IN_SLIPRUN_STATE))
+        return;
+    if (!call_owPlayer_isBusyOrCutsceneActive_809E462().z)  /* player busy */
+        return;
+    if (!call_warp_LoadCurrentAndReadUnk10_8005F28().z)     /* warp in progress */
+        return;
+
+    call_TestPETMenuDataFlag_result menu = call_TestPETMenuDataFlag(1);
+    if (!menu.z) {
+        /* PET menu data is already set up: go straight to the PET menu state. */
+        ST8(gamestate + oGameState_SubsystemIndex, 0x18);
+        return;
+    }
+
+    if (call_IsScreenFadeActive_gamestate_openPetMenuOnStartPress_8005AF4().z)                         /* screen fade running */
+        return;
+    if (!call_IsCutsceneScriptNonNull().z)                   /* cutscene running */
+        return;
+    if (!call_chatbox_mask_eFlags2009F38(0x80).z)            /* chatbox blocking input */
+        return;
+    if (call_IsButtonPressed(JOYPAD_START).z)                /* Start not pressed */
+        return;
+    if (pet_menu_flag_is_set(EVENT_PET_DISABLED))
+        return;
+
+    /* PlaySoundEffect takes r2 as input. The original passes the r2 that
+     * TestPETMenuDataFlag left behind. */
+    call_PlaySoundEffect_gamestate_openPetMenuOnStartPress_8005AF4(SOUND_SELECT_79, menu.r2);
+    call_updatePlayerGameState_800107A_gamestate_openPetMenuOnStartPress_8005AF4();
+    call_pet_initMenu_811EC10();
+    call_scenario_initEffectState_8003962_gamestate_openPetMenuOnStartPress_8005AF4();
+
+    /* The state store goes through r5 as zeroFill left it, which is not necessarily
+     * the gamestate pointer. */
+    u32 r5_after_init = call_zeroFill_8003AB2_gamestate_openPetMenuOnStartPress_8005AF4().r5;
+    ST8(r5_after_init + oGameState_SubsystemIndex, 0x18);
+}
+
+/* gamestate_openPetMenuOnStartPress_8005AF4(r10 = toolkit) */
+Next gamestate_openPetMenuOnStartPress_8005AF4(void) {
+    open_pet_menu_on_start(R10);
     RETURN_TO_CALLER();
 }
 

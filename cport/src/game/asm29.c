@@ -215,6 +215,157 @@ Next battleObject_initFromParams_80A49B0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── event_80A4A08 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
+static inline void call_SetEventFlag_event_80A4A08(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetEventFlag);
+}
+
+typedef struct { bool z, n; } call_TestEventFlag_result_event_80A4A08;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_event_80A4A08 call_TestEventFlag_event_80A4A08(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_event_80A4A08){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
+static inline void call_ClearEventFlag_event_80A4A08(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ClearEventFlag);
+}
+
+typedef struct { u32 r1; bool z, n; } call_TestEventFlagFromImmediate_result_event_80A4A08;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_event_80A4A08 call_TestEventFlagFromImmediate_event_80A4A08(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_event_80A4A08){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2; } call_sprite_forceWhitePalette_result;
+/* register form: generated wrapper: sprite_forceWhitePalette has no typed C interface yet */
+static inline call_sprite_forceWhitePalette_result call_sprite_forceWhitePalette(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_forceWhitePalette);
+    return (call_sprite_forceWhitePalette_result){ R1, R2 };
+}
+
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline void call_sprite_setPalette_event_80A4A08(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_event_80A4A08(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r4, r5; } call_sprite_loadAnimationData_result_event_80A4A08;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_event_80A4A08 call_sprite_loadAnimationData_event_80A4A08(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_event_80A4A08){ R4, R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_event_80A4A08;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_event_80A4A08 call_sprite_update_event_80A4A08(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_event_80A4A08){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Battle-object event record offsets (r7). */
+#define oEventRecord_Animation       0x2   /* u8: animation id for sprite_setAnimation */
+#define oEventRecord_Palette         0x8   /* u8: palette used while EVENT_171C is clear */
+#define oEventRecord_PaletteWhenFlag 0x9   /* u8: palette used while EVENT_171C is set */
+#define oEventRecord_GateFlag        0xA   /* u16: flag that must be set to apply the entry */
+#define oEventRecord_FlagA           0xC   /* u16: flag set on entry, cleared when applied */
+#define oEventRecord_FlagB           0xE   /* u16: second flag, same handling as FlagA */
+
+/* Battle-object offsets (r5). */
+#define oEventObj_Phase      0x0   /* u8: 1 while the entry is pending, 3 once applied */
+#define oEventObj_AnimFlags  0x6   /* u8: pending animation request bits */
+#define oEventObj_Active     0x7   /* u8: 1 once the entry is applied, else 0 */
+
+/* Set both entry flags that are nonzero. */
+static void set_entry_flags(u32 entry) {
+    u32 flag_a = LD16(entry + oEventRecord_FlagA);
+    if (flag_a != 0)
+        call_SetEventFlag_event_80A4A08(flag_a);
+    u32 flag_b = LD16(entry + oEventRecord_FlagB);
+    if (flag_b != 0)
+        call_SetEventFlag_event_80A4A08(flag_b);
+}
+
+/* Clear both entry flags that are nonzero. */
+static void clear_entry_flags(u32 entry) {
+    u32 flag_a = LD16(entry + oEventRecord_FlagA);
+    if (flag_a != 0)
+        call_ClearEventFlag_event_80A4A08(flag_a);
+    u32 flag_b = LD16(entry + oEventRecord_FlagB);
+    if (flag_b != 0)
+        call_ClearEventFlag_event_80A4A08(flag_b);
+}
+
+/* Pick the palette (EVENT_171C selects the alternate one) and apply it.
+ * A palette of 0xFF means "force white" first. */
+static void apply_entry_palette(u32 obj, u32 entry) {
+    u32 palette = LD8(entry + oEventRecord_PaletteWhenFlag);
+    if (call_TestEventFlagFromImmediate_event_80A4A08(0x17, 0x1C).z)   /* EVENT_171C: Z set = clear */
+        palette = LD8(entry + oEventRecord_Palette);
+    if (palette == 0xFF)
+        call_sprite_forceWhitePalette(obj);
+    call_sprite_setPalette_event_80A4A08(palette, obj);
+}
+
+/* Apply an event record to a battle object. Returns the phase the object ends in
+ * (1 = still pending, 3 = applied), which the original leaves in r6. */
+static u32 run_object_event(u32 obj, u32 entry) {
+    u32 phase = 1;
+
+    ST8(obj + oEventObj_Active, 0);
+    ST8(obj + oEventObj_Phase, phase);
+    set_entry_flags(entry);
+
+    /* A gated entry stays pending until its gate flag is set. */
+    u32 gate = LD16(entry + oEventRecord_GateFlag);
+    bool gated_out = (gate != 0) && call_TestEventFlag_event_80A4A08(gate).z;
+
+    if (!gated_out) {
+        phase = 3;
+        ST8(obj + oEventObj_Active, 1);
+        ST8(obj + oEventObj_Phase, phase);
+        clear_entry_flags(entry);
+        apply_entry_palette(obj, entry);
+    }
+
+    /* Switch animation when a request is pending for the active state. */
+    if ((LD8(obj + oEventObj_AnimFlags) & LD8(obj + oEventObj_Active)) != 0) {
+        ST8(obj + oEventObj_AnimFlags, LD8(obj + oEventObj_Active));
+        call_sprite_setAnimation_event_80A4A08(LD8(entry + oEventRecord_Animation), obj);
+        obj = call_sprite_loadAnimationData_event_80A4A08(obj).r5;
+    }
+
+    call_sprite_update_event_80A4A08(obj);
+    return phase;
+}
+
+/* event_80A4A08: r5 = battle object, r7 = event record; r6 = resulting phase. */
+Next event_80A4A08(void) {
+    R6 = run_object_event(R5, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_dispatchState4Handler_80A4A98 ── */
 /* register form: calls battle_objectEnterState4LatchTilePos_80A4AB8 outside this file,
  * which has no typed C interface yet */
@@ -2498,6 +2649,31 @@ Next battle_beastOutGetMapEntry(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── e_setFlagFromIndexTable ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; } call_SetEventFlag_result_e_setFlagFromIndexTable;
+/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
+static inline call_SetEventFlag_result_e_setFlagFromIndexTable call_SetEventFlag_e_setFlagFromIndexTable(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetEventFlag);
+    return (call_SetEventFlag_result_e_setFlagFromIndexTable){ R1, R3 };
+}
+
+/* Set the event flag whose id is looked up in the table at byte_80A5EB8.
+ * The table index is the byte at offset 4 of the entry that r5 points to.
+ * The table holds 32-bit flag ids, so the index is scaled by 4. */
+static void set_event_flag_from_index(u32 entry) {
+    u32 table_index = LD8(entry + 4);
+    u32 flag_id = LD32(A_byte_80A5EB8 + table_index * 4);
+    call_SetEventFlag_e_setFlagFromIndexTable(flag_id);
+}
+
+/* e_setFlagFromIndexTable: r5 = entry pointer, r4 and r10 are left unchanged. */
+Next e_setFlagFromIndexTable(void) {
+    set_event_flag_from_index(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_beastOutCheckUnlockFlag ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; bool z, n; } call_TestEventFlag_result_battle_beastOutCheckUnlockFlag;
@@ -3687,6 +3863,33 @@ Next battleObject_checkPanelMatch_80A743C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── get_mapGroupTableEntry ── */
+/* Map-group table lookup. The table is chosen by the current map group
+ * (group 0x81 uses a per-state index byte, other groups use index 3).
+ * The entry is then offset by the object's word at +0x30, scaled by 4. */
+static u32 map_group_table_entry(u32 object, u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 map_group = LD8(game_state + oGameState_MapGroup);
+    u32 table_index;
+    u32 table;
+    u32 object_offset;
+
+    if (map_group == 0x81)
+        table_index = LD8(game_state + 5);
+    else
+        table_index = 3;
+
+    table = LD32(A_off_80A7580 + table_index * 4);
+    object_offset = LD32(object + 0x30);
+    return (object_offset << 2) + table;
+}
+
+/* get_mapGroupTableEntry(r5 = object, r10 = toolkit) -> r0 */
+Next get_mapGroupTableEntry(void) {
+    R0 = map_group_table_entry(R5, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_ai_selectAIPtrFromTable_80A7590 ── */
 /* Look up the AI pointer for the battle object's AI index in the table at
  * byte_8140C60, store it in the object's AI pointer field, and return it.
@@ -4404,6 +4607,19 @@ Next battle_checkEnemyInAttackRangeAndTrigger_80A7B32(void) {
     R5 = result.r5;
     R6 = result.r6;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── getSignedHalfword ── */
+/* Read a little-endian signed 16-bit value at addr, sign-extended to 32 bits. */
+static u32 read_signed_halfword(u32 addr) {
+    u16 raw = (u16)(LD8(addr) | (LD8(addr + 1) << 8));
+    return (u32)(s32)(s16)raw;
+}
+
+/* getSignedHalfword(r0 = address) -> r1 = sign-extended halfword; r0 is unchanged. */
+Next getSignedHalfword(void) {
+    R1 = read_signed_halfword(R0);
     RETURN_TO_CALLER();
 }
 
@@ -5690,6 +5906,54 @@ static u32 sub_80A856C_decrement(u32 obj) {
 Next obj_decrementFixedCounterBy4_80A856C(void) {
     R0 = sub_80A856C_decrement(R5);
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── getDirScale ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_calcAngle_800117C_result_getDirScale;
+/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
+static inline call_calcAngle_800117C_result_getDirScale call_calcAngle_800117C_getDirScale(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(calcAngle_800117C);
+    return (call_calcAngle_800117C_result_getDirScale){ R0 };
+}
+
+/* getDirScale: 080A8580-080A85B4 THUMB, bn6f asm29.s:6806.
+ *
+ * Picks a scale value from a two-entry table, based on the angle from the
+ * anchor point (16.16 fixed position at +0xC/+0x10) to the mover (16-bit
+ * position at +0x1A/+0x1C). Angles 0x20 and 0xA0 use the second entry.
+ * The table is { 0x00024000, 0x00012000 }.
+ *
+ * The original pushes r4 on entry and pops it on return, so r4 always comes
+ * back as the caller left it. The table index lives only in a local variable.
+ */
+static u32 get_dir_scale(u32 anchor, u32 mover) {
+    /* Mover position in the same 16.16 format as the anchor. */
+    u32 mover_x = (u32)LD16(mover + 0x1A) << 16;
+    u32 mover_y = (u32)LD16(mover + 0x1C) << 16;
+
+    u32 dx = mover_x - LD32(anchor + 0xC);
+    u32 dy = mover_y - LD32(anchor + 0x10);
+
+    u32 angle = call_calcAngle_800117C_getDirScale(dx, dy).r0;
+
+    /* 0x20 and 0xA0 are the two diagonal-facing angles. */
+    u32 index;
+    if (angle == 0x20 || angle == 0xA0)
+        index = 4;
+    else
+        index = 0;
+
+    return LD32(A_byte_80A85AC + index);
+}
+
+/* getDirScale(r5 = anchor, r6 = mover, lr = return) -> r0 = scale.
+ * r4 is restored to its entry value by the original's pop, so it is not written here. */
+Next getDirScale(void) {
+    R0 = get_dir_scale(R5, R6);
     RETURN_TO_CALLER();
 }
 

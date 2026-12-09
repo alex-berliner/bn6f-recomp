@@ -15010,6 +15010,37 @@ Next sub_8109794(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── genericAI_exitAttackStateAffterDelay_81097B4 ── */
+/* register form: no wrapper is generated for these two callees, and the original
+ * calls them with r6 holding the variant flag (1 or 0), restoring the caller's r6
+ * afterwards. r5 (object) and r7 (attack vars) pass straight through. */
+static void exit_attack_state(bool use_801171C_variant) {
+    u32 saved_r6 = R6;
+
+    R6 = use_801171C_variant;
+    if (use_801171C_variant) {
+        GUEST_CALL(object_exitAttackState_801171C);
+    } else {
+        GUEST_CALL(object_exitAttackState);
+    }
+    R6 = saved_r6;
+}
+
+/* Count down the AI attack's step timer; once it runs out, leave the attack state. */
+static void exit_attack_state_after_delay(u32 attack_vars, bool use_801171C_variant) {
+    s32 time_left = (s32)LD16(attack_vars + oAIAttackVars_StepTimer) - 1;
+
+    ST16(attack_vars + oAIAttackVars_StepTimer, time_left);
+    if (time_left < 0)
+        exit_attack_state(use_801171C_variant);
+}
+
+/* genericAI_exitAttackStateAffterDelay_81097B4(r5 = object, r7 = attack vars) */
+Next genericAI_exitAttackStateAffterDelay_81097B4(void) {
+    exit_attack_state_after_delay(R7, true);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8109804 ── */
 /*
  * AI-attack tail-call dispatch thunk (0x08109804).

@@ -1348,6 +1348,73 @@ Next battle_ai_dispatchQueuedAttacks_8017BC0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── hideSummonsWhenBlind_80181F6 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_battle_isTimeStop_result_hideSummonsWhenBlind_80181F6;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_hideSummonsWhenBlind_80181F6 call_battle_isTimeStop_hideSummonsWhenBlind_80181F6(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_hideSummonsWhenBlind_80181F6){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r4, r5, r6; bool c, v; } call_battle_findPlayer_result;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result call_battle_findPlayer(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result){ R0, R2, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_hideSummonsWhenBlind_80181F6(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+#define OBJ_FLAG_HIDDEN   0x02    /* bit 1 of oObjectHeader_Flags: summon is hidden */
+#define OBJ_FLAG_BLINDED  0x2000  /* object_getFlag bit set while the owner is blinded */
+
+/* Hide an enemy-side summon during time stop. Unhide it again unless the
+ * player-side owner is blinded. Returns obj unchanged, so the caller's r5 is
+ * restored (the callees clobber it). The callees also leave r2/r4/r6 and the
+ * flags behind, which is what the original does too. */
+static u32 hide_summons_when_blind(u32 obj, u32 toolkit) {
+    u32 battleState;
+    u8 playerSide;
+    u8 alliance;
+    u32 player;
+
+    /* Time stop hides the summon. */
+    if (call_battle_isTimeStop_hideSummonsWhenBlind_80181F6().z)
+        ST8(obj + oObjectHeader_Flags,
+            LD8(obj + oObjectHeader_Flags) | OBJ_FLAG_HIDDEN);
+
+    /* Only summons on the enemy side are considered further. */
+    battleState = LD32(toolkit + oToolkit_BattleStatePtr);
+    playerSide = LD8(battleState + oBattleState_PlayerSide);
+    alliance = LD8(obj + oBattleObject_Alliance);
+    if (playerSide == alliance)
+        return obj;
+
+    /* Find the player-side owner (the opposite alliance) and check its blind flag. */
+    player = call_battle_findPlayer(alliance ^ 1).r0;
+    if (player == 0)
+        return obj;
+    if ((call_object_getFlag_hideSummonsWhenBlind_80181F6(player) & OBJ_FLAG_BLINDED) == 0)
+        return obj;
+
+    /* Owner is blinded: the summon becomes visible again. */
+    ST8(obj + oObjectHeader_Flags,
+        LD8(obj + oObjectHeader_Flags) & ~OBJ_FLAG_HIDDEN);
+    return obj;
+}
+
+Next hideSummonsWhenBlind_80181F6(void) {
+    R5 = hide_summons_when_blind(R5, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── GetVerActorTyAndAIIdx_80182B4 ── */
 /* GetVerActorTyAndAIIdx_80182B4:
  *   input:  r0 = enemy index (u16)

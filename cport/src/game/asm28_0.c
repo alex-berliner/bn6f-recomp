@@ -897,6 +897,28 @@ Next battle_lotteryStep_809AB20(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── get_valueFromIdPairTable ── */
+/* Scan the (key, value) byte pairs at byte_809AC68 for the first key equal to id.
+ * The list ends at a 0xFF key. Returns the paired value, or 0x1A if not found. */
+static u32 lookup_id_pair(u32 id) {
+    u32 entry = A_byte_809AC68;
+    for (;;) {
+        u32 key = LD8(entry);
+        u32 value = LD8(entry + 1);
+        entry += 2;
+        if (key == 0xFF)
+            return 0x1A;
+        if (id == key)
+            return value;
+    }
+}
+
+/* get_valueFromIdPairTable(r0 = id) -> r0. The original restores r1-r7 on both paths. */
+Next get_valueFromIdPairTable(void) {
+    R0 = lookup_id_pair(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_animateWindowOpen ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6; bool v; } call_sprite_setPositionForIdRange3_8119854_result;

@@ -2129,6 +2129,42 @@ Next battle_checkFlowAdvanceFlags_800A046(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── getRecordFlagBit3 ── */
+/* getRecordFlagBit3: 0800A07C-0800A098 THUMB, bn6f asm00_1.s:15991 */
+
+/* One 8-byte record entry, read from dword_2036820 + index * 8.
+ * The flag halfword is at entry + 4. */
+typedef struct {
+    u32 bit3_set;     /* 1 if flag bit 3 (value 8) is set, else 0 */
+    u32 flags;        /* the halfword at entry + 4, zero-extended */
+    u32 entry;        /* address of the record entry */
+    u32 entry_offset; /* index * 8, the second operand of the ADDS */
+} RecordFlagRead;
+
+static RecordFlagRead read_record_flag(u32 index) {
+    RecordFlagRead rd;
+    rd.entry_offset = index * 8;
+    rd.entry = A_dword_2036820 + rd.entry_offset;
+    rd.flags = LD16(rd.entry + 4);
+    rd.bit3_set = (rd.flags & 8) != 0;
+    return rd;
+}
+
+/* getRecordFlagBit3(r0 = record index) -> r0 = 1 if bit 3 is set, else 0.
+ * Also leaves r1 = flags halfword, r2 = 8, r3 = entry address.
+ * The Thumb ADD r3, r3, r0 is ADDS, so C and V come from dword_2036820 + index * 8.
+ * The later TST sets N and Z from the flag bit, and it leaves C and V alone. */
+Next getRecordFlagBit3(void) {
+    RecordFlagRead rd = read_record_flag(R0);
+    SET_FLAGS_ADD(A_dword_2036820, rd.entry_offset);
+    SET_FLAGS_NZ(rd.flags & 8);
+    R0 = rd.bit3_set;
+    R1 = rd.flags;
+    R2 = 8;
+    R3 = rd.entry;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_isTimeStopPauseOrBattleFlags0x20_800a0a4 ── */
 /* battle_isTimeStopPauseOrBattleFlags0x20_800a0a4:
  * Predicate consulted all over the battle engine to decide whether battle

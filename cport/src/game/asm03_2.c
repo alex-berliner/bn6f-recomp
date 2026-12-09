@@ -2120,6 +2120,32 @@ Next battle_clearMatchedQueue(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── findRecordWithHalfwordAtOffset2_804743C ── */
+/* Scans `count` 8-byte records starting at `first` (always visits at least one, like the
+ * original do-while loop) for one whose halfword at offset 2 equals `key`.
+ * Returns 0 if a match was found, 1 if not. */
+static u32 find_record_with_halfword_at_offset2(u32 key, u32 first, s32 count) {
+    u32 record = first;
+    s32 index = 0;
+    do {
+        u16 value = LD16(record + 2);
+        if (key == value)
+            return 0;
+        record += 8;
+        index++;
+    } while (index < count);
+    return 1;
+}
+
+/* findRecordWithHalfwordAtOffset2_804743C(r0 = key, r4 = count, r7 = first record)
+ * Sets Z when a match was found. The original restores r3-r7 from the stack on return,
+ * so they are left unchanged here. */
+Next findRecordWithHalfwordAtOffset2_804743C(void) {
+    u32 notFound = find_record_with_halfword_at_offset2(R0, R7, (s32)R4);
+    SET_FLAGS_NZ(notFound);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleFindEntryByFieldByte_8047456 ── */
 /* battleFindEntryByFieldByte_8047456(r0 = value to look up, r4 = entry count, r7 = table base):
  * Scan a table of 8-byte entries, comparing r0 against the byte at offset 4

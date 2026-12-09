@@ -926,6 +926,20 @@ Next ai_getVersionSlotIndex_810F1E6(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── get_battleObjectExtraVar1 ── */
+/* Read the second extra variable slot of a battle object.
+ * battle_object: guest address of the battle object (in r5).
+ * Returns the 32-bit value stored at ExtraVars+4. */
+static u32 battle_object_extra_var1(u32 battle_object) {
+    return LD32(battle_object + oBattleObject_ExtraVars + 4);
+}
+
+/* get_battleObjectExtraVar1(r5 = battle object) -> r0 */
+Next get_battleObjectExtraVar1(void) {
+    R0 = battle_object_extra_var1(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_attackStateDispatch_810F2EC ── */
 /* AI attack-state dispatch (ai_attackStateDispatch_810F2EC).
  *

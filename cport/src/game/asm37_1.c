@@ -718,6 +718,38 @@ Next battle_getShiftedEnemyTableByte_81420B0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── getSetFlagCount ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_getSetFlagCount;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_getSetFlagCount call_TestEventFlag_getSetFlagCount(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_getSetFlagCount){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Count how many event flags in a table entry are set.
+ * Each 4-byte entry is { u16 firstFlag; u16 flagCount }, selected by table_index.
+ * Returns the number of flags that are set. */
+static u32 count_set_event_flags(u32 table_index) {
+    u32 entry = A_byte_8142120 + (table_index << 2);
+    u32 set_count = 0;
+
+    for (s32 i = 0; i < (s32)LD16(entry + 2); i++) {
+        u32 flag = (u32)LD16(entry) + (u32)i;
+        /* TestEventFlag: Z clear when the flag is set */
+        if (!call_TestEventFlag_getSetFlagCount(flag).z)
+            set_count++;
+    }
+    return set_count;
+}
+
+/* getSetFlagCount(r0 = table index) -> r0 = number of set flags */
+Next getSetFlagCount(void) {
+    R0 = count_set_event_flags(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── beast_getMapGroupIdBase ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4; } call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_getMapGroupIdBase;
@@ -847,6 +879,18 @@ Next e_scenarioEffectStateCountersAnySet(void) {
     R0 = totals.sum;
     R1 = totals.last_byte;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── e_setScenarioEffectStateB ── */
+/* Set byte 0xB of the scenario effect state (byte_200078B). */
+static void set_scenario_effect_state_b(u8 value) {
+    ST8(A_eScenarioEffectState2000780 + (A_byte_200078B - 0x2000780), value);
+}
+
+/* e_setScenarioEffectStateB(r0 = value); r4-r7 are left as the caller had them */
+Next e_setScenarioEffectStateB(void) {
+    set_scenario_effect_state_b((u8)R0);
     RETURN_TO_CALLER();
 }
 
@@ -1309,6 +1353,30 @@ Next clearSoulWeaponsMapState(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── getSoulWeaponsMapParam ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_GetSoulWeaponsMapIndex_result_getSoulWeaponsMapParam;
+/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
+static inline call_GetSoulWeaponsMapIndex_result_getSoulWeaponsMapParam call_GetSoulWeaponsMapIndex_getSoulWeaponsMapParam(void) {
+    GUEST_CALL(GetSoulWeaponsMapIndex);
+    return (call_GetSoulWeaponsMapIndex_result_getSoulWeaponsMapParam){ R0 };
+}
+
+/* getSoulWeaponsMapParam: returns the map parameter byte for the current soul-weapons map index.
+ * Returns the byte from the table at byte_814279C, indexed by the map index.
+ * The original restores r7 from the stack on exit (pop {r4-r7,pc}), so r7 leaves
+ * as it entered and the adapter does not write it. */
+static u32 soul_weapons_map_param(void) {
+    u32 map_index = call_GetSoulWeaponsMapIndex_getSoulWeaponsMapParam().r0;
+    return LD8(A_byte_814279C + map_index);
+}
+
+/* getSoulWeaponsMapParam(r10 = entry, lr = return) -> r0 */
+Next getSoulWeaponsMapParam(void) {
+    R0 = soul_weapons_map_param();
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getSoulWeaponBase_81427CE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_GetSoulWeaponsMapIndex_result_battle_getSoulWeaponBase_81427CE;
@@ -1331,6 +1399,30 @@ static u32 soul_weapon_base_value(void) {
  * r4, r5, r6 and r7 are saved and restored by the original, so they are left alone. */
 Next battle_getSoulWeaponBase_81427CE(void) {
     R0 = soul_weapon_base_value();
+    RETURN_TO_CALLER();
+}
+
+/* ── getSoulWeaponId ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_GetSoulWeaponsMapIndex_result_getSoulWeaponId;
+/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
+static inline call_GetSoulWeaponsMapIndex_result_getSoulWeaponId call_GetSoulWeaponsMapIndex_getSoulWeaponId(void) {
+    GUEST_CALL(GetSoulWeaponsMapIndex);
+    return (call_GetSoulWeaponsMapIndex_result_getSoulWeaponId){ R0 };
+}
+
+/* Soul weapon ID table: one u16 per map index, starting at A_byte_8142804.
+ * Returns the ID for a map index (the original's lsl #1 / ldrh pair). */
+static u32 soul_weapon_id_from_map_index(u32 map_index) {
+    u32 entry_addr = A_byte_8142804 + map_index * 2;
+    return (u16)LD16(entry_addr);
+}
+
+/* getSoulWeaponId: r0 = soul weapon ID for the current map index.
+ * Clobbers r1 and lr; preserves r4-r7 and r10. */
+Next getSoulWeaponId(void) {
+    u32 map_index = call_GetSoulWeaponsMapIndex_getSoulWeaponId().r0;
+    R0 = soul_weapon_id_from_map_index(map_index);
     RETURN_TO_CALLER();
 }
 
@@ -1409,6 +1501,52 @@ Next GetSoulWeaponCursorCameraCoords(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── getSoulWeaponCursorDir8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; } call_GetSoulWeaponCursorCameraCoords_result;
+/* register form: generated wrapper: GetSoulWeaponCursorCameraCoords has no typed C interface yet */
+static inline call_GetSoulWeaponCursorCameraCoords_result call_GetSoulWeaponCursorCameraCoords(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetSoulWeaponCursorCameraCoords);
+    return (call_GetSoulWeaponCursorCameraCoords_result){ R0, R1, R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r2; } call_calcAngle_800117C_result;
+/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
+static inline call_calcAngle_800117C_result call_calcAngle_800117C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(calcAngle_800117C);
+    return (call_calcAngle_800117C_result){ R0, R2 };
+}
+
+/* Direction (0-7) from the cursor's camera position toward the other cursor point.
+ * Matches the original: angle = calcAngle(x2 - x1, y1 - y2), then
+ * ((angle + 0x10) >> 4 & 0xF) >> 1, minus 1, & 7 (u32 wrap-around is intended). */
+static u32 soul_weapon_cursor_dir8(u32 cursor_entry, u32 target_entry) {
+    call_GetSoulWeaponCursorCameraCoords_result from =
+        call_GetSoulWeaponCursorCameraCoords(cursor_entry);
+    call_GetSoulWeaponCursorCameraCoords_result to =
+        call_GetSoulWeaponCursorCameraCoords(target_entry);
+
+    u32 dx = to.r0 - from.r0;
+    u32 dy = from.r1 - to.r1;
+    u32 angle = call_calcAngle_800117C(dx, dy).r0;
+
+    /* Round to the nearest 1/16 turn, then fold 16 steps into 8 directions. */
+    u32 sector = ((angle + 0x10) >> 4) & 0xF;
+    return ((sector >> 1) - 1) & 7;
+}
+
+/* getSoulWeaponCursorDir8(r0 = cursor, r1 = target) -> r0 (r5 unchanged) */
+Next getSoulWeaponCursorDir8(void) {
+    /* The original pops r5 back to its entry value; a callee wrapper may have changed it. */
+    u32 saved_r5 = R5;
+    R0 = soul_weapon_cursor_dir8(R0, R1);
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_getByIndex_81428C2 ── */
 /* Battle object pool: slots are 8 bytes apart, starting at byte_2006670. */
 #define BATTLE_OBJECT_POOL_BASE A_byte_2006670
@@ -1457,6 +1595,43 @@ static u32 get_player_coords_and_process(void) {
 /* ow_getPlayerTileMapIndex_8142990(r10 = context) -> r0; r4-r7 preserved */
 Next ow_getPlayerTileMapIndex_8142990(void) {
     R0 = get_player_coords_and_process();
+    RETURN_TO_CALLER();
+}
+
+/* ── get_isAdjacentPos ── */
+/* Absolute value of a signed difference, using the same wrap-around as the original neg. */
+static u32 abs_diff_s32(u32 diff) {
+    if ((s32)diff >= 0)
+        return diff;
+    return 0u - diff;
+}
+
+typedef struct {
+    u32 adjacent;   /* 1 when the Manhattan distance is at most 1, else 0 */
+    u32 distance;   /* |dx| + |dy| */
+    u32 absDy;      /* |dy| */
+} AdjacencyResult;
+
+/* Positions pack x in the high byte and y in the low byte. */
+static AdjacencyResult check_adjacent_pos(u32 posA, u32 posB) {
+    AdjacencyResult res;
+    u32 dx = abs_diff_s32((posA >> 8) - (posB >> 8));
+    u32 dy = abs_diff_s32((posA & 0xFF) - (posB & 0xFF));
+    u32 distance = dx + dy;
+
+    res.adjacent = ((s32)distance > 1) ? 0 : 1;
+    res.distance = distance;
+    res.absDy = dy;
+    return res;
+}
+
+/* get_isAdjacentPos(r0 = posA, r1 = posB) -> r0 = 1 if adjacent else 0; r2, r3 = distance, |dy| */
+Next get_isAdjacentPos(void) {
+    AdjacencyResult res = check_adjacent_pos(R0, R1);
+    R0 = res.adjacent;
+    R2 = res.distance;
+    R3 = res.absDy;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

@@ -76,6 +76,104 @@ Next battle_getSelectedChipForUse_800ED90(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── getBattleObjectStateInfo_800EDD0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_unpackVerActorTyAndAIIdx_800F29C_result_getBattleObjectStateInfo_800EDD0;
+/* register form: generated wrapper: unpackVerActorTyAndAIIdx_800F29C has no typed C interface yet */
+static inline call_unpackVerActorTyAndAIIdx_800F29C_result_getBattleObjectStateInfo_800EDD0 call_unpackVerActorTyAndAIIdx_800F29C_getBattleObjectStateInfo_800EDD0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(unpackVerActorTyAndAIIdx_800F29C);
+    return (call_unpackVerActorTyAndAIIdx_800F29C_result_getBattleObjectStateInfo_800EDD0){ R0, R2 };
+}
+
+typedef struct { u32 r0; } call_getBattleHandAddr_8010018_result;
+/* register form: generated wrapper: getBattleHandAddr_8010018 has no typed C interface yet */
+static inline call_getBattleHandAddr_8010018_result call_getBattleHandAddr_8010018(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getBattleHandAddr_8010018);
+    return (call_getBattleHandAddr_8010018_result){ R0 };
+}
+
+typedef struct { u32 r0, r1, r4, r6, r7; } call_battle_chipElementWeaknessBonus_800EF34_result;
+/* register form: generated wrapper: battle_chipElementWeaknessBonus_800EF34 has no typed C interface yet */
+static inline call_battle_chipElementWeaknessBonus_800EF34_result call_battle_chipElementWeaknessBonus_800EF34(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_chipElementWeaknessBonus_800EF34);
+    return (call_battle_chipElementWeaknessBonus_800EF34_result){ R0, R1, R4, R6, R7 };
+}
+
+/* getBattleObjectStateInfo_800EDD0: 0800EDD0-0800EE26 THUMB, bn6f asm00_2.s:62
+ *
+ * Returns the info block for a battle object. Objects of type 2 (chip carriers)
+ * report their element bonus and the packed stats from the battle hand entry.
+ * All other objects report their held chip. The original pops r5-r7 on exit,
+ * so those are always returned as they came in. */
+
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7;
+} BattleObjectStateInfo;
+
+static BattleObjectStateInfo battle_object_state_info(u32 object, u32 arg, u32 r4_in,
+                                                      u32 r5_in, u32 r6_in, u32 r7_in) {
+    BattleObjectStateInfo info;
+
+    /* Restored by the original's pop, so returned unchanged on every path. */
+    info.r5 = r5_in;
+    info.r6 = r6_in;
+    info.r7 = r7_in;
+
+    u32 type = call_unpackVerActorTyAndAIIdx_800F29C_getBattleObjectStateInfo_800EDD0(LD16(object + oBattleObject_NameID)).r0;
+
+    if (type != 2) {
+        /* Not a chip-carrying object: report its held chip instead. */
+        info.r0 = LD16(object + oBattleObject_Chip);
+        info.r1 = 0;
+        info.r2 = 0;
+        info.r3 = LD8(object + oBattleObject_ChipsHeld);
+        info.r4 = r4_in;   /* left unchanged on this path */
+        return info;
+    }
+
+    /* Find this object's side of the battle hand, then its entry in that hand. */
+    u32 alliance = LD8(object + oBattleObject_Alliance);
+    u32 hand = call_getBattleHandAddr_8010018(alliance).r0;
+    u32 slot = LD8(hand);
+    u32 entry = hand + slot * 2 + 2;
+
+    /* Element weakness bonus for the entry's chip. The callee returns updated
+     * hand, slot and entry values, which the rest of the code uses. */
+    call_battle_chipElementWeaknessBonus_800EF34_result bonus =
+        call_battle_chipElementWeaknessBonus_800EF34(LD16(entry), arg, hand, object, slot, entry);
+    hand = bonus.r4;
+    slot = bonus.r6;
+    entry = bonus.r7;
+
+    info.r3 = bonus.r1;
+    info.r2 = LD16(entry + 0x18) + bonus.r0 + LD16(entry + 0x24);
+    info.r0 = LD16(entry);
+    info.r1 = LD16(entry + 0xC);
+
+    /* Two bytes from the hand table, packed as high << 8 | low. */
+    u32 low = LD8(hand + 0x44 + slot);
+    u32 high = LD8(hand + slot + 0x3E);
+    info.r4 = (high << 8) + low;
+
+    return info;
+}
+
+/* Thin adapter for the original entry point. */
+Next getBattleObjectStateInfo_800EDD0(void) {
+    BattleObjectStateInfo info = battle_object_state_info(R0, R1, R4, R5, R6, R7);
+    R0 = info.r0, R1 = info.r1, R2 = info.r2, R3 = info.r3;
+    R4 = info.r4, R5 = info.r5, R6 = info.r6, R7 = info.r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getNaviCustStyleStatBoostFromChip_800F09E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getNaviCustStyleStatBoostFromChip_800F09E;
@@ -2590,6 +2688,35 @@ Next battleObject_findClosestEnemyBattleObject_80103F8(void) {
     R0 = result.object;
     R1 = result.r1;
     SET_FLAGS_ADD(result.object, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── get_sqDistToPoint ── */
+/* get_sqDistToPoint: squared distance from (x, y) to the point stored in memory.
+ * The point's x is at [point] and its y at [point + 4].
+ * Outputs: r0 = dx*dx + dy*dy, r1 = dy*dy, r2 = dy (point.y - y). */
+typedef struct {
+    u32 sqDist;   /* dx*dx + dy*dy */
+    u32 dySq;     /* dy*dy */
+    u32 dy;       /* point.y - y */
+} SqDistResult;
+
+static SqDistResult sq_dist_to_point(u32 x, u32 y, u32 point) {
+    SqDistResult res;
+    u32 dx = LD32(point) - x;
+    u32 dy = LD32(point + 4) - y;
+    res.dySq = dy * dy;
+    res.dy = dy;
+    res.sqDist = dx * dx + res.dySq;
+    return res;
+}
+
+/* get_sqDistToPoint(r0 = x, r1 = y, r3 = point pointer) -> r0, r1, r2 */
+Next get_sqDistToPoint(void) {
+    SqDistResult d = sq_dist_to_point(R0, R1, R3);
+    R0 = d.sqDist;
+    R1 = d.dySq;
+    R2 = d.dy;
     RETURN_TO_CALLER();
 }
 

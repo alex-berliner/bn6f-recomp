@@ -1951,6 +1951,55 @@ Next anticheat_modCardsInit_8007036(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── encryption_80070e6 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_encryption_testPack_8006e84_result;
+/* register form: generated wrapper: encryption_testPack_8006e84 has no typed C interface yet */
+static inline call_encryption_testPack_8006e84_result call_encryption_testPack_8006e84(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(encryption_testPack_8006e84);
+    return (call_encryption_testPack_8006e84_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Result of encryption_80070e6: r0 for the adapter, and the value whose N/Z
+ * flags it must set (0 gives Z set, 1 gives Z clear, N clear in both cases). */
+typedef struct {
+    u32 r0;
+    u32 flags;
+} Encryption80070eResult;
+
+/* Check one table entry. Returns r0 unchanged when the callee's Z flag is set
+ * or the two bytes match (Z set); returns 1 with Z clear on a mismatch.
+ * Z set always implies N clear for a flag-setting result, so the flag value 0
+ * covers the callee's flags on the early-exit path. */
+static Encryption80070eResult encryption_80070e6_compare(u32 index, u32 base_r10) {
+    Encryption80070eResult result;
+    result.r0 = index;
+    result.flags = 0;
+
+    if (call_encryption_testPack_8006e84(index).z)
+        return result;
+
+    u32 table = LD32(base_r10 + oToolkit_Unk2004e24_Ptr);
+    u8 expected = LD8(A_byte_2001600 + index) ^ 0xFE;
+    u8 actual = LD8(table + index);
+
+    if (expected == actual)
+        return result;
+
+    result.r0 = 1;
+    result.flags = 1;
+    return result;
+}
+
+/* encryption_80070e6(r0 = index, r10 = base) -> r0; sets nz */
+Next encryption_80070e6(void) {
+    Encryption80070eResult result = encryption_80070e6_compare(R0, R10);
+    R0 = result.r0;
+    SET_FLAGS_NZ(result.flags);
+    RETURN_TO_CALLER();
+}
+
 /* ── set_flags32_20093A4 ── */
 /* Set the given bits in the global flags32 word (A_flags32_20093A4).
  * The original's ORR also updates N/Z, but callers don't use them. */

@@ -7148,6 +7148,177 @@ Next blindVisualHandledHere_8016934(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── handleRenderBlindForSpecificObjectsMaybe_80169BE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_battle_isTimeStop_result_handleRenderBlindForSpecificObjectsMaybe_80169BE;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_handleRenderBlindForSpecificObjectsMaybe_80169BE call_battle_isTimeStop_handleRenderBlindForSpecificObjectsMaybe_80169BE(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_handleRenderBlindForSpecificObjectsMaybe_80169BE){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r4, r5, r6; bool c, v; } call_battle_findPlayer_result_handleRenderBlindForSpecificObjectsMaybe_80169BE;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result_handleRenderBlindForSpecificObjectsMaybe_80169BE call_battle_findPlayer_handleRenderBlindForSpecificObjectsMaybe_80169BE(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result_handleRenderBlindForSpecificObjectsMaybe_80169BE){ R0, R1, R2, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_handleRenderBlindForSpecificObjectsMaybe_80169BE(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DA48_result_handleRenderBlindForSpecificObjectsMaybe_80169BE;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result_handleRenderBlindForSpecificObjectsMaybe_80169BE call_dispatch_801DA48_handleRenderBlindForSpecificObjectsMaybe_80169BE(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result_handleRenderBlindForSpecificObjectsMaybe_80169BE){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_dispatch_801DACC_result_handleRenderBlindForSpecificObjectsMaybe_80169BE;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result_handleRenderBlindForSpecificObjectsMaybe_80169BE call_dispatch_801DACC_handleRenderBlindForSpecificObjectsMaybe_80169BE(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result_handleRenderBlindForSpecificObjectsMaybe_80169BE){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* handleRenderBlindForSpecificObjectsMaybe_80169BE: 080169BE-08016A38 THUMB.
+ * Flags: the adapter sets C and V with a CMP whose operands give them, then sets N and Z
+ * with a flag-only update. That update leaves C and V alone, as TST and MOVS do. */
+
+#define OBJ_HEADER_BLIND_BIT 0x02u    /* object header bit: drawn blind */
+#define OBJ_STATE_BLIND_BIT  0x2000u  /* object flag tested by this function */
+#define ACTOR_TYPE_SPECIAL   2u       /* AI actor type this function checks */
+#define BLIND_DISPATCH_ARG   5u       /* argument for both dispatch calls */
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r5;
+    u32 cmpA;     /* CMP cmpA, cmpB gives the final C and V */
+    u32 cmpB;
+    u32 nzValue;  /* the final N and Z are those of this value */
+} RenderBlindResult;
+
+/* The original ends with CMP a, b: its N and Z are those of a - b. */
+static RenderBlindResult compare_result(u32 r0, u32 r1, u32 r5, u32 a, u32 b) {
+    RenderBlindResult res;
+    res.r0 = r0;
+    res.r1 = r1;
+    res.r5 = r5;
+    res.cmpA = a;
+    res.cmpB = b;
+    res.nzValue = a - b;
+    return res;
+}
+
+/* The original ends with a TST or a callee: C and V are c and v, N and Z those of nzValue. */
+static RenderBlindResult carry_overflow_result(u32 r0, u32 r1, u32 r5,
+                                               bool c, bool v, u32 nzValue) {
+    RenderBlindResult res;
+    res.r0 = r0;
+    res.r1 = r1;
+    res.r5 = r5;
+    if (c) {
+        if (v) { res.cmpA = 0x80000000u; res.cmpB = 1u; }          /* C=1 V=1 */
+        else   { res.cmpA = 0u;          res.cmpB = 0u; }          /* C=1 V=0 */
+    } else {
+        if (v) { res.cmpA = 0x7FFFFFFFu; res.cmpB = 0xFFFFFFFFu; } /* C=0 V=1 */
+        else   { res.cmpA = 0u;          res.cmpB = 1u; }          /* C=0 V=0 */
+    }
+    res.nzValue = nzValue;
+    return res;
+}
+
+/* N and Z of a flag-setting result: Z if zero, else N from the sign. */
+static u32 nz_value_for(bool z, bool n) {
+    if (z)
+        return 0;
+    return n ? 0x80000000u : 1u;
+}
+
+/* The object is on the same side as the player: react to its current action. */
+static RenderBlindResult same_side_result(u32 obj, u32 alliance) {
+    u32 curAction = LD8(obj + oBattleObject_CurAction);
+    u32 actorType;
+    call_dispatch_801DA48_result_handleRenderBlindForSpecificObjectsMaybe_80169BE d48;
+    u32 flags;
+    call_dispatch_801DACC_result_handleRenderBlindForSpecificObjectsMaybe_80169BE d;
+
+    if (curAction == 0)
+        return compare_result(curAction, alliance, obj, curAction, 0);
+
+    actorType = LD8(LD32(obj + oBattleObject_AIDataPtr) + oAIData_ActorType);
+    if (actorType != ACTOR_TYPE_SPECIAL)
+        return compare_result(actorType, alliance, obj, actorType, ACTOR_TYPE_SPECIAL);
+
+    d48 = call_dispatch_801DA48_handleRenderBlindForSpecificObjectsMaybe_80169BE(BLIND_DISPATCH_ARG);
+    flags = call_object_getFlag_handleRenderBlindForSpecificObjectsMaybe_80169BE(d48.r5);
+    if ((flags & OBJ_STATE_BLIND_BIT) == 0)
+        return carry_overflow_result(flags, OBJ_STATE_BLIND_BIT, d48.r5,
+                                     d48.c, d48.v, flags & OBJ_STATE_BLIND_BIT);
+
+    d = call_dispatch_801DACC_handleRenderBlindForSpecificObjectsMaybe_80169BE(BLIND_DISPATCH_ARG);
+    return carry_overflow_result(d.r0, d.r1, d.r5, d.c, d.v, nz_value_for(d.z, d.n));
+}
+
+/* The object is on the other side: look up the player of the opposite alliance. */
+static RenderBlindResult other_side_result(u32 obj, u32 alliance) {
+    call_battle_findPlayer_result_handleRenderBlindForSpecificObjectsMaybe_80169BE found = call_battle_findPlayer_handleRenderBlindForSpecificObjectsMaybe_80169BE(alliance ^ 1u);
+    u32 flags;
+    u32 cleared;
+
+    /* No such player: r5 keeps the value findPlayer left, since nothing restores it. */
+    if (found.r0 == 0)
+        return carry_overflow_result(found.r0, found.r1, found.r5,
+                                     found.c, found.v, found.r0);
+
+    flags = call_object_getFlag_handleRenderBlindForSpecificObjectsMaybe_80169BE(found.r0);
+    if ((flags & OBJ_STATE_BLIND_BIT) == 0)
+        return carry_overflow_result(flags, OBJ_STATE_BLIND_BIT, obj,
+                                     found.c, found.v, flags & OBJ_STATE_BLIND_BIT);
+
+    /* Clear the blind bit on the object itself (r5 is restored to obj). */
+    cleared = LD8(obj + oObjectHeader_Flags) & ~OBJ_HEADER_BLIND_BIT;
+    ST8(obj + oObjectHeader_Flags, cleared);
+    return carry_overflow_result(cleared, OBJ_HEADER_BLIND_BIT, obj,
+                                 found.c, found.v, cleared);
+}
+
+static RenderBlindResult render_blind_for_object(u32 obj, u32 battleToolkit) {
+    u32 battleState;
+    u32 playerSide;
+    u32 alliance;
+
+    /* Set the blind bit when the time-stop check reports Z set. */
+    if (call_battle_isTimeStop_handleRenderBlindForSpecificObjectsMaybe_80169BE().z)
+        ST8(obj + oObjectHeader_Flags,
+            LD8(obj + oObjectHeader_Flags) | OBJ_HEADER_BLIND_BIT);
+
+    battleState = LD32(battleToolkit + oToolkit_BattleStatePtr);
+    playerSide = LD8(battleState + oBattleState_PlayerSide);
+    alliance = LD8(obj + oBattleObject_Alliance);
+    if (playerSide == alliance)
+        return same_side_result(obj, alliance);
+    return other_side_result(obj, alliance);
+}
+
+Next handleRenderBlindForSpecificObjectsMaybe_80169BE(void) {
+    RenderBlindResult res = render_blind_for_object(R5, R10);
+    R0 = res.r0;
+    R1 = res.r1;
+    R5 = res.r5;
+    SET_FLAGS_CMP(res.cmpA, res.cmpB);  /* final C and V */
+    SET_FLAGS_NZ(res.nzValue);          /* final N and Z; keeps C and V */
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_initAndRunAI_8016B02 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_clearFlag has no typed C interface yet */
