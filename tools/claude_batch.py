@@ -348,11 +348,20 @@ def run_suite(st: dict[str, Any], prefix: str, blocked: str, routes: str = "") -
     return ok, failed, tag
 
 
+def route_frames(route: str) -> int:
+    """Game frames a route runs: its end frame minus its section start (tools/traces/routes.tsv, columns 2 and 4)."""
+    for line in (ROOT / "tools/traces/routes.tsv").read_text().splitlines():
+        f = line.split("\t")
+        if f[0] == route and len(f) > 1 and f[1].isdigit():
+            return int(f[1]) - (int(f[3]) if len(f) > 3 and f[3].isdigit() else 0)
+    return 10 ** 9
+
+
 def bisect(st: dict[str, Any], batch: list[str], routes: list[str], blocked: str) -> str | None:
     """Halve the installed functions that the failing routes run until one is left."""
     import coverage
     import funcindex
-    shorts = [r for r in routes if r.startswith("scn_")][:4] or routes[:3]
+    shorts = sorted(routes, key=route_frames)[:3]
     maps = coverage.load_maps(str(ROOT / "build/intervene/exec-maps-spare"))
     find = funcindex.unit_finder(funcindex.unit_ranges(funcindex.LIFTED_DIR))
     hit: set[str] = set()
