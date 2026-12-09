@@ -3398,6 +3398,53 @@ Next next_exitToMap_811F728(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_resetAndInitScene ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_mainState_resetGameAndGoto28_8005524_result;
+/* register form: generated wrapper: mainState_resetGameAndGoto28_8005524 has no typed C interface yet */
+static inline call_mainState_resetGameAndGoto28_8005524_result call_mainState_resetGameAndGoto28_8005524(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(mainState_resetGameAndGoto28_8005524);
+    return (call_mainState_resetGameAndGoto28_8005524_result){ R2, R3, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_battle_initScene_8129248_result;
+/* register form: generated wrapper: battle_initScene_8129248 has no typed C interface yet */
+static inline call_battle_initScene_8129248_result call_battle_initScene_8129248(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_initScene_8129248);
+    return (call_battle_initScene_8129248_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Reset the game state, then point the submenu state byte at 0x18 and run the scene init.
+ * The original's push/pop of lr is handled by RETURN_TO_CALLER(). The results of
+ * battle_initScene (r0, r1, nz, c, v) are left in place by its wrapper call. */
+static void reset_and_init_scene(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    /* mainState_resetGameAndGoto28_8005524 may change r10 (the toolkit pointer) and r5. */
+    call_mainState_resetGameAndGoto28_8005524_result after_reset =
+        call_mainState_resetGameAndGoto28_8005524(r4, r5, r6, r7, r9, r11, r12);
+
+    /* Set the submenu state byte of the toolkit to 0x18. */
+    u32 toolkit = after_reset.r10;
+    u32 submenu_ptr = LD32(toolkit + oToolkit_SubmenuPtr);
+    ST8(submenu_ptr, 0x18);
+
+    /* Initialise the battle scene with the r5 value the reset left behind. */
+    call_battle_initScene_8129248(after_reset.r5);
+}
+
+/* battle_resetAndInitScene: r4 r5 r6 r7 r9 r10 r11 r12 lr in -> r0 r1 nz c v out */
+Next battle_resetAndInitScene(void) {
+    reset_and_init_scene(R4, R5, R6, R7, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
 /* ── SubMenuControl ── */
 /* Screen ids of the pause ("sub") menu. The submenu state stores the id as a
  * byte offset into the screen handler jump table, so the ids step by 4; the

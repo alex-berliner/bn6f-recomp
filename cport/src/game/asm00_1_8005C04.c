@@ -3337,6 +3337,84 @@ Next sub_8007B80(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_runFrame_8007B9C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_fifo_resetWriteCounter_800A01C_result;
+/* register form: generated wrapper: fifo_resetWriteCounter_800A01C has no typed C interface yet */
+static inline call_fifo_resetWriteCounter_800A01C_result call_fifo_resetWriteCounter_800A01C(void) {
+    GUEST_CALL(fifo_resetWriteCounter_800A01C);
+    return (call_fifo_resetWriteCounter_800A01C_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_RunBattleObjectLogic_result;
+/* register form: generated wrapper: RunBattleObjectLogic has no typed C interface yet */
+static inline call_RunBattleObjectLogic_result call_RunBattleObjectLogic(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(RunBattleObjectLogic);
+    return (call_RunBattleObjectLogic_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_panel_800BFC4_result;
+/* register form: generated wrapper: panel_800BFC4 has no typed C interface yet */
+static inline call_panel_800BFC4_result call_panel_800BFC4(u32 r6) {
+    R6 = r6;
+    GUEST_CALL(panel_800BFC4);
+    return (call_panel_800BFC4_result){ R4, R5, R6, R7, R10 };
+}
+
+/* register form: generated wrapper: sprite_setRenderFlushState_80027B4 has no typed C interface yet */
+static inline void call_sprite_setRenderFlushState_80027B4(void) {
+    GUEST_CALL(sprite_setRenderFlushState_80027B4);
+}
+
+/* register form: generated wrapper: sprite_resetPaletteCount_800286C has no typed C interface yet */
+static inline void call_sprite_resetPaletteCount_800286C(void) {
+    GUEST_CALL(sprite_resetPaletteCount_800286C);
+}
+
+/* battle_runFrame_8007B9C: 08007B9C-08007BD0 THUMB, bn6f asm00_1.s:10531
+ * One battle frame: reset the FIFO write counter, run the handler for the current
+ * StatePhase, run battle object logic, panels and sprite setup, reset the FIFO again.
+ * Assumes the state handler leaves r2 r3 r8 r9 r11 r12 as they were on entry; the
+ * adapter passes those values in. If the test shows otherwise, the handler's
+ * register effects need to be modeled. */
+
+/* Calls the state handler at handler_address with the phase in r0.
+ * register form: the handler is reached through a code address (mov lr, pc; bx r1). */
+static void call_state_handler(u32 phase, u32 handler_address) {
+    GUEST_CALL_ADDR(handler_address);
+}
+
+static void battle_run_frame(u32 battle_state, u32 logic_r2, u32 logic_r3,
+                             u32 logic_r8, u32 logic_r9, u32 logic_r11, u32 logic_r12) {
+    call_fifo_resetWriteCounter_800A01C();
+
+    /* The handler table is indexed by the state phase byte. */
+    u32 phase = LD8(battle_state + oBattleState_StatePhase);
+    u32 handler_address = LD32(A_off_8007BC8 + phase);
+    call_state_handler(phase, handler_address);
+
+    /* Object logic returns the r6 value that the panel step needs. */
+    call_RunBattleObjectLogic_result logic =
+        call_RunBattleObjectLogic(logic_r2, logic_r3, logic_r8, logic_r9, logic_r11, logic_r12);
+    call_panel_800BFC4(logic.r6);
+
+    call_sprite_setRenderFlushState_80027B4();
+    call_sprite_resetPaletteCount_800286C();
+    call_fifo_resetWriteCounter_800A01C();
+}
+
+/* Thin adapter: r5 is the battle state pointer. Outputs are left by the callees. */
+Next battle_runFrame_8007B9C(void) {
+    battle_run_frame(R5, R2, R3, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_stateCountdownTick_8007BD0 ── */
 /* Countdown timer values used by the countdown tick. */
 #define COUNTDOWN_FRAMES        10

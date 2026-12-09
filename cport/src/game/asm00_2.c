@@ -3684,6 +3684,36 @@ Next battle_callActorActionHandler_801102A(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_runObjectTeardownByNameID ── */
+/* battle_runObjectTeardownByNameID (08011044): looks up the teardown handler for
+ * (kind, slot) in a two-level table and calls it with kind*4 in r0 and slot*4 in r1.
+ *   row     = LD32(off_801105C + kind*4)
+ *   handler = LD32(row + slot*4)     (thumb address; the original branches with r2 = handler)
+ * The results are whatever the handler leaves in r1-r12, lr, c and v.
+ * Not reproduced: the original's lsl sets C from bit 30 of the slot index before the
+ * branch. A handler that sets no flags (nullsub_43) therefore returns the input C here
+ * rather than that bit. Slot indices are small, so bit 30 is normally 0. */
+
+/* register form: calls a guest code address (mov lr, pc; bx rN). The original has
+ * R2 = handler when it branches, so R2 is set here before the call. */
+static void call_guest_handler(u32 handler, u32 kind_index, u32 slot_index) {
+    R0 = kind_index;
+    R1 = slot_index;
+    R2 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+static void teardown_run(u32 kind, u32 slot) {
+    u32 row = LD32(A_off_801105C + kind * 4);
+    u32 handler = LD32(row + slot * 4);
+    call_guest_handler(handler, kind * 4, slot * 4);
+}
+
+Next battle_runObjectTeardownByNameID(void) {
+    teardown_run(R0, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_object_detachRelatedObject2_80111B8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_battle_objectSetStateActionPhase8_result_battle_object_detachRelatedObject2_80111B8;

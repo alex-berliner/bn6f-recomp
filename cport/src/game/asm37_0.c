@@ -772,6 +772,36 @@ Next battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_resetIOPadScratchEntries_813BE8C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_resetIOPadScratchEntries_813BE8C;
+/* register form: generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC has no typed C interface yet */
+static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_resetIOPadScratchEntries_813BE8C call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_resetIOPadScratchEntries_813BE8C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(toolkit_getUnk2004190EntryPtr_813B9FC);
+    return (call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_resetIOPadScratchEntries_813BE8C){ R0 };
+}
+
+/* battle_resetIOPadScratchEntries_813BE8C: 0813BE8C-0813BEA8 THUMB, bn6f asm37_0.s:1199
+ *
+ * Visits the 0x31 IO pad scratch entries in turn by fetching each entry pointer.
+ * The original tests the first halfword of each entry, but both branches of that
+ * test continue to the same place, so the test is dropped. Its result is never
+ * used either, since the original pops r7 from the stack before returning, so r7
+ * comes back unchanged.
+ */
+static u32 battle_resetIOPadScratchEntries(u32 r7_on_entry) {
+    for (u32 entry_index = 0; entry_index < 0x31; entry_index++) {
+        call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_resetIOPadScratchEntries_813BE8C(entry_index);
+    }
+    return r7_on_entry;
+}
+
+Next battle_resetIOPadScratchEntries_813BE8C(void) {
+    R7 = battle_resetIOPadScratchEntries(R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_813BEA8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ByteFill has no typed C interface yet */

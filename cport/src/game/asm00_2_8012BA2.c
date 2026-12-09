@@ -297,6 +297,43 @@ Next battleObject_playerAIUpdate_8012E74(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_runPwrAtkRelated_8012EA0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_pwrAtkRelated_readsFromJoypad_8012FC8_result;
+/* register form: generated wrapper: pwrAtkRelated_readsFromJoypad_8012FC8 has no typed C interface yet */
+static inline call_pwrAtkRelated_readsFromJoypad_8012FC8_result call_pwrAtkRelated_readsFromJoypad_8012FC8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(pwrAtkRelated_readsFromJoypad_8012FC8);
+    return (call_pwrAtkRelated_readsFromJoypad_8012FC8_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+/* battle_runPwrAtkRelated_8012EA0 is a pure tail forward: push lr; bl readsFromJoypad; pop pc.
+ * Its registers come straight from the callee, so the port only passes r5 through and
+ * copies the callee's results back. r10 is returned as the callee left it. */
+
+typedef struct {
+    u32 r5, r8, r9, r10, r11, r12;
+} PwrAtkRegs;
+
+static PwrAtkRegs run_pwrAtkRelated_readsFromJoypad(u32 input_r5) {
+    call_pwrAtkRelated_readsFromJoypad_8012FC8_result res =
+        call_pwrAtkRelated_readsFromJoypad_8012FC8(input_r5);
+    PwrAtkRegs out = { res.r5, res.r8, res.r9, res.r10, res.r11, res.r12 };
+    return out;
+}
+
+/* battle_runPwrAtkRelated_8012EA0 (08012EA0): inputs r5 r10 lr; outputs r5 r8 r9 r10 r11 r12 */
+Next battle_runPwrAtkRelated_8012EA0(void) {
+    PwrAtkRegs out = run_pwrAtkRelated_readsFromJoypad(R5);
+    R5 = out.r5;
+    R8 = out.r8;
+    R9 = out.r9;
+    R10 = out.r10;
+    R11 = out.r11;
+    R12 = out.r12;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_clearPwrAtkState_8012EA8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3; } call_ClearAIData_Unk_44_Flag_result_battleObject_clearPwrAtkState_8012EA8;
@@ -2939,6 +2976,43 @@ static void timer_reset_and_start(void) {
 /* timer_resetAndStart_801482C: no register inputs or outputs beyond the return address. */
 Next timer_resetAndStart_801482C(void) {
     timer_reset_and_start();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_runControllerStep_801483C ── */
+/* Calls the controller handler selected by the state byte at dword_20367F0.
+ * The handler reads its context from r5-r7, which the original sets before the
+ * jump and restores afterwards via pop, so the caller's values are kept. */
+
+/* register form: the handler takes its context in r5-r7 (r0 = state byte, r5 =
+ * dword_20367F0, r6 = +8, r7 = +0x18). C cannot pass these through the table call,
+ * so they are set here and the caller's r5-r7 are restored before returning. */
+static u32 call_controller_handler(u32 handler, u32 state) {
+    u32 saved5 = R5, saved6 = R6, saved7 = R7;
+    R0 = state;
+    R5 = A_dword_20367F0;
+    R6 = A_dword_20367F0 + 8;
+    R7 = A_dword_20367F0 + 0x18;
+    GUEST_CALL_ADDR(handler);
+    u32 result = R0;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
+    return result;
+}
+
+static u32 run_controller_step(void) {
+    u32 state = LD8(A_dword_20367F0);
+    /* The index is the raw state byte, not scaled by 4, as the original indexes the table. */
+    u32 handler = LD32(A_off_8014860 + state);
+    call_controller_handler(handler, state);
+    /* The original's final ldrb reads byte_20367F4 relative to r5, which is dword_20367F0. */
+    return LD8(A_byte_20367F4);
+}
+
+/* battle_runControllerStep_801483C: 0801483C-0801486C THUMB */
+Next battle_runControllerStep_801483C(void) {
+    R0 = run_controller_step();
     RETURN_TO_CALLER();
 }
 

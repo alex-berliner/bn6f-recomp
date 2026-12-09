@@ -1114,6 +1114,65 @@ Next battle_setupAIAttack0_810F44C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_resetLinkedChildTimersAndUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_battle_ResetObjectTimerTo8_80C4072_result_battle_resetLinkedChildTimersAndUpdate;
+/* register form: generated wrapper: battle_ResetObjectTimerTo8_80C4072 has no typed C interface yet */
+static inline call_battle_ResetObjectTimerTo8_80C4072_result_battle_resetLinkedChildTimersAndUpdate call_battle_ResetObjectTimerTo8_80C4072_battle_resetLinkedChildTimersAndUpdate(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_ResetObjectTimerTo8_80C4072);
+    return (call_battle_ResetObjectTimerTo8_80C4072_result_battle_resetLinkedChildTimersAndUpdate){ R1 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_resetLinkedChildTimersAndUpdate;
+/* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
+static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_resetLinkedChildTimersAndUpdate call_battle_objectUpdateDispatchPhase_80165C2_battle_resetLinkedChildTimersAndUpdate(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_resetLinkedChildTimersAndUpdate){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_resetLinkedChildTimersAndUpdate (0x08110518)
+ * In phase 0, clear both linked child timers, resetting each non-zero child
+ * to 8 first. Then run the object's dispatch update in every phase.
+ * The dispatch call leaves all result registers in place, so the adapter
+ * writes no outputs of its own. */
+static void reset_linked_child_timers_and_update(u32 obj, u32 r2, u32 r3, u32 r4,
+                                                 u32 r6, u32 r7, u32 r8, u32 r9,
+                                                 u32 r11, u32 r12) {
+    if (LD8(obj + oBattleObject_CurPhase) == 0) {
+        ST32(obj + (oBattleObject_ExtraVars + 8), 0);
+
+        u32 childA = LD32(obj + (oBattleObject_ExtraVars + 0xC));
+        if (childA != 0) {
+            call_battle_ResetObjectTimerTo8_80C4072_battle_resetLinkedChildTimersAndUpdate(childA);
+            ST32(obj + (oBattleObject_ExtraVars + 0xC), 0);
+        }
+
+        u32 childB = LD32(obj + (oBattleObject_ExtraVars + 4));
+        if (childB != 0) {
+            call_battle_ResetObjectTimerTo8_80C4072_battle_resetLinkedChildTimersAndUpdate(childB);
+            ST32(obj + (oBattleObject_ExtraVars + 4), 0);
+        }
+    }
+
+    call_battle_objectUpdateDispatchPhase_80165C2_battle_resetLinkedChildTimersAndUpdate(r2, r3, r4, obj, r6, r7, r8, r9, r11, r12);
+}
+
+Next battle_resetLinkedChildTimersAndUpdate(void) {
+    reset_linked_child_timers_and_update(R5, R2, R3, R4, R6, R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_clearExtraVarsTimers ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_battle_ResetObjectTimerTo8_80C4072_result;
@@ -4460,6 +4519,134 @@ Next ai_prepareTargetedAttack(void) {
         R4, R5, R6, R7, R1, R8, R9, R10, R11, R12);
     R1 = res.r1, R5 = res.r5, R8 = res.r8, R9 = res.r9,
         R10 = res.r10, R11 = res.r11, R12 = res.r12;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_randFilteredPanelXY ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r6, r7; } call_object_getPanelsExceptCurrentFiltered_result;
+/* register form: generated wrapper: object_getPanelsExceptCurrentFiltered has no typed C interface yet */
+static inline call_object_getPanelsExceptCurrentFiltered_result call_object_getPanelsExceptCurrentFiltered(u32 r2, u32 r3, u32 r5, u32 r7) {
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(object_getPanelsExceptCurrentFiltered);
+    return (call_object_getPanelsExceptCurrentFiltered_result){ R0, R2, R3, R4, R6, R7 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_object_filterRebasedPanelRefs_8112426_result;
+/* register form: generated wrapper: object_filterRebasedPanelRefs_8112426 has no typed C interface yet */
+static inline call_object_filterRebasedPanelRefs_8112426_result call_object_filterRebasedPanelRefs_8112426(u32 r0, u32 r5, u32 r7) {
+    R0 = r0;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(object_filterRebasedPanelRefs_8112426);
+    return (call_object_filterRebasedPanelRefs_8112426_result){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; } call_battle_getHighestHpPanelCoordsOnParamPanel_result;
+/* register form: generated wrapper: battle_getHighestHpPanelCoordsOnParamPanel has no typed C interface yet */
+static inline call_battle_getHighestHpPanelCoordsOnParamPanel_result call_battle_getHighestHpPanelCoordsOnParamPanel(u32 r4, u32 r5, u32 r6, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_getHighestHpPanelCoordsOnParamPanel);
+    return (call_battle_getHighestHpPanelCoordsOnParamPanel_result){ R0, R1, R2, R3, R5 };
+}
+
+typedef struct { u32 r0, r2, r3; } call_GetPositiveSignedRNG_result_battle_randFilteredPanelXY;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result_battle_randFilteredPanelXY call_GetPositiveSignedRNG_battle_randFilteredPanelXY(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result_battle_randFilteredPanelXY){ R0, R2, R3 };
+}
+
+/* battle_randFilteredPanelXY (0x081123EC).
+ * Picks a random candidate panel. Returns r0 = slot & 7 and r1 = slot >> 4 from a
+ * byte in the 0x24-byte stack list, or r0 = 0 with r1 from the highest-HP search when
+ * there are no candidates. r4, r6 and r7 are restored to their entry values, as the
+ * original's pop does. */
+
+typedef struct {
+    u32 r0, r1, r4, r5, r6, r7;
+} RandFilteredPanelResult;
+
+/* BIOS Div (SWI 6): R0 = num / den, R1 = num % den, R3 = |quotient|.
+ * Returns the remainder. It is computed as num - quotient * den, which is exact in 32-bit
+ * arithmetic, because the helper returns only R0. */
+static u32 bios_div_remainder_battle_randFilteredPanelXY(u32 num, u32 den) {
+    /* register form: BIOS Div takes its operands in R0/R1 */
+    R0 = num;
+    R1 = den;
+    swi_call(6);
+    return num - R0 * den;
+}
+
+static RandFilteredPanelResult battle_pickRandomFilteredPanel(u32 saved_r4, u32 r5, u32 saved_r6, u32 saved_r7) {
+    RandFilteredPanelResult res;
+
+    /* register form: the candidate list is written to a 0x24-byte stack buffer whose guest
+     * address is passed to callees. The frame is 0x34 bytes (the original's register save
+     * area plus the buffer), so the buffer sits at the same address. The saved registers
+     * are passed in and returned instead of being stored and reloaded. */
+    SP -= 0x34;
+    u32 buf = SP;
+
+    /* Collect the candidate panels into buf. count is the number of candidates. */
+    call_object_getPanelsExceptCurrentFiltered_result panels =
+        call_object_getPanelsExceptCurrentFiltered(0x800000, 0, r5, buf);
+    u32 count = panels.r0;
+    u32 r4w = panels.r4, r5w = r5, r6w = panels.r6, r7w = panels.r7;
+
+    /* Drop candidates that are filtered out. */
+    if (count != 0) {
+        call_object_filterRebasedPanelRefs_8112426_result filtered =
+            call_object_filterRebasedPanelRefs_8112426(count, r5w, r7w);
+        count = filtered.r0;
+        r4w = filtered.r4;
+        r5w = filtered.r5;
+        r6w = filtered.r6;
+        r7w = filtered.r7;
+    }
+
+    res.r1 = 0;
+    if (count == 0) {
+        /* No candidates: fall back to the highest-HP panel on the param panel. */
+        call_battle_getHighestHpPanelCoordsOnParamPanel_result hi =
+            call_battle_getHighestHpPanelCoordsOnParamPanel(r4w, r5w, r6w, r7w);
+        count = hi.r0;
+        r5w = hi.r5;
+        res.r1 = hi.r1;
+    }
+
+    res.r4 = saved_r4;
+    res.r5 = r5w;
+    res.r6 = saved_r6;
+    res.r7 = saved_r7;
+
+    if (count == 0) {
+        res.r0 = 0;
+    } else {
+        /* Pick a slot: RNG modulo the candidate count indexes the 0x10-byte list. */
+        call_GetPositiveSignedRNG_result_battle_randFilteredPanelXY rng = call_GetPositiveSignedRNG_battle_randFilteredPanelXY();
+        u32 slotIndex = bios_div_remainder_battle_randFilteredPanelXY(rng.r0, count);
+        u32 slot = LD8(buf + 0x10 + slotIndex);
+        res.r0 = slot & 0x7;
+        res.r1 = slot >> 4;
+    }
+
+    SP += 0x34;
+    return res;
+}
+
+/* Thin adapter. r7 is not an input of the contract. It is passed in only because the
+ * original's pop restores its entry value, so the typed function returns it unchanged. */
+Next battle_randFilteredPanelXY(void) {
+    RandFilteredPanelResult res = battle_pickRandomFilteredPanel(R4, R5, R6, R7);
+    R0 = res.r0; R1 = res.r1; R4 = res.r4;
+    R5 = res.r5; R6 = res.r6; R7 = res.r7;
     RETURN_TO_CALLER();
 }
 

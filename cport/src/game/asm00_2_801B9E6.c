@@ -4448,6 +4448,72 @@ Next battle_setFlagBits200_801E144(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_playBeastOutSequence_801E15C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_flags_clearBits_eStruct2035280_801BED6_result;
+/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
+static inline call_flags_clearBits_eStruct2035280_801BED6_result call_flags_clearBits_eStruct2035280_801BED6(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
+    return (call_flags_clearBits_eStruct2035280_801BED6_result){ R1, R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_801DACC_result_battle_playBeastOutSequence_801E15C;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result_battle_playBeastOutSequence_801E15C call_dispatch_801DACC_battle_playBeastOutSequence_801E15C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result_battle_playBeastOutSequence_801E15C){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_QueueGFXTransfersInList_result_battle_playBeastOutSequence_801E15C;
+/* register form: generated wrapper: QueueGFXTransfersInList has no typed C interface yet */
+static inline call_QueueGFXTransfersInList_result_battle_playBeastOutSequence_801E15C call_QueueGFXTransfersInList_battle_playBeastOutSequence_801E15C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(QueueGFXTransfersInList);
+    return (call_QueueGFXTransfersInList_result_battle_playBeastOutSequence_801E15C){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_801DA48_result_battle_playBeastOutSequence_801E15C;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result_battle_playBeastOutSequence_801E15C call_dispatch_801DA48_battle_playBeastOutSequence_801E15C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result_battle_playBeastOutSequence_801E15C){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result_battle_playBeastOutSequence_801E15C;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_playBeastOutSequence_801E15C call_PlaySoundEffect_battle_playBeastOutSequence_801E15C(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_playBeastOutSequence_801E15C){ R1, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Sound effect played as a beast comes out. */
+#define SOUND_BEAST_OUT 0x9F
+
+/* Starts the beast-out sequence: sets the two bit flags, queues the GFX transfers,
+ * then plays the beast-out sound. The final call's flags are left for the caller. */
+static void play_beast_out_sequence(void) {
+    call_flags_clearBits_eStruct2035280_801BED6(1u << 16);
+    call_dispatch_801DACC_battle_playBeastOutSequence_801E15C(1u << 16);
+    call_QueueGFXTransfersInList_battle_playBeastOutSequence_801E15C(A_off_801E188);
+
+    /* The sound call takes r2 as an argument, so pass on the r2 that the
+     * previous dispatch left behind. */
+    call_dispatch_801DA48_result_battle_playBeastOutSequence_801E15C dispatch = call_dispatch_801DA48_battle_playBeastOutSequence_801E15C(1u << 9);
+    call_PlaySoundEffect_battle_playBeastOutSequence_801E15C(SOUND_BEAST_OUT, dispatch.r2);
+}
+
+/* battle_playBeastOutSequence_801E15C: 0801E15C-0801E1A4 THUMB.
+ * Takes no arguments; returns to LR. */
+Next battle_playBeastOutSequence_801E15C(void) {
+    play_beast_out_sequence();
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_redrawCommandMenuWindow_801E1A4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; bool v; } call_call_sub_3005EBA_result;

@@ -5536,6 +5536,38 @@ Next battleObject_initProjectileFromTable_80CA2D4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_playSideVariantAnim ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5, r6, r7; } call_sub_80CA4D8_result;
+/* register form: generated wrapper: sub_80CA4D8 has no typed C interface yet */
+static inline call_sub_80CA4D8_result call_sub_80CA4D8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(sub_80CA4D8);
+    return (call_sub_80CA4D8_result){ R1, R2, R3, R5, R6, R7 };
+}
+
+/* Play the side-variant animation for a battle object.
+ * The animation index is (Alliance XOR DirectionFlip) * 5 + 1, passed with table set 3
+ * and the fixed parameter 0x100000. The callee sets r1, r3, r5 and r6 on return. */
+static void play_side_variant_anim(u32 battle_object, u32 arg2, u32 arg4, u32 arg6) {
+    u32 alliance = LD8(battle_object + oBattleObject_Alliance);
+    u32 dir_flip = LD8(battle_object + oBattleObject_DirectionFlip);
+    u32 variant = (alliance ^ dir_flip) * 5 + 1;
+    (void)call_sub_80CA4D8(variant, 3, arg2, 0x10u << 16, arg4, battle_object, arg6);
+}
+
+/* battle_playSideVariantAnim: r5 = battle object; r2, r4 and r6 are passed through. */
+Next battle_playSideVariantAnim(void) {
+    play_side_variant_anim(R5, R2, R4, R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_0x33_80CA544 ── */
 /* Dispatch a battle object's current state through a three-entry jump table,
  * then update its sprite. The state byte is a direct offset into the table
@@ -18379,6 +18411,31 @@ static void timefreeze_dispatch(u32 r3, u32 r4, u32 r5, u32 r6, u32 r7,
 /* t4_0x3_80E0710 (r5 = battle object): timefreeze state trampoline */
 Next t4_0x3_80E0710(void) {
     timefreeze_dispatch(R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, LR);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_runCustomScreenPhase ── */
+/* Calls the object's action handler: r0 = action byte, r1 = handler address.
+ * Its guest call clobbers LR, so it is saved here and restored before returning to our caller. */
+static void call_action_handler_battle_runCustomScreenPhase(u32 action, u32 handler) {
+    u32 return_lr = LR;   /* register form: the guest call overwrites LR; restore it afterwards */
+    R0 = action;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+    LR = return_lr;
+}
+
+/* Looks up the handler for the object's current action in the table at A_off_80E0744
+ * (indexed by the raw action byte, as the original does) and runs it. */
+static void run_custom_screen_phase(u32 battle_object) {
+    u32 action = LD8(battle_object + oBattleObject_CurAction);
+    u32 handler = LD32(A_off_80E0744 + action);
+    call_action_handler_battle_runCustomScreenPhase(action, handler);
+}
+
+/* battle_runCustomScreenPhase(r5 = battle object) */
+Next battle_runCustomScreenPhase(void) {
+    run_custom_screen_phase(R5);
     RETURN_TO_CALLER();
 }
 

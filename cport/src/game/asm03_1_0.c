@@ -399,6 +399,55 @@ Next onUpdateInRealWorld_8033A96(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_runStartAnimFrame ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamByFrameIndex_8033B80_result_battle_runStartAnimFrame;
+/* register form: generated wrapper: sprite_queueOamByFrameIndex_8033B80 has no typed C interface yet */
+static inline call_sprite_queueOamByFrameIndex_8033B80_result_battle_runStartAnimFrame call_sprite_queueOamByFrameIndex_8033B80_battle_runStartAnimFrame(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_queueOamByFrameIndex_8033B80);
+    return (call_sprite_queueOamByFrameIndex_8033B80_result_battle_runStartAnimFrame){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_battle_runStartAnimFrame;
+/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
+static inline call_battle_drawBattleStartOverlay_8033F80_result_battle_runStartAnimFrame call_battle_drawBattleStartOverlay_8033F80_battle_runStartAnimFrame(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
+    return (call_battle_drawBattleStartOverlay_8033F80_result_battle_runStartAnimFrame){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r10; } call_updateChipSlotGfx_8033C68_result;
+/* register form: generated wrapper: updateChipSlotGfx_8033C68 has no typed C interface yet */
+static inline call_updateChipSlotGfx_8033C68_result call_updateChipSlotGfx_8033C68(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(updateChipSlotGfx_8033C68);
+    return (call_updateChipSlotGfx_8033C68_result){ R10 };
+}
+
+/* battle_runStartAnimFrame (08033AB0): draws one frame of the battle start animation.
+ * Queues the start sprite frame 0, draws the start overlay, then updates the chip slot
+ * graphics. Each callee's r5 result feeds the next call, as in the original. */
+static void run_start_anim_frame(u32 anim_state) {
+    u32 state = anim_state;
+
+    /* Queue sprite frame 0 for the start animation. */
+    state = call_sprite_queueOamByFrameIndex_8033B80_battle_runStartAnimFrame(0, state).r5;
+
+    /* Draw the start overlay (frame 0). */
+    state = call_battle_drawBattleStartOverlay_8033F80_battle_runStartAnimFrame(0).r5;
+
+    /* Refresh the chip slot graphics using the current animation state. */
+    call_updateChipSlotGfx_8033C68(state);
+}
+
+/* battle_runStartAnimFrame: r5 = animation state; r10 is set by the chip slot update. */
+Next battle_runStartAnimFrame(void) {
+    run_start_anim_frame(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_resetState_8033AC4 ── */
 /* battle_resetState_8033AC4: reset/initialize the battle object state (self in r5 = *S2011E30).
  * Runs the four initialization steps in order:

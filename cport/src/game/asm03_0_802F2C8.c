@@ -1543,6 +1543,97 @@ Next sub_8030E14(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_runTextboxUpdateAndSetStateBit1_8030F04 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r6, r7; } call_battleObject_collisionProjectRay_8031048_result;
+/* register form: generated wrapper: battleObject_collisionProjectRay_8031048 has no typed C interface yet */
+static inline call_battleObject_collisionProjectRay_8031048_result call_battleObject_collisionProjectRay_8031048(u32 r2, u32 r3, u32 r6, u32 r7) {
+    R2 = r2;
+    R3 = r3;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battleObject_collisionProjectRay_8031048);
+    return (call_battleObject_collisionProjectRay_8031048_result){ R2, R6, R7 };
+}
+
+/* Results of battle_runTextboxUpdateAndSetStateBit1_8030F04, one field per output register. */
+typedef struct {
+    u32 r0;   /* second offset on success, 0 on a miss */
+    u32 r1;   /* first offset on success, 0 on a miss */
+    u32 r4;   /* second offset on success, the edge product on a miss */
+    u32 r6;   /* second ray's r6 on success, segment dx on a miss */
+    u32 r7;   /* second ray's r7 on success, segment dy on a miss */
+    u32 r8;   /* first offset on success, the mode argument on a miss */
+    u32 r9;   /* second offset on success, the caller's r9 on a miss */
+} TextboxRayResult;
+
+/* Offsets of the two box corners inside the guest box structure. */
+enum {
+    BOX_A_X = 0x0,
+    BOX_A_Y = 0x4,
+    BOX_B_X = 0xC,
+    BOX_B_Y = 0x10
+};
+
+/* Early exit when a corner test fails. The original leaves the segment
+ * deltas in r6/r7, the mode in r8, the caller's r9 untouched, and the
+ * corner's edge product (corner_y * dy) in r4. */
+static TextboxRayResult textbox_miss(u32 edge_product, u32 dx, u32 dy, u32 mode, u32 r9_in) {
+    TextboxRayResult res = { 0, 0, edge_product, dx, dy, mode, r9_in };
+    return res;
+}
+
+/* Tests the segment (start -> end) against the box, then casts two rays across it. */
+static TextboxRayResult textbox_projectRaysAcrossSegment(u32 box, u32 start_x, u32 start_y,
+                                                         u32 end_x, u32 end_y,
+                                                         u32 mode, u32 r9_in) {
+    u32 dx = end_x - start_x;
+    u32 dy = end_y - start_y;
+    u32 c = start_y * start_x - end_y * end_x;
+
+    /* Corner A must be on the positive side of the segment. */
+    u32 ax = LD32(box + BOX_A_X);
+    u32 ay_dy = LD32(box + BOX_A_Y) * dy;
+    if ((s32)(c + ax * dx + ay_dy) <= 0)
+        return textbox_miss(ay_dy, dx, dy, mode, r9_in);
+
+    /* Mode 1 skips the corner B test. */
+    if (mode != 1) {
+        u32 bx = LD32(box + BOX_B_X);
+        u32 by_dy = LD32(box + BOX_B_Y) * dy;
+        if ((s32)(c + bx * dx + by_dy) > 0)
+            return textbox_miss(by_dy, dx, dy, mode, r9_in);
+    }
+
+    /* First ray: starts from c, direction (-(ax*dx + c), dy). */
+    u32 neg1 = 0u - (ax * dx + c);
+    call_battleObject_collisionProjectRay_8031048_result ray1 =
+        call_battleObject_collisionProjectRay_8031048(c, neg1, neg1, dy);
+    u32 first_offset = ray1.r7 - LD32(box + BOX_A_Y);
+
+    /* Second ray: starts from the first ray's r2, with the original dx/dy restored. */
+    u32 c1 = ray1.r2;
+    u32 neg2 = 0u - (LD32(box + BOX_A_Y) * dy + c1);
+    call_battleObject_collisionProjectRay_8031048_result ray2 =
+        call_battleObject_collisionProjectRay_8031048(c1, neg2, neg2, dx);
+    u32 second_offset = ray2.r7 - LD32(box + BOX_A_X);
+
+    TextboxRayResult res = {
+        second_offset, first_offset, second_offset,
+        ray2.r6, ray2.r7, first_offset, second_offset
+    };
+    return res;
+}
+
+Next battle_runTextboxUpdateAndSetStateBit1_8030F04(void) {
+    TextboxRayResult res = textbox_projectRaysAcrossSegment(R0, R4, R3, R5, R2, R6, R9);
+    /* Write each output register. */
+    R0 = res.r0, R1 = res.r1;
+    R4 = res.r4, R6 = res.r6;
+    R7 = res.r7, R8 = res.r8, R9 = res.r9;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_scrollHitTestLineVsWedge_8030F7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r6, r7; } call_sub_8031048_result;

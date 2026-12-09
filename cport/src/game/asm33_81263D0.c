@@ -481,6 +481,109 @@ Next sub_8126554(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_queueAnimatedOamEntry ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result_battle_queueAnimatedOamEntry;
+/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
+static inline call_battleObject_queueOamFromTableRow_811FAF4_result_battle_queueAnimatedOamEntry call_battleObject_queueOamFromTableRow_811FAF4_battle_queueAnimatedOamEntry(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
+    return (call_battleObject_queueOamFromTableRow_811FAF4_result_battle_queueAnimatedOamEntry){ R0, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1; bool v; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_queueAnimatedOamEntry;
+/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_queueAnimatedOamEntry call_battleObject_advanceAnimTableBy0xFF_8120CC8_battle_queueAnimatedOamEntry(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_queueAnimatedOamEntry){ R0, R1, OVERFLOW_FLAG() };
+}
+
+/* battle_queueAnimatedOamEntry (0x08126570).
+ * Queues one animated OAM entry from the table at r5, advances the frame counter in the
+ * table byte's high nibble, and writes the byte back. Flags: N/Z from the final r0,
+ * C = bit 28 of the counter value before the LSL #4, V = overflow flag of the advance
+ * call when it ran, else 0. */
+typedef struct {
+    u32 r0, r1, r2, r3, r5;
+    u32 cmp_a, cmp_b;   /* SET_FLAGS_CMP operands that yield the original C and V */
+} AnimOamResult;
+
+/* Operands for SET_FLAGS_CMP(a, b) so that C = carry and V = overflow.
+ * CMP gives C = (a >= b unsigned) and V = signed overflow of a - b. */
+static void cmp_operands_for_c_v(bool carry, bool overflow, u32 *a, u32 *b) {
+    if (carry) {
+        *a = overflow ? 0x80000000u : 1u;
+        *b = overflow ? 1u : 0u;
+    } else {
+        *a = overflow ? 0x7FFFFFFFu : 0u;
+        *b = overflow ? 0xFFFFFFFFu : 1u;
+    }
+}
+
+static AnimOamResult queue_animated_oam_entry(u32 attr01, u32 attr1_base, u32 row_offset,
+                                              u32 slot_off, u32 extra_a, u32 table,
+                                              u32 extra_b) {
+    /* Byte at table[slot_off]: high nibble = frame counter, low nibble = animation index. */
+    u32 slot_byte = LD8(table + slot_off);
+
+    /* attr1 = attr1_base + 16 * halfword at table[row_offset]; the halfword is 0 when row_offset is 0. */
+    u32 row_scaled = 0;
+    if (row_offset != 0)
+        row_scaled = LD16(table + row_offset) * 0x10;
+    u32 attr01_word = (attr01 << 16) | (attr1_base + row_scaled);
+
+    /* Queue the OAM entry. The callee returns the table (r5) and r7 it leaves behind. */
+    call_battleObject_queueOamFromTableRow_811FAF4_result_battle_queueAnimatedOamEntry q =
+        call_battleObject_queueOamFromTableRow_811FAF4_battle_queueAnimatedOamEntry(attr01_word, 2, slot_byte & 0xF,
+                                                       extra_a, extra_b);
+    table = q.r5;
+
+    /* Count the frame counter down. When it reaches zero, advance the animation table. */
+    u32 counter = slot_byte >> 4;
+    u32 counter_after = counter - 1;
+    bool overflow = false;   /* counter - 1 for a 4-bit counter never overflows */
+    if (counter_after == 0) {
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_queueAnimatedOamEntry adv =
+            call_battleObject_advanceAnimTableBy0xFF_8120CC8_battle_queueAnimatedOamEntry(q.r0, q.r7);
+        ST8(table + slot_off, adv.r0);
+        counter_after = adv.r1;
+        overflow = adv.v;
+    }
+
+    /* Write back: keep the low nibble (re-read from memory), put the counter in the high nibble. */
+    u32 result = (LD8(table + slot_off) & 0xF) | (counter_after << 4);
+    ST8(table + slot_off, result);
+    bool carry = ((counter_after >> 28) & 1) != 0;   /* bit shifted out by LSL #4 */
+
+    AnimOamResult res;
+    res.r0 = result;
+    res.r1 = counter_after << 4;
+    res.r2 = slot_off;
+    res.r3 = 0xF;
+    res.r5 = table;
+    cmp_operands_for_c_v(carry, overflow, &res.cmp_a, &res.cmp_b);
+    return res;
+}
+
+/* battle_queueAnimatedOamEntry: r0 = attr01, r1 = attr1 base, r2 = row offset,
+ * r3 = slot offset, r4 = extra_a, r5 = table, r6 = extra_b -> r0 r1 r2 r3 r5, N Z C V */
+Next battle_queueAnimatedOamEntry(void) {
+    /* register form: the generated call overwrites r4 with its extra_b argument;
+     * the original pops the caller's r4 back, so the entry value is restored below. */
+    u32 entry_r4 = R4;
+    AnimOamResult res = queue_animated_oam_entry(R0, R1, R2, R3, entry_r4, R5, R6);
+    R0 = res.r0, R1 = res.r1, R2 = res.r2, R3 = res.r3, R5 = res.r5, R4 = entry_r4;
+    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);   /* sets C and V */
+    SET_FLAGS_NZ(res.r0);                  /* N and Z from the final r0; C and V are kept */
+    RETURN_TO_CALLER();
+}
+
 /* ── drawBattleRowSprites_81265DC ── */
 /* register form: calls sprite_positionSubmenuEntries_8116FDC outside this file, which has no typed C interface yet */
 static void draw_row_cell(u32 x, u32 anim, u32 tile_offset) {
@@ -703,6 +806,90 @@ Next sub_812674C(void) {
     R5 = regs.r5;
     R6 = regs.r6;
     R7 = regs.r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_queueFixedOverlayOam ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_battle_queueAnimatedOamEntry_result_battle_queueFixedOverlayOam;
+/* register form: generated wrapper: battle_queueAnimatedOamEntry has no typed C interface yet */
+static inline call_battle_queueAnimatedOamEntry_result_battle_queueFixedOverlayOam call_battle_queueAnimatedOamEntry_battle_queueFixedOverlayOam(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_queueAnimatedOamEntry);
+    return (call_battle_queueAnimatedOamEntry_result_battle_queueFixedOverlayOam){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_queueFixedOverlayOam: 081267F0-08126818 THUMB
+ * If the 16-bit field at obj + 0x3A is nonzero, queues the fixed overlay OAM entry.
+ * The original's pop restores r4-r7 to their entry values, so the callee's changes
+ * to them are undone. r1-r3 pass through unchanged unless the call sets them. */
+
+/* Results of queue_fixed_overlay_oam, ready for the adapter. */
+typedef struct {
+    u32 r0, r1, r2, r3;
+    u32 r4, r5, r6, r7;
+    u32 nz_source;   /* SET_FLAGS_NZ(nz_source) gives the N and Z the original leaves */
+} QueueFixedOverlayResult;
+
+/* Value whose N and Z match a result: Z when z, N when n, else neither. */
+static u32 nz_value_from(bool z, bool n) {
+    if (z)
+        return 0;
+    if (n)
+        return 0x80000000u;
+    return 1;
+}
+
+static QueueFixedOverlayResult queue_fixed_overlay_oam(u32 r1_in, u32 r2_in, u32 r3_in,
+                                                       u32 r4_in, u32 obj,
+                                                       u32 r6_in, u32 r7_in) {
+    QueueFixedOverlayResult out;
+    u16 pending = LD16(obj + 0x3A);
+
+    /* r4-r7 come back as they went in (the original pops them). */
+    out.r4 = r4_in;
+    out.r5 = obj;
+    out.r6 = r6_in;
+    out.r7 = r7_in;
+
+    if (pending == 0) {
+        /* TST r0, r0 with r0 = 0: Z set, N clear. r1-r3 untouched. */
+        out.r0 = 0;
+        out.r1 = r1_in;
+        out.r2 = r2_in;
+        out.r3 = r3_in;
+        out.nz_source = 0;
+        return out;
+    }
+
+    /* Queue the fixed overlay entry, then pass on its results and flags. */
+    call_battle_queueAnimatedOamEntry_result_battle_queueFixedOverlayOam res =
+        call_battle_queueAnimatedOamEntry_battle_queueFixedOverlayOam(0x43, 0xE, 0, 0x11,
+                                          A_byte_8124A98, obj,
+                                          0x40000000, A_byte_8124A9E);
+    out.r0 = res.r0;
+    out.r1 = res.r1;
+    out.r2 = res.r2;
+    out.r3 = res.r3;
+    out.nz_source = nz_value_from(res.z, res.n);
+    return out;
+}
+
+/* Thin adapter for battle_queueFixedOverlayOam.
+ * In: r1-r7 (r5 = object pointer). Out: r0-r7, N/Z. */
+Next battle_queueFixedOverlayOam(void) {
+    QueueFixedOverlayResult res =
+        queue_fixed_overlay_oam(R1, R2, R3, R4, R5, R6, R7);
+    R0 = res.r0, R1 = res.r1, R2 = res.r2, R3 = res.r3;
+    R4 = res.r4, R5 = res.r5, R6 = res.r6, R7 = res.r7;
+    SET_FLAGS_NZ(res.nz_source);
     RETURN_TO_CALLER();
 }
 
@@ -7779,6 +7966,48 @@ Next sub_812B218(void) {
     R1 = regs.r1;
     R2 = regs.r2;
     R3 = regs.r3;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_runFrameUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_812B2C4_result_battle_runFrameUpdate;
+/* register form: generated wrapper: sub_812B2C4 has no typed C interface yet */
+static inline call_sub_812B2C4_result_battle_runFrameUpdate call_sub_812B2C4_battle_runFrameUpdate(u32 r0, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(sub_812B2C4);
+    return (call_sub_812B2C4_result_battle_runFrameUpdate){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_battle_runFrameUpdate;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_battle_runFrameUpdate call_entity_runAllUpdateHandlers_80465BC_battle_runFrameUpdate(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_battle_runFrameUpdate){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_updateEStructSprites_80465F8_result_battle_runFrameUpdate;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_battle_runFrameUpdate call_battle_updateEStructSprites_80465F8_battle_runFrameUpdate(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_battle_runFrameUpdate){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* One frame of battle updates: sub_812B2C4, then the entity update handlers,
+ * then the entity sprite updates. Each callee leaves its results in the
+ * registers, including the final flags, so nothing is returned from here. */
+static void run_battle_frame(u32 arg0, u32 arg4, u32 arg5, u32 arg6) {
+    call_sub_812B2C4_battle_runFrameUpdate(arg0, arg4, arg5, arg6);
+    call_entity_runAllUpdateHandlers_80465BC_battle_runFrameUpdate();
+    call_battle_updateEStructSprites_80465F8_battle_runFrameUpdate();
+}
+
+/* battle_runFrameUpdate(r0 r4 r5 r6 r10) -> flags and registers as left by the callees */
+Next battle_runFrameUpdate(void) {
+    run_battle_frame(R0, R4, R5, R6);
     RETURN_TO_CALLER();
 }
 

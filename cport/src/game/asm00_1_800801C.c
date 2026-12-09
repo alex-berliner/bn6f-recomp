@@ -555,6 +555,191 @@ Next battle_runBattlePhase_8009158(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_runBattleIntroSpawnStep_80091F0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_runBattleIntroSpawnStep_80091F0(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r4, r5, r7; } call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result_battle_runBattleIntroSpawnStep_80091F0;
+/* register form: generated wrapper: battle_spawnType4ObjectWithActiveFlag_80E06F8 has no typed C interface yet */
+static inline call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result_battle_runBattleIntroSpawnStep_80091F0 call_battle_spawnType4ObjectWithActiveFlag_80E06F8_battle_runBattleIntroSpawnStep_80091F0(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battle_spawnType4ObjectWithActiveFlag_80E06F8);
+    return (call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result_battle_runBattleIntroSpawnStep_80091F0){ R4, R5, R7 };
+}
+
+typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_battle_SpawnEnemyObjects_8007358_result_battle_runBattleIntroSpawnStep_80091F0;
+/* register form: generated wrapper: battle_SpawnEnemyObjects_8007358 has no typed C interface yet */
+static inline call_battle_SpawnEnemyObjects_8007358_result_battle_runBattleIntroSpawnStep_80091F0 call_battle_SpawnEnemyObjects_8007358_battle_runBattleIntroSpawnStep_80091F0(u32 r4, u32 r5, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battle_SpawnEnemyObjects_8007358);
+    return (call_battle_SpawnEnemyObjects_8007358_result_battle_runBattleIntroSpawnStep_80091F0){ R2, R3, R5, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: PauseBattle has no typed C interface yet */
+static inline void call_PauseBattle_battle_runBattleIntroSpawnStep_80091F0(void) {
+    GUEST_CALL(PauseBattle);
+}
+
+/* register form: generated wrapper: battle_applyNaviStatTableEntry_8014178 has no typed C interface yet */
+static inline void call_battle_applyNaviStatTableEntry_8014178_battle_runBattleIntroSpawnStep_80091F0(void) {
+    GUEST_CALL(battle_applyNaviStatTableEntry_8014178);
+}
+
+typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlayMusic_result_battle_runBattleIntroSpawnStep_80091F0;
+/* register form: generated wrapper: PlayMusic has no typed C interface yet */
+static inline call_PlayMusic_result_battle_runBattleIntroSpawnStep_80091F0 call_PlayMusic_battle_runBattleIntroSpawnStep_80091F0(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlayMusic);
+    return (call_PlayMusic_result_battle_runBattleIntroSpawnStep_80091F0){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_task484_RunFrame_800927C_result;
+/* register form: generated wrapper: task484_RunFrame_800927C has no typed C interface yet */
+static inline call_task484_RunFrame_800927C_result call_task484_RunFrame_800927C(void) {
+    GUEST_CALL(task484_RunFrame_800927C);
+    return (call_task484_RunFrame_800927C_result){ R2, R3, R5, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: battle_getStateUnk5c_800139A has no typed C interface yet */
+static inline u32 call_battle_getStateUnk5c_800139A_battle_runBattleIntroSpawnStep_80091F0(void) {
+    GUEST_CALL(battle_getStateUnk5c_800139A);
+    return R0;
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DA48_result_battle_runBattleIntroSpawnStep_80091F0;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result_battle_runBattleIntroSpawnStep_80091F0 call_dispatch_801DA48_battle_runBattleIntroSpawnStep_80091F0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result_battle_runBattleIntroSpawnStep_80091F0){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2; } call_eStruct2035280_SetRequestBits_801BECC_result_battle_runBattleIntroSpawnStep_80091F0;
+/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
+static inline call_eStruct2035280_SetRequestBits_801BECC_result_battle_runBattleIntroSpawnStep_80091F0 call_eStruct2035280_SetRequestBits_801BECC_battle_runBattleIntroSpawnStep_80091F0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
+    return (call_eStruct2035280_SetRequestBits_801BECC_result_battle_runBattleIntroSpawnStep_80091F0){ R2 };
+}
+
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_battle_runBattleIntroSpawnStep_80091F0;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_battle_runBattleIntroSpawnStep_80091F0 call_TestEventFlagFromImmediate_battle_runBattleIntroSpawnStep_80091F0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_battle_runBattleIntroSpawnStep_80091F0){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* bn6f battle_runBattleIntroSpawnStep_80091F0 (0x080091F0). */
+
+#define BATTLE_EFFECT_BIT_400       0x400u  /* GetBattleEffects bit: advance the stage 4 event counter */
+#define BATTLE_EFFECT_BIT_8         0x8u    /* GetBattleEffects bit: use the fixed intro song */
+#define SONG_BATTLE_INTRO           0x15u   /* song used when BATTLE_EFFECT_BIT_8 is set */
+#define SONG_NO_MUSIC               0x63u   /* sentinel: skip PlayMusic entirely */
+#define BATTLE_INTRO_PHASE_DONE     4u      /* SubPhaseInitFlag / StatePhase value after each step */
+#define BATTLE_INTRO_INDEX_DEFAULT  4u
+#define BATTLE_INTRO_INDEX_EVENT    0x24u   /* index used when EVENT_1735 is set */
+
+/* r4, r6 and r7 as the caller left them. The original restores them from its push/pop,
+ * and the callee wrappers may have changed them. */
+typedef struct {
+    u32 r4;
+    u32 r6;
+    u32 r7;
+} IntroPreservedRegs;
+
+/* Runs one step of the battle intro. Frame 1 spawns the battle objects and starts the intro
+ * music. Later frames wait for the intro state, then pick the next battle index.
+ * Callee results (r2 r3 r5 r8..r12) are left in the registers by the wrappers. */
+static void battle_intro_spawn_body(u32 spawn_r2, u32 spawn_r3, u32 spawn_r4, u32 battle) {
+    if (LD8(battle + oBattleState_SubPhaseInitFlag) != 0) {
+        /* Later frames: wait for the intro state, then move on. */
+        if (LD8(battle + oBattleState_StatePhase) == 0) {
+            battle = call_task484_RunFrame_800927C().r5;
+            ST8(battle + oBattleState_StatePhase, BATTLE_INTRO_PHASE_DONE);
+        }
+
+        u32 state_unk5c = call_battle_getStateUnk5c_800139A_battle_runBattleIntroSpawnStep_80091F0();
+        /* lsr #2 leaves carry = bit 1 of the original value; bcc exits when it is clear. */
+        if (((state_unk5c >> 1) & 1) == 0)
+            return;
+
+        battle = call_dispatch_801DA48_battle_runBattleIntroSpawnStep_80091F0(1).r5;
+        call_eStruct2035280_SetRequestBits_801BECC_battle_runBattleIntroSpawnStep_80091F0(1);
+
+        /* EVENT_1735: Z clear means the flag is set. */
+        u32 next_index = BATTLE_INTRO_INDEX_DEFAULT;
+        if (!call_TestEventFlagFromImmediate_battle_runBattleIntroSpawnStep_80091F0(0x17, 0x35).z)
+            next_index = BATTLE_INTRO_INDEX_EVENT;
+
+        ST8(battle + oBattleState_Index_01, next_index);
+        ST16(battle + oBattleState_StatePhaseAndInitFlag, 0);
+        return;
+    }
+
+    /* First frame: spawn the battle objects and start the intro music. */
+    u32 effects = call_GetBattleEffects_battle_runBattleIntroSpawnStep_80091F0();
+    u32 spawn_type_arg;   /* r1 handed to the spawn call */
+
+    if (effects & BATTLE_EFFECT_BIT_400) {
+        spawn_type_arg = LD8(battle + oBattleState_State4EventCount) + 1;
+        ST8(battle + oBattleState_State4EventCount, spawn_type_arg);
+    } else {
+        spawn_type_arg = LD8(LD32(battle + oBattleState_BattleSettings) + 5);
+        ST8(battle + oBattleState_State4EventCount, spawn_type_arg);
+    }
+
+    call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result_battle_runBattleIntroSpawnStep_80091F0 spawned =
+        call_battle_spawnType4ObjectWithActiveFlag_80E06F8_battle_runBattleIntroSpawnStep_80091F0(spawn_type_arg, spawn_r2, spawn_r3, spawn_r4);
+
+    call_battle_SpawnEnemyObjects_8007358_result_battle_runBattleIntroSpawnStep_80091F0 enemies =
+        call_battle_SpawnEnemyObjects_8007358_battle_runBattleIntroSpawnStep_80091F0(spawned.r4, spawned.r5, spawned.r7);
+    battle = enemies.r5;
+
+    call_PauseBattle_battle_runBattleIntroSpawnStep_80091F0();
+    call_battle_applyNaviStatTableEntry_8014178_battle_runBattleIntroSpawnStep_80091F0();
+
+    u32 effects_after = call_GetBattleEffects_battle_runBattleIntroSpawnStep_80091F0();
+    u32 song;
+    if (effects_after & BATTLE_EFFECT_BIT_8)
+        song = SONG_BATTLE_INTRO;
+    else
+        song = LD8(LD32(battle + oBattleState_BattleSettings) + 2);
+
+    if (song != SONG_NO_MUSIC)
+        battle = call_PlayMusic_battle_runBattleIntroSpawnStep_80091F0(song, enemies.r2).r5;
+
+    ST8(battle + oBattleState_SubPhaseInitFlag, BATTLE_INTRO_PHASE_DONE);
+}
+
+/* Passes the preserved registers through unchanged; the adapter restores them. */
+static IntroPreservedRegs battle_intro_spawn_step(u32 spawn_r2, u32 spawn_r3,
+                                                  IntroPreservedRegs keep, u32 battle) {
+    battle_intro_spawn_body(spawn_r2, spawn_r3, keep.r4, battle);
+    return keep;
+}
+
+/* Entry point: r2 r3 r4 r5 are the arguments. r4, r6 and r7 are restored to their entry values. */
+Next battle_runBattleIntroSpawnStep_80091F0(void) {
+    IntroPreservedRegs keep = { R4, R6, R7 };
+    keep = battle_intro_spawn_step(R2, R3, keep, R5);
+    R4 = keep.r4;
+    R6 = keep.r6;
+    R7 = keep.r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── task484_RunFrame_800927C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result;
@@ -1517,6 +1702,52 @@ Next battle_subphaseFadeOut(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_queueAllOamEntries_8009FCC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_sprite_queueOamEntryThunk_802FE28_result;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result){ R4, R5 };
+}
+
+/* Queue every OAM request in the table at dword_3002180 (count in byte_3000EA8).
+ * Each 16-byte record holds four words, passed to the thunk as r0..r3.
+ * Returns the address of the last record processed, or the table start if none. */
+static u32 queue_all_oam_records(void) {
+    u32 remaining = LD32(A_byte_3000EA8);
+    u32 record = A_dword_3002180;
+    u32 last_record = record;
+
+    while (remaining != 0) {
+        remaining--;
+        call_sprite_queueOamEntryThunk_802FE28(LD32(record), LD32(record + 4),
+                                               LD32(record + 8), LD32(record + 12));
+        last_record = record;
+        record += 0x10;
+    }
+    return last_record;
+}
+
+/* The original pushes r5-r7 on entry and pops them on exit, so r5, r6 and r7 always
+ * leave with their entry values, whatever the thunk did to them. Its final
+ * "add r7, #0x10" sets C and V from (last record + 0x10). N and Z are not outputs.
+ * Limitation: with an empty table the original keeps the caller's C and V, which
+ * this adapter cannot read. In that case the flags come from the table start instead. */
+Next battle_queueAllOamEntries_8009FCC(void) {
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    u32 last_record = queue_all_oam_records();
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    SET_FLAGS_ADD(last_record, 0x10);
+    RETURN_TO_CALLER();
+}
+
 /* ── fifo_pushRecord16_8009FF8 ── */
 /* Append one 16-byte record (four words) to the FIFO at dword_3002180.
  * The record count lives in the word at byte_3000EA8 and is stored in
@@ -2025,6 +2256,162 @@ Next battle_initTypeAndFieldFromSettings_800A2F8(void) {
     ST8(battle + oBattleState_BattleType, LD8(settings + 3));
 
     R3 = battle; /* the original leaves the battle state pointer in r3 */
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_populateBattleFolder_800A3E4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_populateBattleFolder_800A3E4(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_battle_populateBattleFolder_800A3E4(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result){ R0, R3 };
+}
+
+typedef struct { u32 r0, r3, r4; } call_battle_getNaviStatsByte_800A540_result;
+/* register form: generated wrapper: battle_getNaviStatsByte_800A540 has no typed C interface yet */
+static inline call_battle_getNaviStatsByte_800A540_result call_battle_getNaviStatsByte_800A540(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_getNaviStatsByte_800A540);
+    return (call_battle_getNaviStatsByte_800A540_result){ R0, R3, R4 };
+}
+
+typedef struct { u32 r0, r4, r6; } call_pet_getCurNaviChainedLookup_800A4E0_result;
+/* register form: generated wrapper: pet_getCurNaviChainedLookup_800A4E0 has no typed C interface yet */
+static inline call_pet_getCurNaviChainedLookup_800A4E0_result call_pet_getCurNaviChainedLookup_800A4E0(void) {
+    GUEST_CALL(pet_getCurNaviChainedLookup_800A4E0);
+    return (call_pet_getCurNaviChainedLookup_800A4E0_result){ R0, R4, R6 };
+}
+
+typedef struct { u32 r0, r1, r4, r6; } call_pet_getCurNaviStatusPair_800A506_result;
+/* register form: generated wrapper: pet_getCurNaviStatusPair_800A506 has no typed C interface yet */
+static inline call_pet_getCurNaviStatusPair_800A506_result call_pet_getCurNaviStatusPair_800A506(void) {
+    GUEST_CALL(pet_getCurNaviStatusPair_800A506);
+    return (call_pet_getCurNaviStatusPair_800A506_result){ R0, R1, R4, R6 };
+}
+
+typedef struct { u32 r4; } call_encryption_decryptPackTable30_800a7ea_result;
+/* register form: generated wrapper: encryption_decryptPackTable30_800a7ea has no typed C interface yet */
+static inline call_encryption_decryptPackTable30_800a7ea_result call_encryption_decryptPackTable30_800a7ea(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(encryption_decryptPackTable30_800a7ea);
+    return (call_encryption_decryptPackTable30_800a7ea_result){ R4 };
+}
+
+/* register form: generated wrapper: shuffleFolder_800A570 has no typed C interface yet */
+static inline void call_shuffleFolder_800A570(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(shuffleFolder_800A570);
+}
+
+/* Battle folder fill. Card ids are 2 bytes each; the folder holds 30 cards (0x3C bytes).
+ * Special cards (chained PET, status pair) are written to fixed slots; the rest fill in order. */
+#define NO_SLOT        0xFF
+#define FOLDER_BYTES   0x3C
+#define NAVI_STAT_ARG  0x2D
+
+static void populate_battle_folder(u32 toolkit) {
+    /* The effect word and the source pointer survive every call below unchanged, so they
+     * stay as locals. The callees' returned r4/r6 are not used. */
+    u32 effects = call_GetBattleEffects_battle_populateBattleFolder_800A3E4();
+    u32 src;
+    u32 base;
+    u32 chainSlot = NO_SLOT;
+    u32 statusSlotA = NO_SLOT;
+    u32 statusSlotB = NO_SLOT;
+    bool naviBonus = false;
+    u32 offset;
+    u32 fill;
+
+    /* Pick the source table: a fixed buffer if the effect bit is set, else the per-mode
+     * table, else the toolkit's default folder. */
+    if (effects & 0x200000) {
+        src = A_unk_2039AA0;
+    } else {
+        src = LD32(A_dword_802137C + (call_GetBattleMode_battle_populateBattleFolder_800A3E4() << 2));
+        if (src == 0)
+            src = LD32(toolkit + oToolkit_S_Chip_2002178_Ptr);
+    }
+
+    /* Default source: offset the folder by the navi's stat byte. */
+    base = src;
+    if (src == LD32(toolkit + oToolkit_S_Chip_2002178_Ptr)) {
+        u32 navi = call_GetCurPETNavi().r0;
+        u32 naviStat = call_battle_getNaviStatsByte_800A540(navi, NAVI_STAT_ARG).r0;
+        base = src + FOLDER_BYTES * naviStat;
+        naviBonus = true;
+    }
+
+    /* Effect bit 0x80: a chained PET and a status-pair PET get their own slots. */
+    if (effects & 0x80) {
+        u32 chain = call_pet_getCurNaviChainedLookup_800A4E0().r0;
+        if (chain != NO_SLOT) {
+            chainSlot = chain * 2;
+            ST8(LD32(toolkit + oToolkit_BattleStatePtr) + oBattleState_BeastOutFlag, 1);
+        }
+
+        {
+            call_pet_getCurNaviStatusPair_800A506_result pair =
+                call_pet_getCurNaviStatusPair_800A506();
+            if (pair.r0 != NO_SLOT) {
+                statusSlotA = pair.r0 * 2;
+                statusSlotB = pair.r1 * 2;
+                ST8(LD32(toolkit + oToolkit_BattleStatePtr) + 0x44, 1);
+            }
+        }
+    }
+
+    /* Copy the 30 source cards into the battle folder. Special slots go to their fixed
+     * positions; the rest fill in order after the chained card (if any). */
+    fill = 0;
+    if (chainSlot != NO_SLOT)
+        fill = 2;
+    for (offset = 0; offset < FOLDER_BYTES; offset += 2) {
+        u16 card = LD16(base + offset);
+        if (offset == chainSlot) {
+            ST16(A_eBattleFolder, card);
+        } else if (offset == statusSlotA) {
+            ST16(A_eBattleFolder + (A_word_203CDE8 - 0x203CDB0), card);
+        } else if (offset == statusSlotB) {
+            ST16(A_eBattleFolder + (A_byte_203CDEA - 0x203CDB0), card);
+        } else {
+            ST16(A_eBattleFolder + fill, card);
+            fill += 2;
+        }
+    }
+
+    /* Decrypt the copied source unless the navi-bonus path skips it. */
+    if (!naviBonus)
+        call_encryption_decryptPackTable30_800a7ea(base);
+
+    /* Effect bit 0x80: shuffle the folder using the two battle-state bytes. */
+    if (effects & 0x80) {
+        u32 state = LD32(toolkit + oToolkit_BattleStatePtr);
+        call_shuffleFolder_800A570(A_eBattleFolder,
+                                   LD8(state + 0x17),
+                                   LD8(state + 0x44));
+    }
+}
+
+/* battle_populateBattleFolder_800A3E4: the toolkit is in r10. The original's pop restores
+ * r4-r7 to their entry values, so no output registers are written here. */
+Next battle_populateBattleFolder_800A3E4(void) {
+    populate_battle_folder(R10);
     RETURN_TO_CALLER();
 }
 
