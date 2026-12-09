@@ -567,6 +567,95 @@ Next camera_followOverworldPlayer(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_stepScriptAdvance ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result;
+/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
+static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C(void) {
+    GUEST_CALL(chatbox_GetState_8045F4C);
+    return (call_chatbox_GetState_8045F4C_result){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_chatbox_stepScriptAdvance;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_chatbox_stepScriptAdvance call_chatbox_runScript_chatbox_stepScriptAdvance(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_chatbox_stepScriptAdvance){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; bool c, v; } call_ClearEventFlagFromImmediate_result_chatbox_stepScriptAdvance;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result_chatbox_stepScriptAdvance call_ClearEventFlagFromImmediate_chatbox_stepScriptAdvance(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result_chatbox_stepScriptAdvance){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* chatbox_stepScriptAdvance (0809AADC): advance the chatbox's text-script step.
+ * Returns (result, r1). The result is 0 when a script ran or the step is done, 1 when
+ * the mask check says to wait. The caller reads the Z flag from the result. */
+#define CHATBOX_DONE_FLAG_OFS  0x08   /* byte: set to 1 when the intro script is started, 0 when it has finished */
+#define CHATBOX_MODE_OFS       0x84   /* word: mode written once the intro script completes */
+#define EVENT_1725_R0          0x17   /* EVENT_1725 is passed as two halves: r0 = 0x17, r1 = 0x25 */
+#define EVENT_1725_R1          0x25
+
+typedef struct {
+    u32 r1;
+    u32 result;
+} chatbox_step_result;
+
+static chatbox_step_result chatbox_step_script_advance(u32 chatbox) {
+    chatbox_step_result out;
+    call_chatbox_mask_eFlags2009F38_result mask = call_chatbox_mask_eFlags2009F38(8);
+
+    if (mask.z) {
+        /* Mask bit not set: nothing to do this frame. */
+        out.r1 = mask.r1;
+        out.result = 1;
+        return out;
+    }
+
+    if (call_chatbox_GetState_8045F4C().r0 == 0) {
+        /* Start the intro script, mark the chatbox busy, and clear EVENT_1725. */
+        call_chatbox_runScript_chatbox_stepScriptAdvance(A_eTextScript2033404, 0xC);
+        ST8(chatbox + CHATBOX_DONE_FLAG_OFS, 1);
+        call_ClearEventFlagFromImmediate_chatbox_stepScriptAdvance(EVENT_1725_R0, EVENT_1725_R1);
+        ST32(chatbox + CHATBOX_MODE_OFS, 8);
+        out.r1 = 0x84;
+        out.result = 0;
+        return out;
+    }
+
+    /* Otherwise run the follow-up script and mark the chatbox idle. */
+    {
+        call_chatbox_runScript_result_chatbox_stepScriptAdvance script = call_chatbox_runScript_chatbox_stepScriptAdvance(A_eTextScript2033404, 0xB);
+        out.r1 = script.r1;
+    }
+    ST8(chatbox + CHATBOX_DONE_FLAG_OFS, 0);
+    out.result = 0;
+    return out;
+}
+
+/* chatbox_stepScriptAdvance: inputs r5 r10 lr; outputs nz r1 r2 r3 r4 r5 r7 */
+Next chatbox_stepScriptAdvance(void) {
+    chatbox_step_result res = chatbox_step_script_advance(R5);
+    R0 = res.result;
+    R1 = res.r1;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_lotteryStep_809AB20 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_battle_lotteryStep_809AB20;
@@ -805,6 +894,76 @@ Next battle_lotteryStep_809AB20(void) {
     R4 = saved_r4;
     R5 = saved_r5;
     R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_animateWindowOpen ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6; bool v; } call_sprite_setPositionForIdRange3_8119854_result;
+/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
+static inline call_sprite_setPositionForIdRange3_8119854_result call_sprite_setPositionForIdRange3_8119854(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
+    return (call_sprite_setPositionForIdRange3_8119854_result){ R2, R3, R4, R5, R6, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result call_entity_runAllUpdateHandlers_80465BC(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result call_battle_updateEStructSprites_80465F8(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result){ R1, R2, R3, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Chatbox open-window animation, one frame. The chatbox's progress byte (+4) runs
+ * up to CHATBOX_OPEN_MAX. While still below it, store the new progress and slide the
+ * sprite; once past it, copy the target size and position from the owner object and
+ * pin progress at the maximum. Returns 1 while still opening, 0 once finished. */
+#define CHATBOX_PROGRESS      0x04   /* u8: open progress */
+#define CHATBOX_TARGET_Y      0x05   /* u8: target Y, copied from owner */
+#define CHATBOX_TARGET_W      0x06   /* u16: target width, copied from owner */
+#define CHATBOX_OPEN_MAX      0x60
+#define CHATBOX_SLIDE_BASE    0x58   /* sprite Y passed to the slide call */
+#define CHATBOX_SLIDE_OFFSET  0x30   /* progress is shifted down by this for the slide X */
+#define OWNER_PTR_FIELD       0x2C   /* ctx -> owner object pointer */
+#define OWNER_TARGET_W        0x4C
+#define OWNER_TARGET_Y        0x50
+
+static u32 chatbox_stepOpenAnimation(u32 chatbox, u32 ctx) {
+    u32 progress = (u32)LD8(chatbox + CHATBOX_PROGRESS) + 0x10;
+    bool stillOpening;
+
+    if ((s32)progress <= CHATBOX_OPEN_MAX) {
+        ST8(chatbox + CHATBOX_PROGRESS, progress);
+        call_sprite_setPositionForIdRange3_8119854(progress - CHATBOX_SLIDE_OFFSET,
+                                                   CHATBOX_SLIDE_BASE, 0);
+        stillOpening = true;
+    } else {
+        u32 owner = LD32(ctx + OWNER_PTR_FIELD);
+        ST16(chatbox + CHATBOX_TARGET_W, LD32(owner + OWNER_TARGET_W));
+        ST8(chatbox + CHATBOX_TARGET_Y, LD32(owner + OWNER_TARGET_Y));
+        ST8(chatbox + CHATBOX_PROGRESS, CHATBOX_OPEN_MAX);
+        stillOpening = false;
+    }
+
+    call_entity_runAllUpdateHandlers_80465BC();
+    call_battle_updateEStructSprites_80465F8();
+    return stillOpening ? 1 : 0;
+}
+
+/* chatbox_animateWindowOpen: 0809ACD0-0809AD0C THUMB
+ * inputs r5 (chatbox), r10 (ctx); returns 1 (still opening) or 0 in r0 */
+Next chatbox_animateWindowOpen(void) {
+    R0 = chatbox_stepOpenAnimation(R5, R10);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

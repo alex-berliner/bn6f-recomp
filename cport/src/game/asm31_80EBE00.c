@@ -17702,6 +17702,149 @@ Next ai_attackJumpStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── beastsp_executeAttackStep_810C0E4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_beastsp_executeAttackStep_810C0E4;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_beastsp_executeAttackStep_810C0E4 call_PlaySoundEffect_beastsp_executeAttackStep_810C0E4(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_beastsp_executeAttackStep_810C0E4){ R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2; } call_camera_initShakeEffect_80302a8_result_beastsp_executeAttackStep_810C0E4;
+/* register form: generated wrapper: camera_initShakeEffect_80302a8 has no typed C interface yet */
+static inline call_camera_initShakeEffect_80302a8_result_beastsp_executeAttackStep_810C0E4 call_camera_initShakeEffect_80302a8_beastsp_executeAttackStep_810C0E4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(camera_initShakeEffect_80302a8);
+    return (call_camera_initShakeEffect_80302a8_result_beastsp_executeAttackStep_810C0E4){ R2 };
+}
+
+typedef struct { u32 r0; } call_object_getFrontDirection_result_beastsp_executeAttackStep_810C0E4;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_beastsp_executeAttackStep_810C0E4 call_object_getFrontDirection_beastsp_executeAttackStep_810C0E4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_beastsp_executeAttackStep_810C0E4){ R0 };
+}
+
+typedef struct { u32 r5, r7; } call_battle_spawnBasicObjectKind0x16_80C6CE4_result;
+/* register form: generated wrapper: battle_spawnBasicObjectKind0x16_80C6CE4 has no typed C interface yet */
+static inline call_battle_spawnBasicObjectKind0x16_80C6CE4_result call_battle_spawnBasicObjectKind0x16_80C6CE4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_spawnBasicObjectKind0x16_80C6CE4);
+    return (call_battle_spawnBasicObjectKind0x16_80C6CE4_result){ R5, R7 };
+}
+
+typedef struct { u32 r5, r7; } call_battle_spawnCollisionRegionAtObjectPanel_810C14A_result;
+/* register form: generated wrapper: battle_spawnCollisionRegionAtObjectPanel_810C14A has no typed C interface yet */
+static inline call_battle_spawnCollisionRegionAtObjectPanel_810C14A_result call_battle_spawnCollisionRegionAtObjectPanel_810C14A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_spawnCollisionRegionAtObjectPanel_810C14A);
+    return (call_battle_spawnCollisionRegionAtObjectPanel_810C14A_result){ R5, R7 };
+}
+
+typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_beastsp_executeAttackStep_810C0E4;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_beastsp_executeAttackStep_810C0E4 call_sprite_getFrameParameters_beastsp_executeAttackStep_810C0E4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_beastsp_executeAttackStep_810C0E4){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline void call_object_clearFlag_beastsp_executeAttackStep_810C0E4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag);
+}
+
+typedef struct { u32 r1, r2; } call_object_setFlag1_result_beastsp_executeAttackStep_810C0E4;
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline call_object_setFlag1_result_beastsp_executeAttackStep_810C0E4 call_object_setFlag1_beastsp_executeAttackStep_810C0E4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+    return (call_object_setFlag1_result_beastsp_executeAttackStep_810C0E4){ R1, R2 };
+}
+
+/* Beast-spirit attack step. The step timer ticks each frame; when it reaches 2 the
+ * step fires: play the sound, shake the camera, and spawn the hit objects on the panel
+ * in front of the object. Once the sprite reports the attack finished (frame flag 0x80),
+ * the object stops animating, starts moving, and the next step is armed.
+ * Returns the value the original leaves in r1 (0x80 unless the attack ends this frame). */
+static u32 beastsp_execute_attack_step(u32 sound_param, u32 obj, u32 vars) {
+    /* ldrh/add/strh: advance the step timer and check for the firing frame */
+    u32 timer = LD16(vars + oAIAttackVars_StepTimer) + 1;
+    ST16(vars + oAIAttackVars_StepTimer, timer);
+
+    if (timer == 2) {
+        call_PlaySoundEffect_result_beastsp_executeAttackStep_810C0E4 sound = call_PlaySoundEffect_beastsp_executeAttackStep_810C0E4(0xC0, sound_param);
+        obj = sound.r5;
+        vars = sound.r7;
+
+        u32 timer_or_cycles = LD8(vars + oAIAttackVars_TimerOrCycles);
+        if (timer_or_cycles != 0) {
+            call_camera_initShakeEffect_80302a8_result_beastsp_executeAttackStep_810C0E4 shake =
+                call_camera_initShakeEffect_80302a8_beastsp_executeAttackStep_810C0E4(2, timer_or_cycles);
+
+            /* Spawn position: the panel in front of the object */
+            u32 front = call_object_getFrontDirection_beastsp_executeAttackStep_810C0E4(obj).r0;
+            u32 spawn_x = front + LD8(obj + oBattleObject_PanelX);
+            u32 spawn_y = LD8(obj + oBattleObject_PanelY);
+            u32 difficulty = LD8(vars + oAIAttackVars_AiDifficultyTier);
+            u32 damage = LD32(vars + oAIAttackVars_Damage);
+
+            call_battle_spawnBasicObjectKind0x16_80C6CE4_result spawned =
+                call_battle_spawnBasicObjectKind0x16_80C6CE4(spawn_x, spawn_y, shake.r2, 0,
+                                                             difficulty, obj, damage);
+            obj = spawned.r5;
+            vars = spawned.r7;
+
+            /* Optional collision region for attacks that have a sub-step */
+            if (LD8(vars + oAIAttackVars_SubStepIndex) != 0) {
+                call_battle_spawnCollisionRegionAtObjectPanel_810C14A_result region =
+                    call_battle_spawnCollisionRegionAtObjectPanel_810C14A(obj);
+                obj = region.r5;
+                vars = region.r7;
+            }
+        }
+    }
+
+    /* Runs on every frame, whether or not the step fired */
+    call_sprite_getFrameParameters_result_beastsp_executeAttackStep_810C0E4 frame = call_sprite_getFrameParameters_beastsp_executeAttackStep_810C0E4(obj);
+    if ((frame.r0 & 0x80) == 0)
+        return 0x80;   /* original leaves r1 = 0x80 from its mov before the tst */
+
+    /* Attack finished: stop the animation, start moving, and arm the next step */
+    ST8(obj + oBattleObject_CurAnim, 0);
+    call_object_clearFlag_beastsp_executeAttackStep_810C0E4(0x40, obj);
+    call_object_setFlag1_result_beastsp_executeAttackStep_810C0E4 moving =
+        call_object_setFlag1_beastsp_executeAttackStep_810C0E4((u32)1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, obj);
+    ST8(vars + oAIAttackVars_HasMoved, 1);
+    ST16(vars + oAIAttackVars_StepTimer, LD16(vars + oAIAttackVars_AttackDuration));
+    ST16(vars + oAIAttackVars_HitElement, 0x10);
+    return moving.r1;
+}
+
+Next beastsp_executeAttackStep_810C0E4(void) {
+    /* register form: the spawn wrapper sets r4/r6 to its arguments and the callee does not
+     * hand them back; the original pops the entry values, so they are saved here and restored. */
+    u32 entry_r4 = R4, entry_r6 = R6;
+    R1 = beastsp_execute_attack_step(R2, R5, R7);
+    R4 = entry_r4;
+    R6 = entry_r6;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnCollisionRegionAtObjectPanel_810C14A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5; } call_object_spawnCollisionRegion_result_sub_810C14A;

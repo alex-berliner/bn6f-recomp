@@ -5537,6 +5537,32 @@ Next registerBattleStartScript_81355EC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── beastsp_dispatchHandler_81356D4 ── */
+/* Handler addresses in the table are Thumb addresses (bit 0 set), as the original stores them.
+ * Table entry = A_off_81356E8 + byte 1 of the battle object (the dispatch index). */
+static u32 beastsp_handler_address(u32 battle_object) {
+    u32 dispatch_index = LD8(battle_object + 1);
+    return LD32(A_off_81356E8 + dispatch_index);
+}
+
+/* Calls guest code at address (mov lr, pc; bx r0). The callee reads and writes the guest
+ * registers directly, so its results (r5, r8-r12) are left in place for the caller. */
+static void call_guest_handler(u32 address) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(address);
+}
+
+/* Run the beastsp handler selected by the battle object's dispatch byte. */
+static void dispatch_beastsp_handler(u32 battle_object) {
+    call_guest_handler(beastsp_handler_address(battle_object));
+}
+
+/* beastsp_dispatchHandler_81356D4: 081356D4-081356F4 THUMB, bn6f asm36.s:11614
+ * Tail of the original push {lr} / pop {pc} pair is handled by RETURN_TO_CALLER(). */
+Next beastsp_dispatchHandler_81356D4(void) {
+    dispatch_beastsp_handler(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_initNaviCustomizerScene_81356F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_zeroFillVRAM_result;
@@ -5793,6 +5819,54 @@ static void init_navi_customizer(u32 r5, u32 r9, u32 r10, u32 r11, u32 r12) {
  * (r5 = state ptr, r9/r10/r11/r12 = toolkit and caller regs) -> outputs: r5 r8 r9 r10 r11 r12 */
 Next battle_initNaviCustomizerScene_81356F4(void) {
     init_navi_customizer(R5, R9, R10, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── beastsp_dispatchHandler_81357C4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_beastsp_dispatchHandler_81357C4;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_beastsp_dispatchHandler_81357C4 call_entity_runAllUpdateHandlers_80465BC_beastsp_dispatchHandler_81357C4(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_beastsp_dispatchHandler_81357C4){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_updateEStructSprites_80465F8_result_beastsp_dispatchHandler_81357C4;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_beastsp_dispatchHandler_81357C4 call_battle_updateEStructSprites_80465F8_beastsp_dispatchHandler_81357C4(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_beastsp_dispatchHandler_81357C4){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* beastsp_dispatchHandler_81357C4: 081357C4-0813581C THUMB
+ * Runs the BeastSP state handler selected by the byte at object+2, then
+ * refreshes the entity update handlers and the battle sprites.
+ * Register contract: see the adapter. Handler table: A_off_81357E0 (word entries). */
+
+/* register form: the handler is called through its code address (mov lr, pc; bx r0),
+ * with r0 = handler address and r1 = the state offset, as the original sets them. */
+static void call_state_handler(u32 handler, u32 offset) {
+    R0 = handler;
+    R1 = offset;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* object: the entity pointer the original keeps in r5. */
+static void dispatch_state_handler(u32 object) {
+    /* The state byte at +2 is a byte offset into the table (4-byte entries). */
+    u32 offset = LD8(object + 2);
+    u32 handler = LD32(A_off_81357E0 + offset);
+
+    call_state_handler(handler, offset);
+
+    /* Results are left in the guest registers by the wrappers, as in the original. */
+    call_entity_runAllUpdateHandlers_80465BC_beastsp_dispatchHandler_81357C4();
+    call_battle_updateEStructSprites_80465F8_beastsp_dispatchHandler_81357C4();
+}
+
+/* beastsp_dispatchHandler_81357C4(r5 = object) -> r5 r8 r9 r10 r11 r12 */
+Next beastsp_dispatchHandler_81357C4(void) {
+    dispatch_state_handler(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6561,6 +6635,44 @@ Next battle_collectKeyItemSurplus(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_runScript_803FD9C_on_eTextScript201D280 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5, r6, r7; bool c, v; } call_chatbox_runScript_803FD9C_result_chatbox_runScript_803FD9C_on_eTextScript201D280;
+/* register form: generated wrapper: chatbox_runScript_803FD9C has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_result_chatbox_runScript_803FD9C_on_eTextScript201D280 call_chatbox_runScript_803FD9C_chatbox_runScript_803FD9C_on_eTextScript201D280(u32 r0, u32 r1, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FD9C);
+    return (call_chatbox_runScript_803FD9C_result_chatbox_runScript_803FD9C_on_eTextScript201D280){ R1, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the text script at eTextScript201D280 for script index scriptIdx.
+ * The callee's results (r2, r5, ...) are left in the guest registers by the wrapper. */
+static void run_eTextScript201D280(u32 scriptIdx, u32 r4, u32 r5) {
+    call_chatbox_runScript_803FD9C_chatbox_runScript_803FD9C_on_eTextScript201D280(A_eTextScript201D280, scriptIdx, r4, r5);
+}
+
+/* chatbox_runScript_803FD9C_on_eTextScript201D280(r0 = script index, r4, r5) -> r2, r5 from the callee */
+Next chatbox_runScript_803FD9C_on_eTextScript201D280(void) {
+    run_eTextScript201D280(R0, R4, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── beastsp_getCodeEntry ── */
+/* Address of the code entry for index: word_201DA80 + index * 4.
+ * Index is a word index, so it is scaled by 4 before the base is added. */
+static u32 beastsp_code_entry_address(u32 index) {
+    return (index << 2) + A_word_201DA80;
+}
+
+/* beastsp_getCodeEntry(r0 = index) -> r0 = address of the entry */
+Next beastsp_getCodeEntry(void) {
+    R0 = beastsp_code_entry_address(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_hasKeyItem ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: beastsp_getCodeEntry has no typed C interface yet */
@@ -6902,6 +7014,63 @@ Next navicust_boardCursorUp(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── beastsp_feedBoardCodeInput ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: beastsp_getCodeEntry has no typed C interface yet */
+static inline u32 call_beastsp_getCodeEntry_beastsp_feedBoardCodeInput(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(beastsp_getCodeEntry);
+    return R0;
+}
+
+typedef struct { u32 r0, r5, r10; } call_beastsp_checkSecretCode_result;
+/* register form: generated wrapper: beastsp_checkSecretCode has no typed C interface yet */
+static inline call_beastsp_checkSecretCode_result call_beastsp_checkSecretCode(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(beastsp_checkSecretCode);
+    return (call_beastsp_checkSecretCode_result){ R0, R5, R10 };
+}
+
+/* Feed-board code input. The mask selects the input bits that feed a board code.
+ * The two halfwords at +0x24 and +0x20 index a code-table entry, and the entry's
+ * halfword minus 0x90 is checked against the current code state at +0x17. */
+#define FEED_INPUT_MASK 0x303
+
+typedef struct {
+    u32 r5;   /* battle object pointer, returned after the secret-code check */
+    u32 r10;  /* context pointer, passed through unchanged */
+} FeedResult;
+
+static FeedResult feed_board_code_input(u32 pressed, u32 battle_obj, u32 context) {
+    FeedResult out = { battle_obj, context };
+
+    if ((pressed & FEED_INPUT_MASK) == 0)
+        return out;
+
+    u32 table_index = (u32)LD16(battle_obj + 0x24) + (u32)LD16(battle_obj + 0x20);
+    u32 entry_addr = call_beastsp_getCodeEntry_beastsp_feedBoardCodeInput(table_index);
+    u32 code_value = (u32)LD16(entry_addr) - 0x90;
+    u32 current_state = LD8(battle_obj + 0x17);
+
+    call_beastsp_checkSecretCode_result res =
+        call_beastsp_checkSecretCode(code_value, current_state);
+
+    /* Store the new state into the object the check returned. */
+    ST8(res.r5 + 0x17, (u8)res.r0);
+
+    out.r5 = res.r5;
+    out.r10 = res.r10;
+    return out;
+}
+
+Next beastsp_feedBoardCodeInput(void) {
+    FeedResult res = feed_board_code_input(R0, R5, R10);
+    R5 = res.r5;
+    R10 = res.r10;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_beastOutStepSlotEvery20Frames_813691C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; bool z, n; } call_battle_checkItemFlagFor_813B9B4_result;
@@ -7153,6 +7322,22 @@ static u32 beast_out_timer_tick(u32 beast, u32 toolkit) {
 /* battle_beastOutTimerTick: r5 = beast object, r10 = toolkit. Returns r5. */
 Next battle_beastOutTimerTick(void) {
     R5 = beast_out_timer_tick(R5, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── camera_subScrollOffset ── */
+/* camera_subScrollOffset helper: subtract an offset from the 16-bit value at
+ * render-info +0x18 (the original's ldrh/sub/strh sequence). */
+static void camera_subtract_scroll_offset(u32 toolkit, u16 offset) {
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u16 scroll = LD16(render_info + 0x18);
+    ST16(render_info + 0x18, (u16)(scroll - offset));
+}
+
+/* camera_subScrollOffset(r0 = offset, r10 = toolkit) -> nothing.
+ * r4-r7 and lr are preserved, so the adapter returns to the caller unchanged. */
+Next camera_subScrollOffset(void) {
+    camera_subtract_scroll_offset(R10, (u16)R0);
     RETURN_TO_CALLER();
 }
 

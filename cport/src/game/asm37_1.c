@@ -53,6 +53,21 @@ Next clear_eStruct2001010_flagByte0D_81418B6(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── beast_setSpawnCoords ── */
+/* Store the two spawn coordinate bytes in the eStruct2001010 block
+ * (offsets 0x14 and 0x15, i.e. dword_2001024 and the byte after it).
+ * r5 is saved and restored by the original, so it is left unchanged. */
+static void store_spawn_coords(u8 x, u8 y) {
+    ST8(A_eStruct2001010 + 0x14, x);
+    ST8(A_eStruct2001010 + 0x15, y);
+}
+
+/* beast_setSpawnCoords(r0 = x, r1 = y) -> nothing */
+Next beast_setSpawnCoords(void) {
+    store_spawn_coords((u8)R0, (u8)R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getAIDataVersionFields_81418E4 ── */
 /* The three version bytes stored in the AI data block (eStruct2001010 + 0x14..0x16). */
 typedef struct {
@@ -392,6 +407,197 @@ Next battleObject_tickBeastOutActionCooldown_8141A70(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── beast_spawnObjectsAndSetup_8141F7C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_beast_spawnObjectsAndSetup_8141F7C;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_beast_spawnObjectsAndSetup_8141F7C call_ZeroFillByWord(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_beast_spawnObjectsAndSetup_8141F7C){ R2, R3 };
+}
+
+typedef struct { bool c, v; } call_sub_814189A_result;
+/* register form: generated wrapper: sub_814189A has no typed C interface yet */
+static inline call_sub_814189A_result call_sub_814189A(void) {
+    GUEST_CALL(sub_814189A);
+    return (call_sub_814189A_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r4, r5; } call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_spawnObjectsAndSetup_8141F7C;
+/* register form: generated wrapper: battle_getEnemyIndexFromMapGroup_8142080 has no typed C interface yet */
+static inline call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_spawnObjectsAndSetup_8141F7C call_battle_getEnemyIndexFromMapGroup_8142080_beast_spawnObjectsAndSetup_8141F7C(void) {
+    GUEST_CALL(battle_getEnemyIndexFromMapGroup_8142080);
+    return (call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_spawnObjectsAndSetup_8141F7C){ R0, R4, R5 };
+}
+
+typedef struct { u32 r0, r4, r5, r7; } call_beast_getMapGroupIdBase_result;
+/* register form: generated wrapper: beast_getMapGroupIdBase has no typed C interface yet */
+static inline call_beast_getMapGroupIdBase_result call_beast_getMapGroupIdBase(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(beast_getMapGroupIdBase);
+    return (call_beast_getMapGroupIdBase_result){ R0, R4, R5, R7 };
+}
+
+typedef struct { u32 r1, r3; bool z, n, v; } call_TestEventFlag_result;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3; } call_SpawnOverworldMapObject_result;
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+    return (call_SpawnOverworldMapObject_result){ R1, R2, R3 };
+}
+
+typedef struct { u32 r5; } call_beast_setSpawnCoords_result;
+/* register form: generated wrapper: beast_setSpawnCoords has no typed C interface yet */
+static inline call_beast_setSpawnCoords_result call_beast_setSpawnCoords_beast_spawnObjectsAndSetup_8141F7C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(beast_setSpawnCoords);
+    return (call_beast_setSpawnCoords_result){ R5 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_SpawnObjectsFromList_result;
+/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
+static inline call_SpawnObjectsFromList_result call_SpawnObjectsFromList(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(SpawnObjectsFromList);
+    return (call_SpawnObjectsFromList_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r5; } call_StartCutscene_result_beast_spawnObjectsAndSetup_8141F7C;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result_beast_spawnObjectsAndSetup_8141F7C call_StartCutscene_beast_spawnObjectsAndSetup_8141F7C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result_beast_spawnObjectsAndSetup_8141F7C){ R2, R5 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { bool z, n; } call_owMapObject_isHoveringElevator_0809E3A2_result;
+/* register form: generated wrapper: owMapObject_isHoveringElevator_0809E3A2 has no typed C interface yet */
+static inline call_owMapObject_isHoveringElevator_0809E3A2_result call_owMapObject_isHoveringElevator_0809E3A2(void) {
+    GUEST_CALL(owMapObject_isHoveringElevator_0809E3A2);
+    return (call_owMapObject_isHoveringElevator_0809E3A2_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: gameState_setUnk09_8001172 has no typed C interface yet */
+static inline void call_gameState_setUnk09_8001172(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(gameState_setUnk09_8001172);
+}
+
+/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 has no typed C interface yet */
+static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
+    GUEST_CALL(reqBBS_setFlag_e17b0f7_8140A00);
+}
+
+/* Constants for the movflag halves: movflag EVENT_700 sets r0 = 7, r1 = 0. */
+#define FLAG_EVENT_700_R0 7
+#define FLAG_EVENT_700_R1 0
+#define FLAG_EVENT_702_R0 7
+#define FLAG_EVENT_702_R1 2
+
+/* Battle-object setup for the beast room. Clears the saved buffer when the
+ * stored spawn data no longer matches, spawns map objects for every group whose
+ * flag is clear, then runs the one-off cutscene and elevator hooks. */
+static void beast_spawnObjectsAndSetup(u32 battle_obj) {
+    u32 spawn_data = LD32(battle_obj + 0x3C);
+    u32 saved_a = LD8(spawn_data + 4);
+    u32 saved_b = LD8(spawn_data + 0xC);
+    u32 saved_x = LD8(spawn_data + 5) << 2;
+    u32 saved_y = LD8(spawn_data + 0xD) << 2;
+
+    /* Reset the saved buffer unless EVENT_700 is clear and both pairs match. */
+    bool event700_set = !call_TestEventFlagFromImmediate(FLAG_EVENT_700_R0, FLAG_EVENT_700_R1).z;
+    if (event700_set || saved_a != saved_b || saved_x != saved_y) {
+        call_ZeroFillByWord(A_unk_2000BE0, 0x140);
+        call_sub_814189A();
+    }
+
+    /* Spawn an overworld object for each map group whose flag is clear.
+     * r2 is carried from one spawn call to the next, starting from saved_a. */
+    u32 group_index = call_battle_getEnemyIndexFromMapGroup_8142080_beast_spawnObjectsAndSetup_8141F7C().r0;
+    u32 entry = LD32(A_off_8141B18 + (group_index << 2));
+    u32 carried_r2 = saved_a;
+    for (u32 group = 0; LD32(entry) != 0; group++, entry += 4) {
+        u32 map_group_base = call_beast_getMapGroupIdBase(group).r0;
+        call_TestEventFlag_result flag = call_TestEventFlag(map_group_base);
+        if (flag.z) {
+            call_SpawnOverworldMapObject_result spawn =
+                call_SpawnOverworldMapObject(0xD, flag.r1, carried_r2, flag.r3, group);
+            carried_r2 = spawn.r2;
+        }
+    }
+
+    /* Place the spawn point and load this group's object list. */
+    u32 coord_index = call_battle_getEnemyIndexFromMapGroup_8142080_beast_spawnObjectsAndSetup_8141F7C().r0;
+    u8 coord = LD8(A_dword_8142044 + coord_index);
+    call_beast_setSpawnCoords_beast_spawnObjectsAndSetup_8141F7C(coord, 0xF);
+    call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_spawnObjectsAndSetup_8141F7C enemy =
+        call_battle_getEnemyIndexFromMapGroup_8142080_beast_spawnObjectsAndSetup_8141F7C();
+    u32 object_list = LD32(A_off_8141B24 + (enemy.r0 << 2));
+    call_SpawnObjectsFromList(object_list, enemy.r5);
+
+    /* One-off cutscene, gated by EVENT_702. */
+    if (!call_TestEventFlagFromImmediate(FLAG_EVENT_702_R0, FLAG_EVENT_702_R1).z) {
+        call_StartCutscene_beast_spawnObjectsAndSetup_8141F7C(A_byte_8089DF4, 0);
+        call_ClearEventFlagFromImmediate(FLAG_EVENT_702_R0, FLAG_EVENT_702_R1);
+    }
+
+    /* Elevator hover hook. */
+    if (!call_owMapObject_isHoveringElevator_0809E3A2().z) {
+        call_gameState_setUnk09_8001172(0x54);
+        call_reqBBS_setFlag_e17b0f7_8140A00();
+    }
+
+    call_ClearEventFlagFromImmediate(FLAG_EVENT_700_R0, FLAG_EVENT_700_R1);
+}
+
+/* The original pushes r4-r7 on entry and pops them on exit. The callee
+ * wrappers overwrite r4-r7 with their own results, so save them first
+ * and restore them after the call. */
+Next beast_spawnObjectsAndSetup_8141F7C(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    beast_spawnObjectsAndSetup(R10);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getAIDataForEnemyIndex_8142050 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4; } call_battle_getEnemyIndexFromMapGroup_8142080_result;
@@ -437,6 +643,28 @@ static u32 ai_data_record_ptr(u32 slot) {
 /* battle_getAIDataPtr_8142068(r0 = slot) -> r6 */
 Next battle_getAIDataPtr_8142068(void) {
     R6 = ai_data_record_ptr(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── beast_clearSpawnCoords ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: beast_setSpawnCoords has no typed C interface yet */
+static inline void call_beast_setSpawnCoords(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(beast_setSpawnCoords);
+}
+
+/* Reset the spawn coordinates to (0, 0xF) and return 0. */
+static u32 clear_spawn_coords(void) {
+    call_beast_setSpawnCoords(0, 0xF);
+    return 0;
+}
+
+/* beast_clearSpawnCoords: no arguments. Result r0 = 0, which sets Z and clears N. */
+Next beast_clearSpawnCoords(void) {
+    R0 = clear_spawn_coords();
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -487,6 +715,38 @@ static u32 pick_shifted_table_entry(u32 index_source) {
 /* battle_getShiftedEnemyTableByte_81420B0: r10 -> r0 (r4-r7 preserved) */
 Next battle_getShiftedEnemyTableByte_81420B0(void) {
     R0 = pick_shifted_table_entry(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── beast_getMapGroupIdBase ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4; } call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_getMapGroupIdBase;
+/* register form: generated wrapper: battle_getEnemyIndexFromMapGroup_8142080 has no typed C interface yet */
+static inline call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_getMapGroupIdBase call_battle_getEnemyIndexFromMapGroup_8142080_beast_getMapGroupIdBase(void) {
+    GUEST_CALL(battle_getEnemyIndexFromMapGroup_8142080);
+    return (call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_getMapGroupIdBase){ R0, R4 };
+}
+
+/* Map-group base id for the current enemy: a table lookup keyed by the enemy
+ * index, plus the enemy's own r4 result from the callee. */
+static u32 map_group_id_base(void) {
+    call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_getMapGroupIdBase enemy =
+        call_battle_getEnemyIndexFromMapGroup_8142080_beast_getMapGroupIdBase();
+    u32 table_offset = enemy.r0 << 2;
+    u32 table_value = LD16(A_byte_8142120 + table_offset);
+    return table_value + enemy.r4;
+}
+
+/* beast_getMapGroupIdBase(r0 = map group, r10 = battle state) -> r0
+ * The original saves r4 on the stack, sets r4 = map group (mov r4, r0) before
+ * the callee call, and restores the saved r4 on return (pop). */
+Next beast_getMapGroupIdBase(void) {
+    /* register form: the callee reads r4 from the guest register, and its wrapper
+     * has no parameter for r4, so the map group must be placed in R4 directly */
+    u32 saved_r4 = R4;
+    R4 = R0;
+    R0 = map_group_id_base();
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 

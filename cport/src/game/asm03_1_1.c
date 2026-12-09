@@ -1249,6 +1249,83 @@ Next sub_803BA74(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_copyScriptExpandEndMarkers ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_CopyBytes_result_chatbox_copyScriptExpandEndMarkers;
+/* register form: generated wrapper: CopyBytes has no typed C interface yet */
+static inline call_CopyBytes_result_chatbox_copyScriptExpandEndMarkers call_CopyBytes_chatbox_copyScriptExpandEndMarkers(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyBytes);
+    return (call_CopyBytes_result_chatbox_copyScriptExpandEndMarkers){ R2, R3 };
+}
+
+/* Constants of the script text format used by the chatbox. */
+#define SCRIPT_TERMINATOR      0xE6   /* ends the expandable run */
+#define SCRIPT_END_MARK        0xE5   /* end marker that gets expanded */
+#define SCRIPT_EXPAND_LEAD     0xB2   /* byte written before the end marker */
+
+/* Rewrite the E5 end marker at addr as the pair B2 E5. */
+static void expand_end_marker(u32 addr) {
+    ST8(addr, SCRIPT_EXPAND_LEAD);
+    ST8(addr + 1, SCRIPT_END_MARK);
+}
+
+/* Copy the script text, then expand the end markers in the copy.
+ * Returns the address of the last marker expanded (the original's r1).
+ * KNOWN GAP: when no marker is expanded, the original leaves r1 as CopyBytes
+ * left it. Typed code cannot read that value, so this port returns dst as a
+ * placeholder. Verify this path against the original before relying on it. */
+static u32 expand_script_end_markers(u32 base, u32 srcOffset, u32 destOffset,
+                                     u32 byteCount, u32 countOffset) {
+    u32 dst = base + destOffset;
+    u32 lastExpanded = dst;
+    s32 pos;
+    s32 limit;
+
+    call_CopyBytes_chatbox_copyScriptExpandEndMarkers(base + srcOffset, dst, byteCount);
+
+    /* Find the terminator at even byte offsets. */
+    pos = 0;
+    while (LD8(dst + (u32)pos) != SCRIPT_TERMINATOR)
+        pos += 2;
+
+    /* Limit is twice the count byte stored at base + countOffset. */
+    limit = (s32)(LD8(base + countOffset) << 1);
+
+    /* Walk back from the terminator, expanding markers while above the limit. */
+    while (pos > limit) {
+        s32 prev = pos;
+        pos -= 2;
+        if (prev < 2)
+            break;
+        if (LD8(dst + (u32)pos) != SCRIPT_END_MARK)
+            break;
+        expand_end_marker(dst + (u32)pos);
+        lastExpanded = dst + (u32)pos;
+    }
+
+    /* Keep walking back to the start of the text, expanding remaining markers. */
+    for (;;) {
+        s32 prev = pos;
+        pos -= 2;
+        if (prev < 2)
+            return lastExpanded;
+        if (LD8(dst + (u32)pos) != SCRIPT_END_MARK)
+            continue;
+        expand_end_marker(dst + (u32)pos);
+        lastExpanded = dst + (u32)pos;
+    }
+}
+
+/* chatbox_copyScriptExpandEndMarkers(r0 = srcOffset, r1 = destOffset,
+ *                                    r2 = byteCount, r3 = countOffset, r5 = base) */
+Next chatbox_copyScriptExpandEndMarkers(void) {
+    R1 = expand_script_end_markers(R5, R0, R1, R2, R3);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_803BAE2 ── */
 /* sub_803BAE2: 0803BAE2-0803BB2C THUMB
  * Animation-phase step for a battle object.

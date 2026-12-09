@@ -1106,6 +1106,49 @@ Next battle_tickChipLockout_8089CB4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── camera_startCutsceneScript ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_SetCutsceneCameraScript_result;
+/* register form: generated wrapper: SetCutsceneCameraScript has no typed C interface yet */
+static inline call_SetCutsceneCameraScript_result call_SetCutsceneCameraScript(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetCutsceneCameraScript);
+    return (call_SetCutsceneCameraScript_result){ R1, R2 };
+}
+
+typedef struct { u32 r5; } call_ow_freeMapObjectTrio_result;
+/* register form: generated wrapper: ow_freeMapObjectTrio has no typed C interface yet */
+static inline call_ow_freeMapObjectTrio_result call_ow_freeMapObjectTrio(u32 r7) {
+    R7 = r7;
+    GUEST_CALL(ow_freeMapObjectTrio);
+    return (call_ow_freeMapObjectTrio_result){ R5 };
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_battle_initAIChipQueueSlot3_result_camera_startCutsceneScript;
+/* register form: generated wrapper: battle_initAIChipQueueSlot3 has no typed C interface yet */
+static inline call_battle_initAIChipQueueSlot3_result_camera_startCutsceneScript call_battle_initAIChipQueueSlot3_camera_startCutsceneScript(void) {
+    GUEST_CALL(battle_initAIChipQueueSlot3);
+    return (call_battle_initAIChipQueueSlot3_result_camera_startCutsceneScript){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* camera_startCutsceneScript: 08089CDC-08089CF8 THUMB, bn6f asm23.s:1880 */
+
+/* Point the camera state at the cutscene script, mark it active, free the
+ * map object trio, and reset the AI chip queue. */
+static void start_cutscene_script(u32 cameraState, u32 mapObjectTrio) {
+    ST32(cameraState + 0x3C, A_byte_808948A);   /* script pointer */
+    call_SetCutsceneCameraScript(A_byte_808948A);
+    ST8(cameraState + 0x13, 1);                 /* cutscene active flag */
+    call_ow_freeMapObjectTrio(mapObjectTrio);
+    call_battle_initAIChipQueueSlot3_camera_startCutsceneScript();
+}
+
+/* Thin adapter: r5 = camera state, r7 = map object trio. */
+Next camera_startCutsceneScript(void) {
+    start_cutscene_script(R5, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_initBeastSpAIChipQueues ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r4, r5, r6, r7; bool c, v; } call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initBeastSpAIChipQueues;

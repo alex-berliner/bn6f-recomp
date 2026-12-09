@@ -4475,6 +4475,94 @@ Next battle_dispatchBPwrAtkHandler(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── busterBugChargeShotDamageCalcHappensHere_8011A7E ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_busterBugChargeShotDamageCalcHappensHere_8011A7E;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_busterBugChargeShotDamageCalcHappensHere_8011A7E call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_busterBugChargeShotDamageCalcHappensHere_8011A7E){ R0, R1, R6 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result_busterBugChargeShotDamageCalcHappensHere_8011A7E;
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
+static inline call_callPossiblyGetBattleEmotion_8015B54_result_busterBugChargeShotDamageCalcHappensHere_8011A7E call_callPossiblyGetBattleEmotion_8015B54_busterBugChargeShotDamageCalcHappensHere_8011A7E(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+    return (call_callPossiblyGetBattleEmotion_8015B54_result_busterBugChargeShotDamageCalcHappensHere_8011A7E){ R0, R2, R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result){ R0, R2, R3, R7 };
+}
+
+#define EMOTION_FORCES_BASE_DAMAGE 5    /* with this emotion, Attack is ignored */
+#define CHARGE_SHOT_RESULT         0x16 /* value returned in r0 */
+#define DEFAULT_BOOST              6
+
+typedef struct {
+    u32 result;
+    /* operands of the last compare on the path taken; callers see its C and V */
+    u32 cmp_lhs;
+    u32 cmp_rhs;
+} ChargeShotSetup;
+
+/* Set up the AI attack variables for a charge shot: its damage and the
+ * second attack boost, which may be randomly replaced by the default. */
+static ChargeShotSetup setup_charge_shot(u32 navi, u32 attack_vars) {
+    u32 attack_level =
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(oNaviStats_Attack, navi).r0 + 1;
+    u32 emotion =
+        call_callPossiblyGetBattleEmotion_8015B54_busterBugChargeShotDamageCalcHappensHere_8011A7E(LD8(navi + oBattleObject_Alliance)).r0;
+    if (emotion == EMOTION_FORCES_BASE_DAMAGE)
+        attack_level = 1;
+    ST16(attack_vars + oAIAttackVars_Damage, attack_level * 10);
+
+    u32 stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(
+        oNaviStats_EmotionWindowBonusTurns, navi).r0;
+
+    u32 boost = stat;
+    u32 last_compared = 6;  /* a stat of 0 leaves the same C and V as comparing it with 6 */
+    if (stat == 0) {
+        boost = DEFAULT_BOOST;
+    } else if (stat != 6) {
+        /* keep the stat's value with 1/2 odds (1/8 for 9 and 0x23) */
+        u32 roll = call_GetPositiveSignedRNG().r0;
+        u32 mask = 1;
+        last_compared = 9;
+        if (stat != 9)
+            last_compared = 0x23;
+        if (stat == 9 || stat == 0x23)
+            mask = 7;
+        if (roll & mask)
+            boost = DEFAULT_BOOST;
+    }
+    ST32(attack_vars + oAIAttackVars_AttackBoost2, boost);
+
+    ST8(attack_vars + oAIAttackVars_InitFlag, 0);
+    ST8(attack_vars + oAIAttackVars_AiDifficultyTier, 0);
+    ST8(attack_vars + oAIAttackVars_ChargeReadyFlag, 0);
+    ST16(attack_vars + oAIAttackVars_AttackBoost, 0);
+    ST16(attack_vars + oAIAttackVars_ExtraDamage, 0);
+    ST8(attack_vars + oAIAttackVars_ChipUseDelay, 0);
+
+    ChargeShotSetup setup = { CHARGE_SHOT_RESULT, stat, last_compared };
+    return setup;
+}
+
+/* busterBugChargeShotDamageCalcHappensHere_8011A7E(r5 = battle object, r7 = AI attack vars) -> r0, C, V */
+Next busterBugChargeShotDamageCalcHappensHere_8011A7E(void) {
+    ChargeShotSetup setup = setup_charge_shot(R5, R7);
+    R0 = setup.result;
+    SET_FLAGS_CMP(setup.cmp_lhs, setup.cmp_rhs);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_clearAttackVars ── */
 /* Reset the AI opponent's per-battle attack variables to zero and report
  * success. The return value 0x33 is the AI module's "done" status; the

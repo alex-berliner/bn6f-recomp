@@ -11694,6 +11694,34 @@ Next battleObject_getCurStateRowPtr_8118314(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── calc_stepHalfwayToTarget_8118320 ── */
+/* Move the current value halfway toward the target, rounding toward the current
+ * value. Moves only when the remaining step is more than 1; otherwise returns
+ * current unchanged. */
+static u32 step_halfway_to_target(u32 current, u32 target) {
+    s32 gap = (s32)(target - current);
+
+    if (gap >= 0) {
+        u32 half_gap = (u32)gap >> 1;
+        if (half_gap <= 1)
+            return current;
+        return current + half_gap;
+    }
+
+    /* Target is below current. Test the magnitude of the half gap, but
+     * step by the arithmetic shift of the signed gap (rounds toward -infinity). */
+    u32 half_magnitude = (0u - (u32)gap) >> 1;
+    if (half_magnitude <= 1)
+        return current;
+    return current + (u32)(gap >> 1);
+}
+
+/* calc_stepHalfwayToTarget_8118320(r0 = current, r1 = target) -> r0 */
+Next calc_stepHalfwayToTarget_8118320(void) {
+    R0 = step_halfway_to_target(R0, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_beastOut_initActor_8118368 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6; } call_initGuiSprite_8002770_result_battle_beastOut_initActor_8118368;

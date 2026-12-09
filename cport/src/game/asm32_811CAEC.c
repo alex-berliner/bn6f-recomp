@@ -4420,6 +4420,72 @@ Next sub_81202B4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_initFolderNameDisplayBuffer_81202FC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_81202B4 has no typed C interface yet */
+static inline void call_sub_81202B4_chatbox_initFolderNameDisplayBuffer_81202FC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(sub_81202B4);
+}
+
+/* chatbox_initFolderNameDisplayBuffer_81202FC (081202FC-08120348, THUMB)
+ * Fills two rows of the display buffer with the blank tile value
+ * (palette bank << 12 | 0x200), then draws the folder name via sub_81202B4.
+ * The original's stack scratch slots become C locals. The original's pop
+ * restores r4-r7 to their entry values, so the adapter saves them before
+ * the call (sub_81202B4 receives r4 and r5 as arguments) and restores them after. */
+
+static void init_folder_name_display_buffer(u32 folderIndex, u32 bufferBase,
+                                            u32 paletteBank, u32 rowWidth,
+                                            u32 rowStride) {
+    u32 fillTile;
+    u32 firstRow;
+    u32 secondRow;
+    u32 nameAddr;
+    s32 remaining;
+    bool more;
+
+    fillTile = (paletteBank << 12) | 0x200;
+    firstRow = bufferBase;
+    secondRow = bufferBase + (rowStride << 1);  /* second row starts rowStride halfwords later */
+    remaining = (s32)rowWidth;
+
+    /* Fill rowWidth halfwords in each row. The loop always runs at least once,
+     * and it continues while the pre-decrement count is greater than 1 (signed). */
+    do {
+        ST16(firstRow, fillTile);
+        ST16(secondRow, fillTile);
+        firstRow += 2;
+        secondRow += 2;
+        more = remaining > 1;
+        remaining--;
+    } while (more);
+
+    /* Folder name address: table base plus the table's stored offset for this index. */
+    nameAddr = A_TextScriptFolderNames
+             + LD16(A_TextScriptFolderNames + (folderIndex << 1));
+
+    call_sub_81202B4_chatbox_initFolderNameDisplayBuffer_81202FC(nameAddr, firstRow, secondRow, fillTile,
+                     rowStride - rowWidth);
+}
+
+/* chatbox_initFolderNameDisplayBuffer_81202FC: r0 = folder index, r1 = buffer base,
+ * r2 = palette bank, r3 = row width, r4 = row stride.
+ * r4-r7 are preserved: save them, run the typed code, then restore them. */
+Next chatbox_initFolderNameDisplayBuffer_81202FC(void) {
+    u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
+    init_folder_name_display_buffer(R0, R1, R2, R3, entryR4);
+    R4 = entryR4;
+    R5 = entryR5;
+    R6 = entryR6;
+    R7 = entryR7;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8120348 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r6, r7; } call_chatbox_getTextScriptPointerByIndex_804A24C_result;

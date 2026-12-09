@@ -994,6 +994,89 @@ Next eraseMem_ClearBuffer_813C324(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── beastsp_checkSecretCode ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_TestEventFlag_result_beastsp_checkSecretCode;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_beastsp_checkSecretCode call_TestEventFlag_beastsp_checkSecretCode(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_beastsp_checkSecretCode){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5; } call_ClearEventFlagRange_result;
+/* register form: generated wrapper: ClearEventFlagRange has no typed C interface yet */
+static inline call_ClearEventFlagRange_result call_ClearEventFlagRange(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(ClearEventFlagRange);
+    return (call_ClearEventFlagRange_result){ R1, R2, R3, R4, R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5; } call_SetEventFlagRange_result;
+/* register form: generated wrapper: SetEventFlagRange has no typed C interface yet */
+static inline call_SetEventFlagRange_result call_SetEventFlagRange(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(SetEventFlagRange);
+    return (call_SetEventFlagRange_result){ R1, R2, R3, R4, R5 };
+}
+
+typedef struct { u32 r2, r3, r6, r10; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R2, R3, R6, R10 };
+}
+
+/* Secret-code entry: the player must press the buttons listed for this code
+ * slot in order. A wrong press resets progress to 0. A press that matches the
+ * next entry advances it, and the tenth correct press toggles the slot's event
+ * flags and plays the OK sound. Returns the new progress (0..10). */
+static u32 check_secret_code(u32 code_slot, u32 progress, u32 toolkit) {
+    u16 pressed = LD16(LD32(toolkit + oToolkit_JoypadPtr) + oJoypad_Pressed);
+    if (pressed == 0)
+        return progress;
+
+    /* Each code slot has a row of 10 button steps. */
+    u32 row = A_byte_813B522 + (code_slot >> 2) * 10;
+    if (progress == 10)
+        return progress;
+
+    u8 expected = LD8(row + progress);   /* 0xFF = no entry at this step */
+    if (expected == 0xFF)
+        return 0;
+
+    u16 button_mask = LD16(A_byte_813C3A4 + expected);
+    if ((pressed & button_mask) == 0)
+        return 0;
+
+    progress++;
+    if (progress != 10)
+        return progress;
+
+    /* Full code entered: toggle this slot's flag range, then play the OK sound.
+     * PlaySoundEffect leaves the progress value untouched, so it is returned
+     * directly rather than read back from the callee. */
+    u32 flag_base = 0x2660 + ((code_slot >> 2) << 2);
+    u32 range_r2;
+    if (call_TestEventFlag_beastsp_checkSecretCode(flag_base).z)
+        range_r2 = call_SetEventFlagRange(flag_base, 4).r2;
+    else
+        range_r2 = call_ClearEventFlagRange(flag_base, 4).r2;
+
+    call_PlaySoundEffect(SOUND_OK_8B, range_r2);
+    return progress;
+}
+
+/* beastsp_checkSecretCode(r0 = code slot, r1 = progress, r10 = toolkit) -> r0 */
+Next beastsp_checkSecretCode(void) {
+    R0 = check_secret_code(R0, R1, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── reloadCurNaviStatBoosts_813c3ac ── */
 /* register form: calls GetCurPETNavi outside this file, which has no typed C interface yet */
 static u8 get_cur_pet_navi_reloadCurNaviStatBoosts_813c3ac(void) {

@@ -265,6 +265,79 @@ Next camera_init_802FF4C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── camera_802FFF4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r6, r7; bool z, n, c, v; } call_camera_doShakeEffect_80301e8_result;
+/* register form: generated wrapper: camera_doShakeEffect_80301e8 has no typed C interface yet */
+static inline call_camera_doShakeEffect_80301e8_result call_camera_doShakeEffect_80301e8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(camera_doShakeEffect_80301e8);
+    return (call_camera_doShakeEffect_80301e8_result){ R2, R3, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_camera_dispatchUpdate_8030054_result;
+/* register form: generated wrapper: camera_dispatchUpdate_8030054 has no typed C interface yet */
+static inline call_camera_dispatchUpdate_8030054_result call_camera_dispatchUpdate_8030054(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(camera_dispatchUpdate_8030054);
+    return (call_camera_dispatchUpdate_8030054_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: camera_SavePosition_803011A has no typed C interface yet */
+static inline void call_camera_SavePosition_803011A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(camera_SavePosition_803011A);
+}
+
+/* camera_802FFF4: 0802FFF4-08030054 THUMB, bn6f asm03_0.s:22086
+ * Runs the camera's shake-effect handler, the shake update, the dispatch update,
+ * the mode handler, and then saves the position. Keeps r4-r9 and r12 as they were on entry.
+ * Leaves r10 and r11 as the dispatch update left them. */
+
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r12;
+} camera_saved_regs_t;
+
+/* register form: the handler is called through a code address (`mov lr, pc; bx r0`)
+ * with r0 = handler, r1 = table offset and r5 = camera. The handler may change r5,
+ * so the camera pointer it leaves in r5 is returned. */
+static u32 call_camera_handler(u32 camera, u32 handler, u32 offset) {
+    R5 = camera;
+    R0 = handler;
+    R1 = offset;
+    GUEST_CALL_ADDR(handler);
+    return R5;
+}
+
+static void camera_update(u32 toolkit) {
+    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
+
+    /* Shake-effect handler, picked by the shake index (word table, index scaled by 4). */
+    u32 shake_offset = (u32)LD8(camera + oCamera_ShakeEffectIndex) << 2;
+    camera = call_camera_handler(camera, LD32(A_off_8030034 + shake_offset), shake_offset);
+
+    call_camera_doShakeEffect_80301e8(camera);
+
+    /* The dispatch update can move the camera pointer, so use the one it returns. */
+    camera = call_camera_dispatchUpdate_8030054(camera).r5;
+
+    /* Mode handler. The table offset is the raw mode byte, not scaled, as in the original. */
+    u32 mode = LD8(camera + oCamera_Mode);
+    camera = call_camera_handler(camera, LD32(A_off_8030040 + mode), mode);
+
+    call_camera_SavePosition_803011A(camera);
+}
+
+/* Entry point: the callee calls above clobber r4-r9 and r12, so the values from entry
+ * are kept and written back, as the original's push/pop does. */
+Next camera_802FFF4(void) {
+    camera_saved_regs_t saved = {R4, R5, R6, R7, R8, R9, R12};
+    camera_update(R10);
+    R4 = saved.r4, R5 = saved.r5, R6 = saved.r6, R7 = saved.r7,
+    R8 = saved.r8, R9 = saved.r9, R12 = saved.r12;
+    RETURN_TO_CALLER();
+}
+
 /* ── camera_dispatchUpdate_8030054 ── */
 /* camera_dispatchUpdate_8030054: camera mode dispatcher.
  *
@@ -378,6 +451,35 @@ Next camera_LoadPositionFromSource_8030126(void) {
     R2 = LD32(R7 + 8);
     ST32(R5 + oCamera_Z, R2);
 
+    RETURN_TO_CALLER();
+}
+
+/* ── camera_applyDeltaToRenderInfoScroll_8030136 ── */
+/* Shift the BG scroll by how far the camera moved since the last frame.
+ * camera: the camera struct (r5); toolkit: the battle toolkit (r10). */
+static void camera_apply_delta_to_render_info_scroll(u32 camera, u32 toolkit) {
+    u32 delta_x = LD16(camera + oCamera_ScrollX) - LD16(camera + oCamera_SavedScrollX);
+    u32 delta_y = LD16(camera + oCamera_CameraYInt) - LD16(camera + oCamera_SavedCameraYInt);
+
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+
+    /* Add the camera movement to the current background scroll (16-bit wrap). */
+    u16 scroll_x = (u16)(LD16(render_info + oRenderInfo_BGScrollXOffset) + delta_x);
+    u16 scroll_y = (u16)(LD16(render_info + oRenderInfo_BGScrollY) + delta_y);
+
+    /* Write the new scroll to the primary and alternate background registers. */
+    ST16(render_info + oRenderInfo_BGScrollXOffset, scroll_x);
+    ST16(render_info + oRenderInfo_BGScrollY, scroll_y);
+    ST16(render_info + oRenderInfo_BG1ScrollXAlt, scroll_x);
+    ST16(render_info + oRenderInfo_BGScrollY2, scroll_y);
+}
+
+/* camera_applyDeltaToRenderInfoScroll_8030136: 08030136-08030158 THUMB
+ *   inputs:  r5 r10 lr
+ *   outputs: -
+ *   clobbers: nz c v r0 r1 r2 r4 r6 r7 */
+Next camera_applyDeltaToRenderInfoScroll_8030136(void) {
+    camera_apply_delta_to_render_info_scroll(R5, R10);
     RETURN_TO_CALLER();
 }
 
@@ -520,6 +622,80 @@ static u32 camera_initShakeEffect(u32 toolkit, u16 magnitude, u16 duration) {
 /* camera_initShakeEffect_80302a8(r0 = magnitude, r1 = duration, r10 = toolkit) -> r2 */
 Next camera_initShakeEffect_80302a8(void) {
     R2 = camera_initShakeEffect(R10, (u16)R0, (u16)R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── cameraSetShake ── */
+/* cameraSetShake: store the shake index and frame count in the camera object.
+ * Returns the camera pointer, which the original leaves in r2. */
+static u32 camera_set_shake(u32 shake_index, u32 shake_frames, u32 toolkit) {
+    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
+    ST16(camera + oCamera_ShakeIndex, (u16)shake_index);
+    ST16(camera + oCamera_ShakeFrames, (u16)shake_frames);
+    return camera;
+}
+
+/* cameraSetShake(r0 = shake index, r1 = shake frames, r10 = toolkit) -> r2 = camera */
+Next cameraSetShake(void) {
+    R2 = camera_set_shake(R0, R1, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── camera_raiseYWithLimit ── */
+/* camera_raiseYWithLimit: 080302C0-080302D0 THUMB, bn6f asm03_0.s:22561
+ * Stores newY (and companion) into the camera only when newY is not below
+ * the camera's current Y limit (signed compare). Returns the camera pointer
+ * and the limit value that was read, which the original leaves in r2 and r3.
+ */
+typedef struct {
+    u32 camera;    /* r2 on return: camera struct pointer */
+    u32 limitY;    /* r3 on return: halfword read from camera+0xE */
+} CameraRaiseResult;
+
+static CameraRaiseResult camera_raiseYWithLimit_core(u32 toolkit, u32 newY, u32 companion) {
+    CameraRaiseResult result;
+    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
+    u16 currentLimit = LD16(camera + 0xE);
+
+    result.camera = camera;
+    result.limitY = currentLimit;
+
+    /* Only raise the limit when the new value is not below the current one */
+    if ((s32)newY >= (s32)currentLimit) {
+        ST16(camera + 0xE, newY);
+        ST16(camera + 0xC, companion);
+    }
+    return result;
+}
+
+/* camera_raiseYWithLimit(r0 = newY, r1 = companion, r10 = toolkit) -> r2, r3 */
+Next camera_raiseYWithLimit(void) {
+    CameraRaiseResult result = camera_raiseYWithLimit_core(R10, R0, R1);
+    R2 = result.camera;
+    R3 = result.limitY;
+    RETURN_TO_CALLER();
+}
+
+/* ── camera_callModeHandler ── */
+/* Mode handler pointers are read from the table at A_off_80302E4, indexed by the camera's Mode field. */
+
+/* register form: the handler expects the camera object in r5, and the call goes through a code address. */
+static void invoke_mode_handler(u32 handler, u32 camera) {
+    R5 = camera;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the handler for the camera's current mode. The handler may change r4, r5, r10 and r11,
+ * and the adapter leaves those registers as the handler set them. */
+static void camera_runModeHandler(u32 camera) {
+    u8 mode = LD8(camera + oCamera_Mode);
+    u32 handler = LD32(A_off_80302E4 + mode);
+    invoke_mode_handler(handler, camera);
+}
+
+/* camera_callModeHandler: inputs r5 (camera object), lr; the original's push/pop of lr is handled by RETURN_TO_CALLER. */
+Next camera_callModeHandler(void) {
+    camera_runModeHandler(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1540,6 +1716,84 @@ Next sub_8030E14(void) {
     SegmentHit hit = segment_line_hit(R0, R2, R4, R3, R5, R6, R9);
     R0 = hit.x, R1 = hit.y, R4 = hit.reg4;
     R6 = hit.reg6, R7 = hit.reg7, R8 = hit.reg8, R9 = hit.reg9;
+    RETURN_TO_CALLER();
+}
+
+/* ── camera_computeScrollDelta_8030E8C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r6, r7; } call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C;
+/* register form: generated wrapper: battleObject_collisionProjectRay_8031048 has no typed C interface yet */
+static inline call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(u32 r2, u32 r3, u32 r6, u32 r7) {
+    R2 = r2;
+    R3 = r3;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battleObject_collisionProjectRay_8031048);
+    return (call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C){ R2, R6, R7 };
+}
+
+/* camera_computeScrollDelta_8030E8C: 08030E8C-08030F04 THUMB, bn6f asm03_0.s:24452
+ *
+ * Checks the reference point against the object's two boundary edges. Inside them,
+ * projects a ray along each axis and returns the scroll deltas from the hits.
+ * Outside them, returns zero deltas.
+ */
+
+typedef struct {
+    u32 r0, r1, r4, r6, r7, r8, r9;
+} ScrollDelta;
+
+/* Out of bounds: zero deltas. r4 is the edge product the original's last multiply
+ * left behind; r6, r7 and r8 keep dx, dy and the mode; r9 is unchanged. */
+static ScrollDelta scroll_out_of_bounds(u32 edge_product, u32 dx, u32 dy,
+                                        u32 mode, u32 r9_in) {
+    ScrollDelta d = { 0, 0, edge_product, dx, dy, mode, r9_in };
+    return d;
+}
+
+static ScrollDelta camera_scroll_delta(u32 bounds, u32 pos_a, u32 pos_b,
+                                       u32 ref_a, u32 ref_b, u32 mode, u32 r9_in) {
+    u32 dx = ref_b - ref_a;
+    u32 dy = pos_a - pos_b;
+    u32 cross = pos_b * ref_a - pos_a * ref_b;
+
+    /* First boundary edge: the sum must be negative for the point to be inside */
+    u32 edge0_a = LD32(bounds);
+    u32 edge0_b = LD32(bounds + 4);
+    u32 edge0_product = edge0_b * dy;
+    if ((s32)(cross + edge0_a * dx + edge0_product) >= 0)
+        return scroll_out_of_bounds(edge0_product, dx, dy, mode, r9_in);
+
+    /* Second boundary edge, checked unless mode is 1 */
+    if (mode != 1) {
+        u32 edge1_a = LD32(bounds + 0xC);
+        u32 edge1_b = LD32(bounds + 0x10);
+        u32 edge1_product = edge1_b * dy;
+        if ((s32)(cross + edge1_a * dx + edge1_product) < 0)
+            return scroll_out_of_bounds(edge1_product, dx, dy, mode, r9_in);
+    }
+
+    /* Project a ray along X, then along Y, and take the hit offsets */
+    u32 neg1 = 0 - (edge0_a * dx + cross);
+    call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C first =
+        call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(cross, neg1, neg1, dy);
+    u32 delta_y = first.r7 - LD32(bounds + 4);
+
+    u32 neg2 = 0 - (LD32(bounds + 4) * dy + first.r2);
+    call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C second =
+        call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(first.r2, neg2, neg2, dx);
+    u32 delta_x = second.r7 - LD32(bounds);
+
+    ScrollDelta d = { delta_x, delta_y, delta_x, second.r6, second.r7, delta_y, delta_x };
+    return d;
+}
+
+/* camera_computeScrollDelta_8030E8C(r0 = bounds, r2, r3, r4, r5, r6 = mode, r9 passed through)
+ *   -> r0, r1, r4, r6, r7, r8, r9 */
+Next camera_computeScrollDelta_8030E8C(void) {
+    ScrollDelta d = camera_scroll_delta(R0, R2, R3, R4, R5, R6, R9);
+    R0 = d.r0, R1 = d.r1, R4 = d.r4, R6 = d.r6;
+    R7 = d.r7, R8 = d.r8, R9 = d.r9;
     RETURN_TO_CALLER();
 }
 

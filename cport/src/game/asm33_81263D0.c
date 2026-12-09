@@ -2381,6 +2381,34 @@ Next paintMapEventTileBlock_81273F0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_renderGlyphViaTable ── */
+/* Draw a chatbox glyph using the given table, via the renderer body shared at loc_8127584.
+ *
+ * register form: loc_8127584 is not a standalone function but the rest of this one. It takes
+ * r0-r5, r7 and r10 straight from our caller and the table in r6, and it ends by popping the
+ * {r4-r7,pc} frame that the entry point pushes, so that frame must be on the guest stack. */
+static void render_glyph_with_table(u32 glyphTable) {
+    u32 returnAddress = LR;
+
+    SP -= 20;
+    ST32(SP, R4);
+    ST32(SP + 4, R5);
+    ST32(SP + 8, R6);
+    ST32(SP + 12, R7);
+    ST32(SP + 16, returnAddress);
+
+    R6 = glyphTable;
+    GUEST_CALL(loc_8127584);    /* pops the frame, restoring r4-r7 */
+
+    LR = returnAddress;
+}
+
+/* chatbox_renderGlyphViaTable(r0-r5, r7, r10 = renderer arguments) */
+Next chatbox_renderGlyphViaTable(void) {
+    render_glyph_with_table(A_dword_86B7AE0);
+    RETURN_TO_CALLER();
+}
+
 /* ── background_drawSceneSection_81275A8 ── */
 /* background_drawSceneSection_81275A8(r5 = background/scene state ptr):
  * Redraws a background section: reads the page/screen index stored at +0xD of
@@ -3194,6 +3222,94 @@ Next submenu_HandleInput_8127B18(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_completeCutsceneStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_chatbox_completeCutsceneStep;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_chatbox_completeCutsceneStep call_chatbox_mask_eFlags2009F38_chatbox_completeCutsceneStep(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_chatbox_completeCutsceneStep){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
+static inline void call_ClearEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ClearEventFlag);
+}
+
+/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
+static inline void call_SetEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetEventFlag);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_renderEntryRows_result;
+/* register form: generated wrapper: npc_renderEntryRows has no typed C interface yet */
+static inline call_npc_renderEntryRows_result call_npc_renderEntryRows(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(npc_renderEntryRows);
+    return (call_npc_renderEntryRows_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r6, r7; } call_bg_ReloadBackgroundRegion_5_3_81281C0_result;
+/* register form: generated wrapper: bg_ReloadBackgroundRegion_5_3_81281C0 has no typed C interface yet */
+static inline call_bg_ReloadBackgroundRegion_5_3_81281C0_result call_bg_ReloadBackgroundRegion_5_3_81281C0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(bg_ReloadBackgroundRegion_5_3_81281C0);
+    return (call_bg_ReloadBackgroundRegion_5_3_81281C0_result){ R5, R6, R7 };
+}
+
+typedef struct { u32 r5, r6, r7; } call_chatbox_runVariantScript_8127ED4_result;
+/* register form: generated wrapper: chatbox_runVariantScript_8127ED4 has no typed C interface yet */
+static inline call_chatbox_runVariantScript_8127ED4_result call_chatbox_runVariantScript_8127ED4(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runVariantScript_8127ED4);
+    return (call_chatbox_runVariantScript_8127ED4_result){ R5, R6, R7 };
+}
+
+/* chatbox_completeCutsceneStep: 08127B94-08127BE4 */
+
+#define CUTSCENE_CLEAR_FLAG_BASE 0x1D20
+#define CUTSCENE_SET_FLAG_BASE   0x1DA0
+#define CUTSCENE_RECORD_SIZE     0x20
+#define CUTSCENE_RECORD_FLAGS    0x18  /* u32 at +0x18; the flag index is in its upper halfword */
+
+/* Finishes a cutscene step: swaps the entry's event flags, redraws the NPC rows and
+ * background, then runs the follow-up script. Returns saved_r4 unchanged, since the
+ * original restores r4 from the stack on every path. */
+static u32 chatbox_complete_cutscene_step(u32 chatbox, u32 saved_r4) {
+    /* Stop early unless the mask check passes (beq returns when Z is set). */
+    if (call_chatbox_mask_eFlags2009F38_chatbox_completeCutsceneStep(8).z)
+        return saved_r4;
+
+    /* Find this entry's record: base + (u16 at +0x20 + u16 at +0x24) * 0x20. */
+    u32 slot = (u32)LD16(chatbox + 0x20) + (u32)LD16(chatbox + 0x24);
+    u32 record = A_dword_2027590 + slot * CUTSCENE_RECORD_SIZE;
+    u32 flag_index = LD32(record + CUTSCENE_RECORD_FLAGS) >> 16;
+
+    /* Clear the old flag and set the new one, both offset by the record's index. */
+    call_ClearEventFlag(CUTSCENE_CLEAR_FLAG_BASE + flag_index);
+    call_SetEventFlag(CUTSCENE_SET_FLAG_BASE + flag_index);
+
+    /* Redraw the NPC rows, then reload the background region. */
+    u32 rows_r5 = call_npc_renderEntryRows(chatbox).r5;
+    u32 region_r5 = call_bg_ReloadBackgroundRegion_5_3_81281C0(rows_r5).r5;
+
+    /* Mark the chatbox state as 4 and run the follow-up script with argument 1. */
+    ST8(region_r5 + 2, 4);
+    call_chatbox_runVariantScript_8127ED4(1, 4, region_r5);
+
+    return saved_r4;
+}
+
+Next chatbox_completeCutsceneStep(void) {
+    R4 = chatbox_complete_cutscene_step(R5, R4);
+    RETURN_TO_CALLER();
+}
+
 /* ── scene_updateClosing_8127C64 ── */
 /* register form: calls sub_81281E0 outside this file, which has no typed C interface yet */
 static void scene_step_81281E0(void) {
@@ -3549,6 +3665,91 @@ Next sub_8127FE4(void) {
     R6 = save_r6;
     R7 = save_r7;
 
+    RETURN_TO_CALLER();
+}
+
+/* ── buildNpcEntryEventTable_81280DC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; bool c, v; } call_ZeroFillByByte_result;
+/* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
+static inline call_ZeroFillByByte_result call_ZeroFillByByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByByte);
+    return (call_ZeroFillByByte_result){ R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3, r4; } call_npc_checkEntryEventFlagOrHidden_812818C_result;
+/* register form: generated wrapper: npc_checkEntryEventFlagOrHidden_812818C has no typed C interface yet */
+static inline call_npc_checkEntryEventFlagOrHidden_812818C_result call_npc_checkEntryEventFlagOrHidden_812818C(u32 r2, u32 r3, u32 r5) {
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(npc_checkEntryEventFlagOrHidden_812818C);
+    return (call_npc_checkEntryEventFlagOrHidden_812818C_result){ R0, R2, R3, R4 };
+}
+
+enum {
+    NPC_TABLE_BYTES     = 0x170,   /* four entries */
+    NPC_ENTRY_BYTES     = 0x5C,    /* two rows of 23 tilemap cells */
+    NPC_ROW_BYTES       = 0x2E,
+
+    NPC_NAME_COLUMN     = 0,
+    NPC_NAME_WIDTH      = 11,
+    NPC_MIDDLE_COLUMN   = 12,
+    NPC_MIDDLE_WIDTH    = 8,
+    NPC_LAST_COLUMN     = 21,
+    NPC_LAST_WIDTH      = 2,
+
+    NPC_TEXT_PALETTE    = 7,
+    NPC_TEXT_ATTR       = NPC_TEXT_PALETTE << 12,  /* tilemap palette 7 */
+    NPC_MIDDLE_ATTR     = 0x9000                   /* tilemap palette 9 */
+};
+
+/* Fill a run of two-tile-high cells with consecutive tiles (even tile on the top
+ * row, the next one below it). Returns the first tile after the run. */
+static u32 write_tall_cells(u32 entry, u32 column, u32 width, u32 tile, u32 attr) {
+    for (u32 i = 0; i < width; i++) {
+        u32 offset = (column + i) * 2;
+        u32 top = tile | attr;
+
+        ST16(entry + offset, top);
+        ST16(entry + NPC_ROW_BYTES + offset, top + 1);
+        tile += 2;
+    }
+    return tile;
+}
+
+/* Clear the NPC entry tilemap table, then lay out the tiles of each entry.
+ * The first span's attribute depends on the entry's event flag / hidden state.
+ * Returns the value the original leaves in r2. */
+static u32 build_npc_entry_table(u32 tile, u32 count, u32 context) {
+    call_ZeroFillByByte(A_unk_2026700, NPC_TABLE_BYTES);
+    if (count == 0)
+        return NPC_TEXT_PALETTE;  /* r2 still holds the palette number */
+
+    s32 index = 0;
+    do {
+        u32 entry = A_unk_2026700 + NPC_ENTRY_BYTES * (u32)index;
+        u32 nameAttr = call_npc_checkEntryEventFlagOrHidden_812818C(NPC_TEXT_ATTR, (u32)index, context).r2;
+
+        tile = write_tall_cells(entry, NPC_NAME_COLUMN, NPC_NAME_WIDTH, tile, nameAttr);
+        tile += 2;  /* the blank column between spans also skips its two tiles */
+        tile = write_tall_cells(entry, NPC_MIDDLE_COLUMN, NPC_MIDDLE_WIDTH, tile, NPC_MIDDLE_ATTR);
+        tile += 2;
+        tile = write_tall_cells(entry, NPC_LAST_COLUMN, NPC_LAST_WIDTH, tile, NPC_TEXT_ATTR);
+
+        index++;
+    } while (index < (s32)count);
+
+    return NPC_TEXT_ATTR;
+}
+
+/* buildNpcEntryEventTable_81280DC(r0 = first tile, r1 = entry count, r5) -> r2 */
+Next buildNpcEntryEventTable_81280DC(void) {
+    u32 count = R1;
+    R2 = build_npc_entry_table(R0, count, R5);
+    R1 = count;  /* r1 is preserved for the caller */
     RETURN_TO_CALLER();
 }
 
@@ -6761,6 +6962,50 @@ Next decideBattleAction_8129AC8(void) {
     BattleActionRegs regs = decide_battle_action(R5);
     R5 = regs.r5;
     R6 = regs.r6;
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_runScriptIfSlotsFree ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5; bool c, v; } call_sub_812B3B4_result_chatbox_runScriptIfSlotsFree;
+/* register form: generated wrapper: sub_812B3B4 has no typed C interface yet */
+static inline call_sub_812B3B4_result_chatbox_runScriptIfSlotsFree call_sub_812B3B4_chatbox_runScriptIfSlotsFree(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(sub_812B3B4);
+    return (call_sub_812B3B4_result_chatbox_runScriptIfSlotsFree){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define SCRIPT_SLOTS      A_unk_20251A0  /* two pointer words */
+#define SCRIPT_SLOT_COUNT 2
+#define SCRIPT_SLOT_FLAG  0x80000000u    /* top bit of a slot word, not part of the pointer */
+
+/* Once neither script slot's object is busy (byte +7 is zero), clear the slots'
+ * flag bits, put the chatbox in state 8 and run sub_812B3B4 on it. */
+static void run_script_if_slots_free(u32 chatbox) {
+    for (u32 i = 0; i < SCRIPT_SLOT_COUNT; i++) {
+        u32 object = LD32(SCRIPT_SLOTS + i * 4) & ~SCRIPT_SLOT_FLAG;
+        if (LD8(object + 7) != 0)
+            return;
+    }
+
+    for (u32 i = 0; i < SCRIPT_SLOT_COUNT; i++) {
+        u32 slot = SCRIPT_SLOTS + i * 4;
+        ST32(slot, LD32(slot) & ~SCRIPT_SLOT_FLAG);
+    }
+
+    ST8(chatbox + 3, 8);
+    /* the callee may move r5; the flag below is cleared through the returned pointer */
+    chatbox = call_sub_812B3B4_chatbox_runScriptIfSlotsFree(SCRIPT_SLOTS, chatbox).r5;
+    ST8(chatbox + 0x1B, LD8(chatbox + 0x1B) & ~1u);
+}
+
+/* chatbox_runScriptIfSlotsFree(r5 = chatbox); r4, r5 and r6 are left as on entry */
+Next chatbox_runScriptIfSlotsFree(void) {
+    u32 entry_r4 = R4, entry_r5 = R5;
+    run_script_if_slots_free(entry_r5);
+    R4 = entry_r4;  /* the call to sub_812B3B4 changes r4 and r5 */
+    R5 = entry_r5;
     RETURN_TO_CALLER();
 }
 

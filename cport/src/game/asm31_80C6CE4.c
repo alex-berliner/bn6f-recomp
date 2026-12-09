@@ -19508,3 +19508,177 @@ Next chargeShotChargeObject_init_80E0E10(void) {
 
     RETURN_TO_CALLER();
 }
+
+/* ── chargeShotChargeObject_update_80E0E20 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_battle_isPaused_result;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result call_battle_isPaused(void) {
+    GUEST_CALL(battle_isPaused);
+    return (call_battle_isPaused_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r4, r5, r6; } call_battle_findPlayerByAlliance_800EB6C_result_chargeShotChargeObject_update_80E0E20;
+/* register form: generated wrapper: battle_findPlayerByAlliance_800EB6C has no typed C interface yet */
+static inline call_battle_findPlayerByAlliance_800EB6C_result_chargeShotChargeObject_update_80E0E20 call_battle_findPlayerByAlliance_800EB6C_chargeShotChargeObject_update_80E0E20(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayerByAlliance_800EB6C);
+    return (call_battle_findPlayerByAlliance_800EB6C_result_chargeShotChargeObject_update_80E0E20){ R0, R2, R4, R5, R6 };
+}
+
+typedef struct { bool z, n; } call_object_isValidPanel_result_chargeShotChargeObject_update_80E0E20;
+/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
+static inline call_object_isValidPanel_result_chargeShotChargeObject_update_80E0E20 call_object_isValidPanel_chargeShotChargeObject_update_80E0E20(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_isValidPanel);
+    return (call_object_isValidPanel_result_chargeShotChargeObject_update_80E0E20){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0; } call_battle_networkInvert_result;
+/* register form: generated wrapper: battle_networkInvert has no typed C interface yet */
+static inline call_battle_networkInvert_result call_battle_networkInvert(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_networkInvert);
+    return (call_battle_networkInvert_result){ R0 };
+}
+
+typedef struct { u32 r4, r5; } call_battle_setExtraAnimState_80E0F2E_result;
+/* register form: generated wrapper: battle_setExtraAnimState_80E0F2E has no typed C interface yet */
+static inline call_battle_setExtraAnimState_80E0F2E_result call_battle_setExtraAnimState_80E0F2E(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_setExtraAnimState_80E0F2E);
+    return (call_battle_setExtraAnimState_80E0F2E_result){ R4, R5 };
+}
+
+typedef struct { u32 r4, r5, r10; } call_battleObject_chargeShotChargeObject_playChargeSounds_80E0F5E_result;
+/* register form: generated wrapper: battleObject_chargeShotChargeObject_playChargeSounds_80E0F5E has no typed C interface yet */
+static inline call_battleObject_chargeShotChargeObject_playChargeSounds_80E0F5E_result call_battleObject_chargeShotChargeObject_playChargeSounds_80E0F5E(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_chargeShotChargeObject_playChargeSounds_80E0F5E);
+    return (call_battleObject_chargeShotChargeObject_playChargeSounds_80E0F5E_result){ R4, R5, R10 };
+}
+
+typedef struct { u32 r0, r1, r4, r5; } call_getBattleArmPositionMaybe_8018810_result_chargeShotChargeObject_update_80E0E20;
+/* register form: generated wrapper: getBattleArmPositionMaybe_8018810 has no typed C interface yet */
+static inline call_getBattleArmPositionMaybe_8018810_result_chargeShotChargeObject_update_80E0E20 call_getBattleArmPositionMaybe_8018810_chargeShotChargeObject_update_80E0E20(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(getBattleArmPositionMaybe_8018810);
+    return (call_getBattleArmPositionMaybe_8018810_result_chargeShotChargeObject_update_80E0E20){ R0, R1, R4, R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_updateSprite_result_chargeShotChargeObject_update_80E0E20;
+/* register form: generated wrapper: object_updateSprite has no typed C interface yet */
+static inline call_object_updateSprite_result_chargeShotChargeObject_update_80E0E20 call_object_updateSprite_chargeShotChargeObject_update_80E0E20(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSprite);
+    return (call_object_updateSprite_result_chargeShotChargeObject_update_80E0E20){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define OBJECT_FLAG_ACTIVE 0x02u   /* bit 1 of oObjectHeader_Flags, cleared when the charge stops */
+
+/* Sets or clears OBJECT_FLAG_ACTIVE in the object's header flags. */
+static void set_object_active_flag(u32 obj, bool on) {
+    u8 flags = LD8(obj + oObjectHeader_Flags);
+    if (on)
+        flags |= OBJECT_FLAG_ACTIVE;
+    else
+        flags &= (u8)~OBJECT_FLAG_ACTIVE;
+    ST8(obj + oObjectHeader_Flags, flags);
+}
+
+/* Per-frame update of a charge-shot charge object. `obj` is the charge object (r5),
+ * `source` is the battle object that fired it (its RelatedObject1Ptr). */
+static void charge_shot_charge_object_update(u32 obj) {
+    u32 source = LD32(obj + oBattleObject_RelatedObject1Ptr);
+
+    if (!call_battle_isPaused().z) {
+        /* Game is paused: stop the charge if the power attack button is not held. */
+        u32 ai_data = LD32(source + oBattleObject_AIDataPtr);
+        if (LD8(ai_data + oAIData_PwrAtkButton) == 0)
+            set_object_active_flag(obj, false);
+        return;
+    }
+
+    /* The first word of ExtraVars points to a state block. If it is empty, the charge is over. */
+    u32 extra_vars_ptr = LD32(obj + oBattleObject_ExtraVars);
+    if (LD32(extra_vars_ptr) == 0) {
+        ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+        return;
+    }
+
+    /* Stay active only while the source's alliance has a player, a target
+     * is recorded in ExtraVars+4, and the source stands on a valid panel. */
+    set_object_active_flag(obj, true);
+    u32 player = call_battle_findPlayerByAlliance_800EB6C_chargeShotChargeObject_update_80E0E20(LD8(source + oBattleObject_Alliance)).r0;
+    if (player == 0) {
+        set_object_active_flag(obj, false);
+    } else {
+        set_object_active_flag(obj, true);
+        if (LD32(obj + oBattleObject_ExtraVars + 4) == 0) {
+            set_object_active_flag(obj, false);
+        } else {
+            set_object_active_flag(obj, true);
+            if (call_object_isValidPanel_chargeShotChargeObject_update_80E0E20(LD8(source + oBattleObject_PanelX),
+                                         LD8(source + oBattleObject_PanelY)).z)
+                set_object_active_flag(obj, false);
+        }
+    }
+
+    /* Power attack button decides whether the charge keeps going. */
+    u32 ai_data = LD32(source + oBattleObject_AIDataPtr);
+    u32 button = LD8(ai_data + oAIData_PwrAtkButton);
+    if (button == 0) {
+        set_object_active_flag(obj, false);
+    } else if (button != 2) {
+        /* Button 1 (or any other value): stop if the alliance is inverted. */
+        if (call_battle_networkInvert(LD8(source + oBattleObject_Alliance)).r0 != 0)
+            set_object_active_flag(obj, false);
+    }
+
+    call_battle_setExtraAnimState_80E0F2E(button, obj);
+
+    /* Shift the previous animation state and store the new one. */
+    ST32(obj + oBattleObject_ExtraVars + 0x18, LD32(obj + oBattleObject_ExtraVars + 0x14));
+    u32 power_state = LD8(ai_data + oAIData_PwrAtkState);
+    ST32(obj + oBattleObject_ExtraVars + 0x14, power_state);
+    ST8(obj + oBattleObject_CurAnim, power_state);
+    if (power_state == 0)
+        set_object_active_flag(obj, false);
+
+    call_battleObject_chargeShotChargeObject_playChargeSounds_80E0F5E(obj);
+
+    /* Move the charge object by the arm offset, scaled to the upper 16 bits. */
+    call_getBattleArmPositionMaybe_8018810_chargeShotChargeObject_update_80E0E20(LD16(source + oBattleObject_NameID),
+                                           0,
+                                           LD8(source + oBattleObject_Alliance),
+                                           LD8(source + oBattleObject_DirectionFlip));
+    /* Result registers are read after the call, so bind them through the wrapper's struct. */
+    call_getBattleArmPositionMaybe_8018810_result_chargeShotChargeObject_update_80E0E20 arm = call_getBattleArmPositionMaybe_8018810_chargeShotChargeObject_update_80E0E20(
+        LD16(source + oBattleObject_NameID),
+        0,
+        LD8(source + oBattleObject_Alliance),
+        LD8(source + oBattleObject_DirectionFlip));
+    u32 offset_x = arm.r0 << 16;
+    u32 offset_y = arm.r1 << 16;
+
+    /* Read all three source words before writing, in case the objects overlap. */
+    u32 pos_x = LD32(source + 0x34);
+    u32 pos_y = LD32(source + 0x38);
+    u32 pos_z = LD32(source + 0x3C);
+    ST32(obj + 0x34, pos_x + offset_x);
+    ST32(obj + 0x38, pos_y);
+    ST32(obj + 0x3C, pos_z + offset_y);
+
+    call_object_updateSprite_chargeShotChargeObject_update_80E0E20(obj);
+}
+
+/* chargeShotChargeObject_update_80E0E20: r5 = charge object. Preserves all registers it is contracted to keep. */
+Next chargeShotChargeObject_update_80E0E20(void) {
+    charge_shot_charge_object_update(R5);
+    RETURN_TO_CALLER();
+}

@@ -4750,6 +4750,82 @@ Next battle_isObjectInSpecialAiState_80159A2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── canBattleObjectBeastOut_80159C6 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_canBattleObjectBeastOut_80159C6(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_canBattleObjectBeastOut_80159C6;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_canBattleObjectBeastOut_80159C6 call_GetBattleNaviStatsByte_AllianceFromBattleObject_canBattleObjectBeastOut_80159C6(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_canBattleObjectBeastOut_80159C6){ R0, R1, R6 };
+}
+
+typedef struct { u32 r3; } call_ai_clearCounterHitChainFlag_result;
+/* register form: generated wrapper: ai_clearCounterHitChainFlag has no typed C interface yet */
+static inline call_ai_clearCounterHitChainFlag_result call_ai_clearCounterHitChainFlag(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(ai_clearCounterHitChainFlag);
+    return (call_ai_clearCounterHitChainFlag_result){ R3 };
+}
+
+/* canBattleObjectBeastOut_80159C6 (080159C6-08015A16).
+ * Returns 1 if the battle object may Beast Out now, else 0.
+ * Leaves the battle object's BeastOut lockout timer at 2 when it proceeds
+ * past the lockout check (non-crossover battles only). */
+static u32 can_battle_object_beast_out(u32 battle_object) {
+    if (battle_object == 0)
+        return 0;
+
+    /* Outside crossover battles, consume the lockout and check the counter. */
+    if (call_GetBattleMode_canBattleObjectBeastOut_80159C6() != 1) {
+        u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+
+        if (LD8(ai_data + oAIData_BeastOutLockoutTimer) != 0)
+            return 0;
+        ST8(ai_data + oAIData_BeastOutLockoutTimer, 2);
+
+        if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_canBattleObjectBeastOut_80159C6(
+                oNaviStats_BeastOutCounter, battle_object).r0 != 0)
+            return 0;
+
+        call_ai_clearCounterHitChainFlag(battle_object);
+    }
+
+    /* The transformation value must be in the signed range [0x0B, 0x18]. */
+    s32 transformation = (s32)call_GetBattleNaviStatsByte_AllianceFromBattleObject_canBattleObjectBeastOut_80159C6(
+        oNaviStats_Transformation, battle_object).r0;
+    if (transformation < 0xB || transformation > 0x18)
+        return 0;
+
+    /* Crossover battles always allow it; otherwise the counter must be zero. */
+    if (call_GetBattleMode_canBattleObjectBeastOut_80159C6() == 1)
+        return 1;
+    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_canBattleObjectBeastOut_80159C6(
+            oNaviStats_BeastOutCounter, battle_object).r0 != 0)
+        return 0;
+    return 1;
+}
+
+/* r0 = battle object; returns 0 or 1 in r0 with NZ set from it.
+ * r5 and r6 are saved on entry and restored on exit, matching the original's
+ * push/pop. r3 is left as the ai_clearCounterHitChainFlag call leaves it. */
+Next canBattleObjectBeastOut_80159C6(void) {
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    R0 = can_battle_object_beast_out(R0);
+    R5 = saved_r5;
+    R6 = saved_r6;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_TickAIDataTimer0f_8015A16 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_TickAIDataTimer0f_8015A16;
@@ -6924,6 +7000,151 @@ Next battle_applyStateSpriteColorShader_801690A(void) {
         R0 = LD16(A_word_8016930 + R0);
         GUEST_CALL(sprite_setColorShader);
     }
+    RETURN_TO_CALLER();
+}
+
+/* ── blindVisualHandledHere_8016934 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_battle_isTimeStop_result_blindVisualHandledHere_8016934;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_blindVisualHandledHere_8016934 call_battle_isTimeStop_blindVisualHandledHere_8016934(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_blindVisualHandledHere_8016934){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_blindVisualHandledHere_8016934(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r2, r4, r5, r6; bool c, v; } call_battle_findPlayer_result_blindVisualHandledHere_8016934;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result_blindVisualHandledHere_8016934 call_battle_findPlayer_blindVisualHandledHere_8016934(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result_blindVisualHandledHere_8016934){ R0, R1, R2, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DA48_result_blindVisualHandledHere_8016934;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result_blindVisualHandledHere_8016934 call_dispatch_801DA48_blindVisualHandledHere_8016934(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result_blindVisualHandledHere_8016934){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_dispatch_801DACC_result;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result call_dispatch_801DACC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* blindVisualHandledHere_8016934 (0x08016934). Applies the blind/invisible visual
+ * state to one battle object.
+ *
+ * The original is not a pure function of its inputs: the callees return new
+ * values for r5 (the object pointer), r10 (the toolkit) and r1 (a scratch that
+ * is an output), and later writes go through the returned r5. So the typed
+ * function tracks those values and the adapter writes them back. */
+typedef struct {
+    u32 obj;      /* r5 on return */
+    u32 r1;       /* r1 on return */
+    u32 toolkit;  /* r10 on return */
+} blind_result;
+
+static blind_result blind_visual_handled_here(u32 obj, u32 toolkit) {
+    blind_result out;
+    u32 flags;
+    u32 alliance;
+    u32 side;
+
+    out.obj = obj;
+    out.toolkit = toolkit;
+    out.r1 = 0;
+
+    /* Outside of time stop, mark the object as blinded (flag bit 1). */
+    if (call_battle_isTimeStop_blindVisualHandledHere_8016934().z)
+        ST8(obj + oObjectHeader_Flags, LD8(obj + oObjectHeader_Flags) | 2);
+
+    flags = call_object_getFlag_blindVisualHandledHere_8016934(obj);
+    out.r1 = 0x100;
+    if (flags & 0x100)
+        return out;
+
+    out.r1 = 0x202;
+    if (flags & 0x202) {
+        /* Flashing timer bit 1 set: hide the object. */
+        u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
+        u16 timer = LD16(collision + oCollisionData_FlashingInvisTimer);
+        if (timer & 2) {
+            ST8(obj + oObjectHeader_Flags,
+                LD8(obj + oObjectHeader_Flags) & ~OBJECT_FLAG_VISIBLE);
+            out.r1 = OBJECT_FLAG_VISIBLE;
+        }
+    }
+
+    {
+        u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+        side = LD8(battle_state + oBattleState_PlayerSide);
+    }
+    alliance = LD8(obj + oBattleObject_Alliance);
+    out.r1 = alliance;
+
+    if (side != alliance) {
+        /* Opposing side: look up the opposing player. Its call leaves r5 and r1 changed. */
+        call_battle_findPlayer_result_blindVisualHandledHere_8016934 fp = call_battle_findPlayer_blindVisualHandledHere_8016934(alliance ^ 1);
+        out.obj = fp.r5;
+        out.r1 = fp.r1;
+        if (fp.r0 == 0)
+            return out;
+
+        /* If the player has flag 0x2000, hide the object at the (callee-returned) r5. */
+        flags = call_object_getFlag_blindVisualHandledHere_8016934(fp.r0);
+        out.r1 = 0x2000;
+        if (flags & 0x2000) {
+            ST8(out.obj + oObjectHeader_Flags,
+                LD8(out.obj + oObjectHeader_Flags) & ~OBJECT_FLAG_VISIBLE);
+            out.r1 = OBJECT_FLAG_VISIBLE;
+        }
+        return out;
+    }
+
+    /* Same side: an active actor of type 2 runs the dispatch pair when flag 0x2000 is set. */
+    if (LD8(obj + oBattleObject_CurAction) == 0)
+        return out;
+    if (LD8(LD32(obj + oBattleObject_AIDataPtr) + oAIData_ActorType) != 2)
+        return out;
+
+    {
+        call_dispatch_801DA48_result_blindVisualHandledHere_8016934 da = call_dispatch_801DA48_blindVisualHandledHere_8016934(5);
+        out.obj = da.r5;
+        out.toolkit = da.r10;
+    }
+
+    flags = call_object_getFlag_blindVisualHandledHere_8016934(out.obj);
+    out.r1 = 0x2000;
+    if (!(flags & 0x2000))
+        return out;
+
+    {
+        call_dispatch_801DACC_result dacc = call_dispatch_801DACC(5);
+        out.obj = dacc.r5;
+        out.toolkit = dacc.r10;
+        out.r1 = dacc.r1;
+    }
+    return out;
+}
+
+/* blindVisualHandledHere_8016934: r5 = object, r10 = toolkit. */
+Next blindVisualHandledHere_8016934(void) {
+    blind_result r = blind_visual_handled_here(R5, R10);
+    R5 = r.obj;
+    R1 = r.r1;
+    R10 = r.toolkit;
     RETURN_TO_CALLER();
 }
 

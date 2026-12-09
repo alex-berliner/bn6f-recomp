@@ -5458,3 +5458,37 @@ Next battle_drawCustFolderSlots_8125D10(void) {
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, LR = saved_lr;
     RETURN_TO_CALLER();
 }
+
+/* ── bg_drawTileStrip3Wide ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline void call_CopyBackgroundTiles_bg_drawTileStrip3Wide(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+}
+
+/* bg_drawTileStrip3Wide: 0812625C-0812626C THUMB, bn6f asm33.s:6417
+ * Copies a 3-tile-wide strip of tile ids into 32x32 tile block 2 at (j, i).
+ * The count argument is in tiles and is doubled to a byte size, since each
+ * tile id is a u16. */
+static void draw_tile_strip_3_wide(u32 j, u32 i, u32 tile_ids, u32 count) {
+    u32 strip_bytes = count << 1;
+    call_CopyBackgroundTiles_bg_drawTileStrip3Wide(j, i, 2, tile_ids, 3, strip_bytes);
+}
+
+/* bg_drawTileStrip3Wide(r0 = j, r1 = i, r2 = tile_ids, r3 = count) -> r7 preserved.
+ * register form: the generated wrapper leaves r4 and r5 set to its own arguments,
+ * but the original restores the caller's r4 and r5 from its stack frame, so they
+ * are saved here and written back after the call. */
+Next bg_drawTileStrip3Wide(void) {
+    u32 saved_r4 = R4, saved_r5 = R5;
+    draw_tile_strip_3_wide(R0, R1, R2, R3);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}

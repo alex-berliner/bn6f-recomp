@@ -1891,6 +1891,110 @@ Next checkScrambledCounter_8047366(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_processPurchaseIfNotOwned ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; bool z, n; } call_findRecordWithHalfwordAtOffset2_804743C_result_chatbox_processPurchaseIfNotOwned;
+/* register form: generated wrapper: findRecordWithHalfwordAtOffset2_804743C has no typed C interface yet */
+static inline call_findRecordWithHalfwordAtOffset2_804743C_result_chatbox_processPurchaseIfNotOwned call_findRecordWithHalfwordAtOffset2_804743C_chatbox_processPurchaseIfNotOwned(u32 r0, u32 r4, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R7 = r7;
+    GUEST_CALL(findRecordWithHalfwordAtOffset2_804743C);
+    return (call_findRecordWithHalfwordAtOffset2_804743C_result_chatbox_processPurchaseIfNotOwned){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3, r4, r5, r6; bool z, n; } call_battleFindEntryByFieldByte_8047456_result_chatbox_processPurchaseIfNotOwned;
+/* register form: generated wrapper: battleFindEntryByFieldByte_8047456 has no typed C interface yet */
+static inline call_battleFindEntryByFieldByte_8047456_result_chatbox_processPurchaseIfNotOwned call_battleFindEntryByFieldByte_8047456_chatbox_processPurchaseIfNotOwned(u32 r0, u32 r4, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R7 = r7;
+    GUEST_CALL(battleFindEntryByFieldByte_8047456);
+    return (call_battleFindEntryByFieldByte_8047456_result_chatbox_processPurchaseIfNotOwned){ R3, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline void call_ZeroFillByWord_chatbox_processPurchaseIfNotOwned(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+}
+
+typedef struct { u32 r5; bool z, n; } call_sub_8006F1E_result;
+/* register form: generated wrapper: sub_8006F1E has no typed C interface yet */
+static inline call_sub_8006F1E_result call_sub_8006F1E(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_8006F1E);
+    return (call_sub_8006F1E_result){ R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* chatbox_processPurchaseIfNotOwned: 08047384-080473E6 THUMB, bn6f asm03_2.s:2496.
+ * The original pushes r0, r1, r4-r9 on entry and pops them back in its epilogue,
+ * so every register ends as it started. Only nz carries the result (0 or 1 in r0). */
+
+/* Purchase result plus the entry values of the registers the original restores. */
+typedef struct {
+    u32 not_owned;
+    u32 r0, r1, r4, r5, r6, r7, r8, r9;
+} purchase_result;
+
+/* Marks the chatbox purchase as pending and clears the scratch buffer if the item
+ * is not owned. Returns true if it was not owned. */
+static bool purchase_flag_if_not_owned(u32 arg0, u32 arg1, u32 chatbox) {
+    u32 record = LD32(chatbox + 0x1C);
+    bool not_owned;
+
+    if (LD32(record) == 2) {
+        /* Kind 2 records are checked by sub_8006F1E alone. */
+        not_owned = !call_sub_8006F1E(arg0, arg1).z;
+    } else {
+        u32 slot = LD32(record + 0xC);
+        u32 entry = LD32(record + 8) + A_byte_8047DA0;
+        if (!call_findRecordWithHalfwordAtOffset2_804743C_chatbox_processPurchaseIfNotOwned(arg0, slot, entry).z)
+            not_owned = true;
+        else
+            not_owned = !call_battleFindEntryByFieldByte_8047456_chatbox_processPurchaseIfNotOwned(arg1, slot, entry).z;
+    }
+
+    if (!not_owned)
+        return false;
+
+    call_ZeroFillByWord_chatbox_processPurchaseIfNotOwned(A_byte_2019A00, 0x40 + 0x40);   /* clear 0x80 bytes */
+    ST16(A_byte_2011C10 + 0x12, 0);
+    ST16(chatbox + 0xE, 1);
+    return true;
+}
+
+/* Typed body. The callees clobber r0, r1, r4-r7, so the entry values of every
+ * register the original restores are passed in and returned unchanged. */
+static purchase_result purchase_if_not_owned(u32 arg0, u32 arg1, u32 chatbox,
+                                             u32 entry_r4, u32 entry_r6, u32 entry_r7,
+                                             u32 entry_r8, u32 entry_r9) {
+    purchase_result out;
+    bool not_owned = purchase_flag_if_not_owned(arg0, arg1, chatbox);
+
+    out.not_owned = (u32)not_owned;
+    out.r0 = arg0;
+    out.r1 = arg1;
+    out.r4 = entry_r4;
+    out.r5 = chatbox;
+    out.r6 = entry_r6;
+    out.r7 = entry_r7;
+    out.r8 = entry_r8;
+    out.r9 = entry_r9;
+    return out;
+}
+
+/* Entry point. Restores the registers as the original's epilogue does and sets
+ * nz from the result (tst r0, r0). */
+Next chatbox_processPurchaseIfNotOwned(void) {
+    purchase_result out = purchase_if_not_owned(R0, R1, R5, R4, R6, R7, R8, R9);
+    R0 = out.r0, R1 = out.r1, R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7, R8 = out.r8, R9 = out.r9;
+    SET_FLAGS_NZ(out.not_owned);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_clearMatchedQueue ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4, r5, r6, r7; bool z, n; } call_findRecordWithHalfwordAtOffset2_804743C_result;
@@ -6272,6 +6376,87 @@ Next battleObject_dispatchBeastOutAction_804CBA4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── beastSp_startTransformSequence ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; bool c, v; } call_QueueEightWordAlignedGFXTransfer_result_beastSp_startTransformSequence;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_beastSp_startTransformSequence call_QueueEightWordAlignedGFXTransfer_beastSp_startTransformSequence(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_beastSp_startTransformSequence){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4; } call_SetDummyBGScrollCallbacks_result;
+/* register form: generated wrapper: SetDummyBGScrollCallbacks has no typed C interface yet */
+static inline call_SetDummyBGScrollCallbacks_result call_SetDummyBGScrollCallbacks(void) {
+    GUEST_CALL(SetDummyBGScrollCallbacks);
+    return (call_SetDummyBGScrollCallbacks_result){ R2, R3, R4 };
+}
+
+typedef struct { u32 r2, r5; } call_t4_loadScreenBackgroundTiles_result;
+/* register form: generated wrapper: t4_loadScreenBackgroundTiles has no typed C interface yet */
+static inline call_t4_loadScreenBackgroundTiles_result call_t4_loadScreenBackgroundTiles(void) {
+    GUEST_CALL(t4_loadScreenBackgroundTiles);
+    return (call_t4_loadScreenBackgroundTiles_result){ R2, R5 };
+}
+
+typedef struct { u32 r2, r8, r9, r10, r11, r12; } call_beastSp_spawnIndexDispatcher_804CC8E_result;
+/* register form: generated wrapper: beastSp_spawnIndexDispatcher_804CC8E has no typed C interface yet */
+static inline call_beastSp_spawnIndexDispatcher_804CC8E_result call_beastSp_spawnIndexDispatcher_804CC8E(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(beastSp_spawnIndexDispatcher_804CC8E);
+    return (call_beastSp_spawnIndexDispatcher_804CC8E_result){ R2, R8, R9, R10, R11, R12 };
+}
+
+/* beastSp_startTransformSequence: 0804CBDC-0804CC58 THUMB, bn6f asm03_2.s:11592.
+ * Queues the transform graphics, sets the render and BG-state registers, runs the
+ * per-state handler from the jump table, then spawns the transform sprites.
+ * Clobbers only the registers listed in the contract; r4-r7 are restored by the
+ * original's push/pop and are not touched here. */
+
+/* Calls one entry of the state-handler table (off_804CC40) through its code address.
+ * The handler receives r0 = its table entry and r1 = byte offset of that entry. */
+static void call_state_handler_beastSp_startTransformSequence(u32 handler, u32 table_offset) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = table_offset;
+    GUEST_CALL_ADDR(handler);
+}
+
+static void start_transform_sequence(u32 object, u32 toolkit) {
+    /* Queue the two transform tile blocks into VRAM and OBJ tile memory. */
+    call_QueueEightWordAlignedGFXTransfer_beastSp_startTransformSequence(A_byte_86A39B0, 0x600CFE0, 0x20);
+    call_QueueEightWordAlignedGFXTransfer_beastSp_startTransformSequence(A_beastSpTransformTiles, A_byte_3001B00, 0x20);
+
+    /* Set the render-info word and the two Unk2009740 state bytes. */
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info + 0xA, 0x1F09);
+
+    u32 unk_state = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    ST8(unk_state, 0x48);
+    ST8(unk_state + 1, 0x37);
+
+    call_SetDummyBGScrollCallbacks();
+
+    /* Pick the state handler by the object's state byte and run it. */
+    u32 table_offset = LD8(object + 0xC) << 2;
+    u32 handler = LD32(A_off_804CC40 + table_offset);
+    call_state_handler_beastSp_startTransformSequence(handler, table_offset);
+
+    call_t4_loadScreenBackgroundTiles();
+    ST8(object + 0x10, 4);
+
+    /* Spawn the transform sprites; its outputs are the routine's final register state. */
+    call_beastSp_spawnIndexDispatcher_804CC8E(object);
+}
+
+/* Thin adapter: r5 = object, r10 = toolkit. */
+Next beastSp_startTransformSequence(void) {
+    start_transform_sequence(R5, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── toolkit_setUnk2009740StateBytes_804CC6E ── */
 /* Writes 0x0C and 0x10 into bytes 2 and 3 of the struct pointed to by the
  * toolkit's Unk2009740 pointer (some two-byte state/counters). Nothing else
@@ -6302,6 +6487,30 @@ static void set_mode_bytes(u32 toolkit_base, u32 *out) {
 /* sub_804CC7E(r10 = toolkit, lr = return address) -> r5 unchanged */
 Next sub_804CC7E(void) {
     set_mode_bytes(R10, &R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── beastSp_spawnIndexDispatcher_804CC8E ── */
+/* Calls the handler for this spawn index through the table at off_804CCA4.
+ * Entries are Thumb addresses (bit 0 set), as stored in the table.
+ * register form: the target address is loaded from a table at runtime,
+ * so the call goes through mov lr, pc; bx rN. */
+static void call_beast_handler(u32 handler_addr) {
+    GUEST_CALL_ADDR(handler_addr);
+}
+
+/* Reads the spawn index from the beast object (byte at +0xC) and runs the
+ * matching handler. Handler outputs (r2 r8 r9 r10 r11 r12) are left as the callee leaves them. */
+static void beast_spawn_dispatch(u32 beast) {
+    u32 spawn_index = LD8(beast + 0xC);
+    u32 handler = LD32(A_off_804CCA4 + (spawn_index << 2));
+    call_beast_handler(handler);
+}
+
+/* beastSp_spawnIndexDispatcher_804CC8E: r5 = beast object.
+ * Preserves r4-r7 and returns to the caller. */
+Next beastSp_spawnIndexDispatcher_804CC8E(void) {
+    beast_spawn_dispatch(R5);
     RETURN_TO_CALLER();
 }
 
