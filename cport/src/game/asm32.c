@@ -830,6 +830,42 @@ Next battle_setupAIAttack0_810F44C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_clearExtraVarsTimers ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_battle_ResetObjectTimerTo8_80C4072_result;
+/* register form: generated wrapper: battle_ResetObjectTimerTo8_80C4072 has no typed C interface yet */
+static inline call_battle_ResetObjectTimerTo8_80C4072_result call_battle_ResetObjectTimerTo8_80C4072_battle_clearExtraVarsTimers(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_ResetObjectTimerTo8_80C4072);
+    return (call_battle_ResetObjectTimerTo8_80C4072_result){ R1 };
+}
+
+/* battle_clearExtraVarsTimers: clears ExtraVars+8. If ExtraVars+0xC holds a timer
+ * pointer, resets that timer to 8 and clears the pointer.
+ * Returns r1: the entry value if no timer was reset, else the callee's r1. */
+static u32 clear_extra_vars_timers(u32 battle_object, u32 r1_in) {
+    ST32(battle_object + (oBattleObject_ExtraVars + 8), 0);
+
+    u32 timer = LD32(battle_object + (oBattleObject_ExtraVars + 0xC));
+    if (timer == NULL)
+        return r1_in;
+
+    u32 r1 = call_battle_ResetObjectTimerTo8_80C4072_battle_clearExtraVarsTimers(timer).r1;
+    ST32(battle_object + (oBattleObject_ExtraVars + 0xC), 0);
+    return r1;
+}
+
+/* battle_clearExtraVarsTimers(r5 = battle object, r1 = in/out) -> r0 = 0, r1
+ * Flags: Z=1, N=0 on both paths. C=1, V=0 matches the early-exit CMP r0,#0.
+ * The reset path's MOV leaves C/V as the callee left them, but the typed wrapper
+ * does not return those flags, so C/V here are only exact on the early-exit path. */
+Next battle_clearExtraVarsTimers(void) {
+    R1 = clear_extra_vars_timers(R5, R1);
+    R0 = 0;
+    SET_FLAGS_CMP(0, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_aiSnakeArmAttack_tick_8110574 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_getFlag has no typed C interface yet */
@@ -5137,6 +5173,33 @@ Next battle_aiSnakeArmTickStep_8112A78(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_dispatchAIAttackByElement ── */
+/* Calls the AI attack routine at the given table entry. The routine is entered
+ * with r0 = hit element and r1 = routine address, as the original sets them. */
+static void jump_to_ai_attack_routine(u32 hitElement, u32 routine) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = hitElement;
+    R1 = routine;
+    GUEST_CALL_ADDR(R1);
+}
+
+/* Looks up the routine for the attacker's hit element and runs it. The routine
+ * returns its own results, which stay in the registers. */
+static void dispatch_ai_attack_by_element(u32 attackVars) {
+    u32 hitElement = LD8(attackVars + oAIAttackVars_HitElement);
+    u32 routine = LD32(A_off_8112DB0 + hitElement);
+    jump_to_ai_attack_routine(hitElement, routine);
+}
+
+/* battle_dispatchAIAttackByElement(r7 = attack vars) -> routine's registers.
+ * Returns to the caller like the original's pop {pc}. */
+Next battle_dispatchAIAttackByElement(void) {
+    /* register form: the routine call overwrites LR; restore the caller's return address that the original pops */
+    u32 returnAddr = LR;
+    dispatch_ai_attack_by_element(R7);
+    LR = returnAddr;
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_attackStepChooseFrontPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_getFrontDirection_result_ai_attackStepChooseFrontPanel;
@@ -9265,6 +9328,38 @@ Next battle_getObjectPairOddByteClamped8_811774C(void) {
 Next sub_8117764(void) {
     R0 = 9;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_clampEnemyCountByBattleStartProgress_8117768 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_CheckKeyItem_result;
+/* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
+static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(CheckKeyItem);
+    return (call_CheckKeyItem_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+#define ENEMY_COUNT_MIN                 4
+#define ENEMY_COUNT_MAX                 8
+#define KEY_ITEM_BATTLE_START_PROGRESS  0x75
+
+/* Clamps the enemy count to [ENEMY_COUNT_MIN, ENEMY_COUNT_MAX] using the
+ * battle-start progress key item. The original compares as signed values. */
+static u32 clamp_enemy_count_by_battle_start_progress(void) {
+    s32 progress = (s32)call_CheckKeyItem(KEY_ITEM_BATTLE_START_PROGRESS).r0;
+
+    if (progress < ENEMY_COUNT_MIN)
+        return ENEMY_COUNT_MIN;
+    if (progress > ENEMY_COUNT_MAX)
+        return ENEMY_COUNT_MAX;
+    return (u32)progress;
+}
+
+/* battle_clampEnemyCountByBattleStartProgress_8117768(): no arguments, r0 = clamped count */
+Next battle_clampEnemyCountByBattleStartProgress_8117768(void) {
+    R0 = clamp_enemy_count_by_battle_start_progress();
     RETURN_TO_CALLER();
 }
 

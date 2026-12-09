@@ -1878,6 +1878,30 @@ Next submenu_handleConfirmOrExitInput(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_confirmSpawnPanelWrap ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r10; } call_battle_confirmSpawnPanel_result;
+/* register form: generated wrapper: battle_confirmSpawnPanel has no typed C interface yet */
+static inline call_battle_confirmSpawnPanel_result call_battle_confirmSpawnPanel(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_confirmSpawnPanel);
+    return (call_battle_confirmSpawnPanel_result){ R5, R10 };
+}
+
+/* battle_confirmSpawnPanelWrap: 081335B8-081335C0 THUMB, bn6f asm36.s:7029
+ * Tail call: passes r4/r5 to battle_confirmSpawnPanel and returns to the caller.
+ * The callee leaves r5 and r10 as its results, and r10 is never touched here. */
+static void spawn_panel_and_return(u32 panel_a, u32 panel_b) {
+    call_battle_confirmSpawnPanel(panel_a, panel_b);
+}
+
+/* battle_confirmSpawnPanelWrap(r4, r5, r10) -> r5, r10 (left by the callee) */
+Next battle_confirmSpawnPanelWrap(void) {
+    spawn_panel_and_return(R4, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_beastOutMenuStateUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result;
@@ -6330,6 +6354,80 @@ Next battle_loadNaviCustomizerGfx(void) {
     R5 = base;
     R6 = save_r6;
     R7 = save_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_collectKeyItemCounts ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; } call_CheckKeyItem_result_battle_collectKeyItemCounts;
+/* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
+static inline call_CheckKeyItem_result_battle_collectKeyItemCounts call_CheckKeyItem_battle_collectKeyItemCounts(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(CheckKeyItem);
+    return (call_CheckKeyItem_result_battle_collectKeyItemCounts){ R0, R1, R2, R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r0, r2; } call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_collectKeyItemCounts;
+/* register form: generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC has no typed C interface yet */
+static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_collectKeyItemCounts call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_collectKeyItemCounts(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(toolkit_getUnk2004190EntryPtr_813B9FC);
+    return (call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_collectKeyItemCounts){ R0, R2 };
+}
+
+typedef struct { u32 r0, r2; } call_battleObject_getByIndex_813B780_result_battle_collectKeyItemCounts;
+/* register form: generated wrapper: battleObject_getByIndex_813B780 has no typed C interface yet */
+static inline call_battleObject_getByIndex_813B780_result_battle_collectKeyItemCounts call_battleObject_getByIndex_813B780_battle_collectKeyItemCounts(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_getByIndex_813B780);
+    return (call_battleObject_getByIndex_813B780_result_battle_collectKeyItemCounts){ R0, R2 };
+}
+
+/* battle_collectKeyItemCounts: 08135E18-08135E6C
+ *
+ * For each key item id in 0x91..0x14C that the player has (CheckKeyItem != 0),
+ * subtract one for every slot in the 25-entry table that already holds that id,
+ * and if anything is left and the matching battle object has its flag set,
+ * append a 4-byte record {u16 id, u16 count} at the output cursor.
+ *
+ * Takes the output cursor and returns the advanced cursor.
+ * The original leaves r0-r5, r7 unchanged on exit (the push/pop is not reproduced). */
+
+#define KEY_ITEM_FIRST_ID    0x91
+#define KEY_ITEM_LAST_ID     0x14C
+#define KEY_ENTRY_TABLE_LEN  0x19   /* number of slots in the entry table */
+#define KEY_ID_BIAS          0x90   /* table ids and battle-object indices are key id - 0x90 */
+
+static u32 collect_key_item_counts(u32 out) {
+    for (u32 key_id = KEY_ITEM_FIRST_ID; (s32)key_id <= KEY_ITEM_LAST_ID; key_id++) {
+        u32 count = call_CheckKeyItem_battle_collectKeyItemCounts(key_id).r0;
+        if (count == 0)
+            continue;
+
+        /* Each table slot that already holds this key item is not counted. */
+        for (u32 slot = 0; (s32)slot < KEY_ENTRY_TABLE_LEN; slot++) {
+            u32 entry = call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_collectKeyItemCounts(slot).r0;
+            if ((u32)LD16(entry) + KEY_ID_BIAS == key_id)
+                count--;
+        }
+        if (count == 0)
+            continue;
+
+        /* Only record it if the matching battle object has its flag byte (+3) set. */
+        u32 battle_object = call_battleObject_getByIndex_813B780_battle_collectKeyItemCounts(key_id - KEY_ID_BIAS).r0;
+        if (LD8(battle_object + 3) == 0)
+            continue;
+
+        ST16(out, key_id);
+        ST16(out + 2, count);
+        out += 4;
+    }
+    return out;
+}
+
+/* battle_collectKeyItemCounts(r6 = output cursor) -> r6 = advanced cursor */
+Next battle_collectKeyItemCounts(void) {
+    R6 = collect_key_item_counts(R6);
     RETURN_TO_CALLER();
 }
 

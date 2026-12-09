@@ -158,6 +158,129 @@ Next sub_80173F4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_destroyBattleObject_801741C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline void call_object_clearCollisionRegion(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+}
+
+/* register form: generated wrapper: battle_ClearObjectCollisionResult_801A5E2 has no typed C interface yet */
+static inline void call_battle_ClearObjectCollisionResult_801A5E2(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_ClearObjectCollisionResult_801A5E2);
+}
+
+typedef struct { u32 r2; } call_battle_resetCollisionState_80101C4_result;
+/* register form: generated wrapper: battle_resetCollisionState_80101C4 has no typed C interface yet */
+static inline call_battle_resetCollisionState_80101C4_result call_battle_resetCollisionState_80101C4_battle_destroyBattleObject_801741C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_resetCollisionState_80101C4);
+    return (call_battle_resetCollisionState_80101C4_result){ R2 };
+}
+
+/* register form: generated wrapper: battleObject_clearPwrAtkState_8012EA8 has no typed C interface yet */
+static inline void call_battleObject_clearPwrAtkState_8012EA8_battle_destroyBattleObject_801741C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_clearPwrAtkState_8012EA8);
+}
+
+typedef struct { u32 r2, r3, r4, r6, r7; } call_releaseSlotByValue_801DC36_result;
+/* register form: generated wrapper: releaseSlotByValue_801DC36 has no typed C interface yet */
+static inline call_releaseSlotByValue_801DC36_result call_releaseSlotByValue_801DC36(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(releaseSlotByValue_801DC36);
+    return (call_releaseSlotByValue_801DC36_result){ R2, R3, R4, R6, R7 };
+}
+
+typedef struct { u32 r0; } call_object_getFlip_result_battle_destroyBattleObject_801741C;
+/* register form: generated wrapper: object_getFlip has no typed C interface yet */
+static inline call_object_getFlip_result_battle_destroyBattleObject_801741C call_object_getFlip_battle_destroyBattleObject_801741C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlip);
+    return (call_object_getFlip_result_battle_destroyBattleObject_801741C){ R0 };
+}
+
+/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
+static inline void call_sprite_setFlip_battle_destroyBattleObject_801741C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setFlip);
+}
+
+typedef struct { u32 r2, r3; bool c, v; } call_object_removePanelReserve_result_battle_destroyBattleObject_801741C;
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline call_object_removePanelReserve_result_battle_destroyBattleObject_801741C call_object_removePanelReserve_battle_destroyBattleObject_801741C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+    return (call_object_removePanelReserve_result_battle_destroyBattleObject_801741C){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: battle_clearAIDataAndBarrier_801A7F4 has no typed C interface yet */
+static inline void call_battle_clearAIDataAndBarrier_801A7F4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_clearAIDataAndBarrier_801A7F4);
+}
+
+typedef struct { u32 r2; } call_relatedToIsBattleOver_800A11C_result;
+/* register form: generated wrapper: relatedToIsBattleOver_800A11C has no typed C interface yet */
+static inline call_relatedToIsBattleOver_800A11C_result call_relatedToIsBattleOver_800A11C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(relatedToIsBattleOver_800A11C);
+    return (call_relatedToIsBattleOver_800A11C_result){ R2 };
+}
+
+typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_battle_dispatchDestroyEvents_802EF5C_result;
+/* register form: generated wrapper: battle_dispatchDestroyEvents_802EF5C has no typed C interface yet */
+static inline call_battle_dispatchDestroyEvents_802EF5C_result call_battle_dispatchDestroyEvents_802EF5C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_dispatchDestroyEvents_802EF5C);
+    return (call_battle_dispatchDestroyEvents_802EF5C_result){ R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Tear down a battle object: clear its collision and attack state, release its
+ * panel reservation and AI link, then fire its destroy events. */
+static void destroy_battle_object(u32 object) {
+    call_object_clearCollisionRegion(object);
+    call_battle_ClearObjectCollisionResult_801A5E2(object);
+    call_battle_resetCollisionState_80101C4_battle_destroyBattleObject_801741C(object);
+    call_battleObject_clearPwrAtkState_8012EA8_battle_destroyBattleObject_801741C(object);
+    call_releaseSlotByValue_801DC36(object);
+
+    /* No chips held, and no chip selected (-1 stored as a halfword). */
+    ST8(object + oBattleObject_ChipsHeld, 0);
+    ST16(object + oBattleObject_Chip, 0xFFFF);
+
+    /* Apply the object's flip to its sprite, then release its future panel reservation. */
+    u32 flip = call_object_getFlip_battle_destroyBattleObject_801741C(object).r0;
+    call_sprite_setFlip_battle_destroyBattleObject_801741C(flip, object);
+    u32 panel_x = LD8(object + oBattleObject_FuturePanelX);
+    u32 panel_y = LD8(object + oBattleObject_FuturePanelY);
+    call_object_removePanelReserve_battle_destroyBattleObject_801741C(panel_x, panel_y, object);
+    call_battle_clearAIDataAndBarrier_801A7F4(object);
+
+    /* Unlink the subordinate AI object, if one is set. */
+    u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
+    if (LD32(ai_data + oAIData_SubordinateAIObjectPtr) != 0)
+        ST32(ai_data + oAIData_SubordinateAIObjectPtr, 0);
+
+    /* Param2 is 0: also run the battle-over check. */
+    if (LD8(object + oBattleObject_Param2) < 1)
+        call_relatedToIsBattleOver_800A11C(object);
+
+    call_battle_dispatchDestroyEvents_802EF5C(object);
+    ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 4);
+}
+
+/* battle_destroyBattleObject_801741C: r5 = object; no results written here. */
+Next battle_destroyBattleObject_801741C(void) {
+    destroy_battle_object(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_801746E ── */
 /* register form: calls battle_isTimeStop outside this file, which has no typed C interface yet */
 static bool battle_time_stopped(void) {

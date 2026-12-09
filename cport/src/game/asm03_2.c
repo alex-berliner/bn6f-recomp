@@ -1763,6 +1763,96 @@ Next checkScrambledCounter_8047366(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_clearMatchedQueue ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; bool z, n; } call_findRecordWithHalfwordAtOffset2_804743C_result;
+/* register form: generated wrapper: findRecordWithHalfwordAtOffset2_804743C has no typed C interface yet */
+static inline call_findRecordWithHalfwordAtOffset2_804743C_result call_findRecordWithHalfwordAtOffset2_804743C(u32 r0, u32 r4, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R7 = r7;
+    GUEST_CALL(findRecordWithHalfwordAtOffset2_804743C);
+    return (call_findRecordWithHalfwordAtOffset2_804743C_result){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3, r4, r5, r6; bool z, n; } call_battleFindEntryByFieldByte_8047456_result;
+/* register form: generated wrapper: battleFindEntryByFieldByte_8047456 has no typed C interface yet */
+static inline call_battleFindEntryByFieldByte_8047456_result call_battleFindEntryByFieldByte_8047456(u32 r0, u32 r4, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R7 = r7;
+    GUEST_CALL(battleFindEntryByFieldByte_8047456);
+    return (call_battleFindEntryByFieldByte_8047456_result){ R3, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_battle_clearMatchedQueue;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_battle_clearMatchedQueue call_ZeroFillByWord_battle_clearMatchedQueue(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_battle_clearMatchedQueue){ R2, R3 };
+}
+
+#define QUEUE_ENTRY_SIZE      8
+#define QUEUE_CLEAR_BYTES     0x80
+#define QUEUE_DISABLED_MODE   2
+
+/* Fields of the rule block pointed to by the owner at +0x1C */
+#define RULES_PTR_OFFSET      0x1C
+#define RULES_MODE            0x0
+#define RULES_TABLE_OFFSET    0x8
+#define RULES_COUNT           0xC
+
+/* Look for any occupied queue entry whose halfword (+2) or byte (+4) matches one of the
+ * rule records. On the first match, wipe the whole queue and reset word_2011C22.
+ * Returns true if the queue was cleared. */
+static bool clear_queue_if_matched(u32 owner) {
+    u32 rules = LD32(owner + RULES_PTR_OFFSET);
+
+    if (LD32(rules + RULES_MODE) == QUEUE_DISABLED_MODE)
+        return false;
+
+    u32 count = LD32(rules + RULES_COUNT);
+    u32 entry = A_byte_2019A00;
+    u32 index = 0;
+
+    do {
+        if (LD8(entry) != 0) {
+            u32 records = LD32(LD32(owner + RULES_PTR_OFFSET) + RULES_TABLE_OFFSET)
+                          + A_byte_8047DA0;
+
+            /* both searches clear Z when they find a match */
+            bool matched =
+                !call_findRecordWithHalfwordAtOffset2_804743C(LD16(entry + 2), count, records).z
+                || !call_battleFindEntryByFieldByte_8047456(LD8(entry + 4), count, records).z;
+
+            if (matched) {
+                call_ZeroFillByWord_battle_clearMatchedQueue(A_byte_2019A00, QUEUE_CLEAR_BYTES);
+                ST16(A_word_2011C22, 0);
+                return true;
+            }
+        }
+        entry += QUEUE_ENTRY_SIZE;
+        index++;
+    } while ((s32)index < (s32)count);
+
+    return false;
+}
+
+/* battle_clearMatchedQueue(r5 = owner) -> Z clear if the queue was cleared */
+/* register form: the search wrappers load r4 and r7 with their arguments, but callers
+ * expect both to be preserved, so they are saved and restored around the call. */
+Next battle_clearMatchedQueue(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r7 = R7;
+    u32 cleared = clear_queue_if_matched(R5);
+    R4 = saved_r4;
+    R7 = saved_r7;
+    SET_FLAGS_NZ(cleared);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleFindEntryByFieldByte_8047456 ── */
 /* battleFindEntryByFieldByte_8047456(r0 = value to look up, r4 = entry count, r7 = table base):
  * Scan a table of 8-byte entries, comparing r0 against the byte at offset 4
@@ -6084,6 +6174,21 @@ static void set_mode_bytes(u32 toolkit_base, u32 *out) {
 /* sub_804CC7E(r10 = toolkit, lr = return address) -> r5 unchanged */
 Next sub_804CC7E(void) {
     set_mode_bytes(R10, &R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_dispatchBeastOutUpdateOrAnim_804CCBC ── */
+/* battle_dispatchBeastOutUpdateOrAnim_804CCBC: 0804CCBC-0804CCC0 THUMB, bn6f asm03_2.s:11724
+ * Saves r4-r7 and lr, then restores r4-r7 and returns to lr.
+ * Net effect: nothing beyond returning to the caller. r4-r7 are preserved,
+ * so the typed body has no work to do. The push/pop pair is not reproduced. */
+static void battle_dispatchBeastOutUpdateOrAnim(void) {
+    /* Nothing to do: the function is a bare return. */
+}
+
+/* inputs: lr; outputs: none; preserved: r4 r5 r6 r7 */
+Next battle_dispatchBeastOutUpdateOrAnim_804CCBC(void) {
+    battle_dispatchBeastOutUpdateOrAnim();
     RETURN_TO_CALLER();
 }
 

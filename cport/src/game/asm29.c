@@ -1936,6 +1936,22 @@ Next owPlayer_setupPrologue_80A58E0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_copyActorIndexToBattleFlags_80A5A5C ── */
+/* Copy the actor's index byte (actor + 9) into the battle flags byte at 0x02000EC0. */
+static void copy_actor_index_to_battle_flags(u32 actor) {
+    u8 actorIndex = LD8(actor + 9);
+    ST8(A_byte_2000EC0, actorIndex);
+}
+
+/* battle_copyActorIndexToBattleFlags_80A5A5C: 080A5A5C-080A5AD4 THUMB
+ * inputs: r5 (actor pointer), lr (return address)
+ * outputs: none
+ * clobbers: r0 r1 */
+Next battle_copyActorIndexToBattleFlags_80A5A5C(void) {
+    copy_actor_index_to_battle_flags(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_beastOutDispatch_80A5AD4 ── */
 /* battle_beastOutDispatch_80A5AD4: 080A5AD4-080A5AF8 THUMB, bn6f asm29.s:1766
  * Runs the beast-out handler selected by the state byte at object+8.

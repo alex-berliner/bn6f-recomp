@@ -1066,6 +1066,32 @@ Next battleObject_getPanelChipByIndexAtPlayerPos_8142B28(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_countAliveActorsOnTeam_8142C20 ── */
+#define ACTOR_ENTRY_COUNT 20
+#define ACTOR_ENTRY_SIZE  8
+#define ACTOR_ENTRY_HP    4   /* halfword: zero means no living actor in this slot */
+#define ACTOR_ENTRY_TEAM  6   /* byte: which team the actor belongs to */
+
+/* Count the living actors in the battle actor table that are on the given team. */
+static u32 count_alive_actors_on_team(u32 team) {
+    u32 alive = 0;
+
+    for (u32 i = 0; i < ACTOR_ENTRY_COUNT; i++) {
+        u32 entry = A_byte_2006670 + i * ACTOR_ENTRY_SIZE;
+
+        if (LD16(entry + ACTOR_ENTRY_HP) != 0 && LD8(entry + ACTOR_ENTRY_TEAM) == team)
+            alive++;
+    }
+    return alive;
+}
+
+/* battle_countAliveActorsOnTeam_8142C20(r0 = team) -> r0 = count, C and V clear */
+Next battle_countAliveActorsOnTeam_8142C20(void) {
+    R0 = count_alive_actors_on_team(R0);
+    SET_FLAGS_ADD(R0, 0);   /* the original's `mov r0, r6` is an ADDS #0 */
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_emptyStub_8142C90 ── */
 /* battleObject_emptyStub_8142C90: 08142C90-08142C94 THUMB, bn6f asm37_1.s:2302
  * An empty stub. The original pushes r4-r7 and lr, then pops them back,

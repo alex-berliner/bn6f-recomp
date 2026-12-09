@@ -6504,6 +6504,80 @@ Next ai_chooseAttackPanel(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_commitPanelStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_object_removePanelReserve_result_battle_commitPanelStep;
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline call_object_removePanelReserve_result_battle_commitPanelStep call_object_removePanelReserve_battle_commitPanelStep(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+    return (call_object_removePanelReserve_result_battle_commitPanelStep){ R3 };
+}
+
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_battle_commitPanelStep(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r1, r2, r3, r4, r6; bool c, v; } call_object_updateCollisionPanels_result_battle_commitPanelStep;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result_battle_commitPanelStep call_object_updateCollisionPanels_battle_commitPanelStep(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result_battle_commitPanelStep){ R1, R2, R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_commitPanelStep (080F7CF0): when the panel-step timer runs out, commit the
+ * object's future panel as its current panel, reserve it, update its coordinates and
+ * collision panels, then restart the timer and hit element.
+ * Returns the r1/r3 that updateCollisionPanels leaves, or the entry values if the timer
+ * has not run out yet. */
+#define PANEL_STEP_HOLD_FRAMES 8
+
+typedef struct {
+    u32 r1;
+    u32 r3;
+} panel_commit_regs;
+
+static panel_commit_regs battle_commitPanelStep_impl(u32 r1_in, u32 r3_in, u32 obj, u32 attack) {
+    /* Count the step timer down; keep waiting while it is still positive. */
+    s32 timer = (s32)LD16(attack + oAIAttackVars_StepTimer) - 1;
+    ST16(attack + oAIAttackVars_StepTimer, (u16)timer);
+    if (timer > 0) {
+        panel_commit_regs unchanged = { r1_in, r3_in };
+        return unchanged;
+    }
+
+    /* Timer expired: move the object onto its future panel. */
+    ST8(obj + oBattleObject_CurAnim, 3);
+    u32 future_x = LD8(obj + oBattleObject_FuturePanelX);
+    u32 future_y = LD8(obj + oBattleObject_FuturePanelY);
+    ST8(obj + oBattleObject_PanelX, future_x);
+    ST8(obj + oBattleObject_PanelY, future_y);
+
+    call_object_removePanelReserve_battle_commitPanelStep(future_x, future_y, obj);
+    call_object_setCoordinatesFromPanels_battle_commitPanelStep(obj);
+    call_object_updateCollisionPanels_result_battle_commitPanelStep collision = call_object_updateCollisionPanels_battle_commitPanelStep(obj);
+
+    /* Restart the step timer and the hit element. */
+    ST16(attack + oAIAttackVars_StepTimer, PANEL_STEP_HOLD_FRAMES);
+    ST16(attack + oAIAttackVars_HitElement, PANEL_STEP_HOLD_FRAMES);
+
+    panel_commit_regs out = { collision.r1, collision.r3 };
+    return out;
+}
+
+/* battle_commitPanelStep: inputs r5 r7 lr; outputs r1 r3 */
+Next battle_commitPanelStep(void) {
+    panel_commit_regs out = battle_commitPanelStep_impl(R1, R3, R5, R7);
+    R1 = out.r1;
+    R3 = out.r3;
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_attackDispatchStep_80F7EA6 ── */
 /*
  * ai_attackDispatchStep_80F7EA6 -- AI attack dispatcher.

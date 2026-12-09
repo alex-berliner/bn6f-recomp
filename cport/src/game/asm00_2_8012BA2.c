@@ -1763,6 +1763,80 @@ Next battle_RollNaviStatChance_8013FAE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_damagePlayerLeave1HP_8013FD0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r4, r6; } call_battle_findPlayer_result_battle_damagePlayerLeave1HP_8013FD0;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result_battle_damagePlayerLeave1HP_8013FD0 call_battle_findPlayer_battle_damagePlayerLeave1HP_8013FD0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result_battle_damagePlayerLeave1HP_8013FD0){ R0, R2, R4, R6 };
+}
+
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battle_damagePlayerLeave1HP_8013FD0;
+/* register form: generated wrapper: GetBattleNaviStatsHword_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battle_damagePlayerLeave1HP_8013FD0 call_GetBattleNaviStatsHword_AllianceFromBattleObject_battle_damagePlayerLeave1HP_8013FD0(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsHword_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battle_damagePlayerLeave1HP_8013FD0){ R0, R6 };
+}
+
+typedef struct { u32 r1, r4; } call_object_subtractHP_result_battle_damagePlayerLeave1HP_8013FD0;
+/* register form: generated wrapper: object_subtractHP has no typed C interface yet */
+static inline call_object_subtractHP_result_battle_damagePlayerLeave1HP_8013FD0 call_object_subtractHP_battle_damagePlayerLeave1HP_8013FD0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_subtractHP);
+    return (call_object_subtractHP_result_battle_damagePlayerLeave1HP_8013FD0){ R1, R4 };
+}
+
+typedef struct { u32 r2, r3, r4, r6, r7, r10; } call_PlaySoundEffect_result_battle_damagePlayerLeave1HP_8013FD0;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_damagePlayerLeave1HP_8013FD0 call_PlaySoundEffect_battle_damagePlayerLeave1HP_8013FD0(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_damagePlayerLeave1HP_8013FD0){ R2, R3, R4, R6, R7, R10 };
+}
+
+/* Stat-table field read by GetBattleNaviStatsHword_AllianceFromBattleObject (r1 = 0x54). */
+#define BATTLE_STAT_HWORD_INDEX 0x54
+
+/* Damage the player's object by its current HP, or by the stat value if the
+ * HP is at most that. Never reduces HP below 1. Plays the hit sound on damage. */
+static void damage_player_leave_1hp(u32 alliance) {
+    call_battle_findPlayer_result_battle_damagePlayerLeave1HP_8013FD0 found = call_battle_findPlayer_battle_damagePlayerLeave1HP_8013FD0(alliance);
+    u32 player = found.r0;
+    if (player == 0)
+        return;
+
+    call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battle_damagePlayerLeave1HP_8013FD0 stats =
+        call_GetBattleNaviStatsHword_AllianceFromBattleObject_battle_damagePlayerLeave1HP_8013FD0(BATTLE_STAT_HWORD_INDEX, player);
+    u32 stat = stats.r0;
+    if (stat == 0)
+        return;
+
+    u32 current_hp = LD16(player + 0x24);
+    u32 damage;
+    if ((s32)current_hp > (s32)stat)
+        damage = stat;
+    else
+        damage = current_hp - 1;   /* leave the object with 1 HP */
+
+    call_object_subtractHP_battle_damagePlayerLeave1HP_8013FD0(damage, player);
+    /* PlaySoundEffect takes r2 as an input; it is still the value findPlayer returned. */
+    call_PlaySoundEffect_battle_damagePlayerLeave1HP_8013FD0(SOUND_HIT_6B, found.r2);
+}
+
+/* battle_damagePlayerLeave1HP_8013FD0(r0 = alliance flag) */
+Next battle_damagePlayerLeave1HP_8013FD0(void) {
+    u32 saved_r5 = R5;               /* the original pushes and pops r5 */
+    damage_player_leave_1hp(R0);
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_applyNaviStatDamageTick_8013FF8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r6; bool c, v; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_applyNaviStatDamageTick_8013FF8;
@@ -2931,6 +3005,32 @@ Next sub_801486C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_dispatchBeastOutEvent_80148CC ── */
+/* Calls a stage handler through its code address (the original's mov lr, pc; bx r1).
+ * The handler gets r0 = stage and r1 = handler. */
+/* register form: calls through a code address read from a table */
+static void call_beast_out_stage(u32 stage, u32 handler) {
+    R0 = stage;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Reads the beast-out stage from the event byte at event_addr+1 and runs its handler.
+ * Stages: 0 = toggle battle screen fade, 1 = cross, 2 = beast-out intro. */
+static void dispatch_beast_out_stage(u32 event_addr) {
+    u32 stage = LD8(event_addr + 1);
+    u32 handler = LD32(A_off_80148E0 + stage);
+    call_beast_out_stage(stage, handler);
+}
+
+/* The handler chain clobbers LR, so keep the caller's return address and restore it before returning. */
+Next battle_dispatchBeastOutEvent_80148CC(void) {
+    u32 return_address = LR;
+    dispatch_beast_out_stage(R5);
+    LR = return_address;
+    RETURN_TO_CALLER();
+}
+
 /* ── activateCrossHappensHere_8014944 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r5; } call_battle_clearAIFlag4000_801596E_result;
@@ -3093,6 +3193,67 @@ static void run_battle_intro(u32 obj) {
  * outputs: r2 r3 r4 r5 r8 r9 r10 r11 r12 (set by callees) */
 Next battle_runBeastOutIntro_801498E(void) {
     run_battle_intro(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_clearObjectActionIfNoAiFlags ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r5, r7; } call_battle_isObjectInSpecialAiState_80159A2_result;
+/* register form: generated wrapper: battle_isObjectInSpecialAiState_80159A2 has no typed C interface yet */
+static inline call_battle_isObjectInSpecialAiState_80159A2_result call_battle_isObjectInSpecialAiState_80159A2(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_isObjectInSpecialAiState_80159A2);
+    return (call_battle_isObjectInSpecialAiState_80159A2_result){ R0, R3, R5, R7 };
+}
+
+typedef struct { u32 r0, r3, r5, r7; } call_ai_CheckSpecialFlagPair_802DCEC_result;
+/* register form: generated wrapper: ai_CheckSpecialFlagPair_802DCEC has no typed C interface yet */
+static inline call_ai_CheckSpecialFlagPair_802DCEC_result call_ai_CheckSpecialFlagPair_802DCEC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ai_CheckSpecialFlagPair_802DCEC);
+    return (call_ai_CheckSpecialFlagPair_802DCEC_result){ R0, R3, R5, R7 };
+}
+
+/* Guest-side notes: the object pointers are in r6 (obj_a), r7 (obj_b) and r5 (obj_c).
+ * The +8 field of an object is the pointer that the AI checks read, and the +4 byte
+ * is the object's pending action. Callees may return new r5/r7, so the latest values
+ * are kept for the later loads and stores. */
+#define NO_ACTION 0xFF
+
+static void clear_object_action_if_no_ai_flags(u32 obj_a, u32 obj_b, u32 obj_c) {
+    u32 b = obj_b, c = obj_c;
+    call_battle_isObjectInSpecialAiState_80159A2_result s;
+    call_ai_CheckSpecialFlagPair_802DCEC_result f;
+
+    /* Leave everything alone if either object is in a special AI state. */
+    s = call_battle_isObjectInSpecialAiState_80159A2(LD32(obj_a + 8));
+    b = s.r7; c = s.r5;
+    if (s.r0 != 0)
+        return;
+
+    s = call_battle_isObjectInSpecialAiState_80159A2(LD32(b + 8));
+    b = s.r7; c = s.r5;
+    if (s.r0 != 0)
+        return;
+
+    /* Object A must also pass the flag-pair check before its action is cleared. */
+    f = call_ai_CheckSpecialFlagPair_802DCEC(LD32(obj_a + 8));
+    b = f.r7; c = f.r5;
+    if (f.r0 != 0)
+        return;
+    ST8(obj_a + 4, NO_ACTION);
+
+    /* Object B must pass the same check; then clear B's action and C's action byte. */
+    f = call_ai_CheckSpecialFlagPair_802DCEC(LD32(b + 8));
+    b = f.r7; c = f.r5;
+    if (f.r0 != 0)
+        return;
+    ST8(b + 4, NO_ACTION);
+    ST8(c + 4, 0);
+}
+
+Next battle_clearObjectActionIfNoAiFlags(void) {
+    clear_object_action_if_no_ai_flags(R6, R7, R5);
     RETURN_TO_CALLER();
 }
 
@@ -5343,6 +5504,35 @@ static u32 teardown_battle_object(u32 obj_ptr) {
 Next battle_teardownObject_80165F8(void) {
     R0 = teardown_battle_object(R5);
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_dispatchAIDispatchByType_80166B6 ── */
+/* battle_dispatchAIDispatchByType_80166B6: 080166B6-080166D0 THUMB, bn6f asm00_2.s:17955
+ *
+ * Calls the AI handler for this battle object's AI type. The handler table is
+ * indexed by the AI type byte as a byte offset, as in the original's
+ * `ldr r1, [r1, r0]`. The handler runs with r0 = AI type and r5 = battle
+ * object, and its return ends this function.
+ */
+
+/* Calls the handler at `handler` through its code address, as the original's
+ * `mov lr, pc; bx r1` does. The tool sets r0 and r1 from the parameters, and
+ * r5 (the battle object) is left as the caller set it. */
+static void call_ai_handler(u32 ai_type, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Looks up the handler for the battle object's AI type and calls it. */
+static void dispatch_ai_handler_by_type(u32 battle_object) {
+    u32 ai_type = LD8(battle_object + oBattleObject_AIType);
+    u32 handler = LD32(A_off_80166C8 + ai_type);
+    call_ai_handler(ai_type, handler);
+}
+
+/* battle_dispatchAIDispatchByType_80166B6(r5 = battle object) */
+Next battle_dispatchAIDispatchByType_80166B6(void) {
+    dispatch_ai_handler_by_type(R5);
     RETURN_TO_CALLER();
 }
 

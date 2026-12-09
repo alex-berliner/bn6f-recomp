@@ -2958,6 +2958,58 @@ Next battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_chipEffectDispatcher_80109A4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getChip8021DA8_result_battle_chipEffectDispatcher_80109A4;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_battle_chipEffectDispatcher_80109A4 call_getChip8021DA8_battle_chipEffectDispatcher_80109A4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_battle_chipEffectDispatcher_80109A4){ R0 };
+}
+
+/* Chip effect dispatch: Chip data holds a halfword (+0x1A) that selects an effect.
+ * Values below 1000 are returned as-is. Values from 1000 up index the effect
+ * handler table at off_80109DC (one word per entry). */
+#define CHIP_NONE_ID            0xFFFF
+#define CHIP_EFFECT_FIELD_OFS   0x1A
+#define CHIP_EFFECT_BASE_VALUE  0x3E8   /* 0xFA << 2 */
+
+/* Calls handler(r0 = which_chip, r1 = arg) through its code address and returns its r0.
+ * r4 and r7 are restored afterwards, as the original's pop does. */
+static u32 invoke_chip_effect_handler(u32 handler, u32 which_chip, u32 arg) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 saved_r4 = R4;
+    u32 saved_r7 = R7;
+    R0 = which_chip;
+    R1 = arg;
+    GUEST_CALL_ADDR(handler);
+    R4 = saved_r4;
+    R7 = saved_r7;
+    return R0;
+}
+
+/* Returns 0 for no chip, the raw effect value when it is below the table base,
+ * otherwise the result of the selected handler. */
+static u32 chip_effect_dispatch(u32 which_chip, u32 arg) {
+    if (which_chip == CHIP_NONE_ID)
+        return 0;
+
+    u32 chip = call_getChip8021DA8_battle_chipEffectDispatcher_80109A4(which_chip).r0;
+    u32 effect_value = LD16(chip + CHIP_EFFECT_FIELD_OFS);
+    if (effect_value < CHIP_EFFECT_BASE_VALUE)
+        return effect_value;
+
+    u32 table_index = effect_value - CHIP_EFFECT_BASE_VALUE;
+    u32 handler = LD32(A_off_80109DC + table_index * 4);
+    return invoke_chip_effect_handler(handler, which_chip, arg);
+}
+
+/* battle_chipEffectDispatcher_80109A4(r0 = which_chip, r1 = arg) -> r0 */
+Next battle_chipEffectDispatcher_80109A4(void) {
+    R0 = chip_effect_dispatch(R0, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_chargePwrAtk_8010C50 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r4, r6; } call_battle_findPlayer_result_battle_chargePwrAtk_8010C50;
@@ -3964,6 +4016,43 @@ Next calledOnBAtkProbInit_8011764(void) {
     R0 = dispatch_b_button_attack(R5, R10);
     R6 = saved_r6;                      /* register form: original's pop {r6,r7,pc} */
     R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_dispatchBusterAtkHandler ── */
+/* battle_dispatchBusterAtkHandler: 080117A4-080117BA THUMB, bn6f asm00_2.s:6369.
+ * Looks up the buster attack handler for the object's BPwrAtk in the table at
+ * A_off_80117D4 and calls it with the AI attack variables set up. */
+
+/* Calls the handler through its code address with the given guest register state.
+ * r0 is the table offset (BPwrAtk * 4), as in the original. */
+static void call_buster_handler(u32 handler, u32 table_offset, u32 battle_object,
+                                u32 ai_data, u32 attack_vars, u32 r10_value) {
+    /* register form: the handler reads its arguments from the guest registers and is reached through a code address */
+    R0 = table_offset;
+    R1 = handler;
+    R5 = battle_object;
+    R6 = ai_data;
+    R7 = attack_vars;
+    R10 = r10_value;
+    GUEST_CALL_ADDR(handler);
+}
+
+static void dispatch_buster_attack(u32 battle_object, u32 r10_value) {
+    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+    u32 attack_vars = ai_data + oAIData_AttackVars;
+    u32 table_offset = (u32)LD8(ai_data + oAIData_BPwrAtk) << 2;
+    u32 handler = LD32(A_off_80117D4 + table_offset);
+    call_buster_handler(handler, table_offset, battle_object, ai_data, attack_vars, r10_value);
+}
+
+Next battle_dispatchBusterAtkHandler(void) {
+    /* register form: the handler overwrites r6, r7 and lr, and the original restores r6, r7 from the stack and returns through the saved lr */
+    u32 caller_r6 = R6, caller_r7 = R7, caller_lr = LR;
+    dispatch_buster_attack(R5, R10);
+    R6 = caller_r6;
+    R7 = caller_r7;
+    LR = caller_lr;
     RETURN_TO_CALLER();
 }
 

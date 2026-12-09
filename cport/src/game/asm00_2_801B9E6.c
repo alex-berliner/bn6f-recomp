@@ -1285,6 +1285,47 @@ Next flags_clearBits_eStruct2035280_801BED6(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_dispatchFlaggedUpdates_801BEE0 ── */
+/* Offset in eStruct2035280 of the bitmask of battle updates to run this frame. */
+#define BATTLE_UPDATE_FLAGS_OFFSET 0x40
+
+/* Call one update handler through its code address (r0 holds that address, as in the original). */
+static void call_update_handler(u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the handler in off_801BF04 for every set bit of the update mask, lowest bit first. */
+/* register form: the handlers are entered with r5 = eStruct2035280, and r5-r7 stay live from one
+ * handler to the next (r6 = current table entry, r7 = remaining mask bits). */
+static void dispatch_flagged_updates(void) {
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+
+    R5 = A_eStruct2035280;
+    R6 = A_off_801BF04;
+    R7 = LD32(R5 + BATTLE_UPDATE_FLAGS_OFFSET);
+
+    while (R7 != 0) {
+        bool requested = (R7 & 1) != 0;
+        R7 >>= 1;
+        if (requested)
+            call_update_handler(LD32(R6));
+        R6 += 4;
+    }
+
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+}
+
+/* battle_dispatchFlaggedUpdates_801BEE0(r4, r10 are passed on to the handlers) */
+Next battle_dispatchFlaggedUpdates_801BEE0(void) {
+    dispatch_flagged_updates();
+    RETURN_TO_CALLER();
+}
+
 /* ── nullsub_58 ── */
 /* nullsub_58: empty stub at 0x0801BFEC — does nothing. */
 Next nullsub_58(void) {

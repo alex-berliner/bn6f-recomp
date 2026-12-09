@@ -1078,6 +1078,186 @@ Next chatbox_fadeGuardThenRunState_8126DF8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_cursorMoveAndDispatchNext_8126E10 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_battle_cursorMoveAndDispatchNext_8126E10;
+/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+static inline call_IsButtonPressed_result_battle_cursorMoveAndDispatchNext_8126E10 call_IsButtonPressed_battle_cursorMoveAndDispatchNext_8126E10(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsButtonPressed);
+    return (call_IsButtonPressed_result_battle_cursorMoveAndDispatchNext_8126E10){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_submenu_ConfirmExitAndFade_811FB64_result;
+/* register form: generated wrapper: submenu_ConfirmExitAndFade_811FB64 has no typed C interface yet */
+static inline call_submenu_ConfirmExitAndFade_811FB64_result call_submenu_ConfirmExitAndFade_811FB64(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(submenu_ConfirmExitAndFade_811FB64);
+    return (call_submenu_ConfirmExitAndFade_811FB64_result){ R2, R4, R5, R6, R7, R10 };
+}
+
+/* register form: generated wrapper: chatbox_set_eFlags2009F38 has no typed C interface yet */
+static inline void call_chatbox_set_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_set_eFlags2009F38);
+}
+
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_cursorMoveAndDispatchNext_8126E10;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_battle_cursorMoveAndDispatchNext_8126E10 call_chatbox_mask_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_battle_cursorMoveAndDispatchNext_8126E10){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7; bool z, n; } call_battle_menuOpenScreenFade_result;
+/* register form: generated wrapper: battle_menuOpenScreenFade has no typed C interface yet */
+static inline call_battle_menuOpenScreenFade_result call_battle_menuOpenScreenFade(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_menuOpenScreenFade);
+    return (call_battle_menuOpenScreenFade_result){ R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r10; } call_menu_moveCursorLeftRight_811FA0C_result;
+/* register form: generated wrapper: menu_moveCursorLeftRight_811FA0C has no typed C interface yet */
+static inline call_menu_moveCursorLeftRight_811FA0C_result call_menu_moveCursorLeftRight_811FA0C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(menu_moveCursorLeftRight_811FA0C);
+    return (call_menu_moveCursorLeftRight_811FA0C_result){ R0, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_cursorMoveAndDispatchNext_8126E10;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_cursorMoveAndDispatchNext_8126E10 call_PlaySoundEffect_battle_cursorMoveAndDispatchNext_8126E10(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_cursorMoveAndDispatchNext_8126E10){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r8, r9, r10, r12; } call_menu_adjustCursorOrValue_811F7F8_result;
+/* register form: generated wrapper: menu_adjustCursorOrValue_811F7F8 has no typed C interface yet */
+static inline call_menu_adjustCursorOrValue_811F7F8_result call_menu_adjustCursorOrValue_811F7F8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(menu_adjustCursorOrValue_811F7F8);
+    return (call_menu_adjustCursorOrValue_811F7F8_result){ R4, R5, R8, R9, R10, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battle_dispatchNextCmd_81272C4_result;
+/* register form: generated wrapper: battle_dispatchNextCmd_81272C4 has no typed C interface yet */
+static inline call_battle_dispatchNextCmd_81272C4_result call_battle_dispatchNextCmd_81272C4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_dispatchNextCmd_81272C4);
+    return (call_battle_dispatchNextCmd_81272C4_result){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Registers carried through battle_cursorMoveAndDispatchNext_8126E10
+ * (r5 menu object, r8/r9/r12 cursor scratch, r10 toolkit). */
+typedef struct {
+    u32 r5;
+    u32 r8;
+    u32 r9;
+    u32 r10;
+    u32 r12;
+} CursorMenuRegs;
+
+/* Reads the low-sensitivity held buttons through the toolkit's joypad pointer. */
+static u16 joypad_held_low_sensitivity(u32 toolkit) {
+    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+    return LD16(joypad + oJoypad_LowSensitivityHeld);
+}
+
+/* Handles Start+B (leave the menu), left/right cursor moves, the
+ * "value 1" cursor adjustment, and finally dispatches the next command.
+ * r2 is the entry value, passed on to the exit screen. */
+static CursorMenuRegs cursor_move_and_dispatch(u32 r2, CursorMenuRegs s) {
+    /* True when the original reaches its final "cursor state == 1" check. */
+    bool check_cursor_state = false;
+
+    if (!call_IsButtonPressed_battle_cursorMoveAndDispatchNext_8126E10(JOYPAD_START | JOYPAD_B).z) {
+        /* Start+B: leave the menu and fade out. */
+        call_submenu_ConfirmExitAndFade_811FB64_result exit_result =
+            call_submenu_ConfirmExitAndFade_811FB64(8, r2, s.r5);
+        s.r5 = exit_result.r5;
+        s.r10 = exit_result.r10;
+        call_chatbox_set_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(0x40);
+        check_cursor_state = true;
+    } else if (LD8(s.r5 + 0x10) == 2 || !call_chatbox_mask_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(0x80).z) {
+        /* Cursor navigation is allowed here. */
+        call_battle_menuOpenScreenFade_result fade = call_battle_menuOpenScreenFade(s.r5);
+        s.r5 = fade.r5;
+
+        if (fade.z) {
+            u16 held = joypad_held_low_sensitivity(s.r10);
+            u8 cursor_field = LD8(s.r5 + 0x10);
+            u8 select_field = LD8(s.r5 + 0x0F);
+            call_menu_moveCursorLeftRight_811FA0C_result move =
+                call_menu_moveCursorLeftRight_811FA0C(held, select_field, 2, cursor_field,
+                                                      fade.r4, s.r5, fade.r6, fade.r7);
+            s.r5 = move.r5;
+            s.r10 = move.r10;
+
+            /* Remember the previous cursor value, then store the new one if it changed. */
+            u8 old_cursor = LD8(s.r5 + 0x10);
+            ST8(s.r5 + 0x11, old_cursor);
+            if (move.r0 != old_cursor) {
+                ST8(s.r5 + 0x10, move.r0);
+                call_PlaySoundEffect_result_battle_cursorMoveAndDispatchNext_8126E10 sound =
+                    call_PlaySoundEffect_battle_cursorMoveAndDispatchNext_8126E10(SOUND_SELECT_7A, move.r2);
+                s.r5 = sound.r5;
+                s.r10 = sound.r10;
+                ST8(s.r5 + 2, 0x10);
+                call_chatbox_set_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(0x40);
+            } else {
+                check_cursor_state = true;
+            }
+        }
+    } else {
+        check_cursor_state = true;
+    }
+
+    /* If the cursor is in state 1, let the cursor-value menu handle the input. */
+    if (check_cursor_state && LD8(s.r5 + 0x10) == 1) {
+        u16 held = joypad_held_low_sensitivity(s.r10);
+        call_menu_adjustCursorOrValue_811F7F8_result adjust =
+            call_menu_adjustCursorOrValue_811F7F8(held, 0x44, 0, 0, s.r5);
+        s.r5 = adjust.r5;
+        s.r8 = adjust.r8;
+        s.r9 = adjust.r9;
+        s.r10 = adjust.r10;
+        s.r12 = adjust.r12;
+    }
+
+    /* Always finish by dispatching the next battle command. */
+    call_battle_dispatchNextCmd_81272C4_result next = call_battle_dispatchNextCmd_81272C4(s.r5);
+    s.r5 = next.r5;
+    return s;
+}
+
+/* Thin adapter: the typed function does all the work. */
+Next battle_cursorMoveAndDispatchNext_8126E10(void) {
+    CursorMenuRegs out = cursor_move_and_dispatch(R2, (CursorMenuRegs){R5, R8, R9, R10, R12});
+    R5 = out.r5;
+    R8 = out.r8;
+    R9 = out.r9;
+    R10 = out.r10;
+    R12 = out.r12;
+    RETURN_TO_CALLER();
+}
+
 /* ── pet_menuScreenTick_8126FF0 ── */
 /* register form: calls entity_runAllUpdateHandlers_80465BC outside this file, which has no typed C interface yet */
 static void run_all_entity_updates(void) {

@@ -200,6 +200,97 @@ Next battle_initShadowlessObject(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_dimmingColumnAttack ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_battle_findForwardBlockX_result;
+/* register form: generated wrapper: battle_findForwardBlockX has no typed C interface yet */
+static inline call_battle_findForwardBlockX_result call_battle_findForwardBlockX(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_findForwardBlockX);
+    return (call_battle_findForwardBlockX_result){ R0, R2 };
+}
+
+typedef struct { u32 r5; } call_battle_spawnRowPanelEffect_result;
+/* register form: generated wrapper: battle_spawnRowPanelEffect has no typed C interface yet */
+static inline call_battle_spawnRowPanelEffect_result call_battle_spawnRowPanelEffect(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(battle_spawnRowPanelEffect);
+    return (call_battle_spawnRowPanelEffect_result){ R5 };
+}
+
+/* register form: generated wrapper: battle_highlightCrossPanels has no typed C interface yet */
+static inline void call_battle_highlightCrossPanels(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_highlightCrossPanels);
+}
+
+typedef struct { u32 r5; } call_battle_spawnDimmingCollisionPath_result;
+/* register form: generated wrapper: battle_spawnDimmingCollisionPath has no typed C interface yet */
+static inline call_battle_spawnDimmingCollisionPath_result call_battle_spawnDimmingCollisionPath(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_spawnDimmingCollisionPath);
+    return (call_battle_spawnDimmingCollisionPath_result){ R5 };
+}
+
+/* battle_dimmingColumnAttack (080C6E90): a column attack that dims the panels
+ * ahead of the object. On the first tick it locks onto a forward column and
+ * spawns the row panel effect. Every tick it highlights the cross panels, counts
+ * down the main timer, and fires a collision path each time the secondary timer
+ * completes a cycle. When the main timer runs out, the object is destroyed. */
+
+#define DIMMING_PATH_INTERVAL 0x1E
+
+static void dimming_column_attack(u32 obj) {
+    /* First tick: choose the target column and start the timers. */
+    if (LD8(obj + oBattleObject_CurPhase) == 0) {
+        ST8(obj + oBattleObject_CurPhase, 4);
+
+        call_battle_findForwardBlockX_result fwd =
+            call_battle_findForwardBlockX(LD8(obj + oBattleObject_Param3), obj);
+        u8 blockX = (u8)fwd.r0;
+        ST8(obj + oBattleObject_Param4, blockX);
+
+        ST16(obj + oBattleObject_Timer, LD8(obj + oBattleObject_Param2));
+        ST16(obj + oBattleObject_Timer2, 1);
+
+        call_battle_spawnRowPanelEffect(LD16(obj + oBattleObject_Timer),
+                                        blockX, fwd.r2, obj);
+    }
+
+    call_battle_highlightCrossPanels(LD8(obj + oBattleObject_Param4), obj);
+
+    /* Main timer: when it runs out, destroy the object. */
+    s32 timer = (s32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, (u16)timer);
+    if (timer <= 0) {
+        ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+        return;
+    }
+
+    /* Secondary timer: fire a collision path once per cycle and restart it. */
+    u32 cycle = (u32)LD16(obj + oBattleObject_Timer2) - 1u;
+    ST16(obj + oBattleObject_Timer2, (u16)cycle);
+    if (cycle != 0)
+        return;
+
+    ST16(obj + oBattleObject_Timer2, DIMMING_PATH_INTERVAL);
+    call_battle_spawnDimmingCollisionPath(DIMMING_PATH_INTERVAL,
+                                          LD8(obj + oBattleObject_Param4), obj);
+}
+
+/* battle_dimmingColumnAttack(r5 = object) */
+Next battle_dimmingColumnAttack(void) {
+    dimming_column_attack(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnDimmingCollisionPath ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_isValidPanel_result_battle_spawnDimmingCollisionPath;
@@ -2381,6 +2472,61 @@ Next battleObject_initSpriteAndCollision_80C8708(void) {
     R5 = res.r5;
     R7 = res.r7;
     R8 = res.r8;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_crackPanelObjectDestroy ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; } call_object_getPanelParameters_result_battle_crackPanelObjectDestroy;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result_battle_crackPanelObjectDestroy call_object_getPanelParameters_battle_crackPanelObjectDestroy(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result_battle_crackPanelObjectDestroy){ R0, R2, R3 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_object_crackPanel_result;
+/* register form: generated wrapper: object_crackPanel has no typed C interface yet */
+static inline call_object_crackPanel_result call_object_crackPanel(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_crackPanel);
+    return (call_object_crackPanel_result){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result_battle_crackPanelObjectDestroy;
+/* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
+static inline call_object_genericDestroy_result_battle_crackPanelObjectDestroy call_object_genericDestroy_battle_crackPanelObjectDestroy(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_genericDestroy);
+    return (call_object_genericDestroy_result_battle_crackPanelObjectDestroy){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Panel-cracking part of battle_crackPanelObjectDestroy.
+ * The panel is cracked only when its parameters have bit 0x10 set,
+ * Param1 is at least 2, and Param2 is nonzero. The object is then
+ * destroyed in every case. */
+static void crack_panel_object_destroy(u32 object) {
+    u32 panelX = LD8(object + oBattleObject_PanelX);
+    u32 panelY = LD8(object + oBattleObject_PanelY);
+    u32 panelFlags = call_object_getPanelParameters_battle_crackPanelObjectDestroy(panelX, panelY).r0;
+
+    if ((panelFlags & 0x10) != 0 &&
+        LD8(object + oBattleObject_Param1) >= 2 &&
+        LD8(object + oBattleObject_Param2) != 0) {
+        panelX = LD8(object + oBattleObject_PanelX);
+        panelY = LD8(object + oBattleObject_PanelY);
+        call_object_crackPanel(panelX, panelY);
+    }
+
+    call_object_genericDestroy_battle_crackPanelObjectDestroy(object);
+}
+
+/* battle_crackPanelObjectDestroy(r5 = object); r5, r7 and r10 are left
+ * by the callees' wrappers, so nothing else is written here. */
+Next battle_crackPanelObjectDestroy(void) {
+    crack_panel_object_destroy(R5);
     RETURN_TO_CALLER();
 }
 
