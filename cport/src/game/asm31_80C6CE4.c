@@ -512,6 +512,65 @@ Next battle_spawnRowPanelEffect(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_highlightCrossPanels ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_isValidPanel_result_battle_highlightCrossPanels;
+/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
+static inline call_object_isValidPanel_result_battle_highlightCrossPanels call_object_isValidPanel_battle_highlightCrossPanels(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_isValidPanel);
+    return (call_object_isValidPanel_result_battle_highlightCrossPanels){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3; } call_object_highlightPanel_result_battle_highlightCrossPanels;
+/* register form: generated wrapper: object_highlightPanel has no typed C interface yet */
+static inline call_object_highlightPanel_result_battle_highlightCrossPanels call_object_highlightPanel_battle_highlightCrossPanels(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_highlightPanel);
+    return (call_object_highlightPanel_result_battle_highlightCrossPanels){ R1, R2, R3 };
+}
+
+typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_highlightCrossPanels;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_battle_highlightCrossPanels call_object_getFrontDirection_battle_highlightCrossPanels(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_battle_highlightCrossPanels){ R0 };
+}
+
+/* battle_highlightCrossPanels: highlights a "cross" of panels around an object.
+ * Highlights the three panels in the object's column (rows PanelY-1..PanelY+1)
+ * at column origin_x, then the four panels in its row, moving away from the
+ * object's front direction, stopping early if a panel reaches origin_x.
+ * Inputs: origin_x = r0, object = r5. Returns nothing. */
+static void highlight_cross_panels(u32 origin_x, u32 object) {
+    /* Column of three panels centered on the object's row */
+    for (u32 i = 0; i <= 2; i++) {
+        u32 panel_y = LD8(object + oBattleObject_PanelY) + i - 1;
+        if (call_object_isValidPanel_battle_highlightCrossPanels(origin_x, panel_y).r0 != 0)
+            call_object_highlightPanel_battle_highlightCrossPanels(origin_x, panel_y);
+    }
+
+    /* Row of four panels extending in the object's front direction */
+    for (u32 dist = 1; dist <= 4; dist++) {
+        u32 front = call_object_getFrontDirection_battle_highlightCrossPanels(object).r0;
+        u32 panel_x = front * dist;
+        panel_x += LD8(object + oBattleObject_PanelX);
+        u32 panel_y = LD8(object + oBattleObject_PanelY);
+        if (panel_x == origin_x)
+            return;
+        call_object_highlightPanel_battle_highlightCrossPanels(panel_x, panel_y);
+    }
+}
+
+/* Thin adapter: r0 = origin x, r5 = battle object. */
+Next battle_highlightCrossPanels(void) {
+    highlight_cross_panels(R0, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_0x1c_80C7C18 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_t3_0x1c_80C7C18;
@@ -3380,6 +3439,58 @@ Next battle_spawnAdjacentPanelHits_80C92F4(void) {
     R5 = R5;            /* untouched by the original */
     R6 = res.r6;
     R7 = res.r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_highlightSweepPanels ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_isValidPanel_result_battle_highlightSweepPanels;
+/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
+static inline call_object_isValidPanel_result_battle_highlightSweepPanels call_object_isValidPanel_battle_highlightSweepPanels(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_isValidPanel);
+    return (call_object_isValidPanel_result_battle_highlightSweepPanels){ R0 };
+}
+
+typedef struct { u32 r2, r3; } call_object_highlightPanel_result_battle_highlightSweepPanels;
+/* register form: generated wrapper: object_highlightPanel has no typed C interface yet */
+static inline call_object_highlightPanel_result_battle_highlightSweepPanels call_object_highlightPanel_battle_highlightSweepPanels(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_highlightPanel);
+    return (call_object_highlightPanel_result_battle_highlightSweepPanels){ R2, R3 };
+}
+
+/* Highlights the panels around the object for one sweep step.
+ * sweepIndex selects a row of offset pairs for the object's alliance.
+ * Each pair is a signed (dx, dy) relative to the object's panel; a panel
+ * is highlighted only when it is valid. */
+static void highlight_sweep_panels(u32 sweepIndex, u32 battleObject) {
+    u32 alliance = LD8(battleObject + oBattleObject_Alliance);
+    u32 panelX = LD8(battleObject + oBattleObject_PanelX);
+    u32 panelY = LD8(battleObject + oBattleObject_PanelY);
+
+    /* Four-byte row per alliance; the byte at sweepIndex picks a
+     * four-byte offset group (two dx/dy pairs). */
+    u32 allianceRow = A_byte_80C93C4 + (alliance << 2);
+    u32 offsetGroup = A_byte_80C93B0 + ((u32)LD8(allianceRow + sweepIndex) << 2);
+
+    for (u32 step = 0; step <= 1; step++) {
+        s32 dx = (s32)LDS8(offsetGroup + 2 * step);
+        s32 dy = (s32)LDS8(offsetGroup + 2 * step + 1);
+        u32 x = (u32)dx + panelX;
+        u32 y = (u32)dy + panelY;
+
+        if (call_object_isValidPanel_battle_highlightSweepPanels(x, y).r0 != 0)
+            call_object_highlightPanel_battle_highlightSweepPanels(x, y);
+    }
+}
+
+/* battle_highlightSweepPanels(r0 = sweep index, r5 = battle object).
+ * Callee-saved r4, r6, r7 are restored by the original, so they are left alone. */
+Next battle_highlightSweepPanels(void) {
+    highlight_sweep_panels(R0, R5);
     RETURN_TO_CALLER();
 }
 

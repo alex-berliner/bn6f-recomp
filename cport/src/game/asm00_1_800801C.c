@@ -2476,6 +2476,39 @@ Next battle_tickCustomScreenEffect_800A892(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getLoserEffectTimer ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getStateByte0d_800A7E2 has no typed C interface yet */
+static inline u32 call_battle_getStateByte0d_800A7E2_battle_getLoserEffectTimer(void) {
+    GUEST_CALL(battle_getStateByte0d_800A7E2);
+    return R0;
+}
+
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_result;
+/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_result call_GetBattleNaviStatsByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetBattleNaviStatsByte);
+    return (call_GetBattleNaviStatsByte_result){ R0, R6 };
+}
+
+/* Timer for the loser effect: index a per-stat table at byte_800A8C8 with the
+ * byte that GetBattleNaviStatsByte returns for the battle state. */
+static u32 loser_effect_timer(void) {
+    u32 battleStateIndex = call_battle_getStateByte0d_800A7E2_battle_getLoserEffectTimer();
+    u32 naviStatByte = call_GetBattleNaviStatsByte(battleStateIndex, 0x29).r0;
+    return LD8(naviStatByte + A_byte_800A8C8);
+}
+
+/* battle_getLoserEffectTimer() -> r0 = timer byte, r1 = table address.
+ * r6 is left as GetBattleNaviStatsByte set it. */
+Next battle_getLoserEffectTimer(void) {
+    R0 = loser_effect_timer();
+    R1 = A_byte_800A8C8;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_testFlag0x40_800A8F8 ── */
 /* battle_testFlag0x40_800A8F8: test battle flag 0x40 and return the result.
  * r0 = 1 if the flag is set, 0 if not; nz/c/v reflect the final `mov r0, r4`

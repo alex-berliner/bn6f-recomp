@@ -2509,6 +2509,20 @@ Next battle_clearAIDataField4c_8014424(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_incrementAIDataUnk4c_8014432 ── */
+/* Advance the AI script counter of a battle object's AI data block. */
+static void increment_ai_script_counter(u32 battle_object) {
+    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+    u32 script_counter = LD32(ai_data + oAIData_AIScriptCounter);
+    ST32(ai_data + oAIData_AIScriptCounter, script_counter + 1);
+}
+
+/* battle_incrementAIDataUnk4c_8014432: r5 = battle object. Clobbers r0, r1 and flags. */
+Next battle_incrementAIDataUnk4c_8014432(void) {
+    increment_ai_script_counter(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_clearCounterHitChainFlag ── */
 /* Clear the counter-hit chain flag of an AI battle object.
  * Loads the object's AIData pointer (which the original leaves behind in r3),
@@ -4495,6 +4509,85 @@ Next possiblyGetBattleEmotion_8015B64(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getPlayerEmotionPriority ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleNaviStats2034A60Addr has no typed C interface yet */
+static inline u32 call_GetBattleNaviStats2034A60Addr(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetBattleNaviStats2034A60Addr);
+    return R0;
+}
+
+typedef struct { u32 r0, r6; } call_battle_findPlayer_result_battle_getPlayerEmotionPriority;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result_battle_getPlayerEmotionPriority call_battle_findPlayer_battle_getPlayerEmotionPriority(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result_battle_getPlayerEmotionPriority){ R0, R6 };
+}
+
+/* battle_getPlayerEmotionPriority (0x08015BA8): emotion priority for the player
+ * on the given alliance. Returns 5 by default, then 3, 1, 2 or 0 depending on
+ * the player's AI data. The state bytes at +0x2C, +0x0E and +0x21 are returned
+ * in r1..r3, and r4..r6 are restored to their entry values as the original's
+ * pop does. */
+
+typedef struct {
+    u32 priority;     /* r0 */
+    u32 field_2c;     /* r1: byte at state+0x2C */
+    u32 field_0e;     /* r2: byte at state+0x0E */
+    u32 field_21;     /* r3: byte at state+0x21 */
+    u32 saved_r4;     /* r4: entry value, restored by the original's pop */
+    u32 saved_r5;     /* r5: entry value, restored by the original's pop */
+    u32 saved_r6;     /* r6: entry value, restored by the original's pop */
+} EmotionPriorityResult;
+
+static EmotionPriorityResult player_emotion_priority(u32 alliance, u32 entry_r4,
+                                                     u32 entry_r5, u32 entry_r6) {
+    EmotionPriorityResult out;
+
+    /* The state pointer comes from GetBattleNaviStats. The original keeps it
+     * in r6 across the battle_findPlayer call, so that call's r6 is not used. */
+    u32 state = call_GetBattleNaviStats2034A60Addr(alliance);
+    u32 object = call_battle_findPlayer_battle_getPlayerEmotionPriority(alliance).r0;
+    u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
+
+    out.field_2c = LD8(state + 0x2C);
+    out.field_0e = LD8(state + 0x0E);
+    out.field_21 = LD8(state + 0x21);
+
+    out.saved_r4 = entry_r4;
+    out.saved_r5 = entry_r5;
+    out.saved_r6 = entry_r6;
+
+    /* Default priority, lowered or raised by the AI data flags. */
+    out.priority = 5;
+    if (LD16(ai_data + oAIData_PoisonDamagePerTick) != 0 && out.field_0e != 0) {
+        out.priority = 3;
+        if (LD16(ai_data + oAIData_Anger) == 0) {
+            out.priority = 1;
+            if (LD16(ai_data + oAIData_CounterHitChainFlag) != 0) {
+                out.priority = 2;
+                if (out.field_0e != 0xFF)
+                    out.priority = 0;
+            }
+        }
+    }
+    return out;
+}
+
+/* battle_getPlayerEmotionPriority: r0 = alliance, r4..r6 preserved
+ * -> r0 priority, r1, r2, r3, r4..r6 unchanged */
+Next battle_getPlayerEmotionPriority(void) {
+    EmotionPriorityResult res = player_emotion_priority(R0, R4, R5, R6);
+    R0 = res.priority;
+    R1 = res.field_2c;
+    R2 = res.field_0e;
+    R3 = res.field_21;
+    R4 = res.saved_r4, R5 = res.saved_r5, R6 = res.saved_r6;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_setPlayerNaviStatsField0E_8015BEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r4, r6; } call_battle_findPlayer_result_battle_setPlayerNaviStatsField0E_8015BEC;
@@ -5992,6 +6085,30 @@ static void stepMoveToFuturePanel(u32 obj) {
 /* battleObject_stepMoveToFuturePanel_8016730 – thin adapter. */
 Next battleObject_stepMoveToFuturePanel_8016730(void) {
     stepMoveToFuturePanel(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_getDirFromDelta ── */
+/* Direction index from a signed delta pair. dx (r0) is negated first when flip (r2) is nonzero.
+ * Returns 4 if dx > 0, 3 if dx < 0, and when dx == 0: 5 if dy == 0, 1 if dy < 0, else 2. */
+static u32 battle_dirFromDelta(s32 dx, s32 dy, bool flip) {
+    if (flip)
+        dx = (s32)(0u - (u32)dx);
+    if (dx > 0)
+        return 4;
+    if (dx < 0)
+        return 3;
+    if (dy == 0)
+        return 5;
+    if (dy < 0)
+        return 1;
+    return 2;
+}
+
+/* battle_getDirFromDelta(r0 = dx, r1 = dy, r2 = flip) -> r0, r3 = direction */
+Next battle_getDirFromDelta(void) {
+    R0 = battle_dirFromDelta((s32)R0, (s32)R1, R2 != 0);
+    R3 = R0;
     RETURN_TO_CALLER();
 }
 

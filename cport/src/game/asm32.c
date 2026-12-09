@@ -3588,6 +3588,70 @@ Next ai_checkFrontPanelSide(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_hasTwoOrMoreActorsWithParam ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; } call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result;
+/* register form: generated wrapper: FindBattleActorsWithNonzeroParam_ReturnCountAndSum has no typed C interface yet */
+static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(FindBattleActorsWithNonzeroParam_ReturnCountAndSum);
+    return (call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result){ R0, R1, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r3; } call_ai_checkFrontPanelSide_result;
+/* register form: generated wrapper: ai_checkFrontPanelSide has no typed C interface yet */
+static inline call_ai_checkFrontPanelSide_result call_ai_checkFrontPanelSide(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(ai_checkFrontPanelSide);
+    return (call_ai_checkFrontPanelSide_result){ R0, R1, R3 };
+}
+
+/* Result registers of battle_hasTwoOrMoreActorsWithParam. */
+typedef struct {
+    u32 r0, r1, r3, r5, r6, r7;
+} BattleTwoActorsResult;
+
+/* Count the battle actors matching the (0x60, 0x73, 0x78) filter. If there are at
+ * least two, return the front-panel side check; otherwise return 0 in r0.
+ * r1, r3, r5, r6, r7 carry over from the count call on the 0 path. */
+static BattleTwoActorsResult battle_has_two_or_more_actors(u32 r5_in) {
+    BattleTwoActorsResult out;
+    call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result count =
+        call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum(0x60, 0x73, 0x78, r5_in);
+
+    out.r1 = count.r1;
+    out.r3 = count.r3;
+    out.r5 = count.r5;
+    out.r6 = count.r6;
+    out.r7 = count.r7;
+
+    if ((s32)count.r0 < 2) {
+        out.r0 = 0;
+        return out;
+    }
+
+    /* The original passes r5 as it is after the count call, not the original input. */
+    call_ai_checkFrontPanelSide_result front = call_ai_checkFrontPanelSide(count.r5);
+    out.r0 = front.r0;
+    out.r1 = front.r1;
+    out.r3 = front.r3;
+    return out;
+}
+
+Next battle_hasTwoOrMoreActorsWithParam(void) {
+    BattleTwoActorsResult res = battle_has_two_or_more_actors(R5);
+    R0 = res.r0;
+    R1 = res.r1;
+    R3 = res.r3;
+    R5 = res.r5;
+    R6 = res.r6;
+    R7 = res.r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_tryUseSelectedChip_8111FAE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; } call_battle_getSelectedChipForUse_800ED90_result_battleObject_tryUseSelectedChip_8111FAE;

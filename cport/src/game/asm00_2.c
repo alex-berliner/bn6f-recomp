@@ -76,6 +76,119 @@ Next battle_getSelectedChipForUse_800ED90(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getNaviCustStyleStatBoostFromChip_800F09E ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getNaviCustStyleStatBoostFromChip_800F09E;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getNaviCustStyleStatBoostFromChip_800F09E call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_getNaviCustStyleStatBoostFromChip_800F09E(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getNaviCustStyleStatBoostFromChip_800F09E){ R0, R6 };
+}
+
+typedef struct { u32 r0; } call_getChip8021DA8_result_battle_getNaviCustStyleStatBoostFromChip_800F09E;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_battle_getNaviCustStyleStatBoostFromChip_800F09E call_getChip8021DA8_battle_getNaviCustStyleStatBoostFromChip_800F09E(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_battle_getNaviCustStyleStatBoostFromChip_800F09E){ R0 };
+}
+
+typedef struct { u32 r0; } call_battle_getObjectAllianceTeam_800F49E_result;
+/* register form: generated wrapper: battle_getObjectAllianceTeam_800F49E has no typed C interface yet */
+static inline call_battle_getObjectAllianceTeam_800F49E_result call_battle_getObjectAllianceTeam_800F49E(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_getObjectAllianceTeam_800F49E);
+    return (call_battle_getObjectAllianceTeam_800F49E_result){ R0 };
+}
+
+/* Stat-boost lookup for a Navi customization style (bn6f, 0800F09E).
+ * Returns the boost value (r0) and the granted stat slot (r1, 0 = none). */
+typedef struct {
+    u32 boost;      /* boost byte, or the query's r6 when no boost applies */
+    u32 stat_slot;  /* 0xC..0x12 when a chip grants a slot, else 0 */
+} NaviStatBoost;
+
+#define NO_BATTLE_OBJECT      0xFFFFu
+#define NAVI_STAT_QUERY_KIND  0x29u
+#define NO_TEAM               0xFFu
+#define FIRST_STAT_SLOT       0xCu
+#define BOOST_TABLE_STRIDE    0xFu    /* bytes per stat slot in the boost table */
+
+/* Returns the stat slot a chip grants for this alliance, or 0 if the chip
+ * does not qualify. Only alliances 1, 2, 3, 4, 8, 9 and 10 have a rule. */
+static u32 stat_slot_for_alliance(u32 alliance, u32 battle_obj) {
+    u32 required_kind;              /* ChipData+6 value that qualifies */
+    u32 slot;
+    bool needs_flag0_clear = true;  /* ChipData+9 bit 0 must be clear */
+    u32 chip;
+    u32 flags;
+
+    switch (alliance) {
+    case 1:  required_kind = 0; slot = 0xC; break;
+    case 2:  required_kind = 2; slot = 0xD; break;
+    case 3:  required_kind = 5; slot = 0xE; break;
+    case 4:  required_kind = 6; slot = 0xF; needs_flag0_clear = false; break;
+    case 8:  required_kind = 8; slot = 0x10; break;
+    case 9:  required_kind = 9; slot = 0x11; break;
+    case 10: required_kind = 9; slot = 0x12; break;
+    default: return 0;
+    }
+
+    chip = call_getChip8021DA8_battle_getNaviCustStyleStatBoostFromChip_800F09E(battle_obj).r0;
+    flags = LD8(chip + 9);
+    if ((flags & 2) == 0)
+        return 0;
+    if (LD8(chip + 6) != required_kind)
+        return 0;
+    if (needs_flag0_clear && (flags & 1) != 0)
+        return 0;
+    return slot;
+}
+
+static NaviStatBoost navi_cust_style_stat_boost(u32 battle_obj, u32 r5) {
+    NaviStatBoost out = {0, 0};
+    call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getNaviCustStyleStatBoostFromChip_800F09E query;
+    u32 slot;
+    u32 team;
+
+    if (battle_obj == NO_BATTLE_OBJECT)
+        return out;
+
+    query = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_getNaviCustStyleStatBoostFromChip_800F09E(NAVI_STAT_QUERY_KIND, r5);
+    /* With no boost, the original returns the r6 the query left behind. */
+    out.boost = query.r6;
+
+    slot = stat_slot_for_alliance(query.r0, battle_obj);
+    if (slot == 0)
+        return out;
+
+    out.stat_slot = slot;
+    team = call_battle_getObjectAllianceTeam_800F49E(r5).r0;
+    if (team != NO_TEAM) {
+        /* Boost table: one row per stat slot, indexed by team. */
+        out.boost = LD8(A_byte_8021300 + team + (slot - FIRST_STAT_SLOT) * BOOST_TABLE_STRIDE);
+    }
+    return out;
+}
+
+/* register form: the query wrapper reads guest r6 as its input, and the original
+ * zeroes r6 before the call (mov r6, #0), so r6 is set here for the call and its
+ * entry value is restored afterwards (the original pops it). */
+Next battle_getNaviCustStyleStatBoostFromChip_800F09E(void) {
+    u32 entry_r6 = R6;
+    NaviStatBoost out;
+
+    R6 = 0;
+    out = navi_cust_style_stat_boost(R0, R5);
+    R6 = entry_r6;
+
+    R0 = out.boost;
+    R1 = out.stat_slot;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_addBarrierHitAdjust_800F1DC ── */
 /* battle_addBarrierHitAdjust_800F1DC(r0 = value, r2 = incoming hit/event type, r5 = battle object):
  * Certain incoming types (0x5F..0x61, and the special value 0x150) interact

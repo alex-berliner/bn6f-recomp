@@ -8238,6 +8238,46 @@ Next battle_getRandomFilteredPanel_80F8CF8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_highlightFrontPanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_highlightFrontPanel;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_battle_highlightFrontPanel call_object_getFrontDirection_battle_highlightFrontPanel(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_battle_highlightFrontPanel){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3, r4; } call_object_highlightPanelRegion_result_battle_highlightFrontPanel;
+/* register form: generated wrapper: object_highlightPanelRegion has no typed C interface yet */
+static inline call_object_highlightPanelRegion_result_battle_highlightFrontPanel call_object_highlightPanelRegion_battle_highlightFrontPanel(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_highlightPanelRegion);
+    return (call_object_highlightPanelRegion_result_battle_highlightFrontPanel){ R1, R2, R3, R4 };
+}
+
+/* battle_highlightFrontPanel: highlight the region in front of a battle object.
+ * The object's front panel is its panel position shifted by its facing direction.
+ * The highlight call leaves r1 and r3 as its results; the adapter returns them unchanged.
+ * Arguments: object (guest address of the battle object) */
+static void battle_highlightFrontPanel_body(u32 object) {
+    u32 frontOffset = call_object_getFrontDirection_battle_highlightFrontPanel(object).r0;
+    u32 panelX = LD8(object + oBattleObject_PanelX);
+    u32 panelY = LD8(object + oBattleObject_PanelY);
+    u32 flipFlags = LD16(object + oBattleObject_AllianceAndDirectionFlip);
+
+    call_object_highlightPanelRegion_battle_highlightFrontPanel(frontOffset + panelX, panelY, 0x11, flipFlags);
+}
+
+/* battle_highlightFrontPanel: r5 = battle object -> (r1, r3) left by object_highlightPanelRegion */
+Next battle_highlightFrontPanel(void) {
+    battle_highlightFrontPanel_body(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80FD240 ── */
 /* sub_80FD240: a bare return stub. The original pushes LR and pops it into PC,
  * so it does nothing except return to its caller. */
@@ -13968,6 +14008,46 @@ Next ai_attackSpawnThreeAhead(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getPanelBehindScanHit ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3, r5, r6, r7; } call_battle_scanPanelsInFront_800D58C_result;
+/* register form: generated wrapper: battle_scanPanelsInFront_800D58C has no typed C interface yet */
+static inline call_battle_scanPanelsInFront_800D58C_result call_battle_scanPanelsInFront_800D58C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_scanPanelsInFront_800D58C);
+    return (call_battle_scanPanelsInFront_800D58C_result){ R0, R1, R3, R5, R6, R7 };
+}
+
+typedef struct { u32 r0; } call_object_getEnemyDirection_result_battle_getPanelBehindScanHit;
+/* register form: generated wrapper: object_getEnemyDirection has no typed C interface yet */
+static inline call_object_getEnemyDirection_result_battle_getPanelBehindScanHit call_object_getEnemyDirection_battle_getPanelBehindScanHit(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getEnemyDirection);
+    return (call_object_getEnemyDirection_result_battle_getPanelBehindScanHit){ R0 };
+}
+
+/* battle_getPanelBehindScanHit: scan the panels in front. If a hit is found,
+ * return it minus the enemy's direction (the panel behind the hit). Otherwise
+ * return the scan result unchanged (0). */
+static u32 get_panel_behind_scan_hit(u32 scan_arg_r5) {
+    call_battle_scanPanelsInFront_800D58C_result scan =
+        call_battle_scanPanelsInFront_800D58C(scan_arg_r5);
+    u32 hit = scan.r0;
+
+    if (hit == 0)
+        return hit;
+
+    /* The enemy direction query takes r5 as left by the scan. */
+    u32 enemy_direction = call_object_getEnemyDirection_battle_getPanelBehindScanHit(scan.r5).r0;
+    return hit - enemy_direction;
+}
+
+/* battle_getPanelBehindScanHit(r5 = scan argument) -> r0 */
+Next battle_getPanelBehindScanHit(void) {
+    R0 = get_panel_behind_scan_hit(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_highlightTargetPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4; bool z, n, c, v; } call_object_highlightPanelRegion_result;
@@ -15624,6 +15704,79 @@ static u32 choose_ai_attack(u32 obj, u32 ai_state, u32 attack_vars) {
 /* battle_aiAttackCycle_810A648(r5 = obj, r6 = ai_state, r7 = attack_vars) -> r1 */
 Next battle_aiAttackCycle_810A648(void) {
     R1 = choose_ai_attack(R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_getUnoccupiedRowMask ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r7; } call_object_getEnemyByNameRange_result_battle_getUnoccupiedRowMask;
+/* register form: generated wrapper: object_getEnemyByNameRange has no typed C interface yet */
+static inline call_object_getEnemyByNameRange_result_battle_getUnoccupiedRowMask call_object_getEnemyByNameRange_battle_getUnoccupiedRowMask(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_getEnemyByNameRange);
+    return (call_object_getEnemyByNameRange_result_battle_getUnoccupiedRowMask){ R0, R4, R5, R7 };
+}
+
+/* Bit for a panel row, as ARM's "lsl r2, r1" computes it: the shift is the low byte of (row - 1),
+ * and shift amounts of 32 or more give 0. */
+static u32 row_bit(u8 panelRow) {
+    u32 shift = (u8)(panelRow - 1);
+    if (shift >= 32)
+        return 0;
+    return 1u << shift;
+}
+
+typedef struct {
+    u32 mask;   /* r0 on return */
+    u32 r4;     /* restored entry value (the original pops r4) */
+    u32 r5;     /* as left by the enemy-range search */
+    u32 r7;     /* restored entry value (the original pops r7) */
+} RowMaskResult;
+
+/* Builds the mask of panel rows with no enemy in the range: starts from the all-rows value
+ * the search returns and clears the row of every enemy found. */
+static RowMaskResult get_unoccupied_row_mask(u32 battleObj, u32 savedR4, u32 savedR6,
+                                             u32 savedR7, u32 buf) {
+    u32 alliance = LD8(battleObj + oBattleObject_Alliance);
+    call_object_getEnemyByNameRange_result_battle_getUnoccupiedRowMask found =
+        call_object_getEnemyByNameRange_battle_getUnoccupiedRowMask(buf, 7, 12, alliance, 7, battleObj, savedR6, buf);
+
+    u32 mask = found.r4;
+    s32 count = (s32)found.r0;
+
+    for (s32 i = 0; i < count; i++) {
+        u32 unit = LD32(found.r7 + 4u * (u32)i);
+        u8 panelY = LD8(unit + oBattleObject_PanelY);
+        u8 curAction = LD8(unit + oBattleObject_CurAction);
+
+        /* An enemy that is mid-move (action 0xA) occupies its destination row instead. */
+        if (curAction == 0xA)
+            panelY = LD8(unit + oBattleObject_FuturePanelY);
+
+        mask &= ~row_bit(panelY);
+    }
+
+    RowMaskResult result = { mask, savedR4, found.r5, savedR7 };
+    return result;
+}
+
+Next battle_getUnoccupiedRowMask(void) {
+    /* register form: the 16-byte scratch buffer for the enemy list lives on the stack,
+     * and its guest address is passed to the callee */
+    SP -= 0x10;
+    RowMaskResult res = get_unoccupied_row_mask(R5, R4, R6, R7, SP);
+    SP += 0x10;
+    R0 = res.mask;
+    R4 = res.r4;
+    R5 = res.r5;
+    R7 = res.r7;
     RETURN_TO_CALLER();
 }
 

@@ -1134,6 +1134,34 @@ Next checkCurPETNaviStats1FIsOne_813C490(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_CheckKeyItem_result;
+/* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
+static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(CheckKeyItem);
+    return (call_CheckKeyItem_result){ R0, R2, R3, R4, R5, R6, R7 };
+}
+
+/* CheckKeyItem id tested before choosing the Beast Out AP/power table entry. */
+#define KEY_ITEM_BEAST_OUT_PICK 0x71
+
+/* Looks up the Beast Out AP/power entry for the key item's check result.
+ * The key-item check returns a small index; each index selects a word in the
+ * table at pt_813C4BC, which points to the three attack-data blocks. */
+static u32 beast_out_ap_power_table_entry(void) {
+    u32 check_result = call_CheckKeyItem(KEY_ITEM_BEAST_OUT_PICK).r0;
+    u32 table_offset = check_result << 2;     /* one 32-bit pointer per index */
+    return LD32(A_pt_813C4BC + table_offset);
+}
+
+/* battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8 (r10, lr) -> r1 */
+Next battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8(void) {
+    R1 = beast_out_ap_power_table_entry();
+    RETURN_TO_CALLER();
+}
+
 /* ── battleItems_countByType_813C584 ── */
 /* register form: calls ZeroFillByByte outside this file, which has no typed C interface yet */
 static void zero_fill_sub_813C584(u32 addr, u32 size) {

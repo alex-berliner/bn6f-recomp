@@ -633,6 +633,39 @@ Next battle_runBattleFrameForCyberWorld_808FEA4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_initAIChipQueueSlot ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_initWorkArea5_80468BA_result;
+/* register form: generated wrapper: initWorkArea5_80468BA has no typed C interface yet */
+static inline call_initWorkArea5_80468BA_result call_initWorkArea5_80468BA(void) {
+    GUEST_CALL(initWorkArea5_80468BA);
+    return (call_initWorkArea5_80468BA_result){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; bool v; } call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initAIChipQueueSlot;
+/* register form: generated wrapper: battleObject_initAIChipQueueSlot_80468C6 has no typed C interface yet */
+static inline call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initAIChipQueueSlot call_battleObject_initAIChipQueueSlot_80468C6_battle_initAIChipQueueSlot(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battleObject_initAIChipQueueSlot_80468C6);
+    return (call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initAIChipQueueSlot){ R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+/* battle_initAIChipQueueSlot: 0808FF30-0808FF44 THUMB, bn6f asm25.s:1026
+ * Initializes the work area, then clears the AI chip queue slot with zero arguments.
+ * r7 is left as the callee left it. */
+static void init_ai_chip_queue_slot(void) {
+    call_initWorkArea5_80468BA();
+    call_battleObject_initAIChipQueueSlot_80468C6_battle_initAIChipQueueSlot(0, 0, 0);
+}
+
+/* Thin entry point: no arguments are read, and r7 comes from the callee. */
+Next battle_initAIChipQueueSlot(void) {
+    init_ai_chip_queue_slot();
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_togglePlayerAllyLockout_808FF44 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; bool z, n; } call_TestPETMenuDataFlag_result;

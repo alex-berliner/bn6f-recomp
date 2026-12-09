@@ -3300,6 +3300,53 @@ Next sub_8031C5A(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getCursorBlinkIfTargetOnNegativeSide ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result_battle_getCursorBlinkIfTargetOnNegativeSide;
+/* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
+static inline call_battle_calcRelPosToTarget_803172E_result_battle_getCursorBlinkIfTargetOnNegativeSide call_battle_calcRelPosToTarget_803172E_battle_getCursorBlinkIfTargetOnNegativeSide(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_calcRelPosToTarget_803172E);
+    return (call_battle_calcRelPosToTarget_803172E_result_battle_getCursorBlinkIfTargetOnNegativeSide){ R0 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r6, r7; } call_math_pointCrossHalfPlaneTest_8031594_result_battle_getCursorBlinkIfTargetOnNegativeSide;
+/* register form: generated wrapper: math_pointCrossHalfPlaneTest_8031594 has no typed C interface yet */
+static inline call_math_pointCrossHalfPlaneTest_8031594_result_battle_getCursorBlinkIfTargetOnNegativeSide call_math_pointCrossHalfPlaneTest_8031594_battle_getCursorBlinkIfTargetOnNegativeSide(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(math_pointCrossHalfPlaneTest_8031594);
+    return (call_math_pointCrossHalfPlaneTest_8031594_result_battle_getCursorBlinkIfTargetOnNegativeSide){ R0, R2, R3, R4, R6, R7 };
+}
+
+typedef struct { u32 r0, r5; } call_chatbox_getCursorBlinkState_8031B7C_result_battle_getCursorBlinkIfTargetOnNegativeSide;
+/* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
+static inline call_chatbox_getCursorBlinkState_8031B7C_result_battle_getCursorBlinkIfTargetOnNegativeSide call_chatbox_getCursorBlinkState_8031B7C_battle_getCursorBlinkIfTargetOnNegativeSide(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
+    return (call_chatbox_getCursorBlinkState_8031B7C_result_battle_getCursorBlinkIfTargetOnNegativeSide){ R0, R5 };
+}
+
+/* Cursor blink for a target on the negative side: relative position of the target,
+ * a half-plane test with fixed parameters (2, 2, 0, 0x10), then the blink state.
+ * Returns the blink state in r0. The original leaves r5 as the chatbox call returns it,
+ * and the wrapper's call already sets that, so it is not passed back here. */
+static u32 cursor_blink_on_negative_side(u32 target, u32 position) {
+    u32 rel_pos = call_battle_calcRelPosToTarget_803172E_battle_getCursorBlinkIfTargetOnNegativeSide(target, position).r0;
+    u32 side_test = call_math_pointCrossHalfPlaneTest_8031594_battle_getCursorBlinkIfTargetOnNegativeSide(rel_pos, 2, 2, 0, 0x10).r0;
+    return call_chatbox_getCursorBlinkState_8031B7C_battle_getCursorBlinkIfTargetOnNegativeSide(side_test).r0;
+}
+
+/* battle_getCursorBlinkIfTargetOnNegativeSide (0x08031C64): r0 r5 -> r0 */
+Next battle_getCursorBlinkIfTargetOnNegativeSide(void) {
+    R0 = cursor_blink_on_negative_side(R0, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_renderBattleCursorStep_8031C7C ── */
 /* chatbox_renderBattleCursorStep_8031C7C — battle helper that runs a short setup sequence:
  * 1. battle_calcRelPosToTarget_803172E with the caller's r0/r5 arguments,

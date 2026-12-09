@@ -1659,6 +1659,49 @@ Next folder_tallyChipsByClass_802A4FC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getChipWordIfUsable ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4; bool z, n; } call_battle_canUseChip_800AFBA_result;
+/* register form: generated wrapper: battle_canUseChip_800AFBA has no typed C interface yet */
+static inline call_battle_canUseChip_800AFBA_result call_battle_canUseChip_800AFBA(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_canUseChip_800AFBA);
+    return (call_battle_canUseChip_800AFBA_result){ R4, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* battle_getChipWordIfUsable (0802A53C): if the chip can be used, return the chip word
+ * unchanged in r0. Otherwise return the 0x3785 fallback word.
+ * Callers' r4 is saved on entry and restored on exit, so it is passed through. */
+
+#define CHIP_WORD_FALLBACK 0x3785u
+
+typedef struct {
+    u32 r0;
+    u32 r4;
+} ChipWordResult;
+
+static ChipWordResult chip_word_if_usable(u32 chipId, u32 savedR4) {
+    call_battle_canUseChip_800AFBA_result check = call_battle_canUseChip_800AFBA(chipId);
+
+    ChipWordResult out;
+    out.r4 = savedR4;                     /* the original pops r4 back on return */
+
+    if (check.z)                          /* canUse set Z: chip is usable */
+        out.r0 = chipId;
+    else                                  /* not usable: return the fallback word */
+        out.r0 = CHIP_WORD_FALLBACK;
+
+    return out;
+}
+
+/* battle_getChipWordIfUsable(r0 = chip id, r4 preserved) -> r0 */
+Next battle_getChipWordIfUsable(void) {
+    ChipWordResult res = chip_word_if_usable(R0, R4);
+    R0 = res.r0;
+    R4 = res.r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getActorEmotion_802A564 ── */
 /* battle_getActorEmotion_802A564: fetch the current battle emotion for the acting object.
  * r10 = toolkit; r5 = battle object. Loads the battle state's "unk_0d" byte

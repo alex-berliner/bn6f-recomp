@@ -345,6 +345,269 @@ Next ai_chatScriptTickStoreState38_808989C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_handleChipLockoutTransition_8089A60 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_battle_handleChipLockoutTransition_8089A60;
+/* register form: generated wrapper: battle_tickChipLockout_8089CB4 has no typed C interface yet */
+static inline call_battle_tickChipLockout_8089CB4_result_battle_handleChipLockoutTransition_8089A60 call_battle_tickChipLockout_8089CB4_battle_handleChipLockoutTransition_8089A60(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_tickChipLockout_8089CB4);
+    return (call_battle_tickChipLockout_8089CB4_result_battle_handleChipLockoutTransition_8089A60){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r4, r5, r7; } call_battle_getSoulWeaponBase_81427CE_result;
+/* register form: generated wrapper: battle_getSoulWeaponBase_81427CE has no typed C interface yet */
+static inline call_battle_getSoulWeaponBase_81427CE_result call_battle_getSoulWeaponBase_81427CE(void) {
+    GUEST_CALL(battle_getSoulWeaponBase_81427CE);
+    return (call_battle_getSoulWeaponBase_81427CE_result){ R0, R4, R5, R7 };
+}
+
+typedef struct { u32 r3; } call_ClearEventFlag_result;
+/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
+static inline call_ClearEventFlag_result call_ClearEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ClearEventFlag);
+    return (call_ClearEventFlag_result){ R3 };
+}
+
+typedef struct { u32 r0, r5, r7; } call_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60;
+/* register form: generated wrapper: e_scenarioEffectStateCountersAnySet has no typed C interface yet */
+static inline call_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60 call_e_scenarioEffectStateCountersAnySet_battle_handleChipLockoutTransition_8089A60(void) {
+    GUEST_CALL(e_scenarioEffectStateCountersAnySet);
+    return (call_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60){ R0, R5, R7 };
+}
+
+typedef struct { u32 r5; } call_e_clearScenarioEffectValue_result;
+/* register form: generated wrapper: e_clearScenarioEffectValue has no typed C interface yet */
+static inline call_e_clearScenarioEffectValue_result call_e_clearScenarioEffectValue(void) {
+    GUEST_CALL(e_clearScenarioEffectValue);
+    return (call_e_clearScenarioEffectValue_result){ R5 };
+}
+
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline void call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+}
+
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline void call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+}
+
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r4, r5, r6; } call_GetSoulWeaponsMapIndex_result;
+/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
+static inline call_GetSoulWeaponsMapIndex_result call_GetSoulWeaponsMapIndex(void) {
+    GUEST_CALL(GetSoulWeaponsMapIndex);
+    return (call_GetSoulWeaponsMapIndex_result){ R0, R4, R5, R6 };
+}
+
+typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_sprite_loadBeastSpAnims_result;
+/* register form: generated wrapper: sprite_loadBeastSpAnims has no typed C interface yet */
+static inline call_sprite_loadBeastSpAnims_result call_sprite_loadBeastSpAnims(void) {
+    GUEST_CALL(sprite_loadBeastSpAnims);
+    return (call_sprite_loadBeastSpAnims_result){ R2, R3, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1, r2, r4, r5, r6, r7; } call_playCertainMapMusicBasedOnEventByte_8036e44_result;
+/* register form: generated wrapper: playCertainMapMusicBasedOnEventByte_8036e44 has no typed C interface yet */
+static inline call_playCertainMapMusicBasedOnEventByte_8036e44_result call_playCertainMapMusicBasedOnEventByte_8036e44(void) {
+    GUEST_CALL(playCertainMapMusicBasedOnEventByte_8036e44);
+    return (call_playCertainMapMusicBasedOnEventByte_8036e44_result){ R1, R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlayMapMusic_result;
+/* register form: generated wrapper: PlayMapMusic has no typed C interface yet */
+static inline call_PlayMapMusic_result call_PlayMapMusic(u32 r2) {
+    R2 = r2;
+    GUEST_CALL(PlayMapMusic);
+    return (call_PlayMapMusic_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+/* register form: generated wrapper: ai_setAIDataUnk18_8089CB0 has no typed C interface yet */
+static inline void call_ai_setAIDataUnk18_8089CB0_battle_handleChipLockoutTransition_8089A60(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ai_setAIDataUnk18_8089CB0);
+}
+
+/* battle_handleChipLockoutTransition_8089A60 (bn6f 0x08089A60).
+ * Runs once a chip lockout has ended. While the lockout still holds, does nothing.
+ * Otherwise it clears the lockout's event flags, resets the game-state byte, and,
+ * unless EVENT_28 is set or the soul-weapon map index is 6 or more, starts the beast
+ * animations, the sound effect and the map music. Then it resets the AI data and
+ * writes 0x64 to the byte at state_ptr.
+ * Returns 1 (the original's r0 on exit). state_ptr is the caller's r5. */
+static u32 handle_chip_lockout_transition(u32 state_ptr, u32 toolkit) {
+    /* Lockout still running: leave everything alone. */
+    call_battle_tickChipLockout_8089CB4_result_battle_handleChipLockoutTransition_8089A60 tick = call_battle_tickChipLockout_8089CB4_battle_handleChipLockoutTransition_8089A60(state_ptr);
+    if (tick.z)
+        return 1;
+
+    /* Lockout over. Callees return r5/r7 too; later code uses the latest values. */
+    call_battle_getSoulWeaponBase_81427CE_result soulWeapon = call_battle_getSoulWeaponBase_81427CE();
+    state_ptr = soulWeapon.r5;
+    call_ClearEventFlag(soulWeapon.r0);
+
+    call_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60 counters = call_e_scenarioEffectStateCountersAnySet_battle_handleChipLockoutTransition_8089A60();
+    state_ptr = counters.r5;
+    ST32(counters.r7 + 0x10, counters.r0);
+
+    call_e_clearScenarioEffectValue_result clearedValue = call_e_clearScenarioEffectValue();
+    state_ptr = clearedValue.r5;
+
+    /* Event flags EVENT_740 and EVENT_225, passed as the original's r0/r1 pairs. */
+    call_SetEventFlagFromImmediate(7, 0x40);
+    call_ClearEventFlagFromImmediate(2, 0x25);
+
+    /* Reset the saved byte in the game state. */
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    ST8(gameState + oGameState_SavedByte, 0);
+
+    /* Unless EVENT_28 is set, start the beast effects if the soul-weapon map index is below 6. */
+    call_TestEventFlagFromImmediate_result eventFlag = call_TestEventFlagFromImmediate(0, 0x28);
+    bool event28Set = !eventFlag.z;
+    if (!event28Set) {
+        call_GetSoulWeaponsMapIndex_result soulWeaponMap = call_GetSoulWeaponsMapIndex();
+        state_ptr = soulWeaponMap.r5;
+        if ((s32)soulWeaponMap.r0 < 6) {
+            call_sprite_loadBeastSpAnims_result beast = call_sprite_loadBeastSpAnims();
+            state_ptr = beast.r5;
+
+            /* 0x164 = 0x65 + 0xFF; PlaySoundEffect takes r2 from the beast call. */
+            call_PlaySoundEffect_result sound = call_PlaySoundEffect(0x164, beast.r2);
+            state_ptr = sound.r5;
+
+            call_playCertainMapMusicBasedOnEventByte_8036e44_result music =
+                call_playCertainMapMusicBasedOnEventByte_8036e44();
+            state_ptr = music.r5;
+
+            call_PlayMapMusic_result map = call_PlayMapMusic(music.r2);
+            state_ptr = map.r5;
+        }
+    }
+
+    /* Reset the AI data and mark the state byte. */
+    call_ai_setAIDataUnk18_8089CB0_battle_handleChipLockoutTransition_8089A60(0x1E, state_ptr);
+    ST8(state_ptr, 0x64);
+    return 1;
+}
+
+Next battle_handleChipLockoutTransition_8089A60(void) {
+    R0 = handle_chip_lockout_transition(R5, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_handleBeastOutStep_8089AE8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_battle_handleBeastOutStep_8089AE8;
+/* register form: generated wrapper: battle_tickChipLockout_8089CB4 has no typed C interface yet */
+static inline call_battle_tickChipLockout_8089CB4_result_battle_handleBeastOutStep_8089AE8 call_battle_tickChipLockout_8089CB4_battle_handleBeastOutStep_8089AE8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_tickChipLockout_8089CB4);
+    return (call_battle_tickChipLockout_8089CB4_result_battle_handleBeastOutStep_8089AE8){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; } call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result;
+/* register form: generated wrapper: cutsceneCamera_focusCameraOnPlayerMaybe_8036faa has no typed C interface yet */
+static inline call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(void) {
+    GUEST_CALL(cutsceneCamera_focusCameraOnPlayerMaybe_8036faa);
+    return (call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result){ R1, R2 };
+}
+
+typedef struct { u32 r3; } call_SetOWPlayerFacingDirection_result;
+/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
+static inline call_SetOWPlayerFacingDirection_result call_SetOWPlayerFacingDirection(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetOWPlayerFacingDirection);
+    return (call_SetOWPlayerFacingDirection_result){ R3 };
+}
+
+/* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */
+static inline u32 call_GetOWPlayerFacingDirection_battle_handleBeastOutStep_8089AE8(void) {
+    GUEST_CALL(GetOWPlayerFacingDirection);
+    return R0;
+}
+
+typedef struct { u32 r1, r3; bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result;
+/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
+static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
+    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: ai_setAIDataUnk18_8089CB0 has no typed C interface yet */
+static inline void call_ai_setAIDataUnk18_8089CB0_battle_handleBeastOutStep_8089AE8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ai_setAIDataUnk18_8089CB0);
+}
+
+/* battle_handleBeastOutStep_8089AE8 (0x08089AE8): one step of the beast-out sequence.
+ * Waits while chatbox mask 0x80 is set or the chip lockout is active. Otherwise it
+ * faces the player, sets the animation, and picks the next state from ai_ctx+0x10. */
+static void beast_out_step(u32 obj, u32 ai_ctx) {
+    /* chatbox_mask_eFlags2009F38 returns Z set when the mask is clear. */
+    if (!call_chatbox_mask_eFlags2009F38(0x80).z)
+        return;
+
+    /* battle_tickChipLockout returns Z set when the lockout is idle. */
+    if (call_battle_tickChipLockout_8089CB4_battle_handleBeastOutStep_8089AE8(obj).z)
+        return;
+
+    call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa();
+    ST8(obj + 0x13, 0);
+
+    call_SetOWPlayerFacingDirection(4);
+    u32 facing = call_GetOWPlayerFacingDirection_battle_handleBeastOutStep_8089AE8();
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(facing);
+
+    if (LD32(ai_ctx + 0x10) == 0) {
+        call_ai_setAIDataUnk18_8089CB0_battle_handleBeastOutStep_8089AE8(0, obj);
+        ST8(obj, 0x70);
+    } else {
+        call_ai_setAIDataUnk18_8089CB0_battle_handleBeastOutStep_8089AE8(0x1E, obj);
+        ST8(obj, 0x6C);
+    }
+}
+
+/* Entry point: r5 = obj, r7 = ai_ctx. Always returns 1 in r0. */
+Next battle_handleBeastOutStep_8089AE8(void) {
+    beast_out_step(R5, R7);
+    R0 = 1;
+    RETURN_TO_CALLER();
+}
+
 /* ── beastOverworldAi_decideTransformOrIdle_8089C16 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_beastOverworldAi_decideTransformOrIdle_8089C16;
@@ -461,5 +724,41 @@ Next beastOverworldAi_decideTransformOrIdle_8089C16(void) {
     beastOverworldAi_decideTransformOrIdle_impl(R5);
     R0 = 1;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_initAIChipQueueSlot3 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5; } call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result;
+/* register form: generated wrapper: battle_clearEntryFlagAndMakeUnscalable_80468EC has no typed C interface yet */
+static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result call_battle_clearEntryFlagAndMakeUnscalable_80468EC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_clearEntryFlagAndMakeUnscalable_80468EC);
+    return (call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result){ R3, R5 };
+}
+
+typedef struct { u32 r1; bool c, v; } call_battleObject_initAIChipQueueSlot_80468C6_result;
+/* register form: generated wrapper: battleObject_initAIChipQueueSlot_80468C6 has no typed C interface yet */
+static inline call_battleObject_initAIChipQueueSlot_80468C6_result call_battleObject_initAIChipQueueSlot_80468C6(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battleObject_initAIChipQueueSlot_80468C6);
+    return (call_battleObject_initAIChipQueueSlot_80468C6_result){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_initAIChipQueueSlot3 (0x08089D44): clear the entry flag for slot 0,
+ * then initialize AI chip queue slot 3 with list arguments (0, 0).
+ * Returns r1 from the queue-init call; the flags it leaves are kept as they are. */
+static u32 init_ai_chip_queue_slot3(void) {
+    call_battle_clearEntryFlagAndMakeUnscalable_80468EC(0);
+    call_battleObject_initAIChipQueueSlot_80468C6_result queue_result =
+        call_battleObject_initAIChipQueueSlot_80468C6(3, 0, 0);
+    return queue_result.r1;
+}
+
+/* battle_initAIChipQueueSlot3(void): thin adapter; r1 and the flags come from the queue-init call. */
+Next battle_initAIChipQueueSlot3(void) {
+    R1 = init_ai_chip_queue_slot3();
     RETURN_TO_CALLER();
 }

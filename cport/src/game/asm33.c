@@ -587,6 +587,217 @@ Next sub_8123574(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_handleChipUseSubmenuInput_81235A4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result;
+/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+static inline call_IsButtonPressed_result call_IsButtonPressed(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsButtonPressed);
+    return (call_IsButtonPressed_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_submenu_ConfirmExitAndFade_811FB64_result;
+/* register form: generated wrapper: submenu_ConfirmExitAndFade_811FB64 has no typed C interface yet */
+static inline call_submenu_ConfirmExitAndFade_811FB64_result call_submenu_ConfirmExitAndFade_811FB64(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(submenu_ConfirmExitAndFade_811FB64);
+    return (call_submenu_ConfirmExitAndFade_811FB64_result){ R2, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_battle_handleChipUseSubmenuInput_81235A4;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_handleChipUseSubmenuInput_81235A4 call_PlaySoundEffect_battle_handleChipUseSubmenuInput_81235A4(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_handleChipUseSubmenuInput_81235A4){ R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r2; } call_sub_8123E08_result;
+/* register form: generated wrapper: sub_8123E08 has no typed C interface yet */
+static inline call_sub_8123E08_result call_sub_8123E08(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8123E08);
+    return (call_sub_8123E08_result){ R0, R2 };
+}
+
+typedef struct { u32 r2, r5, r6; } call_sub_8123D54_result;
+/* register form: generated wrapper: sub_8123D54 has no typed C interface yet */
+static inline call_sub_8123D54_result call_sub_8123D54(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_8123D54);
+    return (call_sub_8123D54_result){ R2, R5, R6 };
+}
+
+typedef struct { u32 r5; } call_sub_811B314_result;
+/* register form: generated wrapper: sub_811B314 has no typed C interface yet */
+static inline call_sub_811B314_result call_sub_811B314(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_811B314);
+    return (call_sub_811B314_result){ R5 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r12; } call_submenu_moveGridCursor_result;
+/* register form: generated wrapper: submenu_moveGridCursor has no typed C interface yet */
+static inline call_submenu_moveGridCursor_result call_submenu_moveGridCursor(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(submenu_moveGridCursor);
+    return (call_submenu_moveGridCursor_result){ R0, R4, R5, R6, R7, R8, R9, R10, R12 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7, r10; } call_menu_moveCursorLeftRight_811FA0C_result;
+/* register form: generated wrapper: menu_moveCursorLeftRight_811FA0C has no typed C interface yet */
+static inline call_menu_moveCursorLeftRight_811FA0C_result call_menu_moveCursorLeftRight_811FA0C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(menu_moveCursorLeftRight_811FA0C);
+    return (call_menu_moveCursorLeftRight_811FA0C_result){ R0, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r5, r6, r7; } call_refreshChipUseStats_8123A80_result;
+/* register form: generated wrapper: refreshChipUseStats_8123A80 has no typed C interface yet */
+static inline call_refreshChipUseStats_8123A80_result call_refreshChipUseStats_8123A80(u32 r4, u32 r5, u32 r6, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(refreshChipUseStats_8123A80);
+    return (call_refreshChipUseStats_8123A80_result){ R5, R6, R7 };
+}
+
+typedef struct { u32 r5, r6, r7; } call_drawBattleBackground_8123AB8_result;
+/* register form: generated wrapper: drawBattleBackground_8123AB8 has no typed C interface yet */
+static inline call_drawBattleBackground_8123AB8_result call_drawBattleBackground_8123AB8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(drawBattleBackground_8123AB8);
+    return (call_drawBattleBackground_8123AB8_result){ R5, R6, R7 };
+}
+
+typedef struct { u32 r5; } call_battleObject_applyAIDataToAttackTable_8123BC0_result;
+/* register form: generated wrapper: battleObject_applyAIDataToAttackTable_8123BC0 has no typed C interface yet */
+static inline call_battleObject_applyAIDataToAttackTable_8123BC0_result call_battleObject_applyAIDataToAttackTable_8123BC0(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battleObject_applyAIDataToAttackTable_8123BC0);
+    return (call_battleObject_applyAIDataToAttackTable_8123BC0_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_battleObject_runAttackTableApply_8123BE0_result;
+/* register form: generated wrapper: battleObject_runAttackTableApply_8123BE0 has no typed C interface yet */
+static inline call_battleObject_runAttackTableApply_8123BE0_result call_battleObject_runAttackTableApply_8123BE0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_runAttackTableApply_8123BE0);
+    return (call_battleObject_runAttackTableApply_8123BE0_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_battleObject_runAITurnPhase_8123C00_result;
+/* register form: generated wrapper: battleObject_runAITurnPhase_8123C00 has no typed C interface yet */
+static inline call_battleObject_runAITurnPhase_8123C00_result call_battleObject_runAITurnPhase_8123C00(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_runAITurnPhase_8123C00);
+    return (call_battleObject_runAITurnPhase_8123C00_result){ R5 };
+}
+
+/* Table at dword_8123640: per-cursor-row parameter for the grid move. */
+
+/* Runs when A is not pressed: moves the grid cursor, then the left/right list cursor.
+ * Returns the menu pointer (r5) as the original leaves it. */
+static u32 handle_chip_use_cursor(u32 menu, u32 toolkit) {
+    /* Three timer fields are set to 0x1A. */
+    ST16(menu + 0x1E, 0x1A);
+    ST16(menu + 0x28, 0x1A);
+    ST16(menu + 0x32, 0x1A);
+
+    /* Grid cursor, moved with the held D-pad state. */
+    u32 held = LD16(LD32(toolkit + oToolkit_JoypadPtr) + oJoypad_LowSensitivityHeld);
+    u32 cursorRow = LD8(menu + 0xC);
+    u32 gridStep = LD8(A_dword_8123640 + cursorRow);
+    call_submenu_moveGridCursor_result grid =
+        call_submenu_moveGridCursor(held, 1, 0, gridStep, menu);
+    if (grid.r0 != 0)
+        return grid.r5;               /* grid handled the input: skip the list cursor */
+
+    /* List cursor (left/right), reading its inputs fresh from memory. */
+    menu = grid.r5;
+    u32 aux4 = grid.r4;               /* values the list-cursor callees pass along */
+    u32 aux6 = grid.r6;
+    u32 aux7 = grid.r7;
+
+    u32 heldNow = LD16(LD32(toolkit + oToolkit_JoypadPtr) + oJoypad_LowSensitivityHeld);
+    u32 s2001c04 = LD32(toolkit + oToolkit_S2001c04_Ptr);
+    u32 listParam = LD8(s2001c04 + 5);
+    call_menu_moveCursorLeftRight_811FA0C_result move =
+        call_menu_moveCursorLeftRight_811FA0C(heldNow, listParam, 0, LD8(menu + 0xC),
+                                              aux4, menu, aux6, aux7);
+    menu = move.r5;
+    aux4 = move.r4;
+    aux6 = move.r6;
+    aux7 = move.r7;
+
+    u32 newCursor = move.r0;
+    if (newCursor != LD8(menu + 0xC)) {
+        ST8(menu + 0xC, newCursor);   /* cursor moved: refresh the chip-use stats */
+        menu = call_refreshChipUseStats_8123A80(aux4, menu, aux6, aux7).r5;
+    }
+    return menu;
+}
+
+/* Draws the battle background and runs the battle-object AI and attack-table updates
+ * that end every frame of this submenu. Returns the menu pointer (r5). */
+static u32 finish_submenu_frame(u32 menu) {
+    call_drawBattleBackground_8123AB8_result bg = call_drawBattleBackground_8123AB8(menu);
+    u32 current = call_battleObject_applyAIDataToAttackTable_8123BC0(bg.r5, bg.r6).r5;
+    current = call_battleObject_runAttackTableApply_8123BE0(current).r5;
+    return call_battleObject_runAITurnPhase_8123C00(current).r5;
+}
+
+/* Chip-use submenu input: START+B leaves with the exit fade, A confirms the chip,
+ * otherwise the cursors move. Returns the menu pointer (r5). */
+static u32 handle_chip_use_submenu_input(u32 menu, u32 entryR2, u32 toolkit) {
+    /* START+B: fade out and play the exit sound. */
+    if (!call_IsButtonPressed(JOYPAD_START | JOYPAD_B).z) {
+        call_submenu_ConfirmExitAndFade_811FB64_result fade =
+            call_submenu_ConfirmExitAndFade_811FB64(8, entryR2, menu);
+        menu = call_PlaySoundEffect_battle_handleChipUseSubmenuInput_81235A4(SOUND_EXIT_SUBMENU, fade.r2).r5;
+        return finish_submenu_frame(menu);
+    }
+
+    /* No A press: move the cursors. */
+    if (call_IsButtonPressed(JOYPAD_A).z)
+        return finish_submenu_frame(handle_chip_use_cursor(menu, toolkit));
+
+    /* A: confirm the selection and reset the menu state. */
+    call_sub_8123E08_result e08 = call_sub_8123E08(menu);
+    call_sub_8123D54_result d54 = call_sub_8123D54(e08.r0);
+    menu = d54.r5;
+    menu = call_PlaySoundEffect_battle_handleChipUseSubmenuInput_81235A4(SOUND_MENU_SELECT, d54.r2).r5;
+    menu = call_sub_811B314(1, 3).r5;
+    ST8(menu + 2, 0x0C);
+    ST8(menu + 3, 0);
+    ST16(menu + 0x20, 0);
+    return finish_submenu_frame(menu);
+}
+
+/* sub_81235A4(r2 = entry r2, r5 = menu, r10 = toolkit) -> r5 */
+Next battle_handleChipUseSubmenuInput_81235A4(void) {
+    R5 = handle_chip_use_submenu_input(R5, R2, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_resetIfFading_8123644 ── */
 /* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
 static bool query_screen_fade(u32 *out_r0) {

@@ -5428,6 +5428,45 @@ Next getRandomFadeLevel(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getDirTowardPoint ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_calcAngleOctant_800118A has no typed C interface yet */
+static inline u32 call_battle_calcAngleOctant_800118A_battle_getDirTowardPoint(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_calcAngleOctant_800118A);
+    return R0;
+}
+
+/* battle_getDirTowardPoint: 080A8518-080A8548 THUMB
+ *   inputs:  r0 (point X), r1 (point Y), r5 (object pointer)
+ *   outputs: r0 (direction index)
+ *   preserved: r4
+ * Returns the direction from the object toward the point. If the point is
+ * exactly at the object's reference position (octant 0), returns the object's
+ * fallback direction byte; otherwise maps the octant through a lookup table. */
+
+#define DIR_OBJ_REF_X        0xC  /* object word: reference X, 16.16 fixed */
+#define DIR_OBJ_REF_Y        0x10 /* object word: reference Y, 16.16 fixed */
+#define DIR_OBJ_FALLBACK     0x4  /* object byte: direction when on target */
+
+static u32 dir_toward_point(u32 point_x, u32 point_y, u32 obj) {
+    /* Offset from the object's reference position to the point, 16.16 fixed. */
+    u32 dx = (point_x << 16) - LD32(obj + DIR_OBJ_REF_X);
+    u32 dy = (point_y << 16) - LD32(obj + DIR_OBJ_REF_Y);
+
+    u32 octant = call_battle_calcAngleOctant_800118A_battle_getDirTowardPoint(dx, dy);
+    if (octant == 0)
+        return LD8(obj + DIR_OBJ_FALLBACK);
+
+    return LD8(A_byte_80A8540 + octant);
+}
+
+Next battle_getDirTowardPoint(void) {
+    R0 = dir_toward_point(R0, R1, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── obj_decrementFixedCounterBy4_80A856C ── */
 /* Decrement the 32-bit counter at [r5+0x14] by 4<<16, store the raw result back,
  * and return the value clamped at 0 so N/Z reflect the clamped counter

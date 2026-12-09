@@ -53,6 +53,33 @@ Next clear_eStruct2001010_flagByte0D_81418B6(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getAIDataVersionFields_81418E4 ── */
+/* The three version bytes stored in the AI data block (eStruct2001010 + 0x14..0x16). */
+typedef struct {
+    u8 field16;
+    u8 field15;
+    u8 field14;
+} AIDataVersionFields;
+
+static AIDataVersionFields read_ai_data_version_fields(void) {
+    AIDataVersionFields fields;
+
+    fields.field16 = LD8(A_dword_2001024 + 2);
+    fields.field15 = LD8(A_dword_2001024 + 1);
+    fields.field14 = LD8(A_dword_2001024);
+    return fields;
+}
+
+/* battle_getAIDataVersionFields_81418E4() -> r0 = byte 0x16, r1 = byte 0x15, r2 = byte 0x14
+ * r5 and r7 are left as the caller had them. */
+Next battle_getAIDataVersionFields_81418E4(void) {
+    AIDataVersionFields fields = read_ai_data_version_fields();
+    R0 = fields.field16;
+    R1 = fields.field15;
+    R2 = fields.field14;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_performBeastOutBattleAiTick_81419A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; bool z, n; } call_pet_testIsMapGroupAllowed_8141AA8_result;
@@ -398,6 +425,49 @@ Next battle_getAIDataForEnemyIndex_8142050(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getAIDataPtr_8142068 ── */
+/* Address of the AI data record for battle slot `slot`.
+ * Records are 0x28 bytes each, packed from unk_2000BE0. */
+#define AI_DATA_RECORD_SIZE 0x28
+
+static u32 ai_data_record_ptr(u32 slot) {
+    return A_unk_2000BE0 + slot * AI_DATA_RECORD_SIZE;
+}
+
+/* battle_getAIDataPtr_8142068(r0 = slot) -> r6 */
+Next battle_getAIDataPtr_8142068(void) {
+    R6 = ai_data_record_ptr(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_getEnemyIndexFromMapGroup_8142080 ── */
+/* battle_getEnemyIndexFromMapGroup_8142080
+ * Finds the current map group in the zero-terminated u16 table at
+ * A_byte_81420A8. Returns the entry's index (byte offset / 2), or 0xFF if the
+ * map group is not in the table. Reads the game state through the toolkit
+ * pointer; the original's push/pop of r4-r7 is unnecessary here. */
+static u32 find_enemy_index_for_map_group(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u16 map_group = LD16(game_state + oGameState_MapGroup);
+    u32 offset = 0;
+
+    for (;;) {
+        u16 entry = LD16(A_byte_81420A8 + offset);
+        if (entry == 0)                 /* end of table: not an enemy map group */
+            return 0xFF;
+        if (entry == map_group)
+            return offset >> 1;         /* index = offset / 2 */
+        offset += 2;
+    }
+}
+
+/* battle_getEnemyIndexFromMapGroup_8142080(r10 = toolkit) -> r0
+ * r4-r7 are restored by the original, so only r0 is written. Flags are clobbered. */
+Next battle_getEnemyIndexFromMapGroup_8142080(void) {
+    R0 = find_enemy_index_for_map_group(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getShiftedEnemyTableByte_81420B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_sub_8142080_result;
@@ -463,6 +533,19 @@ static u32 read_scenario_effect_byte(u32 offset) {
 Next battle_checkScenarioEffectActive_8142190(void) {
     R0 = read_scenario_effect_byte(R0);
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_getScenarioEffectStateField_81421D0 ── */
+/* Read the scenario-effect state byte at 0x200078B (base 0x2000780 + offset 0xB).
+ * Returns it zero-extended. r4-r6 are restored by the original's pop, so they are untouched. */
+static u32 read_scenario_effect_state_byte(void) {
+    return LD8(A_eScenarioEffectState2000780 + 0xB);
+}
+
+/* battle_getScenarioEffectStateField_81421D0() -> r0 */
+Next battle_getScenarioEffectStateField_81421D0(void) {
+    R0 = read_scenario_effect_state_byte();
     RETURN_TO_CALLER();
 }
 
@@ -808,6 +891,31 @@ static u32 get_soul_weapons_map_index(u32 toolkit) {
  * original's pop, so they are left untouched. Flags are clobbered. */
 Next GetSoulWeaponsMapIndex(void) {
     R0 = get_soul_weapons_map_index(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_getSoulWeaponBase_81427CE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_GetSoulWeaponsMapIndex_result_battle_getSoulWeaponBase_81427CE;
+/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
+static inline call_GetSoulWeaponsMapIndex_result_battle_getSoulWeaponBase_81427CE call_GetSoulWeaponsMapIndex_battle_getSoulWeaponBase_81427CE(void) {
+    GUEST_CALL(GetSoulWeaponsMapIndex);
+    return (call_GetSoulWeaponsMapIndex_result_battle_getSoulWeaponBase_81427CE){ R0 };
+}
+
+/* Look up the 16-bit soul weapon base value (0x07F0..0x07F7) for the
+ * soul weapon map index returned by GetSoulWeaponsMapIndex. The table has
+ * one halfword per index. */
+static u32 soul_weapon_base_value(void) {
+    u32 map_index = call_GetSoulWeaponsMapIndex_battle_getSoulWeaponBase_81427CE().r0;
+    u32 entry_addr = A_byte_81427E0 + (map_index << 1);
+    return (u32)LD16(entry_addr);
+}
+
+/* battle_getSoulWeaponBase_81427CE(void) -> r0
+ * r4, r5, r6 and r7 are saved and restored by the original, so they are left alone. */
+Next battle_getSoulWeaponBase_81427CE(void) {
+    R0 = soul_weapon_base_value();
     RETURN_TO_CALLER();
 }
 
