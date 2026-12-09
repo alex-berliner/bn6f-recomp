@@ -6880,6 +6880,84 @@ Next ai_negateExtraVars(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_checkRowShiftDestination ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_checkRowShiftDestination;
+/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_checkRowShiftDestination call_GetAllianceDependentPanelParamArgs_battle_checkRowShiftDestination(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(GetAllianceDependentPanelParamArgs);
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_checkRowShiftDestination){ R2, R3 };
+}
+
+typedef struct { u32 r0, r2, r3, r5; } call_object_checkPanelParameters_result_battle_checkRowShiftDestination;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_battle_checkRowShiftDestination call_object_checkPanelParameters_battle_checkRowShiftDestination(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_battle_checkRowShiftDestination){ R0, R2, R3, R5 };
+}
+
+/* Row shift check for a battle object (battle_checkRowShiftDestination).
+ * Picks the object's new row from its panel row and the stored shift, saves
+ * the shift in ExtraVars, then asks the panel check whether the destination is
+ * valid. Returns the panel column if valid, 0 if not. The row and the check's
+ * r3 are returned as well, since the adapter must set them. */
+typedef struct {
+    u32 panel_x;     /* r0: column if valid, else 0 */
+    u32 row;         /* r1: panel row plus shift */
+    u32 param_ptr;   /* r3: left by the panel check */
+} RowShiftResult;
+
+static RowShiftResult check_row_shift_destination(u32 object) {
+    RowShiftResult result;
+    u32 panel_y = LD8(object + oBattleObject_PanelY);
+    u32 extra = LD32(object + oBattleObject_ExtraVars);
+    u32 shift;
+
+    /* Middle row keeps the stored shift, row 1 shifts by +1,
+     * every other row shifts by -1 (1 - 2). */
+    if (panel_y == 2)
+        shift = extra;
+    else if (panel_y == 1)
+        shift = 1;
+    else
+        shift = (u32)-1;
+
+    ST32(object + oBattleObject_ExtraVars, shift);
+
+    {
+        u32 row = panel_y + shift;
+        u32 panel_x = LD8(object + oBattleObject_PanelX);
+        call_GetAllianceDependentPanelParamArgs_result_battle_checkRowShiftDestination params =
+            call_GetAllianceDependentPanelParamArgs_battle_checkRowShiftDestination(A_allianceDependentPanelFlags_81156D0, object);
+        call_object_checkPanelParameters_result_battle_checkRowShiftDestination check =
+            call_object_checkPanelParameters_battle_checkRowShiftDestination(panel_x, row, params.r2, params.r3);
+
+        /* Valid destination returns the column, otherwise 0. */
+        if (check.r0 != 0)
+            result.panel_x = panel_x;
+        else
+            result.panel_x = 0;
+        result.row = row;
+        result.param_ptr = check.r3;
+    }
+    return result;
+}
+
+/* battle_checkRowShiftDestination(r5 = object) -> r0 r1 r3 */
+Next battle_checkRowShiftDestination(void) {
+    RowShiftResult result = check_row_shift_destination(R5);
+    R0 = result.panel_x;
+    R1 = result.row;
+    R3 = result.param_ptr;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_aiDispatchByVersion_81159B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5, r7; bool z, n, c, v; } call_sub_80B8786_result;
@@ -10385,6 +10463,43 @@ static void init_beast_sp_cursor(u32 sprite) {
 /* battleObject_beastSpInit_8117EE8(r5 = sprite, r10 preserved through dispatch) -> r2 r3 r5 r10 r11 */
 Next battleObject_beastSpInit_8117EE8(void) {
     init_beast_sp_cursor(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_beastsp_dispatchToPhaseHandler_8117FC4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battleObject_getCurStateRowPtr_8118314 has no typed C interface yet */
+static inline u32 call_battleObject_getCurStateRowPtr_8118314_battle_beastsp_dispatchToPhaseHandler_8117FC4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_getCurStateRowPtr_8118314);
+    return R0;
+}
+
+/* Call the phase handler whose code address came from the jump table.
+ * The table entry already has the Thumb bit set, so GUEST_CALL_ADDR can use it directly.
+ * R5 still holds the battle object, which the handler reads. */
+/* register form: calls a code address from a jump table; no wrapper covers it */
+static void call_beastsp_phase_handler(u32 handler_address) {
+    GUEST_CALL_ADDR(handler_address);
+}
+
+/* Run the handler for the object's current phase, then copy its 16-bit
+ * value (object + 0x14) into the current state row (+0xE).
+ * The phase byte at +0xA is a byte offset into the handler table, not an index. */
+static void beastsp_dispatch_to_phase_handler(u32 obj) {
+    u8 phase = LD8(obj + 0xA);
+    u32 handler = LD32(A_off_8117FE0 + phase);
+
+    call_beastsp_phase_handler(handler);
+
+    u32 state_row = call_battleObject_getCurStateRowPtr_8118314_battle_beastsp_dispatchToPhaseHandler_8117FC4(obj);
+    u16 value = LD16(obj + 0x14);
+    ST16(state_row + 0xE, value);
+}
+
+/* battle_beastsp_dispatchToPhaseHandler_8117FC4: r5 = battle object -> r5, r10, r11 unchanged */
+Next battle_beastsp_dispatchToPhaseHandler_8117FC4(void) {
+    beastsp_dispatch_to_phase_handler(R5);
     RETURN_TO_CALLER();
 }
 

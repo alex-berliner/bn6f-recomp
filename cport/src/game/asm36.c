@@ -4595,6 +4595,85 @@ Next battle_aiCheckPanelRangeAndDoAttack_8134930(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_checkSpawnCellCost ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_submenu_isOpen_81355D8_result_battle_checkSpawnCellCost;
+/* register form: generated wrapper: submenu_isOpen_81355D8 has no typed C interface yet */
+static inline call_submenu_isOpen_81355D8_result_battle_checkSpawnCellCost call_submenu_isOpen_81355D8_battle_checkSpawnCellCost(void) {
+    GUEST_CALL(submenu_isOpen_81355D8);
+    return (call_submenu_isOpen_81355D8_result_battle_checkSpawnCellCost){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: GetNaviStatsAddrGivenCurPETNavi has no typed C interface yet */
+static inline u32 call_GetNaviStatsAddrGivenCurPETNavi(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetNaviStatsAddrGivenCurPETNavi);
+    return R0;
+}
+
+/* Result registers of check_spawn_cell_cost: r0 = unsatisfied check bits,
+ * r1 = threshold; r4 and r5 are returned as they came in. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r4;
+    u32 r5;
+} SpawnCellCostResult;
+
+/* Checks a spawn cell against the battle object's cost thresholds.
+ * Bit 1 of the result is set until the time-left check passes, and bit 0
+ * until the navi RegUP check passes. A disabled cell leaves both bits set
+ * and the threshold at 0. */
+static SpawnCellCostResult check_spawn_cell_cost(u32 battle_obj, u32 saved_r4) {
+    SpawnCellCostResult res;
+    u32 unsatisfied = 3;
+    u32 threshold = 0;
+    u32 cell_index;
+    u32 cell;
+    u32 limit = 0;
+
+    /* The cell lives at (x + y) * 0x20 in the cell table */
+    cell_index = (u32)LD16(battle_obj + 0x20) + (u32)LD16(battle_obj + 0x24);
+    cell = A_word_202A020 + cell_index * 0x20;
+
+    /* Only enabled cells (bit 7 of the half-word at +0x1C) are checked */
+    if ((LD16(cell + 0x1C) >> 7) != 0) {
+        threshold = LD32(cell + 0x18) >> 16;
+
+        /* Time-left check: 0x3C minus the counter at +0x64 must reach the threshold */
+        if ((s32)(0x3C - LD32(battle_obj + 0x64)) >= (s32)threshold)
+            unsatisfied &= ~2u;
+
+        /* If the submenu is not open, use the navi's RegUP stat;
+         * otherwise use the fixed limit 0x1E */
+        if (call_submenu_isOpen_81355D8_battle_checkSpawnCellCost().z) {
+            limit = LD8(call_GetNaviStatsAddrGivenCurPETNavi(LD8(battle_obj + 0x14))
+                        + oNaviStats_RegUP);
+        } else {
+            limit = 0x1E;
+        }
+
+        if ((s32)limit >= (s32)threshold)
+            unsatisfied &= ~1u;
+    }
+
+    res.r0 = unsatisfied;
+    res.r1 = threshold;
+    res.r4 = saved_r4;
+    res.r5 = battle_obj;
+    return res;
+}
+
+/* battle_checkSpawnCellCost: inputs r5 r10 lr; outputs r0 r1 r4 r5 */
+Next battle_checkSpawnCellCost(void) {
+    SpawnCellCostResult res = check_spawn_cell_cost(R5, R4);
+    R0 = res.r0;
+    R1 = res.r1;
+    R4 = res.r4;
+    R5 = res.r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── folder_moveChipEntry ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_folder_moveChipEntry;
@@ -6045,6 +6124,113 @@ Next submenu_updateScroll(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_beastSpExitOrFinishBattle_8135B54 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_battle_beastSpExitOrFinishBattle_8135B54;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_battle_beastSpExitOrFinishBattle_8135B54 call_entity_runAllUpdateHandlers_80465BC_battle_beastSpExitOrFinishBattle_8135B54(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_battle_beastSpExitOrFinishBattle_8135B54){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_battle_beastSpExitOrFinishBattle_8135B54;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_battle_beastSpExitOrFinishBattle_8135B54 call_battle_updateEStructSprites_80465F8_battle_beastSpExitOrFinishBattle_8135B54(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_battle_beastSpExitOrFinishBattle_8135B54){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r5; } call_chatbox_8040818_result_battle_beastSpExitOrFinishBattle_8135B54;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result_battle_beastSpExitOrFinishBattle_8135B54 call_chatbox_8040818_battle_beastSpExitOrFinishBattle_8135B54(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result_battle_beastSpExitOrFinishBattle_8135B54){ R1, R2, R5 };
+}
+
+typedef struct { u32 r2; } call_chatbox_clear_eFlags2009F38_result;
+/* register form: generated wrapper: chatbox_clear_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_clear_eFlags2009F38_result call_chatbox_clear_eFlags2009F38(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_clear_eFlags2009F38);
+    return (call_chatbox_clear_eFlags2009F38_result){ R2 };
+}
+
+typedef struct { u32 r1, r2, r3; } call_ZeroFillByWord_result;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result){ R1, R2, R3 };
+}
+
+/* register form: generated wrapper: owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 has no typed C interface yet */
+static inline void call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
+    GUEST_CALL(owPlayer_unlockPlayerAfterNonNPCDialogue_809E122);
+}
+
+typedef struct { u32 r2, r3, r5; bool c, v; } call_next_exitToMap_811F728_result;
+/* register form: generated wrapper: next_exitToMap_811F728 has no typed C interface yet */
+static inline call_next_exitToMap_811F728_result call_next_exitToMap_811F728(void) {
+    GUEST_CALL(next_exitToMap_811F728);
+    return (call_next_exitToMap_811F728_result){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r10; } call_PlayMapMusic_result;
+/* register form: generated wrapper: PlayMapMusic has no typed C interface yet */
+static inline call_PlayMapMusic_result call_PlayMapMusic(u32 r2) {
+    R2 = r2;
+    GUEST_CALL(PlayMapMusic);
+    return (call_PlayMapMusic_result){ R1, R2, R3, R5, R6, R7, R10 };
+}
+
+/* battle_beastSpExitOrFinishBattle_8135B54: once the screen fade has finished, close the
+ * chatbox and clear the submenu buffer. If the state byte is 0x28, leave the battle for the
+ * overworld. Otherwise set the state to 0x0C and restart the map music. */
+static void beast_exit_or_finish_battle(void) {
+    call_entity_runAllUpdateHandlers_80465BC_battle_beastSpExitOrFinishBattle_8135B54();
+
+    /* The toolkit pointer comes back in r10 from the sprite update. */
+    u32 toolkit = call_battle_updateEStructSprites_80465F8_battle_beastSpExitOrFinishBattle_8135B54().r10;
+
+    /* Wait for the screen fade to finish. */
+    if (call_IsScreenFadeActive().z)
+        return;
+
+    /* The chatbox call returns the state byte's address in r5. */
+    u32 stateAddr = call_chatbox_8040818_battle_beastSpExitOrFinishBattle_8135B54().r5;
+    call_chatbox_clear_eFlags2009F38(0x40);
+
+    u8 state = LD8(stateAddr);
+
+    /* Clear the submenu buffer (128 bytes). */
+    u32 submenuBuf = LD32(toolkit + oToolkit_SubmenuPtr);
+    call_ZeroFillByWord_result fill = call_ZeroFillByWord(submenuBuf, 0x80);
+
+    if (state == 0x28) {
+        call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122();
+        call_next_exitToMap_811F728();
+        return;
+    }
+
+    ST8(stateAddr, 0x0C);
+    call_PlayMapMusic(fill.r2);
+}
+
+/* battle_beastSpExitOrFinishBattle_8135B54: no arguments; results are left in the guest
+ * registers by the callees. */
+Next battle_beastSpExitOrFinishBattle_8135B54(void) {
+    beast_exit_or_finish_battle();
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_loadNaviCustomizerGfx ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5, r6, r7; } call_getKeyedTableEntry_811FB84_result_battle_loadNaviCustomizerGfx;
@@ -6633,6 +6819,43 @@ static u32 battle_beastOutStepTick(u32 obj) {
 
 Next battle_beastOutStepSlotEvery20Frames_813691C(void) {
     R5 = battle_beastOutStepTick(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_beginInit ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_initState_813BBD4_result;
+/* register form: generated wrapper: battle_initState_813BBD4 has no typed C interface yet */
+static inline call_battle_initState_813BBD4_result call_battle_initState_813BBD4(void) {
+    GUEST_CALL(battle_initState_813BBD4);
+    return (call_battle_initState_813BBD4_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5; } call_battle_beastOutReapplyCrossLevels_result_battle_beginInit;
+/* register form: generated wrapper: battle_beastOutReapplyCrossLevels has no typed C interface yet */
+static inline call_battle_beastOutReapplyCrossLevels_result_battle_beginInit call_battle_beastOutReapplyCrossLevels_battle_beginInit(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_beastOutReapplyCrossLevels);
+    return (call_battle_beastOutReapplyCrossLevels_result_battle_beginInit){ R5 };
+}
+
+/* battle_beginInit: 081369B8-081369D0 THUMB, bn6f asm36.s:14198.
+ * Marks the battle object as initialising, then sets up battle state and
+ * reapplies beast-out cross levels with level mode 1.
+ * Register effects (r5, r8-r12) come from the callees' wrappers. */
+static void begin_init(u32 obj) {
+    ST8(obj + 3, 0x20);     /* flag byte at +3 */
+    ST8(obj + 0x12, 0);     /* clear byte at +0x12 */
+
+    /* initState may change r5, so the object pointer for the next call
+     * comes from its result, not from the original input. */
+    call_battle_initState_813BBD4_result init = call_battle_initState_813BBD4();
+    call_battle_beastOutReapplyCrossLevels_battle_beginInit(1, init.r5);
+}
+
+Next battle_beginInit(void) {
+    begin_init(R5);
     RETURN_TO_CALLER();
 }
 

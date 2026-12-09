@@ -6247,6 +6247,63 @@ Next sub_80F77D4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_checkAlliancePanelPair ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r5; bool c, v; } call_object_checkPanelParameters_result_battle_checkAlliancePanelPair;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_battle_checkAlliancePanelPair call_object_checkPanelParameters_battle_checkAlliancePanelPair(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_battle_checkAlliancePanelPair){ R0, R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Panel (x, y) pairs to try, two per alliance */
+#define PANELS_PER_ALLIANCE 2
+#define PANEL_ENTRY_SIZE    2
+
+typedef struct {
+    u32 x;
+    u32 y;
+} AlliancePanel;
+
+/* Check the object's alliance's two candidate panels, in order, against the
+ * panel parameters. Returns the first panel that passes, or the second panel
+ * if neither does. */
+static AlliancePanel check_alliance_panel_pair(u32 object) {
+    AlliancePanel panel;
+    u32 i;
+
+    for (i = 0; i < PANELS_PER_ALLIANCE; i++) {
+        u32 alliance = LD8(object + oBattleObject_Alliance);
+        u32 entry = A_byte_80F7828
+                  + alliance * (PANELS_PER_ALLIANCE * PANEL_ENTRY_SIZE)
+                  + i * PANEL_ENTRY_SIZE;
+
+        panel.x = LD8(entry);
+        panel.y = LD8(entry + 1);
+
+        /* the two parameter words: required and forbidden panel flags */
+        u32 required = LD32(A_dword_80F781C);
+        u32 forbidden = LD32(A_dword_80F7820);
+
+        if (call_object_checkPanelParameters_battle_checkAlliancePanelPair(panel.x, panel.y, required, forbidden).r0 != 0)
+            break;
+    }
+    return panel;
+}
+
+/* battle_checkAlliancePanelPair(r5 = battle object) -> r0 = panel X, r1 = panel Y
+ * (r3 is left as the last panel check returned it) */
+Next battle_checkAlliancePanelPair(void) {
+    AlliancePanel panel = check_alliance_panel_pair(R5);
+    R0 = panel.x;
+    R1 = panel.y;
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_attackStepDispatch_80F79F0 ── */
 /* AI attack step dispatcher (0x080F79F0).
  *
@@ -15141,6 +15198,67 @@ static void run_ai_attack_step(u32 attack_vars) {
  * register results go straight back to the caller. */
 Next battle_aiAttackVars_dispatch_810A3AC(void) {
     run_ai_attack_step(R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_checkAttackAnimEnd ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_battle_checkAttackAnimEnd;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_battle_checkAttackAnimEnd call_sprite_getFrameParameters_battle_checkAttackAnimEnd(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_battle_checkAttackAnimEnd){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_battle_checkAttackAnimEnd;
+/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
+static inline call_object_exitAttackState_result_battle_checkAttackAnimEnd call_object_exitAttackState_battle_checkAttackAnimEnd(u32 r5, u32 r6, u32 r7) {
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_exitAttackState);
+    return (call_object_exitAttackState_result_battle_checkAttackAnimEnd){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_checkAttackAnimEnd: 0810A51E-0810A534 THUMB, bn6f asm31.s:183667
+ *
+ * Checks the current frame's parameters. If the animation-end bit (0x80) is
+ * set, clears the object's current animation and exits the attack state.
+ * Returns r1 and r3 as the original leaves them: r1 = 0x80 when the bit is
+ * clear, otherwise r1 from object_exitAttackState; r3 comes from the call
+ * that produced it on each path.
+ */
+
+#define FRAME_ANIM_END 0x80u
+
+typedef struct {
+    u32 r1;
+    u32 r3;
+} CheckAttackAnimEndResult;
+
+static CheckAttackAnimEndResult check_attack_anim_end(u32 obj, u32 r6, u32 r7) {
+    CheckAttackAnimEndResult out;
+    call_sprite_getFrameParameters_result_battle_checkAttackAnimEnd frame = call_sprite_getFrameParameters_battle_checkAttackAnimEnd(obj);
+
+    if (!(frame.r0 & FRAME_ANIM_END)) {
+        out.r1 = FRAME_ANIM_END;
+        out.r3 = frame.r3;
+        return out;
+    }
+
+    /* Animation has ended: clear the current animation and leave the attack state. */
+    ST8(obj + oBattleObject_CurAnim, 0);
+    call_object_exitAttackState_result_battle_checkAttackAnimEnd exited = call_object_exitAttackState_battle_checkAttackAnimEnd(obj, r6, r7);
+    out.r1 = exited.r1;
+    out.r3 = exited.r3;
+    return out;
+}
+
+Next battle_checkAttackAnimEnd(void) {
+    CheckAttackAnimEndResult res = check_attack_anim_end(R5, R6, R7);
+    R1 = res.r1;
+    R3 = res.r3;
     RETURN_TO_CALLER();
 }
 

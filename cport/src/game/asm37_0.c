@@ -161,6 +161,24 @@ Next zeroFill_813B934(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_checkItemFlagFor_813B9B4 ── */
+/* Reads one byte of the battle item-flag table: the entry at flag_index + slot * 7,
+ * where the table pointer lives in the toolkit struct. */
+static u8 read_item_flag_byte(u32 flag_index, u32 slot, u32 toolkit) {
+    u32 table = LD32(toolkit + oToolkit_Unk200414c_Ptr);
+    u32 entry_offset = flag_index + slot * 7;
+    return (u8)LD8(table + entry_offset);
+}
+
+/* battle_checkItemFlagFor_813B9B4(r0 = flag index, r1 = slot, r10 = toolkit) -> r0 = flag byte, r2 = 7
+ * Sets N/Z from the byte, as the original's final TST does. */
+Next battle_checkItemFlagFor_813B9B4(void) {
+    R0 = read_item_flag_byte(R0, R1, R10);
+    SET_FLAGS_NZ(R0);
+    R2 = 7;
+    RETURN_TO_CALLER();
+}
+
 /* ── getIndexedDataTable_813B9E0 ── */
 /* getIndexedDataTable_813B9E0(r0 = table index): select one of three data tables by index and
  * return its address in r0. No bounds check in the original, so the index is

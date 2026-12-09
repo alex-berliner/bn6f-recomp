@@ -236,6 +236,96 @@ Next battle_performBeastOutBattleAiTick_81419A0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_beastSpEvolveStep_8141A10 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool z, n; } call_StartCutscene_result;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/*
+ * INCOMPLETE PORT: the disassembly does not include loc_8141ABC or loc_8141ACA, the two
+ * tail-branch targets of battle_beastSpEvolveStep_8141A10. The adapter below drops those
+ * tail branches, so this does not yet reproduce the original's behavior. Convert those
+ * two bodies, then branch to them from the adapter.
+ *
+ * Field offsets are local names (no struct declarations exist for this object). Their
+ * game meanings are inferred from how the code uses them.
+ */
+
+#define SPEVO_OFS_MODE     0x0B   /* set to 2 on every step */
+#define SPEVO_OFS_TIMER    0x0C   /* frames until the next stage action */
+#define SPEVO_OFS_LOCK     0x0D   /* nonzero: step is paused */
+#define SPEVO_OFS_STAGE    0x10   /* evolution stage; 0x27, 0x13 and 0 start cutscenes */
+#define SPEVO_OFS_DONE_27  0x13   /* set once the stage 0x27 cutscene has been started */
+#define SPEVO_OFS_DONE_13  0x17   /* set once the stage 0x13 cutscene has been started */
+
+enum {
+    SPEVO_RETURN,     /* fall out to the caller */
+    SPEVO_TAIL_ABC,   /* StartCutscene left Z clear: original tail-branches to loc_8141ABC */
+    SPEVO_TAIL_ACA,   /* stage is none of 0x27, 0x13, 0: original tail-branches to loc_8141ACA */
+};
+
+/* Advances one step of the Beast SP-evolve sequence on the object at obj (r5).
+ * Returns one of the SPEVO_* exits above. */
+static s32 beast_sp_evolve_step(u32 obj) {
+    /* Paused while the lock byte is set. */
+    if (LD8(obj + SPEVO_OFS_LOCK) != 0)
+        return SPEVO_RETURN;
+
+    ST8(obj + SPEVO_OFS_MODE, 2);
+
+    /* Count the timer down; act only when it has run out. */
+    s32 timer = (s32)LD8(obj + SPEVO_OFS_TIMER) - 1;
+    ST8(obj + SPEVO_OFS_TIMER, (u8)timer);
+    if (timer > 0)
+        return SPEVO_RETURN;
+    ST8(obj + SPEVO_OFS_TIMER, 0);
+
+    /* Step the stage counter down and wait 30 frames before the next stage check. */
+    u8 stage = LD8(obj + SPEVO_OFS_STAGE);
+    if (stage != 0) {
+        stage = (u8)(stage - 1);
+        ST8(obj + SPEVO_OFS_STAGE, stage);
+        ST8(obj + SPEVO_OFS_TIMER, 30);
+    }
+
+    /* Pick the cutscene for the current stage. Each special stage plays once. */
+    stage = LD8(obj + SPEVO_OFS_STAGE);
+    u32 cutscene;
+    if (stage == 0x27) {
+        if (LD8(obj + SPEVO_OFS_DONE_27) != 0)
+            return SPEVO_RETURN;
+        ST8(obj + SPEVO_OFS_DONE_27, 1);
+        cutscene = 5;
+    } else if (stage == 0x13) {
+        if (LD8(obj + SPEVO_OFS_DONE_13) != 0)
+            return SPEVO_RETURN;
+        ST8(obj + SPEVO_OFS_DONE_13, 1);
+        cutscene = 6;
+    } else if (stage == 0) {
+        cutscene = 7;
+    } else {
+        return SPEVO_TAIL_ACA;
+    }
+
+    /* Start the cutscene. A Z-clear result sends the original to loc_8141ABC. */
+    call_StartCutscene_result started = call_StartCutscene(A_byte_808A128, cutscene);
+    return started.z ? SPEVO_RETURN : SPEVO_TAIL_ABC;
+}
+
+/* Adapter. Takes the object from r5 and returns with no register outputs.
+ * Caveat: the exit code is ignored, so the tail branches to loc_8141ABC and
+ * loc_8141ACA are not performed yet (see the note at the top). */
+Next battle_beastSpEvolveStep_8141A10(void) {
+    (void)beast_sp_evolve_step(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_tickBeastOutActionCooldown_8141A70 ── */
 /* Beast-out action cooldown tick for one battle object (obj = r5).
  * Field offsets come from the bn6f disassembly; their game names are not known yet. */
@@ -326,6 +416,20 @@ static void scenario_effect_advance_step(void) {
 /* scenarioEffectAdvanceStep_8142178() -> nothing (r4-r7 preserved) */
 Next scenarioEffectAdvanceStep_8142178(void) {
     scenario_effect_advance_step();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_checkScenarioEffectActive_8142190 ── */
+/* Reads the scenario effect state byte at (state + 0x10 + offset).
+ * Returns the byte; the caller's flags come from it (Z set when it is zero). */
+static u32 read_scenario_effect_byte(u32 offset) {
+    return LD8(A_eScenarioEffectState2000780 + 0x10 + offset);
+}
+
+/* battle_checkScenarioEffectActive_8142190(r0 = offset) -> r0, flags NZ from r0 */
+Next battle_checkScenarioEffectActive_8142190(void) {
+    R0 = read_scenario_effect_byte(R0);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

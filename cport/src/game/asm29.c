@@ -3540,6 +3540,33 @@ Next battle_ai_selectAIPtrFromTable_80A7590(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_beastsp_setAITemplateStats_80A775C ── */
+/* Copy one AI template's stats into the battle-object table at A_byte_2000EC0.
+ * src: battle object record (+4 slot index, +5/+6 bytes, +0xC/+0x10 words,
+ *      +0x24/+0x2C/+0x30 values); tmpl: AI template (+0xA second index). */
+static void store_ai_template_stats(u32 src, u32 tmpl) {
+    u32 table = A_byte_2000EC0;
+    u32 slot = LD8(src + 4);
+    u32 index = LD8(tmpl + 0xA) + slot;
+
+    ST8(table + 0x1A + slot, (u8)LD32(src + 0x2C));
+    ST8(table + 0x1D + slot, (u8)LD8(src + 5));
+    ST8(table + 0x20 + slot, (u8)LD8(src + 6));
+    ST8(table + 0x23 + slot, (u8)LD32(src + 0x30));
+    ST8(table + 0x26 + index, (u8)LD32(src + 0x24));
+
+    /* Word-sized entries are indexed by 4 bytes per index. */
+    index <<= 2;
+    ST32(table + 0x2C + index, LD32(src + 0xC));
+    ST32(table + 0x44 + index, LD32(src + 0x10));
+}
+
+/* 080A775C: inputs r5 (battle object record), r6 (AI template); no outputs. */
+Next battle_beastsp_setAITemplateStats_80A775C(void) {
+    store_ai_template_stats(R5, R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_dispatchObjectHandler_80A77A8 ── */
 /* Jump table at off_80A77BC, indexed by the type byte stored at object+08.
  * Each entry is a routine called with r0 = its own table address and
@@ -3693,6 +3720,215 @@ Next battle_aiDispatchByAIDataBLeftAbility_80A78B8(void) {
     R6 = saved_r6;
     R7 = saved_r7;
     LR = saved_lr;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_beastSpInit ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_sprite_load_result_battle_beastSpInit;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_battle_beastSpInit call_sprite_load_battle_beastSpInit(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_battle_beastSpInit){ R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battle_beastSpInit(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battle_beastSpInit;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battle_beastSpInit call_sprite_loadAnimationData_battle_beastSpInit(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battle_beastSpInit){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_battle_beastSpInit(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r1, r2, r3; } call_sprite_setPriority_8002E14_result_battle_beastSpInit;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_battle_beastSpInit call_sprite_setPriority_8002E14_battle_beastSpInit(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_battle_beastSpInit){ R1, R2, R3 };
+}
+
+typedef struct { u32 r2, r10, r11; } call_battle_beastSpStepper_80A7912_result;
+/* register form: generated wrapper: battle_beastSpStepper_80A7912 has no typed C interface yet */
+static inline call_battle_beastSpStepper_80A7912_result call_battle_beastSpStepper_80A7912(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_beastSpStepper_80A7912);
+    return (call_battle_beastSpStepper_80A7912_result){ R2, R10, R11 };
+}
+
+/* battle_beastSpInit (080A78E0): set up a beast sprite object, load its
+ * animation and priority, then hand off to the stepper. The stepper's
+ * r2/r10/r11 results are the function's results. */
+typedef struct {
+    u32 r2;
+    u32 r10;
+    u32 r11;
+} beast_sp_init_result;
+
+static beast_sp_init_result beast_sp_init(u32 sprite, u32 owner) {
+    /* Mark the object as a beast sprite (type 3). */
+    ST8(sprite, 3);
+
+    /* Each sprite call can update the sprite pointer it was given. */
+    sprite = call_sprite_load_battle_beastSpInit(0x80, 0x1C, 0x49, sprite).r5;
+    call_sprite_setAnimation_battle_beastSpInit(LD8(owner + 2), sprite);
+    sprite = call_sprite_loadAnimationData_battle_beastSpInit(sprite).r5;
+    call_sprite_noShadow_battle_beastSpInit(sprite);
+    call_sprite_setPriority_8002E14_battle_beastSpInit(2, sprite);
+
+    /* Clear the field at +0x24 and set the state byte at +8 to 4. */
+    ST32(sprite + 0x24, 0);
+    ST8(sprite + 8, 4);
+
+    call_battle_beastSpStepper_80A7912_result stepper =
+        call_battle_beastSpStepper_80A7912(sprite, owner);
+    beast_sp_init_result result = { stepper.r2, stepper.r10, stepper.r11 };
+    return result;
+}
+
+/* battle_beastSpInit(r5 = sprite, r6 = owner) -> r2 r10 r11 */
+Next battle_beastSpInit(void) {
+    beast_sp_init_result result = beast_sp_init(R5, R6);
+    R2 = result.r2;
+    R10 = result.r10;
+    R11 = result.r11;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_beastSpStepper_80A7912 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_battle_getAIDataForEnemyIndex_8142050_result;
+/* register form: generated wrapper: battle_getAIDataForEnemyIndex_8142050 has no typed C interface yet */
+static inline call_battle_getAIDataForEnemyIndex_8142050_result call_battle_getAIDataForEnemyIndex_8142050(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getAIDataForEnemyIndex_8142050);
+    return (call_battle_getAIDataForEnemyIndex_8142050_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r5, r6, r10; } call_battle_checkBeastSpTrigger_80A7BC0_result;
+/* register form: generated wrapper: battle_checkBeastSpTrigger_80A7BC0 has no typed C interface yet */
+static inline call_battle_checkBeastSpTrigger_80A7BC0_result call_battle_checkBeastSpTrigger_80A7BC0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_checkBeastSpTrigger_80A7BC0);
+    return (call_battle_checkBeastSpTrigger_80A7BC0_result){ R5, R6, R10 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_battle_beastSpStepper_80A7912;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_battle_beastSpStepper_80A7912 call_sprite_update_battle_beastSpStepper_80A7912(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_battle_beastSpStepper_80A7912){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_beastSpStepper_80A7912
+ * Copies the saved state block (src+8..+0x10) into the object (obj+0xC..+0x14),
+ * runs the step routine for each AI script byte until one returns with Z set,
+ * copies the state back to the block, then updates the sprite.
+ * obj = r5 (battle object, enemy index at +4), src = r6 (state block). */
+
+/* Guest r4-r7 as a set. The original pushes them on entry and pops them on exit. */
+typedef struct {
+    u32 r4, r5, r6, r7;
+} BeastSpRegs;
+
+/* register form: reads the guest r4-r7 as the caller left them; the original's push
+ * saves them, and C cannot name the guest registers except through this helper */
+static BeastSpRegs beastsp_read_regs(void) {
+    BeastSpRegs regs = { R4, R5, R6, R7 };
+    return regs;
+}
+
+/* register form: writes the guest r4-r7 back; the original's pop restores them */
+static void beastsp_write_regs(BeastSpRegs regs) {
+    R4 = regs.r4;
+    R5 = regs.r5;
+    R6 = regs.r6;
+    R7 = regs.r7;
+}
+
+/* register form: the step routine takes and returns its state in r4-r7, so the
+ * state passes through the guest registers. Returns true when Z is clear (loop again). */
+static bool beastsp_run_step(u32 handler, u32 op, u32 *state_r4, u32 *obj, u32 *src, u32 *cursor) {
+    R0 = handler;
+    R1 = op;
+    R4 = *state_r4;
+    R5 = *obj;
+    R6 = *src;
+    R7 = *cursor;
+    GUEST_CALL_ADDR(handler);
+    bool z = ZERO_FLAG();
+    *state_r4 = R4;
+    *obj = R5;
+    *src = R6;
+    *cursor = R7;
+    return !z;
+}
+
+static void beastsp_stepper(u32 obj, u32 src) {
+    BeastSpRegs entry = beastsp_read_regs();
+    u32 state_r4 = 0;
+    u32 cursor = 0;
+    bool again;
+
+    /* Copy the three state words from the block into the object. */
+    ST32(obj + 0xC, LD32(src + 8));
+    ST32(obj + 0x10, LD32(src + 0xC));
+    ST32(obj + 0x14, LD32(src + 0x10));
+
+    do {
+        /* Fetch the AI data for this object's enemy index. */
+        call_battle_getAIDataForEnemyIndex_8142050_result ai =
+            call_battle_getAIDataForEnemyIndex_8142050(LD8(obj + 4));
+        state_r4 = ai.r4;
+        obj = ai.r5;
+        src = ai.r6;
+        cursor = ai.r7;
+
+        /* The byte at src advances the script cursor; the byte at the cursor
+         * selects the step routine from the table. */
+        cursor += LD8(src);
+        u32 op = LD8(cursor);
+        u32 handler = LD32(A_off_80A7950 + op);
+        again = beastsp_run_step(handler, op, &state_r4, &obj, &src, &cursor);
+    } while (again);
+
+    /* Check for the Beast Out trigger, then copy the state back to the block. */
+    call_battle_checkBeastSpTrigger_80A7BC0_result trigger =
+        call_battle_checkBeastSpTrigger_80A7BC0(obj);
+    obj = trigger.r5;
+    src = trigger.r6;
+    ST32(src + 8, LD32(obj + 0xC));
+    ST32(src + 0xC, LD32(obj + 0x10));
+    ST32(src + 0x10, LD32(obj + 0x14));
+
+    call_sprite_update_battle_beastSpStepper_80A7912(obj);
+
+    /* The original pops r4-r7 back to their entry values. */
+    beastsp_write_regs(entry);
+}
+
+Next battle_beastSpStepper_80A7912(void) {
+    beastsp_stepper(R5, R6);
     RETURN_TO_CALLER();
 }
 
@@ -3861,6 +4097,148 @@ Next camera_sineEasePanStep(void) {
     camera_pan_t res = step_camera_pan(R5, R6);
     /* r5 and r6 are preserved (restored by pop) but listed as outputs. */
     SET_FLAGS_NZ(res.flag);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_beastspDelayCountdown ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r6, r7; bool z, n; } call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_beastspDelayCountdown;
+/* register form: generated wrapper: battle_isInputAllowedOrBattleBusy_80A7C58 has no typed C interface yet */
+static inline call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_beastspDelayCountdown call_battle_isInputAllowedOrBattleBusy_80A7C58_battle_beastspDelayCountdown(void) {
+    GUEST_CALL(battle_isInputAllowedOrBattleBusy_80A7C58);
+    return (call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_beastspDelayCountdown){ R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: addToByteAtR6_80A7BA2 has no typed C interface yet */
+static inline void call_addToByteAtR6_80A7BA2(u32 r0, u32 r6) {
+    R0 = r0;
+    R6 = r6;
+    GUEST_CALL(addToByteAtR6_80A7BA2);
+}
+
+/* Beast-SP delay countdown (battle_beastspDelayCountdown, 0x080A7AA4).
+ * Fields of the beast-SP object (r6, after the busy check) and its
+ * parameter block (r7, after the busy check). */
+#define BEASTSP_PHASE_OFS     3   /* u8: 0 = idle, nonzero = counting */
+#define BEASTSP_TIMER_OFS     4   /* u16: frames left in the countdown */
+#define BEASTSP_PARAM_DELAY   1   /* u8 in the parameter block: starting delay */
+#define BEASTSP_FOLLOW_UP     2   /* argument to addToByteAtR6 when the countdown expires */
+
+typedef struct {
+    u32 r5;        /* unchanged by this function */
+    u32 r6;        /* the object pointer as it was on entry */
+    u32 expired;   /* 1 if the countdown finished this call, else 0 */
+} BeastspCountdownResult;
+
+/* Ticks the countdown while input is not blocked by a busy battle state.
+ * Returns expired = 1 only on the call where the countdown runs out. */
+static BeastspCountdownResult beastsp_delay_countdown(u32 r5_in, u32 r6_in) {
+    BeastspCountdownResult result = { r5_in, r6_in, 0 };
+    call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_beastspDelayCountdown busy =
+        call_battle_isInputAllowedOrBattleBusy_80A7C58_battle_beastspDelayCountdown();
+
+    if (!busy.z)                       /* input blocked: do nothing */
+        return result;
+
+    u32 obj = busy.r6;
+    u32 params = busy.r7;
+
+    /* Idle: start a new countdown using the delay from the parameter block. */
+    if (LD8(obj + BEASTSP_PHASE_OFS) == 0) {
+        ST16(obj + BEASTSP_TIMER_OFS, LD8(params + BEASTSP_PARAM_DELAY));
+        ST8(obj + BEASTSP_PHASE_OFS, 1);
+    }
+
+    /* Tick the timer. It expires when it was already 0 before this tick. */
+    s32 timer = (s32)LD16(obj + BEASTSP_TIMER_OFS) - 1;
+    ST16(obj + BEASTSP_TIMER_OFS, (u16)timer);
+    if (timer >= 0)
+        return result;
+
+    /* Countdown finished: go idle and trigger the follow-up action. */
+    ST8(obj + BEASTSP_PHASE_OFS, 0);
+    call_addToByteAtR6_80A7BA2(BEASTSP_FOLLOW_UP, obj);
+    result.expired = 1;
+    return result;
+}
+
+/* Thin adapter: r5 and r6 are passed through, and the flags come from the
+ * expired result (Z set when 0, clear when 1), as the original's MOVS does. */
+Next battle_beastspDelayCountdown(void) {
+    BeastspCountdownResult result = beastsp_delay_countdown(R5, R6);
+    R5 = result.r5;
+    R6 = result.r6;
+    SET_FLAGS_NZ(result.expired);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_checkEnemyInAttackRangeAndTrigger_80A7B32 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r7; bool z, n; } call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_checkEnemyInAttackRangeAndTrigger_80A7B32;
+/* register form: generated wrapper: battle_isInputAllowedOrBattleBusy_80A7C58 has no typed C interface yet */
+static inline call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_checkEnemyInAttackRangeAndTrigger_80A7B32 call_battle_isInputAllowedOrBattleBusy_80A7C58_battle_checkEnemyInAttackRangeAndTrigger_80A7B32(void) {
+    GUEST_CALL(battle_isInputAllowedOrBattleBusy_80A7C58);
+    return (call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_checkEnemyInAttackRangeAndTrigger_80A7B32){ R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: addToByteAtR6_80A7BA2 has no typed C interface yet */
+static inline void call_addToByteAtR6_80A7BA2_battle_checkEnemyInAttackRangeAndTrigger_80A7B32(u32 r0, u32 r6) {
+    R0 = r0;
+    R6 = r6;
+    GUEST_CALL(addToByteAtR6_80A7BA2);
+}
+
+/* Result of the range check: 'found' is the value for r0, and r5/r6 are the caller's
+ * values, which the original restores from the stack on every path. */
+typedef struct {
+    u32 found;
+    u32 r5;
+    u32 r6;
+} EnemyRangeCheck;
+
+/* True when an enemy is within range of the player, using
+ * distance^2 < 2 * range^2, where range is the attack's byte at +1.
+ * Triggers the attack-counter update and returns found = 1 in that case.
+ * 'toolkit' is r10 on entry. */
+static EnemyRangeCheck battle_checkEnemyInRange(u32 entry_r5, u32 entry_r6, u32 toolkit) {
+    EnemyRangeCheck out = { 0, entry_r5, entry_r6 };
+    call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_checkEnemyInAttackRangeAndTrigger_80A7B32 gate =
+        call_battle_isInputAllowedOrBattleBusy_80A7C58_battle_checkEnemyInAttackRangeAndTrigger_80A7B32();
+
+    /* Input not allowed or battle busy: nothing to check. The original's second
+     * bne after the loads can never be taken, since the flags are unchanged. */
+    if (!gate.z)
+        return out;
+
+    u32 enemy = gate.r5;
+    u32 attack = gate.r7;
+    u32 trigger = gate.r6;
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+
+    /* Per-axis offsets in 16.16 fixed point, taken as whole pixels. */
+    u32 dx = (u32)((s32)(LD32(enemy + 0x0C) - LD32(player + 0x1C)) >> 16);
+    u32 dy = (u32)((s32)(LD32(enemy + 0x10) - LD32(player + 0x20)) >> 16);
+    u32 dist_sq = dx * dx + dy * dy;
+
+    u32 range = LD8(attack + 1);
+    u32 threshold = 2 * range * range;
+
+    if ((s32)dist_sq >= (s32)threshold)
+        return out;
+
+    call_addToByteAtR6_80A7BA2_battle_checkEnemyInAttackRangeAndTrigger_80A7B32(2, trigger);
+    out.found = 1;
+    return out;
+}
+
+/* battle_checkEnemyInAttackRangeAndTrigger_80A7B32(r5 r6 r10) -> r0, r5, r6 (r5/r6 unchanged), nz */
+Next battle_checkEnemyInAttackRangeAndTrigger_80A7B32(void) {
+    EnemyRangeCheck result = battle_checkEnemyInRange(R5, R6, R10);
+    R0 = result.found;
+    R5 = result.r5;
+    R6 = result.r6;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -5176,6 +5554,51 @@ static void dispatch_cur_action_battleObject_dispatchUpdateByCurAction_80A8654(u
  * inputs: r2 r5 r10 lr; outputs: r2 r4 r5 r6 r10 r11; preserved: r4 r5 r6 r7 */
 Next battleObject_dispatchUpdateByCurAction_80A8654(void) {
     dispatch_cur_action_battleObject_dispatchUpdateByCurAction_80A8654(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_beastSP_updateOrInit_80A86A0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r10, r11; } call_beastSP_initOrUpdate_80A86B4_result;
+/* register form: generated wrapper: beastSP_initOrUpdate_80A86B4 has no typed C interface yet */
+static inline call_beastSP_initOrUpdate_80A86B4_result call_beastSP_initOrUpdate_80A86B4(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(beastSP_initOrUpdate_80A86B4);
+    return (call_beastSP_initOrUpdate_80A86B4_result){ R5, R10, R11 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_battle_beastSP_updateOrInit_80A86A0;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_battle_beastSP_updateOrInit_80A86A0 call_sprite_update_battle_beastSP_updateOrInit_80A86A0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_battle_beastSP_updateOrInit_80A86A0){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Results of the beastSP init/update step that the caller needs afterwards. */
+typedef struct {
+    u32 r10;
+    u32 r11;
+} beastSP_update_result;
+
+/* Run the beastSP init-or-update step, then refresh the sprite.
+ * The sprite refresh takes the value left in r5 by the first step. */
+static beastSP_update_result beastSP_updateSpriteAfterInit(u32 r2, u32 r5) {
+    call_beastSP_initOrUpdate_80A86B4_result init = call_beastSP_initOrUpdate_80A86B4(r2, r5);
+    call_sprite_update_battle_beastSP_updateOrInit_80A86A0(init.r5);
+
+    beastSP_update_result result;
+    result.r10 = init.r10;
+    result.r11 = init.r11;
+    return result;
+}
+
+/* battle_beastSP_updateOrInit_80A86A0 (r2 r5 r10 lr -> r2 r10 r11) */
+Next battle_beastSP_updateOrInit_80A86A0(void) {
+    beastSP_update_result result = beastSP_updateSpriteAfterInit(R2, R5);
+    R10 = result.r10;
+    R11 = result.r11;
     RETURN_TO_CALLER();
 }
 
@@ -8328,6 +8751,94 @@ Next dispatchGameHandlerByIndex_80AA6A4(void) {
 Next alwaysTrue_80AA6E8(void) {
     R0 = 1;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_checkVersionBossSpawn ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_battle_checkVersionBossSpawn;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_battle_checkVersionBossSpawn call_TestEventFlagFromImmediate_battle_checkVersionBossSpawn(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_battle_checkVersionBossSpawn){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0; } call_GetVerActorTyAndAIIdx_80182B4_result;
+/* register form: generated wrapper: GetVerActorTyAndAIIdx_80182B4 has no typed C interface yet */
+static inline call_GetVerActorTyAndAIIdx_80182B4_result call_GetVerActorTyAndAIIdx_80182B4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
+    return (call_GetVerActorTyAndAIIdx_80182B4_result){ R0 };
+}
+
+/* register form: generated wrapper: battle_getSpawnSlotByte has no typed C interface yet */
+static inline u32 call_battle_getSpawnSlotByte(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getSpawnSlotByte);
+    return R0;
+}
+
+/* Enemy-table entry kinds (bit 0 of the kind byte is ignored). */
+#define ENTRY_KIND_ENEMY 0x10
+#define ENTRY_KIND_END   0xF0
+#define ENTRY_KIND_MASK  0xFE
+#define BOSS_MIN_ACTOR_TYPE 4
+
+/* Scans the enemy table at `table` for a version-0 boss actor whose spawn slot
+ * passes the table limit. Returns 1 if the check passes, else 0. */
+static u32 check_version_boss_spawn(u32 table) {
+    u32 result = 0;
+    u32 boss_type = 0;   /* actor type of the last matching enemy (0 if none) */
+    u32 boss_slot = 0;   /* spawn slot byte of that enemy */
+
+    /* Event flag 0x1D8 must be set, otherwise there is no boss spawn. */
+    if (call_TestEventFlagFromImmediate_battle_checkVersionBossSpawn(1, 0xD8).z)
+        return result;
+
+    u32 entry = LD32(table + 0xC);
+    for (;;) {
+        u32 kind = LD8(entry) & ENTRY_KIND_MASK;
+        if (kind == ENTRY_KIND_END)
+            break;
+
+        if (kind == ENTRY_KIND_ENEMY) {
+            /* 12-bit enemy index: low byte plus the low nibble of the next byte. */
+            u32 enemy_index = LD8(entry + 2) + ((LD8(entry + 3) & 0xF) << 8);
+            u32 info = call_GetVerActorTyAndAIIdx_80182B4(enemy_index).r0;
+
+            /* Only version 0 enemies with a boss-range actor type qualify. */
+            if (LD8(info + 1) == 0) {
+                u32 actor_type = LD8(info);
+                if (actor_type >= BOSS_MIN_ACTOR_TYPE) {
+                    boss_type = actor_type;
+                    boss_slot = LD8(info + 2);
+                }
+            }
+        }
+
+        entry += 4;
+    }
+
+    if ((s32)boss_type < BOSS_MIN_ACTOR_TYPE)
+        return result;
+
+    /* The slot must be at or above the per-type limit from the table at word_80AA754. */
+    {
+        u32 slot_byte = call_battle_getSpawnSlotByte(boss_slot);
+        u32 limit = LD8(A_word_80AA754 + (boss_type - BOSS_MIN_ACTOR_TYPE));
+        if ((s32)slot_byte >= (s32)limit)
+            result = 1;
+    }
+
+    return result;
+}
+
+/* battle_checkVersionBossSpawn: r7 = table pointer -> r0 = 0 or 1.
+ * r4-r7 are restored by the original's push/pop, so they are left untouched. */
+Next battle_checkVersionBossSpawn(void) {
+    R0 = check_version_boss_spawn(R7);
     RETURN_TO_CALLER();
 }
 

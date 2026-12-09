@@ -2481,6 +2481,22 @@ Next nullsub_6(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_checkAIDataUnk36IsNonZero_8014490 ── */
+/* Returns the poison damage-per-tick value (zero-extended halfword) from a
+ * battle object's AI data. */
+static u32 get_poison_damage_per_tick(u32 battle_object) {
+    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+    return LD16(ai_data + oAIData_PoisonDamagePerTick);
+}
+
+/* battle_checkAIDataUnk36IsNonZero_8014490(r5 = battle object) -> r0 = value,
+ * flags as from CMP r0, #0. */
+Next battle_checkAIDataUnk36IsNonZero_8014490(void) {
+    R0 = get_poison_damage_per_tick(R5);
+    SET_FLAGS_CMP(R0, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_tickPoisonHpLoss_8014498 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3; } call_battle_isBattleOver_result;

@@ -1713,6 +1713,108 @@ Next object_checkPanelTypeMatchesValue_800D618(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_checkPanelGroupAlliance ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_battle_checkPanelGroupAlliance;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_battle_checkPanelGroupAlliance call_object_getPanelDataOffset_battle_checkPanelGroupAlliance(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result_battle_checkPanelGroupAlliance){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_checkPanelGroupAlliance: 0800D6CC-0800D700 THUMB, bn6f object.s:4488
+ *
+ * Returns r0 = 1 if the panels in columns 1..3 of `group` all belong to the
+ * alliance recorded for that group in unk_2034010 (8-byte entries), and that
+ * alliance equals `alliance`. Otherwise returns 0.
+ */
+
+typedef struct {
+    u32 r0, r1, r2, r3;     /* output registers */
+    u32 cmp_lhs, cmp_rhs;   /* SUBS operands that set C and V on exit */
+    u32 nz_result;          /* value whose N and Z are set on exit */
+} PanelGroupCheck;
+
+static PanelGroupCheck make_result(u32 result, u32 r1, u32 r2, u32 r3,
+                                   u32 lhs, u32 rhs) {
+    PanelGroupCheck out;
+    out.r0 = result;
+    out.r1 = r1;
+    out.r2 = r2;
+    out.r3 = r3;
+    out.cmp_lhs = lhs;
+    out.cmp_rhs = rhs;
+    out.nz_result = lhs - rhs;   /* N and Z of a CMP lhs, rhs */
+    return out;
+}
+
+/* Operands whose subtraction (lhs - rhs) gives the requested carry and overflow. */
+static void flag_operands_for_cv(bool c, bool v, u32 *lhs, u32 *rhs) {
+    if (c) {
+        *lhs = v ? 0x80000000u : 1u;
+        *rhs = v ? 1u : 0u;
+    } else {
+        *lhs = v ? 0x7FFFFFFFu : 0u;
+        *rhs = v ? 0xFFFFFFFFu : 1u;
+    }
+}
+
+static PanelGroupCheck check_panel_group_alliance(u32 group, u32 alliance) {
+    u32 offset = 8 * group;
+    u32 entry = A_unk_2034010 + offset;
+    u32 group_alliance = LD8(entry);
+
+    /* Output r2/r3 stay as the table lookup until a panel lookup runs. */
+    u32 last_r2 = offset;
+    u32 last_r3 = entry;
+
+    /* Group's alliance must match the requested one. */
+    if (group_alliance != alliance)
+        return make_result(0, alliance, last_r2, last_r3, group_alliance, alliance);
+
+    /* Check the panels in columns 1..3. */
+    u32 col = 1;
+    while (col <= 3) {
+        call_object_getPanelDataOffset_result_battle_checkPanelGroupAlliance panel =
+            call_object_getPanelDataOffset_battle_checkPanelGroupAlliance(group, col);
+        last_r2 = panel.r2;
+        last_r3 = panel.r3;
+
+        if (panel.r0 == 0) {
+            /* No panel here. TST r0, r0 sets N=0 and Z=1 and leaves C and V
+             * as the callee left them. */
+            PanelGroupCheck out = make_result(0, panel.r1, last_r2, last_r3, 0, 0);
+            flag_operands_for_cv(panel.c, panel.v, &out.cmp_lhs, &out.cmp_rhs);
+            out.nz_result = 0;
+            return out;
+        }
+
+        u32 panel_alliance = LD8(panel.r0 + oPanelData_Alliance);
+        if (panel_alliance != group_alliance)
+            return make_result(0, panel_alliance, last_r2, last_r3,
+                               panel_alliance, group_alliance);
+        col++;
+    }
+
+    /* All three matched. r1 holds the last panel's alliance, which equals
+     * group_alliance. The last compare was 4 against 3. */
+    return make_result(1, group_alliance, last_r2, last_r3, 4, 3);
+}
+
+/* battle_checkPanelGroupAlliance(r0 = group, r1 = alliance) -> r0, r1, r2, r3 */
+Next battle_checkPanelGroupAlliance(void) {
+    PanelGroupCheck out = check_panel_group_alliance(R0, R1);
+    R0 = out.r0;
+    R1 = out.r1;
+    R2 = out.r2;
+    R3 = out.r3;
+    SET_FLAGS_CMP(out.cmp_lhs, out.cmp_rhs);
+    SET_FLAGS_NZ(out.nz_result);
+    RETURN_TO_CALLER();
+}
+
 /* ── convertBattleObjectXYToPanelXY_800E24C ── */
 /* convertBattleObjectXYToPanelXY_800E24C(r5 = battle object):
  * wrapper that reads the object's pixel-space X/Y and converts them to

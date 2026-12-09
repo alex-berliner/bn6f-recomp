@@ -522,6 +522,32 @@ Next battle_dispatchActorTurnByTypeAndAIIdx_800F404(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_checkEmergeDirectionFlip ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattlePanelColumnPattern has no typed C interface yet */
+static inline u32 call_GetBattlePanelColumnPattern(void) {
+    GUEST_CALL(GetBattlePanelColumnPattern);
+    return R0;
+}
+
+/* Returns 0 if the battle panel column pattern is one that blocks a direction flip
+ * (0x38, 0x30 or 0x3C); otherwise returns the object's DirectionFlip byte.
+ * Original: battle_checkEmergeDirectionFlip, 0x0800F46C. */
+static u32 check_emerge_direction_flip(u32 battleObject) {
+    u32 columnPattern = call_GetBattlePanelColumnPattern();
+
+    if (columnPattern == 0x38 || columnPattern == 0x30 || columnPattern == 0x3C)
+        return 0;
+
+    return LD8(battleObject + oBattleObject_DirectionFlip);
+}
+
+/* battle_checkEmergeDirectionFlip(r5 = battle object) -> r0 */
+Next battle_checkEmergeDirectionFlip(void) {
+    R0 = check_emerge_direction_flip(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getObjectAllianceTeam_800F49E ── */
 /* battle_getObjectAllianceTeam_800F49E(r5 = battle object):
  * Look up the object's alliance entry: r0 = allianceTeams[alliance],
@@ -2932,6 +2958,106 @@ Next battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_chargePwrAtk_8010C50 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r4, r6; } call_battle_findPlayer_result_battle_chargePwrAtk_8010C50;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result_battle_chargePwrAtk_8010C50 call_battle_findPlayer_battle_chargePwrAtk_8010C50(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result_battle_chargePwrAtk_8010C50){ R0, R1, R2, R4, R6 };
+}
+
+typedef struct { u32 r0; } call_getChip8021DA8_result_battle_chargePwrAtk_8010C50;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_battle_chargePwrAtk_8010C50 call_getChip8021DA8_battle_chargePwrAtk_8010C50(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_battle_chargePwrAtk_8010C50){ R0 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result;
+/* register form: generated wrapper: battle_beastPwrAtk_addScaledBaseFromIndex_8010D04 has no typed C interface yet */
+static inline call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_beastPwrAtk_addScaledBaseFromIndex_8010D04);
+    return (call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_chargePwrAtk_8010C50 (08010C50): look up the battle object for the
+ * alliance in r1. If there is one, take the chip's power value (u16 at chip+0x1A,
+ * minus 0x3FF) and add the scaled base for it.
+ * The original pops r4-r6 on exit, so r5 and r6 come back as they went in.
+ * r3 is not handled here: on the object path the callee wrapper leaves it,
+ * and on the no-object path nothing writes it. */
+typedef struct {
+    u32 r0;
+    u32 r5;
+    u32 r6;
+} ChargePwrAtkResult;
+
+static ChargePwrAtkResult charge_power_attack(u32 alliance, u32 chipIndex, u32 r5In, u32 r6In) {
+    ChargePwrAtkResult out;
+    call_battle_findPlayer_result_battle_chargePwrAtk_8010C50 player = call_battle_findPlayer_battle_chargePwrAtk_8010C50(alliance);
+
+    /* r5 and r6 are restored to their entry values on every path. */
+    out.r5 = r5In;
+    out.r6 = r6In;
+
+    /* No battle object: r0 is the (zero) object pointer. */
+    out.r0 = player.r0;
+    if (player.r0 == 0)
+        return out;
+
+    /* The chip index is the entry r0, which the original keeps in r4. */
+    u32 chip = call_getChip8021DA8_battle_chargePwrAtk_8010C50(chipIndex).r0;
+    u32 chipPower = LD16(chip + 0x1A) - 0x3FF;
+
+    /* The object pointer is passed as r5. */
+    call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result scaled =
+        call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04(chipPower, player.r0);
+    out.r0 = scaled.r0;
+    return out;
+}
+
+/* battle_chargePwrAtk_8010C50(r0 = chip index, r1 = alliance, r5, r6 pass-through) -> r0, r5, r6 */
+Next battle_chargePwrAtk_8010C50(void) {
+    ChargePwrAtkResult res = charge_power_attack(R1, R0, R5, R6);
+    R0 = res.r0;
+    R5 = res.r5;
+    R6 = res.r6;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_beastPwrAtk_addScaledBaseFromIndex_8010D04 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04;
+/* register form: generated wrapper: battle_beastPwrAtk_addScaledBase_8012642 has no typed C interface yet */
+static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04 call_battle_beastPwrAtk_addScaledBase_8012642_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_beastPwrAtk_addScaledBase_8012642);
+    return (call_battle_beastPwrAtk_addScaledBase_8012642_result_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Reads the two bytes of table entry `index` (2 bytes per entry, at byte_80212D4)
+ * and passes them to battle_beastPwrAtk_addScaledBase together with the caller's r5.
+ * r5 is passed through unchanged. Results and flags come from the callee. */
+static void add_scaled_base_from_index(u32 index, u32 r5_arg) {
+    u32 entry = A_byte_80212D4 + index * 2;
+    u32 first = LD8(entry);
+    u32 second = LD8(entry + 1);
+    call_battle_beastPwrAtk_addScaledBase_8012642_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04(first, second, r5_arg);
+}
+
+/* battle_beastPwrAtk_addScaledBaseFromIndex_8010D04(r0 = index, r5 = pass-through) -> callee's r0..r6, c, v */
+Next battle_beastPwrAtk_addScaledBaseFromIndex_8010D04(void) {
+    add_scaled_base_from_index(R0, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── stub_alwaysReturnsFalse_8010D20 ── */
 /* Always returns 0 ("false"). The original saves and restores r4 around
  * this, so the caller's r4 is left as it was. */
@@ -3188,6 +3314,50 @@ static void battle_getObjectNameID(u32 battleObject) {
 /* Thin adapter: r5 = battle object. Returns to the caller through lr. */
 Next battle_getObjectNameID_8011020(void) {
     battle_getObjectNameID(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_callActorActionHandler_801102A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool v; } call_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A;
+/* register form: generated wrapper: GetVerActorTyAndAIIdx_80182B4 has no typed C interface yet */
+static inline call_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A call_GetVerActorTyAndAIIdx_80182B4_battle_callActorActionHandler_801102A(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
+    return (call_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A){ R0, OVERFLOW_FLAG() };
+}
+
+/* register form: the call through the handler table must enter the handler with the
+ * original's R0..R2 and C/V flags. A handler may leave R1, R2, C or V untouched, and
+ * the caller receives them as outputs, so they cannot be expressed as C arguments alone.
+ * C is clear (from the original's index shift); V is as the ID lookup left it. */
+static void run_action_handler(u32 handler, u32 type_offset, u32 ai_offset, bool overflow) {
+    R0 = handler;
+    R1 = type_offset;
+    R2 = ai_offset;
+    /* 0x7FFFFFFF + 1 gives C=0, V=1; 0 + 0 gives C=0, V=0 */
+    SET_FLAGS_ADD(overflow ? 0x7FFFFFFFu : 0u, overflow ? 1u : 0u);
+    SET_FLAGS_NZ(ai_offset);
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Call the action handler for an enemy, selected by its actor type and then its AI index.
+ * The handler's registers and flags are what the caller gets back. */
+static void call_actor_action_handler(u32 enemy_idx) {
+    /* info.r0 points to { u8 version; u8 actor_type; u8 ai_index; } */
+    call_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A info = call_GetVerActorTyAndAIIdx_80182B4_battle_callActorActionHandler_801102A(enemy_idx);
+    u32 type_offset = LD8(info.r0 + 1) * 4;
+    u32 ai_offset = LD8(info.r0 + 2) * 4;
+
+    u32 ai_handlers = LD32(A_off_801105C + type_offset);
+    u32 handler = LD32(ai_handlers + ai_offset);
+
+    run_action_handler(handler, type_offset, ai_offset, info.v);
+}
+
+/* battle_callActorActionHandler_801102A(r0 = enemy index, r5 = actor, passed to the handler) */
+Next battle_callActorActionHandler_801102A(void) {
+    call_actor_action_handler(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4141,6 +4311,50 @@ static u32 ai_setup_attack_vars(u32 attack_vars) {
 Next ai_setupAttackVars(void) {
     R0 = ai_setup_attack_vars(R7);
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_beastPwrAtk_addScaledBase_8012642 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r4, r5, r6; } call_computeBeastDamageCap_801265A_result_battle_beastPwrAtk_addScaledBase_8012642;
+/* register form: generated wrapper: computeBeastDamageCap_801265A has no typed C interface yet */
+static inline call_computeBeastDamageCap_801265A_result_battle_beastPwrAtk_addScaledBase_8012642 call_computeBeastDamageCap_801265A_battle_beastPwrAtk_addScaledBase_8012642(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(computeBeastDamageCap_801265A);
+    return (call_computeBeastDamageCap_801265A_result_battle_beastPwrAtk_addScaledBase_8012642){ R0, R3, R4, R5, R6 };
+}
+
+/* Result of the scaled-base computation. The adapter needs the original base
+ * and the addend to set the flags from the ADDS operands. */
+typedef struct {
+    u32 base;    /* original r0 */
+    u32 addend;  /* scale * capped, the product left in r1 */
+    u32 capped;  /* min(damage multiplier, 5), left in r2 */
+    u32 total;   /* base + addend, returned in r0 */
+} BeastScaledPower;
+
+/* Caps the beast's damage multiplier at 5 (signed compare), then returns
+ * base + scale * capped. */
+static BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 attacker) {
+    BeastScaledPower out;
+    u32 capped = call_computeBeastDamageCap_801265A_battle_beastPwrAtk_addScaledBase_8012642(attacker).r0;
+    if ((s32)capped > 5)
+        capped = 5;
+    out.base = base;
+    out.capped = capped;
+    out.addend = scale * capped;
+    out.total = base + out.addend;
+    return out;
+}
+
+/* battle_beastPwrAtk_addScaledBase_8012642(r0 = base, r1 = scale, r5 = attacker)
+ * -> r0 = base + scale * min(cap, 5), r1 = scale * capped, r2 = capped; flags from the final ADDS */
+Next battle_beastPwrAtk_addScaledBase_8012642(void) {
+    BeastScaledPower p = add_scaled_base(R0, R1, R5);
+    SET_FLAGS_ADD(p.base, p.addend);
+    R0 = p.total;
+    R1 = p.addend;
+    R2 = p.capped;
     RETURN_TO_CALLER();
 }
 

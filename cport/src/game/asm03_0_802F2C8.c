@@ -2703,6 +2703,214 @@ Next table_GetCurrentEntryHeader_8031760(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_calcPanelDistance_803182A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6, r7; } call_battle_calcRelPosToTarget_803172E_result_battle_calcPanelDistance_803182A;
+/* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
+static inline call_battle_calcRelPosToTarget_803172E_result_battle_calcPanelDistance_803182A call_battle_calcRelPosToTarget_803172E_battle_calcPanelDistance_803182A(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_calcRelPosToTarget_803172E);
+    return (call_battle_calcRelPosToTarget_803172E_result_battle_calcPanelDistance_803182A){ R0, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r3, r5; } call_table_GetCurrentEntryHeader_8031760_result_battle_calcPanelDistance_803182A;
+/* register form: generated wrapper: table_GetCurrentEntryHeader_8031760 has no typed C interface yet */
+static inline call_table_GetCurrentEntryHeader_8031760_result_battle_calcPanelDistance_803182A call_table_GetCurrentEntryHeader_8031760_battle_calcPanelDistance_803182A(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(table_GetCurrentEntryHeader_8031760);
+    return (call_table_GetCurrentEntryHeader_8031760_result_battle_calcPanelDistance_803182A){ R0, R1, R3, R5 };
+}
+
+/* battle_calcPanelDistance_803182A: 0803182A-08031852 THUMB, bn6f asm03_0.s:25936 */
+
+/* Thumb shift-by-register uses the low byte of the shift register, and shifts
+ * of 32 or more saturate (ASR fills with the sign bit, LSR yields zero). */
+static u32 asr_by_reg_battle_calcPanelDistance_803182A(u32 value, u32 shift) {
+    if (shift == 0)
+        return value;
+    if (shift >= 32)
+        return (value & 0x80000000u) ? 0xFFFFFFFFu : 0u;
+    return (u32)((s32)value >> shift);
+}
+
+static u32 lsr_by_reg_battle_calcPanelDistance_803182A(u32 value, u32 shift) {
+    if (shift == 0)
+        return value;
+    if (shift >= 32)
+        return 0u;
+    return value >> shift;
+}
+
+/* Results of battle_calcPanelDistance_803182A, plus the operands of a CMP whose
+ * C and V match the original's final flags. */
+struct PanelDistanceResult {
+    u32 value;        /* r0 */
+    u32 shifted;      /* r1: 2 >> shift; its N and Z are the final N and Z */
+    u32 loaded;       /* r2: *saved_ptr >> shift */
+    u32 flags_cmp_a;  /* CMP operands giving C and V (see below) */
+    u32 flags_cmp_b;
+};
+
+static struct PanelDistanceResult calc_panel_distance(u32 r0_in, u32 r5_in) {
+    struct PanelDistanceResult out;
+    call_table_GetCurrentEntryHeader_8031760_result_battle_calcPanelDistance_803182A entry;
+    u32 saved_ptr, shift, width, diff, doubled, loaded, sum;
+    u32 carry, overflow;
+
+    /* Pointer to a stored value, kept across the second call. */
+    saved_ptr = call_battle_calcRelPosToTarget_803172E_battle_calcPanelDistance_803182A(r0_in, r5_in).r0;
+
+    entry = call_table_GetCurrentEntryHeader_8031760_battle_calcPanelDistance_803182A(1);
+    shift = entry.r3 & 0xFF;
+
+    /* (entry.r0 + entry.r1) - (8 >> shift), doubled */
+    width = asr_by_reg_battle_calcPanelDistance_803182A(8, shift);
+    diff = (entry.r0 + entry.r1) - width;
+    doubled = diff << 1;
+
+    /* Add the shifted stored value, then halve with an arithmetic shift. */
+    loaded = asr_by_reg_battle_calcPanelDistance_803182A(LD32(saved_ptr), shift);
+    sum = doubled + loaded;
+    out.value = (u32)((s32)sum >> 1);
+    out.shifted = lsr_by_reg_battle_calcPanelDistance_803182A(2, shift);
+    out.loaded = loaded;
+
+    /* V comes from the ADD that produced sum (signed overflow). */
+    overflow = ((doubled ^ sum) & (loaded ^ sum)) >> 31;
+
+    /* C comes from the last instruction that sets it: LSR by register,
+     * or the ASR #1 if the shift is zero (its carry is bit 0 of sum). */
+    if (shift == 0)
+        carry = sum & 1u;
+    else if (shift > 32)
+        carry = 0u;
+    else
+        carry = (2u >> (shift - 1)) & 1u;
+
+    /* Choose CMP operands that set C = carry and V = overflow.
+     * N and Z are overwritten by the adapter's SET_FLAGS_NZ. */
+    if (overflow) {
+        out.flags_cmp_a = carry ? 0x80000000u : 0x7FFFFFFFu;
+        out.flags_cmp_b = carry ? 1u : 0xFFFFFFFFu;
+    } else {
+        out.flags_cmp_a = carry;
+        out.flags_cmp_b = carry ? 0u : 1u;
+    }
+    return out;
+}
+
+Next battle_calcPanelDistance_803182A(void) {
+    struct PanelDistanceResult d = calc_panel_distance(R0, R5);
+    R0 = d.value;
+    R1 = d.shifted;
+    R2 = d.loaded;
+    SET_FLAGS_CMP(d.flags_cmp_a, d.flags_cmp_b);  /* sets C and V */
+    SET_FLAGS_NZ(R1);                             /* sets N and Z; must leave C and V alone */
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_calcDistPanelBetween_8031852 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6, r7; } call_battle_calcRelPosToTarget_803172E_result_battle_calcDistPanelBetween_8031852;
+/* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
+static inline call_battle_calcRelPosToTarget_803172E_result_battle_calcDistPanelBetween_8031852 call_battle_calcRelPosToTarget_803172E_battle_calcDistPanelBetween_8031852(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_calcRelPosToTarget_803172E);
+    return (call_battle_calcRelPosToTarget_803172E_result_battle_calcDistPanelBetween_8031852){ R0, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r3, r5; } call_table_GetCurrentEntryHeader_8031760_result;
+/* register form: generated wrapper: table_GetCurrentEntryHeader_8031760 has no typed C interface yet */
+static inline call_table_GetCurrentEntryHeader_8031760_result call_table_GetCurrentEntryHeader_8031760(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(table_GetCurrentEntryHeader_8031760);
+    return (call_table_GetCurrentEntryHeader_8031760_result){ R0, R1, R3, R5 };
+}
+
+/* battle_calcDistPanelBetween_8031852: 08031852-08031874 THUMB, bn6f asm03_0.s:25962
+ *   inputs:  r0 r5 lr
+ *   outputs: nz c v r0 r1 r2 r3 lr
+ *   clobbers (unused by callers): r5 r6 r7
+ *   preserved: -
+ *
+ * Half the distance between two panels:
+ *   ((entry.r0 + entry.r1) * 2 - (table_word >> shift)) >> 1
+ * where relPos comes from battle_calcRelPosToTarget, table_word = [relPos + 4],
+ * entry comes from table_GetCurrentEntryHeader(1), and shift = entry.r3 & 0xFF.
+ * Returns r1 = 2 >> shift (logical). The flags are N/Z from r1, C from the last
+ * shift, and V from the subtraction. No listed macro sets C and V alone, so the
+ * adapter sets them with SET_FLAGS_CMP on operands chosen to give the same C and V,
+ * then sets N/Z from r1 (assumes SET_FLAGS_NZ leaves C and V unchanged).
+ */
+
+typedef struct {
+    u32 r0;      /* result: half the difference */
+    u32 r1;      /* 2 >> shift */
+    u32 r2;      /* table word arithmetically shifted by shift */
+    u32 flagA;   /* SET_FLAGS_CMP operands giving C and V (N/Z are set later from r1) */
+    u32 flagB;
+} DistPanelResult;
+
+/* ARM ASR by register: amounts of 32 or more fill with the sign bit. */
+static u32 asr_by_reg(u32 value, u32 amount) {
+    return (u32)((s32)value >> (amount > 31 ? 31 : amount));
+}
+
+/* ARM LSR by register: amounts of 32 or more give zero. */
+static u32 lsr_by_reg(u32 value, u32 amount) {
+    return amount > 31 ? 0 : value >> amount;
+}
+
+static DistPanelResult calc_dist_panel_between(u32 relArg, u32 r5) {
+    DistPanelResult res;
+    call_table_GetCurrentEntryHeader_8031760_result entry;
+    u32 relPos, shift, doubled, scaled, diff;
+    bool overflow, carry;
+
+    relPos = call_battle_calcRelPosToTarget_803172E_battle_calcDistPanelBetween_8031852(relArg, r5).r0;
+    entry = call_table_GetCurrentEntryHeader_8031760(1);
+
+    shift = entry.r3 & 0xFF;
+    doubled = (entry.r0 + entry.r1) << 1;
+    scaled = asr_by_reg(LD32(relPos + 4), shift);
+    diff = doubled - scaled;
+
+    /* V from the subtraction: signed overflow of doubled - scaled. */
+    overflow = (((doubled ^ scaled) & (doubled ^ diff)) >> 31) != 0;
+
+    /* C from the LSR by register; a zero shift keeps the carry left by ASR #1. */
+    if (shift == 0)
+        carry = (diff & 1) != 0;
+    else
+        carry = shift <= 32 && ((2u >> (shift - 1)) & 1) != 0;
+
+    res.r0 = (u32)((s32)diff >> 1);
+    res.r1 = lsr_by_reg(2, shift);
+    res.r2 = scaled;
+
+    /* CMP operands whose flags give C = carry and V = overflow. */
+    if (overflow) {
+        res.flagA = carry ? 0x80000000u : 0x7FFFFFFFu;
+        res.flagB = carry ? 1u : 0xFFFFFFFFu;
+    } else {
+        res.flagA = carry ? 1u : 0u;
+        res.flagB = carry ? 0u : 1u;
+    }
+    return res;
+}
+
+Next battle_calcDistPanelBetween_8031852(void) {
+    DistPanelResult res = calc_dist_panel_between(R0, R5);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    SET_FLAGS_CMP(res.flagA, res.flagB);
+    SET_FLAGS_NZ(res.r1);
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_loadScriptWordAndResetScroll_803189C ── */
 /* chatbox_loadScriptWordAndResetScroll_803189C(r0 = pointer): initialize the state block at dword_2013940 from a
  * pointer stored in r0. The halfword pointed to by r0 is latched into
