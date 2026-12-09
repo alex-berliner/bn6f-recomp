@@ -8011,6 +8011,59 @@ Next battle_runFrameUpdate(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_stepWaitForStateRunUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_menu_dispatchStateHandler_result;
+/* register form: generated wrapper: menu_dispatchStateHandler has no typed C interface yet */
+static inline call_menu_dispatchStateHandler_result call_menu_dispatchStateHandler(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(menu_dispatchStateHandler);
+    return (call_menu_dispatchStateHandler_result){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_runFrameUpdate_result_battle_stepWaitForStateRunUpdate;
+/* register form: generated wrapper: battle_runFrameUpdate has no typed C interface yet */
+static inline call_battle_runFrameUpdate_result_battle_stepWaitForStateRunUpdate call_battle_runFrameUpdate_battle_stepWaitForStateRunUpdate(u32 r0, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_runFrameUpdate);
+    return (call_battle_runFrameUpdate_result_battle_stepWaitForStateRunUpdate){ R0, R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_stepWaitForStateRunUpdate: 0812B26C-0812B288 THUMB, bn6f asm33.s:17015
+ *
+ * Dispatches the current menu state, then runs one frame update. The frame
+ * update gets WAIT_STATE_MAIN unless the dispatch result is one of the two
+ * codes that keep the main state, in which case it gets WAIT_STATE_ALT.
+ */
+#define WAIT_STATE_MAIN       0x13
+#define WAIT_STATE_ALT        0x12
+#define DISPATCH_RESULT_A     0x18
+#define DISPATCH_RESULT_B     0x1C
+
+static void step_waitForStateRunUpdate(u32 dispatchR5, u32 dispatchR6) {
+    u32 stepState = WAIT_STATE_MAIN;
+
+    call_menu_dispatchStateHandler_result dispatch = call_menu_dispatchStateHandler(dispatchR5);
+    if (dispatch.r0 != DISPATCH_RESULT_A && dispatch.r0 != DISPATCH_RESULT_B)
+        stepState = WAIT_STATE_ALT;
+
+    /* The frame update takes the state as both r0 and r4, and r5/r6 as the
+     * dispatch left them. Its flags and result registers are left by the call. */
+    call_battle_runFrameUpdate_battle_stepWaitForStateRunUpdate(stepState, stepState, dispatch.r5, dispatch.r6);
+}
+
+/* Entry point: r5, r6 in; r4 is preserved (restored here, since the
+ * frame-update wrapper overwrites it with the state value). */
+Next battle_stepWaitForStateRunUpdate(void) {
+    u32 savedR4 = R4;
+    step_waitForStateRunUpdate(R5, R6);
+    R4 = savedR4;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_advanceChipAnimFrames_812B318 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3, r4, r5; } call_sub_811A768_result;

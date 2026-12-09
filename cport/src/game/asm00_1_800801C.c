@@ -252,6 +252,101 @@ Next sub_800840C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_stepIntroPhase ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_battle_stepIntroPhase(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
+
+typedef struct { u32 r1; bool z, n; } call_TestBattleFlag_0x40_result_battle_stepIntroPhase;
+/* register form: generated wrapper: TestBattleFlag_0x40 has no typed C interface yet */
+static inline call_TestBattleFlag_0x40_result_battle_stepIntroPhase call_TestBattleFlag_0x40_battle_stepIntroPhase(void) {
+    GUEST_CALL(TestBattleFlag_0x40);
+    return (call_TestBattleFlag_0x40_result_battle_stepIntroPhase){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_initPlayerTracker_802D6A0_result;
+/* register form: generated wrapper: battle_initPlayerTracker_802D6A0 has no typed C interface yet */
+static inline call_battle_initPlayerTracker_802D6A0_result call_battle_initPlayerTracker_802D6A0(void) {
+    GUEST_CALL(battle_initPlayerTracker_802D6A0);
+    return (call_battle_initPlayerTracker_802D6A0_result){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r4, r5, r6; } call_battle_findPlayer_result_battle_stepIntroPhase;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result_battle_stepIntroPhase call_battle_findPlayer_battle_stepIntroPhase(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result_battle_stepIntroPhase){ R0, R1, R2, R4, R5, R6 };
+}
+
+typedef struct { u32 r2, r5, r6; } call_battle_TickAIDataTimer0f_8015A16_result;
+/* register form: generated wrapper: battle_TickAIDataTimer0f_8015A16 has no typed C interface yet */
+static inline call_battle_TickAIDataTimer0f_8015A16_result call_battle_TickAIDataTimer0f_8015A16(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_TickAIDataTimer0f_8015A16);
+    return (call_battle_TickAIDataTimer0f_8015A16_result){ R2, R5, R6 };
+}
+
+typedef struct { u32 r0, r2, r3, r5, r7; } call_sub_802D6C4_result;
+/* register form: generated wrapper: sub_802D6C4 has no typed C interface yet */
+static inline call_sub_802D6C4_result call_sub_802D6C4(void) {
+    GUEST_CALL(sub_802D6C4);
+    return (call_sub_802D6C4_result){ R0, R2, R3, R5, R7 };
+}
+
+/* battle_stepIntroPhase: 08008452-08008492 THUMB, bn6f asm00_1.s:11708
+ *
+ * Runs one step of the battle intro for the battle object in r5.
+ *   - Unless battle mode is 5, the intro ends at once if TestBattleFlag_0x40 is set.
+ *   - On the first step, both players' AI timers are ticked and the object's
+ *     sub-state byte (+3) is set to INTRO_SUBSTATE_SETUP_DONE.
+ *   - Every step then checks sub_802D6C4; when it returns 0, the intro is marked done.
+ *
+ * Callees may change r5, so the object pointer is updated from each
+ * callee's returned r5 before the next store uses it. */
+
+#define INTRO_STATE_DONE           0x24  /* written to the object's state word when the intro ends */
+#define INTRO_SUBSTATE_SETUP_DONE  4     /* byte at +3 once the player AI timers are started */
+
+/* Looks up the player on `alliance`, ticks its AI timer, and returns the r5 left by the calls. */
+static u32 tick_player_ai_timer(u32 alliance) {
+    call_battle_findPlayer_result_battle_stepIntroPhase player = call_battle_findPlayer_battle_stepIntroPhase(alliance);
+    call_battle_TickAIDataTimer0f_8015A16_result tick =
+        call_battle_TickAIDataTimer0f_8015A16(player.r0);
+    return tick.r5;
+}
+
+static void battle_stepIntroPhase_body(u32 obj) {
+    /* Unless the mode is 5, end the intro right away if the battle flag is set.
+     * The flag is only checked when the mode is not 5. */
+    if (call_GetBattleMode_battle_stepIntroPhase() != 5 && !call_TestBattleFlag_0x40_battle_stepIntroPhase().z) {
+        ST32(obj, INTRO_STATE_DONE);
+        return;
+    }
+
+    /* First step: start both players' AI timers, then record that setup is done. */
+    if (LD8(obj + 3) == 0) {
+        obj = call_battle_initPlayerTracker_802D6A0().r5;
+        obj = tick_player_ai_timer(0);
+        obj = tick_player_ai_timer(1);
+        ST8(obj + 3, INTRO_SUBSTATE_SETUP_DONE);
+    }
+
+    /* Every step: the intro finishes once sub_802D6C4 reports zero. */
+    call_sub_802D6C4_result check = call_sub_802D6C4();
+    if (check.r0 == 0)
+        ST32(check.r5, INTRO_STATE_DONE);
+}
+
+/* Thin entry point: the object pointer arrives in r5. */
+Next battle_stepIntroPhase(void) {
+    battle_stepIntroPhase_body(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_objAdvanceStateTimer_8008492 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetBattleMode has no typed C interface yet */
@@ -854,6 +949,60 @@ static void battle_countdownOrAdvance(u32 battleState) {
 /* battle_runState4CountdownOrAdvance_80092C0(r5 = battle state) */
 Next battle_runState4CountdownOrAdvance_80092C0(void) {
     battle_countdownOrAdvance(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_stateIntroEffectWait ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_dispatchKindEffect_801E792_result;
+/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
+static inline call_battle_dispatchKindEffect_801E792_result call_battle_dispatchKindEffect_801E792(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_dispatchKindEffect_801E792);
+    return (call_battle_dispatchKindEffect_801E792_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2; bool c, v; } call_comm_checkCrossNetBattleReady_801E754_result;
+/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
+static inline call_comm_checkCrossNetBattleReady_801E754_result call_comm_checkCrossNetBattleReady_801E754(void) {
+    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
+    return (call_comm_checkCrossNetBattleReady_801E754_result){ R0, R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Intro-effect wait state. On the first visit, plays the kind-effect dispatch for
+ * the state's event count and moves the sub-phase to 4. On later visits it waits
+ * until the cross-net battle is ready, then advances the state to phase 8.
+ * pass2..pass7 are forwarded unchanged to battle_dispatchKindEffect_801E792. */
+static void battle_stateIntroEffectWait_body(u32 state, u32 pass2, u32 pass3,
+                                             u32 pass4, u32 pass6, u32 pass7) {
+    u8 subPhaseInit = LD8(state + oBattleState_SubPhaseInitFlag);
+
+    if (subPhaseInit == 0) {
+        /* First visit: dispatch the intro effect for this event count. */
+        u8 eventCount = LD8(state + oBattleState_State4EventCount);
+        call_battle_dispatchKindEffect_801E792(0, eventCount, pass2, pass3, pass4,
+                                               state, pass6, pass7);
+        ST8(state + oBattleState_SubPhaseInitFlag, 4);
+        return;
+    }
+
+    /* Later visits: wait for the cross-net battle to become ready. */
+    if (call_comm_checkCrossNetBattleReady_801E754().r0 != 0)
+        return;
+
+    ST16(state + oBattleState_StatePhaseAndInitFlag, 8);
+}
+
+/* battle_stateIntroEffectWait: r2 r3 r4 r5 r6 r7 are the inputs; r5 is the battle state pointer. */
+Next battle_stateIntroEffectWait(void) {
+    battle_stateIntroEffectWait_body(R5, R2, R3, R4, R6, R7);
     RETURN_TO_CALLER();
 }
 

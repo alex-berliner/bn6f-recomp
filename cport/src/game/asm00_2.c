@@ -3545,6 +3545,42 @@ Next nullsub_42(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnObject56IntoRelatedObject2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56IntoRelatedObject2;
+/* register form: generated wrapper: battle_spawnObject56LinkedToOwner_80C44A8 has no typed C interface yet */
+static inline call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56IntoRelatedObject2 call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56IntoRelatedObject2(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_spawnObject56LinkedToOwner_80C44A8);
+    return (call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56IntoRelatedObject2){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Spawn a battle object linked to the owner and store it as the RelatedObject2 pointer.
+ * The callee gets r2 = 0x0A000000 and r4 = 3 + (layer << 16) + 0x0A000000.
+ * The pointer is the callee's r0, stored at the callee's r5 (both may change in the call).
+ * No flag-setting instruction follows the call, so C and V stay as the callee left them. */
+static void spawn_object56_into_related_object2(u32 r1, u32 layer, u32 r3, u32 r5) {
+    u32 list_position = 3u + (layer << 16) + (0x0Au << 24);
+    call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56IntoRelatedObject2 res =
+        call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56IntoRelatedObject2(r1, 0x0Au << 24, r3, list_position, r5);
+    ST32(res.r5 + oBattleObject_RelatedObject2Ptr, res.r0);
+}
+
+/* 080 10F96: r1 r2 r3 r5 in, r0-r3 r5-r7 out. r4 and lr are restored to their entry values,
+ * since the original's pop {r4,pc} returns them. */
+Next battle_spawnObject56IntoRelatedObject2(void) {
+    u32 entry_r4 = R4;
+    u32 entry_lr = LR;
+    spawn_object56_into_related_object2(R1, R2, R3, R5);
+    R4 = entry_r4;
+    LR = entry_lr;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnOwnerHelperPair_8010FD8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battle_spawnObject56LinkedToOwner_80C44A8_result;

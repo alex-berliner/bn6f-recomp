@@ -6766,6 +6766,45 @@ Next sprite_writeBeastOutOamAttr0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_trackObjectIdInList ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battleObject_getByIndex_813B780_result_battle_trackObjectIdInList;
+/* register form: generated wrapper: battleObject_getByIndex_813B780 has no typed C interface yet */
+static inline call_battleObject_getByIndex_813B780_result_battle_trackObjectIdInList call_battleObject_getByIndex_813B780_battle_trackObjectIdInList(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_getByIndex_813B780);
+    return (call_battleObject_getByIndex_813B780_result_battle_trackObjectIdInList){ R0 };
+}
+
+/* Tag slots in eBattleState_TrackedObjectTags, one byte per tracked object id. */
+#define TRACKED_OBJECT_TAG_SLOTS 6
+
+/* Record a battle object's id in the tracked-tag list. Does nothing if the id is
+ * already present. Otherwise claims the first empty (zero) slot, or does nothing
+ * if the list is full. */
+static void track_object_in_list(u32 object) {
+    /* The object's list index is a halfword at +0x18 of the object struct. */
+    u16 object_index = LD16(object + 0x18);
+    u32 battle_object = call_battleObject_getByIndex_813B780_battle_trackObjectIdInList(object_index).r0;
+    u8 object_id = LD8(battle_object + 3);
+
+    for (u32 slot = 0; slot < TRACKED_OBJECT_TAG_SLOTS; slot++) {
+        u8 tag = LD8(A_eBattleState_TrackedObjectTags + slot);
+        if (tag == object_id)
+            return;                                   /* already tracked */
+        if (tag == 0) {
+            ST8(A_eBattleState_TrackedObjectTags + slot, object_id);  /* claim free slot */
+            return;
+        }
+    }
+}
+
+/* battle_trackObjectIdInList(r5 = object) -> no outputs */
+Next battle_trackObjectIdInList(void) {
+    track_object_in_list(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_copyWorkBlockToBattleWork_813676C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; bool v; } call_CopyBytes_result_sub_813676C;

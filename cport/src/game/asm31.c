@@ -408,6 +408,63 @@ Next battleObject_stepSprite_80B86C4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnType2LinkedChild ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3, r5, r7; } call_object_spawnType1_result_battle_spawnType2LinkedChild;
+/* register form: generated wrapper: object_spawnType1 has no typed C interface yet */
+static inline call_object_spawnType1_result_battle_spawnType2LinkedChild call_object_spawnType1_battle_spawnType2LinkedChild(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType1);
+    return (call_object_spawnType1_result_battle_spawnType2LinkedChild){ R1, R3, R5, R7 };
+}
+
+#define LINKED_CHILD_OBJ_INDEX 2
+#define LINKED_CHILD_HEADER_FLAG 4
+
+typedef struct {
+    u32 child;       /* spawned object, or 0 if the spawn failed */
+    u32 r1;          /* child's new header flags; the spawner's r1 on failure */
+    u32 r2;          /* the flag bit that was set; y on failure */
+    u32 flag_value;  /* value the N/Z flags reflect on return (C and V are clear) */
+} LinkedChild;
+
+/* Spawn object #2 and link it to its parent: the child points back to the
+ * parent and takes on the parent's alliance and facing direction. */
+static LinkedChild spawn_linked_child(u32 x, u32 y, u32 z, u32 params, u32 parent) {
+    call_object_spawnType1_result_battle_spawnType2LinkedChild spawned =
+        call_object_spawnType1_battle_spawnType2LinkedChild(LINKED_CHILD_OBJ_INDEX, x, y, z, params);
+    u32 child = spawned.r5;
+
+    if (child == 0)
+        return (LinkedChild){ .child = 0, .r1 = spawned.r1, .r2 = y, .flag_value = 0 };
+
+    ST32(child + oBattleObject_RelatedObject1Ptr, parent);
+    ST16(child + oBattleObject_AllianceAndDirectionFlip,
+         LD16(parent + oBattleObject_AllianceAndDirectionFlip));
+
+    u32 header_flags = LD8(child + oObjectHeader_Flags) | LINKED_CHILD_HEADER_FLAG;
+    ST8(child + oObjectHeader_Flags, header_flags);
+
+    return (LinkedChild){ .child = child, .r1 = header_flags,
+                          .r2 = LINKED_CHILD_HEADER_FLAG, .flag_value = header_flags };
+}
+
+/* battle_spawnType2LinkedChild(r1 = x, r2 = y, r3 = z, r4 = params, r5 = parent) -> r0 = child */
+Next battle_spawnType2LinkedChild(void) {
+    u32 parent = R5;
+    LinkedChild result = spawn_linked_child(R1, R2, R3, R4, parent);
+    R0 = result.child;
+    R1 = result.r1;
+    R2 = result.r2;
+    R5 = parent;  /* the spawner leaves the child in r5; give the caller its object back */
+    SET_FLAGS_ADD(result.flag_value, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80B87A6 ── */
 /* Store the value 8 at offset +8 of the object pointed to by r0 (an ID/state
  * field reset), leaving the stored value in r1 and the N/Z flags from it. */
@@ -3368,6 +3425,92 @@ Next battleObj_initSprite_80C3F00(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnOwnedObject54 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r7; } call_object_spawnType1_result_battle_spawnOwnedObject54;
+/* register form: generated wrapper: object_spawnType1 has no typed C interface yet */
+static inline call_object_spawnType1_result_battle_spawnOwnedObject54 call_object_spawnType1_battle_spawnOwnedObject54(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType1);
+    return (call_object_spawnType1_result_battle_spawnOwnedObject54){ R5, R6, R7 };
+}
+
+/* Registers that battle_spawnOwnedObject54 leaves behind after the spawn. */
+typedef struct {
+    u32 r0, r1, r2, r3, r5;
+} SpawnOwnedResult;
+
+/* Spawn object 0x54 owned by `owner`. On success, copy the four entry arguments into the
+ * new object's extra vars, copy the owner's position and alliance, and link it back to the
+ * owner. On failure, return the entry values the original leaves in r1 and r2.
+ * arg0..arg4 are r0..r4 on entry, owner is r5. */
+static SpawnOwnedResult spawn_owned_object54(u32 arg0, u32 arg1, u32 arg2, u32 arg3,
+                                             u32 arg4, u32 owner) {
+    call_object_spawnType1_result_battle_spawnOwnedObject54 spawned = call_object_spawnType1_battle_spawnOwnedObject54(0x54, arg1, arg2, arg3, arg4);
+    u32 obj = spawned.r5;
+
+    SpawnOwnedResult res;
+    res.r3 = arg2;
+    res.r5 = owner;
+
+    if (obj == 0) {
+        /* Spawn failed. The original pops the entry values back into r1 and r2. */
+        res.r0 = 0;
+        res.r1 = arg0;
+        res.r2 = arg1;
+        return res;
+    }
+
+    /* Store the entry arguments in the new object's extra vars. */
+    ST32(obj + (oBattleObject_ExtraVars + 0xC), arg0);
+    ST32(obj + (oBattleObject_ExtraVars + 8), arg1);
+    ST32(obj + (oBattleObject_ExtraVars + 4), arg2);
+    ST32(obj + oBattleObject_ExtraVars, arg3);
+
+    /* Copy the owner's position and alliance, and link back to the owner. */
+    ST32(obj + oBattleObject_X, LD32(owner + oBattleObject_X));
+    ST32(obj + oBattleObject_Y, LD32(owner + oBattleObject_Y));
+    ST32(obj + oBattleObject_Z, LD32(owner + oBattleObject_Z));
+    ST16(obj + oBattleObject_AllianceAndDirectionFlip,
+         LD16(owner + oBattleObject_AllianceAndDirectionFlip));
+    ST32(obj + oBattleObject_RelatedObject1Ptr, owner);
+
+    /* Set bits 0x14 in the object header flags. */
+    {
+        u8 flags = LD8(obj + oObjectHeader_Flags);
+        ST8(obj + oObjectHeader_Flags, flags | 0x14);
+    }
+
+    /* Clear the two trailing extra vars. */
+    ST32(obj + (oBattleObject_ExtraVars + 0x10), 0);
+    ST32(obj + (oBattleObject_ExtraVars + 0x14), 0);
+
+    /* The success path ends with r1 = 0 and r2 = 0x14 from the code above. */
+    res.r0 = obj;
+    res.r1 = 0;
+    res.r2 = 0x14;
+    return res;
+}
+
+/* battle_spawnOwnedObject54(r0..r5 = entry args, owner in r5) -> r0..r3, r5.
+ * The original's `mov r0, r5` is an ADDS r0, r5, #0, which sets C = 0 and V = 0.
+ * The later MOVS and ORR instructions leave C and V alone, so both paths end with
+ * N = 0, Z = 1, C = 0, V = 0. That is exactly what ADDS 0 + 0 produces. */
+Next battle_spawnOwnedObject54(void) {
+    SpawnOwnedResult res = spawn_owned_object54(R0, R1, R2, R3, R4, R5);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    R5 = res.r5;
+    SET_FLAGS_ADD(0, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_ResetObjectTimerTo8_80C4072 ── */
 /* battle_ResetObjectTimerTo8_80C4072(r0 = object pointer):
  * If the object exists, reset the field at offset +8 to 8 (likely a wait/counter).
@@ -5633,6 +5776,31 @@ Next battle_objectStepUpOntoElevatedPanel_80C5090(void) {
         ST32(R5 + oBattleObject_Y, LD32(R5 + oBattleObject_Y) + 0x10000);
         ST32(R5 + oBattleObject_Z, LD32(R5 + oBattleObject_Z) + 0x10000);
     }
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_t3id3_main_80c52b0 ── */
+/* Register form: calls a state handler through a code address taken from the
+ * state table. The guest callee reads r0 = current state, r1 = handler address,
+ * r5 = object, so those registers are set here before the call. */
+static void call_state_handler_battle_t3id3_main_80c52b0(u32 cur_state, u32 handler, u32 object) {
+    R0 = cur_state;
+    R1 = handler;
+    R5 = object;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Runs the handler for the object's current state. The table is indexed by the
+ * raw state byte, so each state's entry is at table + state. */
+static void run_current_state_handler(u32 object) {
+    u32 cur_state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80C52C4 + cur_state);
+    call_state_handler_battle_t3id3_main_80c52b0(cur_state, handler, object);
+}
+
+/* battle_t3id3_main_80c52b0: dispatches the current state's handler for object r5. */
+Next battle_t3id3_main_80c52b0(void) {
+    run_current_state_handler(R5);
     RETURN_TO_CALLER();
 }
 

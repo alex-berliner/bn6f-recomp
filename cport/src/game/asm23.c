@@ -304,6 +304,63 @@ Next ai_startChatScriptAtScenarioState2_8089792(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_tickChipLockoutAndFade_80897E8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_tickChipLockoutAndFade_80897E8;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_battle_tickChipLockoutAndFade_80897E8 call_chatbox_mask_eFlags2009F38_battle_tickChipLockoutAndFade_80897E8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_battle_tickChipLockoutAndFade_80897E8){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_battle_tickChipLockoutAndFade_80897E8;
+/* register form: generated wrapper: battle_tickChipLockout_8089CB4 has no typed C interface yet */
+static inline call_battle_tickChipLockout_8089CB4_result_battle_tickChipLockoutAndFade_80897E8 call_battle_tickChipLockout_8089CB4_battle_tickChipLockoutAndFade_80897E8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_tickChipLockout_8089CB4);
+    return (call_battle_tickChipLockout_8089CB4_result_battle_tickChipLockoutAndFade_80897E8){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Ticks the chip lockout and, when it expires while no chatbox flag is set,
+ * fades the screen and writes 0x24 to the byte at state_addr (the original's [r5]).
+ * The original's pop restores r5 on return, so the caller's r5 is unchanged. */
+#define CHATBOX_BLOCK_FLAG        0x80
+#define LOCKOUT_FADE_MODE         4
+#define LOCKOUT_FADE_LEVEL        0xFF
+#define LOCKOUT_STATE_VALUE       0x24
+
+static void tick_lockout_and_fade(u32 state_addr) {
+    /* Do nothing while the chatbox flag is set (Z clear). */
+    if (!call_chatbox_mask_eFlags2009F38_battle_tickChipLockoutAndFade_80897E8(CHATBOX_BLOCK_FLAG).z)
+        return;
+
+    /* Do nothing while the lockout is still running (Z set). */
+    if (call_battle_tickChipLockout_8089CB4_battle_tickChipLockoutAndFade_80897E8(state_addr).z)
+        return;
+
+    /* Lockout expired: fade the screen, then mark the state byte.
+     * SetScreenFade returns the r5 it left behind, and the store uses that value. */
+    call_SetScreenFade_result fade = call_SetScreenFade(LOCKOUT_FADE_MODE, LOCKOUT_FADE_LEVEL);
+    ST8(fade.r5, LOCKOUT_STATE_VALUE);
+}
+
+/* battle_tickChipLockoutAndFade_80897E8: r5 -> r0 = 1 (other registers as the callees leave them). */
+Next battle_tickChipLockoutAndFade_80897E8(void) {
+    tick_lockout_and_fade(R5);
+    R0 = 1;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_chipLockoutExpiredSetState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result;
@@ -429,6 +486,106 @@ static void battle_initBeastOutAiTurn(u32 turnStateAddr, u32 aiStructAddr) {
 Next battle_initBeastOutAiTurn_808983A(void) {
     battle_initBeastOutAiTurn(R5, R7);
     R0 = 1;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_tickBeastSp_808985A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5, r7; } call_battle_countAliveActorsOnTeam_8142C20_result;
+/* register form: generated wrapper: battle_countAliveActorsOnTeam_8142C20 has no typed C interface yet */
+static inline call_battle_countAliveActorsOnTeam_8142C20_result call_battle_countAliveActorsOnTeam_8142C20(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_countAliveActorsOnTeam_8142C20);
+    return (call_battle_countAliveActorsOnTeam_8142C20_result){ R0, R5, R7 };
+}
+
+typedef struct { u32 r0, r4, r5, r7; } call_battleScenarioEffect_isActive_814216E_result_battle_tickBeastSp_808985A;
+/* register form: generated wrapper: battleScenarioEffect_isActive_814216E has no typed C interface yet */
+static inline call_battleScenarioEffect_isActive_814216E_result_battle_tickBeastSp_808985A call_battleScenarioEffect_isActive_814216E_battle_tickBeastSp_808985A(void) {
+    GUEST_CALL(battleScenarioEffect_isActive_814216E);
+    return (call_battleScenarioEffect_isActive_814216E_result_battle_tickBeastSp_808985A){ R0, R4, R5, R7 };
+}
+
+typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_battle_tickBeastSp_808985A;
+/* register form: generated wrapper: battle_tickChipLockout_8089CB4 has no typed C interface yet */
+static inline call_battle_tickChipLockout_8089CB4_result_battle_tickBeastSp_808985A call_battle_tickChipLockout_8089CB4_battle_tickBeastSp_808985A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_tickChipLockout_8089CB4);
+    return (call_battle_tickChipLockout_8089CB4_result_battle_tickBeastSp_808985A){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r7; bool z, n; } call_sub_8142ADA_result;
+/* register form: generated wrapper: sub_8142ADA has no typed C interface yet */
+static inline call_sub_8142ADA_result call_sub_8142ADA(void) {
+    GUEST_CALL(sub_8142ADA);
+    return (call_sub_8142ADA_result){ R1, R2, R3, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_camera_startCutsceneScript_result_battle_tickBeastSp_808985A;
+/* register form: generated wrapper: camera_startCutsceneScript has no typed C interface yet */
+static inline call_camera_startCutsceneScript_result_battle_tickBeastSp_808985A call_camera_startCutsceneScript_battle_tickBeastSp_808985A(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(camera_startCutsceneScript);
+    return (call_camera_startCutsceneScript_result_battle_tickBeastSp_808985A){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Beast SP state codes written to the byte at the state pointer (r5). */
+enum {
+    BEAST_SP_STATE_MISMATCH  = 0x34,
+    BEAST_SP_STATE_CUTSCENE  = 0x18,
+    BEAST_SP_STATE_NOT_READY = 0x3C,
+};
+
+typedef struct {
+    u32 r0;
+    u32 r1;   /* r1 as the original leaves it on this path */
+} BeastTickResult;
+
+/* One step of the Beast SP handshake. r0 is always 1.
+ * state_addr: byte the state machine writes (r5).
+ * obj_addr:   object whose word at +0xC must match the scenario effect (r7).
+ * r1_in:      r1 on entry, returned unchanged on paths that do not touch it. */
+static BeastTickResult tick_beast_sp(u32 state_addr, u32 obj_addr, u32 r1_in) {
+    BeastTickResult out = { 1, r1_in };
+
+    /* Wait until the alive count matches the scenario effect state. */
+    u32 alive_count = call_battle_countAliveActorsOnTeam_8142C20(0).r0;
+    u32 effect_active = call_battleScenarioEffect_isActive_814216E_battle_tickBeastSp_808985A().r0;
+    if (effect_active != alive_count)
+        return out;
+
+    /* Chip lockout must be clear (Z set means locked out). */
+    if (call_battle_tickChipLockout_8089CB4_battle_tickBeastSp_808985A(state_addr).z)
+        return out;
+
+    /* Compare the scenario effect state against the object's expected value. */
+    effect_active = call_battleScenarioEffect_isActive_814216E_battle_tickBeastSp_808985A().r0;
+    if (effect_active != LD32(obj_addr + 0xC)) {
+        ST8(state_addr, BEAST_SP_STATE_MISMATCH);
+        return out;
+    }
+
+    /* Check readiness; the callee's r1 is what the original leaves behind. */
+    call_sub_8142ADA_result ready = call_sub_8142ADA();
+    out.r1 = ready.r1;
+    if (!ready.z) {
+        ST8(state_addr, BEAST_SP_STATE_NOT_READY);
+        return out;
+    }
+
+    /* Ready: start the cutscene and advance the state. */
+    call_camera_startCutsceneScript_result_battle_tickBeastSp_808985A cutscene =
+        call_camera_startCutsceneScript_battle_tickBeastSp_808985A(state_addr, obj_addr);
+    out.r1 = cutscene.r1;
+    ST8(state_addr, BEAST_SP_STATE_CUTSCENE);
+    return out;
+}
+
+Next battle_tickBeastSp_808985A(void) {
+    BeastTickResult out = tick_beast_sp(R5, R7, R1);
+    R0 = out.r0;
+    R1 = out.r1;
     RETURN_TO_CALLER();
 }
 
@@ -745,6 +902,69 @@ Next battle_handleBeastOutStep_8089AE8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_tickChipLockoutLockoutAndAttack_8089B2E ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_battle_tickChipLockoutLockoutAndAttack_8089B2E;
+/* register form: generated wrapper: battle_tickChipLockout_8089CB4 has no typed C interface yet */
+static inline call_battle_tickChipLockout_8089CB4_result_battle_tickChipLockoutLockoutAndAttack_8089B2E call_battle_tickChipLockout_8089CB4_battle_tickChipLockoutLockoutAndAttack_8089B2E(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_tickChipLockout_8089CB4);
+    return (call_battle_tickChipLockout_8089CB4_result_battle_tickChipLockoutLockoutAndAttack_8089B2E){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r5; } call_chatbox_storeWord_8045EDC_result;
+/* register form: generated wrapper: chatbox_storeWord_8045EDC has no typed C interface yet */
+static inline call_chatbox_storeWord_8045EDC_result call_chatbox_storeWord_8045EDC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_storeWord_8045EDC);
+    return (call_chatbox_storeWord_8045EDC_result){ R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_ai_runChatScript_result;
+/* register form: generated wrapper: ai_runChatScript has no typed C interface yet */
+static inline call_ai_runChatScript_result call_ai_runChatScript(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ai_runChatScript);
+    return (call_ai_runChatScript_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: ai_setAIDataUnk18_8089CB0 has no typed C interface yet */
+static inline void call_ai_setAIDataUnk18_8089CB0_battle_tickChipLockoutLockoutAndAttack_8089B2E(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ai_setAIDataUnk18_8089CB0);
+}
+
+/* battle_tickChipLockoutLockoutAndAttack_8089B2E: 08089B2E-08089B54 THUMB
+ * Unless the chip lockout check reports Z (the chip is locked out), show a
+ * chatbox message, run the attack chat script, set the attack AI data, and
+ * mark the entry as 0x70. Always returns 1. */
+static u32 chip_lockout_lockout_and_attack(u32 entry, u32 owner) {
+    /* Z set means the chip is locked out: nothing to do. */
+    if (call_battle_tickChipLockout_8089CB4_battle_tickChipLockoutLockoutAndAttack_8089B2E(entry).z)
+        return 1;
+
+    /* Show the message whose id is stored at owner+0x10. */
+    u32 message_id = LD32(owner + 0x10);
+    u32 state_ptr = call_chatbox_storeWord_8045EDC(2, message_id).r5;
+
+    /* Run the attack chat script, then set the attack AI data. */
+    state_ptr = call_ai_runChatScript(0x11, state_ptr).r5;
+    call_ai_setAIDataUnk18_8089CB0_battle_tickChipLockoutLockoutAndAttack_8089B2E(0x1E, state_ptr);
+
+    /* Mark the state byte as 0x70. */
+    ST8(state_ptr, 0x70);
+    return 1;
+}
+
+/* battle_tickChipLockoutLockoutAndAttack_8089B2E(r5 = entry, r7 = owner) -> r0 = 1 */
+Next battle_tickChipLockoutLockoutAndAttack_8089B2E(void) {
+    R0 = chip_lockout_lockout_and_attack(R5, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── beastOverworldAi_decideTransformOrIdle_8089C16 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_beastOverworldAi_decideTransformOrIdle_8089C16;
@@ -860,6 +1080,28 @@ static void beastOverworldAi_decideTransformOrIdle_impl(u32 player_obj) {
 Next beastOverworldAi_decideTransformOrIdle_8089C16(void) {
     beastOverworldAi_decideTransformOrIdle_impl(R5);
     R0 = 1;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_tickChipLockout_8089CB4 ── */
+/* Counts down the 16-bit chip lockout timer at obj+0x18 while it is nonzero.
+ * Returns 0 if the timer was running (it is decremented and stored),
+ * or 1 if it had already expired (nothing is written). */
+static u32 tick_chip_lockout(u32 obj) {
+    u16 lockout = LD16(obj + 0x18);
+    if (lockout == 0)
+        return 1;
+    ST16(obj + 0x18, lockout - 1);
+    return 0;
+}
+
+/* battle_tickChipLockout_8089CB4(r5 = battle object) -> r0; sets nz c v.
+ * C is set when the timer was running (the original's 0 - 1 borrow),
+ * and N/Z follow the returned r0. */
+Next battle_tickChipLockout_8089CB4(void) {
+    R0 = tick_chip_lockout(R5);
+    SET_FLAGS_CMP(0, R0);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
