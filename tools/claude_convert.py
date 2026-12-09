@@ -604,6 +604,54 @@ def cmd_report(args: argparse.Namespace) -> None:
             kind = r["attempts"][-1]["failure"] if r["attempts"] else "skipped"
             fails[kind] = fails.get(kind, 0) + 1
     print("failures by first failing check of the last attempt:", fails or "none")
+    model_table(rows, size)
+
+
+def fate(r: dict[str, Any]) -> str:
+    """What became of a passing result: installed, stock (not tried yet), or taken out by the preserves check,
+    the gate or the route suite; 'open' while a bisect has it out."""
+    if r.get("installed"):
+        return "installed"
+    why = r.get("taken_out") or ""
+    if not why:
+        return "stock"
+    if why == "bisect":
+        return "open"
+    if why.startswith("farm.test preserves"):
+        return "preserves"
+    if why.startswith("gate"):
+        return "gate"
+    return "suite"   # 'hangs or differs on routes ...', 'held ...', 'the route suite failed ...'
+
+
+def model_table(rows: list[dict[str, Any]], size: dict[str, int]) -> None:
+    """Per model and size band: how often the model's first try passes farm.test, what a pass costs, and how
+    its passing results fared in the batches (survival = installed / (installed + taken out)). The model of a
+    result is the one that won it; its cost counts every call the function took."""
+    print("by model and size band: tried, farm pass %, $ per pass, results won: installed / taken out by "
+          "preserves, gate, suite (stock), survival %, $ per installed")
+    for lo, hi, label in BANDS:
+        group = [r for r in rows if lo <= size.get(r["name"], -1) <= hi]
+        models = sorted({a["model"] for r in group for a in r["attempts"]})
+        for m in models:
+            tried = [r for r in group if r["attempts"] and r["attempts"][0]["model"] == m]
+            first_pass = sum(1 for r in tried if any(a["passed"] for a in r["attempts"] if a["model"] == m))
+            calls = [a for r in group for a in r["attempts"] if a["model"] == m]
+            cost = sum(a["cost_usd"] or 0 for a in calls)
+            passes = sum(a["passed"] for a in calls)
+            won = [r for r in group if r.get("winner") and r["winner"][0] == m]   # a taken-out result keeps its winner
+            f: dict[str, int] = {}
+            for r in won:
+                f[fate(r)] = f.get(fate(r), 0) + 1
+            out = f.get("preserves", 0) + f.get("gate", 0) + f.get("suite", 0)
+            inst = f.get("installed", 0)
+            won_cost = sum(a["cost_usd"] or 0 for r in won for a in r["attempts"])
+            surv = f"{100 * inst / (inst + out):.0f}%" if inst + out else "-"
+            per_inst = f"${won_cost / inst:.3f}" if inst else "-"
+            print(f"  {label:<9} {m:<6} tried {len(tried):>5}, first-model pass "
+                  f"{100 * first_pass / len(tried) if tried else 0:>3.0f}%, ${cost / passes if passes else 0:.3f}/pass, "
+                  f"won {len(won):>5}: {inst} / {f.get('preserves', 0)}, {f.get('gate', 0)}, {f.get('suite', 0)} "
+                  f"({f.get('stock', 0)}), survival {surv}, {per_inst}/installed")
 
 
 def cmd_batch(args: argparse.Namespace) -> None:
