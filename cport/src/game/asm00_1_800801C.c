@@ -1009,6 +1009,178 @@ Next battle_dispatchByIndex_80099A4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_advanceIndexFromPauseIntro_80099E0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_advanceIndexFromPauseIntro_80099E0(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r4, r5, r7; } call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result;
+/* register form: generated wrapper: battle_spawnType4ObjectWithActiveFlag_80E06F8 has no typed C interface yet */
+static inline call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result call_battle_spawnType4ObjectWithActiveFlag_80E06F8(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battle_spawnType4ObjectWithActiveFlag_80E06F8);
+    return (call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result){ R4, R5, R7 };
+}
+
+typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_battle_SpawnEnemyObjects_8007358_result;
+/* register form: generated wrapper: battle_SpawnEnemyObjects_8007358 has no typed C interface yet */
+static inline call_battle_SpawnEnemyObjects_8007358_result call_battle_SpawnEnemyObjects_8007358(u32 r4, u32 r5, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battle_SpawnEnemyObjects_8007358);
+    return (call_battle_SpawnEnemyObjects_8007358_result){ R2, R3, R5, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: PauseBattle has no typed C interface yet */
+static inline void call_PauseBattle(void) {
+    GUEST_CALL(PauseBattle);
+}
+
+/* register form: generated wrapper: battle_applyNaviStatTableEntry_8014178 has no typed C interface yet */
+static inline void call_battle_applyNaviStatTableEntry_8014178(void) {
+    GUEST_CALL(battle_applyNaviStatTableEntry_8014178);
+}
+
+typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlayMusic_result;
+/* register form: generated wrapper: PlayMusic has no typed C interface yet */
+static inline call_PlayMusic_result call_PlayMusic(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlayMusic);
+    return (call_PlayMusic_result){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_battle_pauseIntroResumeStateStep_result;
+/* register form: generated wrapper: battle_pauseIntroResumeStateStep has no typed C interface yet */
+static inline call_battle_pauseIntroResumeStateStep_result call_battle_pauseIntroResumeStateStep(void) {
+    GUEST_CALL(battle_pauseIntroResumeStateStep);
+    return (call_battle_pauseIntroResumeStateStep_result){ R2, R3, R5, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: battle_getStateUnk5c_800139A has no typed C interface yet */
+static inline u32 call_battle_getStateUnk5c_800139A(void) {
+    GUEST_CALL(battle_getStateUnk5c_800139A);
+    return R0;
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DA48_result_battle_advanceIndexFromPauseIntro_80099E0;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result_battle_advanceIndexFromPauseIntro_80099E0 call_dispatch_801DA48_battle_advanceIndexFromPauseIntro_80099E0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result_battle_advanceIndexFromPauseIntro_80099E0){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2; } call_eStruct2035280_SetRequestBits_801BECC_result_battle_advanceIndexFromPauseIntro_80099E0;
+/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
+static inline call_eStruct2035280_SetRequestBits_801BECC_result_battle_advanceIndexFromPauseIntro_80099E0 call_eStruct2035280_SetRequestBits_801BECC_battle_advanceIndexFromPauseIntro_80099E0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
+    return (call_eStruct2035280_SetRequestBits_801BECC_result_battle_advanceIndexFromPauseIntro_80099E0){ R2 };
+}
+
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_advanceIndexFromPauseIntro_80099E0: 080099E0-08009A68 (THUMB)
+ * Advances the pause-intro state machine. The first pass (SubPhaseInitFlag == 0)
+ * spawns the intro objects and starts the music. Later passes wait for the pause
+ * to resume, then set the next battle index. */
+
+#define SONG_NONE        0x63  /* PlayMusic is skipped for this song id */
+#define SONG_PAUSE_INTRO 0x15  /* song used when effect bit 0x8 is set */
+
+/* First pass: spawn the intro objects, then start the intro music. */
+static void pause_intro_init(u32 in_r2, u32 in_r3, u32 in_r4, u32 state) {
+    u32 effects = call_GetBattleEffects_battle_advanceIndexFromPauseIntro_80099E0();
+    u32 event_count;
+
+    /* Effect bit 0x400 increments the event count; otherwise it is reset from the settings. */
+    if (effects & 0x400) {
+        event_count = LD8(state + oBattleState_State4EventCount) + 1;
+    } else {
+        event_count = LD8(LD32(state + oBattleState_BattleSettings) + 5);
+    }
+    ST8(state + oBattleState_State4EventCount, event_count);
+
+    call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result spawned =
+        call_battle_spawnType4ObjectWithActiveFlag_80E06F8(event_count, in_r2, in_r3, in_r4);
+    call_battle_SpawnEnemyObjects_8007358_result enemies =
+        call_battle_SpawnEnemyObjects_8007358(spawned.r4, spawned.r5, spawned.r7);
+    state = enemies.r5;
+
+    call_PauseBattle();
+    call_battle_applyNaviStatTableEntry_8014178();
+
+    /* Effect bit 0x8 selects the pause-intro song; otherwise the song comes from the settings. */
+    u32 song;
+    if (call_GetBattleEffects_battle_advanceIndexFromPauseIntro_80099E0() & 0x8)
+        song = SONG_PAUSE_INTRO;
+    else
+        song = LD8(LD32(state + oBattleState_BattleSettings) + 2);
+
+    if (song != SONG_NONE) {
+        call_PlayMusic_result music = call_PlayMusic(song, enemies.r2);
+        state = music.r5;
+    }
+
+    ST8(state + oBattleState_SubPhaseInitFlag, 4);
+}
+
+/* Later passes: once the pause has resumed, set the next battle index. */
+static void pause_intro_resume_battle_advanceIndexFromPauseIntro_80099E0(u32 state) {
+    if (LD8(state + oBattleState_StatePhase) == 0) {
+        state = call_battle_pauseIntroResumeStateStep().r5;
+        ST8(state + oBattleState_StatePhase, 4);
+    }
+
+    /* Bit 1 of the state value gates the rest; if it is clear, wait for the next pass. */
+    u32 unk = call_battle_getStateUnk5c_800139A();
+    if (((unk >> 1) & 1) == 0)
+        return;
+
+    state = call_dispatch_801DA48_battle_advanceIndexFromPauseIntro_80099E0(1).r5;
+    call_eStruct2035280_SetRequestBits_801BECC_battle_advanceIndexFromPauseIntro_80099E0(1);
+
+    /* Event 0x1735 picks the next index: 0x24 if the flag is set, otherwise 4. */
+    u32 next_index = 4;
+    if (!call_TestEventFlagFromImmediate(0x17, 0x35).z)
+        next_index = 0x24;
+
+    ST8(state + oBattleState_Index_01, next_index);
+    ST16(state + oBattleState_StatePhaseAndInitFlag, 0);
+}
+
+static void advance_index_from_pause_intro(u32 in_r2, u32 in_r3, u32 in_r4, u32 state) {
+    if (LD8(state + oBattleState_SubPhaseInitFlag) == 0)
+        pause_intro_init(in_r2, in_r3, in_r4, state);
+    else
+        pause_intro_resume_battle_advanceIndexFromPauseIntro_80099E0(state);
+}
+
+Next battle_advanceIndexFromPauseIntro_80099E0(void) {
+    /* register form: the original pops r4, r6, r7 on exit, so the callees' writes to them are undone here */
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    advance_index_from_pause_intro(R2, R3, R4, R5);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_pauseIntroResumeStateStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_battle_pauseIntroResumeStateStep;
@@ -1096,6 +1268,37 @@ static void battle_state_dispatch_step(u32 battle_state) {
 
 Next battle_stateDispatchStep_8009A88(void) {
     battle_state_dispatch_step(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleState4EventWaitOrSkip ── */
+/* battleState4EventWaitOrSkip (0x08009AA8): state 4 event handling.
+ * With a sub-phase active, count the countdown down and leave the state once it
+ * goes negative. Otherwise start the countdown if there are state-4 events to show,
+ * or move straight to state 0xC when there are none. */
+static void battle_state4_event_wait_or_skip(u32 state) {
+    if (LD8(state + oBattleState_SubPhaseInitFlag) != 0) {
+        s32 timer = (s32)LD16(state + oBattleState_CountdownTimer) - 1;
+        ST16(state + oBattleState_CountdownTimer, (u16)timer);
+        if (timer >= 0)
+            return;
+        ST16(state + oBattleState_StatePhaseAndInitFlag, 4);
+        return;
+    }
+
+    if (LD8(state + oBattleState_State4EventCount) != 0) {
+        ST16(state + oBattleState_CountdownTimer, 0xA);
+        ST8(state + oBattleState_SubPhaseInitFlag, 4);
+        return;
+    }
+
+    ST8(state + oBattleState_Index_01, 0xC);
+    ST16(state + oBattleState_StatePhaseAndInitFlag, 0);
+}
+
+/* battleState4EventWaitOrSkip(r5 = battle state) */
+Next battleState4EventWaitOrSkip(void) {
+    battle_state4_event_wait_or_skip(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1887,6 +2090,79 @@ static void shuffle_folder(u32 folder_ptr, u32 reg_flag, u32 tag_flag, u32 toolk
  * Preserved: r4-r7. Clobbers: r0-r3, lr, flags. No output registers. */
 Next shuffleFolder_800A570(void) {
     shuffle_folder(R0, R1, R2, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_advanceUnk40IfFlagSet_800A6A6 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_battle_isTimeStop_result;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result call_battle_isTimeStop(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_battle_isPaused_result;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result call_battle_isPaused(void) {
+    GUEST_CALL(battle_isPaused);
+    return (call_battle_isPaused_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3; bool z, n; } call_battle_isBattleOver_result;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result call_battle_isBattleOver(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: battle_getFlags has no typed C interface yet */
+static inline u32 call_battle_getFlags(void) {
+    GUEST_CALL(battle_getFlags);
+    return R0;
+}
+
+/* Chip-use frame counter ceiling (the literal at dword_800A93C). */
+#define CHIP_USE_FRAME_LIMIT 0x8C9Fu
+
+/* r2 is written only on the path that advances the counter. */
+typedef struct {
+    bool writes_r2;
+    u32 r2;
+} ChipUseAdvanceResult;
+
+/* Advances the battle's chip-use frame counter by one, saturating at
+ * CHIP_USE_FRAME_LIMIT. Does nothing if time is stopped, the battle is
+ * paused or over, or bit 0 of the battle flags is clear. */
+static ChipUseAdvanceResult advance_chip_use_frame_counter(u32 toolkit) {
+    ChipUseAdvanceResult result = { false, 0 };
+
+    if (!call_battle_isTimeStop().z)
+        return result;
+    if (!call_battle_isPaused().z)
+        return result;
+    if (!call_battle_isBattleOver().z)
+        return result;
+    if ((call_battle_getFlags() & 1) == 0)
+        return result;
+
+    u32 state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 counter = LD32(state + oBattleState_ChipUseFrameCounter) + 1;
+    if ((s32)counter >= (s32)CHIP_USE_FRAME_LIMIT)
+        counter = CHIP_USE_FRAME_LIMIT;
+    ST32(state + oBattleState_ChipUseFrameCounter, counter);
+
+    result.writes_r2 = true;
+    result.r2 = CHIP_USE_FRAME_LIMIT;
+    return result;
+}
+
+Next battle_advanceUnk40IfFlagSet_800A6A6(void) {
+    ChipUseAdvanceResult res = advance_chip_use_frame_counter(R10);
+    /* All ones when the counter was advanced (r2 = limit), zero otherwise
+     * (r2 keeps the value the callees left in it). */
+    u32 keep = (u32)-(s32)res.writes_r2;
+    R2 = (res.r2 & keep) | (R2 & ~keep);
     RETURN_TO_CALLER();
 }
 

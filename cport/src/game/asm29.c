@@ -2642,6 +2642,157 @@ Next battleObject_dispatchAIData_80A72B4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_updateFromCurAction_80A7354 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_battleObject_updateFromCurAction_80A7354;
+/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F40 has no typed C interface yet */
+static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_battleObject_updateFromCurAction_80A7354 call_cutscene_checkOriginalCutsceneScriptPos_8036F40_battleObject_updateFromCurAction_80A7354(void) {
+    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F40);
+    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_battleObject_updateFromCurAction_80A7354){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateFromCurAction_80A7354;
+/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 has no typed C interface yet */
+static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateFromCurAction_80A7354 call_cutscene_checkOriginalCutsceneScriptPos_8036F58_battleObject_updateFromCurAction_80A7354(void) {
+    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F58);
+    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateFromCurAction_80A7354){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_battleObject_updateFromCurAction_80A7354;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_battleObject_updateFromCurAction_80A7354 call_chatbox_mask_eFlags2009F38_battleObject_updateFromCurAction_80A7354(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_battleObject_updateFromCurAction_80A7354){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r5, r6, r10; } call_req_stepBoardCutsceneAnim_result;
+/* register form: generated wrapper: req_stepBoardCutsceneAnim has no typed C interface yet */
+static inline call_req_stepBoardCutsceneAnim_result call_req_stepBoardCutsceneAnim(u32 r2, u32 r5, u32 r6) {
+    R2 = r2;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(req_stepBoardCutsceneAnim);
+    return (call_req_stepBoardCutsceneAnim_result){ R5, R6, R10 };
+}
+
+typedef struct { u32 r5, r6; } call_battleObject_beastStepUpdate_80A73A0_result;
+/* register form: generated wrapper: battleObject_beastStepUpdate_80A73A0 has no typed C interface yet */
+static inline call_battleObject_beastStepUpdate_80A73A0_result call_battleObject_beastStepUpdate_80A73A0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_beastStepUpdate_80A73A0);
+    return (call_battleObject_beastStepUpdate_80A73A0_result){ R5, R6 };
+}
+
+typedef struct { u32 r5, r6; } call_owMapObject_event5F1Trigger_80A75DC_result;
+/* register form: generated wrapper: owMapObject_event5F1Trigger_80A75DC has no typed C interface yet */
+static inline call_owMapObject_event5F1Trigger_80A75DC_result call_owMapObject_event5F1Trigger_80A75DC(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(owMapObject_event5F1Trigger_80A75DC);
+    return (call_owMapObject_event5F1Trigger_80A75DC_result){ R5, R6 };
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_update_result_battleObject_updateFromCurAction_80A7354;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_battleObject_updateFromCurAction_80A7354 call_sprite_update_battleObject_updateFromCurAction_80A7354(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_battleObject_updateFromCurAction_80A7354){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: battle_beastsp_setAITemplateStats_80A775C has no typed C interface yet */
+static inline void call_battle_beastsp_setAITemplateStats_80A775C(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_beastsp_setAITemplateStats_80A775C);
+}
+
+/* battleObject_updateFromCurAction_80A7354: 080A7354-080A7398 THUMB, bn6f asm29.s:4250
+ *
+ * Per-frame update of a battle object's current action. The action runs only when no
+ * cutscene script is active and the chatbox flag is clear. Otherwise it is skipped.
+ * The sprite and AI template refresh runs on every path.
+ *
+ * The original pops r4-r7 at exit, so r4, r5 and r6 return to their entry values.
+ * r2 and r10 are left by the last callee that writes them.
+ */
+
+#define CHATBOX_FLAG_80          0x80  /* chatbox_mask_eFlags2009F38 mask */
+#define ACTION_STATE_ACTIVE      1     /* byte at action+9 */
+#define OBJ_STATE_ACTION_DONE    8     /* byte written to obj+8 when no anim is pending */
+
+/* Sprite refresh and AI template update: the tail that every path of the action runs. */
+static void refresh_object_sprite_and_ai(u32 obj, u32 action) {
+    call_sprite_update_result_battleObject_updateFromCurAction_80A7354 sprite = call_sprite_update_battleObject_updateFromCurAction_80A7354(obj);
+    call_battle_beastsp_setAITemplateStats_80A775C(sprite.r5, action);
+}
+
+static void battle_object_update_from_cur_action(u32 obj, u32 action) {
+    /* Skip the action while a cutscene script is still running. */
+    call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_battleObject_updateFromCurAction_80A7354 cutsceneA =
+        call_cutscene_checkOriginalCutsceneScriptPos_8036F40_battleObject_updateFromCurAction_80A7354();
+    if (!cutsceneA.z) {
+        refresh_object_sprite_and_ai(obj, action);
+        return;
+    }
+
+    /* Skip the action while the second cutscene check is blocked. */
+    call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateFromCurAction_80A7354 cutsceneB =
+        call_cutscene_checkOriginalCutsceneScriptPos_8036F58_battleObject_updateFromCurAction_80A7354();
+    if (!cutsceneB.z) {
+        refresh_object_sprite_and_ai(obj, action);
+        return;
+    }
+
+    /* Skip the action while the chatbox flag is set. */
+    call_chatbox_mask_eFlags2009F38_result_battleObject_updateFromCurAction_80A7354 chatbox =
+        call_chatbox_mask_eFlags2009F38_battleObject_updateFromCurAction_80A7354(CHATBOX_FLAG_80);
+    if (!chatbox.z) {
+        refresh_object_sprite_and_ai(obj, action);
+        return;
+    }
+
+    u8 actionState = LD8(action + 9);
+    if (actionState == ACTION_STATE_ACTIVE) {
+        if (LD32(obj + 0x24) != 0) {
+            /* A board cutscene animation is pending: step it. */
+            call_req_stepBoardCutsceneAnim_result anim =
+                call_req_stepBoardCutsceneAnim(cutsceneB.r2, obj, action);
+            obj = anim.r5;
+            action = anim.r6;
+        } else {
+            ST8(obj + 8, OBJ_STATE_ACTION_DONE);
+        }
+    } else {
+        /* Any other action state: run the beast step, then the event trigger. */
+        call_battleObject_beastStepUpdate_80A73A0_result beast =
+            call_battleObject_beastStepUpdate_80A73A0(obj);
+        obj = beast.r5;
+        action = beast.r6;
+
+        call_owMapObject_event5F1Trigger_80A75DC_result event =
+            call_owMapObject_event5F1Trigger_80A75DC(obj, action);
+        obj = event.r5;
+        action = event.r6;
+    }
+
+    refresh_object_sprite_and_ai(obj, action);
+}
+
+/* Thin adapter: r5 = battle object, r6 = action. Writes nothing back except the
+ * entry values of r4, r5 and r6, which the original restores from its stack. */
+Next battleObject_updateFromCurAction_80A7354(void) {
+    u32 entryR4 = R4;
+    u32 entryR5 = R5;
+    u32 entryR6 = R6;
+    battle_object_update_from_cur_action(R5, R6);
+    R4 = entryR4;
+    R5 = entryR5;
+    R6 = entryR6;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_beastStepUpdate_80A73A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r4, r5, r6, r7, r8, r9; } call_sub_8003694_result;
@@ -2906,6 +3057,47 @@ static void dispatch_on_subtype(u32 object) {
  *   preserved: - */
 Next battleObject_dispatchOnSubtype_80A781C(void) {
     dispatch_on_subtype(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_aiDispatchByAIDataBLeftAbility_80A78B8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r6; } call_battle_getAIDataPtr_8142068_result;
+/* register form: generated wrapper: battle_getAIDataPtr_8142068 has no typed C interface yet */
+static inline call_battle_getAIDataPtr_8142068_result call_battle_getAIDataPtr_8142068(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getAIDataPtr_8142068);
+    return (call_battle_getAIDataPtr_8142068_result){ R6 };
+}
+
+/* Calls the handler at code address `handler` (Thumb, bit 0 set) with r0 = handler, r1 = index. */
+/* register form: the target is a data-driven code address, so no wrapper can cover it */
+static void call_dispatch_handler(u32 handler, u32 index) {
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Looks up this AI data's entry in a handler table and runs it.
+ * The table index is the raw byte at obj+8, used as a byte offset (as the original does). */
+static void dispatch_ai_data_left_ability(u32 obj) {
+    /* Fetch this object's AI data pointer (result left in r6; the adapter restores r6). */
+    call_battle_getAIDataPtr_8142068(LD8(obj + 4));
+
+    /* Pick the handler for this object's dispatch index and call it. */
+    u32 index = LD8(obj + 8);
+    u32 handler = LD32(A_off_80A78D0 + index);
+    call_dispatch_handler(handler, index);
+}
+
+/* battle_aiDispatchByAIDataBLeftAbility_80A78B8: 080A78B8-080A78E0 THUMB
+ * Inputs: r5 (object), r10, lr. Outputs: r4-r7 restored to entry values, as the original's pop does. */
+Next battle_aiDispatchByAIDataBLeftAbility_80A78B8(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_lr = LR;
+    dispatch_ai_data_left_ability(R5);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    LR = saved_lr;
     RETURN_TO_CALLER();
 }
 

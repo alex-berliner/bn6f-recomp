@@ -455,6 +455,76 @@ Next sub_810DCCE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_aiAttackDispatch_810ED70 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_battle_isBattleOver_result_battle_aiAttackDispatch_810ED70;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_battle_aiAttackDispatch_810ED70 call_battle_isBattleOver_battle_aiAttackDispatch_810ED70(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_battle_aiAttackDispatch_810ED70){ R0, R3 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; bool c, v; } call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_aiAttackDispatch_810ED70;
+/* register form: generated wrapper: battleObject_findClosestEnemyBattleObject_80103F8 has no typed C interface yet */
+static inline call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_aiAttackDispatch_810ED70 call_battleObject_findClosestEnemyBattleObject_80103F8_battle_aiAttackDispatch_810ED70(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battleObject_findClosestEnemyBattleObject_80103F8);
+    return (call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_aiAttackDispatch_810ED70){ R0, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_801171C_result_battle_aiAttackDispatch_810ED70;
+/* register form: generated wrapper: object_exitAttackState_801171C has no typed C interface yet */
+static inline call_object_exitAttackState_801171C_result_battle_aiAttackDispatch_810ED70 call_object_exitAttackState_801171C_battle_aiAttackDispatch_810ED70(u32 r5, u32 r6, u32 r7) {
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_exitAttackState_801171C);
+    return (call_object_exitAttackState_801171C_result_battle_aiAttackDispatch_810ED70){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the handler for the current attack step. The handler also receives the
+ * step's table offset in r0 and its own address in r1. */
+static void call_attack_step(u32 step_offset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = step_offset;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame dispatch of an AI attack. The attack is abandoned if the word that
+ * the PanelChooseCallback pointer refers to is set, battle_isBattleOver returns
+ * nonzero, and the enemy search comes up empty. Otherwise the current attack
+ * step runs. */
+static void dispatch_ai_attack(u32 object, u32 attack_vars) {
+    if (LD32(LD32(attack_vars + oAIAttackVars_PanelChooseCallback)) != 0) {
+        call_battle_isBattleOver_result_battle_aiAttackDispatch_810ED70 battle_over = call_battle_isBattleOver_battle_aiAttackDispatch_810ED70();
+
+        if (battle_over.r0 != 0) {
+            u32 enemy_alliance = LD8(object + oBattleObject_Alliance) ^ 1;
+            call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_aiAttackDispatch_810ED70 search =
+                call_battleObject_findClosestEnemyBattleObject_80103F8_battle_aiAttackDispatch_810ED70(enemy_alliance, object);
+
+            /* The original reads +0x24 only when the result is 0, so this
+             * halfword comes from address 0x24 itself. */
+            if (search.r0 == 0 && LD16(search.r0 + 0x24) == 0) {
+                call_object_exitAttackState_801171C_battle_aiAttackDispatch_810ED70(search.r5, search.r6, search.r7);
+                return;
+            }
+            attack_vars = search.r7;
+        }
+    }
+
+    /* the step byte is a byte offset into the handler table */
+    u32 step_offset = LD8(attack_vars + oAIAttackVars_HitElement);
+    call_attack_step(step_offset, LD32(A_off_810EDAC + step_offset));
+}
+
+/* battle_aiAttackDispatch_810ED70(r5 = battle object, r7 = AI attack vars) */
+Next battle_aiAttackDispatch_810ED70(void) {
+    dispatch_ai_attack(R5, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_calcPredecessorSlotBonus_810F040 ── */
 /* battle_calcPredecessorSlotBonus_810F040: snapshots the object's HP, counts allied slot objects of a
  * certain kind range whose list index is below ours, and writes a bonus
@@ -669,6 +739,135 @@ static u32 setup_attack0_ai(u32 aidata, u32 obj, u32 aivars) {
 
 Next battle_setupAIAttack0_810F44C(void) {
     R1 = setup_attack0_ai(R4, R5, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_aiSnakeArmAttack_tick_8110574 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_highlightPanelIfSomeCondition_8109660_result_battle_aiSnakeArmAttack_tick_8110574;
+/* register form: generated wrapper: highlightPanelIfSomeCondition_8109660 has no typed C interface yet */
+static inline call_highlightPanelIfSomeCondition_8109660_result_battle_aiSnakeArmAttack_tick_8110574 call_highlightPanelIfSomeCondition_8109660_battle_aiSnakeArmAttack_tick_8110574(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(highlightPanelIfSomeCondition_8109660);
+    return (call_highlightPanelIfSomeCondition_8109660_result_battle_aiSnakeArmAttack_tick_8110574){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_battle_applyHPRecovery_result;
+/* register form: generated wrapper: battle_applyHPRecovery has no typed C interface yet */
+static inline call_battle_applyHPRecovery_result call_battle_applyHPRecovery(u32 r0, u32 r1, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_applyHPRecovery);
+    return (call_battle_applyHPRecovery_result){ R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1, r2; bool c, v; } call_object_setAttack0_result_battle_aiSnakeArmAttack_tick_8110574;
+/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
+static inline call_object_setAttack0_result_battle_aiSnakeArmAttack_tick_8110574 call_object_setAttack0_battle_aiSnakeArmAttack_tick_8110574(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAttack0);
+    return (call_object_setAttack0_result_battle_aiSnakeArmAttack_tick_8110574){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Snake arm attack AI tick (08110574).
+ * First frame of the sub-state: arms the wind-up timer from the AI data.
+ * While the timer runs, flashes the target panel. When it runs out, restores
+ * HP unless flagged, then hands the attack parameters to object_setAttack0 and
+ * resets the sub-state.
+ * r1 is an output the original leaves with its last written value, so the
+ * function returns it and the adapter stores it. */
+
+#define SNAKE_FLAG_EXTEND_TIMER      0x2000  /* object flag: add 0x78 to the wind-up timer */
+#define SNAKE_FLAG_SKIP_HP_RECOVERY  0x8000  /* object flag: skip HP restore at timer end */
+#define SNAKE_TIMER_HIGHLIGHT_MAX    0x3C    /* highlight only while timer <= this */
+#define SNAKE_TIMER_HIGHLIGHT_BIT    0x4     /* ...and only on frames where this bit is set */
+#define SNAKE_EXTRA_DAMAGE           10
+#define SNAKE_WINDUP_FRAME_ADD       0x78
+
+static u32 snake_arm_attack_tick(u32 r1_in, u32 ai_data, u32 obj, u32 ai_state, u32 attack) {
+    u32 r1 = r1_in;
+
+    /* First frame: arm the wind-up timer. */
+    if (LD8(ai_state + oAIState_SubState) == 0) {
+        ST8(ai_state + oAIState_SubState, 1);
+        u32 version = LD8(ai_data + oAIData_Version_16);
+        ST16(ai_state + oAIState_Timer, LD8(A_byte_8110506 + version));
+        if (call_object_getFlag(obj) & SNAKE_FLAG_EXTEND_TIMER)
+            ST16(ai_state + oAIState_Timer,
+                 LD16(ai_state + oAIState_Timer) + SNAKE_WINDUP_FRAME_ADD);
+        r1 = SNAKE_FLAG_EXTEND_TIMER;
+    }
+
+    /* Wind-up and timer-end handling only apply when no extra variables are set. */
+    if (LD32(obj + oBattleObject_ExtraVars) == 0) {
+        /* Flash the target panel near the end of the wind-up. */
+        u32 timer = LD16(ai_state + oAIState_Timer);
+        if (timer <= SNAKE_TIMER_HIGHLIGHT_MAX) {
+            r1 = 4;
+            if (timer & SNAKE_TIMER_HIGHLIGHT_BIT) {
+                call_highlightPanelIfSomeCondition_8109660_result_battle_aiSnakeArmAttack_tick_8110574 hl =
+                    call_highlightPanelIfSomeCondition_8109660_battle_aiSnakeArmAttack_tick_8110574(
+                        LD8(obj + oBattleObject_PanelX),
+                        LD8(obj + oBattleObject_PanelY),
+                        1,
+                        LD8(obj + oBattleObject_Alliance) ^ LD8(obj + oBattleObject_DirectionFlip));
+                r1 = hl.r1;
+                ai_data = hl.r4;
+                obj = hl.r5;
+                ai_state = hl.r6;
+                attack = hl.r7;
+            }
+        }
+
+        /* Count down. While the timer is still positive, keep winding up. */
+        s32 new_timer = (s32)LD16(ai_state + oAIState_Timer) - 1;
+        ST16(ai_state + oAIState_Timer, (u16)new_timer);
+        if (new_timer > 0)
+            return r1;
+
+        /* Timer ran out: restore HP unless the object is flagged not to. */
+        if (!(call_object_getFlag(obj) & SNAKE_FLAG_SKIP_HP_RECOVERY)) {
+            call_battle_applyHPRecovery_result hp =
+                call_battle_applyHPRecovery(LD16(obj + oBattleObject_MaxHP), 0, ai_data, obj);
+            ai_data = hp.r4;
+            obj = hp.r5;
+            ai_state = hp.r6;
+            attack = hp.r7;
+        }
+    }
+
+    /* Fill in the attack parameters for this AI version and start the attack. */
+    u32 version = LD8(ai_data + oAIData_Version_16);
+    ST16(attack + oAIAttackVars_Damage, LD8(A_byte_8110500 + version));
+    ST16(attack + oAIAttackVars_ExtraDamage, SNAKE_EXTRA_DAMAGE);
+    ST16(attack + oAIAttackVars_StepTimer, LD8(A_byte_811050C + version));
+    ST16(attack + oAIAttackVars_ChargeCycles, LD8(A_byte_8110512 + version));
+    ST32(attack + oAIAttackVars_ScratchVar, obj + 0x60);
+    ST32(attack + oAIAttackVars_AiAttackParam, obj + 0x68);
+    ST32(attack + oAIAttackVars_PanelChooseCallback, obj + 0x64);
+
+    call_object_setAttack0_result_battle_aiSnakeArmAttack_tick_8110574 sa = call_object_setAttack0_battle_aiSnakeArmAttack_tick_8110574(SNAKE_EXTRA_DAMAGE, obj);
+    r1 = sa.r1;
+    ST8(ai_state + oAIState_SubState, 0);
+    return r1;
+}
+
+/* r1 is read here because the original can pass its entry value through to the caller. */
+Next battle_aiSnakeArmAttack_tick_8110574(void) {
+    R1 = snake_arm_attack_tick(R1, R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -10263,6 +10462,40 @@ Next chatbox_setByteIfFlag80_81185A8(void)
     RETURN_TO_CALLER();
 }
 
+/* ── battle_aiCountAliveEnemiesInRow_81185C0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_battleObject_getByIndex_813B780_result_battle_aiCountAliveEnemiesInRow_81185C0;
+/* register form: generated wrapper: battleObject_getByIndex_813B780 has no typed C interface yet */
+static inline call_battleObject_getByIndex_813B780_result_battle_aiCountAliveEnemiesInRow_81185C0 call_battleObject_getByIndex_813B780_battle_aiCountAliveEnemiesInRow_81185C0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_getByIndex_813B780);
+    return (call_battleObject_getByIndex_813B780_result_battle_aiCountAliveEnemiesInRow_81185C0){ R0, R2 };
+}
+
+/* Count the enemy row's alive entries: the base count from row_info (byte at +0xC),
+ * plus one if the object looked up from the grid position is alive (byte at +1 nonzero). */
+static u32 count_alive_enemies_in_row(u32 row_info, u32 self_obj) {
+    /* Look up the object for this grid cell: index the table by (x + y), 4 bytes per entry */
+    u32 grid_sum = LD16(self_obj + 0x3A) + LD16(self_obj + 0x38);
+    u32 table_entry = A_word_201DA80 + (grid_sum << 2);
+
+    /* The table stores an object id biased by 0x90 */
+    u32 object_id = LD16(table_entry) - 0x90;
+    u32 target = call_battleObject_getByIndex_813B780_battle_aiCountAliveEnemiesInRow_81185C0(object_id).r0;
+
+    /* Read the base count after the call, as the original does */
+    u32 count = LD8(row_info + 0xC);
+    if (LD8(target + 1) != 0)
+        count += 1;
+    return count;
+}
+
+/* battle_aiCountAliveEnemiesInRow_81185C0(r5 = row_info, r6 = self_obj) -> r0 */
+Next battle_aiCountAliveEnemiesInRow_81185C0(void) {
+    R0 = count_alive_enemies_in_row(R5, R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_setPaletteFromOffsetTable_81185E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_battleObject_getByIndex_813B780_result;
@@ -10810,6 +11043,57 @@ Next battleObject_initPanelCursor_8118BC8(void) {
     R5 = res.r5;
     R10 = res.r10;
     R11 = res.r11;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_updateByType_8118C2C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_battleObject_updateByType_8118C2C;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_battleObject_updateByType_8118C2C call_sprite_update_battleObject_updateByType_8118C2C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_battleObject_updateByType_8118C2C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battleObject_updateByType_8118C2C: 08118C2C-08118C84 THUMB
+ *
+ * Saves the object's byte at +0xC into +0xD, dispatches to a handler chosen by
+ * the byte at type_ptr+2 (a byte offset into the handler table), then runs
+ * sprite_update on the object.
+ *
+ * Assumption: the dispatched handler leaves r5 holding the object pointer.
+ * sprite_update is passed obj directly, not r5 as the handler left it.
+ */
+
+/* Calls the handler at `handler` with r5 = obj and r6 = type_ptr, as the original does.
+ * Register form: the handler reads r5/r6 and the call is through a code address. */
+static void call_type_handler(u32 handler, u32 obj, u32 type_ptr) {
+    R5 = obj;
+    R6 = type_ptr;
+    GUEST_CALL_ADDR(handler);
+}
+
+static void battle_object_update_by_type(u32 obj, u32 type_ptr) {
+    u32 table_index;
+    u32 handler;
+
+    /* Copy the state byte at +0xC into +0xD. */
+    ST8(obj + 0xD, LD8(obj + 0xC));
+
+    /* Look up the handler for this object's type. The index is a byte offset into the table. */
+    table_index = LD8(type_ptr + 2);
+    handler = LD32(A_off_8118C48 + table_index);
+
+    call_type_handler(handler, obj, type_ptr);
+
+    /* Then refresh the sprite. */
+    call_sprite_update_battleObject_updateByType_8118C2C(obj);
+}
+
+/* battleObject_updateByType_8118C2C(r5 = obj, r6 = type_ptr, r10 unchanged) */
+Next battleObject_updateByType_8118C2C(void) {
+    battle_object_update_by_type(R5, R6);
     RETURN_TO_CALLER();
 }
 

@@ -1145,6 +1145,93 @@ Next chip_class_lookup_800FC9E(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_aiActorKind_getBeastOutCostBase_800FD0A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_aiActorKind_getBeastOutCostBase_800FD0A;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_aiActorKind_getBeastOutCostBase_800FD0A call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_aiActorKind_getBeastOutCostBase_800FD0A(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_aiActorKind_getBeastOutCostBase_800FD0A){ R0, R6 };
+}
+
+typedef struct { u32 r0, r1, r2, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result;
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
+static inline call_callPossiblyGetBattleEmotion_8015B54_result call_callPossiblyGetBattleEmotion_8015B54(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+    return (call_callPossiblyGetBattleEmotion_8015B54_result){ R0, R1, R2, R4, R5, R6 };
+}
+
+typedef struct { u32 r0; } call_GetAIDataUnk0x48Flag_result;
+/* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_GetAIDataUnk0x48Flag_result call_GetAIDataUnk0x48Flag(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(GetAIDataUnk0x48Flag);
+    return (call_GetAIDataUnk0x48Flag_result){ R0 };
+}
+
+/* battle_aiActorKind_getBeastOutCostBase_800FD0A: 0800FD0A-0800FD44 THUMB, bn6f asm00_2.s:2437
+ * Returns the beast-out cost base for a battle object: 4 if the emotion check reports
+ * beast-out, else 1 for a flagged actor of type 2, else a per-version table value.
+ * The result is scaled by a per-navi stat byte.
+ *
+ * The original leaves r1 and r2 behind on each path (the emotion call's values, the
+ * flag word, or the table lookup inputs), so they are returned alongside the cost. */
+
+#define BEAST_OUT_STAT_INDEX     0x29     /* stat byte queried for the navi */
+#define EMOTION_BEAST_OUT        2        /* emotion result that forces the base cost */
+#define ACTOR_TYPE_FLAG_CHECKED  2        /* actor type whose unk 0x48 flag is consulted */
+#define AI_UNK48_FLAG_BIT        0x200    /* flag bit in the AI data unk 0x48 word */
+
+typedef struct {
+    u32 cost;   /* r0: scaled beast-out cost */
+    u32 r1;     /* r1 as the original leaves it */
+    u32 r2;     /* r2 as the original leaves it */
+} BeastOutCost;
+
+static BeastOutCost beast_out_cost_base(u32 battleObj) {
+    BeastOutCost out;
+    u32 aiData = LD32(battleObj + oBattleObject_AIDataPtr);
+
+    u32 statIndex = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_aiActorKind_getBeastOutCostBase_800FD0A(BEAST_OUT_STAT_INDEX, battleObj).r0;
+    u32 costScale = LD8(A_byte_80212BB + statIndex);
+
+    u32 alliance = LD8(battleObj + oBattleObject_Alliance);
+    call_callPossiblyGetBattleEmotion_8015B54_result emotion = call_callPossiblyGetBattleEmotion_8015B54(alliance);
+
+    /* By default r1/r2 are what the emotion call left behind. */
+    out.r1 = emotion.r1;
+    out.r2 = emotion.r2;
+
+    if (emotion.r0 == EMOTION_BEAST_OUT) {
+        out.cost = 4;
+    } else if (LD8(aiData + oAIData_ActorType) == ACTOR_TYPE_FLAG_CHECKED &&
+               (call_GetAIDataUnk0x48Flag(battleObj).r0 & AI_UNK48_FLAG_BIT) != 0) {
+        /* The flag-check callee returns only r0, so r2 keeps the value from the emotion call. */
+        out.cost = 1;
+        out.r1 = AI_UNK48_FLAG_BIT;
+    } else {
+        u32 version = LD8(aiData + oAIData_Version_16);
+        out.cost = LD8(A_byte_800FD5C + version);
+        out.r1 = A_byte_800FD5C;
+        out.r2 = version;
+    }
+
+    out.cost = out.cost * costScale;
+    return out;
+}
+
+/* battle_aiActorKind_getBeastOutCostBase_800FD0A(r5 = battle object) -> r0, r1, r2 */
+Next battle_aiActorKind_getBeastOutCostBase_800FD0A(void) {
+    BeastOutCost res = beast_out_cost_base(R5);
+    R0 = res.cost;
+    R1 = res.r1;
+    R2 = res.r2;
+    RETURN_TO_CALLER();
+}
+
 /* ── object_setDefaultCounterTime ── */
 /* object_setDefaultCounterTime:
  * Reset the counter timer of the object the caller is working on (the callee

@@ -297,6 +297,21 @@ Next battle_getShiftedEnemyTableByte_81420B0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleScenarioEffect_isActive_814216E ── */
+/* Returns the active flag byte of the scenario effect state (state + 0xE).
+ * Callers only test it for zero or nonzero. */
+static u32 scenario_effect_is_active(void) {
+    return LD8(A_eScenarioEffectState2000780 + (A_byte_200078E - 0x2000780));
+}
+
+/* battleScenarioEffect_isActive_814216E(lr) -> r0, flags NZ from r0.
+ * r4, r5 and r7 are restored by the original's pop, so they are left alone here. */
+Next battleScenarioEffect_isActive_814216E(void) {
+    R0 = scenario_effect_is_active();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── scenarioEffectAdvanceStep_8142178 ── */
 /* scenarioEffectAdvanceStep_8142178: bump the scenario effect step counter (byte at 0x200078E).
  * Increments the counter by one and stores it back; the byte store wraps

@@ -2336,6 +2336,21 @@ Next ai_clearCounterHitChainFlag(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_aiAIDataUnk32IsZero_801445C ── */
+/* Reads the counter-hit chain flag from the AI data of a battle object.
+ * Returns the halfword zero-extended to 32 bits. */
+static u32 counter_hit_chain_flag(u32 battle_object) {
+    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+    return LD16(ai_data + oAIData_CounterHitChainFlag);
+}
+
+/* battle_aiAIDataUnk32IsZero_801445C(r5 = battle object) -> r0 = flag; flags from CMP r0, #0 */
+Next battle_aiAIDataUnk32IsZero_801445C(void) {
+    R0 = counter_hit_chain_flag(R5);
+    SET_FLAGS_CMP(R0, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── nullsub_6 ── */
 /* nullsub_6: 08014464-08014466 THUMB, bn6f asm00_2.s:13306
  * A do-nothing routine: it just returns to its caller. */
@@ -3043,6 +3058,86 @@ static void beast_transformation_ai_step(u32 battle_obj, u32 attack_vars) {
 /* r5 = battle object, r7 = AI attack vars -> r5 r8 r9 r10 r11 r12 (via callees) */
 Next battle_runBeastTransformationAction_8014A38(void) {
     beast_transformation_ai_step(R5, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_aiAttackTickBeastSp_8014CC0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: setIndexedTableByte has no typed C interface yet */
+static inline void call_setIndexedTableByte_battle_aiAttackTickBeastSp_8014CC0(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(setIndexedTableByte);
+}
+
+typedef struct { u32 r3; } call_ClearAIDataUnk0x48Flag_result_battle_aiAttackTickBeastSp_8014CC0;
+/* register form: generated wrapper: ClearAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_ClearAIDataUnk0x48Flag_result_battle_aiAttackTickBeastSp_8014CC0 call_ClearAIDataUnk0x48Flag_battle_aiAttackTickBeastSp_8014CC0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ClearAIDataUnk0x48Flag);
+    return (call_ClearAIDataUnk0x48Flag_result_battle_aiAttackTickBeastSp_8014CC0){ R3 };
+}
+
+typedef struct { u32 r2; } call_battle_clearFlags_result_battle_aiAttackTickBeastSp_8014CC0;
+/* register form: generated wrapper: battle_clearFlags has no typed C interface yet */
+static inline call_battle_clearFlags_result_battle_aiAttackTickBeastSp_8014CC0 call_battle_clearFlags_battle_aiAttackTickBeastSp_8014CC0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_clearFlags);
+    return (call_battle_clearFlags_result_battle_aiAttackTickBeastSp_8014CC0){ R2 };
+}
+
+typedef struct { u32 r3; } call_ClearAIData_Unk_44_Flag_result_battle_aiAttackTickBeastSp_8014CC0;
+/* register form: generated wrapper: ClearAIData_Unk_44_Flag has no typed C interface yet */
+static inline call_ClearAIData_Unk_44_Flag_result_battle_aiAttackTickBeastSp_8014CC0 call_ClearAIData_Unk_44_Flag_battle_aiAttackTickBeastSp_8014CC0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ClearAIData_Unk_44_Flag);
+    return (call_ClearAIData_Unk_44_Flag_result_battle_aiAttackTickBeastSp_8014CC0){ R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_battle_aiAttackTickBeastSp_8014CC0;
+/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
+static inline call_object_exitAttackState_result_battle_aiAttackTickBeastSp_8014CC0 call_object_exitAttackState_battle_aiAttackTickBeastSp_8014CC0(u32 r5, u32 r6, u32 r7) {
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_exitAttackState);
+    return (call_object_exitAttackState_result_battle_aiAttackTickBeastSp_8014CC0){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Beast SP attack tick: on first use, arms the step timer and sets the attack element to 4.
+ * Each tick counts the timer down. When it passes zero, the attack clears its AI flags,
+ * resets the battle object's alliance table entry, and exits the attack state.
+ * battleObj = r5, attackVars = r7, exitArg = r6 (forwarded unchanged to object_exitAttackState). */
+static void battle_aiAttackTickBeastSp(u32 battleObj, u32 exitArg, u32 attackVars) {
+    u32 elementAddr = attackVars + oAIAttackVars_AttackElement;
+    u32 timerAddr = attackVars + oAIAttackVars_StepTimer;
+
+    if (LD8(elementAddr) == 0) {
+        ST16(timerAddr, 0x14);
+        ST8(elementAddr, 4);
+    }
+
+    /* Count down. The stored timer is 16-bit, so it wraps to 0xFFFF after reaching zero.
+     * The attack fires only when the value just before this tick was zero. */
+    s32 remaining = (s32)LD16(timerAddr) - 1;
+    ST16(timerAddr, (u16)remaining);
+    if (remaining >= 0)
+        return;
+
+    call_setIndexedTableByte_battle_aiAttackTickBeastSp_8014CC0(LD8(battleObj + oBattleObject_Alliance), 0xB, 1);
+    call_ClearAIDataUnk0x48Flag_battle_aiAttackTickBeastSp_8014CC0(0x80, battleObj);
+    call_battle_clearFlags_battle_aiAttackTickBeastSp_8014CC0(0x20);
+    call_ClearAIDataUnk0x48Flag_battle_aiAttackTickBeastSp_8014CC0(0x80000, battleObj);
+    call_ClearAIData_Unk_44_Flag_battle_aiAttackTickBeastSp_8014CC0(0x80008600, battleObj);
+    call_object_exitAttackState_battle_aiAttackTickBeastSp_8014CC0(battleObj, exitArg, attackVars);
+}
+
+/* battle_aiAttackTickBeastSp_8014CC0: r5 = battle object, r6 = exit argument, r7 = attack vars. */
+Next battle_aiAttackTickBeastSp_8014CC0(void) {
+    battle_aiAttackTickBeastSp(R5, R6, R7);
     RETURN_TO_CALLER();
 }
 

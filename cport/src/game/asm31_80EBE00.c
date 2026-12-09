@@ -12746,6 +12746,45 @@ Next battle_objectHasExtraVars(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_aiLoadAttackParamPair ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_battle_aiGetVersionedTableEntry_800FE12_result_battle_aiLoadAttackParamPair;
+/* register form: generated wrapper: battle_aiGetVersionedTableEntry_800FE12 has no typed C interface yet */
+static inline call_battle_aiGetVersionedTableEntry_800FE12_result_battle_aiLoadAttackParamPair call_battle_aiGetVersionedTableEntry_800FE12_battle_aiLoadAttackParamPair(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_aiGetVersionedTableEntry_800FE12);
+    return (call_battle_aiGetVersionedTableEntry_800FE12_result_battle_aiLoadAttackParamPair){ R0, R2 };
+}
+
+/* battle_aiLoadAttackParamPair: 080FFAF8-080FFB26 THUMB, bn6f asm31.s:160396
+ * Looks up the two halves of an attack's damage parameters (one table entry per
+ * half, indexed by attack number), packs them into one word with the second half
+ * in the high 16 bits, and stores it in the AI attack-vars block.
+ * Returns that attack-vars block. */
+static u32 ai_load_attack_damage_pair(u32 attackIndex, u32 battleObject) {
+    u32 firstEntry, secondEntry, damage, attackVars;
+
+    /* Each table entry is 8 bytes, so scale the index. */
+    firstEntry = call_battle_aiGetVersionedTableEntry_800FE12_battle_aiLoadAttackParamPair(
+        attackIndex * 8 + A_byte_80FFB54, battleObject).r0;
+    secondEntry = call_battle_aiGetVersionedTableEntry_800FE12_battle_aiLoadAttackParamPair(
+        attackIndex * 8 + A_byte_80FFB6C, battleObject).r0;
+
+    damage = firstEntry | (secondEntry << 16);
+
+    /* Attack vars live at a fixed offset inside the object's AI data block. */
+    attackVars = LD32(battleObject + oBattleObject_AIDataPtr) + 0xA0;
+    ST32(attackVars + oAIAttackVars_Damage, damage);
+    return attackVars;
+}
+
+/* battle_aiLoadAttackParamPair(r0 = attack index, r5 = battle object) -> r3 = attack-vars block */
+Next battle_aiLoadAttackParamPair(void) {
+    R3 = ai_load_attack_damage_pair(R0, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_attackDispatchByHitElement_80FFB88 ── */
 /* ai_attackDispatchByHitElement_80FFB88 -- AI attack dispatch by hit element.
  *
@@ -15033,6 +15072,32 @@ Next npc_aiAdvanceSubstate_810A204(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_aiAttackVars_dispatch_810A3AC ── */
+/* Call one attack-step handler from the jump table.
+ * r0 holds the table offset and r1 the handler address, as in the original,
+ * so a handler that leaves them alone passes the same values back. */
+static void call_attack_step_handler(u32 table_offset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = table_offset;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the current step of an AI attack. The first byte of the attack vars is
+ * a byte offset into off_810A3C0 (0, 4, 8, ...), which selects the handler. */
+static void run_ai_attack_step(u32 attack_vars) {
+    u32 step_offset = LD8(attack_vars + oAIAttackVars_HitElement);
+    u32 handler = LD32(A_off_810A3C0 + step_offset);
+
+    call_attack_step_handler(step_offset, handler);
+}
+
+/* battle_aiAttackVars_dispatch_810A3AC(r7 = AI attack vars); the handler's
+ * register results go straight back to the caller. */
+Next battle_aiAttackVars_dispatch_810A3AC(void) {
+    run_ai_attack_step(R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_countActorsWithParamAt0x68_810A534 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; } call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result;
@@ -16147,6 +16212,38 @@ Next battle_objectUpdateInitOnce(void) {
     R9 = out.r9;
     R11 = out.r11;
     R12 = out.r12;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_aiAttackDispatch_810BFB8 ── */
+/* battle_aiAttackDispatch_810BFB8: 0810BFB8-0810BFE0 THUMB.
+ * Picks the attack-step routine for the attack's HitElement from a table of
+ * code addresses and calls it. The routine's register results are left as is.
+ * The return address is restored afterwards so the adapter can return to the
+ * original caller. */
+
+/* Calls the guest routine at `handler` as `mov lr, pc; bx r1` does:
+ * r0 = hit element, r1 = routine address. r7 and the other registers are untouched. */
+static void call_attack_handler_battle_aiAttackDispatch_810BFB8(u32 handler, u32 hitElement) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = hitElement;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* attackVars is the AI attack-variables block (r7). The table entry is found at
+ * A_off_810BFCC + HitElement, as in the original's byte-offset ldr. */
+static void run_attack_dispatch(u32 attackVars) {
+    u8 hitElement = LD8(attackVars + oAIAttackVars_HitElement);
+    u32 handler = LD32(A_off_810BFCC + hitElement);
+    call_attack_handler_battle_aiAttackDispatch_810BFB8(handler, hitElement);
+}
+
+/* battle_aiAttackDispatch_810BFB8: inputs r7 (lr = return address). The callee
+ * clobbers lr, so it is saved and restored before returning to the caller. */
+Next battle_aiAttackDispatch_810BFB8(void) {
+    u32 returnAddress = LR;
+    run_attack_dispatch(R7);
+    LR = returnAddress;
     RETURN_TO_CALLER();
 }
 

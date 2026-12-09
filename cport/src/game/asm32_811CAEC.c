@@ -1370,6 +1370,63 @@ Next battleObject_beastSp_update_811E2B4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7; } call_battle_checkScenarioEffectActive_8142190_result;
+/* register form: generated wrapper: battle_checkScenarioEffectActive_8142190 has no typed C interface yet */
+static inline call_battle_checkScenarioEffectActive_8142190_result call_battle_checkScenarioEffectActive_8142190(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_checkScenarioEffectActive_8142190);
+    return (call_battle_checkScenarioEffectActive_8142190_result){ R0, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: sprite_setUnk0x2c has no typed C interface yet */
+static inline void call_sprite_setUnk0x2c_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setUnk0x2c);
+}
+
+/* Result of clearing scenario-effect bits: the new flag mask, and the sprite register as the
+ * last callee left it (the original passes r5 on to sprite_setUnk0x2c after the calls). */
+typedef struct {
+    u32 flags;
+    u32 sprite;
+} scenario_flags_state;
+
+/* Logical shift right by the low byte of `amount`; shifts of 32 or more give 0. */
+static u32 lsr_by_low_byte(u32 value, u32 amount) {
+    u32 shift = amount & 0xFF;
+    return shift >= 32 ? 0 : value >> shift;
+}
+
+/* Checks scenario effect `effect`. Its result selects the bit (bit_base >> result) that is
+ * cleared from the sprite flag mask. */
+static scenario_flags_state clear_effect_bit(scenario_flags_state state, u32 effect, u32 bit_base) {
+    call_battle_checkScenarioEffectActive_8142190_result check =
+        call_battle_checkScenarioEffectActive_8142190(effect);
+    state.flags &= ~lsr_by_low_byte(bit_base, check.r0);
+    state.sprite = check.r5;
+    return state;
+}
+
+/* Starts from the full mask 0x0FFFFFFF, clears one bit per scenario effect, and applies the
+ * result to the sprite. */
+static void update_sprite_unk_0x2c_from_scenario_flags(u32 sprite) {
+    scenario_flags_state state = { 0x0FFFFFFF, sprite };
+    state = clear_effect_bit(state, 0, 1u << 27);
+    state = clear_effect_bit(state, 1, 1u << 20);
+    state = clear_effect_bit(state, 2, 1u << 13);
+    state = clear_effect_bit(state, 3, 1u << 6);
+    call_sprite_setUnk0x2c_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314(state.flags, state.sprite);
+}
+
+/* 0811E314: inputs r5 (sprite); no outputs. */
+Next battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314(void) {
+    update_sprite_unk_0x2c_from_scenario_flags(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_dispatchCurStateAction_811E360 ── */
 /* Call the guest handler at `target` (a Thumb address from the table, bit 0 set).
  * The original passes the target in r0 and branches with lr set to the return point.

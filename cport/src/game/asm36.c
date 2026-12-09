@@ -3949,6 +3949,114 @@ Next sub_81345FC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_updateShieldOrStatusEffect_813468C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result;
+/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
+static inline call_battleObject_queueOamFromTableRow_811FAF4_result call_battleObject_queueOamFromTableRow_811FAF4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
+    return (call_battleObject_queueOamFromTableRow_811FAF4_result){ R0, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1; bool v; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result;
+/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battleObject_advanceAnimTableBy0xFF_8120CC8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result){ R0, R1, OVERFLOW_FLAG() };
+}
+
+#define SHIELD_OBJECT_HEIGHT_FIELD 0x18      /* s16 in the object, in units of 8 */
+#define SHIELD_OAM_PARAMS          0x20003
+#define SHIELD_FRAME_MASK          0xF       /* low nibble of the animation state byte */
+
+typedef struct {
+    u32 state;              /* new animation state byte (r0) */
+    u32 shifted_timer;      /* new timer, shifted into the high nibble (r1) */
+    u32 state_offset;       /* offset of the state byte in the object (r2) */
+    u32 sprite_table;       /* caller's r4, preserved across the sprite queue call */
+    u32 flag_a, flag_b;     /* addends that reproduce the final C and V flags */
+} ShieldEffectUpdate;
+
+/* Draw a battle object's shield / status effect sprite and tick its animation.
+ * The state byte at object + state_offset holds the frame in its low nibble and
+ * a countdown in its high nibble.  y_offset_field is the offset of an optional
+ * u16 in the object that moves the sprite in steps of 16 (0 = none). */
+static ShieldEffectUpdate update_shield_effect(u32 height, u32 base_position, u32 y_offset_field,
+                                               u32 state_offset, u32 sprite_table, u32 object,
+                                               u32 sprite_attr) {
+    ShieldEffectUpdate result;
+
+    /* Pack the sprite position: adjusted height on top, base position plus offset below */
+    s32 object_height = LDS16(object + SHIELD_OBJECT_HEIGHT_FIELD);
+    u32 upper = (height - ((u32)object_height << 3)) << 16;
+
+    u32 extra = 0;
+    if (y_offset_field != 0)
+        extra = LD16(object + y_offset_field);
+    u32 position = upper | (base_position + extra * 16);
+
+    u32 state = LD8(object + state_offset);
+    u32 drawn = call_battleObject_queueOamFromTableRow_811FAF4(
+        position, SHIELD_OAM_PARAMS, state & SHIELD_FRAME_MASK, sprite_table, sprite_attr).r0;
+
+    /* Count down; when the timer runs out, step to the next animation entry */
+    u32 timer = (state >> 4) - 1;
+    bool overflow = false;
+    if (timer == 0) {
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8_result next =
+            call_battleObject_advanceAnimTableBy0xFF_8120CC8(drawn, A_dword_81331FC);
+        ST8(object + state_offset, next.r0);
+        timer = next.r1;
+        overflow = next.v;
+    }
+
+    /* Keep the frame nibble and store the new timer above it */
+    u32 frame = LD8(object + state_offset) & SHIELD_FRAME_MASK;
+    result.shifted_timer = timer << 4;
+    result.state = frame | result.shifted_timer;
+    result.state_offset = state_offset;
+    result.sprite_table = sprite_table;
+    ST8(object + state_offset, result.state);
+
+    /* Callers see C from the timer shift and V from the countdown or the table advance */
+    bool carry = (timer >> 28) & 1;
+    if (carry && overflow) {
+        result.flag_a = 0x80000000;
+        result.flag_b = 0x80000000;
+    } else if (carry) {
+        result.flag_a = 0xFFFFFFFF;
+        result.flag_b = 1;
+    } else if (overflow) {
+        result.flag_a = 0x7FFFFFFF;
+        result.flag_b = 1;
+    } else {
+        result.flag_a = 0;
+        result.flag_b = 0;
+    }
+    return result;
+}
+
+/* battleObject_updateShieldOrStatusEffect_813468C(r0 = height, r1 = base position,
+ * r2 = y offset field, r3 = state byte offset, r4 = sprite table, r5 = object,
+ * r6 = sprite attribute) */
+Next battleObject_updateShieldOrStatusEffect_813468C(void) {
+    ShieldEffectUpdate update = update_shield_effect(R0, R1, R2, R3, R4, R5, R6);
+    R0 = update.state;
+    R1 = update.shifted_timer;
+    R2 = update.state_offset;
+    R3 = SHIELD_FRAME_MASK, R4 = update.sprite_table;   /* r4 is preserved */
+    SET_FLAGS_ADD(update.flag_a, update.flag_b);        /* C and V */
+    SET_FLAGS_NZ(update.state);                         /* N and Z */
+    RETURN_TO_CALLER();
+}
+
 /* ── copyBackgroundTiles_sub_813471C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
@@ -4297,6 +4405,91 @@ static void battle_align_check(u32 obj, u32 row_off, u32 cur_x, u32 cur_y,
 /* battle_alignRowCheck_81348DC(r0=row_off r1=cur_x r2=cur_y r3=flag_obj r4=threshold r5=obj) */
 Next battle_alignRowCheck_81348DC(void) {
     battle_align_check(R5, R0, R1, R2, R3, R4);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_aiCheckPanelRangeAndDoAttack_8134930 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_battleObject_setFlags6Bit_81171F4_result;
+/* register form: generated wrapper: battleObject_setFlags6Bit_81171F4 has no typed C interface yet */
+static inline call_battleObject_setFlags6Bit_81171F4_result call_battleObject_setFlags6Bit_81171F4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battleObject_setFlags6Bit_81171F4);
+    return (call_battleObject_setFlags6Bit_81171F4_result){ R2 };
+}
+
+typedef struct { u32 r5; } call_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4_result;
+/* register form: generated wrapper: battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4 has no typed C interface yet */
+static inline call_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4_result call_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4);
+    return (call_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4_result){ R5 };
+}
+
+/* Result of the panel check: the r2 and r5 values the original leaves behind. */
+typedef struct {
+    u32 r2;
+    u32 r5;
+} AiPanelResult;
+
+/* Check whether the object's panel slot (selected by index) is active and whether
+ * the object's cell position lies within maxRange of the target. If it does, the
+ * object is placed at the target and the attack is armed; otherwise the attack flag
+ * is set. Mutable object fields are read from `obj` (the r5 base).
+ *   cellPosOffset: halfword field offset of the object's cell position
+ *   targetX, targetY: target coordinates (x is scaled and offset into the sprite origin)
+ *   index: slot index (selects the flag bit and the position field)
+ *   maxRange: caller's r4, the allowed distance
+ *   attackParam: caller's r7, passed to the attack helpers */
+static AiPanelResult ai_checkPanelRangeAndAttack(u32 cellPosOffset, u32 targetX, u32 targetY,
+                                                 u32 index, u32 maxRange, u32 obj,
+                                                 u32 attackParam) {
+    AiPanelResult res;
+    u32 offset = index << 2;
+    u32 slotMask = LD32(A_byte_8134994 + offset);
+    u32 slotPosField;
+    u32 panelValue;
+    u32 cellPos;
+    u32 diff;
+    u32 ownerX;
+    u32 spriteX;
+    u32 spriteY;
+
+    /* Without the slot's bit set, nothing happens; r2 keeps the slot offset. */
+    res.r2 = offset;
+    res.r5 = obj;
+    if ((LD32(obj + 0x4C) & slotMask) == 0)
+        return res;
+
+    slotPosField = LD32(A_off_81349A0 + offset);
+    panelValue = LD32(obj + slotPosField);
+    cellPos = LD16(obj + cellPosOffset);
+    diff = panelValue - cellPos;
+
+    /* Out of range (below the cell, or too far): arm the attack flag and stop. */
+    if ((s32)panelValue < (s32)cellPos || (s32)diff > (s32)maxRange) {
+        res.r2 = call_battleObject_setFlags6Bit_81171F4(1, attackParam).r2;
+        return res;
+    }
+
+    /* In range: move the object to the target and clear the attack flag. */
+    ownerX = (u32)LDS16(obj + 0x18) << 3;
+    spriteX = targetX - ownerX;
+    spriteY = targetY + (diff << 4);
+    res.r5 = call_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4(
+                 spriteX, spriteY, attackParam).r5;
+    res.r2 = call_battleObject_setFlags6Bit_81171F4(0, attackParam).r2;
+    return res;
+}
+
+/* battle_aiCheckPanelRangeAndDoAttack_8134930(r0..r7 as contract) -> r2, r5 */
+Next battle_aiCheckPanelRangeAndDoAttack_8134930(void) {
+    AiPanelResult res = ai_checkPanelRangeAndAttack(R0, R1, R2, R3, R4, R5, R7);
+    R2 = res.r2;
+    R5 = res.r5;
     RETURN_TO_CALLER();
 }
 

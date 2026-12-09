@@ -618,6 +618,106 @@ Next initWorkArea5Entries_80467D8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_updateSpriteGfxForAll_8046854 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_battleObject_updateHitboxPanelOverlap_804692C_result;
+/* register form: generated wrapper: battleObject_updateHitboxPanelOverlap_804692C has no typed C interface yet */
+static inline call_battleObject_updateHitboxPanelOverlap_804692C_result call_battleObject_updateHitboxPanelOverlap_804692C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_updateHitboxPanelOverlap_804692C);
+    return (call_battleObject_updateHitboxPanelOverlap_804692C_result){ R3 };
+}
+
+typedef struct { u32 r3, r8, r9, r10, r11, r12; } call_sprite_loadPalette_8002818_result;
+/* register form: generated wrapper: sprite_loadPalette_8002818 has no typed C interface yet */
+static inline call_sprite_loadPalette_8002818_result call_sprite_loadPalette_8002818(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadPalette_8002818);
+    return (call_sprite_loadPalette_8002818_result){ R3, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3; } call_sprite_loadAnimFrameTiles_8002874_result;
+/* register form: generated wrapper: sprite_loadAnimFrameTiles_8002874 has no typed C interface yet */
+static inline call_sprite_loadAnimFrameTiles_8002874_result call_sprite_loadAnimFrameTiles_8002874(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimFrameTiles_8002874);
+    return (call_sprite_loadAnimFrameTiles_8002874_result){ R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; } call_sprite_queueFramePiecesViaSub_8002694_result;
+/* register form: generated wrapper: sprite_queueFramePiecesViaSub_8002694 has no typed C interface yet */
+static inline call_sprite_queueFramePiecesViaSub_8002694_result call_sprite_queueFramePiecesViaSub_8002694(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_queueFramePiecesViaSub_8002694);
+    return (call_sprite_queueFramePiecesViaSub_8002694_result){ R0, R1, R2, R3 };
+}
+
+/* battleObject_updateSpriteGfxForAll_8046854: 08046854-080468BA THUMB, bn6f asm03_2.s:1228
+ * Walks the five battle objects at byte_2011860 (stride 0x58). For each active object it
+ * runs the hitbox/panel overlap check, loads palette and animation tiles as its flags
+ * allow, then queues its sprite pieces. The sprite calls clobber r4-r9 and r12, so the
+ * caller's values are passed in and handed back unchanged.
+ *   inputs:  lr
+ *   outputs: r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12
+ *   clobbers (unused by callers): nz c v r0 r1 lr
+ *   preserved: r4 r5 r6 r7 r8 r9 r12 */
+
+#define BOBJ_COUNT          5
+#define BOBJ_STRIDE         0x58
+#define BOBJ_SPRITE_OFFSET  0x20   /* sprite sub-struct inside each battle object */
+
+enum {
+    BOBJ_FLAG_ACTIVE        = 0x02, /* object takes part in the sprite update */
+    BOBJ_FLAG_LOAD_ANIM     = 0x20, /* load animation frame tiles */
+    BOBJ_FLAG_NO_PALETTE    = 0x80, /* skip the palette load only */
+    BOBJ_FLAG_NO_ANIM_LOAD  = 0x40, /* skip palette load and animation tiles */
+};
+
+/* Registers the original saves on the stack and restores before returning. */
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r12;
+} SavedRegs;
+
+/* Update the sprite graphics of one battle object. flags is the object's flag byte
+ * as read before the hitbox check. */
+static void update_object_sprite_gfx(u32 obj, u32 flags) {
+    u32 sprite = obj + BOBJ_SPRITE_OFFSET;
+
+    call_battleObject_updateHitboxPanelOverlap_804692C(sprite);
+
+    if (!(flags & BOBJ_FLAG_NO_ANIM_LOAD)) {
+        if (!(flags & BOBJ_FLAG_NO_PALETTE))
+            call_sprite_loadPalette_8002818(sprite);
+        if (flags & BOBJ_FLAG_LOAD_ANIM)
+            call_sprite_loadAnimFrameTiles_8002874(sprite);
+    }
+
+    call_sprite_queueFramePiecesViaSub_8002694(0, 0, sprite);
+}
+
+static SavedRegs battleObject_updateSpriteGfxForAll(SavedRegs caller) {
+    u32 obj = A_byte_2011860;
+
+    for (u32 i = 0; i < BOBJ_COUNT; i++, obj += BOBJ_STRIDE) {
+        u32 flags = LD8(obj);
+        if (flags & BOBJ_FLAG_ACTIVE)
+            update_object_sprite_gfx(obj, flags);
+    }
+
+    return caller;
+}
+
+/* Thin adapter: r4-r9 and r12 come back as the caller left them. */
+Next battleObject_updateSpriteGfxForAll_8046854(void) {
+    SavedRegs saved = { R4, R5, R6, R7, R8, R9, R12 };
+    SavedRegs out = battleObject_updateSpriteGfxForAll(saved);
+    R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
+    R8 = out.r8, R9 = out.r9, R12 = out.r12;
+    RETURN_TO_CALLER();
+}
+
 /* ── initWorkArea5_80468BA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_sub_8046900_result;

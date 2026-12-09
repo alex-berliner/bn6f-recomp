@@ -961,6 +961,94 @@ Next object_updateSpritePaused(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_updateSpriteAnimIfChanged_801BCD0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battleObject_updateSpriteAnimIfChanged_801BCD0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r4, r5; } call_sprite_loadAnimationData_result_battleObject_updateSpriteAnimIfChanged_801BCD0;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battleObject_updateSpriteAnimIfChanged_801BCD0 call_sprite_loadAnimationData_battleObject_updateSpriteAnimIfChanged_801BCD0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battleObject_updateSpriteAnimIfChanged_801BCD0){ R4, R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0 call_sprite_update_battleObject_updateSpriteAnimIfChanged_801BCD0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battleObject_updateSpriteAnimIfChanged_801BCD0: 0801BCD0-0801BCF4 THUMB, bn6f asm00_2.s:27348
+ *
+ * If the object's header flag bit 3 is set, skip the animation work. Otherwise, when the
+ * current animation differs from the last one applied, load the new animation, remember it,
+ * and then update the sprite.
+ *
+ * Returns r0, r1, and a flagResult whose N and Z match the last flag-setting instruction.
+ * C and V are not set here: the early path leaves them as they were on entry, and the update
+ * path leaves them as sprite_update left them.
+ */
+
+#define OBJECT_FLAG_SKIP_ANIM 0x08  /* header flag bit: skip the animation update */
+
+typedef struct {
+    u32 r0Value;     /* value r0 holds on return */
+    u32 r1Value;     /* value r1 holds on return */
+    u32 flagResult;  /* result whose N and Z match the flags left by the last flag-setting instruction */
+} AnimUpdateResult;
+
+static AnimUpdateResult battleObject_updateSpriteAnimIfChanged(u32 obj) {
+    AnimUpdateResult res;
+    u8 objFlags = LD8(obj + oObjectHeader_Flags);
+
+    /* Skip path: TST left a nonzero result (bit 3 set), so N=0 and Z=0. */
+    if (objFlags & OBJECT_FLAG_SKIP_ANIM) {
+        res.r0Value = objFlags;
+        res.r1Value = OBJECT_FLAG_SKIP_ANIM;
+        res.flagResult = OBJECT_FLAG_SKIP_ANIM;
+        return res;
+    }
+
+    /* Apply the new animation only when it differs from the last one applied. */
+    u8 curAnim = LD8(obj + oBattleObject_CurAnim);
+    u8 curAnimCopy = LD8(obj + oBattleObject_CurAnimCopy);
+    if (curAnim != curAnimCopy) {
+        call_sprite_setAnimation_battleObject_updateSpriteAnimIfChanged_801BCD0(curAnim, obj);
+        call_sprite_loadAnimationData_battleObject_updateSpriteAnimIfChanged_801BCD0(obj);
+        ST8(obj + oBattleObject_CurAnimCopy, LD8(obj + oBattleObject_CurAnim));
+    }
+
+    call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0 upd = call_sprite_update_battleObject_updateSpriteAnimIfChanged_801BCD0(obj);
+    res.r0Value = upd.r0;
+    res.r1Value = upd.r1;
+    /* Encode N and Z of the sprite_update result so SET_FLAGS_NZ reproduces them:
+     * N set gives bit 31; Z set gives zero; neither gives a nonzero value with bit 31 clear. */
+    if (upd.n)
+        res.flagResult = 0x80000000u;
+    else if (upd.z)
+        res.flagResult = 0;
+    else
+        res.flagResult = 1;
+    return res;
+}
+
+/* battleObject_updateSpriteAnimIfChanged_801BCD0(r5 = object) -> r0 r1 nz c v */
+Next battleObject_updateSpriteAnimIfChanged_801BCD0(void) {
+    AnimUpdateResult res = battleObject_updateSpriteAnimIfChanged(R5);
+    R0 = res.r0Value;
+    R1 = res.r1Value;
+    SET_FLAGS_NZ(res.flagResult);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_animationAndSpriteUpdate_801BCF4 ── */
 /* Bits of oObjectHeader_Flags that gate the per-frame sprite update. */
 enum {
