@@ -3545,6 +3545,192 @@ Next startScreen_DecrementPressStartPauseAnimationTimer(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── startScreen_AnimatePressStart_803E978 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_startScreen_TstZero_result;
+/* register form: generated wrapper: startScreen_TstZero has no typed C interface yet */
+static inline call_startScreen_TstZero_result call_startScreen_TstZero(void) {
+    GUEST_CALL(startScreen_TstZero);
+    return (call_startScreen_TstZero_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_startScreen_runJumpTable_813DA94_result;
+/* register form: generated wrapper: startScreen_runJumpTable_813DA94 has no typed C interface yet */
+static inline call_startScreen_runJumpTable_813DA94_result call_startScreen_runJumpTable_813DA94(void) {
+    GUEST_CALL(startScreen_runJumpTable_813DA94);
+    return (call_startScreen_runJumpTable_813DA94_result){ R0, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1; bool z, n; } call_test0x200bc50_0x5_813D60C_result;
+/* register form: generated wrapper: test0x200bc50_0x5_813D60C has no typed C interface yet */
+static inline call_test0x200bc50_0x5_813D60C_result call_test0x200bc50_0x5_813D60C(void) {
+    GUEST_CALL(test0x200bc50_0x5_813D60C);
+    return (call_test0x200bc50_0x5_813D60C_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_stopMode_result;
+/* register form: generated wrapper: rfu_REQ_stopMode has no typed C interface yet */
+static inline call_rfu_REQ_stopMode_result call_rfu_REQ_stopMode(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(rfu_REQ_stopMode);
+    return (call_rfu_REQ_stopMode_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { bool z, n; } call_notZero_eByte200AD04_result;
+/* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
+static inline call_notZero_eByte200AD04_result call_notZero_eByte200AD04(void) {
+    GUEST_CALL(notZero_eByte200AD04);
+    return (call_notZero_eByte200AD04_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2; } call_clear_e200AD04_result;
+/* register form: generated wrapper: clear_e200AD04 has no typed C interface yet */
+static inline call_clear_e200AD04_result call_clear_e200AD04_startScreen_AnimatePressStart_803E978(void) {
+    GUEST_CALL(clear_e200AD04);
+    return (call_clear_e200AD04_result){ R2 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_resetStateForNewBattle_803F6B0_result;
+/* register form: generated wrapper: battle_resetStateForNewBattle_803F6B0 has no typed C interface yet */
+static inline call_battle_resetStateForNewBattle_803F6B0_result call_battle_resetStateForNewBattle_803F6B0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_resetStateForNewBattle_803F6B0);
+    return (call_battle_resetStateForNewBattle_803F6B0_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_sub_803F50C_result;
+/* register form: generated wrapper: sub_803F50C has no typed C interface yet */
+static inline call_sub_803F50C_result call_sub_803F50C(void) {
+    GUEST_CALL(sub_803F50C);
+    return (call_sub_803F50C_result){ R1 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_battle_getLinkStateCode_803F560_result;
+/* register form: generated wrapper: battle_getLinkStateCode_803F560 has no typed C interface yet */
+static inline call_battle_getLinkStateCode_803F560_result call_battle_getLinkStateCode_803F560(u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_getLinkStateCode_803F560);
+    return (call_battle_getLinkStateCode_803F560_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1; } call_setByte_200AD04_803F4EC_result;
+/* register form: generated wrapper: setByte_200AD04_803F4EC has no typed C interface yet */
+static inline call_setByte_200AD04_803F4EC_result call_setByte_200AD04_803F4EC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(setByte_200AD04_803F4EC);
+    return (call_setByte_200AD04_803F4EC_result){ R1 };
+}
+
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_startScreen_AnimatePressStart_803E978;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_startScreen_AnimatePressStart_803E978 call_TestEventFlagFromImmediate_startScreen_AnimatePressStart_803E978(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_startScreen_AnimatePressStart_803E978){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline void call_SetEventFlagFromImmediate_startScreen_AnimatePressStart_803E978(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+}
+
+typedef struct { u32 r1, r3; } call_ClearEventFlagFromImmediate_result;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result){ R1, R3 };
+}
+
+/* Offsets into eStartScreenAnimationControl200B1A0 */
+#define START_ANIM_LINK_INIT_DONE  1   /* set once the link battle state has been reset */
+#define START_ANIM_STOP_FLAG       2   /* set when the wireless check reports 1 */
+
+#define LINK_COUNTDOWN             (A_word_200AD04 + 2)
+
+/* Per-frame link/wireless handling while "PRESS START" is animating.
+ * Returns 1 or 0; the caller branches on whether it is zero. */
+static u32 animate_press_start(void) {
+    const u32 control = A_eStartScreenAnimationControl200B1A0;
+
+    if (!call_startScreen_TstZero().z)
+        return 1;
+
+    call_startScreen_runJumpTable_813DA94_result jump = call_startScreen_runJumpTable_813DA94();
+    u32 r8 = jump.r8, r9 = jump.r9, r11 = jump.r11, r12 = jump.r12;
+
+    if (jump.r0 == 0) {
+        call_test0x200bc50_0x5_813D60C_result wireless = call_test0x200bc50_0x5_813D60C();
+        if (wireless.z)
+            return 1;
+
+        call_rfu_REQ_stopMode_result stop =
+            call_rfu_REQ_stopMode(jump.r6, jump.r7, r8, r9, r11, r12);
+        if (wireless.r0 == 1) {
+            ST8(control + START_ANIM_STOP_FLAG, 1);
+            return 0;
+        }
+        r8 = stop.r8;
+        r9 = stop.r9;
+        r11 = stop.r11;
+        r12 = stop.r12;
+    }
+
+    /* first time through with nothing pending: reset the link battle state */
+    if (call_notZero_eByte200AD04().z && LD8(control + START_ANIM_LINK_INIT_DONE) == 0) {
+        ST8(control + START_ANIM_LINK_INIT_DONE, 1);
+        call_clear_e200AD04_startScreen_AnimatePressStart_803E978();
+        call_battle_resetStateForNewBattle_803F6B0(0);
+        call_sub_803F50C();
+        return 1;
+    }
+
+    u32 link_ready = 1;
+    if (!call_battle_getLinkStateCode_803F560(link_ready, control, r8, r9, r11, r12).z) {
+        /* link state code is nonzero: wait out the countdown first */
+        u32 countdown = LD16(LINK_COUNTDOWN);
+        link_ready = 0;
+        if (countdown != 0) {
+            ST16(LINK_COUNTDOWN, countdown - 1);
+            return 1;
+        }
+    }
+
+    call_setByte_200AD04_803F4EC(link_ready);
+
+    /* EVENT_1E3 set: set EVENT_7A and clear EVENT_7B */
+    if (link_ready && !call_TestEventFlagFromImmediate_startScreen_AnimatePressStart_803E978(1, 0xE3).z) {
+        call_SetEventFlagFromImmediate_startScreen_AnimatePressStart_803E978(0, 0x7A);
+        call_ClearEventFlagFromImmediate(0, 0x7B);
+    }
+    return 0;
+}
+
+/* startScreen_AnimatePressStart_803E978() -> nz; r4-r7 are preserved */
+Next startScreen_AnimatePressStart_803E978(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    SET_FLAGS_NZ(animate_press_start());
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── runPendingWorkIfFlagged_803EA1C ── */
 /* runPendingWorkIfFlagged_803EA1C: service the pending work flagged by byte_200AD04.
  * If notZero_eByte200AD04 reports the flag byte is non-zero, run

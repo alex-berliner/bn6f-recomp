@@ -1667,6 +1667,77 @@ Next ai_attackAimAtTargetPanel_8110840(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_runElementAttackUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_object_clearCollisionRegion_result;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result call_object_clearCollisionRegion(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r3; } call_battle_refreshCollisionRegionOnPanelChange_result;
+/* register form: generated wrapper: battle_refreshCollisionRegionOnPanelChange has no typed C interface yet */
+static inline call_battle_refreshCollisionRegionOnPanelChange_result call_battle_refreshCollisionRegionOnPanelChange(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_refreshCollisionRegionOnPanelChange);
+    return (call_battle_refreshCollisionRegionOnPanelChange_result){ R1, R3 };
+}
+
+typedef struct {
+    u32 r1;
+    u32 r3;
+} ElementAttackResult;
+
+/* Call one element handler from the jump table. The handler may read r0 (the
+ * table offset) and r1 (its own address), so both are set as the original left them.
+ * The original saves r4-r7 around the whole function, so the registers that must
+ * come back unchanged are restored after the handler runs. */
+/* register form: indirect call through a code address read from a jump table */
+static void call_element_handler(u32 handler, u32 tableOffset) {
+    u32 savedR4 = R4;
+    u32 savedR6 = R6;
+    u32 savedR7 = R7;
+    R0 = tableOffset;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+    R4 = savedR4;
+    R6 = savedR6;
+    R7 = savedR7;
+}
+
+/* Per-frame update for an elemental attack: drop the collision region if the
+ * object was hit by a flagged collision, run the handler for the current hit
+ * element, then refresh the collision region for the panel it now stands on. */
+static ElementAttackResult run_element_attack_update(u32 object, u32 attackVars) {
+    ElementAttackResult result;
+    u32 collisionData = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 collisionFlags = LD32(collisionData + oCollisionData_FlagsFromCollision);
+
+    if (collisionFlags != 0 && (collisionFlags & 0xC000000) != 0) {
+        call_object_clearCollisionRegion(object);
+    }
+
+    u32 element = LD8(attackVars + oAIAttackVars_HitElement);
+    u32 handler = LD32(A_off_81108B4 + element);
+    call_element_handler(handler, element);
+
+    call_battle_refreshCollisionRegionOnPanelChange_result refreshed =
+        call_battle_refreshCollisionRegionOnPanelChange(object);
+    result.r1 = refreshed.r1;
+    result.r3 = refreshed.r3;
+    return result;
+}
+
+/* ai_runElementAttackUpdate(r5 = battle object, r7 = AI attack vars) -> r1, r3 */
+Next ai_runElementAttackUpdate(void) {
+    ElementAttackResult result = run_element_attack_update(R5, R7);
+    R1 = result.r1;
+    R3 = result.r3;
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_panelChargeStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_getFrontDirection_result_ai_panelChargeStep;
@@ -9937,6 +10008,38 @@ Next sprite_setStructHalfwordPairOnThree_8117084(void) {
         }
     }
 
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_setPaletteUnlessFieldsEqual_81170AC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setPalette_result_sprite_setPaletteUnlessFieldsEqual_81170AC;
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline call_sprite_setPalette_result_sprite_setPaletteUnlessFieldsEqual_81170AC call_sprite_setPalette_sprite_setPaletteUnlessFieldsEqual_81170AC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+    return (call_sprite_setPalette_result_sprite_setPaletteUnlessFieldsEqual_81170AC){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sprite_setPaletteUnlessFieldsEqual_81170AC: compares the 16-bit fields at
+ * sprite+0xC and sprite+0xE. Palette 1 is used when they differ, palette 0
+ * when they match. Then sprite_setPalette is called with that palette and
+ * the sprite pointer (r5). */
+static void set_palette_unless_fields_equal(u32 sprite) {
+    u32 palette = 1;
+    u16 first_field = LD16(sprite + 0xC);
+    u16 second_field = LD16(sprite + 0xE);
+
+    if (first_field == second_field)
+        palette = 0;
+
+    call_sprite_setPalette_sprite_setPaletteUnlessFieldsEqual_81170AC(palette, sprite);
+}
+
+/* sprite_setPaletteUnlessFieldsEqual_81170AC: no register outputs. */
+Next sprite_setPaletteUnlessFieldsEqual_81170AC(void) {
+    set_palette_unless_fields_equal(R5);
     RETURN_TO_CALLER();
 }
 

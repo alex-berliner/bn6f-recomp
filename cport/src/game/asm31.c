@@ -9717,6 +9717,139 @@ Next battle_objectUpdateByAction(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_landAndClaimPanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6; } call_object_spawnCollisionRegion_result_object_landAndClaimPanel;
+/* register form: generated wrapper: object_spawnCollisionRegion has no typed C interface yet */
+static inline call_object_spawnCollisionRegion_result_object_landAndClaimPanel call_object_spawnCollisionRegion_object_landAndClaimPanel(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_spawnCollisionRegion);
+    return (call_object_spawnCollisionRegion_result_object_landAndClaimPanel){ R0, R4, R5, R6 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool c, v; } call_object_checkPanelParameters_result;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result call_object_checkPanelParameters(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result){ R0, R1, R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_800D668_result;
+/* register form: generated wrapper: sub_800D668 has no typed C interface yet */
+static inline call_sub_800D668_result call_sub_800D668(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(sub_800D668);
+    return (call_sub_800D668_result){ R0, R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_object_setPanelAlliance_result;
+/* register form: generated wrapper: object_setPanelAlliance has no typed C interface yet */
+static inline call_object_setPanelAlliance_result call_object_setPanelAlliance(u32 r0, u32 r1, u32 r2, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R7 = r7;
+    GUEST_CALL(object_setPanelAlliance);
+    return (call_object_setPanelAlliance_result){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2; bool c, v; } call_object_setPanelAllianceTimerLong_result;
+/* register form: generated wrapper: object_setPanelAllianceTimerLong has no typed C interface yet */
+static inline call_object_setPanelAllianceTimerLong_result call_object_setPanelAllianceTimerLong(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(object_setPanelAllianceTimerLong);
+    return (call_object_setPanelAllianceTimerLong_result){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define LAND_ELEMENT_COLLISION_FLAGS 0x0A05FF01u
+#define OBJECT_FLAG_LANDED_COLLISION 0x10
+#define ACTION_LANDED 4
+
+/* Apply Z velocity; once the object reaches the ground, spawn its landing
+ * collision region, claim the panel for its side if allowed, and switch action. */
+static void land_and_claim_panel(u32 obj) {
+    s32 z = (s32)LD32(obj + oBattleObject_Z);
+    s32 zVelocity = (s32)LD32(obj + oBattleObject_ZVelocity);
+    s32 newZ = z - zVelocity;
+    ST32(obj + oBattleObject_Z, newZ);
+    if (z > zVelocity)
+        return;                                /* still in the air */
+
+    ST32(obj + oBattleObject_Z, 0);
+
+    u32 panelX = LD8(obj + oBattleObject_PanelX);
+    u32 panelY = LD8(obj + oBattleObject_PanelY);
+    u32 element = LD8(obj + oBattleObject_Element);
+    u32 z0 = LD32(obj + oBattleObject_Z);
+    u32 damageDisabler = LD32(obj + oBattleObject_DamageAndStaminaDamageCounterDisabler);
+
+    call_object_spawnCollisionRegion_result_object_landAndClaimPanel region =
+        call_object_spawnCollisionRegion_object_landAndClaimPanel(panelX, panelY, element, z0,
+                                         LAND_ELEMENT_COLLISION_FLAGS, obj, damageDisabler, 1);
+    if (region.r0 != 0) {
+        u32 flags = LD8(region.r0 + oObjectHeader_Flags);
+        ST8(region.r0 + oObjectHeader_Flags, flags | OBJECT_FLAG_LANDED_COLLISION);
+    }
+
+    panelX = LD8(obj + oBattleObject_PanelX);
+    panelY = LD8(obj + oBattleObject_PanelY);
+    u32 alliance = LD8(obj + oBattleObject_Alliance);
+    u32 entry = A_byte_80C6514 + (alliance << 3);
+    u32 param2 = LD32(entry + 4);
+    u32 param3 = LD32(entry);
+
+    call_object_checkPanelParameters_result check =
+        call_object_checkPanelParameters(panelX, panelY, param2, param3);
+    if (check.r0 != 0) {
+        panelX = LD8(obj + oBattleObject_PanelX);
+        panelY = LD8(obj + oBattleObject_PanelY);
+        alliance = LD8(obj + oBattleObject_Alliance);
+
+        call_sub_800D668_result other =
+            call_sub_800D668(panelX, panelY, alliance ^ 1,
+                             LAND_ELEMENT_COLLISION_FLAGS, obj, damageDisabler, entry);
+        if (other.r0 != 0) {
+            panelX = LD8(obj + oBattleObject_PanelX);
+            panelY = LD8(obj + oBattleObject_PanelY);
+            u32 param1 = LD8(obj + oBattleObject_Param1);
+            call_object_setPanelAlliance(panelX, panelY, param1, entry);
+            call_object_setPanelAllianceTimerLong(panelX);
+        }
+    }
+
+    ST8(obj + oBattleObject_CurAction, ACTION_LANDED);
+}
+
+/* object_landAndClaimPanel(r5 = battle object) -> r5 (unchanged)
+ * r4, r6, r7 are preserved like the original's push/pop. */
+Next object_landAndClaimPanel(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+    land_and_claim_panel(R5);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_PlayHurtAnimAndSetAction8_80C6524 ── */
 /* battleObject_PlayHurtAnimAndSetAction8_80C6524(r5 = battle object):
  * Switch the object to animation 1, play sound effect 0xA2, and set its

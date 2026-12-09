@@ -1119,6 +1119,101 @@ Next chatbox_animateWindowOpen(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_updateSlideInCutscene ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n, v; } call_TestEventFlagFromImmediate_result_sprite_updateSlideInCutscene;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_sprite_updateSlideInCutscene call_TestEventFlagFromImmediate_sprite_updateSlideInCutscene(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_sprite_updateSlideInCutscene){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_sprite_setPositionForIdRange3_8119854_result_sprite_updateSlideInCutscene;
+/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
+static inline call_sprite_setPositionForIdRange3_8119854_result_sprite_updateSlideInCutscene call_sprite_setPositionForIdRange3_8119854_sprite_updateSlideInCutscene(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
+    return (call_sprite_setPositionForIdRange3_8119854_result_sprite_updateSlideInCutscene){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_sprite_updateSlideInCutscene;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_sprite_updateSlideInCutscene call_entity_runAllUpdateHandlers_80465BC_sprite_updateSlideInCutscene(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_sprite_updateSlideInCutscene){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r8, r9, r10, r11, r12; bool c, v; } call_battle_updateEStructSprites_80465F8_result_sprite_updateSlideInCutscene;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_sprite_updateSlideInCutscene call_battle_updateEStructSprites_80465F8_sprite_updateSlideInCutscene(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_sprite_updateSlideInCutscene){ R1, R2, R3, R4, R5, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sprite_updateSlideInCutscene;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_sprite_updateSlideInCutscene call_chatbox_mask_eFlags2009F38_sprite_updateSlideInCutscene(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_sprite_updateSlideInCutscene){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct {
+    u32 r4;
+    u32 r5;
+    u32 r6;
+    u32 r7;
+    u32 gateFlag;   /* final r0 and flags: 1 unless the chatbox mask flag is set */
+} SlideInCutsceneResult;
+
+/* Close the slide-in offset stored at sprite+4 by 16 (clamped at 0),
+ * then reposition the sprite from it. */
+static void slide_in_step(u32 sprite) {
+    s32 offset = (s32)LD8(sprite + 4) - 0x10;
+    if (offset < 0)
+        offset = 0;
+    ST8(sprite + 4, (u8)offset);
+    /* x = offset - 48 (the original adds 0xFFFFFFD0), y = 0x58, third argument 0 */
+    call_sprite_setPositionForIdRange3_8119854_sprite_updateSlideInCutscene((u32)(offset - 0x30), 0x58, 0);
+}
+
+/* While EVENT_F5 is set, slide the sprite in. Then run the entity and
+ * e-structure update handlers. The original pops r4-r7 on return, so
+ * they come back as they went in. */
+static SlideInCutsceneResult update_slide_in_cutscene(u32 sprite, u32 r4, u32 r6, u32 r7) {
+    SlideInCutsceneResult out;
+
+    /* TestEventFlag: Z is clear when the flag is set */
+    if (!call_TestEventFlagFromImmediate_sprite_updateSlideInCutscene(0, EVENT_F5).z)
+        slide_in_step(sprite);
+
+    call_entity_runAllUpdateHandlers_80465BC_sprite_updateSlideInCutscene();
+    call_battle_updateEStructSprites_80465F8_sprite_updateSlideInCutscene();
+
+    /* Gate is 0 while the chatbox mask flag is set (Z), otherwise 1 */
+    out.gateFlag = call_chatbox_mask_eFlags2009F38_sprite_updateSlideInCutscene(0x80).z ? 0 : 1;
+
+    out.r4 = r4;
+    out.r5 = sprite;
+    out.r6 = r6;
+    out.r7 = r7;
+    return out;
+}
+
+Next sprite_updateSlideInCutscene(void) {
+    SlideInCutsceneResult res = update_slide_in_cutscene(R5, R4, R6, R7);
+    R4 = res.r4;
+    R5 = res.r5;
+    R6 = res.r6;
+    R7 = res.r7;
+    SET_FLAGS_NZ(res.gateFlag);   /* the original's last flag-setting instruction is mov r0, r7 */
+    RETURN_TO_CALLER();
+}
+
 /* ── clearBeastOutState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; } call_ClearEventFlagFromImmediate_result;

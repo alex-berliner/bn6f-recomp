@@ -621,6 +621,81 @@ Next sprite_clearSlot_8002BCC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_setScaleParameters ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r6, r7; bool z, n, c, v; } call_sprite_setAffineTransform_802FE7A_result;
+/* register form: generated wrapper: sprite_setAffineTransform_802FE7A has no typed C interface yet */
+static inline call_sprite_setAffineTransform_802FE7A_result call_sprite_setAffineTransform_802FE7A(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_setAffineTransform_802FE7A);
+    return (call_sprite_setAffineTransform_802FE7A_result){ R0, R1, R2, R3, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sprite_setScaleParameters: 08002C24-08002C52 THUMB, bn6f sprite.s:946
+ * Finds the object's sprite block (the header's high nibble gives its offset).
+ * If the sprite's scale flags (low two bits) are clear, returns the sprite offset
+ * in r3 and does nothing else. Otherwise applies an affine transform using an
+ * index taken from SpriteFlags3, and returns the callee's r3.
+ * The original pops r0-r2 back before the call, so the call receives the
+ * entry values of r0-r2. */
+static u32 set_scale_parameters(u32 arg0, u32 arg1, u32 arg2, u32 object) {
+    u32 sprite_offset = LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0;
+    u32 sprite = object + sprite_offset;
+
+    if ((LD8(sprite + oObjectSprite_SpriteFlags) & 3) == 0)
+        return sprite_offset;
+
+    u32 affine_index = (LD8(sprite + oObjectSprite_SpriteFlags3) & 0x3E) >> 1;
+    return call_sprite_setAffineTransform_802FE7A(arg0, arg1, arg2, affine_index).r3;
+}
+
+/* sprite_setScaleParameters(r0, r1, r2, r5 = object) -> r3
+ * r1/r2 stay as on entry on the early-return path and are left by the callee otherwise.
+ * r5 and r4/r6/r7 are preserved on both paths. */
+Next sprite_setScaleParameters(void) {
+    R3 = set_scale_parameters(R0, R1, R2, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_setObjWindowMode ── */
+/* Set the object-window mode bits (bits 2-3) on an object's sprite block.
+ * Returns r0 = 8 (the value the original leaves in r0), r1 = the new sprite
+ * flags, and r3 = the address of the sprite block. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r3;
+} ObjWindowModeResult;
+
+static ObjWindowModeResult set_obj_window_mode(u32 object) {
+    ObjWindowModeResult result;
+
+    /* The sprite block sits at the object address plus the high nibble of the
+     * header's type/sprite-offset byte, scaled by 16 (the lsr/lsl pair). */
+    u32 sprite = (LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0u) + object;
+
+    /* Clear bits 2-3, then set bit 3 (object-window mode). */
+    u32 flags = LD8(sprite + oObjectSprite_SpriteFlags);
+    flags = (flags & ~0xCu) | 0x8u;
+    ST8(sprite + oObjectSprite_SpriteFlags, flags);
+
+    result.r0 = 0x8u;
+    result.r1 = flags;
+    result.r3 = sprite;
+    return result;
+}
+
+Next sprite_setObjWindowMode(void) {
+    ObjWindowModeResult result = set_obj_window_mode(R5);
+    R0 = result.r0;
+    R1 = result.r1;
+    R3 = result.r3;
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_setAlpha_8002c7a ── */
 /* Sprite flag bits 2-3 hold the alpha mode (sprite_setAlpha clears them before OR-ing new bits in). */
 #define SPRITE_ALPHA_MASK 0x0C
@@ -681,6 +756,58 @@ Next sprite_setAlpha_8002c7a(void) {
     R3 = res.r3;
     SET_FLAGS_CMP(0, res.neg_src);
     SET_FLAGS_NZ(res.r0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_setAlpha ── */
+/* sprite_setAlpha: 08002C7E-08002CB6 THUMB, bn6f sprite.s:1017
+ *   inputs:  r0 r2 r5 r10 lr
+ *   outputs: nz c v r0 r1 r2 r3 r7
+ *   preserved: r7 (saved and restored by the original's push/pop) */
+
+typedef struct {
+    u32 r0, r1, r2, r3;
+    u32 alphaMinus16;   /* alpha - 0x10: the operand the original's NEG set C and V from */
+} SpriteAlphaResult_sprite_setAlpha;
+
+static SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, u32 objectBase, u32 toolkit) {
+    SpriteAlphaResult_sprite_setAlpha res;
+    u32 spriteBase, flags, block, byte0, alphaMinus16;
+
+    /* The sprite block starts at the object header with the low nibble of the type byte cleared. */
+    spriteBase = objectBase + (LD8(objectBase + oObjectHeader_TypeAndSpriteOffset) & 0xF0);
+    flags = LD8(spriteBase + oObjectSprite_SpriteFlags);
+    flags = (flags & ~0x0Cu) | spriteBits;
+    ST8(spriteBase + oObjectSprite_SpriteFlags, flags);
+
+    /* Alpha block in the toolkit. Byte 0 is written twice: first with bits 6-7 cleared, then zeroed
+     * below. The first write is kept so the write sequence matches the original. */
+    block = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    byte0 = LD8(block) & 0x3F;
+    ST8(block, byte0);
+    ST8(block + 2, alpha);
+    alphaMinus16 = alpha - 0x10;
+    ST8(block + 3, 0u - alphaMinus16);
+    ST8(block, 0);
+    ST8(block + 1, 0x3F);
+
+    res.r0 = 0x3F;
+    res.r1 = byte0;
+    res.r2 = 0;
+    res.r3 = block;
+    res.alphaMinus16 = alphaMinus16;
+    return res;
+}
+
+/* sprite_setAlpha(r0 = alpha, r2 = sprite flag bits, r5 = object, r10 = toolkit) -> r0..r3, flags */
+Next sprite_setAlpha(void) {
+    SpriteAlphaResult_sprite_setAlpha res = sprite_set_alpha(R0, R2, R5, R10);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    SET_FLAGS_CMP(0, res.alphaMinus16);  /* C and V as NEG's 0 - (alpha - 0x10) */
+    SET_FLAGS_NZ(R0);                    /* N and Z from the final MOV r0, #0x3F */
     RETURN_TO_CALLER();
 }
 

@@ -3954,6 +3954,131 @@ Next sprite_shieldUpdate_8124DCC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_stage2InitBattleState_8124E7C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6; } call_battleObject_initChipSpriteSlotBuffer_8126818_result_sprite_stage2InitBattleState_8124E7C;
+/* register form: generated wrapper: battleObject_initChipSpriteSlotBuffer_8126818 has no typed C interface yet */
+static inline call_battleObject_initChipSpriteSlotBuffer_8126818_result_sprite_stage2InitBattleState_8124E7C call_battleObject_initChipSpriteSlotBuffer_8126818_sprite_stage2InitBattleState_8124E7C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
+    return (call_battleObject_initChipSpriteSlotBuffer_8126818_result_sprite_stage2InitBattleState_8124E7C){ R5, R6 };
+}
+
+typedef struct { u32 r2, r5, r6; } call_e_setField13_result_sprite_stage2InitBattleState_8124E7C;
+/* register form: generated wrapper: e_setField13 has no typed C interface yet */
+static inline call_e_setField13_result_sprite_stage2InitBattleState_8124E7C call_e_setField13_sprite_stage2InitBattleState_8124E7C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(e_setField13);
+    return (call_e_setField13_result_sprite_stage2InitBattleState_8124E7C){ R2, R5, R6 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r12; } call_sprite_stage2SubmenuHandleInput_result;
+/* register form: generated wrapper: sprite_stage2SubmenuHandleInput has no typed C interface yet */
+static inline call_sprite_stage2SubmenuHandleInput_result call_sprite_stage2SubmenuHandleInput(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_stage2SubmenuHandleInput);
+    return (call_sprite_stage2SubmenuHandleInput_result){ R5, R8, R9, R10, R12 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_runTransition_8125444_result_sprite_stage2InitBattleState_8124E7C;
+/* register form: generated wrapper: battle_runTransition_8125444 has no typed C interface yet */
+static inline call_battle_runTransition_8125444_result_sprite_stage2InitBattleState_8124E7C call_battle_runTransition_8125444_sprite_stage2InitBattleState_8124E7C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_runTransition_8125444);
+    return (call_battle_runTransition_8125444_result_sprite_stage2InitBattleState_8124E7C){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_bg_drawArenaTiles_8125E78_result;
+/* register form: generated wrapper: bg_drawArenaTiles_8125E78 has no typed C interface yet */
+static inline call_bg_drawArenaTiles_8125E78_result call_bg_drawArenaTiles_8125E78(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(bg_drawArenaTiles_8125E78);
+    return (call_bg_drawArenaTiles_8125E78_result){ R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sub_8126524_result;
+/* register form: generated wrapper: sub_8126524 has no typed C interface yet */
+static inline call_sub_8126524_result call_sub_8126524(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8126524);
+    return (call_sub_8126524_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_setStructHalfwordPairOnThree_8117084_result_sprite_stage2InitBattleState_8124E7C;
+/* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
+static inline call_sprite_setStructHalfwordPairOnThree_8117084_result_sprite_stage2InitBattleState_8124E7C call_sprite_setStructHalfwordPairOnThree_8117084_sprite_stage2InitBattleState_8124E7C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
+    return (call_sprite_setStructHalfwordPairOnThree_8117084_result_sprite_stage2InitBattleState_8124E7C){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_sub_812674C_result_sprite_stage2InitBattleState_8124E7C;
+/* register form: generated wrapper: sub_812674C has no typed C interface yet */
+static inline call_sub_812674C_result_sprite_stage2InitBattleState_8124E7C call_sub_812674C_sprite_stage2InitBattleState_8124E7C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_812674C);
+    return (call_sub_812674C_result_sprite_stage2InitBattleState_8124E7C){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueBattleOamEntry_result_sprite_stage2InitBattleState_8124E7C;
+/* register form: generated wrapper: sprite_queueBattleOamEntry has no typed C interface yet */
+static inline call_sprite_queueBattleOamEntry_result_sprite_stage2InitBattleState_8124E7C call_sprite_queueBattleOamEntry_sprite_stage2InitBattleState_8124E7C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_queueBattleOamEntry);
+    return (call_sprite_queueBattleOamEntry_result_sprite_stage2InitBattleState_8124E7C){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sprite_stage2InitBattleState_8124E7C: 08124E7C-08124ED4 THUMB, bn6f asm33.s:3733
+ * Stage-2 battle state init for the battle object passed in r5. Runs the setup
+ * routines, copies two halfword fields, then queues the OAM entry. */
+
+static void init_stage2_battle_state(u32 obj) {
+    /* Reset the chip sprite slot buffer, then set up field 13 with (2, 1). */
+    obj = call_battleObject_initChipSpriteSlotBuffer_8126818_sprite_stage2InitBattleState_8124E7C(0, obj).r5;
+    call_e_setField13_result_sprite_stage2InitBattleState_8124E7C field13 = call_e_setField13_sprite_stage2InitBattleState_8124E7C(2, 1);
+    obj = field13.r5;
+
+    /* Mark the object as stage 2 and copy the two halfword fields. */
+    ST8(obj + 0x0D, 2);
+    ST16(obj + 0x2A, LD16(obj + 0x28));
+    ST16(obj + 0x2E, LD16(obj + 0x2C));
+
+    /* Run the submenu input handler, transition, arena tiles, and the next setup step. */
+    obj = call_sprite_stage2SubmenuHandleInput(0x14, field13.r2, obj).r5;
+    obj = call_battle_runTransition_8125444_sprite_stage2InitBattleState_8124E7C(obj).r5;
+    obj = call_bg_drawArenaTiles_8125E78(obj).r5;
+    obj = call_sub_8126524(obj).r5;
+
+    /* The halfword at +0x26 is used only when the word at +0x60 equals 5. */
+    u32 kind60 = LD32(obj + 0x60);
+    u32 hw26 = 0;
+    if (kind60 == 5)
+        hw26 = LD16(obj + 0x26);
+    obj = call_sprite_setStructHalfwordPairOnThree_8117084_sprite_stage2InitBattleState_8124E7C(kind60, hw26, 4).r5;
+
+    /* The halfword at +0x1C is used only when the word at +0x5C equals 0x27. */
+    u32 kind5C = LD32(obj + 0x5C);
+    u32 hw1C = 0;
+    if (kind5C == 0x27)
+        hw1C = LD16(obj + 0x1C);
+    obj = call_sprite_setStructHalfwordPairOnThree_8117084_sprite_stage2InitBattleState_8124E7C(kind5C, hw1C, 7).r5;
+
+    /* Final setup step, then queue the battle OAM entry. */
+    obj = call_sub_812674C_sprite_stage2InitBattleState_8124E7C(obj).r5;
+    call_sprite_queueBattleOamEntry_sprite_stage2InitBattleState_8124E7C(obj);
+}
+
+Next sprite_stage2InitBattleState_8124E7C(void) {
+    init_stage2_battle_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_runIntro_812508C_812509C ── */
 /* register form: calls battleObject_initChipSpriteSlotBuffer_8126818 outside this file, which has no typed C interface yet */
 static void sub_8126818_reg(u32 arg) {

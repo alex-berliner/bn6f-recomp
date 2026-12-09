@@ -5423,6 +5423,148 @@ Next playerObject_main_80EA460(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── playerObject_update_80EA484 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r8, r9, r10, r11, r12; } call_battleObject_playerAIUpdate_8012E74_result;
+/* register form: generated wrapper: battleObject_playerAIUpdate_8012E74 has no typed C interface yet */
+static inline call_battleObject_playerAIUpdate_8012E74_result call_battleObject_playerAIUpdate_8012E74(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_playerAIUpdate_8012E74);
+    return (call_battleObject_playerAIUpdate_8012E74_result){ R4, R5, R6, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6; } call_battle_naviAI_tick_8013DA0_result;
+/* register form: generated wrapper: battle_naviAI_tick_8013DA0 has no typed C interface yet */
+static inline call_battle_naviAI_tick_8013DA0_result call_battle_naviAI_tick_8013DA0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_naviAI_tick_8013DA0);
+    return (call_battle_naviAI_tick_8013DA0_result){ R4, R5, R6 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_battleObject_processCollisionResultsForPlayer_801AC6C_result;
+/* register form: generated wrapper: battleObject_processCollisionResultsForPlayer_801AC6C has no typed C interface yet */
+static inline call_battleObject_processCollisionResultsForPlayer_801AC6C_result call_battleObject_processCollisionResultsForPlayer_801AC6C(u32 r4, u32 r5, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battleObject_processCollisionResultsForPlayer_801AC6C);
+    return (call_battleObject_processCollisionResultsForPlayer_801AC6C_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_ai_eventuallyRunsAIAttack_801AF44_result;
+/* register form: generated wrapper: ai_eventuallyRunsAIAttack_801AF44 has no typed C interface yet */
+static inline call_ai_eventuallyRunsAIAttack_801AF44_result call_ai_eventuallyRunsAIAttack_801AF44(u32 r0, u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(ai_eventuallyRunsAIAttack_801AF44);
+    return (call_ai_eventuallyRunsAIAttack_801AF44_result){ R4, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4; } call_battle_tickBattleObject_80107D4_result;
+/* register form: generated wrapper: battle_tickBattleObject_80107D4 has no typed C interface yet */
+static inline call_battle_tickBattleObject_80107D4_result call_battle_tickBattleObject_80107D4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_tickBattleObject_80107D4);
+    return (call_battle_tickBattleObject_80107D4_result){ R4 };
+}
+
+typedef struct { u32 r5; } call_battleObject_playerCounterSpawnPinkRingIfReady_80139C4_result;
+/* register form: generated wrapper: battleObject_playerCounterSpawnPinkRingIfReady_80139C4 has no typed C interface yet */
+static inline call_battleObject_playerCounterSpawnPinkRingIfReady_80139C4_result call_battleObject_playerCounterSpawnPinkRingIfReady_80139C4(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battleObject_playerCounterSpawnPinkRingIfReady_80139C4);
+    return (call_battleObject_playerCounterSpawnPinkRingIfReady_80139C4_result){ R5 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_refreshNaviSpritePaletteFromForm_80100EC_result;
+/* register form: generated wrapper: battle_refreshNaviSpritePaletteFromForm_80100EC has no typed C interface yet */
+static inline call_battle_refreshNaviSpritePaletteFromForm_80100EC_result call_battle_refreshNaviSpritePaletteFromForm_80100EC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_refreshNaviSpritePaletteFromForm_80100EC);
+    return (call_battle_refreshNaviSpritePaletteFromForm_80100EC_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isPaused_result_playerObject_update_80EA484;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result_playerObject_update_80EA484 call_battle_isPaused_playerObject_update_80EA484(void) {
+    GUEST_CALL(battle_isPaused);
+    return (call_battle_isPaused_result_playerObject_update_80EA484){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7, r8; bool z, n, c, v; } call_object_presentCollisionData_result;
+/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
+static inline call_object_presentCollisionData_result call_object_presentCollisionData(u32 r1, u32 r5, u32 r8) {
+    R1 = r1;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(object_presentCollisionData);
+    return (call_object_presentCollisionData_result){ R0, R1, R2, R3, R5, R6, R7, R8, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Call a player update handler through the jump table.
+ * register form: the handler is reached through a code address and takes r5 (the player object)
+ * in a register, with r4 still holding the jump table offset as in the original;
+ * it may change r5, so read it back afterwards. */
+static u32 call_player_update_handler(u32 handler, u32 tableOffset, u32 r5) {
+    R4 = tableOffset;
+    R5 = r5;
+    GUEST_CALL_ADDR(handler);
+    return R5;
+}
+
+/* Per-frame update of the player's battle object:
+ * run the AI, collision results and the state handler, tick the object, spawn the
+ * counter's pink ring if ready, refresh the palette, and draw collision data unless paused. */
+static void player_object_update(u32 r5) {
+    call_battleObject_playerAIUpdate_8012E74_result ai = call_battleObject_playerAIUpdate_8012E74(r5);
+    call_battle_naviAI_tick_8013DA0_result navi = call_battle_naviAI_tick_8013DA0(ai.r5);
+    call_battleObject_processCollisionResultsForPlayer_801AC6C_result coll =
+        call_battleObject_processCollisionResultsForPlayer_801AC6C(navi.r4, navi.r5, navi.r6,
+                                                                   ai.r8, ai.r9, ai.r11, ai.r12);
+
+    /* Index into the per-AI jump tables (4 bytes per entry). */
+    u32 aiData = LD32(coll.r5 + oBattleObject_AIDataPtr);
+    u32 tableOffset = (u32)LD8(aiData + oAIData_AIIndex) << 2;
+
+    u32 attackTable = LD32(A_PlayerObjectAIAttackJumptables + tableOffset);
+    call_ai_eventuallyRunsAIAttack_801AF44_result atk =
+        call_ai_eventuallyRunsAIAttack_801AF44(attackTable, tableOffset, coll.r5,
+                                               coll.r8, coll.r9, coll.r11, coll.r12);
+
+    /* Current state handler for this AI. */
+    u32 handler = LD32(A_playerObjectUpdateJumptable_80EA93C + tableOffset);
+    u32 obj = call_player_update_handler(handler, tableOffset, atk.r5);
+
+    call_battle_tickBattleObject_80107D4_result tick = call_battle_tickBattleObject_80107D4(obj);
+    call_battleObject_playerCounterSpawnPinkRingIfReady_80139C4_result ring =
+        call_battleObject_playerCounterSpawnPinkRingIfReady_80139C4(tick.r4, obj);
+    call_battle_refreshNaviSpritePaletteFromForm_80100EC_result pal =
+        call_battle_refreshNaviSpritePaletteFromForm_80100EC(ring.r5);
+
+    call_battle_isPaused_result_playerObject_update_80EA484 paused = call_battle_isPaused_playerObject_update_80EA484();
+    if (paused.z) {
+        call_object_presentCollisionData(paused.r1, pal.r5, atk.r8);
+    }
+}
+
+/* playerObject_update_80EA484(r5 = player object); r4 is preserved */
+Next playerObject_update_80EA484(void) {
+    u32 savedR4 = R4;
+    player_object_update(R5);
+    R4 = savedR4;
+    RETURN_TO_CALLER();
+}
+
 /* ── playerAI_update_80EA734 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; } call_battle_isBattleOver_result_playerAI_update_80EA734;

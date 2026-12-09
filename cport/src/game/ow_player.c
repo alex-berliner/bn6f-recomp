@@ -593,6 +593,184 @@ Next owPlayer_applyCountdownUpdate_809D5C4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── owPlayer_runSlipRunOrEngine_0809D61A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r5, r8, r9, r10, r11, r12; } call_owMapObject_handlePlayerInteract_809D9E0_result_owPlayer_runSlipRunOrEngine_0809D61A;
+/* register form: generated wrapper: owMapObject_handlePlayerInteract_809D9E0 has no typed C interface yet */
+static inline call_owMapObject_handlePlayerInteract_809D9E0_result_owPlayer_runSlipRunOrEngine_0809D61A call_owMapObject_handlePlayerInteract_809D9E0_owPlayer_runSlipRunOrEngine_0809D61A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(owMapObject_handlePlayerInteract_809D9E0);
+    return (call_owMapObject_handlePlayerInteract_809D9E0_result_owPlayer_runSlipRunOrEngine_0809D61A){ R0, R2, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r7; } call_owPlayer_isJumptableIndex09At0x10_0809DF28_result_owPlayer_runSlipRunOrEngine_0809D61A;
+/* register form: generated wrapper: owPlayer_isJumptableIndex09At0x10_0809DF28 has no typed C interface yet */
+static inline call_owPlayer_isJumptableIndex09At0x10_0809DF28_result_owPlayer_runSlipRunOrEngine_0809D61A call_owPlayer_isJumptableIndex09At0x10_0809DF28_owPlayer_runSlipRunOrEngine_0809D61A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(owPlayer_isJumptableIndex09At0x10_0809DF28);
+    return (call_owPlayer_isJumptableIndex09At0x10_0809DF28_result_owPlayer_runSlipRunOrEngine_0809D61A){ R0, R7 };
+}
+
+/* register form: generated wrapper: owPlayer_setJumptableIndex09AndOthers_809e004 has no typed C interface yet */
+static inline void call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_runSlipRunOrEngine_0809D61A(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(owPlayer_setJumptableIndex09AndOthers_809e004);
+}
+
+/* register form: generated wrapper: endSlipRunState_809DE30 has no typed C interface yet */
+static inline void call_endSlipRunState_809DE30(void) {
+    GUEST_CALL(endSlipRunState_809DE30);
+}
+
+typedef struct { u32 r0, r2, r5, r8, r9, r10, r11, r12; } call_ow_gatePendingTileInteraction_809DED4_result_owPlayer_runSlipRunOrEngine_0809D61A;
+/* register form: generated wrapper: ow_gatePendingTileInteraction_809DED4 has no typed C interface yet */
+static inline call_ow_gatePendingTileInteraction_809DED4_result_owPlayer_runSlipRunOrEngine_0809D61A call_ow_gatePendingTileInteraction_809DED4_owPlayer_runSlipRunOrEngine_0809D61A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(ow_gatePendingTileInteraction_809DED4);
+    return (call_ow_gatePendingTileInteraction_809DED4_result_owPlayer_runSlipRunOrEngine_0809D61A){ R0, R2, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { bool z, n; } call_event_TestPlayerAdvanceForward_809DB50_result_owPlayer_runSlipRunOrEngine_0809D61A;
+/* register form: generated wrapper: event_TestPlayerAdvanceForward_809DB50 has no typed C interface yet */
+static inline call_event_TestPlayerAdvanceForward_809DB50_result_owPlayer_runSlipRunOrEngine_0809D61A call_event_TestPlayerAdvanceForward_809DB50_owPlayer_runSlipRunOrEngine_0809D61A(void) {
+    GUEST_CALL(event_TestPlayerAdvanceForward_809DB50);
+    return (call_event_TestPlayerAdvanceForward_809DB50_result_owPlayer_runSlipRunOrEngine_0809D61A){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: overworldObj_testStateBit10_809DAF8 has no typed C interface yet */
+static inline u32 call_overworldObj_testStateBit10_809DAF8_owPlayer_runSlipRunOrEngine_0809D61A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(overworldObj_testStateBit10_809DAF8);
+    return R0;
+}
+
+typedef struct { u32 r0, r5, r10; } call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_result_owPlayer_runSlipRunOrEngine_0809D61A;
+/* register form: generated wrapper: owPlayer_checkSliprunRewardAndPlaySfx_809DB02 has no typed C interface yet */
+static inline call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_result_owPlayer_runSlipRunOrEngine_0809D61A call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_owPlayer_runSlipRunOrEngine_0809D61A(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(owPlayer_checkSliprunRewardAndPlaySfx_809DB02);
+    return (call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_result_owPlayer_runSlipRunOrEngine_0809D61A){ R0, R5, R10 };
+}
+
+/* register form: generated wrapper: oowExitSlipRun_809DDF0 has no typed C interface yet */
+static inline void call_oowExitSlipRun_809DDF0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(oowExitSlipRun_809DDF0);
+}
+
+#define EVENT_1716_HI              0x17
+#define EVENT_1716_LO              0x16
+#define EVENT_IN_SLIPRUN_STATE_HI  0x17
+#define EVENT_IN_SLIPRUN_STATE_LO  0x3D
+
+/* Player action states passed to owPlayer_setJumptableIndex09AndOthers_809e004 */
+#define OW_PLAYER_ACTION_IDLE          0x00
+#define OW_PLAYER_ACTION_STATE_BIT10   0x04
+#define OW_PLAYER_ACTION_TILE_EVENT    0x0C
+#define OW_PLAYER_ACTION_INDEX09_0x10  0x10
+#define OW_PLAYER_ACTION_ADVANCE_FWD   0x14
+
+/* Run one slip-run sub-state handler through the table at off_809D6B0
+ * (ldr r7,[r7,r0]; mov lr,pc; bx r7). r0 = sub-state offset, r5 = player, r7 = handler. */
+static void run_sliprun_substate_handler(u32 handler, u32 substate, u32 player) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = substate;
+    R5 = player;
+    R7 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* One frame of the player's slip-run logic: run the current slip-run sub-state
+ * (when slip-running, or when a map-object interaction asks for it), then pick
+ * the next player action state. */
+static void run_sliprun_or_engine(u32 player, u32 return_addr) {
+    bool run_substate;
+
+    /* register form: the original's push {lr} keeps SP 4 lower during all the
+     * calls, and callees leave SP-derived values in r8..r12 (outputs) */
+    SP -= 4;
+    ST32(SP, return_addr);
+
+    /* While EVENT_1716 and the slip-run state flag are both set, go straight
+     * to the sub-state handler; otherwise let map objects react first. */
+    bool event_1716_set = !call_TestEventFlagFromImmediate(EVENT_1716_HI, EVENT_1716_LO).z;
+    bool in_sliprun = event_1716_set &&
+        !call_TestEventFlagFromImmediate(EVENT_IN_SLIPRUN_STATE_HI, EVENT_IN_SLIPRUN_STATE_LO).z;
+
+    if (in_sliprun) {
+        run_substate = true;
+    } else {
+        call_owMapObject_handlePlayerInteract_809D9E0_result_owPlayer_runSlipRunOrEngine_0809D61A interact =
+            call_owMapObject_handlePlayerInteract_809D9E0_owPlayer_runSlipRunOrEngine_0809D61A(player);
+        player = interact.r5;
+        run_substate = interact.r0 != 0;
+        if (run_substate) {
+            /* Facing changed: restart the slip-run sub-state */
+            if (LD8(player + oOWPlayerObject_FacingDirection) != LD8(player + oOWPlayerObject_Unk_11))
+                ST8(player + oOWPlayerObject_ActionSubState, 0);
+        }
+    }
+
+    if (run_substate) {
+        u32 substate = LD8(player + oOWPlayerObject_ActionSubState);
+        u32 handler = LD32(A_off_809D6B0 + substate);
+        run_sliprun_substate_handler(handler, substate, player);
+    }
+
+    /* Choose the next action state */
+    call_owPlayer_isJumptableIndex09At0x10_0809DF28_result_owPlayer_runSlipRunOrEngine_0809D61A idx09 =
+        call_owPlayer_isJumptableIndex09At0x10_0809DF28_owPlayer_runSlipRunOrEngine_0809D61A(player);
+    if (idx09.r0 != 0) {
+        ST8(idx09.r7 + 1, 0);
+        call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_runSlipRunOrEngine_0809D61A(OW_PLAYER_ACTION_INDEX09_0x10, player);
+        call_endSlipRunState_809DE30();
+    } else {
+        call_ow_gatePendingTileInteraction_809DED4_result_owPlayer_runSlipRunOrEngine_0809D61A tile =
+            call_ow_gatePendingTileInteraction_809DED4_owPlayer_runSlipRunOrEngine_0809D61A(player);
+        player = tile.r5;
+        if (tile.r0 != 0) {
+            call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_runSlipRunOrEngine_0809D61A(OW_PLAYER_ACTION_TILE_EVENT, player);
+        } else if (!call_event_TestPlayerAdvanceForward_809DB50_owPlayer_runSlipRunOrEngine_0809D61A().z) {
+            call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_runSlipRunOrEngine_0809D61A(OW_PLAYER_ACTION_ADVANCE_FWD, player);
+            call_endSlipRunState_809DE30();
+        } else {
+            bool exit_sliprun;
+            if (call_overworldObj_testStateBit10_809DAF8_owPlayer_runSlipRunOrEngine_0809D61A(player) != 0) {
+                call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_runSlipRunOrEngine_0809D61A(OW_PLAYER_ACTION_STATE_BIT10, player);
+                exit_sliprun = true;
+            } else {
+                /* r2 here is what ow_gatePendingTileInteraction left */
+                call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_result_owPlayer_runSlipRunOrEngine_0809D61A reward =
+                    call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_owPlayer_runSlipRunOrEngine_0809D61A(tile.r2, player);
+                player = reward.r5;
+                exit_sliprun = reward.r0 != 0;
+                if (!exit_sliprun)
+                    call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_runSlipRunOrEngine_0809D61A(OW_PLAYER_ACTION_IDLE, player);
+            }
+            if (exit_sliprun)
+                call_oowExitSlipRun_809DDF0(player);
+        }
+    }
+
+    SP += 4;
+}
+
+/* owPlayer_runSlipRunOrEngine_0809D61A(r5 = player object); r5,r8-r12 left by callees */
+Next owPlayer_runSlipRunOrEngine_0809D61A(void) {
+    run_sliprun_or_engine(R5, LR);
+    RETURN_TO_CALLER();
+}
+
 /* ── calledWhenUsingSlipRun_809D6BC ── */
 /* Per-direction overworld animation tables.  Each table holds two array
  * pointers, selected by the byte at eStruct2000aa0+3 (0 outside internet

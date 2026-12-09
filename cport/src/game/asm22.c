@@ -8,6 +8,68 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── spawn_spawnObjectSwarm ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r6; } call_SpawnOverworldMapObject_result;
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+    return (call_SpawnOverworldMapObject_result){ R1, R2, R3, R6 };
+}
+
+#define SWARM_OBJECT_TYPE   0x0A   /* object type spawned for each swarm member */
+#define SWARM_DEFAULT_SLOT  3      /* swarm-size table index used outside map group 0x81 */
+
+/* The loop's final comparison (index against count): the caller reads C and V from it. */
+typedef struct {
+    s32 last_index;
+    s32 swarm_size;
+} SwarmSpawnResult;
+
+/* Look up how many swarm objects this map needs, record that count in the
+ * swarm state, then spawn the objects one by one (indices 0..count-1).
+ * Like the original do/while loop, at least one object is always spawned. */
+static SwarmSpawnResult spawn_object_swarm(u32 toolkit) {
+    u32 swarm_state = LD32(A_off_8086D18);
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+
+    /* Map group 0x81 picks its table entry from game state byte 5;
+     * every other map group uses the last entry. */
+    u32 table_index = SWARM_DEFAULT_SLOT;
+    if (LD8(game_state + oGameState_MapGroup) == 0x81)
+        table_index = LD8(game_state + 5);
+
+    s32 swarm_size = LD8(A_dword_8086F9C + table_index);
+    ST8(swarm_state + (A_byte_2011A9B - 0x2011A90), swarm_size);
+
+    s32 index = 0;
+    do {
+        call_SpawnOverworldMapObject(SWARM_OBJECT_TYPE, 0, 0, 0, (u32)index);
+        index++;
+    } while (index < swarm_size);
+
+    SwarmSpawnResult result = { index, swarm_size };
+    return result;
+}
+
+/* spawn_spawnObjectSwarm(r10 = toolkit) -> C/V from the final index/count compare;
+ * r4-r7 come back as on entry (the original pushes and pops them). */
+Next spawn_spawnObjectSwarm(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    SwarmSpawnResult result = spawn_object_swarm(R10);
+    SET_FLAGS_CMP((u32)result.last_index, (u32)result.swarm_size);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── startScreen_runBeastCutscene_8086FD8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: reqBBS_81409F4 has no typed C interface yet */

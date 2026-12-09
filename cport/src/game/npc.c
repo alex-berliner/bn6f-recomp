@@ -96,6 +96,26 @@ Next npc_doHopMovement_809e8cc(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── npc_initHopMovement_809e8fc ── */
+/* Start an NPC's hop: set the hop speed deltas, lock interaction, and set the movement flag to 4. */
+static void npc_init_hop_movement(u32 npc) {
+    u32 speed = LD8(npc + oOverworldNPCObject_MovementSpeed);
+    ST32(npc + oOverworldNPCObject_HopDeltaCompounded, speed << 12);
+
+    /* signed byte at offset 5 is the per-frame hop delta */
+    s32 hop_delta = LDS8(npc + 5);
+    ST32(npc + oOverworldNPCObject_HopDelta, (u32)hop_delta << 12);
+
+    ST8(npc + oOverworldNPCObject_InteractionLocked, 1);
+    ST8(npc + oOverworldNPCObject_MovementFlag_0a, 4);
+}
+
+/* npc_initHopMovement_809e8fc(r5 = NPC object) */
+Next npc_initHopMovement_809e8fc(void) {
+    npc_init_hop_movement(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── npc_updateHopMovement_809e916 ── */
 /* register form: calls checkZCoordModifiers_8031612 outside this file, which has no typed C interface yet */
 static u32 get_ground_z(u32 coords_addr) {
@@ -166,6 +186,65 @@ Next npc_updateHopMovement_809e916(void) {
     R1 = r.r1;
     R2 = r.r2;
     SET_FLAGS_CMP(r.cmp_a, r.cmp_b);
+    RETURN_TO_CALLER();
+}
+
+/* ── npc_waitAnimFrame_809ea3c ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_sprite_getFrameParameters_result;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result call_sprite_getFrameParameters(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: npc_enableScript0x19_809f516 has no typed C interface yet */
+static inline void call_npc_enableScript0x19_809f516(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(npc_enableScript0x19_809f516);
+}
+
+typedef struct { u32 r5, r10, r11; } call_npc_runSecondaryScriptMaybe_809ebf8_result;
+/* register form: generated wrapper: npc_runSecondaryScriptMaybe_809ebf8 has no typed C interface yet */
+static inline call_npc_runSecondaryScriptMaybe_809ebf8_result call_npc_runSecondaryScriptMaybe_809ebf8(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(npc_runSecondaryScriptMaybe_809ebf8);
+    return (call_npc_runSecondaryScriptMaybe_809ebf8_result){ R5, R10, R11 };
+}
+
+/* Wait for an NPC's sprite to reach a target animation frame.
+ * On the first run, set the movement flag to 4. After that, read the target word at Unk_80:
+ * - if bits 0xC0 are set, it is a mask, and any matching bit in the current frame
+ *   parameter fires script 0x19;
+ * - otherwise it is an exact frame number that must match.
+ * In every case it then hands off to the secondary script runner. That runner gets r2:
+ * the caller's value on the first run, or the frame parameters' r2 afterwards. */
+static void npc_wait_anim_frame(u32 npc, u32 secondaryArg) {
+    if (LD8(npc + oOverworldNPCObject_MovementFlag_0a) == 0) {
+        ST8(npc + oOverworldNPCObject_MovementFlag_0a, 4);
+    } else {
+        u32 target = LD32(npc + oOverworldNPCObject_Unk_80);
+        call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters(npc);
+        bool reached;
+
+        secondaryArg = frame.r2;
+        if (target & 0xC0)
+            reached = (frame.r0 & target) != 0;   /* frame bit mask */
+        else
+            reached = frame.r0 == target;         /* exact frame number */
+
+        if (reached)
+            call_npc_enableScript0x19_809f516(npc);
+    }
+    /* Leaves r5/r10/r11 as the caller expects. */
+    call_npc_runSecondaryScriptMaybe_809ebf8(secondaryArg, npc);
+}
+
+/* npc_waitAnimFrame_809ea3c(r2, r5 = NPC object, r10) -> r5 r10 r11 (from the secondary script runner) */
+Next npc_waitAnimFrame_809ea3c(void) {
+    npc_wait_anim_frame(R5, R2);
     RETURN_TO_CALLER();
 }
 

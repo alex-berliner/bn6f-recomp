@@ -4881,6 +4881,744 @@ Next battle_aiAttack_checkMysteryDataUnk_80F02A2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── playerAI_sub_80F0354 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_battle_networkInvert_result;
+/* register form: generated wrapper: battle_networkInvert has no typed C interface yet */
+static inline call_battle_networkInvert_result call_battle_networkInvert(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_networkInvert);
+    return (call_battle_networkInvert_result){ R0, R1, R2 };
+}
+
+typedef struct { u32 r0, r2; } call_battle_canAllianceAct_800A772_result;
+/* register form: generated wrapper: battle_canAllianceAct_800A772 has no typed C interface yet */
+static inline call_battle_canAllianceAct_800A772_result call_battle_canAllianceAct_800A772(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_canAllianceAct_800A772);
+    return (call_battle_canAllianceAct_800A772_result){ R0, R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DA48_result;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result call_dispatch_801DA48(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result call_dispatch_801DACC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; } call_SetAIDataUnk0x48Flag_result_playerAI_sub_80F0354;
+/* register form: generated wrapper: SetAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_SetAIDataUnk0x48Flag_result_playerAI_sub_80F0354 call_SetAIDataUnk0x48Flag_playerAI_sub_80F0354(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(SetAIDataUnk0x48Flag);
+    return (call_SetAIDataUnk0x48Flag_result_playerAI_sub_80F0354){ R3 };
+}
+
+typedef struct { u32 r3; } call_ClearAIDataUnk0x48Flag_result_playerAI_sub_80F0354;
+/* register form: generated wrapper: ClearAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_ClearAIDataUnk0x48Flag_result_playerAI_sub_80F0354 call_ClearAIDataUnk0x48Flag_playerAI_sub_80F0354(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ClearAIDataUnk0x48Flag);
+    return (call_ClearAIDataUnk0x48Flag_result_playerAI_sub_80F0354){ R3 };
+}
+
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result call_GetBattleNaviStatsByte_AllianceFromBattleObject(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result){ R0, R6 };
+}
+
+typedef struct { u32 r0, r1, r3, r5, r6, r8, r9, r10, r11, r12; } call_ai_tickPlayerCustomState_result;
+/* register form: generated wrapper: ai_tickPlayerCustomState has no typed C interface yet */
+static inline call_ai_tickPlayerCustomState_result call_ai_tickPlayerCustomState(u32 r2, u32 r3, u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(ai_tickPlayerCustomState);
+    return (call_ai_tickPlayerCustomState_result){ R0, R1, R3, R5, R6, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r2; } call_getCurChipInBattleHand_8010004_result;
+/* register form: generated wrapper: getCurChipInBattleHand_8010004 has no typed C interface yet */
+static inline call_getCurChipInBattleHand_8010004_result call_getCurChipInBattleHand_8010004(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(getCurChipInBattleHand_8010004);
+    return (call_getCurChipInBattleHand_8010004_result){ R0, R2 };
+}
+
+typedef struct { u32 r2, r3; } call_battleObject_tickAITimerFlags_802E4E4_result;
+/* register form: generated wrapper: battleObject_tickAITimerFlags_802E4E4 has no typed C interface yet */
+static inline call_battleObject_tickAITimerFlags_802E4E4_result call_battleObject_tickAITimerFlags_802E4E4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_tickAITimerFlags_802E4E4);
+    return (call_battleObject_tickAITimerFlags_802E4E4_result){ R2, R3 };
+}
+
+typedef struct { u32 r0, r7; } call_battle_getAllianceEntryStatus_802E4B8_result;
+/* register form: generated wrapper: battle_getAllianceEntryStatus_802E4B8 has no typed C interface yet */
+static inline call_battle_getAllianceEntryStatus_802E4B8_result call_battle_getAllianceEntryStatus_802E4B8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_getAllianceEntryStatus_802E4B8);
+    return (call_battle_getAllianceEntryStatus_802E4B8_result){ R0, R7 };
+}
+
+typedef struct { u32 r1, r3; } call_sub_802F068_result;
+/* register form: generated wrapper: sub_802F068 has no typed C interface yet */
+static inline call_sub_802F068_result call_sub_802F068(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_802F068);
+    return (call_sub_802F068_result){ R1, R3 };
+}
+
+typedef struct { u32 r0; } call_getEntryPtr_2036120_1D0_802E070_result;
+/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
+static inline call_getEntryPtr_2036120_1D0_802E070_result call_getEntryPtr_2036120_1D0_802E070(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
+    return (call_getEntryPtr_2036120_1D0_802E070_result){ R0 };
+}
+
+typedef struct { u32 r1, r2; bool c, v; } call_object_setAttack0_result_playerAI_sub_80F0354;
+/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
+static inline call_object_setAttack0_result_playerAI_sub_80F0354 call_object_setAttack0_playerAI_sub_80F0354(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAttack0);
+    return (call_object_setAttack0_result_playerAI_sub_80F0354){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r3, r5, r6, r8, r9, r10, r11, r12; } call_sub_802D4C6_result;
+/* register form: generated wrapper: sub_802D4C6 has no typed C interface yet */
+static inline call_sub_802D4C6_result call_sub_802D4C6(u32 r2, u32 r3, u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_802D4C6);
+    return (call_sub_802D4C6_result){ R0, R1, R3, R5, R6, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r3; } call_GetAIData_Unk_44_Flag_result_playerAI_sub_80F0354;
+/* register form: generated wrapper: GetAIData_Unk_44_Flag has no typed C interface yet */
+static inline call_GetAIData_Unk_44_Flag_result_playerAI_sub_80F0354 call_GetAIData_Unk_44_Flag_playerAI_sub_80F0354(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(GetAIData_Unk_44_Flag);
+    return (call_GetAIData_Unk_44_Flag_result_playerAI_sub_80F0354){ R0, R3 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r8, r9, r10, r11, r12; bool c, v; } call_ai_useChipAttack_result_playerAI_sub_80F0354;
+/* register form: generated wrapper: ai_useChipAttack has no typed C interface yet */
+static inline call_ai_useChipAttack_result_playerAI_sub_80F0354 call_ai_useChipAttack_playerAI_sub_80F0354(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(ai_useChipAttack);
+    return (call_ai_useChipAttack_result_playerAI_sub_80F0354){ R1, R2, R3, R5, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r3, r4, r5, r6; } call_battle_lowHPTileTrigger_8010660_result;
+/* register form: generated wrapper: battle_lowHPTileTrigger_8010660 has no typed C interface yet */
+static inline call_battle_lowHPTileTrigger_8010660_result call_battle_lowHPTileTrigger_8010660(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_lowHPTileTrigger_8010660);
+    return (call_battle_lowHPTileTrigger_8010660_result){ R0, R1, R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r1; } call_object_setAttack1_result;
+/* register form: generated wrapper: object_setAttack1 has no typed C interface yet */
+static inline call_object_setAttack1_result call_object_setAttack1(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAttack1);
+    return (call_object_setAttack1_result){ R1 };
+}
+
+typedef struct { u32 r0, r3, r5, r8, r9, r10, r11, r12; } call_calledOnBAtkProbInit_8011764_result;
+/* register form: generated wrapper: calledOnBAtkProbInit_8011764 has no typed C interface yet */
+static inline call_calledOnBAtkProbInit_8011764_result call_calledOnBAtkProbInit_8011764(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(calledOnBAtkProbInit_8011764);
+    return (call_calledOnBAtkProbInit_8011764_result){ R0, R3, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r3, r5, r6, r8, r9, r10, r11, r12; } call_battle_dispatchBusterAtkHandler_result;
+/* register form: generated wrapper: battle_dispatchBusterAtkHandler has no typed C interface yet */
+static inline call_battle_dispatchBusterAtkHandler_result call_battle_dispatchBusterAtkHandler(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_dispatchBusterAtkHandler);
+    return (call_battle_dispatchBusterAtkHandler_result){ R0, R3, R5, R6, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1; } call_object_setAttack2_result;
+/* register form: generated wrapper: object_setAttack2 has no typed C interface yet */
+static inline call_object_setAttack2_result call_object_setAttack2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAttack2);
+    return (call_object_setAttack2_result){ R1 };
+}
+
+typedef struct { u32 r0, r3, r5, r8, r9, r10, r11, r12; } call_ai_dispatchBLeftAbility_result;
+/* register form: generated wrapper: ai_dispatchBLeftAbility has no typed C interface yet */
+static inline call_ai_dispatchBLeftAbility_result call_ai_dispatchBLeftAbility(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(ai_dispatchBLeftAbility);
+    return (call_ai_dispatchBLeftAbility_result){ R0, R3, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1; } call_object_setAttack3_result;
+/* register form: generated wrapper: object_setAttack3 has no typed C interface yet */
+static inline call_object_setAttack3_result call_object_setAttack3(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAttack3);
+    return (call_object_setAttack3_result){ R1 };
+}
+
+typedef struct { u32 r0, r3, r5, r8, r9, r10, r11, r12; } call_battle_dispatchNaviBonusHandler_result;
+/* register form: generated wrapper: battle_dispatchNaviBonusHandler has no typed C interface yet */
+static inline call_battle_dispatchNaviBonusHandler_result call_battle_dispatchNaviBonusHandler(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_dispatchNaviBonusHandler);
+    return (call_battle_dispatchNaviBonusHandler_result){ R0, R3, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_playerAI_tryExecuteAttackChip_800FB54_result;
+/* register form: generated wrapper: playerAI_tryExecuteAttackChip_800FB54 has no typed C interface yet */
+static inline call_playerAI_tryExecuteAttackChip_800FB54_result call_playerAI_tryExecuteAttackChip_800FB54(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R5 = r5;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(playerAI_tryExecuteAttackChip_800FB54);
+    return (call_playerAI_tryExecuteAttackChip_800FB54_result){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r6, r7; } call_playerObject_checkDirectionButtons_800FA54_result;
+/* register form: generated wrapper: playerObject_checkDirectionButtons_800FA54 has no typed C interface yet */
+static inline call_playerObject_checkDirectionButtons_800FA54_result call_playerObject_checkDirectionButtons_800FA54(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(playerObject_checkDirectionButtons_800FA54);
+    return (call_playerObject_checkDirectionButtons_800FA54_result){ R0, R1, R2, R6, R7 };
+}
+
+typedef struct { u32 r0, r4, r6; } call_battle_getCrossNaviTableByte_8010332_result;
+/* register form: generated wrapper: battle_getCrossNaviTableByte_8010332 has no typed C interface yet */
+static inline call_battle_getCrossNaviTableByte_8010332_result call_battle_getCrossNaviTableByte_8010332(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_getCrossNaviTableByte_8010332);
+    return (call_battle_getCrossNaviTableByte_8010332_result){ R0, R4, R6 };
+}
+
+typedef struct { u32 r0, r6; } call_battle_GetAllianceFactionFromBattleObject_80103A8_result;
+/* register form: generated wrapper: battle_GetAllianceFactionFromBattleObject_80103A8 has no typed C interface yet */
+static inline call_battle_GetAllianceFactionFromBattleObject_80103A8_result call_battle_GetAllianceFactionFromBattleObject_80103A8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_GetAllianceFactionFromBattleObject_80103A8);
+    return (call_battle_GetAllianceFactionFromBattleObject_80103A8_result){ R0, R6 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r8, r9, r10, r11, r12; bool z, n, c, v; } call_aiAttack_initVarsAndStart_80116AE_result;
+/* register form: generated wrapper: aiAttack_initVarsAndStart_80116AE has no typed C interface yet */
+static inline call_aiAttack_initVarsAndStart_80116AE_result call_aiAttack_initVarsAndStart_80116AE(u32 r0, u32 r1, u32 r2, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(aiAttack_initVarsAndStart_80116AE);
+    return (call_aiAttack_initVarsAndStart_80116AE_result){ R0, R1, R2, R3, R5, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack4_result;
+/* register form: generated wrapper: object_setAttack4 has no typed C interface yet */
+static inline call_object_setAttack4_result call_object_setAttack4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAttack4);
+    return (call_object_setAttack4_result){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_aiAttack_startBoostedAttack_result;
+/* register form: generated wrapper: aiAttack_startBoostedAttack has no typed C interface yet */
+static inline call_aiAttack_startBoostedAttack_result call_aiAttack_startBoostedAttack(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(aiAttack_startBoostedAttack);
+    return (call_aiAttack_startBoostedAttack_result){ R1, R3, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r3, r5, r6, r7; } call_battle_applyInvisibleClear_80106C0_result;
+/* register form: generated wrapper: battle_applyInvisibleClear_80106C0 has no typed C interface yet */
+static inline call_battle_applyInvisibleClear_80106C0_result call_battle_applyInvisibleClear_80106C0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_applyInvisibleClear_80106C0);
+    return (call_battle_applyInvisibleClear_80106C0_result){ R0, R3, R5, R6, R7 };
+}
+
+typedef struct { u32 r3, r6, r7; bool c, v; } call_object_exitAttackState_result_playerAI_sub_80F0354;
+/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
+static inline call_object_exitAttackState_result_playerAI_sub_80F0354 call_object_exitAttackState_playerAI_sub_80F0354(u32 r5, u32 r6, u32 r7) {
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_exitAttackState);
+    return (call_object_exitAttackState_result_playerAI_sub_80F0354){ R3, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_battleObject_stealChipFromEnemyNavi_8010740_result;
+/* register form: generated wrapper: battleObject_stealChipFromEnemyNavi_8010740 has no typed C interface yet */
+static inline call_battleObject_stealChipFromEnemyNavi_8010740_result call_battleObject_stealChipFromEnemyNavi_8010740(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battleObject_stealChipFromEnemyNavi_8010740);
+    return (call_battleObject_stealChipFromEnemyNavi_8010740_result){ R0, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r2; } call_getChip8021DA8_result_playerAI_sub_80F0354;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_playerAI_sub_80F0354 call_getChip8021DA8_playerAI_sub_80F0354(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_playerAI_sub_80F0354){ R0, R2 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_submenu_refreshChipListLine_result;
+/* register form: generated wrapper: submenu_refreshChipListLine has no typed C interface yet */
+static inline call_submenu_refreshChipListLine_result call_submenu_refreshChipListLine(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(submenu_refreshChipListLine);
+    return (call_submenu_refreshChipListLine_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3; bool c, v; } call_battle_drawCardToHand_800FC7C_result;
+/* register form: generated wrapper: battle_drawCardToHand_800FC7C has no typed C interface yet */
+static inline call_battle_drawCardToHand_800FC7C_result call_battle_drawCardToHand_800FC7C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_drawCardToHand_800FC7C);
+    return (call_battle_drawCardToHand_800FC7C_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Register mirror used while the function runs. The callees take and return
+ * values in guest registers, so the current value of each one is tracked here. */
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r11, r12;
+} AiRegs;
+
+typedef struct {
+    u32 result;   /* 1 = acted this frame, 0 = nothing (callers ignore r0) */
+    u32 r1;
+    u32 r3;
+    u32 r4;       /* entry values of the registers the original saves and restores */
+    u32 r6;
+    u32 r7;
+} PlayerAiResult;
+
+/* Does the alliance of the current battle object count as "network inverted"? */
+static bool is_network_inverted(AiRegs *s) {
+    call_battle_networkInvert_result r =
+        call_battle_networkInvert(LD8(s->r5 + oBattleObject_Alliance));
+    s->r1 = r.r1;
+    s->r2 = r.r2;
+    return r.r0 != 0;
+}
+
+static void dispatch_801DA48_flags(AiRegs *s, u32 flags) {
+    call_dispatch_801DA48_result r = call_dispatch_801DA48(flags);
+    s->r1 = r.r1; s->r2 = r.r2; s->r3 = r.r3; s->r4 = r.r4; s->r5 = r.r5;
+    s->r8 = r.r8; s->r9 = r.r9; s->r11 = r.r11; s->r12 = r.r12;
+}
+
+static void dispatch_801DACC_flags(AiRegs *s, u32 flags) {
+    call_dispatch_801DACC_result r = call_dispatch_801DACC(flags);
+    s->r1 = r.r1; s->r2 = r.r2; s->r3 = r.r3; s->r4 = r.r4; s->r5 = r.r5;
+    s->r8 = r.r8; s->r9 = r.r9; s->r11 = r.r11; s->r12 = r.r12;
+}
+
+static void set_ai_flag48(AiRegs *s, u32 flag) {
+    s->r3 = call_SetAIDataUnk0x48Flag_playerAI_sub_80F0354(flag, s->r5).r3;
+}
+
+static void clear_ai_flag48(AiRegs *s, u32 flag) {
+    s->r3 = call_ClearAIDataUnk0x48Flag_playerAI_sub_80F0354(flag, s->r5).r3;
+}
+
+/* Clear flag 0x40 on the dispatcher unless the alliance is network inverted. */
+static void release_player_hook(AiRegs *s) {
+    if (!is_network_inverted(s))
+        dispatch_801DACC_flags(s, 0x40);
+}
+
+/* Drop the 0x10 flag and release the hook (common start of every attack choice). */
+static void clear_charge_and_release(AiRegs *s) {
+    clear_ai_flag48(s, 0x10);
+    release_player_hook(s);
+}
+
+/* Normal attack: attack type comes from the buster attack probability init. */
+static u32 start_prob_attack(AiRegs *s) {
+    clear_charge_and_release(s);
+    call_calledOnBAtkProbInit_8011764_result p = call_calledOnBAtkProbInit_8011764(s->r5);
+    s->r3 = p.r3; s->r5 = p.r5; s->r8 = p.r8; s->r9 = p.r9; s->r11 = p.r11; s->r12 = p.r12;
+    s->r1 = call_object_setAttack1(p.r0, s->r5).r1;
+    return 1;
+}
+
+static void exit_attack_state_playerAI_sub_80F0354(AiRegs *s) {
+    s->r3 = call_object_exitAttackState_playerAI_sub_80F0354(s->r5, s->r6, s->r7).r3;
+}
+
+/* Use the chip in chipWord: handle invisible clear / chip stealing, mark the AI
+ * flags, refresh the chip list line, draw a card, then release the hook. */
+static u32 use_chip(AiRegs *s, u32 chipWord) {
+    s->r7 = chipWord;
+
+    call_battle_applyInvisibleClear_80106C0_result inv =
+        call_battle_applyInvisibleClear_80106C0(chipWord, s->r5);
+    s->r3 = inv.r3; s->r5 = inv.r5;
+
+    if (inv.r0 != 0) {
+        exit_attack_state_playerAI_sub_80F0354(s);
+    } else {
+        call_battleObject_stealChipFromEnemyNavi_8010740_result steal =
+            call_battleObject_stealChipFromEnemyNavi_8010740(s->r7, s->r5);
+        s->r2 = steal.r2; s->r3 = steal.r3; s->r4 = steal.r4; s->r5 = steal.r5;
+
+        if (steal.r0 != 0) {
+            exit_attack_state_playerAI_sub_80F0354(s);
+        } else {
+            u32 chipId = (s->r7 << 17) >> 17;
+            call_getChip8021DA8_result_playerAI_sub_80F0354 cd = call_getChip8021DA8_playerAI_sub_80F0354(chipId);
+            u32 chipData = cd.r0;
+            s->r2 = cd.r2;
+            s->r4 = chipData;
+
+            clear_ai_flag48(s, 0x10);
+            set_ai_flag48(s, 0x40);
+
+            s->r1 = 1;
+            if ((LD8(chipData + 9) & 1) == 0 && is_network_inverted(s)) {
+                s->r3 = s->r6 + 0xA0;
+                u32 attackChip = LD16(s->r3 + oAIAttackVars_ChipID);
+                if (attackChip != 0 && attackChip != 0x185) {
+                    s->r1 = LD16(s->r3 + oAIAttackVars_Damage);
+                    s->r2 = LD16(s->r3 + oAIAttackVars_AttackBoost);
+                    call_submenu_refreshChipListLine_result l =
+                        call_submenu_refreshChipListLine(attackChip, s->r1, s->r2);
+                    s->r4 = l.r4; s->r5 = l.r5; s->r8 = l.r8; s->r9 = l.r9;
+                    s->r11 = l.r11; s->r12 = l.r12;
+                }
+            }
+
+            s->r3 = s->r6 + 0xA0;
+            if (LD8(s->r3 + oAIAttackVars_IsInvincible) == 0
+                && LD8(s->r3 + oAIAttackVars_Unk_1c) != 5) {
+                s->r3 = call_battle_drawCardToHand_800FC7C(s->r5).r3;
+            }
+        }
+    }
+
+    release_player_hook(s);
+    return 1;
+}
+
+/* Custom-state AI (stats byte >= 0x17). */
+static u32 ai_handle_custom_state(AiRegs *s) {
+    call_ai_tickPlayerCustomState_result t =
+        call_ai_tickPlayerCustomState(s->r2, s->r3, s->r4, s->r5, s->r8, s->r9, s->r11, s->r12);
+    s->r1 = t.r1; s->r3 = t.r3; s->r5 = t.r5;
+    s->r8 = t.r8; s->r9 = t.r9; s->r11 = t.r11; s->r12 = t.r12;
+
+    if (t.r0 == 1) {
+        call_getCurChipInBattleHand_8010004_result c = call_getCurChipInBattleHand_8010004(s->r5);
+        s->r2 = c.r2;
+        return use_chip(s, c.r0);
+    }
+    if (t.r0 == 2)
+        return start_prob_attack(s);
+    return t.r0 == 0 ? 0 : 1;
+}
+
+/* Regular AI turn (stats byte < 0x17). */
+static u32 ai_handle_normal_turn(AiRegs *s) {
+    call_battleObject_tickAITimerFlags_802E4E4_result tm =
+        call_battleObject_tickAITimerFlags_802E4E4(s->r5);
+    s->r2 = tm.r2;
+    s->r3 = tm.r3;
+
+    u32 status = call_battle_getAllianceEntryStatus_802E4B8(s->r5).r0;
+
+    if (status == 0xD) {
+        u32 entry = call_getEntryPtr_2036120_1D0_802E070(LD8(s->r5 + oBattleObject_Alliance)).r0;
+        s->r1 = LD16(entry + 0x30);
+        if (s->r1 == 0) {
+            ST8(entry + 0x54, 0);
+            call_object_setAttack0_result_playerAI_sub_80F0354 a = call_object_setAttack0_playerAI_sub_80F0354(0x59, s->r5);
+            s->r1 = a.r1;
+            s->r2 = a.r2;
+            return 1;
+        }
+
+        call_sub_802D4C6_result r =
+            call_sub_802D4C6(s->r2, s->r3, s->r4, s->r5, s->r8, s->r9, s->r11, s->r12);
+        s->r1 = r.r1; s->r3 = r.r3; s->r5 = r.r5;
+        s->r8 = r.r8; s->r9 = r.r9; s->r11 = r.r11; s->r12 = r.r12;
+
+        if (r.r0 == 1) {
+            s->r3 = s->r6 + 0xA0;
+            return use_chip(s, LD16(s->r3 + oAIAttackVars_ChipID));
+        }
+        if (r.r0 == 2)
+            return start_prob_attack(s);
+        return r.r0 == 0 ? 0 : 1;
+    }
+
+    if (status == 9) {
+        call_sub_802F068_result f = call_sub_802F068(s->r5);
+        s->r1 = f.r1;
+        s->r3 = f.r3;
+        return 1;
+    }
+
+    /* Decide what to do from the AI flag word. */
+    call_GetAIData_Unk_44_Flag_result_playerAI_sub_80F0354 fl = call_GetAIData_Unk_44_Flag_playerAI_sub_80F0354(s->r5);
+    u32 flags = fl.r0;
+    s->r3 = fl.r3;
+    s->r1 = 0x600;
+
+    if (flags & 0x600) {
+        s->r1 = 0;
+        s->r2 = 0;
+        call_ai_useChipAttack_result_playerAI_sub_80F0354 u =
+            call_ai_useChipAttack_playerAI_sub_80F0354(flags, 0, 0, s->r4, s->r5, s->r6, s->r8, s->r9, s->r11, s->r12);
+        s->r1 = u.r1; s->r2 = u.r2; s->r3 = u.r3; s->r5 = u.r5;
+        s->r8 = u.r8; s->r9 = u.r9; s->r11 = u.r11; s->r12 = u.r12;
+        return 1;
+    }
+
+    call_battle_lowHPTileTrigger_8010660_result lh = call_battle_lowHPTileTrigger_8010660(s->r5);
+    s->r1 = lh.r1; s->r3 = lh.r3; s->r4 = lh.r4; s->r5 = lh.r5;
+    if (lh.r0 != 0)
+        return 1;
+
+    fl = call_GetAIData_Unk_44_Flag_playerAI_sub_80F0354(s->r5);
+    flags = fl.r0;
+    s->r3 = fl.r3;
+
+    s->r1 = 0x20;
+    if (flags & 0x20) {
+        clear_charge_and_release(s);
+        s->r1 = call_object_setAttack1(0x16, s->r5).r1;
+        return 1;
+    }
+
+    s->r1 = 1;
+    if (flags & 1)
+        return start_prob_attack(s);
+
+    s->r1 = 2;
+    if (flags & 2) {
+        /* Buster attack */
+        clear_charge_and_release(s);
+        call_battle_dispatchBusterAtkHandler_result b = call_battle_dispatchBusterAtkHandler(s->r5);
+        s->r3 = b.r3; s->r5 = b.r5; s->r8 = b.r8; s->r9 = b.r9; s->r11 = b.r11; s->r12 = b.r12;
+        u32 power = LD8(s->r6 + oAIData_BPwrAtk);
+        s->r1 = power;
+        if (power >= 0x21 && power <= 0x26)
+            s->r1 = call_object_setAttack2(b.r0, s->r5).r1;
+        else
+            s->r1 = call_object_setAttack1(b.r0, s->r5).r1;
+        return 1;
+    }
+
+    fl = call_GetAIData_Unk_44_Flag_playerAI_sub_80F0354(s->r5);
+    flags = fl.r0;
+    s->r3 = fl.r3;
+    s->r1 = 0x10;
+    if (flags & 0x10) {
+        /* B+Left ability */
+        clear_charge_and_release(s);
+        call_ai_dispatchBLeftAbility_result b =
+            call_ai_dispatchBLeftAbility(s->r2, s->r3, s->r4, s->r5, s->r6,
+                                         s->r8, s->r9, s->r11, s->r12);
+        s->r3 = b.r3; s->r5 = b.r5; s->r8 = b.r8; s->r9 = b.r9; s->r11 = b.r11; s->r12 = b.r12;
+        s->r1 = call_object_setAttack3(b.r0, s->r5).r1;
+        return 1;
+    }
+
+    fl = call_GetAIData_Unk_44_Flag_playerAI_sub_80F0354(s->r5);
+    flags = fl.r0;
+    s->r3 = fl.r3;
+    s->r1 = 0x10000000;
+    if (flags & 0x10000000) {
+        /* Navi bonus */
+        clear_charge_and_release(s);
+        call_battle_dispatchNaviBonusHandler_result b = call_battle_dispatchNaviBonusHandler(s->r5);
+        s->r3 = b.r3; s->r5 = b.r5; s->r8 = b.r8; s->r9 = b.r9; s->r11 = b.r11; s->r12 = b.r12;
+        s->r1 = call_object_setAttack1(b.r0, s->r5).r1;
+        return 1;
+    }
+
+    /* Try to play an attack chip from the hand; 0xFFFF means none was chosen. */
+    call_playerAI_tryExecuteAttackChip_800FB54_result ex =
+        call_playerAI_tryExecuteAttackChip_800FB54(s->r5, s->r8, s->r9, s->r11, s->r12);
+    s->r2 = ex.r2; s->r4 = ex.r4; s->r5 = ex.r5;
+    s->r8 = ex.r8; s->r9 = ex.r9; s->r11 = ex.r11; s->r12 = ex.r12;
+    s->r3 = 0xFFFF;
+    if (ex.r0 != 0xFFFF)
+        return use_chip(s, ex.r0);
+
+    call_playerObject_checkDirectionButtons_800FA54_result dir =
+        call_playerObject_checkDirectionButtons_800FA54(s->r5);
+    s->r1 = dir.r1;
+    s->r2 = dir.r2;
+
+    if (dir.r0 != 0) {
+        call_battle_getCrossNaviTableByte_8010332_result cross =
+            call_battle_getCrossNaviTableByte_8010332(s->r5);
+        s->r4 = cross.r4;
+        call_battle_GetAllianceFactionFromBattleObject_80103A8_result fac =
+            call_battle_GetAllianceFactionFromBattleObject_80103A8(s->r5);
+        s->r1 = cross.r0;
+        s->r2 = fac.r0;
+        call_aiAttack_initVarsAndStart_80116AE_result st =
+            call_aiAttack_initVarsAndStart_80116AE(dir.r0, cross.r0, fac.r0, s->r5, s->r6);
+        s->r1 = st.r1; s->r2 = st.r2; s->r3 = st.r3; s->r5 = st.r5;
+        s->r8 = st.r8; s->r9 = st.r9; s->r11 = st.r11; s->r12 = st.r12;
+        return st.r0;
+    }
+
+    fl = call_GetAIData_Unk_44_Flag_playerAI_sub_80F0354(s->r5);
+    flags = fl.r0;
+    s->r3 = fl.r3;
+    s->r1 = 0x3000;
+    if (flags & 0x3000) {
+        call_object_setAttack4_result a = call_object_setAttack4(0x3B, s->r5);
+        s->r1 = a.r1;
+        s->r2 = a.r2;
+        return a.r0;
+    }
+
+    u32 teardown = LD8(s->r6 + oAIData_AttackTeardownScratch);
+    if (teardown != 0) {
+        call_battle_getCrossNaviTableByte_8010332_result cross =
+            call_battle_getCrossNaviTableByte_8010332(s->r5);
+        s->r4 = cross.r4;
+        s->r1 = cross.r0;
+        call_aiAttack_startBoostedAttack_result bo =
+            call_aiAttack_startBoostedAttack(teardown, cross.r0, s->r4, s->r5, s->r6);
+        s->r1 = bo.r1; s->r3 = bo.r3; s->r5 = bo.r5;
+        s->r8 = bo.r8; s->r9 = bo.r9; s->r11 = bo.r11; s->r12 = bo.r12;
+    }
+    return 0;
+}
+
+static PlayerAiResult playerAI_sub_80F0354_typed(u32 r3, u32 r4, u32 r5, u32 r8,
+                                                  u32 r9, u32 r11, u32 r12,
+                                                  u32 r6, u32 r7) {
+    AiRegs regs = { 0, 0, r3, r4, r5, 0, 0, r8, r9, r11, r12 };
+    AiRegs *s = &regs;
+    u32 result;
+
+    s->r6 = LD32(s->r5 + oBattleObject_AIDataPtr);
+
+    /* Keep the dispatcher hook in sync with the alliance. */
+    if (!is_network_inverted(s)) {
+        call_battle_canAllianceAct_800A772_result act =
+            call_battle_canAllianceAct_800A772(LD8(s->r5 + oBattleObject_Alliance), s->r5);
+        s->r2 = act.r2;
+        if (act.r0 != 0)
+            dispatch_801DA48_flags(s, 0x40);
+        else
+            dispatch_801DACC_flags(s, 0x40);
+    }
+
+    /* Idle phase: set up once, then count down the timer. */
+    if (LD8(s->r5 + oBattleObject_CurPhase) == 0) {
+        if (LD8(s->r5 + oBattleObject_PhaseInitialized) == 0) {
+            dispatch_801DA48_flags(s, 2);
+            ST16(s->r5 + oBattleObject_Timer, 0xA);
+            set_ai_flag48(s, 0x10);
+            clear_ai_flag48(s, 0x40);
+            ST8(s->r5 + oBattleObject_PhaseInitialized, 4);
+        }
+        u32 timer = LD16(s->r5 + oBattleObject_Timer) - 1;
+        ST16(s->r5 + oBattleObject_Timer, timer);
+        if ((s32)timer <= 0)
+            ST16(s->r5 + oBattleObject_CurPhaseAndPhaseInitialized, 4);
+    }
+
+    s->r1 = 0x2C;
+    call_GetBattleNaviStatsByte_AllianceFromBattleObject_result stats =
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x2C, s->r5);
+
+    if ((s32)stats.r0 >= 0x17)
+        result = ai_handle_custom_state(s);
+    else
+        result = ai_handle_normal_turn(s);
+
+    /* r4, r6, r7 are saved/restored by the original: hand back their entry values. */
+    PlayerAiResult out = { result, s->r1, s->r3, r4, r6, r7 };
+    return out;
+}
+
+/* playerAI_sub_80F0354(r3, r4, r5 = battle object, r8, r9, r11, r12) -> r1, r3 (r5/r8/r9/r10/r11/r12 left by callees) */
+Next playerAI_sub_80F0354(void) {
+    PlayerAiResult out = playerAI_sub_80F0354_typed(R3, R4, R5, R8, R9, R11, R12, R6, R7);
+    R1 = out.r1;
+    R3 = out.r3;
+    R4 = out.r4;
+    R6 = out.r6;
+    R7 = out.r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── nullsub_104 ── */
 /* nullsub_104 does nothing; it exists only to fill a call slot in its caller. */
 static void nullsub_104_noop(void) {

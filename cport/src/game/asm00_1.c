@@ -5818,6 +5818,29 @@ Next ow_startJackOutMapEnterCutscene(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── startBeastSpCutscene ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5; bool z, n; } call_StartCutscene_result_startBeastSpCutscene;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result_startBeastSpCutscene call_StartCutscene_startBeastSpCutscene(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result_startBeastSpCutscene){ R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Start the beast SP cutscene (CutsceneScript_809b5ad, parameter 0).
+ * The cutscene's results are not used, and the function returns nothing. */
+static void start_beast_sp_cutscene(void) {
+    call_StartCutscene_startBeastSpCutscene(A_CutsceneScript_809b5ad, 0);
+}
+
+/* startBeastSpCutscene: no register inputs used, no outputs */
+Next startBeastSpCutscene(void) {
+    start_beast_sp_cutscene();
+    RETURN_TO_CALLER();
+}
+
 /* ── gameState_fadeToOverworldAfterEvent ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
