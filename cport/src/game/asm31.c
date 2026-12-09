@@ -2775,6 +2775,141 @@ Next advancePhase3ToPhase4_80C0A6C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80C0A90 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r4, r5, r6; } call_spawn_t1_0x5_tempAttackObject_80B8E30_result;
+/* register form: generated wrapper: spawn_t1_0x5_tempAttackObject_80B8E30 has no typed C interface yet */
+static inline call_spawn_t1_0x5_tempAttackObject_80B8E30_result call_spawn_t1_0x5_tempAttackObject_80B8E30(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(spawn_t1_0x5_tempAttackObject_80B8E30);
+    return (call_spawn_t1_0x5_tempAttackObject_80B8E30_result){ R0, R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r0; } call_object_getFrontDirection_result_sub_80C0A90;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_sub_80C0A90 call_object_getFrontDirection_sub_80C0A90(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_sub_80C0A90){ R0 };
+}
+
+typedef struct { u32 r5; } call_sub_80C0D98_result;
+/* register form: generated wrapper: sub_80C0D98 has no typed C interface yet */
+static inline call_sub_80C0D98_result call_sub_80C0D98(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sub_80C0D98);
+    return (call_sub_80C0D98_result){ R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_sub_80C0A90;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_sub_80C0A90 call_PlaySoundEffect_sub_80C0A90(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_sub_80C0A90){ R1, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+/* Attack object shooter. On its first frame (PhaseInitialized == 0) it spawns
+ * the attack object, arms the shot timers and fires at the panel in front.
+ * On later frames it animates, plays the shot sound on animation frame 1, and
+ * counts the timers down, firing again each time the shot timer runs out. */
+
+/* Spawn parameter packed into three bytes. The original's Param1 == 4 branch
+ * sets the high byte to 1 and then back to 0, so the value is always 0x010512. */
+#define SHOT_SPAWN_PARAM 0x010512u
+#define SHOT_SOUND       0xBFu
+#define CHILD_SLOT_OFFSET 0x6Cu  /* spawn-result slot inside the battle object */
+
+/* Aim one panel ahead of the object's front direction and fire there. */
+static void fire_at_front_panel(u32 obj) {
+    u32 front = call_object_getFrontDirection_sub_80C0A90(obj).r0;
+    u32 target_x = front + LD8(obj + oBattleObject_PanelX);
+    u32 target_y = LD8(obj + oBattleObject_PanelY);
+    call_sub_80C0D98(target_x, target_y, obj);
+}
+
+/* First frame: spawn the attack object, arm the timers, fire the first shot. */
+static void shot_start(u32 arg1, u32 arg2, u32 arg3, u32 obj) {
+    u32 param1 = LD8(obj + oBattleObject_Param1);
+    u32 attack = call_spawn_t1_0x5_tempAttackObject_80B8E30(
+        param1, arg1, arg2, arg3, SHOT_SPAWN_PARAM, obj, obj + CHILD_SLOT_OFFSET).r0;
+
+    /* Flag bit 4 on the new attack object. */
+    ST8(attack + oObjectHeader_Flags,
+        LD8(attack + oObjectHeader_Flags) | 0x10u);
+
+    ST16(obj + oBattleObject_Timer, 10);
+    ST16(obj + oBattleObject_Timer2, 3);
+
+    /* Param1 is read again here, as the original does after the spawn. */
+    u32 shots_left = 1;
+    if (LD8(obj + oBattleObject_Param1) == 5)
+        shots_left = 3;
+    ST32(obj + oBattleObject_ExtraVars, shots_left);
+
+    fire_at_front_panel(obj);
+    ST8(obj + oBattleObject_PhaseInitialized, 4);
+}
+
+/* Later frames: animate, play the sound on frame 1, count the timers down. */
+static void shot_countdown(u32 arg2, u32 obj) {
+    /* Animation counter wraps at 8. */
+    u32 anim = (LD32(obj + (oBattleObject_ExtraVars + 8)) + 1) & 7u;
+    ST32(obj + (oBattleObject_ExtraVars + 8), anim);
+    if (anim == 1)
+        call_PlaySoundEffect_sub_80C0A90(SHOT_SOUND, arg2);
+
+    /* Frame timer: 32-bit signed result, as the original's bgt sees it. */
+    s32 frame_timer = (s32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, frame_timer);
+    if (frame_timer > 0)
+        return;
+
+    ST16(obj + oBattleObject_Timer, 10);
+
+    /* Shot timer: when it is still positive, fire again. */
+    s32 shot_timer = (s32)LD16(obj + oBattleObject_Timer2) - 1;
+    ST16(obj + oBattleObject_Timer2, shot_timer);
+    if (shot_timer > 0) {
+        fire_at_front_panel(obj);
+        return;
+    }
+
+    /* Shot timer ran out: spend one of the remaining shots. */
+    u32 shots_left = LD32(obj + oBattleObject_ExtraVars) - 1;
+    ST32(obj + oBattleObject_ExtraVars, shots_left);
+    if (shots_left != 0) {
+        ST16(obj + oBattleObject_Timer2, 3);
+        fire_at_front_panel(obj);
+        ST8(obj + oBattleObject_CurAnimCopy, 0xFF);
+        return;
+    }
+
+    /* No shots left: move on to phase 8. */
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 8);
+}
+
+static void battle_object_tick(u32 arg1, u32 arg2, u32 arg3, u32 obj) {
+    if (LD8(obj + oBattleObject_PhaseInitialized) == 0)
+        shot_start(arg1, arg2, arg3, obj);
+    else
+        shot_countdown(arg2, obj);
+}
+
+Next sub_80C0A90(void) {
+    battle_object_tick(R1, R2, R3, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80C0B4A ── */
 /* Per-frame phase update for a battle object (r5 = object pointer).
  * First frame of a phase: reset the animation and extra var, arm a 10-frame timer,
@@ -8012,6 +8147,57 @@ static u32 blink_timed_despawn(u32 obj, u32 r1_in) {
 /* Thin adapter: r5 = object, r1 = passed through as the original leaves it when no path sets it. */
 Next object_blinkTimedDespawn(void) {
     R1 = blink_timed_despawn(R5, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80C59F6 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_object_spawnType3_result_sub_80C59F6;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_sub_80C59F6 call_object_spawnType3_sub_80C59F6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_sub_80C59F6){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* sub_80C59F6: spawn a type-6 object. If the spawn succeeds, copy the caller's
+ * alliance/direction flip into it, set its element to 2, and store the r6
+ * counter-disabler value. Returns the caller's object in r5 (restored) and r1
+ * (2 if the copy was made, otherwise the spawn's r1). */
+typedef struct {
+    u32 r1;
+    u32 r5;
+} SpawnCopyResult;
+
+static SpawnCopyResult spawn_copy_of_object(u32 r1, u32 r2, u32 r3, u32 r4, u32 srcObj) {
+    call_object_spawnType3_result_sub_80C59F6 spawn = call_object_spawnType3_sub_80C59F6(6, r1, r2, r3, r4);
+
+    SpawnCopyResult result;
+    result.r1 = spawn.r1;
+    result.r5 = srcObj;                    /* the original r5 is popped back */
+
+    u32 newObj = spawn.r5;
+    if (newObj == 0)                       /* spawn failed: nothing to copy */
+        return result;
+
+    u16 flip = LD16(srcObj + oBattleObject_AllianceAndDirectionFlip);
+    ST16(newObj + oBattleObject_AllianceAndDirectionFlip, flip);
+    ST8(newObj + oBattleObject_Element, 2);
+    ST32(newObj + oBattleObject_DamageAndStaminaDamageCounterDisabler, spawn.r6);
+
+    result.r1 = 2;
+    return result;
+}
+
+/* sub_80C59F6(r1 r2 r3 r4 = spawn args, r5 = source object, r6 = counter value) */
+Next sub_80C59F6(void) {
+    SpawnCopyResult result = spawn_copy_of_object(R1, R2, R3, R4, R5);
+    R1 = result.r1;
+    R5 = result.r5;
     RETURN_TO_CALLER();
 }
 

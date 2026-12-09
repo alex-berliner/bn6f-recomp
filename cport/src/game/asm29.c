@@ -422,6 +422,121 @@ Next battle_objectEnterState4LatchTilePos_80A4AB8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80A4ACC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_sub_80A4ACC;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result_sub_80A4ACC call_GetPositiveSignedRNG_sub_80A4ACC(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result_sub_80A4ACC){ R0, R2, R3, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r6; } call_SpawnOverworldMapObject_result;
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject_sub_80A4ACC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+    return (call_SpawnOverworldMapObject_result){ R1, R2, R3, R4, R6 };
+}
+
+typedef struct { u32 r1, r2, r3, r10; bool z, n, c, v; } call_PlaySoundEffect_result_sub_80A4ACC;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_sub_80A4ACC call_PlaySoundEffect_sub_80A4ACC(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_sub_80A4ACC){ R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sub_80A4ACC: periodic spawner. Counts down two timers in the object at r5.
+ * When the spawn timer runs out it reloads it, spawns a map object at a
+ * randomised position near the object's origin, and when the sound timer runs
+ * out it reloads that and plays the hit sound (if the reload is non-zero). */
+
+#define OBJ_SPAWN_TIMER   0x24  /* u32 countdown until the next spawn */
+#define OBJ_SOUND_TIMER   0x28  /* u32 countdown until the next hit sound */
+#define OBJ_SPAWN_RELOAD  0x05  /* u8: value the spawn countdown restarts from */
+#define OBJ_SOUND_RELOAD  0x06  /* u8: value the sound countdown restarts from; 0 = silent */
+#define OBJ_TABLE_SELECT  0x07  /* u8: bits 6-7 pick a coordinate table, bits 0-5 an entry */
+#define OBJ_ORIGIN        0x0C  /* three u32 words: x, y, z origin of the spawn */
+#define SPAWN_LAYER       2
+#define SPAWN_FLAGS       0x140000
+
+/* Counts a timer down. Returns true once it has run out (value <= 1, signed);
+ * otherwise stores the decremented value and returns false. */
+static bool countdown_done(u32 timer_addr) {
+    s32 remaining = (s32)LD32(timer_addr);
+    if (remaining <= 1)
+        return true;
+    ST32(timer_addr, (u32)(remaining - 1));
+    return false;
+}
+
+/* Table value plus a random offset in -7..8 (one nibble of the random word),
+ * moved into the high half-word. */
+static u32 jitter_axis(s32 table_value, u32 random, u32 nibble_shift) {
+    s32 offset = (s32)((random >> nibble_shift) & 0xF) - 7;
+    return (u32)(table_value + offset) << 16;
+}
+
+/* Spawn position = random jitter around a table entry, plus the coordinates
+ * from the selected table, plus the object's origin. */
+static void pick_spawn_position(u32 obj, u32 *x, u32 *y, u32 *z) {
+    u32 select = LD8(obj + OBJ_TABLE_SELECT);
+
+    /* Each table entry is {base address, entry size}; the low 6 bits pick the entry. */
+    u32 table = A_off_80A4B88 + ((select >> 6) & 3) * 8;
+    u32 coords_size = LD32(table + 4);
+    u32 coords = LD32(table) + (select & 0x3F) * coords_size;
+
+    /* Remainder of a random number divided by 8 picks a row of signed base offsets. */
+    s32 slot = (s32)call_GetPositiveSignedRNG_sub_80A4ACC().r0 % 8;
+    u32 offsets = A_byte_80A4BA4 + (u32)(slot * 6);
+    s32 base_x = (s32)LDS16(offsets);
+    s32 base_y = (s32)LDS16(offsets + 2);
+    s32 base_z = (s32)LDS16(offsets + 4);
+
+    /* Second random number supplies the three jitter nibbles. */
+    u32 jitter = call_GetPositiveSignedRNG_sub_80A4ACC().r0;
+
+    *x = jitter_axis(base_x, jitter, 0) + LD32(coords) + LD32(obj + OBJ_ORIGIN);
+    *y = jitter_axis(base_y, jitter, 8) + LD32(coords + 4) + LD32(obj + OBJ_ORIGIN + 4);
+    *z = jitter_axis(base_z, jitter, 16) + LD32(coords + 8) + LD32(obj + OBJ_ORIGIN + 8);
+}
+
+static void tick_spawner(u32 obj) {
+    if (!countdown_done(obj + OBJ_SPAWN_TIMER))
+        return;
+    ST32(obj + OBJ_SPAWN_TIMER, LD8(obj + OBJ_SPAWN_RELOAD));
+
+    u32 x, y, z;
+    pick_spawn_position(obj, &x, &y, &z);
+    call_SpawnOverworldMapObject_result spawn =
+        call_SpawnOverworldMapObject_sub_80A4ACC(SPAWN_LAYER, x, y, z, SPAWN_FLAGS);
+
+    if (!countdown_done(obj + OBJ_SOUND_TIMER))
+        return;
+    u32 sound_reload = LD8(obj + OBJ_SOUND_RELOAD);
+    ST32(obj + OBJ_SOUND_TIMER, sound_reload);
+    if (sound_reload != 0)
+        call_PlaySoundEffect_sub_80A4ACC(SOUND_HIT_BOMB_1, spawn.r2);
+}
+
+/* Entry point. The original pops r4, r5 and r6 back to their entry values on
+ * exit, and the callees can change them, so all three are restored here. */
+Next sub_80A4ACC(void) {
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6;
+    tick_spawner(entry_r5);
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    RETURN_TO_CALLER();
+}
+
 /* ── menu_stateDispatch_80A4BDC ── */
 /* menu_stateDispatch_80A4BDC: tail-call dispatcher for the menu object in r5.
  *
@@ -2428,6 +2543,132 @@ Next owPlayer_setDirectionAnimThunk(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80A59B8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_calcAngle_800117C_result_sub_80A59B8;
+/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
+static inline call_calcAngle_800117C_result_sub_80A59B8 call_calcAngle_800117C_sub_80A59B8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(calcAngle_800117C);
+    return (call_calcAngle_800117C_result_sub_80A59B8){ R0 };
+}
+
+typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_sub_80A59B8;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_sub_80A59B8 call_TestEventFlagFromImmediate_sub_80A59B8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_sub_80A59B8){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Picks one of two word tables by angle and writes the alternate entry to
+ * obj+0x34 when the alternate case applies. Returns the table value.
+ *   - Angle 0x20 or 0xA0 selects the second entry of each table.
+ *   - Joypad low nibble == 2, or event flag 0x1716 set, selects the alternate table
+ *     and stores its value at obj+0x34. */
+static u32 pick_direction_value(u32 obj, u32 toolkit) {
+    u32 dx = LD32(obj + 0x24) - LD32(obj + 0x0C);
+    u32 dy = LD32(obj + 0x28) - LD32(obj + 0x10);
+    u32 angle = call_calcAngle_800117C_sub_80A59B8(dx, dy).r0;
+
+    u32 index = (angle == 0x20 || angle == 0xA0) ? 1 : 0;
+    u32 offset = index << 2;
+
+    u32 joypad_ptr = LD32(toolkit + oToolkit_JoypadPtr);
+    u32 keys = LD16(joypad_ptr) & 0xF;
+
+    bool use_alternate = (keys == 2);
+    if (!use_alternate) {
+        /* movflag EVENT_1716 loads r0 = 0x17, r1 = 0x16.
+         * TestEventFlagFromImmediate: Z clear when the flag is set. */
+        use_alternate = !call_TestEventFlagFromImmediate_sub_80A59B8(0x17, 0x16).z;
+    }
+
+    if (use_alternate) {
+        u32 value = LD32(A_byte_80A5A14 + offset);
+        ST32(obj + 0x34, value);
+        return value;
+    }
+    return LD32(A_byte_80A5A0C + offset);
+}
+
+/* sub_80A59B8(r5 = object, r10 = toolkit) -> r0.
+ * The original saves r4 on entry and restores it before returning, so r4 is
+ * left untouched here; no flags are part of the result. */
+Next sub_80A59B8(void) {
+    R0 = pick_direction_value(R5, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80A5A1C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result_sub_80A5A1C;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result_sub_80A5A1C call_ReadOWPlayerObjectCoords_sub_80A5A1C(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result_sub_80A5A1C){ R0, R1 };
+}
+
+/* register form: generated wrapper: battle_calcAngleOctant_800118A has no typed C interface yet */
+static inline u32 call_battle_calcAngleOctant_800118A_sub_80A5A1C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_calcAngleOctant_800118A);
+    return R0;
+}
+
+/* Saved position in the buffer at byte_2000EC0 (x, y, z words from +0xC8). */
+#define SAVED_POS_X (A_dword_2000F88 - A_byte_2000EC0)
+#define SAVED_POS_Y (SAVED_POS_X + 4)
+#define SAVED_POS_Z (SAVED_POS_X + 8)
+
+/* register form: loc_80A598C has no wrapper. It is given the octant in r0 (with r3 and r4
+ * as the original leaves them at the call), works on the object in r5, and may change r4,
+ * which this function must preserve. */
+static void apply_facing_octant(u32 octant, u32 saved_y, u32 pos_offset) {
+    u32 preserved_r4 = R4;
+    R0 = octant;
+    R3 = saved_y;
+    R4 = pos_offset;
+    GUEST_CALL(loc_80A598C);
+    R4 = preserved_r4;
+}
+
+/* Put the object back at the saved position and turn it according to the direction
+ * from that position to the overworld player. */
+static void restore_object_facing_player(u32 object) {
+    u32 buffer = A_byte_2000EC0;
+    u32 x = LD32(buffer + SAVED_POS_X);
+    u32 y = LD32(buffer + SAVED_POS_Y);
+    u32 z = LD32(buffer + SAVED_POS_Z);
+
+    /* both copies of the object's coordinates */
+    ST32(object + 0xC, x);
+    ST32(object + 0x24, x);
+    ST32(object + 0x10, y);
+    ST32(object + 0x28, y);
+    ST32(object + 0x14, z);
+    ST32(object + 0x2C, z);
+
+    call_ReadOWPlayerObjectCoords_result_sub_80A5A1C player = call_ReadOWPlayerObjectCoords_sub_80A5A1C();
+    u32 origin_x = LD32(buffer + SAVED_POS_X);
+    u32 origin_y = LD32(buffer + SAVED_POS_Y);
+    u32 octant = call_battle_calcAngleOctant_800118A_sub_80A5A1C(player.r0 - origin_x,
+                                                     player.r1 - origin_y);
+    apply_facing_octant(octant, origin_y, SAVED_POS_Y);
+
+    ST8(object, 3);
+    ST8(object + 9, LD8(buffer));
+}
+
+/* sub_80A5A1C(r5 = object) */
+Next sub_80A5A1C(void) {
+    restore_object_facing_player(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_copyActorIndexToBattleFlags_80A5A5C ── */
 /* Copy the actor's index byte (actor + 9) into the battle flags byte at 0x02000EC0. */
 static void copy_actor_index_to_battle_flags(u32 actor) {
@@ -3099,6 +3340,65 @@ Next battle_beastOutGetMapEntry(void) {
     BeastOutMapEntry e = beast_out_get_map_entry(R10, R5);
     R0 = e.entry;
     R2 = e.index;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80A5E44 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result_sub_80A5E44;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result_sub_80A5E44 call_ReadOWPlayerObjectCoords_sub_80A5E44(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result_sub_80A5E44){ R0, R1 };
+}
+
+/* register form: generated wrapper: battle_calcAngleOctant_800118A has no typed C interface yet */
+static inline u32 call_battle_calcAngleOctant_800118A_sub_80A5E44(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_calcAngleOctant_800118A);
+    return R0;
+}
+
+typedef struct { u32 r1; bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result;
+/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
+static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
+    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
+static inline void call_SetOWPlayerFacingDirection(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetOWPlayerFacingDirection);
+}
+
+/* Turn the overworld player toward a target object. Computes the angle from
+ * the player's position to the target, reduces it to one of 8 octants, and
+ * if the target is not exactly on the player (octant 0 means no offset), sets
+ * the player's animation and facing for that octant. The original restores r4
+ * from the stack on every path, so r4 is left unchanged. */
+static void face_owplayer_toward_object(u32 target_obj) {
+    call_ReadOWPlayerObjectCoords_result_sub_80A5E44 player = call_ReadOWPlayerObjectCoords_sub_80A5E44();
+
+    u32 target_x = LD32(target_obj + 0xC);
+    u32 target_y = LD32(target_obj + 0x10);
+    u32 dx = target_x - player.r0;
+    u32 dy = target_y - player.r1;
+
+    u32 octant = call_battle_calcAngleOctant_800118A_sub_80A5E44(dx, dy);
+    if (octant == 0)
+        return;
+
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(
+        LD8(A_byte_80A5E7C + octant));
+    call_SetOWPlayerFacingDirection(LD8(A_byte_80A5E84 + octant));
+}
+
+/* sub_80A5E44: inputs r5 (target object), r10 (player, via wrappers); returns nothing. */
+Next sub_80A5E44(void) {
+    face_owplayer_toward_object(R5);
     RETURN_TO_CALLER();
 }
 
@@ -4033,6 +4333,33 @@ Next battleObject_pickBeastSpFace_80A708C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80A70C0 ── */
+/* Picks the map index (MapNumber on map group 0x81, else 3), stores it in the
+ * object's byte at +5, and returns the table entry for that index plus the
+ * object's byte at +4 scaled by 4. */
+static u32 lookup_map_table_value(u32 obj, u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u8 map_group = LD8(game_state + oGameState_MapGroup);
+
+    u8 map_index;
+    if (map_group == 0x81)
+        map_index = LD8(game_state + oGameState_MapNumber);
+    else
+        map_index = 3;
+
+    ST8(obj + 5, map_index);
+
+    u32 table_entry = LD32(A_off_80A70EC + (u32)map_index * 4);
+    u32 scaled_field = (u32)LD8(obj + 4) * 4;
+    return table_entry + scaled_field;
+}
+
+/* sub_80A70C0(r5 = object, r10 = toolkit) -> r0 */
+Next sub_80A70C0(void) {
+    R0 = lookup_map_table_value(R5, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_beastOut_checkPlayerInBoxTrigger_80A70FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n, c, v; } call_TestEventFlagFromImmediate_result_battle_beastOut_checkPlayerInBoxTrigger_80A70FC;
@@ -4693,6 +5020,34 @@ Next ow_setAnimFromDirTable(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80A7514 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: get_mapGroupTableEntry has no typed C interface yet */
+static inline u32 call_get_mapGroupTableEntry(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(get_mapGroupTableEntry);
+    return R0;
+}
+
+/* Copies the two halfwords of this object's map group table entry into its
+ * 0x18 and 0x1C fields, each shifted up to the top 16 bits of a word.
+ * The original calls get_mapGroupTableEntry(obj) and reads the entry at r0. */
+static void copy_map_group_extents(u32 obj) {
+    u32 entry = call_get_mapGroupTableEntry(obj);
+
+    u32 first_half  = (u32)LD16(entry) << 16;
+    u32 second_half = (u32)LD16(entry + 2) << 16;
+
+    ST32(obj + 0x18, first_half);
+    ST32(obj + 0x1C, second_half);
+}
+
+/* sub_80A7514(r5 = object) -> nothing */
+Next sub_80A7514(void) {
+    copy_map_group_extents(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_getMapDirAnimTableEntry ── */
 /* Pick the direction-animation table row for the overworld object.
  * Map group 0x81 uses the animation set stored in game state byte 5;
@@ -4762,6 +5117,33 @@ static u32 select_ai_ptr_from_table(u32 battle_obj) {
 /* battle_ai_selectAIPtrFromTable_80A7590(r5 = battle object) -> r0 = AI pointer */
 Next battle_ai_selectAIPtrFromTable_80A7590(void) {
     R0 = select_ai_ptr_from_table(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80A75A4 ── */
+/* Map-group 0x81 indexes the table by MapNumber; every other group uses slot 3.
+ * Returns the table entry for that slot plus 8 * entity[+4].
+ * The original reads the table address from a literal pool word whose value is
+ * the constant A_off_80A75CC, so the constant is used directly. */
+static u32 lookup_map_table_entry(u32 toolkit, u32 entity) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 slot;
+
+    if (LD8(game_state + oGameState_MapGroup) == 0x81)
+        slot = LD8(game_state + oGameState_MapNumber);
+    else
+        slot = 3;
+
+    u32 table = A_off_80A75CC;
+    u32 base = LD32(table + slot * 4);
+    u32 row_offset = LD8(entity + 4) * 8;
+
+    return base + row_offset;
+}
+
+/* sub_80A75A4(r5 = entity, r10 = toolkit) -> r0 */
+Next sub_80A75A4(void) {
+    R0 = lookup_map_table_entry(R10, R5);
     RETURN_TO_CALLER();
 }
 
@@ -5862,6 +6244,138 @@ Next battle_beastspDelayCountdown(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80A7AE0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_readU32Unaligned_result;
+/* register form: generated wrapper: readU32Unaligned has no typed C interface yet */
+static inline call_readU32Unaligned_result call_readU32Unaligned(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(readU32Unaligned);
+    return (call_readU32Unaligned_result){ R1 };
+}
+
+typedef struct { u32 r4, r6, r7; } call_battle_getAIDataForEnemyIndex_8142050_result_sub_80A7AE0;
+/* register form: generated wrapper: battle_getAIDataForEnemyIndex_8142050 has no typed C interface yet */
+static inline call_battle_getAIDataForEnemyIndex_8142050_result_sub_80A7AE0 call_battle_getAIDataForEnemyIndex_8142050_sub_80A7AE0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getAIDataForEnemyIndex_8142050);
+    return (call_battle_getAIDataForEnemyIndex_8142050_result_sub_80A7AE0){ R4, R6, R7 };
+}
+
+/* register form: generated wrapper: storeByteAt_r6_80A7B9E has no typed C interface yet */
+static inline void call_storeByteAt_r6_80A7B9E(u32 r0, u32 r6) {
+    R0 = r0;
+    R6 = r6;
+    GUEST_CALL(storeByteAt_r6_80A7B9E);
+}
+
+/* Script command: read the 32-bit operand that follows the command byte, take
+ * its offset from the r7 pointer of the enemy's AI data, and store that offset
+ * as a byte in the AI data (through its r6 pointer). Always returns 1. */
+static u32 store_enemy_ai_operand_offset(u32 object, u32 script) {
+    u32 operand = call_readU32Unaligned(script + 1).r1;
+    u32 enemy_index = LD8(object + 4);
+    call_battle_getAIDataForEnemyIndex_8142050_result_sub_80A7AE0 ai =
+        call_battle_getAIDataForEnemyIndex_8142050_sub_80A7AE0(enemy_index);
+
+    call_storeByteAt_r6_80A7B9E(operand - ai.r7, ai.r6);
+    return 1;
+}
+
+/* sub_80A7AE0(r5 = object, r7 = script pointer); r4, r6 and r7 are preserved */
+Next sub_80A7AE0(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    R0 = store_enemy_ai_operand_offset(R5, R7);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80A7AFA ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_getSignedHalfword_result;
+/* register form: generated wrapper: getSignedHalfword has no typed C interface yet */
+static inline call_getSignedHalfword_result call_getSignedHalfword(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getSignedHalfword);
+    return (call_getSignedHalfword_result){ R1 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_battle_getShiftedEnemyTableByte_81420B0_result;
+/* register form: generated wrapper: battle_getShiftedEnemyTableByte_81420B0 has no typed C interface yet */
+static inline call_battle_getShiftedEnemyTableByte_81420B0_result call_battle_getShiftedEnemyTableByte_81420B0(void) {
+    GUEST_CALL(battle_getShiftedEnemyTableByte_81420B0);
+    return (call_battle_getShiftedEnemyTableByte_81420B0_result){ R0, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sub_80A7AFA(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r3; } call_sprite_loadAnimationData_result_sub_80A7AFA;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sub_80A7AFA call_sprite_loadAnimationData_sub_80A7AFA(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_sub_80A7AFA){ R2, R3 };
+}
+
+/* register form: generated wrapper: addToByteAtR6_80A7BA2 has no typed C interface yet */
+static inline void call_addToByteAtR6_80A7BA2_sub_80A7AFA(u32 r0, u32 r6) {
+    R0 = r0;
+    R6 = r6;
+    GUEST_CALL(addToByteAtR6_80A7BA2);
+}
+
+/* Result registers of setup_enemy_sprite: r5 and r6 are restored by the original's pop. */
+typedef struct {
+    u32 r5;
+    u32 r6;
+} SpriteSetupRegs;
+
+/* Reads three signed halfwords from the source record and stores the first two,
+ * shifted into the top half-word, into the sprite. Then it stores the enemy table
+ * byte, picks the animation from the third halfword, and advances the animation.
+ * sprite = r5, state = r6, src = r7. Returns r5 and r6 as they were on entry.
+ * The callee wrappers may change r5-r7, so the updated values are tracked locally. */
+static SpriteSetupRegs setup_enemy_sprite(u32 sprite, u32 state, u32 src) {
+    SpriteSetupRegs out = { sprite, state };
+    call_battle_getShiftedEnemyTableByte_81420B0_result enemy;
+    u32 anim_id;
+
+    ST32(sprite + 0xC, call_getSignedHalfword(src + 1).r1 << 16);
+    ST32(sprite + 0x10, call_getSignedHalfword(src + 3).r1 << 16);
+
+    enemy = call_battle_getShiftedEnemyTableByte_81420B0();
+    sprite = enemy.r5;
+    state = enemy.r6;
+    src = enemy.r7;
+    ST32(sprite + 0x14, enemy.r0);
+
+    anim_id = call_getSignedHalfword(src + 5).r1;
+    ST8(state + 2, anim_id);
+
+    call_sprite_setAnimation_sub_80A7AFA(anim_id, sprite);
+    call_sprite_loadAnimationData_sub_80A7AFA(sprite);
+    call_addToByteAtR6_80A7BA2_sub_80A7AFA(7, state);
+
+    return out;
+}
+
+/* sub_80A7AFA(r5 = sprite, r6 = state, r7 = source record) -> r5 r6, nz set from r0 = 1 */
+Next sub_80A7AFA(void) {
+    SpriteSetupRegs regs = setup_enemy_sprite(R5, R6, R7);
+    R5 = regs.r5;
+    R6 = regs.r6;
+    SET_FLAGS_NZ(1);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_checkEnemyInAttackRangeAndTrigger_80A7B32 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r6, r7; bool z, n; } call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_checkEnemyInAttackRangeAndTrigger_80A7B32;
@@ -6683,6 +7197,26 @@ static void wait_then_set_anim(u32 obj, u32 anim_source) {
 /* object_waitThenSetAnim: inputs r5 (object), r7 (animation source); no outputs. */
 Next object_waitThenSetAnim(void) {
     wait_then_set_anim(R5, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80A7EBE ── */
+/* Updates the entry at r7 from its level byte (+2) and clears the owner byte (+9).
+ * Sets +6 to 0 if the level is positive, else to 8. Writes happen in the original order. */
+static void update_entry_state(u32 owner, u32 entry) {
+    s32 level = (s32)LD8(entry + 2);
+
+    if (level > 0) {
+        ST8(entry + 6, 0);
+    } else {
+        ST8(entry + 6, 8);
+    }
+    ST8(owner + 9, 0);
+}
+
+/* sub_80A7EBE(r5 = owner, r7 = entry); no results, so only the clobbered r0 and flags change. */
+Next sub_80A7EBE(void) {
+    update_entry_state(R5, R7);
     RETURN_TO_CALLER();
 }
 
@@ -8113,6 +8647,103 @@ static void dispatch_cur_action_battleObject_dispatchUpdateByCurAction_80A8654(u
  * inputs: r2 r5 r10 lr; outputs: r2 r4 r5 r6 r10 r11; preserved: r4 r5 r6 r7 */
 Next battleObject_dispatchUpdateByCurAction_80A8654(void) {
     dispatch_cur_action_battleObject_dispatchUpdateByCurAction_80A8654(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80A8674 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r10, r11; } call_beastSP_initOrUpdate_80A86B4_result_sub_80A8674;
+/* register form: generated wrapper: beastSP_initOrUpdate_80A86B4 has no typed C interface yet */
+static inline call_beastSP_initOrUpdate_80A86B4_result_sub_80A8674 call_beastSP_initOrUpdate_80A86B4_sub_80A8674(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(beastSP_initOrUpdate_80A86B4);
+    return (call_beastSP_initOrUpdate_80A86B4_result_sub_80A8674){ R5, R10, R11 };
+}
+
+typedef struct { u32 r4, r5; } call_sprite_load_result_sub_80A8674;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_sub_80A8674 call_sprite_load_sub_80A8674(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_sub_80A8674){ R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sub_80A8674(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_80A8674;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sub_80A8674 call_sprite_loadAnimationData_sub_80A8674(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_sub_80A8674){ R2, R4, R5 };
+}
+
+typedef struct { u32 r3; } call_sprite_noShadow_result_sub_80A8674;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline call_sprite_noShadow_result_sub_80A8674 call_sprite_noShadow_sub_80A8674(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+    return (call_sprite_noShadow_result_sub_80A8674){ R3 };
+}
+
+typedef struct { u32 r2, r10, r11; } call_battle_beastSP_updateOrInit_80A86A0_result;
+/* register form: generated wrapper: battle_beastSP_updateOrInit_80A86A0 has no typed C interface yet */
+static inline call_battle_beastSP_updateOrInit_80A86A0_result call_battle_beastSP_updateOrInit_80A86A0(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(battle_beastSP_updateOrInit_80A86A0);
+    return (call_battle_beastSP_updateOrInit_80A86A0_result){ R2, R10, R11 };
+}
+
+/* Results of beast_sp_setup: the registers left by the final update call. */
+typedef struct {
+    u32 r2;
+    u32 r10;
+    u32 r11;
+} BeastSpSetupResult;
+
+/* Sets up the beast sprite object at r5: initialises it, loads sprite 0x80/0x10/0x27,
+ * plays animation 0, turns off the shadow, sets the object's state byte (+8) to 4,
+ * clears the word at +0x24, then runs the battle-side update. */
+static BeastSpSetupResult beast_sp_setup(u32 r2, u32 r5) {
+    /* Initialise or refresh the beast object; it returns the object pointer in r5. */
+    u32 object = call_beastSP_initOrUpdate_80A86B4_sub_80A8674(r2, r5).r5;
+
+    /* Load the sprite graphics and start animation 0. */
+    object = call_sprite_load_sub_80A8674(0x80, 0x10, 0x27, object).r5;
+    call_sprite_setAnimation_sub_80A8674(0, object);
+
+    /* Load the animation data. Its r2 result feeds the battle update below. */
+    call_sprite_loadAnimationData_result_sub_80A8674 anim = call_sprite_loadAnimationData_sub_80A8674(object);
+    object = anim.r5;
+    call_sprite_noShadow_sub_80A8674(object);
+
+    /* Object state: state byte = 4, cleared word at +0x24. */
+    ST8(object + 8, 4);
+    ST32(object + 0x24, 0);
+
+    /* Run the battle-side update and pass its registers back to the caller. */
+    call_battle_beastSP_updateOrInit_80A86A0_result update =
+        call_battle_beastSP_updateOrInit_80A86A0(anim.r2, object);
+    BeastSpSetupResult result = { update.r2, update.r10, update.r11 };
+    return result;
+}
+
+/* sub_80A8674(r2, r5, r10) -> r2, r10, r11 */
+Next sub_80A8674(void) {
+    BeastSpSetupResult res = beast_sp_setup(R2, R5);
+    R2 = res.r2;
+    R10 = res.r10;
+    R11 = res.r11;
     RETURN_TO_CALLER();
 }
 
@@ -11770,6 +12401,37 @@ Next sub_80AA322(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80AA374 ── */
+/* Jump-table dispatch: the byte at record+8 is a byte offset into a table of
+ * handler code addresses. Each handler is called with r0 = handler address and
+ * r1 = that offset. */
+
+/* register form: the handler is arbitrary code reached through a table address.
+ * The original's pop restores r4-r7 and lr after the call, so the helper saves
+ * and restores them around GUEST_CALL_ADDR. */
+static void call_table_handler_sub_80AA374(u32 handler, u32 index) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_lr = LR;
+    GUEST_CALL_ADDR(handler);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    LR = saved_lr;
+}
+
+/* Look up the handler for the record's selector byte and call it. */
+static void dispatch_record_handler(u32 record) {
+    u32 index = LD8(record + 8);
+    u32 handler = LD32(A_off_80AA388 + index);
+    call_table_handler_sub_80AA374(handler, index);
+}
+
+/* sub_80AA374(r5 = record) */
+Next sub_80AA374(void) {
+    dispatch_record_handler(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80AA394 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_sub_80AA394;
@@ -12882,6 +13544,109 @@ Next battle_pickChipAttr_80AA910(void) {
     ChipAttrResult cr = pick_chip_attr(R0, R1, R2, R3, R4, R5);
     R0 = cr.value;
     SET_FLAGS_ADD(cr.flag_a, cr.flag_b);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80AAA3C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; } call_GetPositiveSignedRNG_result_sub_80AAA3C;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result_sub_80AAA3C call_GetPositiveSignedRNG_sub_80AAA3C(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result_sub_80AAA3C){ R0, R2, R3 };
+}
+
+typedef struct { u32 r0, r4; } call_battle_collectRewardRarityMask_result;
+/* register form: generated wrapper: battle_collectRewardRarityMask has no typed C interface yet */
+static inline call_battle_collectRewardRarityMask_result call_battle_collectRewardRarityMask(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_collectRewardRarityMask);
+    return (call_battle_collectRewardRarityMask_result){ R0, R4 };
+}
+
+#define BIOS_DIV 6
+
+/* Guest stack frame: 0xC bytes of locals with the saved registers right above them. */
+#define REWARD_FRAME_SIZE 0x20
+#define FRAME_CANDIDATES  0x00  /* u16 list of eligible rewards; long lists run past the locals */
+#define FRAME_CURRENT     0x04  /* reward being tested (overlaps candidates[2..3]) */
+#define FRAME_NUM_FOUND   0x08  /* number of candidates (overlaps candidates[4..5]) */
+#define FRAME_SAVED_R4    0x0C  /* overlaps candidates[6..7] */
+#define FRAME_SAVED_R5    0x10
+#define FRAME_SAVED_R6    0x14
+#define FRAME_SAVED_R7    0x18
+#define FRAME_SAVED_LR    0x1C
+
+/* BIOS Div: returns the remainder of value / divisor. */
+static u32 bios_mod(u32 value, u32 divisor) { /* register form: a BIOS call (svc BIOS_DIV) (noted by the tool) */
+    R0 = value;
+    R1 = divisor;
+    swi_call(BIOS_DIV);
+    return R1;
+}
+
+/* Pick a random reward from a list of `count` u16 entries.
+ * With `filtered` set, only entries whose rarity mask has bit 0 are eligible;
+ * returns 0 if none is. */
+/* register form: the candidate list lives in a guest stack frame and can overflow into the
+ * saved r4-r7, which the original then restores with the overwritten values. The list
+ * pointer is also carried in r4 through battle_collectRewardRarityMask. */
+static u32 pick_random_reward(u32 list, s32 count, u32 filtered) {
+    u32 reward = 0;
+
+    SP -= REWARD_FRAME_SIZE;
+    ST32(SP + FRAME_SAVED_R4, R4);
+    ST32(SP + FRAME_SAVED_R5, R5);
+    ST32(SP + FRAME_SAVED_R6, R6);
+    ST32(SP + FRAME_SAVED_R7, R7);
+    ST32(SP + FRAME_SAVED_LR, LR);
+
+    if (!filtered) {
+        u32 index = bios_mod(call_GetPositiveSignedRNG_sub_80AAA3C().r0, (u32)count);
+        reward = LD16(list + index * 2);
+    } else {
+        ST32(SP + FRAME_NUM_FOUND, 0);
+
+        /* collect the eligible rewards */
+        s32 i = 0;
+        do {
+            u32 entry = LD16(list + (u32)i * 2);
+            ST32(SP + FRAME_CURRENT, entry);
+
+            R4 = list;
+            call_battle_collectRewardRarityMask_result rarity =
+                call_battle_collectRewardRarityMask(entry);
+            list = rarity.r4;
+
+            if (rarity.r0 & 1) {
+                u32 current = LD32(SP + FRAME_CURRENT);
+                u32 found = LD32(SP + FRAME_NUM_FOUND);
+                ST16(SP + FRAME_CANDIDATES + found * 2, current);
+                ST32(SP + FRAME_NUM_FOUND, found + 1);
+            }
+            i++;
+        } while (i < count);
+
+        /* choose one of them at random */
+        if (LD32(SP + FRAME_NUM_FOUND) != 0) {
+            u32 random = call_GetPositiveSignedRNG_sub_80AAA3C().r0;
+            u32 index = bios_mod(random, LD32(SP + FRAME_NUM_FOUND));
+            reward = LD16(SP + FRAME_CANDIDATES + index * 2);
+        }
+    }
+
+    /* reload from the frame: the candidate list may have overwritten these */
+    R4 = LD32(SP + FRAME_SAVED_R4);
+    R5 = LD32(SP + FRAME_SAVED_R5);
+    R6 = LD32(SP + FRAME_SAVED_R6);
+    R7 = LD32(SP + FRAME_SAVED_R7);
+    SP += REWARD_FRAME_SIZE;
+    return reward;
+}
+
+/* sub_80AAA3C(r0 = reward list, r1 = entry count, r2 = filter by rarity) -> r0 = reward */
+Next sub_80AAA3C(void) {
+    R0 = pick_random_reward(R0, (s32)R1, R2);
     RETURN_TO_CALLER();
 }
 

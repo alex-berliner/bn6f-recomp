@@ -272,6 +272,36 @@ Next sub_809FA68(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_809FACE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_809FADE has no typed C interface yet */
+static inline u32 call_sub_809FADE_sub_809FACE(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_809FADE);
+    return R0;
+}
+
+/* Look up the record that sub_809FADE selects for `key` (it also reads r10,
+ * which the wrapper leaves as on entry), then store the two byte values into
+ * its first two fields. */
+static void set_record_byte_pair(u32 key, u32 first, u32 second) {
+    u32 record = call_sub_809FADE_sub_809FACE(key);
+
+    ST8(record, (u8)first);
+    ST8(record + 1, (u8)second);
+}
+
+/* sub_809FACE(r0 = key, r1 = first byte, r2 = second byte)
+ * The original saves r1/r2 around the lookup call and returns them unchanged. */
+Next sub_809FACE(void) {
+    u32 first = R1;
+    u32 second = R2;
+    set_record_byte_pair(R0, first, second);
+    R1 = first;
+    R2 = second;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_809FADE ── */
 /* sub_809FADE(r0 = offset within some data area, r10 = toolkit):
  * Look up the pointer stored in the toolkit at oToolkit_Unk2004348_Ptr
@@ -777,6 +807,91 @@ Next mysteryData_lookupForNavi_809FC96(void) {
     R2 = res.r2;
     R3 = res.r3;
     SET_FLAGS_CMP(res.cmp_val, 1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809FD70 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r5, r6, r7; } call_pickWeightedIndex_8000E3A_result_sub_809FD70;
+/* register form: generated wrapper: pickWeightedIndex_8000E3A has no typed C interface yet */
+static inline call_pickWeightedIndex_8000E3A_result_sub_809FD70 call_pickWeightedIndex_8000E3A_sub_809FD70(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(pickWeightedIndex_8000E3A);
+    return (call_pickWeightedIndex_8000E3A_result_sub_809FD70){ R0, R3, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: ByteFill has no typed C interface yet */
+static inline void call_ByteFill(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(ByteFill);
+}
+
+typedef struct { u32 r1, r6; } call_sub_809FA68_result;
+/* register form: generated wrapper: sub_809FA68 has no typed C interface yet */
+static inline call_sub_809FA68_result call_sub_809FA68_sub_809FD70(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sub_809FA68);
+    return (call_sub_809FA68_result){ R1, R6 };
+}
+
+#define MYSTERY_STATE_BASE      A_byte_2000210
+#define MYSTERY_ENTRY_SIZE_sub_809FD70      0xC
+#define MYSTERY_WEIGHT_BUF_SIZE 0x20
+#define MYSTERY_OUT_BUF_SIZE    0x10
+
+/* Pick a random Gold Mystery Data entry (weighted) and resolve it.
+ * Stores the chosen index at +3, the entry's ID at +4 and the resolved value at +2.
+ * register form: both stack buffers' guest addresses are passed to callees (SP -= N; ... SP += N;) */
+static void pick_gold_mystery_data(void) {
+    u32 state = MYSTERY_STATE_BASE;
+    u32 entry = A_GoldMysteryDataEntries;
+    u32 count = 0;
+    u32 weights;
+    u32 outBuf;
+    u32 index;
+    u32 chosen;
+    u32 param;
+    u32 result;
+
+    ST8(state + 2, 0);
+    ST16(state + 6, 0);
+    ST16(state + 4, 0);
+
+    /* Build the weight table on the stack, one byte per entry, until the terminator */
+    SP -= MYSTERY_WEIGHT_BUF_SIZE;
+    weights = SP;
+    while (LD32(entry) != 0) {
+        ST8(weights + count, LD32(entry + 8));
+        entry += MYSTERY_ENTRY_SIZE_sub_809FD70;
+        count++;
+    }
+
+    index = call_pickWeightedIndex_8000E3A_sub_809FD70(weights, count).r0;
+
+    SP -= MYSTERY_OUT_BUF_SIZE;
+    outBuf = SP;
+    ST8(state + 3, index);
+
+    chosen = A_GoldMysteryDataEntries + index * MYSTERY_ENTRY_SIZE_sub_809FD70;
+    ST16(state + 4, LD32(chosen));
+    param = LD32(chosen + 4);
+
+    call_ByteFill(outBuf, MYSTERY_OUT_BUF_SIZE, 0xFF);
+    result = call_sub_809FA68_sub_809FD70(0, param, outBuf).r1;
+    ST8(state + 2, result);
+
+    SP += MYSTERY_OUT_BUF_SIZE;
+    SP += MYSTERY_WEIGHT_BUF_SIZE;
+}
+
+/* sub_809FD70: no register arguments (r10 untouched) */
+Next sub_809FD70(void) {
+    pick_gold_mystery_data();
     RETURN_TO_CALLER();
 }
 
