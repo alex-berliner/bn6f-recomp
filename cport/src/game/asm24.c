@@ -1760,6 +1760,80 @@ Next ow_setupMapTiles_808D108(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_808D11C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5, r6, r7; } call_battle_resolveMapTileAddr_8142CB0_result;
+/* register form: generated wrapper: battle_resolveMapTileAddr_8142CB0 has no typed C interface yet */
+static inline call_battle_resolveMapTileAddr_8142CB0_result call_battle_resolveMapTileAddr_8142CB0(void) {
+    GUEST_CALL(battle_resolveMapTileAddr_8142CB0);
+    return (call_battle_resolveMapTileAddr_8142CB0_result){ R0, R5, R6, R7 };
+}
+
+typedef struct { u32 r5, r6, r7; } call_ow_stampMapTileTemplate_result_sub_808D11C;
+/* register form: generated wrapper: ow_stampMapTileTemplate has no typed C interface yet */
+static inline call_ow_stampMapTileTemplate_result_sub_808D11C call_ow_stampMapTileTemplate_sub_808D11C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ow_stampMapTileTemplate);
+    return (call_ow_stampMapTileTemplate_result_sub_808D11C){ R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r5, r6, r7, r8, r9, r12; } call_ow_redrawMapTilemapsCb_result;
+/* register form: generated wrapper: ow_redrawMapTilemapsCb has no typed C interface yet */
+static inline call_ow_redrawMapTilemapsCb_result call_ow_redrawMapTilemapsCb(void) {
+    GUEST_CALL(ow_redrawMapTilemapsCb);
+    return (call_ow_redrawMapTilemapsCb_result){ R2, R5, R6, R7, R8, R9, R12 };
+}
+
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline void call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+}
+
+#define TILE_CLEAR_ROWS      30   /* rows of the clear bitmask */
+#define TILE_CLEAR_COLUMNS   31   /* bits used per row */
+#define TILE_CLEAR_BITMASK   0x20 /* u32[TILE_CLEAR_ROWS] row bitmasks in the state struct */
+#define TILE_CLEAR_ROW_BYTE  0x08 /* tile row coordinate handed to the tile resolver */
+#define TILE_CLEAR_COL_BYTE  0x09 /* tile column coordinate handed to the tile resolver */
+#define TILE_ROW_BASE        0x72
+#define TILE_COL_BASE        0x71
+
+/* For every tile flagged in the bitmask, stamp the blank tile template
+ * there and redraw the map tilemaps; then clear EVENT_9D6.
+ * Returns r2 as the original leaves it: the redraw's r2 if the last cell
+ * was flagged, else the row offset (row * 4) of the last row checked. */
+static u32 clear_flagged_map_tiles(void) {
+    u32 state = LD32(A_dword_808CA44);
+    u32 last_r2 = 0;
+
+    for (u32 row = 0; row < TILE_CLEAR_ROWS; row++) {
+        for (u32 col = 0; col < TILE_CLEAR_COLUMNS; col++) {
+            last_r2 = row << 2;
+            u32 row_bits = LD32(state + TILE_CLEAR_BITMASK + (row << 2));
+            if ((row_bits & (1u << col)) == 0)
+                continue;
+
+            ST8(state + TILE_CLEAR_ROW_BYTE, row + TILE_ROW_BASE);
+            ST8(state + TILE_CLEAR_COL_BYTE, col + TILE_COL_BASE);
+
+            u32 tile_addr = call_battle_resolveMapTileAddr_8142CB0().r0;
+            call_ow_stampMapTileTemplate_sub_808D11C(tile_addr, 0);
+            last_r2 = call_ow_redrawMapTilemapsCb().r2;
+        }
+    }
+
+    call_ClearEventFlagFromImmediate(0x09, 0xD6);   /* EVENT_9D6 */
+    return last_r2;
+}
+
+/* sub_808D11C(r10 = toolkit) -> r2 (r8/r9/r12 left by the tilemap redraw) */
+Next sub_808D11C(void) {
+    R2 = clear_flagged_map_tiles();
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_808D25C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r12; bool c, v; } call_sub_8048F88_result;

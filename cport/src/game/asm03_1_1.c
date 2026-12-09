@@ -1635,6 +1635,79 @@ Next sub_803BC7C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_803BE30 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r8, r9, r10, r11, r12; } call_sprite_runAnimationScript_result;
+/* register form: generated wrapper: sprite_runAnimationScript has no typed C interface yet */
+static inline call_sprite_runAnimationScript_result call_sprite_runAnimationScript(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(sprite_runAnimationScript);
+    return (call_sprite_runAnimationScript_result){ R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3; bool c, v; } call_QueueEightWordAlignedGFXTransfer_result_sub_803BE30;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_sub_803BE30 call_QueueEightWordAlignedGFXTransfer_sub_803BE30(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_sub_803BE30){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Each 16-byte entry in the table at off_803BE8C is:
+ *   +0    first sprite of the animation list
+ *   +4    GFX destination (VRAM) base
+ *   +8    aux value: r3 for every sprite call, r1 for the GFX transfer
+ *   +0xC  GFX transfer size */
+#define GFX_TABLE_ENTRY_SIZE    0x10
+#define SPRITE_ENTRY_STRIDE     8       /* bytes per sprite in the animation list */
+#define SPRITE_FRAME_VRAM_STEP  0x80    /* VRAM advance per sprite */
+#define SPRITE_SECOND_BANK      0x2000  /* offset added to the VRAM base for each sprite call */
+#define SPRITE_LIST_END_TYPE    0xE6    /* byte at sprite+2 that terminates the list */
+
+/* Runs the animation script of every sprite in the selected list, then queues
+ * the GFX transfer for the whole block. */
+static void queue_sprite_frames_and_gfx(u32 table_index) {
+    u32 entry = A_off_803BE8C + table_index * GFX_TABLE_ENTRY_SIZE;
+    u32 sprite = LD32(entry);
+    u32 gfx_dest = LD32(entry + 4);
+    u32 aux = LD32(entry + 8);
+    u32 gfx_size = LD32(entry + 0xC);
+    u32 frame_vram = gfx_dest;
+
+    while (LD8(sprite + 2) != SPRITE_LIST_END_TYPE) {
+        call_sprite_runAnimationScript(sprite, 0, frame_vram + SPRITE_SECOND_BANK, aux,
+                                       1, 1, A_byte_86ACD60, frame_vram);
+        sprite += SPRITE_ENTRY_STRIDE;
+        frame_vram += SPRITE_FRAME_VRAM_STEP;
+    }
+
+    /* The GFX call's r1-r3 and C/V results are left in the guest registers. */
+    call_QueueEightWordAlignedGFXTransfer_sub_803BE30(gfx_dest, aux, gfx_size);
+}
+
+/* sub_803BE30(r0 = table index) -> r1 r2 r3 r5 r8-r12, C, V (left by the callees) */
+Next sub_803BE30(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    queue_sprite_frames_and_gfx(R0);
+    /* register form: the sprite wrapper overwrites r4-r7 with its arguments and the
+     * callee's leftovers; the original saves them with push/pop around each call and
+     * returns them unchanged, so they are restored here. */
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_803BEC0 ── */
 /* Fills the text-record table at A_off_803BF18. Each 8-byte record holds an
  * output pointer (word 0) and a script index (word 1). The script's byte
@@ -3822,6 +3895,41 @@ Next sub_803EA78(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_803EA98 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_battle_clearScratchBuffers_803EFCC_result;
+/* register form: generated wrapper: battle_clearScratchBuffers_803EFCC has no typed C interface yet */
+static inline call_battle_clearScratchBuffers_803EFCC_result call_battle_clearScratchBuffers_803EFCC(void) {
+    GUEST_CALL(battle_clearScratchBuffers_803EFCC);
+    return (call_battle_clearScratchBuffers_803EFCC_result){ R2, R3 };
+}
+
+typedef struct { u32 r2, r3; bool z, n, c, v; } call_ZeroFillByHalfword_result_sub_803EA98;
+/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
+static inline call_ZeroFillByHalfword_result_sub_803EA98 call_ZeroFillByHalfword_sub_803EA98(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByHalfword);
+    return (call_ZeroFillByHalfword_result_sub_803EA98){ R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clear the battle scratch buffers, zero-fill the 0x20-halfword struct at
+ * eStruct200F360, then store 0xA6C0 into dword_200F444. */
+#define SCRATCH_STRUCT_HALFWORDS 0x20u
+#define DWORD_200F444_INIT_VALUE 0xA6C0u
+
+static void init_battle_scratch_state(void) {
+    call_battle_clearScratchBuffers_803EFCC();
+    call_ZeroFillByHalfword_sub_803EA98(A_eStruct200F360, SCRATCH_STRUCT_HALFWORDS);
+    ST32(A_dword_200F444, DWORD_200F444_INIT_VALUE);
+}
+
+/* sub_803EA98: no arguments, no results. */
+Next sub_803EA98(void) {
+    init_battle_scratch_state();
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_803EAE4 ── */
 /* sub_803EAE4: mode dispatcher for the struct at eStruct200BC30.
  *
@@ -4632,6 +4740,32 @@ Next save_CommitWorkBufferToGamePak_803FB04(void) {
     /* Restore the caller's registers (the original's pop {r0-r7,pc}). */
     R0 = inR0; R1 = inR1; R2 = inR2; R3 = inR3;
     R4 = inR4; R5 = inR5; R6 = inR6; R7 = inR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_803FB28 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; bool c, v; } call_ZeroFillByWord_result_sub_803FB28;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_sub_803FB28 call_ZeroFillByWord_sub_803FB28(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_sub_803FB28){ R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clear the 8-byte state buffer at eS200F348, then set the main jumptable
+ * index to 0x14 so the game dispatches to cb_dispatchS200F348State_803FB3C.
+ * `toolkit` is the toolkit pointer the caller passed in r10. */
+static void trigger_s200f348_state(u32 toolkit) {
+    call_ZeroFillByWord_sub_803FB28(A_eS200F348, 8);
+    u32 jumptable_index_ptr = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    ST8(jumptable_index_ptr, 0x14);
+}
+
+/* sub_803FB28: no register results. The caller's r10 is the toolkit pointer. */
+Next sub_803FB28(void) {
+    trigger_s200f348_state(R10);
     RETURN_TO_CALLER();
 }
 

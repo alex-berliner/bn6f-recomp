@@ -2652,6 +2652,298 @@ Next sprite_crossfadeColorChannels_814E528(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ply_note ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_m4a_ply_trampoline_814ECA0_result;
+/* register form: generated wrapper: m4a_ply_trampoline_814ECA0 has no typed C interface yet */
+static inline call_m4a_ply_trampoline_814ECA0_result call_m4a_ply_trampoline_814ECA0(u32 r0, u32 r4) {
+    R0 = r0;
+    R4 = r4;
+    GUEST_CALL(m4a_ply_trampoline_814ECA0);
+    return (call_m4a_ply_trampoline_814ECA0_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: battle_aiData_resetVersionAndChargeFlags_814E7A4 has no typed C interface yet */
+static inline void call_battle_aiData_resetVersionAndChargeFlags_814E7A4_ply_note(u32 r1) {
+    R1 = r1;
+    GUEST_CALL(battle_aiData_resetVersionAndChargeFlags_814E7A4);
+}
+
+typedef struct { u32 r4; } call_m4a_plyNote_applyPitchAndVolume_814F2F0_result;
+/* register form: generated wrapper: m4a_plyNote_applyPitchAndVolume_814F2F0 has no typed C interface yet */
+static inline call_m4a_plyNote_applyPitchAndVolume_814F2F0_result call_m4a_plyNote_applyPitchAndVolume_814F2F0(u32 r1) {
+    R1 = r1;
+    GUEST_CALL(m4a_plyNote_applyPitchAndVolume_814F2F0);
+    return (call_m4a_plyNote_applyPitchAndVolume_814F2F0_result){ R4 };
+}
+
+/* register form: generated wrapper: sprite_crossfadeColorChannels_814E528 has no typed C interface yet */
+static inline void call_sprite_crossfadeColorChannels_814E528(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(sprite_crossfadeColorChannels_814E528);
+}
+
+typedef struct { u32 r0, r4, r5, r12; } call_m4a_mplay_trackEndJumpStub_814E4CC_result_ply_note;
+/* register form: generated wrapper: m4a_mplay_trackEndJumpStub_814E4CC has no typed C interface yet */
+static inline call_m4a_mplay_trackEndJumpStub_814E4CC_result_ply_note call_m4a_mplay_trackEndJumpStub_814E4CC_ply_note(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(m4a_mplay_trackEndJumpStub_814E4CC);
+    return (call_m4a_mplay_trackEndJumpStub_814E4CC_result_ply_note){ R0, R4, R5, R12 };
+}
+
+typedef struct { u32 r0, r4, r5, r12; } call_sub_814E7F4_result;
+/* register form: generated wrapper: sub_814E7F4 has no typed C interface yet */
+static inline call_sub_814E7F4_result call_sub_814E7F4(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sub_814E7F4);
+    return (call_sub_814E7F4_result){ R0, R4, R5, R12 };
+}
+
+enum {
+    CHANNEL_SIZE       = 0x40,
+    TONE_SIZE          = 12,
+
+    TONE_TYPE_CGB_MASK = 0x07,
+    TONE_TYPE_SPLIT    = 0x40,  /* key split: a table maps the key to a sub-instrument */
+    TONE_TYPE_RHYTHM   = 0x80,  /* drum kit: one sub-instrument per key */
+
+    CHANNEL_ON         = 0xC7,  /* any of these status bits: the channel is sounding */
+    CHANNEL_STOPPING   = 0x40,
+    CHANNEL_START      = 0x80
+};
+
+/* Read the note's optional key, velocity and extra gate time from the track's command stream.
+ * Each is present only while the next byte is below 0x80. */
+static void read_note_args(u32 track) {
+    u32 cmd = LD32(track + 0x40);
+    u32 value = LD8(cmd);
+
+    if (value >= 0x80)
+        return;
+    ST8(track + 5, value);                         /* key */
+    cmd++;
+
+    value = LD8(cmd);
+    if (value < 0x80) {
+        ST8(track + 6, value);                     /* velocity */
+        cmd++;
+
+        value = LD8(cmd);
+        if (value < 0x80) {
+            ST8(track + 4, LD8(track + 4) + value); /* extra gate time */
+            cmd++;
+        }
+    }
+    ST32(track + 0x40, cmd);
+}
+
+/* The CGB channel for this sound type, if the new note may take it; otherwise 0. */
+static u32 find_cgb_channel(u32 soundInfo, u32 cgbType, u32 priority, u32 track) {
+    u32 channels = LD32(soundInfo + 0x1C);
+    u32 channel, status, channelPriority;
+
+    if (channels == 0)
+        return 0;
+    channel = channels + (cgbType - 1) * CHANNEL_SIZE;
+
+    status = LD8(channel);
+    if (!(status & CHANNEL_ON) || (status & CHANNEL_STOPPING))
+        return channel;
+
+    channelPriority = LD8(channel + 0x13);
+    if (channelPriority < priority)
+        return channel;
+    if (channelPriority == priority && LD32(channel + 0x2C) >= track)
+        return channel;
+    return 0;
+}
+
+/* A free DirectSound channel, else the best one to steal (stopping channels first, then the
+ * lowest priority, then the highest track address); 0 if none may be taken. */
+static u32 find_direct_sound_channel(u32 soundInfo, u32 priority, u32 track) {
+    u32 bestPriority = priority;
+    u32 bestTrack = track;
+    u32 bestChannel = 0;
+    bool foundStopping = false;
+    s32 remaining = LD8(soundInfo + 6);
+    u32 channel = soundInfo + 0x50;
+
+    do {
+        u32 status = LD8(channel);
+        bool candidate;
+
+        if (!(status & CHANNEL_ON))
+            return channel;
+
+        if ((status & CHANNEL_STOPPING) && !foundStopping) {
+            /* the first stopping channel beats every sounding one */
+            foundStopping = true;
+            bestPriority = LD8(channel + 0x13);
+            bestTrack = LD32(channel + 0x2C);
+            bestChannel = channel;
+            candidate = false;
+        } else {
+            /* once a stopping channel is found, only other stopping ones compete */
+            candidate = (status & CHANNEL_STOPPING) || !foundStopping;
+        }
+
+        if (candidate) {
+            u32 channelPriority = LD8(channel + 0x13);
+
+            if (channelPriority < bestPriority) {
+                bestPriority = channelPriority;
+                bestTrack = LD32(channel + 0x2C);
+                bestChannel = channel;
+            } else if (channelPriority == bestPriority) {
+                u32 channelTrack = LD32(channel + 0x2C);
+
+                if (channelTrack >= bestTrack) {
+                    bestTrack = channelTrack;
+                    bestChannel = channel;
+                }
+            }
+        }
+
+        channel += CHANNEL_SIZE;
+    } while (--remaining > 0);
+
+    return bestChannel;
+}
+
+/* Start a note on a track of a music player. */
+static void play_note(u32 clockIndex, u32 mplay, u32 track, u32 r8) {
+    u32 soundInfo = LD32(A_byte_3007FF0);
+    u32 rhythmPan = 0;
+    u32 tone, toneType, key, priority, cgbType, channel;
+    u32 head, modType, wave, frequency;
+    s32 midiKey;
+    call_m4a_ply_trampoline_814ECA0_result cleared;
+
+    ST8(track + 4, LD8(A_byte_81C068C + clockIndex));    /* gate time */
+    read_note_args(track);
+
+    /* pick the instrument */
+    toneType = LD8(track + 0x24);
+    if (toneType & (TONE_TYPE_RHYTHM | TONE_TYPE_SPLIT)) {
+        u32 index;
+
+        key = LD8(track + 5);
+        index = (toneType & TONE_TYPE_SPLIT) ? LD8(LD32(track + 0x2C) + key) : key;
+        tone = LD32(track + 0x28) + index * TONE_SIZE;
+        if (LD8(tone) & (TONE_TYPE_RHYTHM | TONE_TYPE_SPLIT))
+            return;                                      /* no nested instrument tables */
+
+        if (toneType & TONE_TYPE_RHYTHM) {
+            u32 panSweep = LD8(tone + 3);
+
+            if (panSweep & 0x80)
+                rhythmPan = (panSweep - 0xC0) << 1;
+            key = LD8(tone + 1);                         /* drums play at their own key */
+        }
+    } else {
+        tone = track + 0x24;
+        key = LD8(track + 5);
+    }
+
+    priority = LD8(track + 0x1D) + LD8(mplay + 9);
+    if (priority > 0xFF)
+        priority = 0xFF;
+
+    cgbType = LD8(tone) & TONE_TYPE_CGB_MASK;
+    if (cgbType != 0)
+        channel = find_cgb_channel(soundInfo, cgbType, priority, track);
+    else
+        channel = find_direct_sound_channel(soundInfo, priority, track);
+    if (channel == 0)
+        return;
+
+    /* detach the channel from its old track and put it at the head of this one's list */
+    cleared = call_m4a_ply_trampoline_814ECA0(channel, channel);
+    channel = cleared.r4;
+    ST32(channel + 0x30, 0);
+    head = LD32(track + 0x20);
+    ST32(channel + 0x34, head);
+    if (head != 0)
+        ST32(head + 0x30, channel);
+    ST32(track + 0x20, channel);
+    ST32(channel + 0x2C, track);
+
+    modType = LD8(track + 0x1B);
+    ST8(track + 0x1C, modType);                          /* restart the LFO delay */
+    if (modType != 0)
+        call_battle_aiData_resetVersionAndChargeFlags_814E7A4_ply_note(track);
+    channel = call_m4a_plyNote_applyPitchAndVolume_814F2F0(track).r4;
+
+    /* set up the channel from the track and instrument */
+    ST32(channel + 0x10, LD32(track + 4));               /* gate time, key, velocity */
+    ST8(channel + 0x13, priority);
+    ST8(channel + 8, key);
+    ST8(channel + 0x14, rhythmPan);
+    ST8(channel + 1, LD8(tone));
+    wave = LD32(tone + 4);
+    ST32(channel + 0x24, wave);
+    ST32(channel + 4, LD32(tone + 8));                   /* envelope */
+    ST16(channel + 0xC, LD16(track + 0x1E));             /* echo volume and length */
+    call_sprite_crossfadeColorChannels_814E528(channel, track); /* set channel volume */
+
+    midiKey = (s32)(LD8(channel + 8) + LDS8(track + 8)); /* apply the track's key shift */
+    if (midiKey < 0)
+        midiKey = 0;
+
+    if (cgbType != 0) {
+        u32 sweep;
+        call_m4a_mplay_trackEndJumpStub_814E4CC_result_ply_note result;
+
+        ST8(channel + 0x1E, LD8(tone + 2));              /* length */
+        sweep = LD8(tone + 3);
+        if ((sweep & 0x80) || !(sweep & 0x70))
+            sweep = 8;
+        ST8(channel + 0x1F, sweep);
+
+        /* CGB pitch routine, through the sound info's function pointer */
+        result = call_m4a_mplay_trackEndJumpStub_814E4CC_ply_note(
+            cgbType, (u32)midiKey, LD8(track + 9), LD32(soundInfo + 0x30),
+            channel, track, tone, wave, r8, tone, cleared.r11, cleared.r12);
+        frequency = result.r0;
+        channel = result.r4;
+        track = result.r5;
+    } else {
+        call_sub_814E7F4_result result =
+            call_sub_814E7F4(wave, (u32)midiKey, LD8(track + 9)); /* sample pitch */
+
+        frequency = result.r0;
+        channel = result.r4;
+        track = result.r5;
+    }
+
+    ST32(channel + 0x20, frequency);
+    ST8(channel, CHANNEL_START);
+    ST8(track, LD8(track) & 0xF0);                       /* clear pending volume/pitch flags */
+}
+
+/* ply_note(r0 = clock index, r1 = music player, r2 = track); r4-r11 are preserved */
+Next ply_note(void) {
+    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7, r8 = R8, r9 = R9, r10 = R10, r11 = R11;
+    play_note(R0, R1, R2, r8);
+    R4 = r4, R5 = r5, R6 = r6, R7 = r7;
+    R8 = r8, R9 = r9, R10 = r10, R11 = r11;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_814E758 ── */
 /* Bit masks for the note flag byte (offset 0 in a note entry). */
 #define NOTE_QUAL_MASK  0x83  /* at least one of these bits must be set */

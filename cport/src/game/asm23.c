@@ -179,6 +179,52 @@ Next owPlayer_beastOutFacingStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80896B0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5; } call_sub_8089CF8_result;
+/* register form: generated wrapper: sub_8089CF8 has no typed C interface yet */
+static inline call_sub_8089CF8_result call_sub_8089CF8(u32 r1, u32 r2, u32 r3, u32 r7) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R7 = r7;
+    GUEST_CALL(sub_8089CF8);
+    return (call_sub_8089CF8_result){ R1, R2, R3, R5 };
+}
+
+/* Result of the helper: the three argument registers the caller gets back. */
+typedef struct {
+    u32 r1, r2, r3;
+} RegTriple;
+
+/* If the byte at [obj+0x13] is zero, run the sub_8089CF8 step, then mark the
+ * object with state 0xC (the byte at [obj] is written through the object pointer
+ * that the callee returns in r5). Otherwise leave everything as it is.
+ * The r1..r3 values are the callee's results when the step runs, and the
+ * inputs when it does not. */
+static RegTriple update_object_if_idle(u32 r1, u32 r2, u32 r3, u32 obj, u32 r7) {
+    RegTriple out = { r1, r2, r3 };
+
+    if (LD8(obj + 0x13) == 0) {
+        call_sub_8089CF8_result step = call_sub_8089CF8(r1, r2, r3, r7);
+        ST8(step.r5, 0xC);
+        out.r1 = step.r1;
+        out.r2 = step.r2;
+        out.r3 = step.r3;
+    }
+    return out;
+}
+
+/* sub_80896B0(r1, r2, r3, r5, r7) -> r0 = 1, r1..r3 as described above */
+Next sub_80896B0(void) {
+    RegTriple out = update_object_if_idle(R1, R2, R3, R5, R7);
+    R1 = out.r1;
+    R2 = out.r2;
+    R3 = out.r3;
+    R0 = 1;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_scenarioEffectInputStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5, r7, r10; bool z, n; } call_battleObject_scenarioEffectInputHandler_8089704_result;
@@ -493,6 +539,49 @@ static void tick_lockout_and_fade(u32 state_addr) {
 Next battle_tickChipLockoutAndFade_80897E8(void) {
     tick_lockout_and_fade(R5);
     R0 = 1;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8089808 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_8089808;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_sub_8089808 call_IsScreenFadeActive_sub_8089808(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_sub_8089808){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_sub_8089808;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_sub_8089808 call_SetScreenFade_sub_8089808(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_sub_8089808){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: ai_setAIDataUnk18_8089CB0 has no typed C interface yet */
+static inline void call_ai_setAIDataUnk18_8089CB0_sub_8089808(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ai_setAIDataUnk18_8089CB0);
+}
+
+/* sub_8089808: if no screen fade is running, start a 0x10-step fade,
+ * queue AI data unit 0x18 with type 5, and set the byte at the object's
+ * offset 0 to 0x28. Always returns 1 (the original sets r0 = 1 on both paths). */
+static u32 start_fade_if_inactive(u32 objectPtr) {
+    if (call_IsScreenFadeActive_sub_8089808().z)      /* Z set: a fade is already running */
+        return 1;
+    call_SetScreenFade_sub_8089808(0, 0x10);
+    call_ai_setAIDataUnk18_8089CB0_sub_8089808(5, objectPtr);
+    ST8(objectPtr, 0x28);
+    return 1;
+}
+
+/* sub_8089808: r5 = object pointer -> r0 = 1 */
+Next sub_8089808(void) {
+    R0 = start_fade_if_inactive(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1304,6 +1393,83 @@ Next beastOverworldAi_decideTransformOrIdle_8089C16(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8089C78 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_sub_8089C78;
+/* register form: generated wrapper: battle_tickChipLockout_8089CB4 has no typed C interface yet */
+static inline call_battle_tickChipLockout_8089CB4_result_sub_8089C78 call_battle_tickChipLockout_8089CB4_sub_8089C78(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_tickChipLockout_8089CB4);
+    return (call_battle_tickChipLockout_8089CB4_result_sub_8089C78){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; } call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result_sub_8089C78;
+/* register form: generated wrapper: cutsceneCamera_focusCameraOnPlayerMaybe_8036faa has no typed C interface yet */
+static inline call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result_sub_8089C78 call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_sub_8089C78(void) {
+    GUEST_CALL(cutsceneCamera_focusCameraOnPlayerMaybe_8036faa);
+    return (call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result_sub_8089C78){ R1, R2 };
+}
+
+typedef struct { u32 r0, r5; } call_GetSoulWeaponsMapIndex_result_sub_8089C78;
+/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
+static inline call_GetSoulWeaponsMapIndex_result_sub_8089C78 call_GetSoulWeaponsMapIndex_sub_8089C78(void) {
+    GUEST_CALL(GetSoulWeaponsMapIndex);
+    return (call_GetSoulWeaponsMapIndex_result_sub_8089C78){ R0, R5 };
+}
+
+/* Typed result: r0, plus r1/r2 which are only valid where mask is all ones.
+ * Where mask is 0 the original leaves r1/r2 as the lockout check left them. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r2;
+    u32 mask;
+} ChipLockoutResult_sub_8089C78;
+
+/* Clears the object's flag at +0x13 and points +0x34 at the soul weapon's map entry.
+ * If the lockout check reports Z set, returns 1 and touches nothing else. */
+static ChipLockoutResult_sub_8089C78 tick_lockout_and_set_map_entry(u32 battleObject) {
+    ChipLockoutResult_sub_8089C78 out;
+    call_battle_tickChipLockout_8089CB4_result_sub_8089C78 lockout;
+    call_GetSoulWeaponsMapIndex_result_sub_8089C78 map;
+    u32 entryOffset;
+    u32 entryAddr;
+
+    lockout = call_battle_tickChipLockout_8089CB4_sub_8089C78(battleObject);
+    if (lockout.z) {
+        out.r0 = 1;
+        out.r1 = 0;
+        out.r2 = 0;
+        out.mask = 0;          /* keep r1/r2 from the lockout check */
+        return out;
+    }
+
+    call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_sub_8089C78();
+    ST8(battleObject + 0x13, 0);
+
+    map = call_GetSoulWeaponsMapIndex_sub_8089C78();
+    entryOffset = 0x10 * map.r0;
+    entryAddr = A_byte_80894D4 + entryOffset;
+    ST32(map.r5 + 0x34, entryAddr);   /* map.r5 is the object pointer after the call */
+
+    out.r0 = 0;
+    out.r1 = entryAddr;
+    out.r2 = entryOffset;
+    out.mask = 0xFFFFFFFFu;
+    return out;
+}
+
+/* sub_8089C78(r5 = battle object) -> r0 r1 r2 */
+Next sub_8089C78(void) {
+    ChipLockoutResult_sub_8089C78 res = tick_lockout_and_set_map_entry(R5);
+    R0 = res.r0;
+    /* Select without branching: computed value where mask is set, else the
+     * register value left by the last guest call. */
+    R1 = (res.r1 & res.mask) | (R1 & ~res.mask);
+    R2 = (res.r2 & res.mask) | (R2 & ~res.mask);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_tickChipLockout_8089CB4 ── */
 /* Counts down the 16-bit chip lockout timer at obj+0x18 while it is nonzero.
  * Returns 0 if the timer was running (it is decremented and stored),
@@ -1406,6 +1572,58 @@ static void start_cutscene_script(u32 cameraState, u32 mapObjectTrio) {
 /* Thin adapter: r5 = camera state, r7 = map object trio. */
 Next camera_startCutsceneScript(void) {
     start_cutscene_script(R5, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8089CF8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5; } call_map_allocObject_8004822_result;
+/* register form: generated wrapper: map_allocObject_8004822 has no typed C interface yet */
+static inline call_map_allocObject_8004822_result call_map_allocObject_8004822(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(map_allocObject_8004822);
+    return (call_map_allocObject_8004822_result){ R1, R2, R3, R4, R5 };
+}
+
+/* Registers left by the last allocation: r1..r3 feed the next call. */
+typedef struct {
+    u32 r1, r2, r3;
+} AllocRegs;
+
+/* Allocate three objects of type 0x12, storing each returned handle (r5)
+ * into consecutive words starting at dst. The callee's r1..r3 results feed
+ * the next call, and its r4 result drives the loop counter, as in the
+ * original. Returns the r1..r3 values left by the last call. */
+static AllocRegs alloc_three_objects(u32 dst, u32 r1, u32 r2, u32 r3) {
+    u32 slot = 0;
+    call_map_allocObject_8004822_result res;
+    do {
+        res = call_map_allocObject_8004822(0x12, r1, r2, r3, slot);
+        ST32(dst, res.r5);
+        dst += 4;
+        r1 = res.r1;
+        r2 = res.r2;
+        r3 = res.r3;
+        slot = res.r4 + 1;
+    } while ((s32)slot < 3);
+    return (AllocRegs){ r1, r2, r3 };
+}
+
+/* sub_8089CF8(r1, r2, r3, r7 = dst) -> r1, r2, r3 from the last allocation.
+ * The original's pop restores r4 and r5 to their entry values, and r6 and r7
+ * are never modified here. */
+Next sub_8089CF8(void) {
+    u32 entry_r4 = R4, entry_r5 = R5;
+    AllocRegs last = alloc_three_objects(R7, R1, R2, R3);
+    R1 = last.r1;
+    R2 = last.r2;
+    R3 = last.r3;
+    R4 = entry_r4;
+    R5 = entry_r5;
     RETURN_TO_CALLER();
 }
 

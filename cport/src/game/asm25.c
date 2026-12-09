@@ -557,6 +557,28 @@ Next thunk_tailLoc808FA90_r0eq0_808FA7C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_808FA84 ── */
+/* register form: loc_808FA90 is the shared body of this routine. It takes this function's live
+ * r4-r7 and ends by popping the {r4-r7,lr} frame built here, so the frame has to be on the guest
+ * stack and the registers have to pass straight through. r4 and r5 results are left by the body.
+ * Assumes GUEST_CALL returns correctly when the body pops the caller's lr from that frame. */
+static void run_shared_body(u32 variant) {
+    SP -= 20;
+    ST32(SP, R4);
+    ST32(SP + 4, R5);
+    ST32(SP + 8, R6);
+    ST32(SP + 12, R7);
+    ST32(SP + 16, LR);
+    R0 = variant;
+    GUEST_CALL(loc_808FA90);
+}
+
+/* Entry point that runs the shared routine at loc_808FA90 with variant 1. */
+Next sub_808FA84(void) {
+    run_shared_body(1);
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_startBeastOutHit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */

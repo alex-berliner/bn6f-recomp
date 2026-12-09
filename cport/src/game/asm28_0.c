@@ -1109,6 +1109,63 @@ Next npc_lotteryTalkStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_809ACA4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result call_battle_spawnEStructRecordsFromTable_80465A0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_setFieldsInThreeTableEntries_811980C_result;
+/* register form: generated wrapper: setFieldsInThreeTableEntries_811980C has no typed C interface yet */
+static inline call_setFieldsInThreeTableEntries_811980C_result call_setFieldsInThreeTableEntries_811980C(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(setFieldsInThreeTableEntries_811980C);
+    return (call_setFieldsInThreeTableEntries_811980C_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_sprite_setPositionForIdRange3_8119854_result_sub_809ACA4;
+/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
+static inline call_sprite_setPositionForIdRange3_8119854_result_sub_809ACA4 call_sprite_setPositionForIdRange3_8119854_sub_809ACA4(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
+    return (call_sprite_setPositionForIdRange3_8119854_result_sub_809ACA4){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Resets the flag byte at object+4, reloads the object's two table fields,
+ * and positions the sprite at a fixed offset. */
+static void reset_object_and_place_sprite(u32 object) {
+    /* Clear the flag byte at object+4. */
+    ST8(object + 4, 0);
+
+    /* Load the spawn table and set up its entries. Must run before the
+     * fields below are read, since the call may change them. */
+    call_battle_spawnEStructRecordsFromTable_80465A0(A_byte_809AA24);
+
+    u32 field7C = LD32(object + 0x7C);
+    u32 field80 = LD32(object + 0x80);
+    call_setFieldsInThreeTableEntries_811980C(field7C, field80, 0, 0);
+
+    /* Place the sprite at (-48, 88). */
+    call_sprite_setPositionForIdRange3_8119854_sub_809ACA4(0xFFFFFFD0, 0x58, 0);
+}
+
+/* sub_809ACA4(r5 = object) -> r0 = 0, flags set from r0 */
+Next sub_809ACA4(void) {
+    reset_object_and_place_sprite(R5);
+    R0 = 0;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_animateWindowOpen ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6; bool v; } call_sprite_setPositionForIdRange3_8119854_result;
@@ -1871,6 +1928,62 @@ Next ow_periodicObjectSpawner(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_809B130 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkCoordinateTrigger_8031a7a_result_sub_809B130;
+/* register form: generated wrapper: checkCoordinateTrigger_8031a7a has no typed C interface yet */
+static inline call_checkCoordinateTrigger_8031a7a_result_sub_809B130 call_checkCoordinateTrigger_8031a7a_sub_809B130(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(checkCoordinateTrigger_8031a7a);
+    return (call_checkCoordinateTrigger_8031a7a_result_sub_809B130){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_sub_809B130;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_sub_809B130 call_TestEventFlagFromImmediate_sub_809B130(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_sub_809B130){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3; } call_StartCutscene_result_sub_809B130;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result_sub_809B130 call_StartCutscene_sub_809B130(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result_sub_809B130){ R1, R2, R3 };
+}
+
+#define COPYBOT_TRIGGER_MIN 0xC0
+#define COPYBOT_TRIGGER_MAX 0xCF
+
+/* If the player is standing on one of the coordinate triggers 0xC0..0xCF,
+ * start a cutscene: the Copybot cutscene when EVENT_COPYBOT_ACTIVE is set,
+ * otherwise the entrance-interact cutscene. Always returns 0. */
+static u32 start_copybot_trigger_cutscene(u32 ctx_base) {
+    u32 obj = LD32(ctx_base + 0x3C);
+    s32 trigger = (s32)call_checkCoordinateTrigger_8031a7a_sub_809B130(LD32(obj + 0x18) + 0x1C).r0;
+
+    if (trigger < COPYBOT_TRIGGER_MIN || trigger > COPYBOT_TRIGGER_MAX)
+        return 0;
+
+    /* EVENT_COPYBOT_ACTIVE = flag (0x17, 0x29); Z clear when the flag is set */
+    if (!call_TestEventFlagFromImmediate_sub_809B130(0x17, 0x29).z) {
+        call_StartCutscene_sub_809B130(A_byte_809AFC0, 0);
+    } else {
+        call_StartCutscene_sub_809B130(A_CutsceneScriptEntranceInteract_8098384, 0x08010002);
+    }
+    return 0;
+}
+
+/* sub_809B130(r10 = context base) -> r0 = 0 */
+Next sub_809B130(void) {
+    R0 = start_copybot_trigger_cutscene(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── owPlayer_applyStepAnimTable ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
@@ -1952,6 +2065,92 @@ Next ow_storeFacingDir4to7(void) {
     R1 = OW_FACING_MASK;
     R0 = 0;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809B800 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6; } call_SpawnOverworldMapObject_result_sub_809B800;
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline call_SpawnOverworldMapObject_result_sub_809B800 call_SpawnOverworldMapObject_sub_809B800(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+    return (call_SpawnOverworldMapObject_result_sub_809B800){ R2, R4, R5, R6 };
+}
+
+typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_sub_809B800;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_sub_809B800 call_SetEventFlagFromImmediate_sub_809B800(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_sub_809B800){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlag_result_sub_809B800;
+/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
+static inline call_ClearEventFlag_result_sub_809B800 call_ClearEventFlag_sub_809B800(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ClearEventFlag);
+    return (call_ClearEventFlag_result_sub_809B800){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Per-entry data table: one 0x34-byte record per index. */
+#define ENTRY_SIZE            0x34
+#define ENTRY_SPAWN_X         0x10   /* s16 */
+#define ENTRY_SPAWN_Y         0x12   /* s16 */
+#define ENTRY_SPAWN_Z         0x14   /* s16 */
+#define ENTRY_SPAWN_PARAM     0x16   /* u16, halved before use */
+#define ENTRY_WORK_VALUE      0x1E   /* u16 */
+#define ENTRY_FLAG_TO_CLEAR   0x20   /* u16 event flag, 0 = none */
+
+#define SPAWNED_OBJECT_TYPE   0xC
+
+/* Set up an object from its table entry: record the entry, spawn the matching
+ * overworld map object, and reset the related event flags. */
+static void init_object_from_entry(u32 self) {
+    u32 entry = A_byte_809B174 + LD8(self + 8) * ENTRY_SIZE;
+    ST32(self + 0x34, entry);
+
+    /* Work area inside the object, starting with the spawn parameters. */
+    u32 work = self + 0x70;
+
+    /* Spawn position in 16.16 fixed point. */
+    u32 x = (u32)LDS16(entry + ENTRY_SPAWN_X) << 16;
+    ST32(work, x);
+    u32 y = (u32)LDS16(entry + ENTRY_SPAWN_Y) << 16;
+    ST32(work + 4, y);
+    u32 z = (u32)LDS16(entry + ENTRY_SPAWN_Z) << 16;
+    ST32(work + 8, z);
+    u32 param = LD16(entry + ENTRY_SPAWN_PARAM) >> 1;
+    ST32(work + 0xC, param);
+
+    u32 spawned = call_SpawnOverworldMapObject_sub_809B800(SPAWNED_OBJECT_TYPE, x, y, z, param).r5;
+    ST32(work + 0x10, spawned);
+    ST32(work + 0x14, LD16(entry + ENTRY_WORK_VALUE));
+    ST32(work + 0x1C, 0);
+    ST32(self + 0x14, 0);
+
+    call_SetEventFlagFromImmediate_sub_809B800(0, 0x38);   /* EVENT_38 */
+    call_SetEventFlagFromImmediate_sub_809B800(0, 0x39);   /* EVENT_39 */
+
+    u32 flag = LD16(entry + ENTRY_FLAG_TO_CLEAR);
+    if (flag != 0)
+        call_ClearEventFlag_sub_809B800(flag);
+}
+
+/* sub_809B800(r5 = object); r1-r3 are left as the callees set them */
+Next sub_809B800(void) {
+    u32 saved_r4 = R4, self = R5, saved_r6 = R6;
+    init_object_from_entry(self);
+    R4 = saved_r4;      /* spawning overwrites r4-r6; the caller expects them back */
+    R5 = self;
+    R6 = saved_r6;
+    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
@@ -2078,6 +2277,74 @@ Next cutscene_stepMoveByPhaseTableThenSound_809B890(void) {
     R0 = out.r0, R3 = out.r3, R4 = out.r4, R5 = out.r5;
     R6 = out.r6, R7 = out.r7;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809B910 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_SetEventFlagFromImmediate_result_sub_809B910;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_sub_809B910 call_SetEventFlagFromImmediate_sub_809B910(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_sub_809B910){ R3 };
+}
+
+typedef struct { u32 r3; } call_ClearEventFlag_result_sub_809B910;
+/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
+static inline call_ClearEventFlag_result_sub_809B910 call_ClearEventFlag_sub_809B910(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ClearEventFlag);
+    return (call_ClearEventFlag_result_sub_809B910){ R3 };
+}
+
+typedef struct { u32 r2; } call_camera_writeUnk03_14_80301b2_result_sub_809B910;
+/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
+static inline call_camera_writeUnk03_14_80301b2_result_sub_809B910 call_camera_writeUnk03_14_80301b2_sub_809B910(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(camera_writeUnk03_14_80301b2);
+    return (call_camera_writeUnk03_14_80301b2_result_sub_809B910){ R2 };
+}
+
+/* Sign-extended 16-bit value as 16.16 fixed point (ldrsh, then lsl #16). */
+static u32 fixed16_from_s16(s32 v) {
+    return (u32)v << 16;
+}
+
+/* Fill this object's camera request record (obj + 0x70) from the object's
+ * data block (obj + 0x34), set two event flags, clear the flag named in the
+ * data block if one is given, then hand the record to the camera. */
+static void refresh_camera_focus(u32 obj) {
+    u32 data = LD32(obj + 0x34);     /* per-object data block */
+    u32 cam = obj + 0x70;            /* camera request record */
+    u32 entry_flag;
+
+    /* Focus position in 16.16 fixed point, then the remaining record fields. */
+    ST32(cam + 0x00, fixed16_from_s16(LDS16(data + 0x22)));
+    ST32(cam + 0x04, fixed16_from_s16(LDS16(data + 0x24)));
+    ST32(cam + 0x08, fixed16_from_s16(LDS16(data + 0x26)));
+    ST32(cam + 0x0C, LD16(data + 0x28) >> 1);
+    ST32(cam + 0x18, LD16(data + 0x30));
+    ST32(cam + 0x14, 0x10);
+    ST32(cam + 0x1C, 0);
+    ST32(obj + 0x14, 0);
+
+    call_SetEventFlagFromImmediate_sub_809B910(0, 0x38);   /* EVENT_38 */
+    call_SetEventFlagFromImmediate_sub_809B910(0, 0x39);   /* EVENT_39 */
+
+    entry_flag = LD16(data + 0x32);
+    if (entry_flag != 0)
+        call_ClearEventFlag_sub_809B910(entry_flag);
+
+    ST8(obj + 9, 0);
+    call_camera_writeUnk03_14_80301b2_sub_809B910(1, cam);
+}
+
+Next sub_809B910(void) {
+    refresh_camera_focus(R5);
+    SET_FLAGS_NZ(0);      /* final mov r0, #0 sets N = 0, Z = 1 */
     RETURN_TO_CALLER();
 }
 
@@ -2666,6 +2933,93 @@ static void reset_progress_and_pet_navi(u32 params_owner, u32 toolkit, u32 r8, u
 /* start_resetProgressAndPetNavi(r5 = owner struct, r10 = toolkit, r8, r9, r11, r12) -> returns 0 (Z set) */
 Next start_resetProgressAndPetNavi(void) {
     reset_progress_and_pet_navi(R5, R10, R8, R9, R11, R12);
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809C09C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_reqBBS_8140974_result;
+/* register form: generated wrapper: reqBBS_8140974 has no typed C interface yet */
+static inline call_reqBBS_8140974_result call_reqBBS_8140974(void) {
+    GUEST_CALL(reqBBS_8140974);
+    return (call_reqBBS_8140974_result){ R0, R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r6, r7; } call_addMail_802f238_result_sub_809C09C;
+/* register form: generated wrapper: addMail_802f238 has no typed C interface yet */
+static inline call_addMail_802f238_result_sub_809C09C call_addMail_802f238_sub_809C09C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(addMail_802f238);
+    return (call_addMail_802f238_result_sub_809C09C){ R1, R2, R3, R4, R6, R7 };
+}
+
+/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
+static inline void call_ClearEventFlag_sub_809C09C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ClearEventFlag);
+}
+
+typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlag_result_sub_809C09C;
+/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
+static inline call_SetEventFlag_result_sub_809C09C call_SetEventFlag_sub_809C09C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetEventFlag);
+    return (call_SetEventFlag_result_sub_809C09C){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Event flag bases for BBS posts: one block of flags per board, indexed by
+ * the post number plus the board offset returned by reqBBS_8140974. */
+#define BBS_MAIL_BASE        0x1CA0
+#define BBS_POST_FLAG_CLEAR  0x1D20
+#define BBS_POST_FLAG_SET    0x1DA0
+
+typedef struct {
+    u32 r1, r2, r3;   /* registers the callers read after the call */
+} BbsMailResult;
+
+/* Flag/mail id for this post: base + post number (byte 6 of the script
+ * entry) + the current board's offset. */
+static u32 bbs_post_id(u32 base, u32 entry) {
+    u32 board_offset = call_reqBBS_8140974().r0;
+    return base + LD8(entry + 6) + board_offset;
+}
+
+/* Send the mail tied to a BBS post; if byte 7 of the entry is set, also
+ * swap the post's flags (clear one, set the other). */
+static BbsMailResult send_bbs_post_mail(u32 entry) {
+    BbsMailResult out;
+
+    u32 board_offset = call_reqBBS_8140974().r0;
+    u32 mail_id = BBS_MAIL_BASE + LD8(entry + 6) + board_offset;
+    call_addMail_802f238_result_sub_809C09C mail = call_addMail_802f238_sub_809C09C(mail_id);
+
+    if (LD8(entry + 7) == 0) {
+        out.r1 = mail.r1;
+        out.r2 = mail.r2;
+        out.r3 = mail.r3;
+        return out;
+    }
+
+    call_ClearEventFlag_sub_809C09C(bbs_post_id(BBS_POST_FLAG_CLEAR, entry));
+
+    board_offset = call_reqBBS_8140974().r0;
+    u32 set_id = BBS_POST_FLAG_SET + LD8(entry + 6) + board_offset;
+    call_SetEventFlag_result_sub_809C09C set = call_SetEventFlag_sub_809C09C(set_id);
+
+    out.r1 = set.r1;
+    out.r2 = board_offset;   /* original leaves the last board offset in r2 */
+    out.r3 = set.r3;
+    return out;
+}
+
+/* sub_809C09C(r5 = script entry) -> r0 = 0, nz from 0 */
+Next sub_809C09C(void) {
+    BbsMailResult res = send_bbs_post_mail(R5);
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    R0 = 0;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }

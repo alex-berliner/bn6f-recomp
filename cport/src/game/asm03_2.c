@@ -42,6 +42,30 @@ Next renderTextGfx_8045F8C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8045FC6 ── */
+/* register form: this is an entry stub into the shared body loc_8045FEE, which takes over the
+ * stack frame built here (the caller's r0-r3 and return address) and pops it before returning.
+ * The frame must therefore be on the guest stack, and r0/r3 are the body's selector arguments. */
+static void enter_shared_body_variant_1(void) {
+    /* push {lr}; push {r0-r3} */
+    SP -= 20;
+    ST32(SP, R0);
+    ST32(SP + 4, R1);
+    ST32(SP + 8, R2);
+    ST32(SP + 12, R3);
+    ST32(SP + 16, LR);
+
+    R0 = 1;
+    R3 = 0;
+    GUEST_CALL(loc_8045FEE);
+}
+
+/* sub_8045FC6: run the shared routine at loc_8045FEE with r0 = 1, r3 = 0 */
+Next sub_8045FC6(void) {
+    enter_shared_body_variant_1();
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8046154 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_FillByEightWords_result;
@@ -266,6 +290,91 @@ Next sprite_blitTileEntryToBitBuffer(void) {
     R5 = out.last_dst;
     R6 = out.rows_left;
     R12 = out.span;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8046290 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r7; } call_QueueEightWordAlignedGFXTransfer_result_sub_8046290;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_sub_8046290 call_QueueEightWordAlignedGFXTransfer_sub_8046290(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_sub_8046290){ R3, R7 };
+}
+
+/* Work area describing the graphic to be rearranged. */
+#define GFX_WIDTH_BYTE     (A_byte_200A220)    /* source row stride in bytes */
+#define GFX_BLOCK_ROWS     (A_byte_200A222)    /* number of rows of blocks */
+#define GFX_SKIP_TRANSFER  (A_byte_200A224)    /* nonzero: only build the buffer */
+#define GFX_SOURCE_PTR     (A_dword_200A240)
+#define GFX_BUFFER_PTR     (A_dword_200A244)
+
+typedef struct {
+    u32 size;       /* bytes written to the buffer */
+    u32 vramDest;
+    u32 r3;         /* skip flag, or what the queue routine leaves in r3 */
+    u32 lastRead;   /* r8: end of the last half-block read */
+    u32 columns;    /* r9: blocks per row */
+} TileBuildResult;
+
+/* Copy one 8x8 tile (8 rows of 4 bytes, `stride` bytes apart) from a linear bitmap. */
+static void copy_tile(u32 dest, u32 src, u32 stride) {
+    for (u32 pair = 0; pair < 4; pair++) {
+        ST32(dest + pair * 8, LD32(src));
+        ST32(dest + pair * 8 + 4, LD32(src + stride));
+        src += stride * 2;
+    }
+}
+
+/* Rearrange a linear bitmap into tiles, in blocks of 2x2 tiles, into the work buffer,
+ * then queue the buffer for transfer to vramDest unless the skip flag is set. */
+static TileBuildResult build_and_queue_tiles(u32 vramDest, u32 lastRead) {
+    u32 blockRows = LD8(GFX_BLOCK_ROWS);
+    u32 stride = LD8(GFX_WIDTH_BYTE);
+    u32 columns = stride >> 3;
+    u32 rowSrc = LD32(GFX_SOURCE_PTR);
+    u32 dest = LD32(GFX_BUFFER_PTR);
+    u32 row = 0;
+
+    do {
+        for (u32 column = 0; column < columns; column++) {
+            u32 src = rowSrc + column * 8;
+
+            /* top pair of tiles, then the bottom pair 8 pixel rows further down */
+            for (u32 half = 0; half < 2; half++) {
+                copy_tile(dest, src, stride);
+                copy_tile(dest + 0x20, src + 4, stride);
+                dest += 0x40;
+                lastRead = src + 8;
+                src += stride * 8;
+            }
+        }
+        rowSrc += stride * 16;
+        row++;
+    } while (row != blockRows);
+
+    u32 buffer = LD32(GFX_BUFFER_PTR);
+    u32 size = dest - buffer;
+    u32 skip = LD8(GFX_SKIP_TRANSFER);
+
+    TileBuildResult result = { size, vramDest, skip, lastRead, columns };
+    if (skip == 0)
+        result.r3 = call_QueueEightWordAlignedGFXTransfer_sub_8046290(buffer, vramDest, size).r3;
+    return result;
+}
+
+/* sub_8046290(r0 = VRAM destination) -> r0 = bytes built */
+Next sub_8046290(void) {
+    TileBuildResult result = build_and_queue_tiles(R0, R8);
+    R0 = result.size;
+    R1 = result.vramDest, R2 = result.size;
+    R3 = result.r3;
+    R8 = result.lastRead;
+    R9 = result.columns;
+    SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -1191,6 +1300,38 @@ static u32 clear_entry_and_make_unscalable(u32 index, u32 saved_r5) {
 /* battle_clearEntryFlagAndMakeUnscalable_80468EC(r0 = entry index) -> r1 r2 r3 from sprite_makeUnscalable; r5 unchanged */
 Next battle_clearEntryFlagAndMakeUnscalable_80468EC(void) {
     R5 = clear_entry_and_make_unscalable(R0, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8046900 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sprite_clearScaleAndMakeUnscalable_80468E0_result;
+/* register form: generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 has no typed C interface yet */
+static inline call_sprite_clearScaleAndMakeUnscalable_80468E0_result call_sprite_clearScaleAndMakeUnscalable_80468E0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_clearScaleAndMakeUnscalable_80468E0);
+    return (call_sprite_clearScaleAndMakeUnscalable_80468E0_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+#define SCALED_SLOT_COUNT 5
+#define SCALED_SLOT_SIZE  0x58
+
+/* Clear the sprite scaling of every active slot in the table at byte_2011860.
+ * A slot is active when its first byte is non-zero. */
+static void clear_scale_of_active_slots(void) {
+    u32 slot = A_byte_2011860;
+
+    for (s32 i = 0; i < SCALED_SLOT_COUNT; i++, slot += SCALED_SLOT_SIZE) {
+        if (LD8(slot) != 0)
+            call_sprite_clearScaleAndMakeUnscalable_80468E0(slot);
+    }
+}
+
+/* sub_8046900() -> r2, r3 as left by the last callee (unchanged if no slot is active) */
+Next sub_8046900(void) {
+    u32 caller_r5 = R5;   /* the callee takes each slot in r5; the caller's value is kept */
+    clear_scale_of_active_slots();
+    R5 = caller_r5;
     RETURN_TO_CALLER();
 }
 
@@ -4114,6 +4255,59 @@ Next shop_addItemStockEntry(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8048DAE ── */
+/* Shop table record (16 bytes, indexed by record_index):
+ *   +8  u32 offset of this record's entries from the toolkit's shop data
+ *   +C  u32 number of entries
+ * Entry (8 bytes):
+ *   +0 u8  tag (0 = empty)
+ *   +1 u8  remaining uses (0 = used up, 0xFF = unlimited)
+ *   +2 u16 key
+ *   +4 u8  sub-key
+ */
+
+/* Returns true if the entry matches the wanted tag, key and sub-key and has
+ * uses left. A limited entry loses one use. */
+static bool entry_matches_and_consume(u32 entry, u32 want_tag, u32 want_key, u32 want_sub) {
+    u32 tag = LD8(entry);
+    if (tag == 0 || tag != want_tag)
+        return false;
+    if (LD16(entry + 2) != want_key)
+        return false;
+    if (LD8(entry + 4) != want_sub)
+        return false;
+    u32 uses = LD8(entry + 1);
+    if (uses == 0)
+        return false;
+    if (uses != 0xFF)
+        ST8(entry + 1, uses - 1);
+    return true;
+}
+
+/* Scans the entries of one record and consumes the first match. Returns 1 if
+ * a match was found, else 0. The original checks the first entry before it
+ * tests the count, so one entry is always examined. */
+static u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub, u32 toolkit) {
+    u32 record = A_dword_8046B98 + record_index * 0x10;
+    s32 entry_count = (s32)LD32(record + 0xC);
+    u32 entry = LD32(toolkit + oToolkit_ShopDataPtr) + LD32(record + 8);
+    s32 i = 0;
+    do {
+        if (entry_matches_and_consume(entry, want_tag, want_key, want_sub))
+            return 1;
+        entry += 8;
+        i++;
+    } while (i < entry_count);
+    return 0;
+}
+
+/* sub_8048DAE(r0 = record index, r1 = tag, r2 = key, r3 = sub-key, r10 = toolkit) -> r0 */
+Next sub_8048DAE(void) {
+    /* r5 is restored by the original's pop, so it is left untouched. */
+    R0 = find_matching_entry(R0, R1, R2, R3, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── packShopChipLists_8048DF8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_packShopChipLists_8048DF8;
@@ -6055,6 +6249,47 @@ Next textScript_buildFolderNameBuffers_804A17A(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_804A1D0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_HalfwordFill_result;
+/* register form: generated wrapper: HalfwordFill has no typed C interface yet */
+static inline call_HalfwordFill_result call_HalfwordFill(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(HalfwordFill);
+    return (call_HalfwordFill_result){ R2 };
+}
+
+typedef struct { u32 r5; } call_textScript_copyFolderNameToWide_804A1FC_result;
+/* register form: generated wrapper: textScript_copyFolderNameToWide_804A1FC has no typed C interface yet */
+static inline call_textScript_copyFolderNameToWide_804A1FC_result call_textScript_copyFolderNameToWide_804A1FC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(textScript_copyFolderNameToWide_804A1FC);
+    return (call_textScript_copyFolderNameToWide_804A1FC_result){ R5 };
+}
+
+/* Fill the 0x20-halfword window at unk_2001850+0x40 with 0xE5E5, copy the folder
+ * name into that window, then set one marker byte inside it to 0xE6.
+ * The original's r5 is the table base (unk_2001850) at the copy call and is used
+ * after it, so the marker address is taken from the constant base rather than
+ * from the copy routine's r5 output. */
+static void fill_folder_name_window(u32 folderName) {
+    u32 windowBase = A_unk_2001850 + 0x40;
+
+    call_HalfwordFill(windowBase, 0x20, 0xE5E5);
+    call_textScript_copyFolderNameToWide_804A1FC(folderName, windowBase);
+
+    ST8(A_unk_2001850 + 0x40 + (A_byte_20018A0 - 0x2001890), 0xE6);
+}
+
+/* sub_804A1D0(r0 = folder name) -> r2 r6 as left by the calls (r6 preserved) */
+Next sub_804A1D0(void) {
+    fill_folder_name_window(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── textScript_copyFolderNameToWide_804A1FC ── */
 /* textScript_copyFolderNameToWide_804A1FC(r0 = folder index, r1 = destination buffer):
  * Copy a folder name from the text script folder-name table into the destination
@@ -7252,6 +7487,31 @@ static void start_transform_sequence(u32 object, u32 toolkit) {
 /* Thin adapter: r5 = object, r10 = toolkit. */
 Next beastSp_startTransformSequence(void) {
     start_transform_sequence(R5, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_804CC58 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_TerminateGFXAnim_result;
+/* register form: generated wrapper: TerminateGFXAnim has no typed C interface yet */
+static inline call_TerminateGFXAnim_result call_TerminateGFXAnim(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TerminateGFXAnim);
+    return (call_TerminateGFXAnim_result){ R2 };
+}
+
+/* Stop the GFX animation in slot 3, then set two state bytes in the object
+ * that the toolkit pointer refers to. */
+static void end_gfx_anim_and_set_state(u32 toolkit) {
+    call_TerminateGFXAnim(3);
+    u32 state = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    ST8(state + 2, 0x0C);
+    ST8(state + 3, 0x10);
+}
+
+/* sub_804CC58(r10 = toolkit) -> r5 unchanged; no flags. */
+Next sub_804CC58(void) {
+    end_gfx_anim_and_set_state(R10);
     RETURN_TO_CALLER();
 }
 

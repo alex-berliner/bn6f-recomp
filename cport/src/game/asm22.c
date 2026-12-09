@@ -8,6 +8,60 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── sub_8086F18 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r6; } call_SpawnOverworldMapObject_result_sub_8086F18;
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline call_SpawnOverworldMapObject_result_sub_8086F18 call_SpawnOverworldMapObject_sub_8086F18(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+    return (call_SpawnOverworldMapObject_result_sub_8086F18){ R6 };
+}
+
+/* Spawn the overworld map objects for the current map group.
+ * The number of objects comes from a small table indexed by the sub-area
+ * (byte 5 of the game state when the map group is 0x81, else entry 3).
+ * The count is also stored in the map-object state, then objects 0..count-1
+ * are spawned with type 9. */
+static void spawn_map_objects(u32 toolkit) {
+    u32 objectState = LD32(A_off_8086D18);
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 tableIndex;
+    u32 count;
+    u32 i;
+
+    if (LD8(gameState + oGameState_MapGroup) == 0x81)
+        tableIndex = LD8(gameState + 5);
+    else
+        tableIndex = 3;
+
+    count = LD8(A_dword_8086F58 + tableIndex);
+    ST8(objectState + (A_byte_2011A9A - 0x2011A90), count);
+
+    /* the original loop always spawns at least one object */
+    i = 0;
+    do {
+        call_SpawnOverworldMapObject_sub_8086F18(9, 0, 0, 0, i);
+        i++;
+    } while ((s32)i < (s32)count);
+}
+
+/* sub_8086F18(r10 = toolkit pointer)
+ * The original pushes and pops r4-r7, so they are restored on return. */
+Next sub_8086F18(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    spawn_map_objects(R10);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
+    RETURN_TO_CALLER();
+}
+
 /* ── spawn_spawnObjectSwarm ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r6; } call_SpawnOverworldMapObject_result;

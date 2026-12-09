@@ -4174,3 +4174,55 @@ Next claimNextPendingRequest_8035756(void) {
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
+
+/* ── sub_80357AE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; bool z, n; } call_sub_809CA40_result;
+/* register form: generated wrapper: sub_809CA40 has no typed C interface yet */
+static inline call_sub_809CA40_result call_sub_809CA40(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_809CA40);
+    return (call_sub_809CA40_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3; } call_CheckKeyItem_result;
+/* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
+static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(CheckKeyItem);
+    return (call_CheckKeyItem_result){ R0, R2, R3 };
+}
+
+/* Interaction values that are never acted on: a zero-terminated list in ROM. */
+static bool value_in_blocked_list(u8 value) {
+    for (u32 entry = A_byte_80357F0; LD8(entry) != 0; entry++) {
+        if (LD8(entry) == value)
+            return true;
+    }
+    return false;
+}
+
+/* Returns 1 if the current coordinate interaction may proceed, else 0.
+ * Values 0x30..0x33 also need sub_809CA40 to match and key item 0x2C to be held. */
+static u32 coord_interaction_allowed(u32 toolkit) {
+    u8 value = LD8(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_CoordInteractionValue);
+
+    if (value == 0)
+        return 0;
+    if (value_in_blocked_list(value))
+        return 0;
+    if (value < 0x30 || value > 0x33)
+        return 1;
+    if (!call_sub_809CA40(value).z)
+        return 0;
+    if (call_CheckKeyItem(0x2C).r0 == 0)
+        return 0;
+    return 1;
+}
+
+/* sub_80357AE(r10 = toolkit) -> r0 0 or 1, flags set from r0 */
+Next sub_80357AE(void) {
+    R0 = coord_interaction_allowed(R10);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}

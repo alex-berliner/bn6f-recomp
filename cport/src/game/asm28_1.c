@@ -193,6 +193,85 @@ Next mysteryData_processMapGroups_809F9DC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_809FA68 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r5, r6, r7; } call_pickWeightedIndex_8000E3A_result;
+/* register form: generated wrapper: pickWeightedIndex_8000E3A has no typed C interface yet */
+static inline call_pickWeightedIndex_8000E3A_result call_pickWeightedIndex_8000E3A(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(pickWeightedIndex_8000E3A);
+    return (call_pickWeightedIndex_8000E3A_result){ R0, R2, R3, R5, R6, R7 };
+}
+
+/* Result pair: first and second weighted picks. */
+typedef struct {
+    u32 first;
+    u32 second;
+} WeightedPickPair;
+
+/* Pick one entry from each of two 8-byte-stride tables (byte 0 = id, 0 ends the
+ * list; byte 1 = weight).
+ *  - The first table (may be NULL) is used with its weights as they are. If it is
+ *    NULL, the first result stays 0 (the original r0).
+ *  - The second table's weight for entry n is 0 if n appears in the 0xFF-terminated
+ *    exclusion list, otherwise its own weight.
+ * The weights are built in a 0x20-byte scratch buffer on the stack. */
+static WeightedPickPair pick_two_weighted(u32 firstTable, u32 secondTable, u32 excludeList) {
+    WeightedPickPair result;
+    u32 buf;
+    u32 count;
+    u32 entry;
+    u32 first = firstTable;
+
+    /* register form: the guest address of a stack buffer is passed to the callee */
+    SP -= 0x20;
+    buf = SP;
+
+    if (firstTable != 0) {
+        count = 0;
+        for (entry = firstTable; LD8(entry) != 0; entry += 8) {
+            ST8(buf + count, LD8(entry + 1));
+            count++;
+        }
+        first = call_pickWeightedIndex_8000E3A(buf, count).r0;
+    }
+
+    count = 0;
+    for (entry = secondTable; LD8(entry) != 0; entry += 8) {
+        u32 weight;
+        u32 p = excludeList;
+        for (;;) {
+            u32 excluded = LD8(p);
+            if (excluded == 0xFF) {          /* not excluded: keep weight */
+                weight = LD8(entry + 1);
+                break;
+            }
+            if (excluded == count) {         /* excluded: weight 0 */
+                weight = 0;
+                break;
+            }
+            p++;
+        }
+        ST8(buf + count, weight);
+        count++;
+    }
+
+    result.first = first;
+    result.second = call_pickWeightedIndex_8000E3A(buf, count).r0;
+
+    SP += 0x20;
+    return result;
+}
+
+/* sub_809FA68(r0 = first table, r1 = second table, r2 = exclusion list) -> r0, r1 */
+Next sub_809FA68(void) {
+    WeightedPickPair res = pick_two_weighted(R0, R1, R2);
+    R0 = res.first;
+    R1 = res.second;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_809FADE ── */
 /* sub_809FADE(r0 = offset within some data area, r10 = toolkit):
  * Look up the pointer stored in the toolkit at oToolkit_Unk2004348_Ptr
