@@ -14895,6 +14895,52 @@ Next battle_aiAttackDispatch_8109E7A(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_attackTimerExpireExit ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_battle_attackTimerExpireExit;
+/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
+static inline call_object_exitAttackState_result_battle_attackTimerExpireExit call_object_exitAttackState_battle_attackTimerExpireExit(u32 r5, u32 r6, u32 r7) {
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_exitAttackState);
+    return (call_object_exitAttackState_result_battle_attackTimerExpireExit){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Results of battle_attackTimerExpireExit: the two output registers. */
+typedef struct {
+    u32 r1;
+    u32 r3;
+} AttackTimerExpireResult;
+
+/* Count down the attack step timer. When it reaches zero, end the current
+ * attack state. r1 and r3 pass through unchanged unless the attack exits. */
+static AttackTimerExpireResult attack_timer_expire_exit(u32 r1, u32 r3, u32 r5, u32 r6, u32 r7) {
+    AttackTimerExpireResult out = { r1, r3 };
+
+    /* Decrement the 16-bit step timer and store it back. */
+    u32 stepTimer = (u32)LD16(r7 + oAIAttackVars_StepTimer) - 1u;
+    ST16(r7 + oAIAttackVars_StepTimer, stepTimer);
+
+    /* Timer still running: nothing else to do. */
+    if (stepTimer != 0)
+        return out;
+
+    /* Timer expired: leave the current attack state. */
+    call_object_exitAttackState_result_battle_attackTimerExpireExit exitResult = call_object_exitAttackState_battle_attackTimerExpireExit(r5, r6, r7);
+    out.r1 = exitResult.r1;
+    out.r3 = exitResult.r3;
+    return out;
+}
+
+/* battle_attackTimerExpireExit (0x08109EE4): r5 r6 r7 -> r1 r3 */
+Next battle_attackTimerExpireExit(void) {
+    AttackTimerExpireResult result = attack_timer_expire_exit(R1, R3, R5, R6, R7);
+    R1 = result.r1;
+    R3 = result.r3;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_objFirstPhaseInitAndCommonUpdate_8109F4C ── */
 /* battle_objFirstPhaseInitAndCommonUpdate_8109F4C(r5 = battle object):
  * Per-frame update for a battle object. While the object is still in its

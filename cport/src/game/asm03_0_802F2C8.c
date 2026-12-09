@@ -2738,6 +2738,52 @@ Next battle_aiIndexToActorCount_8031980(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_aiTargetInRangeActorCount ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result_battle_aiTargetInRangeActorCount;
+/* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
+static inline call_battle_calcRelPosToTarget_803172E_result_battle_aiTargetInRangeActorCount call_battle_calcRelPosToTarget_803172E_battle_aiTargetInRangeActorCount(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_calcRelPosToTarget_803172E);
+    return (call_battle_calcRelPosToTarget_803172E_result_battle_aiTargetInRangeActorCount){ R0 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r6, r7; } call_battleObject_isHitByPanelRectangle_8031570_result;
+/* register form: generated wrapper: battleObject_isHitByPanelRectangle_8031570 has no typed C interface yet */
+static inline call_battleObject_isHitByPanelRectangle_8031570_result call_battleObject_isHitByPanelRectangle_8031570(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battleObject_isHitByPanelRectangle_8031570);
+    return (call_battleObject_isHitByPanelRectangle_8031570_result){ R0, R2, R3, R4, R6, R7 };
+}
+
+typedef struct { u32 r0, r5; bool z, n, c, v; } call_battle_aiIndexToActorCount_8031980_result;
+/* register form: generated wrapper: battle_aiIndexToActorCount_8031980 has no typed C interface yet */
+static inline call_battle_aiIndexToActorCount_8031980_result call_battle_aiIndexToActorCount_8031980(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_aiIndexToActorCount_8031980);
+    return (call_battle_aiIndexToActorCount_8031980_result){ R0, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Returns the actor count for the AI target when it is within the panel-rectangle check.
+ * target and r5_in are forwarded unchanged into battle_calcRelPosToTarget_803172E.
+ * The rectangle check uses offset (0, 0) with a 0x10 x 0x10 size. */
+static u32 ai_target_in_range_actor_count(u32 target, u32 r5_in) {
+    u32 rel_pos = call_battle_calcRelPosToTarget_803172E_battle_aiTargetInRangeActorCount(target, r5_in).r0;
+    u32 hit_index = call_battleObject_isHitByPanelRectangle_8031570(rel_pos, 0, 0x10, 0x10, 0).r0;
+    return call_battle_aiIndexToActorCount_8031980(hit_index).r0;
+}
+
+/* battle_aiTargetInRangeActorCount(r0 = target, r5 = r5_in) -> r0 */
+Next battle_aiTargetInRangeActorCount(void) {
+    R0 = ai_target_in_range_actor_count(R0, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_getChipLockColourOne_8031A5E ── */
 /* battleObject_getChipLockColourOne_8031A5E: trivial wrapper that calls battle_aiIndexToActorCount_8031980 with r0 = 1.
  * Everything the callee leaves behind (r0, r5, flags, lr at the return

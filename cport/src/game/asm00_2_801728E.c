@@ -996,6 +996,235 @@ Next sub_8017A38(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_ai_dispatchQueuedAttacks_8017BC0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetAIDataUnk0x48Flag_result;
+/* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_GetAIDataUnk0x48Flag_result call_GetAIDataUnk0x48Flag(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(GetAIDataUnk0x48Flag);
+    return (call_GetAIDataUnk0x48Flag_result){ R0, R3 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_battle_runBeastTransformationAction_8014A38_result;
+/* register form: generated wrapper: battle_runBeastTransformationAction_8014A38 has no typed C interface yet */
+static inline call_battle_runBeastTransformationAction_8014A38_result call_battle_runBeastTransformationAction_8014A38(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_runBeastTransformationAction_8014A38);
+    return (call_battle_runBeastTransformationAction_8014A38_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_ai_dispatchHitElementHandler_result;
+/* register form: generated wrapper: ai_dispatchHitElementHandler has no typed C interface yet */
+static inline call_ai_dispatchHitElementHandler_result call_ai_dispatchHitElementHandler(u32 r5, u32 r6, u32 r7) {
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ai_dispatchHitElementHandler);
+    return (call_ai_dispatchHitElementHandler_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_battle_applyHitElementEffect_result;
+/* register form: generated wrapper: battle_applyHitElementEffect has no typed C interface yet */
+static inline call_battle_applyHitElementEffect_result call_battle_applyHitElementEffect(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_applyHitElementEffect);
+    return (call_battle_applyHitElementEffect_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_802D926_result;
+/* register form: generated wrapper: sub_802D926 has no typed C interface yet */
+static inline call_sub_802D926_result call_sub_802D926(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_802D926);
+    return (call_sub_802D926_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r3; } call_GetAIData_Unk_44_Flag_result;
+/* register form: generated wrapper: GetAIData_Unk_44_Flag has no typed C interface yet */
+static inline call_GetAIData_Unk_44_Flag_result call_GetAIData_Unk_44_Flag(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(GetAIData_Unk_44_Flag);
+    return (call_GetAIData_Unk_44_Flag_result){ R0, R3 };
+}
+
+/* register form: generated wrapper: ClearAIData_Unk_44_Flag has no typed C interface yet */
+static inline void call_ClearAIData_Unk_44_Flag_battle_ai_dispatchQueuedAttacks_8017BC0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ClearAIData_Unk_44_Flag);
+}
+
+typedef struct { u32 r3; } call_SetAIDataUnk0x48Flag_result;
+/* register form: generated wrapper: SetAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_SetAIDataUnk0x48Flag_result call_SetAIDataUnk0x48Flag(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(SetAIDataUnk0x48Flag);
+    return (call_SetAIDataUnk0x48Flag_result){ R3 };
+}
+
+typedef struct { u32 r1, r2; bool z, n, c, v; } call_object_setAttack0_result;
+/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
+static inline call_object_setAttack0_result call_object_setAttack0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAttack0);
+    return (call_object_setAttack0_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_ai_dispatchQueuedAttacks_8017BC0: 08017BC0-08017CC0 THUMB, bn6f asm00_2.s:20753.
+ * Runs the first pending AI request (word 0x48), or else turns the first queued bit
+ * (word 0x44) into a 0x48 request and starts attack 0x1C. Returns r5 and r8-r12. */
+
+/* Results of this dispatch: r5 and r8-r12 as the original leaves them. */
+typedef struct {
+    u32 r5, r8, r9, r10, r11, r12;
+} DispatchRegs;
+
+/* Offset of the attack-variable block (the original's r7) inside the AI data block. */
+#define AI_ATTACK_VARS_OFFSET 0xA0
+
+/* Request bits in AI data word 0x48, checked in this order. */
+#define AI_REQ48_BEAST_TRANSFORM 0x80
+#define AI_REQ48_HIT_DISPATCH    0x100
+#define AI_REQ48_HIT_EFFECT      0x1000
+#define AI_REQ48_ATTACK_RESET    0x2000
+
+/* Queued bits in AI data word 0x44, checked in this order. Each one becomes a 0x48 request.
+ * The last two masks are literal-pool values in the original (LCDControl and ROM start),
+ * used as bit masks there too. */
+#define AI_QUEUE44_BEAST_TRANSFORM 0x4000
+#define AI_QUEUE44_HIT_DISPATCH    0x40
+#define AI_QUEUE44_HIT_EFFECT      A_LCDControl
+#define AI_QUEUE44_ATTACK_RESET    A__text
+
+/* Consume one queued bit, post the matching 0x48 request, then start attack 0x1C. */
+static void queue_request_and_set_attack(u32 battleObj, u32 queueBit, u32 requestBit) {
+    call_ClearAIData_Unk_44_Flag_battle_ai_dispatchQueuedAttacks_8017BC0(queueBit, battleObj);
+    call_SetAIDataUnk0x48Flag(requestBit, battleObj);
+    call_object_setAttack0(0x1C, battleObj);
+}
+
+static DispatchRegs battle_ai_dispatchQueuedAttacks(u32 battleObj, u32 r2, u32 r4,
+                                                    u32 r8, u32 r9, u32 r10, u32 r11, u32 r12) {
+    /* Returned unchanged by paths where no callee changes these registers. */
+    DispatchRegs unchanged = {battleObj, r8, r9, r10, r11, r12};
+    u32 aiData = LD32(battleObj + oBattleObject_AIDataPtr);
+    u32 attackVars = aiData + AI_ATTACK_VARS_OFFSET;
+    call_GetAIDataUnk0x48Flag_result req;
+    call_GetAIData_Unk_44_Flag_result queued;
+
+    /* Pending 0x48 requests, in priority order. r3 from the last GetAIDataUnk0x48Flag
+     * call is an input to two of the callees below. */
+    req = call_GetAIDataUnk0x48Flag(battleObj);
+    if (req.r0 & AI_REQ48_BEAST_TRANSFORM) {
+        call_battle_runBeastTransformationAction_8014A38_result res =
+            call_battle_runBeastTransformationAction_8014A38(r2, r4, battleObj, aiData, attackVars,
+                                                             r8, r9, r11, r12);
+        return (DispatchRegs){res.r5, res.r8, res.r9, res.r10, res.r11, res.r12};
+    }
+
+    req = call_GetAIDataUnk0x48Flag(battleObj);
+    if (req.r0 & AI_REQ48_HIT_DISPATCH) {
+        call_ai_dispatchHitElementHandler_result res =
+            call_ai_dispatchHitElementHandler(battleObj, aiData, attackVars);
+        return (DispatchRegs){res.r5, res.r8, res.r9, res.r10, res.r11, res.r12};
+    }
+
+    req = call_GetAIDataUnk0x48Flag(battleObj);
+    if (req.r0 & AI_REQ48_HIT_EFFECT) {
+        call_battle_applyHitElementEffect_result res =
+            call_battle_applyHitElementEffect(r2, req.r3, r4, battleObj, aiData, attackVars,
+                                              r8, r9, r11, r12);
+        return (DispatchRegs){res.r5, res.r8, res.r9, res.r10, res.r11, res.r12};
+    }
+
+    req = call_GetAIDataUnk0x48Flag(battleObj);
+    if (req.r0 & AI_REQ48_ATTACK_RESET) {
+        ST8(attackVars + oAIAttackVars_AiDifficultyTier, 0);
+        call_sub_802D926_result res =
+            call_sub_802D926(r2, req.r3, r4, battleObj, aiData, attackVars, r8, r9, r11, r12);
+        return (DispatchRegs){res.r5, res.r8, res.r9, res.r10, res.r11, res.r12};
+    }
+
+    /* No pending request: look for a queued bit in word 0x44. */
+    queued = call_GetAIData_Unk_44_Flag(battleObj);
+    if (queued.r0 & AI_QUEUE44_BEAST_TRANSFORM) {
+        queue_request_and_set_attack(battleObj, AI_QUEUE44_BEAST_TRANSFORM,
+                                     AI_REQ48_BEAST_TRANSFORM);
+        return unchanged;
+    }
+
+    queued = call_GetAIData_Unk_44_Flag(battleObj);
+    if (queued.r0 & AI_QUEUE44_HIT_DISPATCH) {
+        call_ClearAIData_Unk_44_Flag_battle_ai_dispatchQueuedAttacks_8017BC0(AI_QUEUE44_HIT_DISPATCH, battleObj);
+        call_SetAIDataUnk0x48Flag(AI_REQ48_HIT_DISPATCH, battleObj);
+        /* Clear the pending state action; if it reads back empty, take the current one. */
+        ST32(battleObj + oBattleObject_PendingStateAction, 0);
+        if (LD32(battleObj + oBattleObject_PendingStateAction) == 0) {
+            ST32(battleObj + oBattleObject_PendingStateAction,
+                 LD32(battleObj + oBattleObject_CurStateActionPhaseAndPhaseInitialized));
+        }
+        call_object_setAttack0(0x1C, battleObj);
+        return unchanged;
+    }
+
+    queued = call_GetAIData_Unk_44_Flag(battleObj);
+    if (queued.r0 & AI_QUEUE44_HIT_EFFECT) {
+        queue_request_and_set_attack(battleObj, AI_QUEUE44_HIT_EFFECT, AI_REQ48_HIT_EFFECT);
+        return unchanged;
+    }
+
+    queued = call_GetAIData_Unk_44_Flag(battleObj);
+    if (queued.r0 & AI_QUEUE44_ATTACK_RESET) {
+        queue_request_and_set_attack(battleObj, AI_QUEUE44_ATTACK_RESET, AI_REQ48_ATTACK_RESET);
+        return unchanged;
+    }
+
+    return unchanged;
+}
+
+/* Thin adapter: r2, r4, r5, r8-r12 in; r5, r8-r12 out. r6/r7 are restored to their entry
+ * values, as the original's push/pop does. */
+Next battle_ai_dispatchQueuedAttacks_8017BC0(void) {
+    /* register form: the callees need r6/r7 set to the AI data and attack-variable pointers,
+     * and the original restores the entry values of r6/r7 on every exit (push/pop), so the
+     * entry values are kept here and written back after the call. */
+    u32 entryR6 = R6, entryR7 = R7;
+    DispatchRegs regs = battle_ai_dispatchQueuedAttacks(R5, R2, R4, R8, R9, R10, R11, R12);
+    /* Output registers r5 and r8-r12. */
+    R5 = regs.r5, R8 = regs.r8, R9 = regs.r9, R10 = regs.r10, R11 = regs.r11, R12 = regs.r12;
+    R6 = entryR6, R7 = entryR7;
+    RETURN_TO_CALLER();
+}
+
 /* ── GetVerActorTyAndAIIdx_80182B4 ── */
 /* GetVerActorTyAndAIIdx_80182B4:
  *   input:  r0 = enemy index (u16)

@@ -39,7 +39,8 @@ runs on the spare after each batch.
 | 2026-12-08 | 31 named functions | 31 | 31 | 28 | 1.26M | 2% / 2% -> 3% / 2% | cc-25-20: 123 of 123 | 8c9631ed |
 | 2026-12-08 | 150 earlier results; 61 battle-AI attack functions held for small-group retries; 21 Beast-SP and battle-object functions held | 150 | 150 | 58 | 3.95M | 3% / 2% -> 0% / 2% | cc-26-68: 123 of 123 | d9d87420 |
 | 2026-12-08 | 150 earlier results | 150 | 150 | 134 | 4.50M | 0% / 2% -> 1% / 3% | cc-27-92: 123 of 123 | ccdac3df |
-| 2026-12-08 | 30 earlier results | 30 | 30 | 26 | 725k | 0% / 3% -> 1% / 3% | cc-28-127: 123 of 123 | PENDING-28 |
+| 2026-12-08 | 30 earlier results | 30 | 30 | 26 | 725k | 0% / 3% -> 1% / 3% | cc-28-127: 123 of 123 | 56808af4 |
+| 2026-12-08 | 30 earlier results | 30 | 30 | 25 | 687k | 1% / 3% -> 2% / 3% | cc-29-134: 123 of 123 | PENDING-29 |
 Notes
 - Quota (5-hour / weekly, `tools/claude_usage.sh`): from retype batch 3 on the meter was read once per batch, at its commit; "before" is the reading at the commit of the batch run just before it (for batch 15, pilot part 2).
 - The ow_player pilot: owMapObject_handlePlayerInteract_809D9E0 passed its 40 captured calls and failed 21 routes; it was taken out.

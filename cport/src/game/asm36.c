@@ -1878,6 +1878,108 @@ Next submenu_handleConfirmOrExitInput(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_beastOutMenuStateUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_submenu_isOpen_81355D8_result_battle_beastOutMenuStateUpdate;
+/* register form: generated wrapper: submenu_isOpen_81355D8 has no typed C interface yet */
+static inline call_submenu_isOpen_81355D8_result_battle_beastOutMenuStateUpdate call_submenu_isOpen_81355D8_battle_beastOutMenuStateUpdate(void) {
+    GUEST_CALL(submenu_isOpen_81355D8);
+    return (call_submenu_isOpen_81355D8_result_battle_beastOutMenuStateUpdate){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_beastOutMenuStateUpdate;
+/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript2028A20 has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_beastOutMenuStateUpdate call_chatbox_runScript_803FD9C_on_eTextScript2028A20_battle_beastOutMenuStateUpdate(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript2028A20);
+    return (call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_beastOutMenuStateUpdate){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_submenu_clearBgIfClosed_8134594_result_battle_beastOutMenuStateUpdate;
+/* register form: generated wrapper: submenu_clearBgIfClosed_8134594 has no typed C interface yet */
+static inline call_submenu_clearBgIfClosed_8134594_result_battle_beastOutMenuStateUpdate call_submenu_clearBgIfClosed_8134594_battle_beastOutMenuStateUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(submenu_clearBgIfClosed_8134594);
+    return (call_submenu_clearBgIfClosed_8134594_result_battle_beastOutMenuStateUpdate){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_object_resolveTableEntryByIndex_8134538_result_battle_beastOutMenuStateUpdate;
+/* register form: generated wrapper: object_resolveTableEntryByIndex_8134538 has no typed C interface yet */
+static inline call_object_resolveTableEntryByIndex_8134538_result_battle_beastOutMenuStateUpdate call_object_resolveTableEntryByIndex_8134538_battle_beastOutMenuStateUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_resolveTableEntryByIndex_8134538);
+    return (call_object_resolveTableEntryByIndex_8134538_result_battle_beastOutMenuStateUpdate){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battleObject_runBeastStatusEffect_81345B0_result_battle_beastOutMenuStateUpdate;
+/* register form: generated wrapper: battleObject_runBeastStatusEffect_81345B0 has no typed C interface yet */
+static inline call_battleObject_runBeastStatusEffect_81345B0_result_battle_beastOutMenuStateUpdate call_battleObject_runBeastStatusEffect_81345B0_battle_beastOutMenuStateUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_runBeastStatusEffect_81345B0);
+    return (call_battleObject_runBeastStatusEffect_81345B0_result_battle_beastOutMenuStateUpdate){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_object_resolveTableEntryWrapper_8134548_result_battle_beastOutMenuStateUpdate;
+/* register form: generated wrapper: object_resolveTableEntryWrapper_8134548 has no typed C interface yet */
+static inline call_object_resolveTableEntryWrapper_8134548_result_battle_beastOutMenuStateUpdate call_object_resolveTableEntryWrapper_8134548_battle_beastOutMenuStateUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_resolveTableEntryWrapper_8134548);
+    return (call_object_resolveTableEntryWrapper_8134548_result_battle_beastOutMenuStateUpdate){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_beastOutMenuStateUpdate: 08133788-081337C4 THUMB, bn6f asm36.s:7312.
+ * Runs the beast-out menu: shows the prompt script when the menu is open,
+ * otherwise copies the stored beast-out value, then refreshes the battle
+ * objects in order. r5 is the beast-out state block. */
+
+#define BEAST_OUT_MENU_FLAG      0x80  /* chatbox mask bit that gates the menu */
+#define BEAST_OUT_SCRIPT_ID      0x17  /* text script shown when the menu is open */
+#define BEAST_OUT_PROMPT_STATE   0x10  /* state byte at +1 while the menu is open */
+#define BEAST_OUT_DONE_STATE     4     /* state byte at +2 while the menu is closed */
+
+/* Field offsets within the state block at r5 (names not yet known). */
+#define BEAST_OUT_STATE_1  1
+#define BEAST_OUT_STATE_2  2
+#define BEAST_OUT_STATE_3  3
+#define BEAST_OUT_STORED   0xD
+
+static void beast_out_menu_update(u32 r4, u32 r5) {
+    if (call_chatbox_mask_eFlags2009F38(BEAST_OUT_MENU_FLAG).z) {
+        if (call_submenu_isOpen_81355D8_battle_beastOutMenuStateUpdate().z) {
+            /* Menu closed: mark it done and copy the stored value across. */
+            ST8(r5 + BEAST_OUT_STATE_2, BEAST_OUT_DONE_STATE);
+            ST8(r5 + BEAST_OUT_STATE_3, LD8(r5 + BEAST_OUT_STORED));
+        } else {
+            /* Menu open: set the prompt state and run its script. */
+            ST8(r5 + BEAST_OUT_STATE_1, BEAST_OUT_PROMPT_STATE);
+            ST8(r5 + BEAST_OUT_STATE_2, 0);
+            r5 = call_chatbox_runScript_803FD9C_on_eTextScript2028A20_battle_beastOutMenuStateUpdate(
+                     BEAST_OUT_SCRIPT_ID, r4, r5).r5;
+        }
+    }
+
+    /* Refresh the battle objects in order; each returns the (possibly updated) r5. */
+    r5 = call_submenu_clearBgIfClosed_8134594_battle_beastOutMenuStateUpdate(r5).r5;
+    r5 = call_object_resolveTableEntryByIndex_8134538_battle_beastOutMenuStateUpdate(r5).r5;
+    r5 = call_battleObject_runBeastStatusEffect_81345B0_battle_beastOutMenuStateUpdate(r5).r5;
+    call_object_resolveTableEntryWrapper_8134548_battle_beastOutMenuStateUpdate(r5);
+}
+
+Next battle_beastOutMenuStateUpdate(void) {
+    beast_out_menu_update(R4, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_81337C4 ── */
 /* Folder-edit menu state dispatcher (0x081337C4).
  *
@@ -6413,6 +6515,223 @@ static void navicust_board_cursor_up(u32 sound_arg2, u32 board) {
 /* outputs: r5 r10 (left in place by the PlaySoundEffect wrapper) */
 Next navicust_boardCursorUp(void) {
     navicust_board_cursor_up(R2, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_beastOutStepSlotEvery20Frames_813691C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; bool z, n; } call_battle_checkItemFlagFor_813B9B4_result;
+/* register form: generated wrapper: battle_checkItemFlagFor_813B9B4 has no typed C interface yet */
+static inline call_battle_checkItemFlagFor_813B9B4_result call_battle_checkItemFlagFor_813B9B4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_checkItemFlagFor_813B9B4);
+    return (call_battle_checkItemFlagFor_813B9B4_result){ R0, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r2; } call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_beastOutStepSlotEvery20Frames_813691C;
+/* register form: generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC has no typed C interface yet */
+static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_beastOutStepSlotEvery20Frames_813691C call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_beastOutStepSlotEvery20Frames_813691C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(toolkit_getUnk2004190EntryPtr_813B9FC);
+    return (call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_beastOutStepSlotEvery20Frames_813691C){ R0, R2 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_8046696_result;
+/* register form: generated wrapper: sub_8046696 has no typed C interface yet */
+static inline call_sub_8046696_result call_sub_8046696(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_8046696);
+    return (call_sub_8046696_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_beastOutStepSlotEvery20Frames_813691C;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_beastOutStepSlotEvery20Frames_813691C call_battle_spawnEStructRecordsFromTable_80465A0_battle_beastOutStepSlotEvery20Frames_813691C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_beastOutStepSlotEvery20Frames_813691C){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r5; } call_copy_loadBackgroundChunk_result;
+/* register form: generated wrapper: copy_loadBackgroundChunk has no typed C interface yet */
+static inline call_copy_loadBackgroundChunk_result call_copy_loadBackgroundChunk(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(copy_loadBackgroundChunk);
+    return (call_copy_loadBackgroundChunk_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_battle_beastOutReapplyCrossLevels_result;
+/* register form: generated wrapper: battle_beastOutReapplyCrossLevels has no typed C interface yet */
+static inline call_battle_beastOutReapplyCrossLevels_result call_battle_beastOutReapplyCrossLevels(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_beastOutReapplyCrossLevels);
+    return (call_battle_beastOutReapplyCrossLevels_result){ R5 };
+}
+
+#define BEASTOUT_STEP_TIMER   0x12   /* frame counter, one step every 20 frames */
+#define BEASTOUT_STEP_PERIOD  0x14
+#define BEASTOUT_CELL_X       0x03   /* step cell column, advances by 4 per step */
+#define BEASTOUT_CELL_X_STEP  4
+#define BEASTOUT_ROW          0x0F   /* row selects a 7-byte lookup row */
+#define BEASTOUT_ROW_STRIDE   7
+#define BEASTOUT_CHANGED      0x13   /* cleared at the end of every tick */
+#define BEASTOUT_HALF_POS     0x1C
+#define BEASTOUT_SPAWN_ID     0x0B
+
+/* Advance the step cell and do its per-cell work. Returns the object pointer
+ * (r5), as the callees leave it. */
+static u32 battle_beastOutAdvanceCell(u32 obj) {
+    u32 oldX = LD8(obj + BEASTOUT_CELL_X);
+    ST8(obj + BEASTOUT_CELL_X, oldX + BEASTOUT_CELL_X_STEP);
+    ST8(obj + BEASTOUT_STEP_TIMER, 0);
+
+    /* Cell table: 7 bytes per row, indexed by cell number (oldX / 4). */
+    u32 row = LD8(obj + BEASTOUT_ROW);
+    u32 cellFlag = LD8(A_byte_81369A0 + row * BEASTOUT_ROW_STRIDE + (oldX >> 2));
+    if (cellFlag != 0)
+        return obj;
+
+    /* Cell number after the advance, minus one step, as a 32-bit value. */
+    u32 slot = ((u32)LD8(obj + BEASTOUT_CELL_X) - BEASTOUT_CELL_X_STEP) >> 2;
+    call_battle_checkItemFlagFor_813B9B4_result itemFlag =
+        call_battle_checkItemFlagFor_813B9B4(slot, 3);
+
+    u32 entryValue = 0;
+    if (!itemFlag.z) {
+        u32 entry = call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_beastOutStepSlotEvery20Frames_813691C(itemFlag.r0 - 1).r0;
+        entryValue = LD16(entry);
+        if (entryValue == 0)
+            return obj;
+    }
+    ST16(obj + BEASTOUT_HALF_POS, entryValue >> 2);
+
+    obj = call_sub_8046696(BEASTOUT_SPAWN_ID).r5;
+    obj = call_battle_spawnEStructRecordsFromTable_80465A0_battle_beastOutStepSlotEvery20Frames_813691C(A_byte_8136834).r5;
+
+    /* Load the threshold for this row and compare it with the cell column. */
+    u32 threshold = LD8(A_byte_81369B5 + LD8(obj + BEASTOUT_ROW));
+    if ((s32)LD8(obj + BEASTOUT_CELL_X) >= (s32)threshold)
+        obj = call_copy_loadBackgroundChunk(1, obj).r5;
+
+    return obj;
+}
+
+/* Every 20 frames the beast-out step advances. Every tick ends by
+ * clearing the changed flag and reapplying the cross levels. */
+static u32 battle_beastOutStepTick(u32 obj) {
+    u32 timer = LD8(obj + BEASTOUT_STEP_TIMER) + 1;
+    ST8(obj + BEASTOUT_STEP_TIMER, timer);
+    if ((s32)timer >= BEASTOUT_STEP_PERIOD)
+        obj = battle_beastOutAdvanceCell(obj);
+
+    ST8(obj + BEASTOUT_CHANGED, 0);
+    return call_battle_beastOutReapplyCrossLevels(1, obj).r5;
+}
+
+Next battle_beastOutStepSlotEvery20Frames_813691C(void) {
+    R5 = battle_beastOutStepTick(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_beastOutTimerTick ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_sub_8136B74_result;
+/* register form: generated wrapper: sub_8136B74 has no typed C interface yet */
+static inline call_sub_8136B74_result call_sub_8136B74(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8136B74);
+    return (call_sub_8136B74_result){ R5 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_sub_8046696_result_battle_beastOutTimerTick;
+/* register form: generated wrapper: sub_8046696 has no typed C interface yet */
+static inline call_sub_8046696_result_battle_beastOutTimerTick call_sub_8046696_battle_beastOutTimerTick(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_8046696);
+    return (call_sub_8046696_result_battle_beastOutTimerTick){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_renderTextBoxToBg3_result;
+/* register form: generated wrapper: renderTextBoxToBg3 has no typed C interface yet */
+static inline call_renderTextBoxToBg3_result call_renderTextBoxToBg3(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(renderTextBoxToBg3);
+    return (call_renderTextBoxToBg3_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5; } call_battle_beastOutReapplyCrossLevels_result_battle_beastOutTimerTick;
+/* register form: generated wrapper: battle_beastOutReapplyCrossLevels has no typed C interface yet */
+static inline call_battle_beastOutReapplyCrossLevels_result_battle_beastOutTimerTick call_battle_beastOutReapplyCrossLevels_battle_beastOutTimerTick(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_beastOutReapplyCrossLevels);
+    return (call_battle_beastOutReapplyCrossLevels_result_battle_beastOutTimerTick){ R5 };
+}
+
+/* Beast-out timer tick. Each frame the timer byte at beast+0x12 counts down, and the
+ * overlay byte at +2 shows the remaining time as timer / 4. When the timer runs out,
+ * the closing sequence runs; otherwise the cross-level reapply step runs. */
+
+/* Zero the four bytes of the beast-out overlay block. */
+static void clear_beast_out_overlay(u32 toolkit) {
+    u32 overlay = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    ST8(overlay + 0, 0);
+    ST8(overlay + 2, 0);
+    ST8(overlay + 3, 0);
+    ST8(overlay + 1, 0);
+}
+
+/* Clear the two 16-bit render offsets in the render info block. */
+static void clear_render_offsets(u32 toolkit) {
+    u32 renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(renderInfo + 0x18, 0);
+    ST16(renderInfo + 0x1A, 0);
+}
+
+/* Set the three fade bytes used for the beast-out effect. */
+static void set_beast_out_fade_bytes(u32 toolkit) {
+    u32 fade = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
+    ST8(fade + 9, 0x2F);
+    ST8(fade + 0xA, 0x3F);
+    ST8(fade + 0xB, 0x3F);
+}
+
+/* Timer expired: play the closing sequence and reset the beast-out display.
+ * Returns the beast object pointer as the last closing call left it. */
+static u32 finish_beast_out(u32 beast, u32 toolkit) {
+    ST8(beast + 3, 0x28);
+    ST8(beast + 0x12, 0);
+    clear_beast_out_overlay(toolkit);
+    clear_render_offsets(toolkit);
+    set_beast_out_fade_bytes(toolkit);
+    beast = call_sub_8136B74(beast).r5;
+    beast = call_sub_8046696_battle_beastOutTimerTick(10).r5;
+    beast = call_sub_8046696_battle_beastOutTimerTick(11).r5;
+    beast = call_renderTextBoxToBg3(11).r5;
+    return beast;
+}
+
+/* Count the beast-out timer down by one frame and return the beast object pointer. */
+static u32 beast_out_timer_tick(u32 beast, u32 toolkit) {
+    u32 overlay = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    u8 timer = LD8(beast + 0x12);
+    ST8(overlay + 2, timer >> 2);
+    if (timer != 0) {
+        ST8(beast + 0x12, (u8)(timer - 1));
+        beast = call_battle_beastOutReapplyCrossLevels_battle_beastOutTimerTick(3, beast).r5;
+    } else {
+        beast = finish_beast_out(beast, toolkit);
+    }
+    ST8(beast + 0x13, 0);
+    return beast;
+}
+
+/* battle_beastOutTimerTick: r5 = beast object, r10 = toolkit. Returns r5. */
+Next battle_beastOutTimerTick(void) {
+    R5 = beast_out_timer_tick(R5, R10);
     RETURN_TO_CALLER();
 }
 

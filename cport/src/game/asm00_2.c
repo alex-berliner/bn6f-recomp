@@ -2449,6 +2449,155 @@ Next battle_lowHPTileTrigger_8010660(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_applyInvisibleClear_80106C0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_applyInvisibleClear_80106C0(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_result;
+/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_result call_GetBattleNaviStatsByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetBattleNaviStatsByte);
+    return (call_GetBattleNaviStatsByte_result){ R0, R6 };
+}
+
+typedef struct { u32 r0, r2; } call_getChip8021DA8_result_battle_applyInvisibleClear_80106C0;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_battle_applyInvisibleClear_80106C0 call_getChip8021DA8_battle_applyInvisibleClear_80106C0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_battle_applyInvisibleClear_80106C0){ R0, R2 };
+}
+
+typedef struct { u32 r6, r7; } call_SetBattleNaviStatsByte_result_battle_applyInvisibleClear_80106C0;
+/* register form: generated wrapper: SetBattleNaviStatsByte has no typed C interface yet */
+static inline call_SetBattleNaviStatsByte_result_battle_applyInvisibleClear_80106C0 call_SetBattleNaviStatsByte_battle_applyInvisibleClear_80106C0(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetBattleNaviStatsByte);
+    return (call_SetBattleNaviStatsByte_result_battle_applyInvisibleClear_80106C0){ R6, R7 };
+}
+
+typedef struct { u32 r0, r5; } call_battle_findPlayer_result_battle_applyInvisibleClear_80106C0;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result_battle_applyInvisibleClear_80106C0 call_battle_findPlayer_battle_applyInvisibleClear_80106C0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result_battle_applyInvisibleClear_80106C0){ R0, R5 };
+}
+
+typedef struct { u32 r0, r4, r5; } call_sub_80E90FE_result_battle_applyInvisibleClear_80106C0;
+/* register form: generated wrapper: sub_80E90FE has no typed C interface yet */
+static inline call_sub_80E90FE_result_battle_applyInvisibleClear_80106C0 call_sub_80E90FE_battle_applyInvisibleClear_80106C0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(sub_80E90FE);
+    return (call_sub_80E90FE_result_battle_applyInvisibleClear_80106C0){ R0, R4, R5 };
+}
+
+typedef struct { u32 r2, r3; } call_battle_queueEffectRequest_result_battle_applyInvisibleClear_80106C0;
+/* register form: generated wrapper: battle_queueEffectRequest has no typed C interface yet */
+static inline call_battle_queueEffectRequest_result_battle_applyInvisibleClear_80106C0 call_battle_queueEffectRequest_battle_applyInvisibleClear_80106C0(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_queueEffectRequest);
+    return (call_battle_queueEffectRequest_result_battle_applyInvisibleClear_80106C0){ R2, R3 };
+}
+
+/* Effect-flag bit checked by GetBattleEffects (tst r0, #8). */
+#define EFFECT_INVISIBLE_CLEAR_BIT 0x8
+/* Navi stat byte index holding the invisibility flag. */
+#define NAVI_STAT_INVISIBLE_INDEX 0xD
+/* Bit of that stat byte that marks the navi as invisible; cleared to uncloak. */
+#define NAVI_STAT_INVISIBLE_BIT 0x2
+/* Stat getter result when no navi is present. */
+#define NAVI_STAT_NONE_battle_applyInvisibleClear_80106C0 0xFF
+/* Chip types (ChipData byte 7) that are allowed to clear invisibility. */
+#define CHIP_TYPE_A 1
+#define CHIP_TYPE_B 2
+/* Effect request played at the player's panel when invisibility is cleared. */
+#define INVISIBLE_CLEAR_EFFECT_ID 0x17A
+
+/* Register values left behind by the original function. */
+typedef struct {
+    u32 r0, r3, r4, r5, r6, r7;
+} InvisibleClearRegs;
+
+/* Clears the invisible bit on the opposing navi when the chip allows it, then
+ * queues the clear effect at the player's panel.
+ * r4, r6 and r7 are restored from the original's stack, so they come back as
+ * passed in. r3 is returned as passed in on the early-out paths. */
+static InvisibleClearRegs apply_invisible_clear(u32 chip_index, u32 r3_in, u32 r4_in,
+                                                u32 battle, u32 r6_in, u32 r7_in) {
+    InvisibleClearRegs out = { 0, r3_in, r4_in, battle, r6_in, r7_in };
+
+    u32 effects = call_GetBattleEffects_battle_applyInvisibleClear_80106C0();
+    if ((effects & EFFECT_INVISIBLE_CLEAR_BIT) == 0)
+        return out;
+
+    /* Check the opposing navi's invisibility flag. */
+    u32 opposing = LD8(battle + oBattleObject_Alliance) ^ 1u;
+    call_GetBattleNaviStatsByte_result first =
+        call_GetBattleNaviStatsByte(opposing, NAVI_STAT_INVISIBLE_INDEX);
+    u32 side = first.r6;
+    if (first.r0 == NAVI_STAT_NONE_battle_applyInvisibleClear_80106C0 || (first.r0 & NAVI_STAT_INVISIBLE_BIT) == 0)
+        return out;
+
+    /* The chip must be one that can clear invisibility. */
+    call_getChip8021DA8_result_battle_applyInvisibleClear_80106C0 chip = call_getChip8021DA8_battle_applyInvisibleClear_80106C0(chip_index);
+    u32 chip_type = LD8(chip.r0 + 7);
+    if (chip_type != CHIP_TYPE_A && chip_type != CHIP_TYPE_B)
+        return out;
+
+    /* Clear the invisible bit and write the stat back. */
+    call_GetBattleNaviStatsByte_result stat =
+        call_GetBattleNaviStatsByte(side, NAVI_STAT_INVISIBLE_INDEX);
+    u32 new_stat = stat.r0 & ~(u32)NAVI_STAT_INVISIBLE_BIT;
+    call_SetBattleNaviStatsByte_result_battle_applyInvisibleClear_80106C0 written =
+        call_SetBattleNaviStatsByte_battle_applyInvisibleClear_80106C0(stat.r6, NAVI_STAT_INVISIBLE_INDEX, new_stat);
+
+    /* Find the player's object and queue the clear effect at its panel. */
+    call_battle_findPlayer_result_battle_applyInvisibleClear_80106C0 player = call_battle_findPlayer_battle_applyInvisibleClear_80106C0(written.r6);
+    u32 panel_x = LD8(player.r0 + oBattleObject_PanelX);
+    u32 panel_y = LD8(player.r0 + oBattleObject_PanelY);
+    call_sub_80E90FE_result_battle_applyInvisibleClear_80106C0 layout = call_sub_80E90FE_battle_applyInvisibleClear_80106C0(panel_x, panel_y, 0, 0, 1,
+                                                      player.r0, 0, INVISIBLE_CLEAR_EFFECT_ID);
+    call_battle_queueEffectRequest_result_battle_applyInvisibleClear_80106C0 queued = call_battle_queueEffectRequest_battle_applyInvisibleClear_80106C0(
+        LD8(layout.r5 + oBattleObject_Alliance), 1, layout.r0, layout.r4, layout.r5);
+
+    out.r0 = 1;
+    out.r3 = queued.r3;
+    out.r5 = player.r5;
+    return out;
+}
+
+/* battle_applyInvisibleClear_80106C0(r0 = chip index, r5 = battle object) -> r0 */
+Next battle_applyInvisibleClear_80106C0(void) {
+    InvisibleClearRegs out = apply_invisible_clear(R0, R3, R4, R5, R6, R7);
+    R0 = out.r0;
+    R3 = out.r3;
+    R4 = out.r4;
+    R5 = out.r5;
+    R6 = out.r6;
+    R7 = out.r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_stealChipFromEnemyNavi_8010740 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetBattleEffects has no typed C interface yet */

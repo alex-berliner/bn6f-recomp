@@ -6443,6 +6443,75 @@ Next battleObject_updateCollisionAndState_80CADE0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_applyXMoveAndCheckDestroy_80CAE94 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6; } call_object_setPanelsFromCoordinates_result_battle_applyXMoveAndCheckDestroy_80CAE94;
+/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
+static inline call_object_setPanelsFromCoordinates_result_battle_applyXMoveAndCheckDestroy_80CAE94 call_object_setPanelsFromCoordinates_battle_applyXMoveAndCheckDestroy_80CAE94(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setPanelsFromCoordinates);
+    return (call_object_setPanelsFromCoordinates_result_battle_applyXMoveAndCheckDestroy_80CAE94){ R5, R6 };
+}
+
+typedef struct { u32 r2, r3, r4, r6; bool c, v; } call_object_updateCollisionPanels_result_battle_applyXMoveAndCheckDestroy_80CAE94;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result_battle_applyXMoveAndCheckDestroy_80CAE94 call_object_updateCollisionPanels_battle_applyXMoveAndCheckDestroy_80CAE94(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result_battle_applyXMoveAndCheckDestroy_80CAE94){ R2, R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1; bool c, v; } call_object_isCurrentPanelValid_result_battle_applyXMoveAndCheckDestroy_80CAE94;
+/* register form: generated wrapper: object_isCurrentPanelValid has no typed C interface yet */
+static inline call_object_isCurrentPanelValid_result_battle_applyXMoveAndCheckDestroy_80CAE94 call_object_isCurrentPanelValid_battle_applyXMoveAndCheckDestroy_80CAE94(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_isCurrentPanelValid);
+    return (call_object_isCurrentPanelValid_result_battle_applyXMoveAndCheckDestroy_80CAE94){ R0, R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_battle_applyXMoveAndCheckDestroy_80CAE94;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_battle_applyXMoveAndCheckDestroy_80CAE94 call_object_clearCollisionRegion_battle_applyXMoveAndCheckDestroy_80CAE94(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_battle_applyXMoveAndCheckDestroy_80CAE94){ R1 };
+}
+
+/* battle_applyXMoveAndCheckDestroy_80CAE94 (0x080CAE94)
+ * Moves a battle object by its X velocity, refreshes its collision panels, and
+ * destroys it if it is no longer standing on a valid panel.
+ * Returns r1 as the original leaves it: from isCurrentPanelValid if the object
+ * survives, otherwise from clearCollisionRegion. */
+static u32 battle_applyXMoveAndCheckDestroy(u32 object) {
+    u32 x_velocity = LD32(object + oBattleObject_XVelocity);
+    u32 x = LD32(object + oBattleObject_X);
+    ST32(object + oBattleObject_X, x + x_velocity);
+
+    call_object_setPanelsFromCoordinates_battle_applyXMoveAndCheckDestroy_80CAE94(object);
+    call_object_updateCollisionPanels_battle_applyXMoveAndCheckDestroy_80CAE94(object);
+
+    u32 collision_data = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 collision_flags = LD32(collision_data + oCollisionData_FlagsFromCollision);
+
+    /* No collision flags: the object survives if its current panel is still valid. */
+    if (collision_flags == 0) {
+        call_object_isCurrentPanelValid_result_battle_applyXMoveAndCheckDestroy_80CAE94 panel = call_object_isCurrentPanelValid_battle_applyXMoveAndCheckDestroy_80CAE94(object);
+        if (panel.r0 != 0)
+            return panel.r1;
+    }
+
+    /* Otherwise destroy the object. */
+    call_object_clearCollisionRegion_result_battle_applyXMoveAndCheckDestroy_80CAE94 cleared = call_object_clearCollisionRegion_battle_applyXMoveAndCheckDestroy_80CAE94(object);
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    return cleared.r1;
+}
+
+/* Thin adapter: r5 = battle object, returns r1. r5 is unchanged. */
+Next battle_applyXMoveAndCheckDestroy_80CAE94(void) {
+    R1 = battle_applyXMoveAndCheckDestroy(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80CAEC8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r6, r7; } call_object_spawnType3_result_sub_80CAEC8;
