@@ -38,7 +38,7 @@ runs on the spare after each batch.
 | 2026-12-08 | 48 named functions | 48 | 48 | 47 | 1.30M | 35% / 1% -> 1% / 2% | cc-24-8: 123 of 123 | 5927848f |
 | 2026-12-08 | 31 named functions | 31 | 31 | 28 | 1.26M | 2% / 2% -> 3% / 2% | cc-25-20: 123 of 123 | 8c9631ed |
 | 2026-12-08 | 150 earlier results; 61 battle-AI attack functions held for small-group retries; 21 Beast-SP and battle-object functions held | 150 | 150 | 58 | 3.95M | 3% / 2% -> 0% / 2% | cc-26-68: 123 of 123 | d9d87420 |
-| 2026-12-08 | 150 earlier results | 150 | 150 | 134 | 4.50M | 0% / 2% -> 1% / 3% | cc-27-92: 123 of 123 | PENDING-27 |
+| 2026-12-08 | 150 earlier results | 150 | 150 | 134 | 4.50M | 0% / 2% -> 1% / 3% | cc-27-92: 123 of 123 | ccdac3df |
 Notes
 - Quota (5-hour / weekly, `tools/claude_usage.sh`): from retype batch 3 on the meter was read once per batch, at its commit; "before" is the reading at the commit of the batch run just before it (for batch 15, pilot part 2).
 - The ow_player pilot: owMapObject_handlePlayerInteract_809D9E0 passed its 40 captured calls and failed 21 routes; it was taken out.
@@ -87,3 +87,15 @@ Notes
   - battle_customScreenConfirmSelectedChip: farm.test's preserves check (may leave r6 changed) before install.
   - custMenuSomeHandler_8028B74: hangs or differs on beastsp_r1, r9, r6a, r2a and most long and scenario routes (bisect, 04:25).
   - battle_custMenuTickPlayerChipCursor_8026F1A: hangs or differs on beastsp_r1, r9, r6a and others (bisect, 04:45).
+- Batch 26 (2026-12-08): the old bisect put each half back after its run, so with two culprits it blamed the last name;
+  ai_checkAttackTargetPanelState, ai_chargeShotAttackStep and battleObject_beastSpInit_811E18C were blamed that way and
+  went back in. Fixed in bb331dc5. Real culprits: MapScriptCmd_call_native_function and
+  StoreMapScriptsThenRunOnInitMapScript (they broke beastsp_r1, r2a, r2b and r2c). 61 ai_* and 21 battleObject_* results
+  are held for small-group retries (build-claude-convert/_batch/held-ai-attack.names, held-beast-battleobject.names).
+- Batch 27: culprits battleObject_dispatchActionHandler_801B394, battleObject_spawnHitEffectAtPanel_801A100 and
+  battleObject_landOnDestinationPanel_8016D8C (beastsp and scenario routes).
+- Batch 28 (141 results, not committed): four named culprits (battleObject_updateHPMeters_801C168,
+  battle_drawChipCountsOAM_801C082, battleObject_updateDispatcher_8118BA4, battle_beastOutApplyCrossChanges_813C06C), yet
+  beastsp_r1 kept failing at the same checkpoint (game frame 87000, same hashes in check/cc-28-116 and cc-28-125), so
+  the bisect's single-cause assumption did not hold for it. The 141 went back to the stock and the loop restarted with
+  30 functions per batch; the four are on build-claude-convert/_batch/retry-old-culprits.names.
