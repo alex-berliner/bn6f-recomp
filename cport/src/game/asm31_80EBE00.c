@@ -16209,6 +16209,105 @@ Next battle_aiAttackCycle_810A648(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_useSelectedChipIfReady_810A6F4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; } call_battle_getSelectedChipForUse_800ED90_result_battle_useSelectedChipIfReady_810A6F4;
+/* register form: generated wrapper: battle_getSelectedChipForUse_800ED90 has no typed C interface yet */
+static inline call_battle_getSelectedChipForUse_800ED90_result_battle_useSelectedChipIfReady_810A6F4 call_battle_getSelectedChipForUse_800ED90_battle_useSelectedChipIfReady_810A6F4(u32 r0, u32 r4, u32 r6) {
+    R0 = r0;
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(battle_getSelectedChipForUse_800ED90);
+    return (call_battle_getSelectedChipForUse_800ED90_result_battle_useSelectedChipIfReady_810A6F4){ R0, R1, R2, R3, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+static inline u32 call_battle_getStateUnk40_800A704_battle_useSelectedChipIfReady_810A6F4(void) {
+    GUEST_CALL(battle_getStateUnk40_800A704);
+    return R0;
+}
+
+typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_somethingWriteChipParams_80126E4_result_battle_useSelectedChipIfReady_810A6F4;
+/* register form: generated wrapper: somethingWriteChipParams_80126E4 has no typed C interface yet */
+static inline call_somethingWriteChipParams_80126E4_result_battle_useSelectedChipIfReady_810A6F4 call_somethingWriteChipParams_80126E4_battle_useSelectedChipIfReady_810A6F4(u32 r0, u32 r5, u32 r7) {
+    R0 = r0;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(somethingWriteChipParams_80126E4);
+    return (call_somethingWriteChipParams_80126E4_result_battle_useSelectedChipIfReady_810A6F4){ R0, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2; } call_object_setAttack0_result_battle_useSelectedChipIfReady_810A6F4;
+/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
+static inline call_object_setAttack0_result_battle_useSelectedChipIfReady_810A6F4 call_object_setAttack0_battle_useSelectedChipIfReady_810A6F4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAttack0);
+    return (call_object_setAttack0_result_battle_useSelectedChipIfReady_810A6F4){ R1, R2 };
+}
+
+/* register form: generated wrapper: battleObject_decrementChipHeldAndClearChip_800F322 has no typed C interface yet */
+static inline void call_battleObject_decrementChipHeldAndClearChip_800F322_battle_useSelectedChipIfReady_810A6F4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_decrementChipHeldAndClearChip_800F322);
+}
+
+/* Battle state value that must be reached before a chip can be used (compared as signed). */
+#define MIN_STATE_UNK40 0x12C
+/* Chip id is the low 9 bits of the selection result. */
+#define CHIP_ID_MASK 0x1FF
+
+/* r0 is the return value. r4 and r6 come back as they were on entry, because the
+ * original pops them off the stack before returning. */
+typedef struct {
+    u32 r0;
+    u32 r4;
+    u32 r6;
+} use_chip_result;
+
+/* Uses the selected chip if one is ready and the battle state allows it.
+ * Returns 1 if the chip was used. Otherwise returns the r6 the selection call
+ * left behind, which is what the original leaves in r0 on those paths. */
+static u32 try_use_selected_chip_battle_useSelectedChipIfReady_810A6F4(u32 object, u32 entry_r4) {
+    call_battle_getSelectedChipForUse_800ED90_result_battle_useSelectedChipIfReady_810A6F4 sel =
+        call_battle_getSelectedChipForUse_800ED90_battle_useSelectedChipIfReady_810A6F4(object, entry_r4, 0);
+
+    /* No chip selected. */
+    if (sel.r3 == 0)
+        return sel.r6;
+
+    u32 chip_id = sel.r0 & CHIP_ID_MASK;
+
+    /* Battle state not far enough along yet. */
+    if ((s32)call_battle_getStateUnk40_800A704_battle_useSelectedChipIfReady_810A6F4() < MIN_STATE_UNK40)
+        return sel.r6;
+
+    /* Write the chip's parameters, set its attack, then consume it from the held slot. */
+    call_somethingWriteChipParams_80126E4_result_battle_useSelectedChipIfReady_810A6F4 write =
+        call_somethingWriteChipParams_80126E4_battle_useSelectedChipIfReady_810A6F4(chip_id, sel.r5, sel.r7);
+    call_object_setAttack0_battle_useSelectedChipIfReady_810A6F4(write.r0, write.r5);
+    call_battleObject_decrementChipHeldAndClearChip_800F322_battle_useSelectedChipIfReady_810A6F4(write.r5);
+    return 1;
+}
+
+/* Wraps the result and restores the entry values of r4 and r6. */
+static use_chip_result use_selected_chip_if_ready(u32 object, u32 entry_r4, u32 entry_r6) {
+    use_chip_result out;
+    out.r0 = try_use_selected_chip_battle_useSelectedChipIfReady_810A6F4(object, entry_r4);
+    out.r4 = entry_r4;
+    out.r6 = entry_r6;
+    return out;
+}
+
+/* battle_useSelectedChipIfReady_810A6F4(r4, r5, r6) -> r0 */
+Next battle_useSelectedChipIfReady_810A6F4(void) {
+    use_chip_result res = use_selected_chip_if_ready(R5, R4, R6);
+    R0 = res.r0;
+    R4 = res.r4;
+    R6 = res.r6;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getUnoccupiedRowMask ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5, r7; } call_object_getEnemyByNameRange_result_battle_getUnoccupiedRowMask;
@@ -16670,6 +16769,102 @@ Next battle_objectUpdateExtraVarsCall(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_tryUseSelectedChip ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; } call_battle_getSelectedChipForUse_800ED90_result_battle_tryUseSelectedChip;
+/* register form: generated wrapper: battle_getSelectedChipForUse_800ED90 has no typed C interface yet */
+static inline call_battle_getSelectedChipForUse_800ED90_result_battle_tryUseSelectedChip call_battle_getSelectedChipForUse_800ED90_battle_tryUseSelectedChip(u32 r0, u32 r4, u32 r6) {
+    R0 = r0;
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(battle_getSelectedChipForUse_800ED90);
+    return (call_battle_getSelectedChipForUse_800ED90_result_battle_tryUseSelectedChip){ R0, R1, R2, R3, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+static inline u32 call_battle_getStateUnk40_800A704_battle_tryUseSelectedChip(void) {
+    GUEST_CALL(battle_getStateUnk40_800A704);
+    return R0;
+}
+
+typedef struct { u32 r0, r4, r6; } call_sub_810B584_result;
+/* register form: generated wrapper: sub_810B584 has no typed C interface yet */
+static inline call_sub_810B584_result call_sub_810B584(void) {
+    GUEST_CALL(sub_810B584);
+    return (call_sub_810B584_result){ R0, R4, R6 };
+}
+
+typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_somethingWriteChipParams_80126E4_result_battle_tryUseSelectedChip;
+/* register form: generated wrapper: somethingWriteChipParams_80126E4 has no typed C interface yet */
+static inline call_somethingWriteChipParams_80126E4_result_battle_tryUseSelectedChip call_somethingWriteChipParams_80126E4_battle_tryUseSelectedChip(u32 r0, u32 r5, u32 r7) {
+    R0 = r0;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(somethingWriteChipParams_80126E4);
+    return (call_somethingWriteChipParams_80126E4_result_battle_tryUseSelectedChip){ R0, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2; } call_object_setAttack0_result_battle_tryUseSelectedChip;
+/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
+static inline call_object_setAttack0_result_battle_tryUseSelectedChip call_object_setAttack0_battle_tryUseSelectedChip(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAttack0);
+    return (call_object_setAttack0_result_battle_tryUseSelectedChip){ R1, R2 };
+}
+
+/* register form: generated wrapper: battleObject_decrementChipHeldAndClearChip_800F322 has no typed C interface yet */
+static inline void call_battleObject_decrementChipHeldAndClearChip_800F322_battle_tryUseSelectedChip(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_decrementChipHeldAndClearChip_800F322);
+}
+
+#define BATTLE_STATE_MIN  0x12C   /* battle state counter must reach this value */
+#define GATE_MIN_VALUE    3       /* sub_810B584 must return at least this */
+
+/* Uses the selected chip if the lookup found one, the battle state is high enough,
+ * and the gate routine passes. On success it writes the chip's parameters, sets its
+ * attack, and clears the chip from the held slot.
+ * Returns 1 if the chip was used, else the r6 value left by the last call made.
+ * (r4 and r6 are restored by the adapter.) */
+static u32 try_use_selected_chip(u32 caller_r4, u32 caller_r5) {
+    call_battle_getSelectedChipForUse_800ED90_result_battle_tryUseSelectedChip sel =
+        call_battle_getSelectedChipForUse_800ED90_battle_tryUseSelectedChip(caller_r5, caller_r4, 0);
+    call_sub_810B584_result gate;
+    call_somethingWriteChipParams_80126E4_result_battle_tryUseSelectedChip written;
+
+    /* No chip selected. */
+    if (sel.r3 == 0)
+        return sel.r6;
+
+    /* Battle state counter must be high enough. */
+    if ((s32)call_battle_getStateUnk40_800A704_battle_tryUseSelectedChip() < BATTLE_STATE_MIN)
+        return sel.r6;
+
+    /* Gate routine must pass. Its r4 result is the chip id passed on in r0. */
+    gate = call_sub_810B584();
+    if ((s32)gate.r0 < GATE_MIN_VALUE)
+        return gate.r6;
+
+    /* Use the chip. */
+    written = call_somethingWriteChipParams_80126E4_battle_tryUseSelectedChip(gate.r4, sel.r5, sel.r7);
+    call_object_setAttack0_battle_tryUseSelectedChip(written.r0, written.r5);
+    call_battleObject_decrementChipHeldAndClearChip_800F322_battle_tryUseSelectedChip(written.r5);
+
+    return 1;
+}
+
+/* battle_tryUseSelectedChip: r4 r5 -> r0 (r4 and r6 are preserved, as the
+ * original's push/pop restores them) */
+Next battle_tryUseSelectedChip(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    R0 = try_use_selected_chip(R4, R5);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_checkPanelReachMask ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r4, r5, r6, r7; } call_sub_8109708_result;
@@ -16951,6 +17146,84 @@ static u32 configure_ai_attack(u32 mode, u32 ai_data, u32 battle_obj,
 /* battle_configureAiAttack_810B6F0(r0 = mode, r4 = AIData*, r5 = BattleObject*, r7 = AIAttackVars*) -> r3, r7 (preserved) */
 Next battle_configureAiAttack_810B6F0(void) {
     R3 = configure_ai_attack(R0, R4, R5, R7, R3);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_tryUseChipAction_810BC44 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result call_battle_isBattleOver(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result){ R0, R1, R3 };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_battle_tryUseChipAction_810BC44(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_tryStartChipAttack_810BDC4_result;
+/* register form: generated wrapper: battle_tryStartChipAttack_810BDC4 has no typed C interface yet */
+static inline call_battle_tryStartChipAttack_810BDC4_result call_battle_tryStartChipAttack_810BDC4(u32 r4, u32 r5, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battle_tryStartChipAttack_810BDC4);
+    return (call_battle_tryStartChipAttack_810BDC4_result){ R0, R1, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Battle AI: one step of the chip-use decision for the current object.
+ * Field offsets and handler table come from the bn6f disassembly. */
+
+#define OBJ_PENDING_BYTE    0x7C    /* byte cleared at the start of each step */
+#define OBJ_ANIM_CHIP_ATTK  1       /* CurAnim set while the chip-attack flag is active */
+#define OBJ_LINK_FIELD_88   0x88    /* halfword zeroed when entering the killrEye script */
+#define OBJ_FLAG_MASK_A000  0xA000u /* object flags that route to the script path */
+#define AI_SCRIPT_KILLREYE  8u      /* ScriptId that the flag path switches to */
+
+/* register form: the handler is a code address read from a jump table and
+ * called as `mov lr, pc; bx r1` with the script id in r0. */
+static void run_ai_script_handler(u32 handler, u32 script_id) {
+    R0 = script_id;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Returns nothing; all results come from the callees' register state. */
+static void try_use_chip_action(u32 obj, u32 ai, u32 r4, u32 r7) {
+    /* Nothing to do once the battle has ended. */
+    if (call_battle_isBattleOver().r0 != 0)
+        return;
+
+    /* Clear the pending byte if it is set. */
+    if (LD8(obj + OBJ_PENDING_BYTE) != 0)
+        ST8(obj + OBJ_PENDING_BYTE, 0);
+
+    if ((call_object_getFlag_battle_tryUseChipAction_810BC44(obj) & OBJ_FLAG_MASK_A000) != 0) {
+        /* Flagged object: switch to the killrEye script unless already on it. */
+        if (LD8(ai + oAIState_ScriptId) != AI_SCRIPT_KILLREYE) {
+            ST8(obj + oBattleObject_CurAnim, OBJ_ANIM_CHIP_ATTK);
+            ST8(ai + oAIState_ScriptId, AI_SCRIPT_KILLREYE);
+            ST16(obj + OBJ_LINK_FIELD_88, 0);
+        }
+    } else {
+        /* Otherwise try to start a chip attack; stop if it refused. */
+        if (call_battle_tryStartChipAttack_810BDC4(r4, obj, r7).r0 != 0)
+            return;
+    }
+
+    /* Run the handler for the current script id (reloaded, since it may have changed). */
+    {
+        u32 script_id = LD8(ai + oAIState_ScriptId);
+        run_ai_script_handler(LD32(A_off_810BC94 + script_id), script_id);
+    }
+}
+
+Next battle_tryUseChipAction_810BC44(void) {
+    try_use_chip_action(R5, R6, R4, R7);
     RETURN_TO_CALLER();
 }
 

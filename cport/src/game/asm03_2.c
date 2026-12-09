@@ -418,6 +418,101 @@ Next entity_runAllUpdateHandlers_80465BC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_updateEStructSprites_80465F8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_battleObject_scanHitboxesAndSetFlags_80466D8_result;
+/* register form: generated wrapper: battleObject_scanHitboxesAndSetFlags_80466D8 has no typed C interface yet */
+static inline call_battleObject_scanHitboxesAndSetFlags_80466D8_result call_battleObject_scanHitboxesAndSetFlags_80466D8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_scanHitboxesAndSetFlags_80466D8);
+    return (call_battleObject_scanHitboxesAndSetFlags_80466D8_result){ R3 };
+}
+
+typedef struct { u32 r3, r8, r9, r10, r11, r12; } call_sprite_loadPalette_8002818_result_battle_updateEStructSprites_80465F8;
+/* register form: generated wrapper: sprite_loadPalette_8002818 has no typed C interface yet */
+static inline call_sprite_loadPalette_8002818_result_battle_updateEStructSprites_80465F8 call_sprite_loadPalette_8002818_battle_updateEStructSprites_80465F8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadPalette_8002818);
+    return (call_sprite_loadPalette_8002818_result_battle_updateEStructSprites_80465F8){ R3, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3; } call_sprite_loadAnimFrameTiles_8002874_result_battle_updateEStructSprites_80465F8;
+/* register form: generated wrapper: sprite_loadAnimFrameTiles_8002874 has no typed C interface yet */
+static inline call_sprite_loadAnimFrameTiles_8002874_result_battle_updateEStructSprites_80465F8 call_sprite_loadAnimFrameTiles_8002874_battle_updateEStructSprites_80465F8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimFrameTiles_8002874);
+    return (call_sprite_loadAnimFrameTiles_8002874_result_battle_updateEStructSprites_80465F8){ R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; } call_sprite_queueFramePiecesViaSub_8002694_result_battle_updateEStructSprites_80465F8;
+/* register form: generated wrapper: sprite_queueFramePiecesViaSub_8002694 has no typed C interface yet */
+static inline call_sprite_queueFramePiecesViaSub_8002694_result_battle_updateEStructSprites_80465F8 call_sprite_queueFramePiecesViaSub_8002694_battle_updateEStructSprites_80465F8(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_queueFramePiecesViaSub_8002694);
+    return (call_sprite_queueFramePiecesViaSub_8002694_result_battle_updateEStructSprites_80465F8){ R0, R1, R2, R3 };
+}
+
+#define ESTRUCT_COUNT        15
+#define ESTRUCT_SIZE         0x58
+#define ESTRUCT_SPRITE       0x20  /* offset of the embedded sprite object */
+
+#define ESTRUCT_ACTIVE       0x02  /* slot is drawn this frame */
+#define ESTRUCT_LOAD_TILES   0x20  /* upload the current animation frame's tiles */
+#define ESTRUCT_QUEUE_ONLY   0x40  /* skip palette and tile uploads */
+#define ESTRUCT_SKIP_PALETTE 0x80
+
+/* What the last slot of the array leaves in r0 and r1. */
+typedef struct {
+    u32 r0, r1;
+} EStructLastValues;
+
+/* For each active entry of eStructArr2008450: scan its hitboxes, upload its
+ * palette and tiles as its flags ask, and queue its sprite for drawing. */
+static EStructLastValues update_estruct_sprites(void) {
+    EStructLastValues last;
+    u32 entry = A_eStructArr2008450;
+
+    for (s32 i = 0; i < ESTRUCT_COUNT; i++, entry += ESTRUCT_SIZE) {
+        u32 flags = LD8(entry);
+        u32 sprite = entry + ESTRUCT_SPRITE;
+
+        /* an inactive slot leaves its flag byte and the tested mask behind */
+        last.r0 = flags;
+        last.r1 = ESTRUCT_ACTIVE;
+        if (!(flags & ESTRUCT_ACTIVE))
+            continue;
+
+        call_battleObject_scanHitboxesAndSetFlags_80466D8(sprite);
+
+        if (!(flags & ESTRUCT_QUEUE_ONLY)) {
+            if (!(flags & ESTRUCT_SKIP_PALETTE))
+                call_sprite_loadPalette_8002818_battle_updateEStructSprites_80465F8(sprite);
+            if (flags & ESTRUCT_LOAD_TILES)
+                call_sprite_loadAnimFrameTiles_8002874_battle_updateEStructSprites_80465F8(sprite);
+        }
+
+        call_sprite_queueFramePiecesViaSub_8002694_result_battle_updateEStructSprites_80465F8 queued =
+            call_sprite_queueFramePiecesViaSub_8002694_battle_updateEStructSprites_80465F8(0, 0, sprite);
+        last.r0 = queued.r0;
+        last.r1 = queued.r1;
+    }
+    return last;
+}
+
+/* battle_updateEStructSprites_80465F8() -> r0, r1 from the last slot; flags from the loop end */
+Next battle_updateEStructSprites_80465F8(void) {
+    /* the sprite routines overwrite registers that this function preserves */
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedR8 = R8, savedR9 = R9, savedR12 = R12;
+    EStructLastValues last = update_estruct_sprites();
+    R0 = last.r0;
+    R1 = last.r1;
+    R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7, R8 = savedR8, R9 = savedR9, R12 = savedR12;
+    SET_FLAGS_CMP(ESTRUCT_COUNT, ESTRUCT_COUNT);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_resetEStructRecords_8046664 ── */
 /* battle_resetEStructRecords_8046664: run both halves of the (unspecified) update routine:
  * first e_clearAllEntitySpriteScales, then battle_initEStructArr_804657C. All registers other than the

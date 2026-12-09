@@ -2392,6 +2392,132 @@ Next battleObject_checkAngerTrigger_80142DC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_updatePlayerAngerState_8014326 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_unpackVerActorTyAndAIIdx_800F29C_result;
+/* register form: generated wrapper: unpackVerActorTyAndAIIdx_800F29C has no typed C interface yet */
+static inline call_unpackVerActorTyAndAIIdx_800F29C_result call_unpackVerActorTyAndAIIdx_800F29C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(unpackVerActorTyAndAIIdx_800F29C);
+    return (call_unpackVerActorTyAndAIIdx_800F29C_result){ R0, R2 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result_battle_updatePlayerAngerState_8014326;
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
+static inline call_callPossiblyGetBattleEmotion_8015B54_result_battle_updatePlayerAngerState_8014326 call_callPossiblyGetBattleEmotion_8015B54_battle_updatePlayerAngerState_8014326(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+    return (call_callPossiblyGetBattleEmotion_8015B54_result_battle_updatePlayerAngerState_8014326){ R0, R2, R3, R4, R5, R6 };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_battle_updatePlayerAngerState_8014326(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+/* register form: generated wrapper: object_getFlag2 has no typed C interface yet */
+static inline u32 call_object_getFlag2_battle_updatePlayerAngerState_8014326(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag2);
+    return R0;
+}
+
+typedef struct { u32 r2; } call_object_clearFlag2_result;
+/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
+static inline call_object_clearFlag2_result call_object_clearFlag2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag2);
+    return (call_object_clearFlag2_result){ R2 };
+}
+
+typedef struct { u32 r2; } call_object_setFlag1_result_battle_updatePlayerAngerState_8014326;
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline call_object_setFlag1_result_battle_updatePlayerAngerState_8014326 call_object_setFlag1_battle_updatePlayerAngerState_8014326(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+    return (call_object_setFlag1_result_battle_updatePlayerAngerState_8014326){ R2 };
+}
+
+typedef struct { u32 r2, r5, r6; bool c, v; } call_battle_setPlayerNaviStatsField0E_8015BEC_result_battle_updatePlayerAngerState_8014326;
+/* register form: generated wrapper: battle_setPlayerNaviStatsField0E_8015BEC has no typed C interface yet */
+static inline call_battle_setPlayerNaviStatsField0E_8015BEC_result_battle_updatePlayerAngerState_8014326 call_battle_setPlayerNaviStatsField0E_8015BEC_battle_updatePlayerAngerState_8014326(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_setPlayerNaviStatsField0E_8015BEC);
+    return (call_battle_setPlayerNaviStatsField0E_8015BEC_result_battle_updatePlayerAngerState_8014326){ R2, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2; } call_battleObject_markUsedAction_80143A6_result_battle_updatePlayerAngerState_8014326;
+/* register form: generated wrapper: battleObject_markUsedAction_80143A6 has no typed C interface yet */
+static inline call_battleObject_markUsedAction_80143A6_result_battle_updatePlayerAngerState_8014326 call_battleObject_markUsedAction_80143A6_battle_updatePlayerAngerState_8014326(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_markUsedAction_80143A6);
+    return (call_battleObject_markUsedAction_80143A6_result_battle_updatePlayerAngerState_8014326){ R2 };
+}
+
+typedef struct { u32 r2; } call_object_clearFlag_result_battle_updatePlayerAngerState_8014326;
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline call_object_clearFlag_result_battle_updatePlayerAngerState_8014326 call_object_clearFlag_battle_updatePlayerAngerState_8014326(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag);
+    return (call_object_clearFlag_result_battle_updatePlayerAngerState_8014326){ R2 };
+}
+
+/* Anger bookkeeping for a player-side battle object (bn6f 08014326).
+ * Only acts when the object's actor type is 2. Emotion 1 or 5 clears the
+ * anger flags. Otherwise, if the "anger" flag is set, anger counts down and
+ * marks the used action when it runs out. If not, a pending flag starts anger. */
+static void update_player_anger_state(u32 battle_obj) {
+    u32 actor_type = call_unpackVerActorTyAndAIIdx_800F29C(
+        LD16(battle_obj + oBattleObject_NameID)).r0;
+    if (actor_type != 2)
+        return;
+
+    u32 ai_data = LD32(battle_obj + oBattleObject_AIDataPtr);
+    u32 emotion = call_callPossiblyGetBattleEmotion_8015B54_battle_updatePlayerAngerState_8014326(
+        LD8(battle_obj + oBattleObject_Alliance)).r0;
+    if (emotion == 5 || emotion == 1) {
+        call_object_clearFlag2(0x200, battle_obj);
+        call_object_clearFlag_battle_updatePlayerAngerState_8014326(0x200000, battle_obj);
+        return;
+    }
+
+    if (call_object_getFlag_battle_updatePlayerAngerState_8014326(battle_obj) & 0x200000) {
+        /* Anger flag set: drain anger; mark the action used when it hits zero. */
+        call_object_clearFlag2(0x200, battle_obj);
+        u32 anger = LD16(ai_data + oAIData_Anger);
+        if (anger != 0) {
+            anger -= 1;
+            ST16(ai_data + oAIData_Anger, anger);
+            if (anger != 0)
+                return;
+        }
+        call_battleObject_markUsedAction_80143A6_battle_updatePlayerAngerState_8014326(battle_obj);
+        return;
+    }
+
+    /* Anger flag clear: only start anger if the trigger flag is set. */
+    if ((call_object_getFlag2_battle_updatePlayerAngerState_8014326(battle_obj) & 0x200) == 0)
+        return;
+    call_object_clearFlag2(0x200, battle_obj);
+    call_object_setFlag1_battle_updatePlayerAngerState_8014326(0x200000, battle_obj);
+    ST16(ai_data + oAIData_Anger, 0x96 << 2);
+    call_battle_setPlayerNaviStatsField0E_8015BEC_battle_updatePlayerAngerState_8014326(
+        LD8(battle_obj + oBattleObject_Alliance), 0x80);
+}
+
+/* r5 = battle object; r10 is passed through unchanged by the wrappers.
+ * No results are computed here, so r4/r5 are left as the callees leave them. */
+Next battle_updatePlayerAngerState_8014326(void) {
+    update_player_anger_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_markUsedAction_80143A6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; bool v; } call_GetBattleNaviStatsAddr_result_battleObject_markUsedAction_80143A6;

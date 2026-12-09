@@ -5874,6 +5874,136 @@ Next battle_beastSP_updateOrInit_80A86A0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── beastSP_initOrUpdate_80A86B4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5; } call_battleObject_scenarioEffectStateAddr_81421D8_result;
+/* register form: generated wrapper: battleObject_scenarioEffectStateAddr_81421D8 has no typed C interface yet */
+static inline call_battleObject_scenarioEffectStateAddr_81421D8_result call_battleObject_scenarioEffectStateAddr_81421D8(void) {
+    GUEST_CALL(battleObject_scenarioEffectStateAddr_81421D8);
+    return (call_battleObject_scenarioEffectStateAddr_81421D8_result){ R0, R4, R5 };
+}
+
+typedef struct { u32 r0, r4, r5, r6; } call_battle_getScenarioEffectStateField_81421D0_result;
+/* register form: generated wrapper: battle_getScenarioEffectStateField_81421D0 has no typed C interface yet */
+static inline call_battle_getScenarioEffectStateField_81421D0_result call_battle_getScenarioEffectStateField_81421D0(void) {
+    GUEST_CALL(battle_getScenarioEffectStateField_81421D0);
+    return (call_battle_getScenarioEffectStateField_81421D0_result){ R0, R4, R5, R6 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; bool z, n; } call_battle_checkScenarioEffectActive_8142190_result;
+/* register form: generated wrapper: battle_checkScenarioEffectActive_8142190 has no typed C interface yet */
+static inline call_battle_checkScenarioEffectActive_8142190_result call_battle_checkScenarioEffectActive_8142190(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_checkScenarioEffectActive_8142190);
+    return (call_battle_checkScenarioEffectActive_8142190_result){ R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_GetSoulWeaponCursorCameraCoords_result;
+/* register form: generated wrapper: GetSoulWeaponCursorCameraCoords has no typed C interface yet */
+static inline call_GetSoulWeaponCursorCameraCoords_result call_GetSoulWeaponCursorCameraCoords(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetSoulWeaponCursorCameraCoords);
+    return (call_GetSoulWeaponCursorCameraCoords_result){ R0, R1, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2; } call_ReadOWPlayerObjectCoords_result;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result){ R2 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_beastSP_initOrUpdate_80A86B4;
+/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
+static inline call_applyLayerEffectToOWObject_8035694_result_beastSP_initOrUpdate_80A86B4 call_applyLayerEffectToOWObject_8035694_beastSP_initOrUpdate_80A86B4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(applyLayerEffectToOWObject_8035694);
+    return (call_applyLayerEffectToOWObject_8035694_result_beastSP_initOrUpdate_80A86B4){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3; } call_sprite_setPriority_8002E14_result_beastSP_initOrUpdate_80A86B4;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_beastSP_initOrUpdate_80A86B4 call_sprite_setPriority_8002E14_beastSP_initOrUpdate_80A86B4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_beastSP_initOrUpdate_80A86B4){ R3 };
+}
+
+typedef struct { u32 r4, r5; bool z, n; } call_owMapObject_countByChipOrSomething_8142B04_result;
+/* register form: generated wrapper: owMapObject_countByChipOrSomething_8142B04 has no typed C interface yet */
+static inline call_owMapObject_countByChipOrSomething_8142B04_result call_owMapObject_countByChipOrSomething_8142B04(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(owMapObject_countByChipOrSomething_8142B04);
+    return (call_owMapObject_countByChipOrSomething_8142B04_result){ R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline void call_sprite_setPalette_beastSP_initOrUpdate_80A86B4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+}
+
+/* beastSP_initOrUpdate: sets the beast's phase byte and position from the scenario
+ * effect state, plays the activation sound once, then updates its palette.
+ * soundParam is r2 on entry; it is passed unchanged to PlaySoundEffect. */
+static void beastSP_initOrUpdate(u32 beast, u32 soundParam) {
+    u32 phase = 1;
+
+    u32 stateBase = call_battleObject_scenarioEffectStateAddr_81421D8().r0;
+    u32 slotOffset = (u32)LD8(beast + 4) << 2;
+    u32 stateValue = LD32(stateBase + slotOffset);
+
+    if (stateValue != 0) {
+        u32 effectField = call_battle_getScenarioEffectStateField_81421D0().r0;
+        if (!call_battle_checkScenarioEffectActive_8142190(effectField).z) {
+            phase = 3;
+            /* First activation only: beast state 0 and flag not yet set */
+            if (LD8(beast + 4) == 0 && LD32(beast + 0x24) == 0) {
+                ST32(beast + 0x24, 1);
+                call_PlaySoundEffect(0xBD, soundParam);
+            }
+        }
+    }
+
+    ST8(beast, phase);
+
+    /* Position the beast at the soul weapon cursor, then apply the layer effect */
+    call_GetSoulWeaponCursorCameraCoords_result cursor =
+        call_GetSoulWeaponCursorCameraCoords(stateValue);
+    ST32(beast + 0xC, cursor.r0);
+    ST32(beast + 0x10, cursor.r1);
+    ST32(beast + 0x14, call_ReadOWPlayerObjectCoords().r2);
+
+    u32 layerResult = call_applyLayerEffectToOWObject_8035694_beastSP_initOrUpdate_80A86B4(beast + 0xC).r0;
+    call_sprite_setPriority_8002E14_beastSP_initOrUpdate_80A86B4(layerResult, beast);
+
+    /* Bump the high halfword of the stored position word by 12 */
+    ST32(beast + 0x14, LD32(beast + 0x14) + 0x000C0000);
+
+    /* Palette 4 by default, palette 5 when the overworld map object check fails */
+    u32 palette = 4;
+    if (!call_owMapObject_countByChipOrSomething_8142B04(stateValue).z)
+        palette = 5;
+    call_sprite_setPalette_beastSP_initOrUpdate_80A86B4(palette, beast);
+}
+
+/* Entry point: r2 = sound parameter, r5 = beast object. No results to return. */
+Next beastSP_initOrUpdate_80A86B4(void) {
+    beastSP_initOrUpdate(R5, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_dispatchObjectByType_80A8728 ── */
 /* battle_dispatchObjectByType_80A8728 -- per-type handler dispatch for a battle object.
  *
@@ -8990,6 +9120,215 @@ static u32 setup_object_sprite(u32 entry_index, u32 object) {
 /* sub_80AA3C2(r0 = sprite entry index, r5 = overworld object) -> r1 */
 Next sub_80AA3C2(void) {
     R1 = setup_object_sprite(R0, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_tryEncounter_80AA4C0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result){ R0, R3 };
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result){ R0, R3 };
+}
+
+typedef struct { u32 r0, r7; } call_GetRNG_result;
+/* register form: generated wrapper: GetRNG has no typed C interface yet */
+static inline call_GetRNG_result call_GetRNG(void) {
+    GUEST_CALL(GetRNG);
+    return (call_GetRNG_result){ R0, R7 };
+}
+
+typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_battle_tryEncounter_80AA4C0;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result_battle_tryEncounter_80AA4C0 call_GetPositiveSignedRNG_battle_tryEncounter_80AA4C0(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result_battle_tryEncounter_80AA4C0){ R0, R2, R3, R7 };
+}
+
+typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_pickBattleSettingsEntry_80AA5F4_result;
+/* register form: generated wrapper: pickBattleSettingsEntry_80AA5F4 has no typed C interface yet */
+static inline call_pickBattleSettingsEntry_80AA5F4_result call_pickBattleSettingsEntry_80AA5F4(u32 r2) {
+    R2 = r2;
+    GUEST_CALL(pickBattleSettingsEntry_80AA5F4);
+    return (call_pickBattleSettingsEntry_80AA5F4_result){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: GetBattleSettingsUnk01FromBattleSettings has no typed C interface yet */
+static inline u32 call_GetBattleSettingsUnk01FromBattleSettings(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetBattleSettingsUnk01FromBattleSettings);
+    return R0;
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsHword_result;
+/* register form: generated wrapper: GetCurPETNaviStatsHword has no typed C interface yet */
+static inline call_GetCurPETNaviStatsHword_result call_GetCurPETNaviStatsHword(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsHword);
+    return (call_GetCurPETNaviStatsHword_result){ R0, R3 };
+}
+
+/* battle_tryEncounter_80AA4C0 (0x080AA4C0): roll for a random battle on a step.
+ * Returns the chosen BattleSettings pointer, or 0 if no battle starts.
+ * Also returns the final r2, which the original leaves set by its last
+ * instruction or by the last battle-settings pick. */
+
+typedef struct {
+    u32 result;   /* r0 */
+    u32 out_r2;   /* r2 */
+} EncounterResult;
+
+static EncounterResult make_result(u32 result, u32 out_r2) {
+    EncounterResult res = { result, out_r2 };
+    return res;
+}
+
+static EncounterResult try_encounter(u32 toolkit, u32 entry_r2) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 encounter = LD32(toolkit + oToolkit_S2001c04_Ptr);
+    u32 out_r2 = entry_r2;
+
+    /* Random encounters only happen in map groups 0x80 and up. */
+    u8 map_group = LD8(game_state + oGameState_MapGroup);
+    if (map_group < 0x80)
+        return make_result(0, out_r2);
+
+    /* A roll is made every 0x40 steps. */
+    u32 step_acc = LD16(encounter + oS2001c04_EncounterStepAccumulator);
+    u32 roll_value = LD16(encounter + oS2001c04_EncounterRollValue);
+    out_r2 = roll_value;
+    if ((s32)(step_acc - roll_value) < 0x40)
+        return make_result(0, out_r2);
+    ST16(encounter + oS2001c04_EncounterRollValue, step_acc);
+
+    /* Look up the encounter class for this map. */
+    u32 area = map_group - 0x80;
+    u8 map_number = LD8(game_state + oGameState_MapNumber);
+    u8 encounter_class = LD8(A_byte_8020CE4 + ((area << 4) + map_number));
+    out_r2 = encounter_class;
+    if (encounter_class == 7)
+        return make_result(0, out_r2);
+
+    /* Stat 0x28 of the current NAVI cancels this class. */
+    u32 navi = call_GetCurPETNavi().r0;
+    u32 stat28 = call_GetCurPETNaviStatsByte(navi, 0x28).r0;
+    u32 effective_class = encounter_class;
+    if (stat28 != 0)
+        effective_class = 0;
+    out_r2 = effective_class;
+
+    /* Per-class threshold, indexed by accumulated steps (capped at 0x10). */
+    u32 step_bucket = step_acc >> 6;
+    if (step_bucket >= 0x11)
+        step_bucket = 0x10;
+    u8 threshold = LD8(A_byte_8020C5C + (step_bucket << 3) + effective_class);
+
+    /* Roll 0..31; the encounter fails if the roll meets the threshold. */
+    u32 rng = call_GetRNG().r0;
+    out_r2 = rng & 0x1F;
+    if ((s32)out_r2 >= (s32)threshold)
+        return make_result(0, out_r2);
+
+    /* Gated encounters can reuse a battle that was already set up. */
+    if (LD32(encounter + oS2001c04_EncounterGateFlag) != 0) {
+        call_GetPositiveSignedRNG_result_battle_tryEncounter_80AA4C0 gated = call_GetPositiveSignedRNG_battle_tryEncounter_80AA4C0();
+        out_r2 = gated.r2;
+        if ((gated.r0 & 1) == 0) {
+            u32 battle_data = LD32(encounter + oS2001c04_OptCurBattleDataPtr);
+            if (battle_data != 0 && (battle_data >> 24) == 8) {
+                ST32(game_state + oGameState_CurBattleDataPtr, battle_data);
+                return make_result(battle_data, out_r2);
+            }
+        }
+    }
+
+    /* The fixed slot in dword_2000B30 is tried once, then marked used. */
+    u32 settings = 0;
+    bool have_settings = false;
+    if (LD16(A_dword_2000B30 + 2) == 0 && (s32)LD16(A_dword_2000B30) >= 8) {
+        call_pickBattleSettingsEntry_80AA5F4_result slot_pick =
+            call_pickBattleSettingsEntry_80AA5F4(0x40);
+        out_r2 = slot_pick.r2;
+        if (slot_pick.r0 != 0) {
+            ST16(A_dword_2000B30 + 2, 1);
+            out_r2 = 1;
+            settings = slot_pick.r0;
+            have_settings = true;
+        }
+    }
+
+    /* Otherwise, a roll whose remainder mod 12 is 6 tries class 0x20. */
+    if (!have_settings) {
+        call_GetPositiveSignedRNG_result_battle_tryEncounter_80AA4C0 twelfth = call_GetPositiveSignedRNG_battle_tryEncounter_80AA4C0();
+        out_r2 = twelfth.r2;
+        if ((s32)twelfth.r0 % 12 == 6) {
+            call_pickBattleSettingsEntry_80AA5F4_result class_pick =
+                call_pickBattleSettingsEntry_80AA5F4(0x20);
+            out_r2 = class_pick.r2;
+            if (class_pick.r0 != 0) {
+                settings = class_pick.r0;
+                have_settings = true;
+            }
+        }
+    }
+
+    /* Fall back to the class chosen by stat 0x27, then class 0x1F. */
+    if (!have_settings) {
+        u32 navi27 = call_GetCurPETNavi().r0;
+        u32 stat27 = call_GetCurPETNaviStatsByte(navi27, 0x27).r0;
+        out_r2 = stat27;
+        call_pickBattleSettingsEntry_80AA5F4_result fallback_pick =
+            call_pickBattleSettingsEntry_80AA5F4(stat27);
+        out_r2 = fallback_pick.r2;
+        settings = fallback_pick.r0;
+        if (settings == 0) {
+            fallback_pick = call_pickBattleSettingsEntry_80AA5F4(0x1F);
+            out_r2 = fallback_pick.r2;
+            settings = fallback_pick.r0;
+        }
+    }
+
+    /* Record the chosen battle. */
+    ST32(game_state + oGameState_CurBattleDataPtr, settings);
+
+    /* Without the gate flag, stat 0x1E can still cancel the battle. */
+    if (LD32(encounter + oS2001c04_EncounterGate) == 0) {
+        u32 navi1e = call_GetCurPETNavi().r0;
+        u32 stat1e = call_GetCurPETNaviStatsByte(navi1e, 0x1E).r0;
+        if (stat1e == 0)
+            return make_result(settings, out_r2);
+    }
+
+    /* Accept the battle unless the step counter has passed its limit. */
+    u32 unk01 = call_GetBattleSettingsUnk01FromBattleSettings(settings);
+    u32 navi3e = call_GetCurPETNavi().r0;
+    u32 hword = call_GetCurPETNaviStatsHword(navi3e, 0x3E).r0;
+    s32 quotient = (s32)(hword + 4) / 5;
+    if (quotient <= (s32)unk01)
+        return make_result(settings, out_r2);
+
+    /* Reset the step counters after a battle is cancelled. */
+    ST16(encounter + oS2001c04_EncounterStepAccumulator, 0);
+    ST16(encounter + oS2001c04_EncounterRollValue, 0);
+    return make_result(0, out_r2);
+}
+
+Next battle_tryEncounter_80AA4C0(void) {
+    EncounterResult res = try_encounter(R10, R2);
+    R0 = res.result;
+    R2 = res.out_r2;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

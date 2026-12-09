@@ -7419,6 +7419,43 @@ Next npc_tickTimerPhaseEnd4_8136EE4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── beastOutDialogDelayStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7; } call_RunTextScriptNaviCustDialog_result;
+/* register form: generated wrapper: RunTextScriptNaviCustDialog has no typed C interface yet */
+static inline call_RunTextScriptNaviCustDialog_result call_RunTextScriptNaviCustDialog(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(RunTextScriptNaviCustDialog);
+    return (call_RunTextScriptNaviCustDialog_result){ R2, R4, R5, R6, R7 };
+}
+
+/* Dialog-delay tick for the beast-out sequence. The state struct at r5 keeps a
+ * 16-bit frame counter at +0xE. Each call increments it. Once it reaches 20
+ * frames, the Navi custom dialog (script 0xF) is started and the state byte at
+ * +0 advances to 0x2C. Registers the callee touches are left as the wrapper
+ * leaves them, so no outputs are written here. */
+#define BEAST_OUT_TIMER_OFFSET     0xE
+#define BEAST_OUT_TIMER_LIMIT      0x14
+#define BEAST_OUT_DIALOG_SCRIPT    0xF
+#define BEAST_OUT_NEXT_STATE       0x2C
+
+static void tick_beast_out_dialog_delay(u32 state) {
+    u32 timer = LD16(state + BEAST_OUT_TIMER_OFFSET) + 1;
+    ST16(state + BEAST_OUT_TIMER_OFFSET, timer);
+    if (timer < BEAST_OUT_TIMER_LIMIT)
+        return;
+
+    /* The callee may change r5, so the state pointer is taken from its result. */
+    call_RunTextScriptNaviCustDialog_result dialog = call_RunTextScriptNaviCustDialog(BEAST_OUT_DIALOG_SCRIPT);
+    ST8(dialog.r5, BEAST_OUT_NEXT_STATE);
+}
+
+/* beastOutDialogDelayStep(r5 = state pointer, r10 = unchanged) */
+Next beastOutDialogDelayStep(void) {
+    tick_beast_out_dialog_delay(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_writeState30IfFlag80Clear_81370C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_81370C4;

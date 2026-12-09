@@ -4546,6 +4546,56 @@ Next battle_setBeastLinkFlag_0802E112(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_updateCustGaugeFromAI_802E156 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_TestBattleFlag_0x40_result_battle_updateCustGaugeFromAI_802E156;
+/* register form: generated wrapper: TestBattleFlag_0x40 has no typed C interface yet */
+static inline call_TestBattleFlag_0x40_result_battle_updateCustGaugeFromAI_802E156 call_TestBattleFlag_0x40_battle_updateCustGaugeFromAI_802E156(void) {
+    GUEST_CALL(TestBattleFlag_0x40);
+    return (call_TestBattleFlag_0x40_result_battle_updateCustGaugeFromAI_802E156){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1; } call_getEntryPtr_2036120_1D0_802E070_result;
+/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
+static inline call_getEntryPtr_2036120_1D0_802E070_result call_getEntryPtr_2036120_1D0_802E070(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
+    return (call_getEntryPtr_2036120_1D0_802E070_result){ R0, R1 };
+}
+
+typedef struct { bool c, v; } call_SetCustGauge_result;
+/* register form: generated wrapper: SetCustGauge has no typed C interface yet */
+static inline call_SetCustGauge_result call_SetCustGauge(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetCustGauge);
+    return (call_SetCustGauge_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_updateCustGaugeFromAI_802E156: 0802E156-0802E1B4 THUMB
+ * Updates the Cust gauge from the player side's entry when battle flag 0x40 is set.
+ * The flag test is a TST, so Z set means the flag is clear and the function returns early.
+ * r4 is saved and restored by the original push/pop, so it is left untouched here.
+ * The flags from SetCustGauge (and from the flag test on the early path) reach the
+ * caller through the wrapper calls, so the adapter does not set them. */
+
+static void update_cust_gauge_from_ai(u32 toolkit) {
+    if (call_TestBattleFlag_0x40_battle_updateCustGaugeFromAI_802E156().z)   /* beq: Z set means the flag is clear */
+        return;
+
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u8 player_side = LD8(battle_state + oBattleState_PlayerSide);
+
+    u32 entry = call_getEntryPtr_2036120_1D0_802E070(player_side).r0;
+    u16 gauge = LD16(entry + 0x28);
+    call_SetCustGauge(gauge);
+}
+
+/* 0802E156: entry point. Takes the toolkit pointer in r10 and returns to the caller. */
+Next battle_updateCustGaugeFromAI_802E156(void) {
+    update_cust_gauge_from_ai(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_DecrementAllianceTimer_802E1D8 ── */
 /* battle_DecrementAllianceTimer_802E1D8: tick down the timer field (+0x30) of the record that
  * getEntryPtr_2036120_1D0_802E070 returns for the alliance of the battle object in r5.

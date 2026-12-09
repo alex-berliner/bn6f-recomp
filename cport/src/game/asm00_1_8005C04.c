@@ -3315,6 +3315,447 @@ Next battle_initEntry_8007A0C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_update_8007A44 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: eStruct203F7D8_getUnk01 has no typed C interface yet */
+static inline u32 call_eStruct203F7D8_getUnk01_battle_update_8007A44(void) {
+    GUEST_CALL(eStruct203F7D8_getUnk01);
+    return R0;
+}
+
+/* register form: generated wrapper: eStruct200BC30_getRef has no typed C interface yet */
+static inline u32 call_eStruct200BC30_getRef_battle_update_8007A44(void) {
+    GUEST_CALL(eStruct200BC30_getRef);
+    return R0;
+}
+
+/* register form: generated wrapper: eStruct200FE00_setUnk04To15h has no typed C interface yet */
+static inline void call_eStruct200FE00_setUnk04To15h_battle_update_8007A44(void) {
+    GUEST_CALL(eStruct200FE00_setUnk04To15h);
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_eStruct200BC30_dispatchStateHandler_801FEEE_result_battle_update_8007A44;
+/* register form: generated wrapper: eStruct200BC30_dispatchStateHandler_801FEEE has no typed C interface yet */
+static inline call_eStruct200BC30_dispatchStateHandler_801FEEE_result_battle_update_8007A44 call_eStruct200BC30_dispatchStateHandler_801FEEE_battle_update_8007A44(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct200BC30_dispatchStateHandler_801FEEE);
+    return (call_eStruct200BC30_dispatchStateHandler_801FEEE_result_battle_update_8007A44){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: eStruct2038160_getBattleTerminate01 has no typed C interface yet */
+static inline u32 call_eStruct2038160_getBattleTerminate01_battle_update_8007A44(void) {
+    GUEST_CALL(eStruct2038160_getBattleTerminate01);
+    return R0;
+}
+
+/* register form: generated wrapper: setTwoStructs_800A840 has no typed C interface yet */
+static inline void call_setTwoStructs_800A840_battle_update_8007A44(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(setTwoStructs_800A840);
+}
+
+/* register form: generated wrapper: fifo_resetWriteCounter_800A01C has no typed C interface yet */
+static inline void call_fifo_resetWriteCounter_800A01C_battle_update_8007A44(void) {
+    GUEST_CALL(fifo_resetWriteCounter_800A01C);
+}
+
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_RunBattleObjectLogic_result_battle_update_8007A44;
+/* register form: generated wrapper: RunBattleObjectLogic has no typed C interface yet */
+static inline call_RunBattleObjectLogic_result_battle_update_8007A44 call_RunBattleObjectLogic_battle_update_8007A44(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(RunBattleObjectLogic);
+    return (call_RunBattleObjectLogic_result_battle_update_8007A44){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_802FFF4_result;
+/* register form: generated wrapper: camera_802FFF4 has no typed C interface yet */
+static inline call_camera_802FFF4_result call_camera_802FFF4(void) {
+    GUEST_CALL(camera_802FFF4);
+    return (call_camera_802FFF4_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_panel_800BFC4_result_battle_update_8007A44;
+/* register form: generated wrapper: panel_800BFC4 has no typed C interface yet */
+static inline call_panel_800BFC4_result_battle_update_8007A44 call_panel_800BFC4_battle_update_8007A44(u32 r6) {
+    R6 = r6;
+    GUEST_CALL(panel_800BFC4);
+    return (call_panel_800BFC4_result_battle_update_8007A44){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r4, r5, r6; } call_setChipsForPlayerObjects_800FDC0_result;
+/* register form: generated wrapper: setChipsForPlayerObjects_800FDC0 has no typed C interface yet */
+static inline call_setChipsForPlayerObjects_800FDC0_result call_setChipsForPlayerObjects_800FDC0(void) {
+    GUEST_CALL(setChipsForPlayerObjects_800FDC0);
+    return (call_setChipsForPlayerObjects_800FDC0_result){ R4, R5, R6 };
+}
+
+typedef struct { u32 r5, r6, r8, r9, r10, r11, r12; } call_battle_dispatchFlaggedUpdates_801BEE0_result;
+/* register form: generated wrapper: battle_dispatchFlaggedUpdates_801BEE0 has no typed C interface yet */
+static inline call_battle_dispatchFlaggedUpdates_801BEE0_result call_battle_dispatchFlaggedUpdates_801BEE0(u32 r4) {
+    R4 = r4;
+    GUEST_CALL(battle_dispatchFlaggedUpdates_801BEE0);
+    return (call_battle_dispatchFlaggedUpdates_801BEE0_result){ R5, R6, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4; } call_runPendingHandlerForEntryPair_802CEC8_result;
+/* register form: generated wrapper: runPendingHandlerForEntryPair_802CEC8 has no typed C interface yet */
+static inline call_runPendingHandlerForEntryPair_802CEC8_result call_runPendingHandlerForEntryPair_802CEC8(void) {
+    GUEST_CALL(runPendingHandlerForEntryPair_802CEC8);
+    return (call_runPendingHandlerForEntryPair_802CEC8_result){ R4 };
+}
+
+typedef struct { u32 r4, r5, r6, r8, r9, r10, r11, r12; } call_handleVariableDamageChip_800AEE8_result;
+/* register form: generated wrapper: handleVariableDamageChip_800AEE8 has no typed C interface yet */
+static inline call_handleVariableDamageChip_800AEE8_result call_handleVariableDamageChip_800AEE8(void) {
+    GUEST_CALL(handleVariableDamageChip_800AEE8);
+    return (call_handleVariableDamageChip_800AEE8_result){ R4, R5, R6, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { bool z, n; } call_battle_isTimeStop_result;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result call_battle_isTimeStop(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: wrapCountersAt203CFB0ToU16_802CDFE has no typed C interface yet */
+static inline void call_wrapCountersAt203CFB0ToU16_802CDFE(void) {
+    GUEST_CALL(wrapCountersAt203CFB0ToU16_802CDFE);
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6; bool c, v; } call_handleCustHPBug_80102AC_result;
+/* register form: generated wrapper: handleCustHPBug_80102AC has no typed C interface yet */
+static inline call_handleCustHPBug_80102AC_result call_handleCustHPBug_80102AC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(handleCustHPBug_80102AC);
+    return (call_handleCustHPBug_80102AC_result){ R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_update_8007A44(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+/* register form: generated wrapper: sprite_setRenderFlushState_80027B4 has no typed C interface yet */
+static inline void call_sprite_setRenderFlushState_80027B4_battle_update_8007A44(void) {
+    GUEST_CALL(sprite_setRenderFlushState_80027B4);
+}
+
+/* register form: generated wrapper: sprite_resetPaletteCount_800286C has no typed C interface yet */
+static inline void call_sprite_resetPaletteCount_800286C_battle_update_8007A44(void) {
+    GUEST_CALL(sprite_resetPaletteCount_800286C);
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_projectAndQueueSprites_8003E18_result;
+/* register form: generated wrapper: battleObject_projectAndQueueSprites_8003E18 has no typed C interface yet */
+static inline call_battleObject_projectAndQueueSprites_8003E18_result call_battleObject_projectAndQueueSprites_8003E18(void) {
+    GUEST_CALL(battleObject_projectAndQueueSprites_8003E18);
+    return (call_battleObject_projectAndQueueSprites_8003E18_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_renderObjectSprites_8004218_result;
+/* register form: generated wrapper: battle_renderObjectSprites_8004218 has no typed C interface yet */
+static inline call_battle_renderObjectSprites_8004218_result call_battle_renderObjectSprites_8004218(void) {
+    GUEST_CALL(battle_renderObjectSprites_8004218);
+    return (call_battle_renderObjectSprites_8004218_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateSprites_8004510_result;
+/* register form: generated wrapper: battle_updateSprites_8004510 has no typed C interface yet */
+static inline call_battle_updateSprites_8004510_result call_battle_updateSprites_8004510(void) {
+    GUEST_CALL(battle_updateSprites_8004510);
+    return (call_battle_updateSprites_8004510_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_updateBattlePanels_800C5E0_result;
+/* register form: generated wrapper: updateBattlePanels_800C5E0 has no typed C interface yet */
+static inline call_updateBattlePanels_800C5E0_result call_updateBattlePanels_800C5E0(void) {
+    GUEST_CALL(updateBattlePanels_800C5E0);
+    return (call_updateBattlePanels_800C5E0_result){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_runFlaggedCallbacks_801BF64_result;
+/* register form: generated wrapper: runFlaggedCallbacks_801BF64 has no typed C interface yet */
+static inline call_runFlaggedCallbacks_801BF64_result call_runFlaggedCallbacks_801BF64(u32 r4) {
+    R4 = r4;
+    GUEST_CALL(runFlaggedCallbacks_801BF64);
+    return (call_runFlaggedCallbacks_801BF64_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4; bool c, v; } call_battle_updateCustGaugeFromAI_802E156_result;
+/* register form: generated wrapper: battle_updateCustGaugeFromAI_802E156 has no typed C interface yet */
+static inline call_battle_updateCustGaugeFromAI_802E156_result call_battle_updateCustGaugeFromAI_802E156(void) {
+    GUEST_CALL(battle_updateCustGaugeFromAI_802E156);
+    return (call_battle_updateCustGaugeFromAI_802E156_result){ R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: battle_resetSpritePaletteCount_8003C70 has no typed C interface yet */
+static inline void call_battle_resetSpritePaletteCount_8003C70(void) {
+    GUEST_CALL(battle_resetSpritePaletteCount_8003C70);
+}
+
+/* register form: generated wrapper: gameMode_switchToMode2_80046F8 has no typed C interface yet */
+static inline void call_gameMode_switchToMode2_80046F8(void) {
+    GUEST_CALL(gameMode_switchToMode2_80046F8);
+}
+
+typedef struct { u32 r2; } call_battleObject_finishQueuedSpriteGroup_80049B0_result;
+/* register form: generated wrapper: battleObject_finishQueuedSpriteGroup_80049B0 has no typed C interface yet */
+static inline call_battleObject_finishQueuedSpriteGroup_80049B0_result call_battleObject_finishQueuedSpriteGroup_80049B0(void) {
+    GUEST_CALL(battleObject_finishQueuedSpriteGroup_80049B0);
+    return (call_battleObject_finishQueuedSpriteGroup_80049B0_result){ R2 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_battle_queueAllOamEntries_8009FCC_result;
+/* register form: generated wrapper: battle_queueAllOamEntries_8009FCC has no typed C interface yet */
+static inline call_battle_queueAllOamEntries_8009FCC_result call_battle_queueAllOamEntries_8009FCC(void) {
+    GUEST_CALL(battle_queueAllOamEntries_8009FCC);
+    return (call_battle_queueAllOamEntries_8009FCC_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battleObject_setupCustomChipCursorState_803C59C_result;
+/* register form: generated wrapper: battleObject_setupCustomChipCursorState_803C59C has no typed C interface yet */
+static inline call_battleObject_setupCustomChipCursorState_803C59C_result call_battleObject_setupCustomChipCursorState_803C59C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battleObject_setupCustomChipCursorState_803C59C);
+    return (call_battleObject_setupCustomChipCursorState_803C59C_result){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_update_8007A44: battle state tick, typed port.
+ * r5 = BattleState pointer, r10 = toolkit pointer (read by most callees).
+ * Callees return the guest registers they leave behind; the typed code threads them
+ * through BattleRegs. Entry r4 is restored on exit, as the original's pop does. */
+
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+} BattleRegs;
+
+#define BATTLE_INDEX_RUN_FRAME     0x0C  /* battle_main_8007800: battle_runFrame */
+#define BATTLE_INDEX_SUB_8007F4E   0x10  /* battle_main_8007800: sub_8007F4E */
+#define BATTLE_MODE_PRIMARY        0x09
+#define BATTLE_MODE_SECONDARY      0x0A
+#define PANEL_TURN_COUNT_LIMIT     0x14
+#define PANEL_TURN_STEP_LIMIT      0xB4
+#define STATUS_SKIP_MASK           0x08  /* getUnk01 status bit that skips the frame */
+#define BATTLE_EFFECT_HP_BUG       0x08  /* GetBattleEffects bit that re-runs handleCustHPBug */
+
+/* register form: the battle-mode handler is entered through the jump table (mov lr, pc; bx rN)
+ * with r0 = handler and r1 = table address. It reads r2..r12 and leaves them in states no
+ * typed signature can name, so the whole register file goes in and comes back out. */
+static BattleRegs call_battle_mode_handler(BattleRegs regs, u32 handler) {
+    R2 = regs.r2;  R3 = regs.r3;  R4 = regs.r4;  R5 = regs.r5;  R6 = regs.r6;
+    R7 = regs.r7;  R8 = regs.r8;  R9 = regs.r9;  R10 = regs.r10; R11 = regs.r11;
+    R12 = regs.r12;
+    R0 = handler;
+    R1 = A_off_8007B50;
+    GUEST_CALL_ADDR(handler);
+    regs.r2 = R2;  regs.r3 = R3;  regs.r4 = R4;  regs.r5 = R5;  regs.r6 = R6;
+    regs.r7 = R7;  regs.r8 = R8;  regs.r9 = R9;  regs.r10 = R10; regs.r11 = R11;
+    regs.r12 = R12;
+    return regs;
+}
+
+/* register form: battleObject_setupCustomChipCursorState and the other callees that pass r7
+ * through take it from the guest register file (their wrappers do not take it as a
+ * parameter), so the game-state pointer the original loads into r7 must be placed there
+ * before they run. */
+static void load_r7_for_callees(u32 game_state) {
+    R7 = game_state;
+}
+
+/* Paused-free frames: advance the panel turn and step counters, wrapping at their limits. */
+static void advance_panel_counters(u32 battle_state) {
+    u32 turn = LD8(battle_state + oBattleState_PanelTurnCount) + 1;
+    ST8(battle_state + oBattleState_PanelTurnCount,
+        (s32)turn < PANEL_TURN_COUNT_LIMIT ? turn : 0);
+
+    u32 step = LD8(battle_state + oBattleState_PanelTurnStepCounter) + 1;
+    ST8(battle_state + oBattleState_PanelTurnStepCounter,
+        (s32)step < PANEL_TURN_STEP_LIMIT ? step : 0);
+}
+
+/* Hand the mode to setTwoStructs, then arm the sub_8007F4E index. */
+static BattleRegs battle_submit_mode(BattleRegs regs, u32 mode) {
+    call_setTwoStructs_800A840_battle_update_8007A44(mode);
+    ST32(regs.r5 + oBattleState_Index_00, BATTLE_INDEX_SUB_8007F4E);
+    return regs;
+}
+
+/* Sprite, panel and callback pass that ends every tick. */
+static BattleRegs battle_end_of_frame(BattleRegs regs) {
+    call_sprite_setRenderFlushState_80027B4_battle_update_8007A44();
+    call_sprite_resetPaletteCount_800286C_battle_update_8007A44();
+
+    call_battleObject_projectAndQueueSprites_8003E18_result sprites =
+        call_battleObject_projectAndQueueSprites_8003E18();
+    regs.r4 = sprites.r4;   regs.r5 = sprites.r5;   regs.r6 = sprites.r6;
+    regs.r7 = sprites.r7;   regs.r8 = sprites.r8;   regs.r9 = sprites.r9;
+    regs.r10 = sprites.r10; regs.r11 = sprites.r11; regs.r12 = sprites.r12;
+
+    call_battle_renderObjectSprites_8004218_result rendered =
+        call_battle_renderObjectSprites_8004218();
+    regs.r4 = rendered.r4;   regs.r5 = rendered.r5;   regs.r6 = rendered.r6;
+    regs.r7 = rendered.r7;   regs.r8 = rendered.r8;   regs.r9 = rendered.r9;
+    regs.r10 = rendered.r10; regs.r11 = rendered.r11; regs.r12 = rendered.r12;
+
+    call_battle_updateSprites_8004510_result updated = call_battle_updateSprites_8004510();
+    regs.r4 = updated.r4;   regs.r5 = updated.r5;   regs.r6 = updated.r6;
+    regs.r7 = updated.r7;   regs.r8 = updated.r8;   regs.r9 = updated.r9;
+    regs.r10 = updated.r10; regs.r11 = updated.r11; regs.r12 = updated.r12;
+
+    call_updateBattlePanels_800C5E0_result panels = call_updateBattlePanels_800C5E0();
+    regs.r4 = panels.r4; regs.r5 = panels.r5; regs.r6 = panels.r6; regs.r7 = panels.r7;
+
+    call_runFlaggedCallbacks_801BF64_result callbacks = call_runFlaggedCallbacks_801BF64(regs.r4);
+    regs.r4 = callbacks.r4;   regs.r5 = callbacks.r5;   regs.r6 = callbacks.r6;
+    regs.r7 = callbacks.r7;   regs.r8 = callbacks.r8;   regs.r9 = callbacks.r9;
+    regs.r10 = callbacks.r10; regs.r11 = callbacks.r11; regs.r12 = callbacks.r12;
+
+    call_battle_updateCustGaugeFromAI_802E156_result gauge =
+        call_battle_updateCustGaugeFromAI_802E156();
+    regs.r4 = gauge.r4;
+
+    call_battle_resetSpritePaletteCount_8003C70();
+    call_gameMode_switchToMode2_80046F8();
+    call_battleObject_finishQueuedSpriteGroup_80049B0();
+
+    call_battle_queueAllOamEntries_8009FCC_result oam = call_battle_queueAllOamEntries_8009FCC();
+    regs.r4 = oam.r4; regs.r5 = oam.r5; regs.r6 = oam.r6; regs.r7 = oam.r7;
+
+    call_battleObject_setupCustomChipCursorState_803C59C_result cursor =
+        call_battleObject_setupCustomChipCursorState_803C59C(0xE0, 0x90);
+    regs.r5 = cursor.r5; regs.r6 = cursor.r6; regs.r7 = cursor.r7;
+
+    return regs;
+}
+
+/* Run the battle-mode handler for this tick, the object/camera/panel passes,
+ * the paused-only panel counters, then the HP-bug step and the frame counter. */
+static BattleRegs battle_run_frame_battle_update_8007A44(BattleRegs regs) {
+    call_fifo_resetWriteCounter_800A01C_battle_update_8007A44();
+
+    u32 mode = call_GetBattleMode();
+    regs = call_battle_mode_handler(regs, LD32(A_off_8007B50 + (mode << 2)));
+
+    call_RunBattleObjectLogic_result_battle_update_8007A44 objects =
+        call_RunBattleObjectLogic_battle_update_8007A44(regs.r2, regs.r3, regs.r8, regs.r9, regs.r11, regs.r12);
+    regs.r4 = objects.r4;   regs.r5 = objects.r5;   regs.r6 = objects.r6;
+    regs.r7 = objects.r7;   regs.r8 = objects.r8;   regs.r9 = objects.r9;
+    regs.r10 = objects.r10; regs.r11 = objects.r11; regs.r12 = objects.r12;
+
+    call_camera_802FFF4_result camera = call_camera_802FFF4();
+    regs.r4 = camera.r4;   regs.r5 = camera.r5;   regs.r6 = camera.r6;
+    regs.r7 = camera.r7;   regs.r8 = camera.r8;   regs.r9 = camera.r9;
+    regs.r10 = camera.r10; regs.r11 = camera.r11; regs.r12 = camera.r12;
+
+    call_panel_800BFC4_result_battle_update_8007A44 panel = call_panel_800BFC4_battle_update_8007A44(regs.r6);
+    regs.r4 = panel.r4;   regs.r5 = panel.r5;   regs.r6 = panel.r6;
+    regs.r7 = panel.r7;   regs.r10 = panel.r10;
+
+    call_setChipsForPlayerObjects_800FDC0_result chips = call_setChipsForPlayerObjects_800FDC0();
+    regs.r4 = chips.r4; regs.r5 = chips.r5; regs.r6 = chips.r6;
+
+    call_battle_dispatchFlaggedUpdates_801BEE0_result flagged =
+        call_battle_dispatchFlaggedUpdates_801BEE0(regs.r4);
+    regs.r5 = flagged.r5;   regs.r6 = flagged.r6;   regs.r8 = flagged.r8;
+    regs.r9 = flagged.r9;   regs.r10 = flagged.r10; regs.r11 = flagged.r11;
+    regs.r12 = flagged.r12;
+
+    call_runPendingHandlerForEntryPair_802CEC8_result pending =
+        call_runPendingHandlerForEntryPair_802CEC8();
+    regs.r4 = pending.r4;
+
+    call_handleVariableDamageChip_800AEE8_result damage = call_handleVariableDamageChip_800AEE8();
+    regs.r4 = damage.r4;   regs.r5 = damage.r5;   regs.r6 = damage.r6;
+    regs.r8 = damage.r8;   regs.r9 = damage.r9;   regs.r10 = damage.r10;
+    regs.r11 = damage.r11; regs.r12 = damage.r12;
+
+    /* The original loads the game state into r7 whether or not the game is paused. */
+    u32 game_state = LD32(regs.r10 + oToolkit_GameStatePtr);
+    regs.r7 = game_state;
+    load_r7_for_callees(game_state);
+
+    /* A paused game skips the panel counters and the wrap. */
+    if (LD8(game_state + oGameState_BattlePaused) == 0) {
+        call_battle_isTimeStop_result time_stop = call_battle_isTimeStop();
+        if (time_stop.z)
+            advance_panel_counters(regs.r5);
+        call_wrapCountersAt203CFB0ToU16_802CDFE();
+    }
+
+    call_handleCustHPBug_80102AC_result hp = call_handleCustHPBug_80102AC(0);
+    regs.r2 = hp.r2; regs.r3 = hp.r3; regs.r4 = hp.r4; regs.r5 = hp.r5; regs.r6 = hp.r6;
+
+    if ((call_GetBattleEffects_battle_update_8007A44() & BATTLE_EFFECT_HP_BUG) != 0) {
+        hp = call_handleCustHPBug_80102AC(1);
+        regs.r2 = hp.r2; regs.r3 = hp.r3; regs.r4 = hp.r4; regs.r5 = hp.r5; regs.r6 = hp.r6;
+    }
+
+    ST32(regs.r5 + oBattleState_SpriteRenderFrameCounter,
+         LD32(regs.r5 + oBattleState_SpriteRenderFrameCounter) + 1);
+    return regs;
+}
+
+/* The whole tick. Returns the registers the original leaves in r5..r12. */
+static BattleRegs battle_update_core(BattleRegs regs) {
+    u32 status = call_eStruct203F7D8_getUnk01_battle_update_8007A44();
+
+    if (status == 4) {
+        u32 ref = call_eStruct200BC30_getRef_battle_update_8007A44();
+        u8 kind = LD8(ref + 0xE);
+        if (kind == 8) {
+            call_eStruct200FE00_setUnk04To15h_battle_update_8007A44();
+            return battle_end_of_frame(battle_submit_mode(regs, BATTLE_MODE_PRIMARY));
+        }
+        if (kind == 2)
+            return battle_end_of_frame(battle_submit_mode(regs, BATTLE_MODE_PRIMARY));
+
+        ST32(regs.r5 + oBattleState_Index_00, BATTLE_INDEX_RUN_FRAME);
+        return battle_end_of_frame(regs);
+    }
+
+    call_eStruct200BC30_dispatchStateHandler_801FEEE_result_battle_update_8007A44 d =
+        call_eStruct200BC30_dispatchStateHandler_801FEEE_battle_update_8007A44(status);
+    regs.r2 = d.r2;   regs.r3 = d.r3;   regs.r4 = d.r4;   regs.r5 = d.r5;
+    regs.r6 = d.r6;   regs.r7 = d.r7;   regs.r8 = d.r8;   regs.r9 = d.r9;
+    regs.r10 = d.r10; regs.r11 = d.r11; regs.r12 = d.r12;
+
+    /* The original tests the status value saved before the dispatch call. */
+    if ((status & STATUS_SKIP_MASK) != 0)
+        return battle_end_of_frame(regs);
+
+    u32 terminate = call_eStruct2038160_getBattleTerminate01_battle_update_8007A44();
+    if (terminate == 0)
+        return battle_end_of_frame(battle_run_frame_battle_update_8007A44(regs));
+
+    u32 mode = (terminate == 1) ? BATTLE_MODE_PRIMARY : BATTLE_MODE_SECONDARY;
+    return battle_end_of_frame(battle_submit_mode(regs, mode));
+}
+
+/* Entry point. r2 is not an input: the dispatch call sets it before anything reads it.
+ * r4 is preserved, so its entry value is restored on exit. */
+Next battle_update_8007A44(void) {
+    u32 entry_r4 = R4;
+    BattleRegs in = { 0, R3, entry_r4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    BattleRegs out = battle_update_core(in);
+    (R4 = entry_r4, R5 = out.r5, R6 = out.r6, R7 = out.r7, R8 = out.r8,
+     R9 = out.r9, R10 = out.r10, R11 = out.r11, R12 = out.r12);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8007B80 ── */
 /* Dispatch the current battle-state phase handler via the two-entry jump
  * table at off_8007B94.  The byte at BattleState::index_01 (offset 1)

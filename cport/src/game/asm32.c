@@ -8175,6 +8175,66 @@ Next battle_deleteBattleObject(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_updateCustGauge_8116720 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool c, v; } call_SetCustGauge_result_battle_updateCustGauge_8116720;
+/* register form: generated wrapper: SetCustGauge has no typed C interface yet */
+static inline call_SetCustGauge_result_battle_updateCustGauge_8116720 call_SetCustGauge_battle_updateCustGauge_8116720(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetCustGauge);
+    return (call_SetCustGauge_result_battle_updateCustGauge_8116720){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define AI_STATE_OFFSET     0x80  /* AI state block within the object's AI data */
+#define OBJ_GAUGE_PER_HP    0x80  /* halfword in the object: gauge units per point of HP lost */
+#define OBJ_HEADER_FLAG_02  0x02  /* object header flag cleared after the AI script runs */
+
+/* register form: the AI script is called through a code address and expects the AI data in r4
+ * and the AI state in r6; this function must leave both registers as it found them. */
+static void run_cust_gauge_ai_script(u32 script, u32 script_id, u32 ai_data, u32 ai_state) {
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+
+    R0 = script_id;
+    R1 = script;
+    R4 = ai_data;
+    R6 = ai_state;
+    GUEST_CALL_ADDR(script);
+
+    R4 = saved_r4;
+    R6 = saved_r6;
+}
+
+/* register form: SetCustGauge can leave r1 untouched, and our callers read r1 afterwards.
+ * Its wrapper only sets r0, so the lost HP has to be placed in r1 before the call.
+ * Run the object's AI script, then set the Custom gauge in proportion to the HP it has lost.
+ * Returns r1 as SetCustGauge leaves it. */
+static u32 update_cust_gauge_from_damage(u32 object) {
+    u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
+    u32 ai_state = ai_data + AI_STATE_OFFSET;
+    u32 script_id = LD8(ai_state + oAIState_ScriptId);   /* byte offset into the script table */
+    u32 script = LD32(A_off_8116754 + script_id);
+
+    run_cust_gauge_ai_script(script, script_id, ai_data, ai_state);
+
+    u32 flags = LD8(object + oObjectHeader_Flags);
+    ST8(object + oObjectHeader_Flags, flags & ~OBJ_HEADER_FLAG_02);
+
+    u32 hp = LD16(object + oBattleObject_HP);
+    u32 max_hp = LD16(object + oBattleObject_MaxHP);
+    u32 gauge_per_hp = LD16(object + OBJ_GAUGE_PER_HP);
+    u32 hp_lost = max_hp - hp;
+
+    R1 = hp_lost;
+    return call_SetCustGauge_battle_updateCustGauge_8116720(hp_lost * gauge_per_hp).r1;
+}
+
+/* battle_updateCustGauge_8116720(r5 = battle object) -> r1 */
+Next battle_updateCustGauge_8116720(void) {
+    R1 = update_cust_gauge_from_damage(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_slot_spawnNavPic_811677A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r7; } call_sub_81167D2_result;
@@ -11847,6 +11907,95 @@ static u32 set_flag_byte_true(u32 addr) {
 Next setFlagByteTrue_8118424(void) {
     R0 = set_flag_byte_true(R5);
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── beastOutOrProgramAdvanceSetTransform_811842C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_beastOutOrProgramAdvanceSetTransform_811842C;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_beastOutOrProgramAdvanceSetTransform_811842C call_chatbox_mask_eFlags2009F38_beastOutOrProgramAdvanceSetTransform_811842C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_beastOutOrProgramAdvanceSetTransform_811842C){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline void call_sprite_setCoordinates_beastOutOrProgramAdvanceSetTransform_811842C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+}
+
+typedef struct { u32 r1; } call_sprite_disableAlpha_result;
+/* register form: generated wrapper: sprite_disableAlpha has no typed C interface yet */
+static inline call_sprite_disableAlpha_result call_sprite_disableAlpha(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_disableAlpha);
+    return (call_sprite_disableAlpha_result){ R1 };
+}
+
+typedef struct { u32 r3; } call_sprite_zeroColorShader_result_beastOutOrProgramAdvanceSetTransform_811842C;
+/* register form: generated wrapper: sprite_zeroColorShader has no typed C interface yet */
+static inline call_sprite_zeroColorShader_result_beastOutOrProgramAdvanceSetTransform_811842C call_sprite_zeroColorShader_beastOutOrProgramAdvanceSetTransform_811842C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_zeroColorShader);
+    return (call_sprite_zeroColorShader_result_beastOutOrProgramAdvanceSetTransform_811842C){ R3 };
+}
+
+/* register form: generated wrapper: battleObject_setPaletteFromOffsetTable_81185E4 has no typed C interface yet */
+static inline void call_battleObject_setPaletteFromOffsetTable_81185E4_beastOutOrProgramAdvanceSetTransform_811842C(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battleObject_setPaletteFromOffsetTable_81185E4);
+}
+
+typedef struct { u32 r10, r11; } call_battleObject_updateBeastSpSlotMask_8118604_result;
+/* register form: generated wrapper: battleObject_updateBeastSpSlotMask_8118604 has no typed C interface yet */
+static inline call_battleObject_updateBeastSpSlotMask_8118604_result call_battleObject_updateBeastSpSlotMask_8118604(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battleObject_updateBeastSpSlotMask_8118604);
+    return (call_battleObject_updateBeastSpSlotMask_8118604_result){ R10, R11 };
+}
+
+/* Battle-object values the beast out / program advance transform reads.
+ * Returns 0x23 when the transform should use the advance state, else 1. */
+static u8 beast_transform_state(u32 battleObject) {
+    if (LD8(battleObject) != 0x28) {
+        /* chatbox flag 0x80 is set when Z is clear: the beast is not blocked */
+        if (!call_chatbox_mask_eFlags2009F38_beastOutOrProgramAdvanceSetTransform_811842C(0x80).z)
+            return 1;
+    }
+    if (LD8(battleObject + 0x0C) == 0x0C)
+        return 1;
+
+    u32 advanceSum = (u32)LD16(battleObject + 0x20) + (u32)LD16(battleObject + 0x24);
+    u32 advanceLimit = (u32)LD16(battleObject + 0x1E) - 1u;
+    if (advanceSum == advanceLimit)
+        return 1;
+    return 0x23;
+}
+
+/* Sets up the sprite for the beast transform, then updates palette and SP slot mask.
+ * The sprite's per-frame state and position are derived from the battle object. */
+static void beast_set_out_transform(u32 sprite, u32 battleObject) {
+    u8 state = beast_transform_state(battleObject);
+    ST8(sprite, state);
+    ST8(sprite + 0x0C, 4);
+
+    u32 y = 0x1B + (u32)LD16(battleObject + 0x20) * 0x12;
+    call_sprite_setCoordinates_beastOutOrProgramAdvanceSetTransform_811842C(0xE6, y, sprite);
+    call_sprite_disableAlpha(sprite);
+    call_sprite_zeroColorShader_beastOutOrProgramAdvanceSetTransform_811842C(sprite);
+    call_battleObject_setPaletteFromOffsetTable_81185E4_beastOutOrProgramAdvanceSetTransform_811842C(sprite, battleObject);
+    /* Leaves r10/r11 as the callee sets them; the adapter does not write them. */
+    call_battleObject_updateBeastSpSlotMask_8118604(sprite, battleObject);
+}
+
+Next beastOutOrProgramAdvanceSetTransform_811842C(void) {
+    beast_set_out_transform(R5, R6);
     RETURN_TO_CALLER();
 }
 

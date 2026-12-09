@@ -1240,6 +1240,61 @@ Next battle_waitLinkSync_8009478(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_updateChipSelectInit_80094B6 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_setupNaviDisplay_802C34E_result;
+/* register form: generated wrapper: setupNaviDisplay_802C34E has no typed C interface yet */
+static inline call_setupNaviDisplay_802C34E_result call_setupNaviDisplay_802C34E(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(setupNaviDisplay_802C34E);
+    return (call_setupNaviDisplay_802C34E_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_initChipSelect_802BD60_result;
+/* register form: generated wrapper: battle_initChipSelect_802BD60 has no typed C interface yet */
+static inline call_battle_initChipSelect_802BD60_result call_battle_initChipSelect_802BD60(u32 r4, u32 r6, u32 r7) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_initChipSelect_802BD60);
+    return (call_battle_initChipSelect_802BD60_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Battle state: start of the chip select (Custom screen).
+ * On the first frame, set up the navi display; then run the chip select setup
+ * each frame until it returns 0, and move on to battle state 0x14.
+ * r4, r6 and r7 are handed through to the chip select setup, which uses the
+ * navi display's values on the frame that sets it up. */
+/* register form: the chip select setup leaves a stack address in r6 (an output),
+ * so its callees must run at the original's stack depth, below the pushed lr. */
+static void update_chip_select_init(u32 battle_state, u32 r4, u32 r6, u32 r7) {
+    SP -= 4;
+    ST32(SP, LR);
+
+    if (LD8(battle_state + oBattleState_SubPhaseInitFlag) == 0) {
+        call_setupNaviDisplay_802C34E_result display =
+            call_setupNaviDisplay_802C34E(A_unk_2035260);
+        r4 = display.r4;
+        r6 = display.r6;
+        r7 = display.r7;
+        ST8(battle_state + oBattleState_SubPhaseInitFlag, 4);
+    }
+
+    if (call_battle_initChipSelect_802BD60(r4, r6, r7).r0 == 0) {
+        ST8(battle_state + oBattleState_Index_01, 0x14);
+        /* reset the phase and its init flag together */
+        ST16(battle_state + oBattleState_StatePhaseAndInitFlag, 0);
+    }
+
+    SP += 4;
+}
+
+/* battle_updateChipSelectInit_80094B6(r5 = battle state; r4, r6, r7 passed through) */
+Next battle_updateChipSelectInit_80094B6(void) {
+    update_chip_select_init(R5, R4, R6, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_initFadeToBattleResult_80094DA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_battle_countOpponentActorsWithNameIdInRange_800A7A6_result;
@@ -1336,6 +1391,80 @@ static void battle_initFadeToBattleResult_logic(u32 battle_state, u32 r2_in) {
 /* r5 = battle state pointer, r2 is passed through to musicGameState. */
 Next battle_initFadeToBattleResult_80094DA(void) {
     battle_initFadeToBattleResult_logic(R5, R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_tutFullSynchroTextStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_battle_tutFullSynchroTextStep;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_battle_tutFullSynchroTextStep call_chatbox_runScript_battle_tutFullSynchroTextStep(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_battle_tutFullSynchroTextStep){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_tutFullSynchroTextStep;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_battle_tutFullSynchroTextStep call_chatbox_mask_eFlags2009F38_battle_tutFullSynchroTextStep(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_battle_tutFullSynchroTextStep){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_tutFullSynchroTextStep(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+/* battle_tutFullSynchroTextStep: 0800951E-08009552 THUMB, bn6f asm00_1.s:14236 */
+
+/* Results that differ between paths. r2/r3 are passed in so that the
+ * early-return path can hand back their entry values unchanged. */
+typedef struct {
+    u32 r2;
+    u32 r3;
+} TutFullSynchroRegs;
+
+/* First visit (SubPhaseInitFlag == 0): show the full-synchro tutorial text and
+ * mark the sub-phase as started (4). Later visits: once the chatbox is free,
+ * pick the next battle index from the battle effects and reset the phase. */
+static TutFullSynchroRegs tutFullSynchroTextStep_impl(u32 battleState, u32 entryR2, u32 entryR3) {
+    TutFullSynchroRegs out;
+    out.r2 = entryR2;
+    out.r3 = entryR3;
+
+    u8 subPhaseInit = LD8(battleState + oBattleState_SubPhaseInitFlag);
+
+    if (subPhaseInit == 0) {
+        call_chatbox_runScript_result_battle_tutFullSynchroTextStep run =
+            call_chatbox_runScript_battle_tutFullSynchroTextStep(A_TextScriptBattleTutFullSynchro, 10);
+        ST8(battleState + oBattleState_SubPhaseInitFlag, 4);
+        /* The script call leaves r2/r3 set; they pass through on this path. */
+        out.r2 = run.r2;
+        out.r3 = run.r3;
+        return out;
+    }
+
+    call_chatbox_mask_eFlags2009F38_result_battle_tutFullSynchroTextStep mask = call_chatbox_mask_eFlags2009F38_battle_tutFullSynchroTextStep(0x80);
+    if (!mask.z)
+        return out;   /* chatbox still busy: leave everything as it was */
+
+    u32 effects = call_GetBattleEffects_battle_tutFullSynchroTextStep();
+    u8 phaseIndex = (effects & 2) ? 0x10 : 0x14;
+    ST8(battleState + oBattleState_Index_01, phaseIndex);
+    ST16(battleState + oBattleState_StatePhaseAndInitFlag, 0);
+    out.r2 = phaseIndex;
+    return out;
+}
+
+/* battle_tutFullSynchroTextStep(r5 = battle state, lr = return) -> r2, r3 */
+Next battle_tutFullSynchroTextStep(void) {
+    TutFullSynchroRegs out = tutFullSynchroTextStep_impl(R5, R2, R3);
+    R2 = out.r2;
+    R3 = out.r3;
     RETURN_TO_CALLER();
 }
 

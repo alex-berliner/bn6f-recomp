@@ -1312,6 +1312,20 @@ Next battleItems_countByType_813C584(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── beastAi_getAttackTypeAffinity_813C624 ── */
+/* Affinity table: 8 rows of 7 bytes, one row per attack type, one byte per column. */
+static u8 attack_type_affinity(u32 row, u32 column) {
+    u32 index = row * 7 + column;
+    return LD8(A_byte_813C640 + index);
+}
+
+/* beastAi_getAttackTypeAffinity_813C624(r1 = column, r2 = row) -> r1 = affinity byte.
+ * r0 and r2 are left unchanged (the original pushes and pops them). */
+Next beastAi_getAttackTypeAffinity_813C624(void) {
+    R1 = attack_type_affinity(R2, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_813C678 ── */
 /* sub_813C678: clear the halfword referenced by the toolkit's Unk2004334 pointer
  * (r10 = toolkit). */
