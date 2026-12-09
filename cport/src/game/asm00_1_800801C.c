@@ -375,6 +375,53 @@ Next battle_runLoserSequence_800825A(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80083E4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_getRecordFlagBit3_result;
+/* register form: generated wrapper: getRecordFlagBit3 has no typed C interface yet */
+static inline call_getRecordFlagBit3_result call_getRecordFlagBit3(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getRecordFlagBit3);
+    return (call_getRecordFlagBit3_result){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool v; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R1, R2, R3, R4, R5, R6, R7, R10, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_dispatch_801DACC_result_sub_80083E4;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result_sub_80083E4 call_dispatch_801DACC_sub_80083E4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result_sub_80083E4){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sub_80083E4: if bit 3 of the object's record flags (byte at +5) is set,
+ * play sound 0x9F, set the object's state to 8, and dispatch with 0x200.
+ * Otherwise nothing changes. */
+static void update_record_flag_state(u32 obj) {
+    call_getRecordFlagBit3_result flag = call_getRecordFlagBit3(LD8(obj + 5));
+    if (flag.r0 == 0)
+        return;
+    /* PlaySoundEffect reads r2 as left by getRecordFlagBit3 */
+    call_PlaySoundEffect(0x9F, flag.r2);
+    ST32(obj, 8);
+    /* 0x200 is the literal at off_8008408 */
+    call_dispatch_801DACC_sub_80083E4(0x200);
+}
+
+/* sub_80083E4(r5 = object) */
+Next sub_80083E4(void) {
+    update_record_flag_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_800840C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r5, r6, r7; } call_sub_80147E4_result;
@@ -1967,6 +2014,61 @@ Next battle_dadCybeastTutStep_8009552(void) {
     R4 = out.r4;
     R5 = out.r5;
     R6 = out.r6;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8009594 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_sub_8009594;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_sub_8009594 call_chatbox_runScript_sub_8009594(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_sub_8009594){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_8009594;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_sub_8009594 call_chatbox_mask_eFlags2009F38_sub_8009594(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_sub_8009594){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_sub_8009594(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+/* sub_8009594: battle sub-phase init. r5 = battle state pointer, r2 = value to keep on early exit.
+ * First call: play the Shuko cross tutorial text once and mark the flag as done (4).
+ * Later calls: wait until the chatbox is free, then choose the next state index from the
+ * battle effects (0x10, or 0x14 if effect bit 1 is clear) and reset the phase/init halfword.
+ * Returns the value r2 holds on exit. */
+static u32 battle_sub_phase_init(u32 battle, u32 r2_entry) {
+    if (LD8(battle + oBattleState_SubPhaseInitFlag) == 0) {
+        call_chatbox_runScript_result_sub_8009594 script =
+            call_chatbox_runScript_sub_8009594(A_TextScriptShukoCrossTut, 3);
+        ST8(battle + oBattleState_SubPhaseInitFlag, 4);
+        return script.r2;
+    }
+
+    /* Chatbox still busy: leave the state alone and return r2 unchanged. */
+    call_chatbox_mask_eFlags2009F38_result_sub_8009594 chat = call_chatbox_mask_eFlags2009F38_sub_8009594(0x80);
+    if (!chat.z)
+        return r2_entry;
+
+    u32 effects = call_GetBattleEffects_sub_8009594();
+    u32 next_index = (effects & 2) ? 0x10 : 0x14;
+    ST8(battle + oBattleState_Index_01, next_index);
+    ST16(battle + oBattleState_StatePhaseAndInitFlag, 0);
+    return next_index;
+}
+
+Next sub_8009594(void) {
+    R2 = battle_sub_phase_init(R5, R2);
     RETURN_TO_CALLER();
 }
 
@@ -4319,6 +4421,216 @@ Next zeroFill_800AB70(void) {
     R0 = A_byte_203EAE0;
     R1 = 0x20;
     GUEST_CALL(ZeroFillByWord);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_800AC20 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+static inline u32 call_battle_getStateUnk40_800A704(void) {
+    GUEST_CALL(battle_getStateUnk40_800A704);
+    return R0;
+}
+
+typedef struct { u32 r0, r3, r4; } call_memory_bcd_8000D84_result;
+/* register form: generated wrapper: memory_bcd_8000D84 has no typed C interface yet */
+static inline call_memory_bcd_8000D84_result call_memory_bcd_8000D84(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(memory_bcd_8000D84);
+    return (call_memory_bcd_8000D84_result){ R0, R3, R4 };
+}
+
+typedef struct { u32 r0, r3; } call_table_GetByte16Row_203EAE0_800AB3A_result;
+/* register form: generated wrapper: table_GetByte16Row_203EAE0_800AB3A has no typed C interface yet */
+static inline call_table_GetByte16Row_203EAE0_800AB3A_result call_table_GetByte16Row_203EAE0_800AB3A(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(table_GetByte16Row_203EAE0_800AB3A);
+    return (call_table_GetByte16Row_203EAE0_800AB3A_result){ R0, R3 };
+}
+
+typedef struct { u32 r0, r2, r4, r5, r6; bool v; } call_battle_findPlayer_result_sub_800AC20;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result_sub_800AC20 call_battle_findPlayer_sub_800AC20(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result_sub_800AC20){ R0, R2, R4, R5, R6, OVERFLOW_FLAG() };
+}
+
+/* Factors that make up the battle evaluation score. The battle kind picks which ones count:
+ * kind 2 uses SCORE_MASK_KIND2, every other kind uses SCORE_MASK_DEFAULT. */
+#define SCORE_FACTOR_BUSTING_TIME   (1u << 0)  /* table lookup on the bcd battle counter */
+#define SCORE_FACTOR_ROW3           (1u << 1)
+#define SCORE_FACTOR_ROW4           (1u << 2)
+#define SCORE_FACTOR_PANEL_COUNT    (1u << 3)
+#define SCORE_FACTOR_OWN_HP         (1u << 4)
+#define SCORE_FACTOR_ROW5           (1u << 5)
+#define SCORE_FACTOR_MAXHP_GAP      (1u << 6)
+#define SCORE_FACTOR_ROW8           (1u << 7)
+#define SCORE_FACTOR_ROW11_ZERO     (1u << 8)
+#define SCORE_MASK_DEFAULT          0x18F
+#define SCORE_MASK_KIND2            0xF1
+
+#define SCORE_MIN 1
+#define SCORE_MAX 11
+
+typedef struct {
+    u32 score;       /* r0: clamped score 1..11 */
+    u32 r2;          /* r2 as the original leaves it */
+    u32 r6;          /* r6 restored to its entry value */
+    u32 flags_lhs;   /* final carry/overflow, as cmp flags_lhs, flags_rhs */
+    u32 flags_rhs;
+} BattleScoreResult;
+
+/* BIOS Div (svc 6): returns the quotient */
+static u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R0;
+}
+
+static BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 toolkit, u32 entry_r6) {
+    BattleScoreResult res;
+    u32 mask = (kind == 2) ? SCORE_MASK_KIND2 : SCORE_MASK_DEFAULT;
+    s32 score = 0;
+    u32 last_r2 = mask;
+    bool row11_nonzero = false;
+
+    /* Base score from the battle timer: find its bracket among this kind's thresholds */
+    if (mask & SCORE_FACTOR_BUSTING_TIME) {
+        u32 counter = call_battle_getStateUnk40_800A704();
+        s32 bcd = (s32)call_memory_bcd_8000D84(counter).r0;
+        u32 thresholds = A_off_800ADDC + kind * 12;
+        u32 bracket = 0;
+        while (bcd > (s32)LD32(thresholds + bracket * 4)) {
+            bracket++;
+            if (bracket >= 3)
+                break;
+        }
+        score = LD8(A_byte_800AE00 + kind * 4 + bracket);
+        last_r2 = bracket;
+    }
+
+    if (mask & SCORE_FACTOR_ROW3) {
+        s32 value = (s32)call_table_GetByte16Row_203EAE0_800AB3A(alliance, 3).r0;
+        score += (value < 4) ? 1 - value : -3;
+    }
+
+    if (mask & SCORE_FACTOR_ROW4) {
+        s32 value = (s32)call_table_GetByte16Row_203EAE0_800AB3A(alliance, 4).r0;
+        if (value <= 2)
+            score += 1;
+    }
+
+    /* Two points per selected panel beyond the first */
+    if (mask & SCORE_FACTOR_PANEL_COUNT) {
+        u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+        u32 count = LD8(battle_state + oBattleState_PanelSelectedCount);
+        score += (s32)((count - 1) * 2);
+    }
+
+    /* Remaining HP: 0 below half, 1 below 3/4, 2 below full, 3 at full */
+    if (mask & SCORE_FACTOR_OWN_HP) {
+        call_battle_findPlayer_result_sub_800AC20 player = call_battle_findPlayer_sub_800AC20(alliance);
+        last_r2 = player.r2;
+        if (player.r0 != 0) {
+            s32 hp = LD16(player.r0 + oBattleObject_HP);
+            u32 max_hp = LD16(player.r0 + oBattleObject_MaxHP);
+            s32 bonus;
+            if (hp < (s32)(max_hp >> 1))
+                bonus = 0;
+            else if (hp < (s32)((max_hp >> 2) + (max_hp >> 1)))
+                bonus = 1;
+            else if (hp < (s32)max_hp)
+                bonus = 2;
+            else
+                bonus = 3;
+            last_r2 = (u32)hp;
+            score += bonus;
+        }
+    }
+
+    if (mask & SCORE_FACTOR_ROW5) {
+        s32 value = (s32)call_table_GetByte16Row_203EAE0_800AB3A(alliance, 5).r0;
+        s32 penalty = 0;
+        if (value == 1) {
+            penalty = 1;
+        } else if (value != 0) {
+            if (value >= 4)
+                value = 3;
+            penalty = (value - 1) * 2;
+        }
+        score -= penalty;
+    }
+
+    /* Max HP gap to the opponent, per 100 HP (even steps, capped at 4) */
+    if (mask & SCORE_FACTOR_MAXHP_GAP) {
+        call_battle_findPlayer_result_sub_800AC20 own = call_battle_findPlayer_sub_800AC20(alliance);
+        last_r2 = own.r2;
+        if (own.r0 != 0) {
+            s32 own_max = LD16(own.r0 + oBattleObject_MaxHP);
+            call_battle_findPlayer_result_sub_800AC20 foe = call_battle_findPlayer_sub_800AC20(alliance ^ 1);
+            last_r2 = foe.r2;
+            if (foe.r0 != 0) {
+                s32 foe_max = LD16(foe.r0 + oBattleObject_MaxHP);
+                s32 gap = own_max - foe_max;
+                bool behind = gap < 0;
+                if (behind)
+                    gap = -gap;
+                s32 steps = (s32)bios_div((u32)gap, 100);
+                if (steps > 1) {
+                    steps &= ~1;
+                    if (steps > 4)
+                        steps = 4;
+                }
+                score += behind ? steps : -steps;
+            }
+        }
+    }
+
+    if (mask & SCORE_FACTOR_ROW8) {
+        s32 value = (s32)call_table_GetByte16Row_203EAE0_800AB3A(alliance, 8).r0;
+        if (value != 0) {
+            if (value > 3)
+                value = 3;
+            score += value;
+        }
+    }
+
+    if (mask & SCORE_FACTOR_ROW11_ZERO) {
+        u32 value = call_table_GetByte16Row_203EAE0_800AB3A(alliance, 0xB).r0;
+        row11_nonzero = value != 0;
+        if (!row11_nonzero)
+            score += 1;
+    }
+
+    res.r2 = last_r2;
+    res.r6 = entry_r6;
+
+    if (score <= 0) {
+        /* Carry left by the last factor step (overflow is clear) */
+        bool carry = false;
+        if (mask & SCORE_FACTOR_ROW11_ZERO)
+            carry = row11_nonzero || score == 0;
+        res.score = SCORE_MIN;
+        res.flags_lhs = 0;
+        res.flags_rhs = carry ? 0 : 1;
+    } else {
+        res.flags_lhs = (u32)score;
+        res.flags_rhs = SCORE_MAX;
+        res.score = (score > SCORE_MAX) ? SCORE_MAX : (u32)score;
+    }
+    return res;
+}
+
+/* sub_800AC20(r0 = battle kind, r1 = alliance, r10 = toolkit) -> r0 = score 1..11 */
+Next sub_800AC20(void) {
+    BattleScoreResult res = compute_battle_score(R0, R1, R10, R6);
+    R0 = res.score;
+    R2 = res.r2;
+    R6 = res.r6;
+    SET_FLAGS_CMP(res.flags_lhs, res.flags_rhs);
     RETURN_TO_CALLER();
 }
 

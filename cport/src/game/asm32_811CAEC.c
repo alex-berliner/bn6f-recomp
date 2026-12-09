@@ -6573,6 +6573,296 @@ Next petNaviTryGiveElementFolder_8120D10(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── reloadCurNaviBaseStats_8120df0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; } call_GetCurPETNaviStatsHword_result_reloadCurNaviBaseStats_8120df0;
+/* register form: generated wrapper: GetCurPETNaviStatsHword has no typed C interface yet */
+static inline call_GetCurPETNaviStatsHword_result_reloadCurNaviBaseStats_8120df0 call_GetCurPETNaviStatsHword_reloadCurNaviBaseStats_8120df0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsHword);
+    return (call_GetCurPETNaviStatsHword_result_reloadCurNaviBaseStats_8120df0){ R0, R1, R3 };
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_reloadCurNaviBaseStats_8120df0;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_reloadCurNaviBaseStats_8120df0 call_GetCurPETNaviStatsByte_reloadCurNaviBaseStats_8120df0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_reloadCurNaviBaseStats_8120df0){ R0, R3 };
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_reloadCurNaviBaseStats_8120df0;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_reloadCurNaviBaseStats_8120df0 call_GetCurPETNavi_reloadCurNaviBaseStats_8120df0(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_reloadCurNaviBaseStats_8120df0){ R0, R3 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_reloadCurNaviBaseStats_8120df0;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_reloadCurNaviBaseStats_8120df0 call_TestEventFlagFromImmediate_reloadCurNaviBaseStats_8120df0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_reloadCurNaviBaseStats_8120df0){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3; } call_SetCurPETNaviStatsByte_result_reloadCurNaviBaseStats_8120df0;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_reloadCurNaviBaseStats_8120df0 call_SetCurPETNaviStatsByte_reloadCurNaviBaseStats_8120df0(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_reloadCurNaviBaseStats_8120df0){ R0, R1, R2, R3 };
+}
+
+/* register form: generated wrapper: GetNaviStatsIndexGivenCurPETNavi has no typed C interface yet */
+static inline u32 call_GetNaviStatsIndexGivenCurPETNavi(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetNaviStatsIndexGivenCurPETNavi);
+    return R0;
+}
+
+typedef struct { u32 r4; } call_init_8013B4E_result;
+/* register form: generated wrapper: init_8013B4E has no typed C interface yet */
+static inline call_init_8013B4E_result call_init_8013B4E(u32 r0, u32 r1, u32 r4, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(init_8013B4E);
+    return (call_init_8013B4E_result){ R4 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsHword_result;
+/* register form: generated wrapper: SetCurPETNaviStatsHword has no typed C interface yet */
+static inline call_SetCurPETNaviStatsHword_result call_SetCurPETNaviStatsHword(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsHword);
+    return (call_SetCurPETNaviStatsHword_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3, r4; } call_get_progressStageFlagIndex_result;
+/* register form: generated wrapper: get_progressStageFlagIndex has no typed C interface yet */
+static inline call_get_progressStageFlagIndex_result call_get_progressStageFlagIndex(u32 r2, u32 r4, u32 r6) {
+    R2 = r2;
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(get_progressStageFlagIndex);
+    return (call_get_progressStageFlagIndex_result){ R0, R2, R3, R4 };
+}
+
+typedef struct { u32 r2, r4, r8, r9, r10, r11, r12; } call_pet_reloadCurNaviEffects_result;
+/* register form: generated wrapper: pet_reloadCurNaviEffects has no typed C interface yet */
+static inline call_pet_reloadCurNaviEffects_result call_pet_reloadCurNaviEffects(u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(pet_reloadCurNaviEffects);
+    return (call_pet_reloadCurNaviEffects_result){ R2, R4, R8, R9, R10, R11, R12 };
+}
+
+#define STAT_TABLE_END   0xFFFFFFFFu
+#define STAT_CUR_HP      0x40   /* the 16-bit HP stat; the other stats are bytes */
+#define STAT_MAX_HP      0x42
+#define STAT_BASE_HP     0x3E
+#define STAT_ID_A        0x0A
+#define STAT_ID_B        0x0B
+#define STAT_ID_C        0x0C
+#define EVENT_163_ARG0   1
+#define EVENT_163_ARG1   0x63
+#define MAP_GROUP_LIMIT  0x80   /* map groups >= this do not get HP restored */
+
+typedef struct {
+    u32 r0, r1, r2;
+    u32 cmp_a, cmp_b;   /* operands for the adapter's final SET_FLAGS_CMP */
+} ReloadNaviResult;
+
+static ReloadNaviResult make_result(u32 r0, u32 r1, u32 r2, u32 cmp_a, u32 cmp_b) {
+    ReloadNaviResult out;
+    out.r0 = r0; out.r1 = r1; out.r2 = r2;
+    out.cmp_a = cmp_a; out.cmp_b = cmp_b;
+    return out;
+}
+
+/* Express N/Z/C/V left by a callee as a CMP a, b with the same flags. */
+static void flags_as_cmp(bool z, bool n, bool c, bool v, u32 *a, u32 *b) {
+    if (z)                      { *a = 0;          *b = 0; }
+    else if (!n && c && !v)     { *a = 1;          *b = 0; }
+    else if (n && !c && !v)     { *a = 0;          *b = 1; }
+    else if (!n && c && v)      { *a = 0x80000000; *b = 1; }
+    else if (n && !c && v)      { *a = 0;          *b = 0x80000000; }
+    else if (n && c && !v)      { *a = 0xFFFFFFFF; *b = 1; }
+    else                        { *a = 1;          *b = 0xFFFFFFFF; }
+}
+
+/* Final step: if the map group allows it, set the navi's current HP to stage HP. */
+static ReloadNaviResult restore_hp_if_in_map(u32 toolkit, u32 navi, u32 stage_hp,
+                                             u32 r0, u32 r1, u32 r2) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 map_group = LD8(game_state + oGameState_MapGroup);
+    if ((s32)map_group >= MAP_GROUP_LIMIT)
+        return make_result(map_group, r1, r2, map_group, MAP_GROUP_LIMIT);
+
+    call_SetCurPETNaviStatsHword_result s = call_SetCurPETNaviStatsHword(navi, STAT_CUR_HP, stage_hp);
+    u32 a, b;
+    flags_as_cmp(s.z, s.n, s.c, s.v, &a, &b);
+    return make_result(s.r0, s.r1, s.r2, a, b);
+}
+
+/* Snapshot the current navi's base stats into a stack buffer, then write them
+ * back for the navi that is now active (re-initialising stats / HP as needed). */
+static ReloadNaviResult reload_cur_navi_base_stats(u32 toolkit, u32 buf, u32 r5,
+                                                   u32 r8, u32 r9, u32 r11, u32 r12) {
+    u32 r0 = 0, r1 = 0, r2 = 0;
+    u32 off = 0;
+
+    /* Pass 1: read every listed stat of the current PET navi into buf. */
+    for (;;) {
+        u32 stat = LD32(A_byte_81210C8 + off);
+        if (stat == STAT_TABLE_END)
+            break;
+        u32 navi_id = LD8(LD32(toolkit + oToolkit_S2001c04_Ptr) + oS2001c04_CurPETNaviId);
+        u32 value;
+        if (stat == STAT_CUR_HP)
+            value = call_GetCurPETNaviStatsHword_reloadCurNaviBaseStats_8120df0(navi_id, STAT_CUR_HP).r0;
+        else
+            value = call_GetCurPETNaviStatsByte_reloadCurNaviBaseStats_8120df0(navi_id, stat).r0;
+        ST32(buf + off, value);
+        off += 4;
+    }
+    r1 = STAT_TABLE_END;
+    r2 = STAT_TABLE_END;
+
+    u32 navi = call_GetCurPETNavi_reloadCurNaviBaseStats_8120df0().r0;
+    r0 = navi;
+
+    if (navi == 0) {
+        call_TestEventFlagFromImmediate_result_reloadCurNaviBaseStats_8120df0 t = call_TestEventFlagFromImmediate_reloadCurNaviBaseStats_8120df0(EVENT_163_ARG0, EVENT_163_ARG1);
+        r0 = t.r0;
+        r1 = t.r1;
+        if (t.z) {
+            /* Navi 0 and event 163 not set: write back the byte stats only. */
+            for (off = 0;; off += 4) {
+                r1 = LD32(A_byte_81210C8 + off);
+                r2 = STAT_TABLE_END;
+                if (r1 == STAT_CUR_HP)
+                    continue;
+                if (r1 == STAT_TABLE_END)
+                    return make_result(r0, r1, r2, r1, r2);
+                r2 = LD32(buf + off);
+                call_SetCurPETNaviStatsByte_result_reloadCurNaviBaseStats_8120df0 s = call_SetCurPETNaviStatsByte_reloadCurNaviBaseStats_8120df0(0, r1, r2);
+                r0 = s.r0; r1 = s.r1; r2 = s.r2;
+            }
+        }
+    }
+
+    /* Re-init the stats of the active navi; init may move the buffer pointer. */
+    u32 stats_index = call_GetNaviStatsIndexGivenCurPETNavi(navi);
+    buf = call_init_8013B4E(stats_index, navi, buf, off, navi).r4;
+    r0 = stats_index;
+    r1 = navi;
+
+    /* Pass 2: write the saved stats back. */
+    for (off = 0;; off += 4) {
+        r0 = call_GetCurPETNavi_reloadCurNaviBaseStats_8120df0().r0;
+        r1 = LD32(A_byte_81210C8 + off);
+        r2 = STAT_TABLE_END;
+        if (r1 == STAT_CUR_HP) {
+            r2 = LD32(buf + off);
+            call_SetCurPETNaviStatsHword_result s = call_SetCurPETNaviStatsHword(r0, r1, r2);
+            r0 = s.r0; r1 = s.r1; r2 = s.r2;
+        } else if (r1 == STAT_TABLE_END) {
+            break;
+        } else {
+            if (r1 == STAT_ID_B || r1 == STAT_ID_C || r1 == STAT_ID_A) {
+                /* These three are left alone when event 163 is set. */
+                if (!call_TestEventFlagFromImmediate_reloadCurNaviBaseStats_8120df0(EVENT_163_ARG0, EVENT_163_ARG1).z)
+                    continue;
+            }
+            r2 = LD32(buf + off);
+            call_SetCurPETNaviStatsByte_result_reloadCurNaviBaseStats_8120df0 s = call_SetCurPETNaviStatsByte_reloadCurNaviBaseStats_8120df0(r0, r1, r2);
+            r0 = s.r0; r1 = s.r1; r2 = s.r2;
+        }
+    }
+
+    u32 end_ptr = buf + off;   /* points at the terminator slot of the saved stats */
+
+    call_TestEventFlagFromImmediate_result_reloadCurNaviBaseStats_8120df0 t = call_TestEventFlagFromImmediate_reloadCurNaviBaseStats_8120df0(EVENT_163_ARG0, EVENT_163_ARG1);
+    r0 = t.r0;
+    r1 = t.r1;
+
+    if (!t.z) {
+        /* Event 163 set: reset HP stats from the stage table, reload navi effects. */
+        navi = call_GetCurPETNavi_reloadCurNaviBaseStats_8120df0().r0;
+        u32 stage_table = LD32(A_off_8120F44 + navi * 4);
+        call_get_progressStageFlagIndex_result gp = call_get_progressStageFlagIndex(stage_table, navi, off);
+        navi = gp.r4;
+        u32 stage_hp = LD32(gp.r2 + gp.r0 * 4);
+
+        call_SetCurPETNaviStatsHword_result s = call_SetCurPETNaviStatsHword(navi, STAT_MAX_HP, stage_hp);
+        s = call_SetCurPETNaviStatsHword(navi, STAT_BASE_HP, stage_hp);
+
+        call_pet_reloadCurNaviEffects_result pr =
+            call_pet_reloadCurNaviEffects(r5, stage_hp, end_ptr, r8, r9, r11, r12);
+        navi = pr.r4;
+        toolkit = pr.r10;
+
+        call_GetCurPETNaviStatsHword_result_reloadCurNaviBaseStats_8120df0 g = call_GetCurPETNaviStatsHword_reloadCurNaviBaseStats_8120df0(navi, STAT_MAX_HP);
+        return restore_hp_if_in_map(toolkit, navi, g.r0, g.r0, g.r1, pr.r2);
+    }
+
+    /* Event 163 clear. */
+    navi = call_GetCurPETNavi_reloadCurNaviBaseStats_8120df0().r0;
+    if (navi == 0)
+        return make_result(navi, r1, r2, 0, 0);
+
+    u32 stage_table = LD32(A_off_8120F44 + navi * 4);
+    call_get_progressStageFlagIndex_result gp = call_get_progressStageFlagIndex(stage_table, navi, off);
+    navi = gp.r4;
+    u32 stage_hp = LD32(gp.r2 + gp.r0 * 4);
+
+    call_SetCurPETNaviStatsHword_result s = call_SetCurPETNaviStatsHword(navi, STAT_MAX_HP, stage_hp);
+    s = call_SetCurPETNaviStatsHword(navi, STAT_BASE_HP, stage_hp);
+    return restore_hp_if_in_map(toolkit, navi, stage_hp, s.r0, s.r1, s.r2);
+}
+
+/* Stack frame helper. */
+static ReloadNaviResult reload_with_frame(void) {
+    /* register form: the 0x40-byte stats buffer lives on the guest stack and its address
+     * is passed to init_8013B4E; r4-r7 are callee-saved in the original (push/pop) and
+     * must be restored after the wrappers have run. */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    SP -= 0x40;
+    ReloadNaviResult res = reload_cur_navi_base_stats(R10, SP, R5, R8, R9, R11, R12);
+    SP += 0x40;
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    return res;
+}
+
+/* reloadCurNaviBaseStats_8120df0(r5, r8, r9, r10 = toolkit, r11, r12) */
+Next reloadCurNaviBaseStats_8120df0(void) {
+    ReloadNaviResult res = reload_with_frame();
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
+    RETURN_TO_CALLER();
+}
+
 /* ── clearWorkArea_200DCF0_8121144 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; bool c, v; } call_ZeroFillByHalfword_result;

@@ -1440,6 +1440,29 @@ Next battle_getPanelEntry_800C8C2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_800C8F0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r7; } call_sub_800C918_result;
+/* register form: generated wrapper: sub_800C918 has no typed C interface yet */
+static inline call_sub_800C918_result call_sub_800C918(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(sub_800C918);
+    return (call_sub_800C918_result){ R5, R6, R7 };
+}
+
+/* sub_800C8F0: forwards to sub_800C918. Its results (r5-r7) are left in the
+ * registers by the callee's wrapper, so nothing else needs to be written here. */
+static void forward_to_sub_800C918(u32 state_ptr, u32 arg) {
+    call_sub_800C918(state_ptr, arg);
+}
+
+/* sub_800C8F0(r6 = state pointer, r7 = argument, r10 = context) -> r5 r6 r7 */
+Next sub_800C8F0(void) {
+    forward_to_sub_800C918(R6, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_getPanelParameters ── */
 /* object_getPanelParameters(r0 = panel x, r1 = panel y):
  * Return the panel's status flags word (or 0 if the coordinates don't
@@ -1488,6 +1511,23 @@ static void object_getPanelDataOffset_body(u32 arg0, u32 arg1) {
 
 Next object_getPanelDataOffset(void) {
     object_getPanelDataOffset_body(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_800C918 ── */
+/* sub_800C918: 0800C918-0800C928 THUMB, bn6f object.s:2318
+ * Calls object_updateAllPanelParameters through a code-address literal
+ * (Thumb entry, so +1), then returns to the caller.
+ * Only lr and r0 are touched, and both are clobbers, so no state is passed in or out. */
+static void update_all_panel_parameters_via_address(void) { /* register form: calls through a guest code address (noted by the tool) */
+    /* Loads the Thumb entry point of object_updateAllPanelParameters and calls it
+     * through a register (mov lr, pc; bx r0). */
+    GUEST_CALL_ADDR(A_object_updateAllPanelParameters + 1);
+}
+
+/* sub_800C918() -> nothing. Clobbers: nz c v r0 r1 r2 r3 lr. */
+Next sub_800C918(void) {
+    update_all_panel_parameters_via_address();
     RETURN_TO_CALLER();
 }
 

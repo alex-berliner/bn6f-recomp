@@ -2377,6 +2377,42 @@ Next zeroFill_813D960(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── startScreen_runJumpTable_813DA94 ── */
+/* startScreen_runJumpTable_813DA94: 0813DA94-0813DAC0 THUMB, bn6f asm37_0.s:4839
+ *
+ * Runs the start-screen state handler selected by the state byte at
+ * eS200BC50+2. State 8 means "no handler". Otherwise the handler's code address
+ * is read from the table at off_813DAB8 (indexed by the raw state byte, as the
+ * original does) and called. Returns 1 if no handler was called, 0 if one was. */
+
+/* register form: the handler is entered with r0 = its code address, r1 = the
+ * state byte, r4 = 1 and r5 = eS200BC50, which the original sets before the
+ * call. C cannot name those entry registers except through this helper. r4 and
+ * r5 are restored afterwards, as the original's pop restores them. */
+static void call_state_handler(u32 handler_addr, u32 state) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    R4 = 1;
+    R5 = A_eS200BC50;
+    GUEST_CALL_ADDR(handler_addr);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    (void)state;   /* state reaches the handler in r1 */
+}
+
+static u32 run_start_screen_state(void) {
+    u32 state = LD8(A_eS200BC50 + 2);   /* byte_200BC52: current state */
+    if (state == 8)
+        return 1;                        /* no handler for this state */
+    call_state_handler(LD32(A_off_813DAB8 + state), state);
+    return 0;
+}
+
+Next startScreen_runJumpTable_813DA94(void) {
+    R0 = run_start_screen_state();
+    RETURN_TO_CALLER();
+}
+
 /* ── rfu_tryInitLink ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: crt0_start_800027C has no typed C interface yet */

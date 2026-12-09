@@ -560,6 +560,52 @@ Next ai_followTargetObject_800F2F0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_800F2FC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battleObject_refreshSpriteAndArm_800F2C6_result;
+/* register form: generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 has no typed C interface yet */
+static inline call_battleObject_refreshSpriteAndArm_800F2C6_result call_battleObject_refreshSpriteAndArm_800F2C6(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_refreshSpriteAndArm_800F2C6);
+    return (call_battleObject_refreshSpriteAndArm_800F2C6_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Register form: on the same-column path r1 must become the (zero) column difference and r2 the
+ * object's column, while on the refresh path r1 and r2 must keep whatever
+ * battleObject_refreshSpriteAndArm_800F2C6 left there. A typed return cannot keep the callee's
+ * values without passing them through the return value, which the convention forbids, so this
+ * helper writes the same-column outputs directly. */
+static void set_same_column_outputs(u32 panelX) {
+    R1 = 0;
+    R2 = panelX;
+}
+
+/* Turn an object to face a target object on the same row:
+ * if they share a panel column nothing changes (outputs set by set_same_column_outputs);
+ * otherwise the sprite is flipped when the target is to the left, XORed with the object's
+ * alliance, and the sprite is refreshed. The target's panel column is at offset 0x12. */
+static void face_target(u32 targetObj, u32 obj) {
+    u32 panelX = LD8(obj + oBattleObject_PanelX);
+    s32 columnDelta = (s32)LD8(targetObj + 0x12) - (s32)panelX;
+
+    if (columnDelta == 0) {
+        set_same_column_outputs(panelX);
+        return;
+    }
+
+    bool targetIsLeft = columnDelta < 0;
+    u32 alliance = LD8(obj + oBattleObject_Alliance);
+    ST8(obj + oBattleObject_DirectionFlip,
+        (u8)((targetIsLeft ? 1u : 0u) ^ alliance));
+    call_battleObject_refreshSpriteAndArm_800F2C6(obj);
+}
+
+/* sub_800F2FC(r0 = target object, r5 = object) -> r1 r2 r3 r4 r5 r6 r7 */
+Next sub_800F2FC(void) {
+    face_target(R0, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_SetObjectAIDataField78_800F318 ── */
 /* battle_SetObjectAIDataField78_800F318(r0 = value, r5 = battle object):
  * Store r0 into the object's AI data at offset oAIData_BattleObjectPtr, if it has any. */

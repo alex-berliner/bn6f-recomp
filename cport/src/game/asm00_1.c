@@ -1388,6 +1388,26 @@ Next scenario_initEffectState_8003962(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8003984 ── */
+/* Scenario effect state byte: if it is non-zero, set its top bit (0x80).
+ * Returns 0x80 when the bit was set, else r1 unchanged (the original only writes r1 on that path).
+ * r5 is not written: the original restores the caller's r5 with its pop, so the adapter leaves it alone. */
+static u32 set_effect_bit_if_active(u32 r1) {
+    u32 state_addr = A_eScenarioEffectState2000780;
+
+    if (LD8(state_addr) == 0)
+        return r1;
+
+    ST8(state_addr, LD8(state_addr) | 0x80);
+    return 0x80;
+}
+
+/* sub_8003984(r1) -> r1; r5 and r4-r7 are preserved, flags are clobbered and not listed as outputs */
+Next sub_8003984(void) {
+    R1 = set_effect_bit_if_active(R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── scenario_ClearEffectActiveFlag_800399A ── */
 /* Clear the effect-active flag (bit 7) in the scenario effect state byte. */
 static void clear_effect_active_flag(void) {
@@ -5838,6 +5858,73 @@ static void start_beast_sp_cutscene(void) {
 /* startBeastSpCutscene: no register inputs used, no outputs */
 Next startBeastSpCutscene(void) {
     start_beast_sp_cutscene();
+    RETURN_TO_CALLER();
+}
+
+/* ── start_setEventsAndFade ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline void call_SetEventFlagFromImmediate_start_setEventsAndFade(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+}
+
+typedef struct { u32 r1, r2, r5; } call_SetScreenFade_result_start_setEventsAndFade;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_start_setEventsAndFade call_SetScreenFade_start_setEventsAndFade(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_start_setEventsAndFade){ R1, R2, R5 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; bool c, v; } call_timer_tickCountdownTable_8035738_result_start_setEventsAndFade;
+/* register form: generated wrapper: timer_tickCountdownTable_8035738 has no typed C interface yet */
+static inline call_timer_tickCountdownTable_8035738_result_start_setEventsAndFade call_timer_tickCountdownTable_8035738_start_setEventsAndFade(void) {
+    GUEST_CALL(timer_tickCountdownTable_8035738);
+    return (call_timer_tickCountdownTable_8035738_result_start_setEventsAndFade){ R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* start_setEventsAndFade: 08005A28-08005A50 THUMB
+ *   inputs:  r5 r10 lr
+ *   outputs: -
+ *   clobbers (unused by callers): nz c v r0 r1 r2 r3 lr
+ *   preserved: r4 r5 r6 r7
+ *
+ * Sets two event flags, starts the screen fade, and arms the overworld
+ * subsystem with a 60-frame countdown. The game-state pointer used for the
+ * stores is the r5 left behind by the timer call, as in the original. */
+
+#define EVENT_FLAG_GROUP_17 0x17   /* movflag EVENT_1703 / EVENT_1738: r0 = 0x17 */
+#define EVENT_1703_BIT      3
+#define EVENT_1738_BIT      0x38
+
+#define FADE_MODE           0xC
+#define FADE_PARAM          0x10
+
+#define FRAME_COUNTDOWN_START 0x3C
+#define SUBSYSTEM_OVERWORLD   0x10   /* overworld_owMap_renderAndTickSubsystems_800536E */
+
+static void start_events_and_fade_body(void) {
+    /* Mark both events as set. */
+    call_SetEventFlagFromImmediate_start_setEventsAndFade(EVENT_FLAG_GROUP_17, EVENT_1703_BIT);
+    call_SetEventFlagFromImmediate_start_setEventsAndFade(EVENT_FLAG_GROUP_17, EVENT_1738_BIT);
+
+    /* Start the screen fade. */
+    call_SetScreenFade_start_setEventsAndFade(FADE_MODE, FADE_PARAM);
+
+    /* The timer call returns the game-state pointer in r5; use it below. */
+    u32 gameState = call_timer_tickCountdownTable_8035738_start_setEventsAndFade().r5;
+
+    /* Arm the countdown and switch the game to the overworld subsystem. */
+    ST32(gameState + oGameState_FrameCountdown, FRAME_COUNTDOWN_START);
+    ST8(gameState + oGameState_SubsystemIndex, SUBSYSTEM_OVERWORLD);
+}
+
+/* start_setEventsAndFade (0x08005A28): no register results, returns to LR. */
+Next start_setEventsAndFade(void) {
+    start_events_and_fade_body();
     RETURN_TO_CALLER();
 }
 

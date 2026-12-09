@@ -29,6 +29,36 @@ Next resetPaletteScratch_802F2C8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── startScreen_init_802F530 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool c, v; } call_ZeroFillByWord_result;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clears the start screen's state block and resets the toolkit's main jump-table
+ * index to 0, which makes the game run startscreen_render_802F544 next.
+ * The wrapper call leaves r2/r3/c/v as ZeroFillByWord set them. */
+static void startScreen_clear_and_reset_index(u32 toolkit) {
+    /* eStartScreen is 0x20 bytes, zero-filled by words */
+    call_ZeroFillByWord(A_eStartScreen, 0x20);
+
+    /* Write 0 to the main jump-table index byte, selecting the render step */
+    u32 index_ptr = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    ST8(index_ptr, 0);
+}
+
+/* startScreen_init_802F530(r10 = toolkit) -> nz = Z (result 0) */
+Next startScreen_init_802F530(void) {
+    startScreen_clear_and_reset_index(R10);
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_queueOamEntryThunk_802FE28 ── */
 /* sprite_queueOamEntryThunk_802FE28 (0802FE28): forwards every argument and the
  * return address to sprite_queueOamEntry. The original pushes r4/lr, calls the

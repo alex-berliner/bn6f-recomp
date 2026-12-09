@@ -1372,6 +1372,129 @@ Next entity_RunStateHandler_8119E40(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── menu_drawChipDescription ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r5; } call_menu_getTableEntryForStateIndex_811A268_result_menu_drawChipDescription;
+/* register form: generated wrapper: menu_getTableEntryForStateIndex_811A268 has no typed C interface yet */
+static inline call_menu_getTableEntryForStateIndex_811A268_result_menu_drawChipDescription call_menu_getTableEntryForStateIndex_811A268_menu_drawChipDescription(void) {
+    GUEST_CALL(menu_getTableEntryForStateIndex_811A268);
+    return (call_menu_getTableEntryForStateIndex_811A268_result_menu_drawChipDescription){ R1, R2, R5 };
+}
+
+typedef struct { u32 r0; } call_getChip8021DA8_result;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result call_getChip8021DA8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result){ R0 };
+}
+
+/* register form: generated wrapper: sub_8119F88 has no typed C interface yet */
+static inline void call_sub_8119F88(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8119F88);
+}
+
+typedef struct { u32 r2, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_menu_drawChipDescription;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_menu_drawChipDescription call_renderTextGfx_8045F8C_menu_drawChipDescription(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_menu_drawChipDescription){ R2, R8, R9, R10, R11, R12 };
+}
+
+typedef struct {
+    u32 r4;
+    u32 r5;
+    u32 r6;
+    u32 r7;
+    u32 r10;
+    u32 r11;
+} ChipDescRegs;
+
+/* Draw the chip description in the chip-info menu.
+ * Falls back to sub_8119F88 (the "no chip" case) when there is no chip,
+ * the table entry rejects it, or the chip has no description pointer.
+ * r10/r11 come from the last text render and stay unchanged otherwise.
+ * r4-r7 are passed through unchanged: the original saves and restores them,
+ * but the call wrappers load them as arguments, so the adapter writes them back. */
+static ChipDescRegs draw_chip_description(u32 r4, u32 menu, u32 r6, u32 r7, u32 r10, u32 r11) {
+    ChipDescRegs out;
+    u32 chipId, slot, chipData, tileBase, textScript;
+    bool showEmpty = false;
+
+    out.r4 = r4;
+    out.r5 = menu;
+    out.r6 = r6;
+    out.r7 = r7;
+    out.r10 = r10;
+    out.r11 = r11;
+
+    chipId = LD16(menu + 0xE);
+    if (chipId == 0) {
+        showEmpty = true;
+    } else {
+        call_menu_getTableEntryForStateIndex_811A268_result_menu_drawChipDescription entry =
+            call_menu_getTableEntryForStateIndex_811A268_menu_drawChipDescription();
+        if (entry.r2 == 0 && entry.r1 != 0) {
+            showEmpty = true;
+        } else {
+            chipData = call_getChip8021DA8(chipId).r0;
+            if (LD32(chipData + 0x24) == 0)
+                showEmpty = true;
+        }
+    }
+
+    if (showEmpty) {
+        call_sub_8119F88(menu);
+        return out;
+    }
+
+    slot = LD8(menu + 5) << 2;
+
+    /* Clear the chip description tile area */
+    {
+        u32 offset = (chipId - 0x140) * 5 + LD8(menu + 0xC);
+        u32 dest = LD32(A_off_8119FF0 + slot);
+        tileBase = (LD32(LD32(A_off_8119FD0 + slot)) << 5) + A_vObjectTiles;
+        call_renderTextGfx_8045F8C_menu_drawChipDescription(A_chipDescClearTileBuffer, offset, dest, tileBase,
+                                   9, 5, A_dword_86B7AE0, 0);
+    }
+
+    /* Render the description text */
+    textScript = ((s32)chipId > 0xFF) ? A_TextScriptChipDesc1
+                                      : A_TextScriptChipDescriptions0;
+    {
+        u32 dest = LD32(A_off_8119FE8 + slot);
+        tileBase = (LD32(LD32(A_off_8119FD0 + slot) + 8) << 5) + A_vObjectTiles;
+        call_renderTextGfx_8045F8C_result_menu_drawChipDescription res =
+            call_renderTextGfx_8045F8C_menu_drawChipDescription(textScript, chipId & 0xFF, dest, tileBase,
+                                       9, 4, A_dword_86A5D60, 0);
+        out.r10 = res.r10;
+        out.r11 = res.r11;
+    }
+    return out;
+}
+
+/* menu_drawChipDescription(r5 = menu struct, r10) -> r5, r10, r11; r4-r7 preserved */
+Next menu_drawChipDescription(void) {
+    ChipDescRegs res = draw_chip_description(R4, R5, R6, R7, R10, R11);
+    R4 = res.r4;
+    R5 = res.r5;
+    R6 = res.r6;
+    R7 = res.r7;
+    R10 = res.r10;
+    R11 = res.r11;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8119F88 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_ZeroFillByEightWords_result_sub_8119F88;

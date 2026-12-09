@@ -224,6 +224,66 @@ Next sub_8098E6C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── start_battle_809913C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: getBattleSettingsFromList0 has no typed C interface yet */
+static inline u32 call_getBattleSettingsFromList0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getBattleSettingsFromList0);
+    return R0;
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_StartBattle_result;
+/* register form: generated wrapper: StartBattle has no typed C interface yet */
+static inline call_StartBattle_result call_StartBattle(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(StartBattle);
+    return (call_StartBattle_result){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1, r3, r4, r5, r6, r7; } call_handleDriveOutEvents_803522E_result;
+/* register form: generated wrapper: handleDriveOutEvents_803522E has no typed C interface yet */
+static inline call_handleDriveOutEvents_803522E_result call_handleDriveOutEvents_803522E(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(handleDriveOutEvents_803522E);
+    return (call_handleDriveOutEvents_803522E_result){ R1, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_start_battle_809913C;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_start_battle_809913C call_SetScreenFade_start_battle_809913C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_start_battle_809913C){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Start a battle from the battle info block at info_ptr (r5 on entry), then
+ * fade out with effect 0x2C / 0x10 when the byte at +7 is set. Battle info
+ * fields: +4 = halfword settings id, +7 = fade-out flag. */
+static void run_battle_start(u32 info_ptr, u32 start_arg) {
+    u32 settings = call_getBattleSettingsFromList0(LD16(info_ptr + 4));
+    call_StartBattle_result started = call_StartBattle(settings, 1, start_arg);
+
+    /* StartBattle returns r5, and the original reads the battle info from that
+     * register, so continue from the returned pointer. */
+    call_handleDriveOutEvents_803522E_result drive =
+        call_handleDriveOutEvents_803522E(LD16(started.r5 + 4));
+
+    if (LD8(drive.r5 + 7) != 0)
+        call_SetScreenFade_start_battle_809913C(0x2C, 0x10);
+}
+
+/* start_battle_809913C(r2 = start arg, r5 = battle info ptr) -> nothing; the
+ * original ends with mov r0, #0, so the flags are set from zero. */
+Next start_battle_809913C(void) {
+    run_battle_start(R5, R2);
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_cutsceneLoadEntry ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3; } call_DecompressTextArchiveForCutscene_result;
@@ -2492,6 +2552,121 @@ Next ow_loadEnterMapEntry(void) {
     R1 = res.r1Left;
     R2 = res.gameState;
     SET_FLAGS_NZ(0);   /* the final mov r0, #0 sets N and Z in Thumb */
+    RETURN_TO_CALLER();
+}
+
+/* ── start_resetProgressAndPetNavi ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n, c, v; } call_TestEventFlag_result_start_resetProgressAndPetNavi;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_start_resetProgressAndPetNavi call_TestEventFlag_start_resetProgressAndPetNavi(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_start_resetProgressAndPetNavi){ R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_start_resetProgressAndPetNavi;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_start_resetProgressAndPetNavi call_TestEventFlagFromImmediate_start_resetProgressAndPetNavi(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_start_resetProgressAndPetNavi){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6; } call_storeGameProgressToGameProgressBuffer_8035364_result;
+/* register form: generated wrapper: storeGameProgressToGameProgressBuffer_8035364 has no typed C interface yet */
+static inline call_storeGameProgressToGameProgressBuffer_8035364_result call_storeGameProgressToGameProgressBuffer_8035364(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(storeGameProgressToGameProgressBuffer_8035364);
+    return (call_storeGameProgressToGameProgressBuffer_8035364_result){ R4, R5, R6 };
+}
+
+typedef struct { u32 r1; bool c, v; } call_ClearEventFlag_result_start_resetProgressAndPetNavi;
+/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
+static inline call_ClearEventFlag_result_start_resetProgressAndPetNavi call_ClearEventFlag_start_resetProgressAndPetNavi(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ClearEventFlag);
+    return (call_ClearEventFlag_result_start_resetProgressAndPetNavi){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: writeCurPETNaviToS2001c04_Unk07_80010c6 has no typed C interface yet */
+static inline void call_writeCurPETNaviToS2001c04_Unk07_80010c6(void) {
+    GUEST_CALL(writeCurPETNaviToS2001c04_Unk07_80010c6);
+}
+
+typedef struct { u32 r3; } call_SetCurPETNavi_result;
+/* register form: generated wrapper: SetCurPETNavi has no typed C interface yet */
+static inline call_SetCurPETNavi_result call_SetCurPETNavi(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetCurPETNavi);
+    return (call_SetCurPETNavi_result){ R3 };
+}
+
+typedef struct { u32 r1, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_reloadCurNaviBaseStats_8120df0_result;
+/* register form: generated wrapper: reloadCurNaviBaseStats_8120df0 has no typed C interface yet */
+static inline call_reloadCurNaviBaseStats_8120df0_result call_reloadCurNaviBaseStats_8120df0(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R5 = r5;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(reloadCurNaviBaseStats_8120df0);
+    return (call_reloadCurNaviBaseStats_8120df0_result){ R1, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_resetPetNaviSetup_8033FDC_result;
+/* register form: generated wrapper: resetPetNaviSetup_8033FDC has no typed C interface yet */
+static inline call_resetPetNaviSetup_8033FDC_result call_resetPetNaviSetup_8033FDC(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(resetPetNaviSetup_8033FDC);
+    return (call_resetPetNaviSetup_8033FDC_result){ R1, R2, R3, R8, R9, R10, R11, R12 };
+}
+
+/* Reset game progress and set up the PET navi from the new-game parameter block.
+ * Parameter block fields: +0x14 navi id, +0x16 flag to test, +0x18 flag to clear. */
+static void reset_progress_and_pet_navi(u32 params_owner, u32 toolkit, u32 r8, u32 r9, u32 r11, u32 r12) {
+    u32 owner = params_owner;
+    u32 params = LD32(owner + 0x34);
+    u32 test_flag = LD16(params + 0x16);
+
+    /* If the flag is set and EVENT_120 is set, reset the saved game progress to 0x80 */
+    if (!call_TestEventFlag_start_resetProgressAndPetNavi(test_flag).z) {
+        if (!call_TestEventFlagFromImmediate_start_resetProgressAndPetNavi(1, 0x20).z) {
+            call_storeGameProgressToGameProgressBuffer_8035364_result stored =
+                call_storeGameProgressToGameProgressBuffer_8035364(0);
+            owner = stored.r5;
+            u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+            ST8(game_state + oGameState_GameProgress, 0x80);
+        }
+    }
+
+    /* Clear the event flag named in the parameter block, if any */
+    params = LD32(owner + 0x34);
+    u32 clear_flag = LD16(params + 0x18);
+    if (clear_flag != 0)
+        call_ClearEventFlag_start_resetProgressAndPetNavi(clear_flag);
+
+    /* Select the navi and reload its stats */
+    call_writeCurPETNaviToS2001c04_Unk07_80010c6();
+    call_SetCurPETNavi(LD8(params + 0x14));
+
+    call_reloadCurNaviBaseStats_8120df0_result stats =
+        call_reloadCurNaviBaseStats_8120df0(owner, r8, r9, r11, r12);
+    call_resetPetNaviSetup_8033FDC(stats.r4, stats.r5, stats.r6, stats.r7,
+                                   stats.r9, stats.r11, stats.r12);
+}
+
+/* start_resetProgressAndPetNavi(r5 = owner struct, r10 = toolkit, r8, r9, r11, r12) -> returns 0 (Z set) */
+Next start_resetProgressAndPetNavi(void) {
+    reset_progress_and_pet_navi(R5, R10, R8, R9, R11, R12);
+    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
