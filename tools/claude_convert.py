@@ -99,11 +99,16 @@ def index_sources() -> None:
             end = text.find("#undef LOAD", m.start())
             _LIFTED.setdefault(m[1], (text[m.start(): end + len("#undef LOAD")], int(m[2], 16)))
     label = re.compile(r"^(\w+)::?\s*(?://.*)?$", re.M)
-    for path in sorted((ROOT / "bn6f" / "asm").glob("*.s")):
+    # bn6f/asm first; then the rest of bn6f (maps/*/loader.s, data/dat*.s, data.s hold executed functions too),
+    # keyed by relative path because many of those files share a name
+    others = [p for p in sorted((ROOT / "bn6f").rglob("*.s"))
+              if p.parent != ROOT / "bn6f" / "asm" and "build" not in p.relative_to(ROOT / "bn6f").parts]
+    for path in sorted((ROOT / "bn6f" / "asm").glob("*.s")) + others:
+        key = str(path.relative_to(ROOT / "bn6f"))
         text = path.read_text(errors="replace")
-        _ASM_TEXT[path.name] = text
+        _ASM_TEXT[key] = text
         for m in label.finditer(text):
-            _ASM_LABELS.setdefault(m[1], (path.name, m.start()))
+            _ASM_LABELS.setdefault(m[1], (key, m.start()))
 
     def find_lifted(name: str) -> tuple[str | None, int | None]:
         found = _LIFTED.get(name)
