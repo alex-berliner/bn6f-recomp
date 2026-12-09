@@ -361,7 +361,8 @@ def bisect(st: dict[str, Any], batch: list[str], routes: list[str], blocked: str
     """Halve the installed functions that the failing routes run until one is left."""
     import coverage
     import funcindex
-    shorts = sorted(routes, key=route_frames)[:3]
+    by_cost = sorted(routes, key=route_frames)   # a step lasts as long as its slowest route: keep the cheap ones
+    shorts = [r for r in by_cost if route_frames(r) <= 2 * route_frames(by_cost[0])][:3]
     maps = coverage.load_maps(str(ROOT / "build/intervene/exec-maps-spare"))
     find = funcindex.unit_finder(funcindex.unit_ranges(funcindex.LIFTED_DIR))
     hit: set[str] = set()
