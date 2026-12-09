@@ -2293,6 +2293,62 @@ Next battleObject_dispatchCmdSpawnChild_812730C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── pet_drawBattleChipCursorOam_8127374 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_computeAndQueueOamEntry_811FA98_result_pet_drawBattleChipCursorOam_8127374;
+/* register form: generated wrapper: object_computeAndQueueOamEntry_811FA98 has no typed C interface yet */
+static inline call_object_computeAndQueueOamEntry_811FA98_result_pet_drawBattleChipCursorOam_8127374 call_object_computeAndQueueOamEntry_811FA98_pet_drawBattleChipCursorOam_8127374(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_computeAndQueueOamEntry_811FA98);
+    return (call_object_computeAndQueueOamEntry_811FA98_result_pet_drawBattleChipCursorOam_8127374){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Scrolls the cursor's x-offset by the difference of two signed fields,
+ * then queues one OAM entry for the cursor. Does nothing while the
+ * cursor's state counter is below 4. */
+static void draw_battle_chip_cursor_oam(u32 cursor) {
+    u16 state = LD16(cursor + 0x1E);
+    if (state < 4)
+        return;
+
+    s32 left = LDS8(cursor + 0xD);
+    s32 right = LDS8(cursor + 0xE);
+    s32 offset = LDS16(cursor + 0x32);
+
+    /* Each unit of difference moves the x-offset by 8 */
+    offset += (left - right) * 8;
+    u16 newOffset = (u16)offset;
+    ST16(cursor + 0x32, newOffset);
+
+    /* Attribute word: new offset in the high halfword, 0x14 in the low bits */
+    u32 attr01 = ((u32)newOffset << 16) | 0x14u;
+
+    /* 0xC24C is the literal-pool word at 081273AC (bytes 4C C2 00 00) */
+    call_object_computeAndQueueOamEntry_811FA98_pet_drawBattleChipCursorOam_8127374(attr01, 0x20002, state,
+                                                LD16(cursor + 0x24),
+                                                4, 0xC24C, 0x34);
+}
+
+/* pet_drawBattleChipCursorOam_8127374(r5 = cursor object)
+ * r4, r6 and r7 are preserved by the original (push/pop), so they are
+ * saved here and restored after the call.
+ * /* register form: the callee's argument setup overwrites r4, r6 and r7;
+ *    the original pops them back on return, so the adapter restores them. */
+Next pet_drawBattleChipCursorOam_8127374(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    draw_battle_chip_cursor_oam(R5);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_event163Progress_81273B4 ── */
 /* chatbox_event163Progress_81273B4:
  * Event-163 chatbox script handler. If the event flag is set, advance the
@@ -2378,6 +2434,145 @@ Next paintMapEventTileBlock_81273F0(void) {
     R5 = saved_r5;
     R6 = saved_r6;
     R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── petNaviIntro_812741C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_petNaviIntro_812741C;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_petNaviIntro_812741C call_GetCurPETNavi_petNaviIntro_812741C(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_petNaviIntro_812741C){ R0, R3 };
+}
+
+typedef struct { u32 r0; } call_GetCurPETNaviStatsByte_result_petNaviIntro_812741C;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_petNaviIntro_812741C call_GetCurPETNaviStatsByte_petNaviIntro_812741C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_petNaviIntro_812741C){ R0 };
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_chatbox_renderGlyphViaTable_result;
+/* register form: generated wrapper: chatbox_renderGlyphViaTable has no typed C interface yet */
+static inline call_chatbox_renderGlyphViaTable_result call_chatbox_renderGlyphViaTable(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(chatbox_renderGlyphViaTable);
+    return (call_chatbox_renderGlyphViaTable_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1; bool z, n; } call_notZero_eByte200AD04_result;
+/* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
+static inline call_notZero_eByte200AD04_result call_notZero_eByte200AD04(void) {
+    GUEST_CALL(notZero_eByte200AD04);
+    return (call_notZero_eByte200AD04_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_petNaviIntro_812741C;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_petNaviIntro_812741C call_TestEventFlagFromImmediate_petNaviIntro_812741C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_petNaviIntro_812741C){ R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Chatbox tile base for the intro text (VRAM 0x6008020). */
+#define CHATBOX_TILE_BASE 0x6008020u
+
+/* Byte offset of the stat slot inside the intro buffer. */
+#define INTRO_STAT_SLOT 8
+
+/* Chatbox renderer registers carried from one draw to the next. */
+typedef struct {
+    u32 r5;
+    u32 r6;   /* intro buffer pointer, as the renderer leaves it */
+    u32 r7;
+} ChatboxRegs_petNaviIntro_812741C;
+
+/* Reads a PET stat: GetCurPETNavi, then GetCurPETNaviStatsByte(navi, statIndex). */
+static u32 get_navi_stat(u32 statIndex) {
+    u32 navi = call_GetCurPETNavi_petNaviIntro_812741C().r0;
+    return call_GetCurPETNaviStatsByte_petNaviIntro_812741C(navi, statIndex).r0;
+}
+
+/* Draws one glyph at screen offset x and returns the renderer's r5-r7 for the next draw. */
+static ChatboxRegs_petNaviIntro_812741C draw_glyph(ChatboxRegs_petNaviIntro_812741C regs, u32 glyph, u32 x) {
+    call_chatbox_renderGlyphViaTable_result draw =
+        call_chatbox_renderGlyphViaTable(glyph, x, CHATBOX_TILE_BASE,
+                                         A_eTextScript201BF20, A_byte_2017A00,
+                                         regs.r5, regs.r6, regs.r7);
+    ChatboxRegs_petNaviIntro_812741C next = { draw.r5, draw.r6, draw.r7 };
+    return next;
+}
+
+/* Stores (stat + 1) in the intro buffer, then draws the line. */
+static ChatboxRegs_petNaviIntro_812741C draw_stat_line(ChatboxRegs_petNaviIntro_812741C regs, u32 statIndex, u32 glyph, u32 x) {
+    u32 value = get_navi_stat(statIndex) + 1;
+    ST32(regs.r6 + INTRO_STAT_SLOT, value);
+    return draw_glyph(regs, glyph, x);
+}
+
+/* The special closing line applies when the navi slot is empty, the check
+ * passes, and event 163 is set (Z set on return from the flag test). */
+static bool special_intro_applies(void) {
+    if (call_GetCurPETNavi_petNaviIntro_812741C().r0 != 0)
+        return false;
+    if (call_notZero_eByte200AD04().z)
+        return false;
+    return call_TestEventFlagFromImmediate_petNaviIntro_812741C(1, 0x63).z;
+}
+
+/* Closing-line glyph from stat 0x17, or from a lookup keyed by stat 5 when stat 0x17 is 0. */
+static u32 closing_glyph(void) {
+    u32 stat = get_navi_stat(0x17);
+    if (stat != 0)
+        return LD8(A_byte_812756C + stat);
+
+    u32 key = get_navi_stat(5);
+    for (u32 i = 0; i < 0x3A; i++) {
+        if (LD8(A_byte_81274F8 + i) == key)
+            return LD8(A_byte_8127532 + i);
+    }
+    return LD8(A_byte_8127532 + 2);
+}
+
+/* Draws the three PET stat lines and the closing line of the intro chatbox. */
+static void draw_pet_intro(u32 toolkit, ChatboxRegs_petNaviIntro_812741C regs) {
+    regs.r6 = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+
+    regs = draw_stat_line(regs, 1, 5, 0x000);
+    regs = draw_stat_line(regs, 2, 6, 0x3E0);
+    regs = draw_stat_line(regs, 3, 7, 0x7E0);
+
+    u32 glyph;
+    if (special_intro_applies())
+        glyph = 0x51;
+    else
+        glyph = closing_glyph();
+    draw_glyph(regs, glyph, 0xBE0);
+}
+
+/* petNaviIntro_812741C: the original pops r4-r7 on exit, and the renderer wrapper
+ * overwrote r4 and r6 (its arguments), so the entry values are restored here.
+ * r8-r12 are left by the last renderer call. */
+Next petNaviIntro_812741C(void) {
+    u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
+    ChatboxRegs_petNaviIntro_812741C regs = { entryR5, entryR6, entryR7 };
+    draw_pet_intro(R10, regs);
+    R4 = entryR4;
+    R5 = entryR5;
+    R6 = entryR6;
+    R7 = entryR7;
     RETURN_TO_CALLER();
 }
 

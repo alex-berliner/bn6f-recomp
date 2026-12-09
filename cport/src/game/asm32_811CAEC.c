@@ -2305,6 +2305,233 @@ Next startScreen_naviSelectTick_811ED58(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── pet_updateNaviSelectScreen_811EDB4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_CopyBackgroundTiles_PET_811EF70_result_pet_updateNaviSelectScreen_811EDB4;
+/* register form: generated wrapper: CopyBackgroundTiles_PET_811EF70 has no typed C interface yet */
+static inline call_CopyBackgroundTiles_PET_811EF70_result_pet_updateNaviSelectScreen_811EDB4 call_CopyBackgroundTiles_PET_811EF70_pet_updateNaviSelectScreen_811EDB4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles_PET_811EF70);
+    return (call_CopyBackgroundTiles_PET_811EF70_result_pet_updateNaviSelectScreen_811EDB4){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_CopyBackgroundTiles_onNaviSelect_811F54C_result_pet_updateNaviSelectScreen_811EDB4;
+/* register form: generated wrapper: CopyBackgroundTiles_onNaviSelect_811F54C has no typed C interface yet */
+static inline call_CopyBackgroundTiles_onNaviSelect_811F54C_result_pet_updateNaviSelectScreen_811EDB4 call_CopyBackgroundTiles_onNaviSelect_811F54C_pet_updateNaviSelectScreen_811EDB4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles_onNaviSelect_811F54C);
+    return (call_CopyBackgroundTiles_onNaviSelect_811F54C_result_pet_updateNaviSelectScreen_811EDB4){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_replaySpriteFrames_811F24C_result_pet_updateNaviSelectScreen_811EDB4;
+/* register form: generated wrapper: replaySpriteFrames_811F24C has no typed C interface yet */
+static inline call_replaySpriteFrames_811F24C_result_pet_updateNaviSelectScreen_811EDB4 call_replaySpriteFrames_811F24C_pet_updateNaviSelectScreen_811EDB4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(replaySpriteFrames_811F24C);
+    return (call_replaySpriteFrames_811F24C_result_pet_updateNaviSelectScreen_811EDB4){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; bool z, n; } call_IsGFXAnimActive_result;
+/* register form: generated wrapper: IsGFXAnimActive has no typed C interface yet */
+static inline call_IsGFXAnimActive_result call_IsGFXAnimActive(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsGFXAnimActive);
+    return (call_IsGFXAnimActive_result){ R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3; bool z, n, c, v; } call_IsScreenFadeActive_result;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result;
+/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+static inline call_IsButtonPressed_result call_IsButtonPressed(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsButtonPressed);
+    return (call_IsButtonPressed_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result_pet_updateNaviSelectScreen_811EDB4;
+/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
+static inline call_LoadGFXAnim_result_pet_updateNaviSelectScreen_811EDB4 call_LoadGFXAnim_pet_updateNaviSelectScreen_811EDB4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadGFXAnim);
+    return (call_LoadGFXAnim_result_pet_updateNaviSelectScreen_811EDB4){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_pet_updateNaviSelectScreen_811EDB4;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_pet_updateNaviSelectScreen_811EDB4 call_TestEventFlagFromImmediate_pet_updateNaviSelectScreen_811EDB4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_pet_updateNaviSelectScreen_811EDB4){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_pet_updateNaviSelectScreen_811EDB4;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_pet_updateNaviSelectScreen_811EDB4 call_PlaySoundEffect_pet_updateNaviSelectScreen_811EDB4(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_pet_updateNaviSelectScreen_811EDB4){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7, r10; } call_menu_moveCursorUpDown_811FA22_result;
+/* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
+static inline call_menu_moveCursorUpDown_811FA22_result call_menu_moveCursorUpDown_811FA22(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(menu_moveCursorUpDown_811FA22);
+    return (call_menu_moveCursorUpDown_811FA22_result){ R0, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r5, r7; } call_startScreen_queueFourCornerArrows_811F1B8_result_pet_updateNaviSelectScreen_811EDB4;
+/* register form: generated wrapper: startScreen_queueFourCornerArrows_811F1B8 has no typed C interface yet */
+static inline call_startScreen_queueFourCornerArrows_811F1B8_result_pet_updateNaviSelectScreen_811EDB4 call_startScreen_queueFourCornerArrows_811F1B8_pet_updateNaviSelectScreen_811EDB4(void) {
+    GUEST_CALL(startScreen_queueFourCornerArrows_811F1B8);
+    return (call_startScreen_queueFourCornerArrows_811F1B8_result_pet_updateNaviSelectScreen_811EDB4){ R5, R7 };
+}
+
+typedef struct { u32 r5, r7; } call_battle_updateCursorPulsate_811F0C8_result_pet_updateNaviSelectScreen_811EDB4;
+/* register form: generated wrapper: battle_updateCursorPulsate_811F0C8 has no typed C interface yet */
+static inline call_battle_updateCursorPulsate_811F0C8_result_pet_updateNaviSelectScreen_811EDB4 call_battle_updateCursorPulsate_811F0C8_pet_updateNaviSelectScreen_811EDB4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_updateCursorPulsate_811F0C8);
+    return (call_battle_updateCursorPulsate_811F0C8_result_pet_updateNaviSelectScreen_811EDB4){ R5, R7 };
+}
+
+/* register form: generated wrapper: petCommSaveInit_811F11C has no typed C interface yet */
+static inline void call_petCommSaveInit_811F11C_pet_updateNaviSelectScreen_811EDB4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(petCommSaveInit_811F11C);
+}
+
+/* Navi-select screen: one frame of input and drawing. Inputs: r5 = screen state, r10 = toolkit.
+ * Wrapper results carry registers that later wrapper calls take as inputs (r2, r4, r6, r7,
+ * toolkit) and the state pointer, so those are threaded through local variables. */
+
+/* Shared tail of every path: queue the corner arrows, pulse the cursor, save-init. */
+static void navi_select_finish(void) {
+    call_startScreen_queueFourCornerArrows_811F1B8_result_pet_updateNaviSelectScreen_811EDB4 arrows = call_startScreen_queueFourCornerArrows_811F1B8_pet_updateNaviSelectScreen_811EDB4();
+    call_battle_updateCursorPulsate_811F0C8_result_pet_updateNaviSelectScreen_811EDB4 pulse = call_battle_updateCursorPulsate_811F0C8_pet_updateNaviSelectScreen_811EDB4(arrows.r5);
+    call_petCommSaveInit_811F11C_pet_updateNaviSelectScreen_811EDB4(pulse.r5);
+}
+
+/* Start leaving the navi-select screen: set state 8, mark exit, load both GFX animations.
+ * Returns the state pointer as the last animation left it. */
+static u32 navi_select_open(u32 menu) {
+    ST8(menu, 8);
+    ST8(menu + 0xD, 1);
+    call_LoadGFXAnim_pet_updateNaviSelectScreen_811EDB4(A_byte_811EB04);
+    call_LoadGFXAnim_result_pet_updateNaviSelectScreen_811EDB4 second = call_LoadGFXAnim_pet_updateNaviSelectScreen_811EDB4(A_byte_811EB5C);
+    return second.r5;
+}
+
+static void navi_select_update(u32 menu, u32 toolkit) {
+    u32 r2 = 0, r4 = 0, r6 = 0, r7 = 0;
+
+    /* Redraw background tiles and sprite frames for this screen. */
+    call_CopyBackgroundTiles_PET_811EF70_result_pet_updateNaviSelectScreen_811EDB4 pet = call_CopyBackgroundTiles_PET_811EF70_pet_updateNaviSelectScreen_811EDB4(menu);
+    menu = pet.r5; r4 = pet.r4; r6 = pet.r6; r7 = pet.r7;
+    call_CopyBackgroundTiles_onNaviSelect_811F54C_result_pet_updateNaviSelectScreen_811EDB4 navi_bg = call_CopyBackgroundTiles_onNaviSelect_811F54C_pet_updateNaviSelectScreen_811EDB4(menu);
+    menu = navi_bg.r5; r4 = navi_bg.r4; r6 = navi_bg.r6; r7 = navi_bg.r7;
+    call_replaySpriteFrames_811F24C_result_pet_updateNaviSelectScreen_811EDB4 sprites = call_replaySpriteFrames_811F24C_pet_updateNaviSelectScreen_811EDB4(menu);
+    menu = sprites.r5; r2 = sprites.r2; r4 = sprites.r4; r6 = sprites.r6; r7 = sprites.r7;
+
+    /* Input is only handled once the GFX animation 0x10 has finished. */
+    call_IsGFXAnimActive_result anim = call_IsGFXAnimActive(0x10);
+    menu = anim.r5; r4 = anim.r4; r6 = anim.r6; r7 = anim.r7;
+    if (anim.z) {
+        if (LD8(menu + 9) != 0) {
+            /* Countdown still running: tick it down and skip input this frame. */
+            ST8(menu + 9, LD8(menu + 9) - 1);
+        } else {
+            call_IsScreenFadeActive_result fade = call_IsScreenFadeActive();
+            if (!fade.z) {
+                bool cursor_input = false;   /* true when the cursor needs handling below */
+
+                call_IsButtonPressed_result start_b = call_IsButtonPressed(JOYPAD_START | JOYPAD_B);
+                if (!start_b.z) {
+                    /* START or B: leave the screen. */
+                    menu = navi_select_open(menu);
+                } else {
+                    call_IsButtonPressed_result a_btn = call_IsButtonPressed(JOYPAD_A);
+                    if (a_btn.z) {
+                        /* A not pressed: only cursor movement can happen. */
+                        cursor_input = true;
+                    } else if (LD8(menu + 4) >= 8) {
+                        /* A on a non-selectable entry: leave the screen. */
+                        menu = navi_select_open(menu);
+                    } else {
+                        /* A on a valid entry: confirm the selection. */
+                        call_TestEventFlagFromImmediate_result_pet_updateNaviSelectScreen_811EDB4 flag = call_TestEventFlagFromImmediate_pet_updateNaviSelectScreen_811EDB4(0x17, 6);  /* EVENT_PET_COMM_SAVE_DISABLED */
+                        u32 cursor = LD8(menu + 4);
+                        bool cant_jack_in = !flag.z && (cursor == 6 || cursor == 7);
+                        if (cant_jack_in) {
+                            call_PlaySoundEffect_result_pet_updateNaviSelectScreen_811EDB4 snd = call_PlaySoundEffect_pet_updateNaviSelectScreen_811EDB4(SOUND_CANT_JACK_IN, r2);
+                            r2 = snd.r2; menu = snd.r5; r4 = snd.r4; r6 = snd.r6; r7 = snd.r7; toolkit = snd.r10;
+                            cursor_input = true;
+                        } else {
+                            call_PlaySoundEffect_result_pet_updateNaviSelectScreen_811EDB4 snd = call_PlaySoundEffect_pet_updateNaviSelectScreen_811EDB4(SOUND_MENU_SELECT, r2);
+                            r2 = snd.r2; menu = snd.r5; r4 = snd.r4; r6 = snd.r6; r7 = snd.r7; toolkit = snd.r10;
+                            ST8(menu, 0x10);
+                            ST8(menu + 1, 4);
+                        }
+                    }
+                }
+
+                if (cursor_input) {
+                    if (LD8(menu + 4) >= 8) {
+                        /* Bottom row: a vertical press moves to the top row. */
+                        call_IsButtonPressed_result dul = call_IsButtonPressed(JOYPAD_DOWN | JOYPAD_UP | JOYPAD_LEFT);
+                        if (!dul.z) {
+                            call_PlaySoundEffect_result_pet_updateNaviSelectScreen_811EDB4 snd = call_PlaySoundEffect_pet_updateNaviSelectScreen_811EDB4(SOUND_MENU_CUR_MOVE, r2);
+                            r2 = snd.r2; menu = snd.r5; r4 = snd.r4; r6 = snd.r6; r7 = snd.r7; toolkit = snd.r10;
+                            ST8(menu + 4, LD8(menu + 3));
+                            ST8(menu + 9, 3);
+                        }
+                    } else {
+                        call_IsButtonPressed_result right = call_IsButtonPressed(JOYPAD_RIGHT);
+                        if (!right.z) {
+                            /* RIGHT: jump to the bottom row and remember the old cursor. */
+                            call_PlaySoundEffect_result_pet_updateNaviSelectScreen_811EDB4 snd = call_PlaySoundEffect_pet_updateNaviSelectScreen_811EDB4(SOUND_MENU_CUR_MOVE, r2);
+                            r2 = snd.r2; menu = snd.r5; r4 = snd.r4; r6 = snd.r6; r7 = snd.r7; toolkit = snd.r10;
+                            ST8(menu + 3, LD8(menu + 4));
+                            ST8(menu + 4, 8);
+                            ST8(menu + 6, 0);
+                            ST8(menu + 7, 0);
+                        } else {
+                            /* Otherwise let the menu move the cursor up or down. */
+                            u32 joypad_held = LD16(LD32(toolkit + oToolkit_JoypadPtr) + oJoypad_LowSensitivityHeld);
+                            call_menu_moveCursorUpDown_811FA22_result moved =
+                                call_menu_moveCursorUpDown_811FA22(joypad_held, 8, 1, LD8(menu + 4), r4, menu, r6, r7);
+                            menu = moved.r5;
+                            ST8(menu + 4, moved.r0);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    navi_select_finish();
+}
+
+Next pet_updateNaviSelectScreen_811EDB4(void) {
+    navi_select_update(R5, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_state_tick_811EE98 ── */
 /* Floor value for the battle countdown (loaded as a 32-bit constant 0xFFFFFFE0 = -32). */
 #define COUNTDOWN_FLOOR (-32)
@@ -2360,6 +2587,110 @@ static void process_battle_state_tick(u32 state) {
  * Output r0-r3 / nz / c / v are left by CopyBackgroundTiles_onNaviSelect via GUEST_CALL. */
 Next battle_state_tick_811EE98(void) {
     process_battle_state_tick(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── pet_initNavCustMenuSubscreen_811EED0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: copyMemory_8001850 has no typed C interface yet */
+static inline void call_copyMemory_8001850(void) {
+    GUEST_CALL(copyMemory_8001850);
+}
+
+typedef struct { u32 r3, r5, r7; } call_gfxTransfer_8033978_result;
+/* register form: generated wrapper: gfxTransfer_8033978 has no typed C interface yet */
+static inline call_gfxTransfer_8033978_result call_gfxTransfer_8033978(void) {
+    GUEST_CALL(gfxTransfer_8033978);
+    return (call_gfxTransfer_8033978_result){ R3, R5, R7 };
+}
+
+typedef struct { u32 r2; } call_ClearPETMenuDataFlag_result;
+/* register form: generated wrapper: ClearPETMenuDataFlag has no typed C interface yet */
+static inline call_ClearPETMenuDataFlag_result call_ClearPETMenuDataFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ClearPETMenuDataFlag);
+    return (call_ClearPETMenuDataFlag_result){ R2 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_pet_initNavCustMenuSubscreen_811EED0;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_pet_initNavCustMenuSubscreen_811EED0 call_PlaySoundEffect_pet_initNavCustMenuSubscreen_811EED0(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_pet_initNavCustMenuSubscreen_811EED0){ R2, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; } call_GetCurPETNavi_result_pet_initNavCustMenuSubscreen_811EED0;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_pet_initNavCustMenuSubscreen_811EED0 call_GetCurPETNavi_pet_initNavCustMenuSubscreen_811EED0(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_pet_initNavCustMenuSubscreen_811EED0){ R0 };
+}
+
+typedef struct { u32 r5, r7; } call_battle_updateCursorPulsate_811F0C8_result_pet_initNavCustMenuSubscreen_811EED0;
+/* register form: generated wrapper: battle_updateCursorPulsate_811F0C8 has no typed C interface yet */
+static inline call_battle_updateCursorPulsate_811F0C8_result_pet_initNavCustMenuSubscreen_811EED0 call_battle_updateCursorPulsate_811F0C8_pet_initNavCustMenuSubscreen_811EED0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_updateCursorPulsate_811F0C8);
+    return (call_battle_updateCursorPulsate_811F0C8_result_pet_initNavCustMenuSubscreen_811EED0){ R5, R7 };
+}
+
+/* register form: generated wrapper: petCommSaveInit_811F11C has no typed C interface yet */
+static inline void call_petCommSaveInit_811F11C_pet_initNavCustMenuSubscreen_811EED0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(petCommSaveInit_811F11C);
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_CopyBackgroundTiles_PET_811EF70_result_pet_initNavCustMenuSubscreen_811EED0;
+/* register form: generated wrapper: CopyBackgroundTiles_PET_811EF70 has no typed C interface yet */
+static inline call_CopyBackgroundTiles_PET_811EF70_result_pet_initNavCustMenuSubscreen_811EED0 call_CopyBackgroundTiles_PET_811EF70_pet_initNavCustMenuSubscreen_811EED0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles_PET_811EF70);
+    return (call_CopyBackgroundTiles_PET_811EF70_result_pet_initNavCustMenuSubscreen_811EED0){ R4, R5, R6, R7 };
+}
+
+/* Sets up the PET nav-cust menu subscreen: reload graphics, play the unselect
+ * sound, mark the menu object, then refresh its cursor and background.
+ * The object pointer is kept in r5 and returned by most callees, so it is
+ * tracked through each call. The final r5 and r7 are left by the last call. */
+static void init_nav_cust_menu_subscreen(void) {
+    u32 menu;
+
+    call_copyMemory_8001850();
+
+    menu = call_gfxTransfer_8033978().r5;
+
+    /* ClearPETMenuDataFlag's r2 result is the r2 input of PlaySoundEffect. */
+    call_ClearPETMenuDataFlag_result cleared = call_ClearPETMenuDataFlag(1);
+    menu = call_PlaySoundEffect_pet_initNavCustMenuSubscreen_811EED0(SOUND_UNSELECT_7C, cleared.r2).r5;
+
+    call_TestEventFlagFromImmediate_result flag =
+        call_TestEventFlagFromImmediate(1, EVENT_163);
+    if (!flag.z) {
+        /* Both branches of the original rejoin at the same label, so the
+         * navi value is unused; the call is kept for its side effects. */
+        call_GetCurPETNavi_pet_initNavCustMenuSubscreen_811EED0();
+    }
+
+    ST8(menu + 1, 8);
+
+    menu = call_battle_updateCursorPulsate_811F0C8_pet_initNavCustMenuSubscreen_811EED0(menu).r5;
+    call_petCommSaveInit_811F11C_pet_initNavCustMenuSubscreen_811EED0(menu);
+    call_CopyBackgroundTiles_PET_811EF70_pet_initNavCustMenuSubscreen_811EED0(menu);
+}
+
+Next pet_initNavCustMenuSubscreen_811EED0(void) {
+    init_nav_cust_menu_subscreen();
     RETURN_TO_CALLER();
 }
 
@@ -5358,6 +5689,56 @@ Next sub_81206C4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── pack_installChipFolderFromChipList ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_pack_addChipByIdSetLibraryFlag_8021B2A_result;
+/* register form: generated wrapper: pack_addChipByIdSetLibraryFlag_8021B2A has no typed C interface yet */
+static inline call_pack_addChipByIdSetLibraryFlag_8021B2A_result call_pack_addChipByIdSetLibraryFlag_8021B2A(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(pack_addChipByIdSetLibraryFlag_8021B2A);
+    return (call_pack_addChipByIdSetLibraryFlag_8021B2A_result){ R3, R4, R5, R6, R7 };
+}
+
+#define FOLDER_CHIP_COUNT      30
+#define FOLDER_SIZE_BYTES      (FOLDER_CHIP_COUNT * 2)   /* one halfword per chip */
+#define CHIP_LIST_ENTRY_SIZE   0x20
+#define CHIP_LIST_ID_CODE      0x1C   /* bits 0-6: chip code, bits 7-15: chip ID */
+
+/* Give the player every chip in a 30-entry chip list (one copy each, marked in
+ * the library). If the byte at params+2 is zero, the list is also written into
+ * the chip folder numbered folderIndex. Entries with chip ID 0 are skipped, and
+ * their folder slot is left as it was. */
+static void install_chip_folder(u32 chipList, u32 folderIndex, u32 params, u32 toolkit) {
+    u32 folderSlot = LD32(toolkit + oToolkit_S_Chip_2002178_Ptr)
+                     + folderIndex * FOLDER_SIZE_BYTES;
+    u32 entry = chipList;
+
+    for (int i = 0; i < FOLDER_CHIP_COUNT; i++) {
+        u32 idAndCode = LD32(entry + CHIP_LIST_ID_CODE);
+        u32 chipId = (idAndCode >> 7) & 0x1FF;
+        u32 chipCode = idAndCode & 0x7F;
+
+        if (chipId != 0) {
+            if (LD8(params + 2) == 0) {
+                /* folder format: code in the high bits, ID in the low 9 */
+                ST16(folderSlot, (chipCode << 9) | chipId);
+            }
+            call_pack_addChipByIdSetLibraryFlag_8021B2A(chipId, chipCode, 1);
+        }
+
+        folderSlot += 2;
+        entry += CHIP_LIST_ENTRY_SIZE;
+    }
+}
+
+/* pack_installChipFolderFromChipList(r0 = chip list, r1 = folder index, r5 = params, r10 = toolkit) */
+Next pack_installChipFolderFromChipList(void) {
+    install_chip_folder(R0, R1, R5, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── countEventFlagChips_81207F8 ── */
 /* Register layout for the event-flag table (per iteration):
  *   [0] base flag 1, [2] base flag 2, [4] base flag 3, [6] entry count */
@@ -5969,6 +6350,151 @@ Next battleObject_advanceAnimTableBy0xFF_8120CC8(void) {
     R0 = res.index;
     R1 = res.byte;
     SET_FLAGS_CMP(res.tested, 0xFF);
+    RETURN_TO_CALLER();
+}
+
+/* ── petNaviTryGiveElementFolder_8120D10 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_petNaviTryGiveElementFolder_8120D10;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_petNaviTryGiveElementFolder_8120D10 call_GetCurPETNavi_petNaviTryGiveElementFolder_8120D10(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_petNaviTryGiveElementFolder_8120D10){ R0, R3 };
+}
+
+typedef struct { u32 r0; } call_GetCurPETNaviStatsByte_result_petNaviTryGiveElementFolder_8120D10;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_petNaviTryGiveElementFolder_8120D10 call_GetCurPETNaviStatsByte_petNaviTryGiveElementFolder_8120D10(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_petNaviTryGiveElementFolder_8120D10){ R0 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r6; } call_countNaviFolderChipsWithElement_8120AE8_result;
+/* register form: generated wrapper: countNaviFolderChipsWithElement_8120AE8 has no typed C interface yet */
+static inline call_countNaviFolderChipsWithElement_8120AE8_result call_countNaviFolderChipsWithElement_8120AE8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(countNaviFolderChipsWithElement_8120AE8);
+    return (call_countNaviFolderChipsWithElement_8120AE8_result){ R0, R2, R3, R4, R6 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_GiveFolder_result;
+/* register form: generated wrapper: GiveFolder has no typed C interface yet */
+static inline call_GiveFolder_result call_GiveFolder(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GiveFolder);
+    return (call_GiveFolder_result){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0; } call_isFolderSlotInUse_81377EC_result;
+/* register form: generated wrapper: isFolderSlotInUse_81377EC has no typed C interface yet */
+static inline call_isFolderSlotInUse_81377EC_result call_isFolderSlotInUse_81377EC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(isFolderSlotInUse_81377EC);
+    return (call_isFolderSlotInUse_81377EC_result){ R0 };
+}
+
+/* register form: generated wrapper: get_sChipEntryAt has no typed C interface yet */
+static inline u32 call_get_sChipEntryAt(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(get_sChipEntryAt);
+    return R0;
+}
+
+typedef struct { u32 r3, r4, r5, r6; bool z, n; } call_petNaviCheckElementChipLimits_result;
+/* register form: generated wrapper: petNaviCheckElementChipLimits has no typed C interface yet */
+static inline call_petNaviCheckElementChipLimits_result call_petNaviCheckElementChipLimits(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(petNaviCheckElementChipLimits);
+    return (call_petNaviCheckElementChipLimits_result){ R3, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3; } call_SetCurPETNaviStatsByte_result_petNaviTryGiveElementFolder_8120D10;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_petNaviTryGiveElementFolder_8120D10 call_SetCurPETNaviStatsByte_petNaviTryGiveElementFolder_8120D10(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_petNaviTryGiveElementFolder_8120D10){ R2, R3 };
+}
+
+/* Result codes returned in r1 (0 means nothing needed doing). */
+enum {
+    ELEMENT_FOLDER_NOT_NEEDED = 0,
+    ELEMENT_FOLDER_KEPT       = 0x0F,  /* the folder is already held and was left as is */
+    ELEMENT_FOLDER_GIVEN      = 0x10,  /* the folder was handed out */
+    ELEMENT_FOLDER_REGIVEN    = 0x11   /* the held folder failed the chip check, so it was given again */
+};
+
+#define ELEMENT_FOLDER_ID          0x22
+#define FOLDER_SLOT_COUNT          3
+#define NAVI_STAT_ELEMENT1_LIMIT   0x0B
+#define NAVI_STAT_ELEMENT2_LIMIT   0x0C
+#define NAVI_STAT_ELEMENT_FOLDER   0x2D  /* folder slot holding the element folder */
+#define S2001C04_FOLDER_COUNT      5
+
+/* True if the navi's folder has more chips of this element than its stat allows. */
+static bool exceeds_element_limit(u32 navi, u32 limit_stat, u32 element) {
+    s32 limit = (s32)call_GetCurPETNaviStatsByte_petNaviTryGiveElementFolder_8120D10(navi, limit_stat).r0;
+    s32 count = (s32)call_countNaviFolderChipsWithElement_8120AE8(element).r0;
+    return count > limit;
+}
+
+static u32 folder_count(u32 toolkit) {
+    return LD8(LD32(toolkit + oToolkit_S2001c04_Ptr) + S2001C04_FOLDER_COUNT);
+}
+
+/* Hand out the element folder and return the slot it went into (the newest one). */
+static u32 give_element_folder(u32 toolkit) {
+    call_GiveFolder(ELEMENT_FOLDER_ID);
+    return folder_count(toolkit) - 1;
+}
+
+/* True if the folder in this slot fails the element chip limit check (Z clear). */
+static bool held_folder_fails_check(u32 slot) {
+    u32 entry = call_get_sChipEntryAt(slot);
+    call_petNaviCheckElementChipLimits_result check = call_petNaviCheckElementChipLimits(entry);
+    return !check.z;
+}
+
+/* If the current PET navi's folder is over either element chip limit, make sure
+ * it has the element folder and record which slot that folder is in.
+ * A nonzero skip_check keeps an already held folder without checking its chips. */
+static u32 try_give_element_folder(u32 skip_check, u32 toolkit) {
+    u32 navi = call_GetCurPETNavi_petNaviTryGiveElementFolder_8120D10().r0;
+    u32 result;
+    u32 slot;
+
+    if (!exceeds_element_limit(navi, NAVI_STAT_ELEMENT1_LIMIT, 1) &&
+        !exceeds_element_limit(navi, NAVI_STAT_ELEMENT2_LIMIT, 2))
+        return ELEMENT_FOLDER_NOT_NEEDED;
+
+    result = ELEMENT_FOLDER_KEPT;
+    if (folder_count(toolkit) == 1) {
+        result = ELEMENT_FOLDER_GIVEN;
+        slot = give_element_folder(toolkit);
+    } else {
+        /* slot of the element folder if it is already held */
+        slot = call_isFolderSlotInUse_81377EC(ELEMENT_FOLDER_ID).r0;
+        if ((s32)slot >= FOLDER_SLOT_COUNT) {
+            result = ELEMENT_FOLDER_GIVEN;
+            slot = give_element_folder(toolkit);
+        } else if (skip_check == 0 && held_folder_fails_check(slot)) {
+            result = ELEMENT_FOLDER_REGIVEN;
+            slot = give_element_folder(toolkit);
+        }
+    }
+
+    call_SetCurPETNaviStatsByte_petNaviTryGiveElementFolder_8120D10(navi, NAVI_STAT_ELEMENT_FOLDER, slot);
+    return result;
+}
+
+/* petNaviTryGiveElementFolder_8120D10(r0 = skip chip check) -> r1 = result code, flags */
+Next petNaviTryGiveElementFolder_8120D10(void) {
+    R1 = try_give_element_folder(R0, R10);
+    SET_FLAGS_ADD(R1, 0);  /* N/Z from the result, C and V clear */
     RETURN_TO_CALLER();
 }
 

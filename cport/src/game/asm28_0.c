@@ -567,6 +567,84 @@ Next camera_followOverworldPlayer(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── pet_endState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_doPETEffect_8033fc0_result_pet_endState;
+/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
+static inline call_doPETEffect_8033fc0_result_pet_endState call_doPETEffect_8033fc0_pet_endState(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(doPETEffect_8033fc0);
+    return (call_doPETEffect_8033fc0_result_pet_endState){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r5; } call_sub_8003984_result;
+/* register form: generated wrapper: sub_8003984 has no typed C interface yet */
+static inline call_sub_8003984_result call_sub_8003984(void) {
+    GUEST_CALL(sub_8003984);
+    return (call_sub_8003984_result){ R1, R5 };
+}
+
+typedef struct { u32 r5; } call_e_setFlag2001010Bit7_result;
+/* register form: generated wrapper: e_setFlag2001010Bit7 has no typed C interface yet */
+static inline call_e_setFlag2001010Bit7_result call_e_setFlag2001010Bit7(void) {
+    GUEST_CALL(e_setFlag2001010Bit7);
+    return (call_e_setFlag2001010Bit7_result){ R5 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_result_pet_endState;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_pet_endState call_chatbox_runScript_pet_endState(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_pet_endState){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_battle_resetEStructRecords_8046664_result;
+/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
+static inline call_battle_resetEStructRecords_8046664_result call_battle_resetEStructRecords_8046664(void) {
+    GUEST_CALL(battle_resetEStructRecords_8046664);
+    return (call_battle_resetEStructRecords_8046664_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* pet_endState (0809AAB8): end-of-PET-screen cleanup.
+ * Runs the PET effect and battle-state setup calls, shows the end-of-battle
+ * text script, resets the E-struct records, then clears the byte at
+ * record->+8. Returns the registers the callers see afterwards. */
+typedef struct {
+    u32 r1, r2, r3, r5;
+} PetEndStateResult;
+
+static PetEndStateResult end_pet_state(u32 r2, u32 entry_r5) {
+    call_doPETEffect_8033fc0_pet_endState(0, r2);
+    call_sub_8003984();
+    call_e_setFlag2001010Bit7();
+    call_chatbox_runScript_pet_endState(A_eTextScript2033404, 0xA);
+
+    call_battle_resetEStructRecords_8046664_result reset = call_battle_resetEStructRecords_8046664();
+    ST8(reset.r5 + 8, 0);
+
+    /* The original pops r5 back to its entry value, so the caller's r5 is unchanged. */
+    PetEndStateResult result;
+    result.r1 = reset.r1;
+    result.r2 = reset.r2;
+    result.r3 = reset.r3;
+    result.r5 = entry_r5;
+    return result;
+}
+
+/* pet_endState(r2 = doPETEffect argument, r5 = preserved base) -> r1 r2 r3 r5, nz */
+Next pet_endState(void) {
+    PetEndStateResult res = end_pet_state(R2, R5);
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    R5 = res.r5;
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_stepScriptAdvance ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
@@ -1374,6 +1452,59 @@ Next sub_809AF7C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_setupCoordTriggerRequest ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r5, r7, r8, r9, r10, r11, r12; } call_checkCoordinateTrigger_8031a7a_result;
+/* register form: generated wrapper: checkCoordinateTrigger_8031a7a has no typed C interface yet */
+static inline call_checkCoordinateTrigger_8031a7a_result call_checkCoordinateTrigger_8031a7a(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(checkCoordinateTrigger_8031a7a);
+    return (call_checkCoordinateTrigger_8031a7a_result){ R0, R2, R3, R5, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Offsets in the overworld player object */
+#define PLAYER_COORDS      0x1C    /* start of the position vector */
+#define PLAYER_Z           0x24    /* height, 16.16 fixed point */
+
+/* Offsets in the request block being filled in */
+#define REQUEST_BYTE_4     0x04
+#define REQUEST_BYTE_5     0x05
+#define REQUEST_VARIANT    0x06
+#define REQUEST_HALF_18    0x18
+#define REQUEST_HALF_1A    0x1A
+
+#define FIRST_TRIGGER_ID   0xC0    /* trigger id that maps to table entry 0 */
+#define HIGH_GROUND_Z      0x3C
+
+/* Fill in a request based on the coordinate trigger the player is standing on.
+ * Returns the player's integer height (the original leaves it in r1). */
+static s32 setup_coord_trigger_request(u32 toolkit, u32 request) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    u32 trigger_id = call_checkCoordinateTrigger_8031a7a(player + PLAYER_COORDS).r0;
+
+    ST8(request + REQUEST_BYTE_4, LD8(A_dword_809B050 + (trigger_id - FIRST_TRIGGER_ID)));
+    ST8(request + REQUEST_BYTE_5, 0x1A);
+
+    /* the variant and its parameter depend on how high the player is */
+    player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    s32 height = (s32)LD32(player + PLAYER_Z) >> 16;
+    bool is_high = height >= HIGH_GROUND_Z;
+
+    ST8(request + REQUEST_VARIANT, is_high ? 2 : 3);
+    ST16(request + REQUEST_HALF_1A, is_high ? 0 : 0x18);
+    ST16(request + REQUEST_HALF_18, 0xFFFF);
+
+    return height;
+}
+
+/* ow_setupCoordTriggerRequest(r5 = request, r10 = toolkit) -> r1 = player height, Z set */
+Next ow_setupCoordTriggerRequest(void) {
+    R1 = (u32)setup_coord_trigger_request(R10, R5);
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_beastTransformStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_ow_beastTransformStep;
@@ -1632,6 +1763,39 @@ static u32 apply_step_anim_table(u32 dst, u32 player) {
 
 Next owPlayer_applyStepAnimTable(void) {
     R0 = apply_step_anim_table(R5, R10);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_storeFacingDir4to7 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */
+static inline u32 call_GetOWPlayerFacingDirection(void) {
+    GUEST_CALL(GetOWPlayerFacingDirection);
+    return R0;
+}
+
+/* ow_storeFacingDir4to7: 0809B7EC-0809B800 THUMB, bn6f asm28_0.s:3472
+ *
+ * Reads the overworld player's facing direction, rotates it by 4 steps
+ * (mod 8), and stores the result as a byte at offset 5 of the object
+ * whose base address is in r5. Returns 0 (r0), with r1 left as 7.
+ */
+#define OW_FACING_STORE_OFFSET 5
+#define OW_FACING_MASK         7
+#define OW_FACING_ROTATE       4
+
+static void store_facing_dir_4to7(u32 object) {
+    u32 facing = call_GetOWPlayerFacingDirection();
+    u32 rotated = (facing + OW_FACING_ROTATE) & OW_FACING_MASK;
+    ST8(object + OW_FACING_STORE_OFFSET, (u8)rotated);
+}
+
+/* ow_storeFacingDir4to7(r5 = object base) -> r0 = 0, r1 = 7, Z set */
+Next ow_storeFacingDir4to7(void) {
+    store_facing_dir_4to7(R5);
+    R1 = OW_FACING_MASK;
+    R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1895,6 +2059,178 @@ Next cutscene_addPhaseTableStepToXY_809B9EC(void) {
     R2 = step.dy;
     R3 = step.y;
     R6 = step.obj;
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_warpTableSpawnAndTeleport ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_ow_warpTableSpawnAndTeleport;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_ow_warpTableSpawnAndTeleport call_TestEventFlagFromImmediate_ow_warpTableSpawnAndTeleport(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_ow_warpTableSpawnAndTeleport){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6; } call_SpawnOverworldMapObject_result_ow_warpTableSpawnAndTeleport;
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline call_SpawnOverworldMapObject_result_ow_warpTableSpawnAndTeleport call_SpawnOverworldMapObject_ow_warpTableSpawnAndTeleport(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+    return (call_SpawnOverworldMapObject_result_ow_warpTableSpawnAndTeleport){ R2, R4, R5, R6 };
+}
+
+typedef struct { u32 r3; } call_SetEventFlagFromImmediate_result;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate_ow_warpTableSpawnAndTeleport(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result){ R3 };
+}
+
+typedef struct { u32 r3; } call_ClearEventFlag_result_ow_warpTableSpawnAndTeleport;
+/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
+static inline call_ClearEventFlag_result_ow_warpTableSpawnAndTeleport call_ClearEventFlag_ow_warpTableSpawnAndTeleport(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ClearEventFlag);
+    return (call_ClearEventFlag_result_ow_warpTableSpawnAndTeleport){ R3 };
+}
+
+/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
+static inline void call_camera_writeUnk03_14_80301b2_ow_warpTableSpawnAndTeleport(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(camera_writeUnk03_14_80301b2);
+}
+
+typedef struct { u32 r3; } call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result;
+/* register form: generated wrapper: owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4 has no typed C interface yet */
+static inline call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_ow_warpTableSpawnAndTeleport(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4);
+    return (call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result){ R3 };
+}
+
+#define TOOLKIT_GAME_STATE_PTR_ow_warpTableSpawnAndTeleport  0x3C
+
+/* Game state fields */
+#define GAME_STATE_MAP_PAIR     0x04   /* current map group/number, as a halfword */
+#define GAME_STATE_PREV_MAP     0x0C   /* map group/number halfword that was left */
+#define GAME_STATE_PLAYER_X     0x24
+#define GAME_STATE_PLAYER_Y     0x28
+#define GAME_STATE_PLAYER_Z     0x2C
+
+/* The object running the warp (r5) */
+#define WARPER_ENTRY_INDEX      0x08
+#define WARPER_TIMER            0x14
+#define WARPER_DATA             0x70
+
+/* Warp work data, inside the warper object */
+#define WARP_X                  0x00
+#define WARP_Y                  0x04
+#define WARP_Z                  0x08
+#define WARP_HALF_PARAM         0x0C
+#define WARP_MAP_OBJECT         0x10
+#define WARP_PARAM_E            0x14
+#define WARP_ENTRY_PTR          0x1C
+
+/* Warp table (byte_809BA30) */
+#define WARP_ENTRY_SIZE         0x14
+#define WARP_ENTRY_COUNT        0x10
+#define ENTRY_X                 0x00
+#define ENTRY_Y                 0x02
+#define ENTRY_Z                 0x04
+#define ENTRY_PARAM_6           0x06
+#define ENTRY_PARAM_E           0x0E
+#define ENTRY_CLEAR_FLAG        0x10
+
+/* Route table (byte_809BE6C): { u16 previous map, u16 current map } per warp entry */
+#define ROUTE_SIZE              4
+#define ROUTE_PREV_MAP          0
+#define ROUTE_CUR_MAP           2
+
+/* Find which warp entry matches the map transition that just happened. */
+static u32 find_warp_index(u32 toolkit) {
+    u32 game_state = LD32(toolkit + TOOLKIT_GAME_STATE_PTR_ow_warpTableSpawnAndTeleport);
+    u32 prev_map = LD16(game_state + GAME_STATE_PREV_MAP);
+    u32 cur_map = LD16(game_state + GAME_STATE_MAP_PAIR);
+    u32 route = A_byte_809BE6C;
+    u32 index = 0;
+
+    while (LD16(route + ROUTE_CUR_MAP) != cur_map || LD16(route + ROUTE_PREV_MAP) != prev_map) {
+        route += ROUTE_SIZE;
+        index++;
+    }
+    return index;
+}
+
+/* Spawn the warp's map object, set up the warp work data and point the camera at it. */
+static void spawn_warp_object(u32 warper, u32 index) {
+    u32 warp = warper + WARPER_DATA;
+    u32 entry = A_byte_809BA30 + index * WARP_ENTRY_SIZE;
+    ST32(warp + WARP_ENTRY_PTR, entry);
+
+    /* 16.16 fixed-point position */
+    u32 x = (u32)LDS16(entry + ENTRY_X) << 16;
+    ST32(warp + WARP_X, x);
+    u32 y = (u32)LDS16(entry + ENTRY_Y) << 16;
+    ST32(warp + WARP_Y, y);
+    u32 z = (u32)LDS16(entry + ENTRY_Z) << 16;
+    ST32(warp + WARP_Z, z);
+    u32 half_param = LD16(entry + ENTRY_PARAM_6) >> 1;
+    ST32(warp + WARP_HALF_PARAM, half_param);
+
+    u32 map_object = call_SpawnOverworldMapObject_ow_warpTableSpawnAndTeleport(0xC, x, y, z, half_param).r5;
+    ST32(warp + WARP_MAP_OBJECT, map_object);
+    ST32(warp + WARP_PARAM_E, LD16(entry + ENTRY_PARAM_E));
+    ST32(warper + WARPER_TIMER, 0);
+
+    call_SetEventFlagFromImmediate_ow_warpTableSpawnAndTeleport(0, 0x38);    /* EVENT_38 */
+    call_SetEventFlagFromImmediate_ow_warpTableSpawnAndTeleport(0, 0x39);    /* EVENT_39 */
+
+    u32 flag_to_clear = LD16(entry + ENTRY_CLEAR_FLAG);
+    if (flag_to_clear != 0)
+        call_ClearEventFlag_ow_warpTableSpawnAndTeleport(flag_to_clear);
+
+    call_camera_writeUnk03_14_80301b2_ow_warpTableSpawnAndTeleport(1, warp);
+}
+
+/* Pick the warp entry (forced to 3 while EVENT_128 is set), spawn its object if
+ * the index is valid, then place the player at the saved coordinates. */
+static void warp_spawn_and_teleport(u32 warper, u32 toolkit) {
+    u32 index;
+    if (!call_TestEventFlagFromImmediate_ow_warpTableSpawnAndTeleport(1, 0x28).z)    /* EVENT_128 */
+        index = 3;
+    else
+        index = find_warp_index(toolkit);
+    ST8(warper + WARPER_ENTRY_INDEX, index);
+
+    if ((s32)index < WARP_ENTRY_COUNT)
+        spawn_warp_object(warper, index);
+
+    u32 game_state = LD32(toolkit + TOOLKIT_GAME_STATE_PTR_ow_warpTableSpawnAndTeleport);
+    call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_ow_warpTableSpawnAndTeleport(
+        LD32(game_state + GAME_STATE_PLAYER_X),
+        LD32(game_state + GAME_STATE_PLAYER_Y),
+        LD32(game_state + GAME_STATE_PLAYER_Z));
+}
+
+/* ow_warpTableSpawnAndTeleport(r5 = warper object, r10 = toolkit); r4-r6 are preserved */
+Next ow_warpTableSpawnAndTeleport(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
+    warp_spawn_and_teleport(R5, R10);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 

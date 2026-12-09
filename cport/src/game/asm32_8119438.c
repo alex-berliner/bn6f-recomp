@@ -661,6 +661,75 @@ Next sprite_setUnk0x2cFromLoader_81198E8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── renderTextPair ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_renderTextPair;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_renderTextPair call_renderTextGfx_8045F8C_renderTextPair(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_renderTextPair){ R0, R8, R9, R10, R11, R12 };
+}
+
+/* renderTextPair: 081199E4-08119A48 THUMB, bn6f asm32.s:24817
+ * Clears the result slot of the text block (r5), renders two text scripts,
+ * and stores the second render's result at +0x14 and zero at +0x18.
+ * The original pushes and pops r4-r7, so the adapter restores them. */
+
+/* Registers the original saves and restores around the renders. */
+typedef struct {
+    u32 r4, r5, r6, r7;
+} TextPairRegs;
+
+/* Takes the entry registers, returns them with the same contract.
+ * r5 is the text block and r6 is the font data. r4 and r7 are not
+ * touched here; the adapter puts the entry values back. */
+static TextPairRegs render_text_pair(TextPairRegs entry) {
+    u32 textBlock = entry.r5;
+    u32 fontData = entry.r6;
+
+    ST32(textBlock + 0x10, 0);
+
+    /* First line width: 10 by default, or the halfword at +0x1C of the
+     * font data when the flag byte at +4 of the text block is nonzero. */
+    u32 firstWidth = 0xA;
+    if (LD8(textBlock + 4) != 0)
+        firstWidth = LD16(fontData + 0x1C);
+
+    call_renderTextGfx_8045F8C_renderTextPair(A_eTextScript201D280, firstWidth, A_byte_201B200, 0x600B800,
+                               0xA, 1, A_dword_86A5D60, 0);
+
+    /* Second line always uses the halfword at +0x1C of the font data. */
+    u32 secondWidth = LD16(fontData + 0x1C);
+    call_renderTextGfx_8045F8C_result_renderTextPair second =
+        call_renderTextGfx_8045F8C_renderTextPair(A_TextScript873EA50, secondWidth, A_byte_201B480,
+                                   0x600BA80, 0xA, 1, A_dword_86A5D60, 0);
+
+    ST32(textBlock + 0x14, second.r0);
+    ST32(textBlock + 0x18, 0);
+
+    return entry;
+}
+
+/* renderTextPair(r4-r7 preserved, r5 = text block, r6 = font data).
+ * The render calls overwrite r4-r7, so the entry values are written back. */
+Next renderTextPair(void) {
+    TextPairRegs entry = { R4, R5, R6, R7 };
+    TextPairRegs out = render_text_pair(entry);
+    R4 = out.r4;
+    R5 = out.r5;
+    R6 = out.r6;
+    R7 = out.r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_beastSpAdvanceAndDrawTiles_8119A48 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
@@ -1073,6 +1142,73 @@ Next object_setSpritePosition_8119BE8(void) {
         R5 = savedR5;      /* original restores the caller's r5 via pop */
     }
 
+    RETURN_TO_CALLER();
+}
+
+/* ── pet_getStatusIconIndex ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_pet_getStatusIconIndex;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_pet_getStatusIconIndex call_GetCurPETNavi_pet_getStatusIconIndex(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_pet_getStatusIconIndex){ R0, R3 };
+}
+
+typedef struct { u32 r1; bool z, n; } call_notZero_eByte200AD04_result_pet_getStatusIconIndex;
+/* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
+static inline call_notZero_eByte200AD04_result_pet_getStatusIconIndex call_notZero_eByte200AD04_pet_getStatusIconIndex(void) {
+    GUEST_CALL(notZero_eByte200AD04);
+    return (call_notZero_eByte200AD04_result_pet_getStatusIconIndex){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0; } call_GetCurPETNaviStatsByte_result_pet_getStatusIconIndex;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_pet_getStatusIconIndex call_GetCurPETNaviStatsByte_pet_getStatusIconIndex(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_pet_getStatusIconIndex){ R0 };
+}
+
+/* register form: generated wrapper: pet_GetNaviStatsBaseOrEmpty_8119C58 has no typed C interface yet */
+static inline u32 call_pet_GetNaviStatsBaseOrEmpty_8119C58(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(pet_GetNaviStatsBaseOrEmpty_8119C58);
+    return R0;
+}
+
+/* pet_getStatusIconIndex: 08119C08-08119C58
+ * Returns the status-icon index for the active PET navi.
+ *
+ * Uses the stats-byte path only when a navi is present and the
+ * notZero check passes; every other case uses index 0. */
+
+/* Index derived from the navi's stats byte (0x10 selects the field).
+ * A nonzero stat maps to stat * 5 + 0x12. A zero stat falls back to
+ * the first entry of the byte_80203EA table. */
+static u32 status_index_from_stats(void) {
+    u32 stat = call_GetCurPETNaviStatsByte_pet_getStatusIconIndex(0, 0x10).r0;
+
+    if (stat != 0)
+        return stat * 5 + 0x12;
+
+    /* stat is 0 here, so this reads the table at offset 0 */
+    return LD8(A_byte_80203EA);
+}
+
+static u32 pet_status_icon_index(void) {
+    u32 index = 0;
+
+    /* With a navi present, or when notZero fails, the index is 0.
+     * notZero is only consulted when no navi is present. */
+    if (call_GetCurPETNavi_pet_getStatusIconIndex().r0 == 0 && call_notZero_eByte200AD04_pet_getStatusIconIndex().z)
+        index = status_index_from_stats();
+
+    return call_pet_GetNaviStatsBaseOrEmpty_8119C58(index);
+}
+
+Next pet_getStatusIconIndex(void) {
+    R0 = pet_status_icon_index();
     RETURN_TO_CALLER();
 }
 

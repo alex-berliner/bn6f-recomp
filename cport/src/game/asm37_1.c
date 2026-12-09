@@ -95,6 +95,47 @@ Next battle_getAIDataVersionFields_81418E4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_setWarpTrigger ── */
+/* Warp trigger table: 8 bytes per entry, two 32-bit offsets (dx, dy) added to the position. */
+
+/* Sets the warp trigger from the position (x, y, z) and table entry 'index', using the
+ * map group and number from the game state. Returns the adjusted y (the original's r1). */
+static u32 set_warp_trigger(u32 x, u32 y, u32 z, u32 index, u32 toolkit) {
+    u32 base = A_eStruct2001010;
+    u32 entry = A_byte_8141958 + (index << 3);
+    u32 game_state;
+
+    /* Offset the trigger position by the table entry. */
+    x += LD32(entry);
+    y += LD32(entry + 4);
+
+    /* Store the trigger position and its index. */
+    ST32(base + 0x1C, x);
+    ST32(base + 0x20, y);
+    ST32(base + 0x24, z);
+    ST8(base + 0x1B, index);
+
+    /* Record the current map group and number, and clear the third byte. */
+    game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    ST8(base + 0x18, LD8(game_state + oGameState_MapGroup));
+    ST8(base + 0x19, LD8(game_state + oGameState_MapNumber));
+    ST8(base + 0x1A, 0);
+
+    /* Set the trigger's fixed parameters (0x0C, 0x08, 0xFF, 0xFF). */
+    ST8(base + 0x28, 0x0C);
+    ST8(base + 0x29, 0x08);
+    ST8(base + 0x2A, 0xFF);
+    ST8(base + 0x2B, 0xFF);
+
+    return y;
+}
+
+/* ow_setWarpTrigger(r0 = x, r1 = y, r2 = z, r3 = index, r10 = toolkit) -> r1 */
+Next ow_setWarpTrigger(void) {
+    R1 = set_warp_trigger(R0, R1, R2, R3, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_performBeastOutBattleAiTick_81419A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; bool z, n; } call_pet_testIsMapGroupAllowed_8141AA8_result;

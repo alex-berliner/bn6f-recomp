@@ -694,6 +694,270 @@ Next sub_800BF88(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── panel_800BFC4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_battle_isPaused_result;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result call_battle_isPaused(void) {
+    GUEST_CALL(battle_isPaused);
+    return (call_battle_isPaused_result){ R0, R1 };
+}
+
+typedef struct { u32 r1; bool z, n; } call_battle_isTimeStop_result;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result call_battle_isTimeStop(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r6; } call_battle_updatePanels_800C746_result;
+/* register form: generated wrapper: battle_updatePanels_800C746 has no typed C interface yet */
+static inline call_battle_updatePanels_800C746_result call_battle_updatePanels_800C746(void) {
+    GUEST_CALL(battle_updatePanels_800C746);
+    return (call_battle_updatePanels_800C746_result){ R6 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_panelObject_update_800C380_result;
+/* register form: generated wrapper: panelObject_update_800C380 has no typed C interface yet */
+static inline call_panelObject_update_800C380_result call_panelObject_update_800C380(u32 r0, u32 r1, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(panelObject_update_800C380);
+    return (call_panelObject_update_800C380_result){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; } call_object_getPanelParameters_result_panel_800BFC4;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result_panel_800BFC4 call_object_getPanelParameters_panel_800BFC4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result_panel_800BFC4){ R0, R1, R2, R3 };
+}
+
+#define PANEL_TYPE_PARAMETERIZED   3     /* panel type whose parameters are refreshed each frame */
+#define PANEL_ANIM_TIMER_PERIOD    0x8C  /* reload value of the shared panel timer */
+#define FIELD_FIRST_ROW            1
+#define FIELD_LAST_ROW             3
+#define FIELD_FIRST_COL            1
+#define FIELD_LAST_COL             6
+
+/* Per-frame update of the battle field panels.
+ * Skipped while the battle is paused or time is stopped. Otherwise runs the
+ * global panel update, ticks the shared panel timer (reloading it at zero),
+ * then updates every visible panel (rows 1..3, columns 1..6) and refreshes its
+ * stored panel parameters (only type-3 panels have any; others get 0).
+ * r6 is threaded through the callees, which use and update it; returns its final value. */
+static u32 update_battle_panels(u32 r6) {
+    if (call_battle_isPaused().r0 != 0)
+        return r6;
+    if (!call_battle_isTimeStop().z)      /* Z clear: time stop active */
+        return r6;
+
+    r6 = call_battle_updatePanels_800C746().r6;
+
+    u32 timer = LD32(A_byte_203CB04) - 1;
+    ST32(A_byte_203CB04, timer);
+    if (timer == 0)
+        ST32(A_byte_203CB04, PANEL_ANIM_TIMER_PERIOD);
+
+    u32 panel = A_ePanelData1_1;
+    for (u32 row = FIELD_FIRST_ROW; row <= FIELD_LAST_ROW; row++) {
+        for (u32 col = FIELD_FIRST_COL; col <= FIELD_LAST_COL; col++) {
+            r6 = call_panelObject_update_800C380(col, row, r6, panel).r6;
+
+            u32 params = 0;
+            if (LD8(panel + oPanelData_Type) == PANEL_TYPE_PARAMETERIZED)
+                params = call_object_getPanelParameters_panel_800BFC4(col, row).r0;
+            ST32(panel + oPanelData_PanelParameters, params);
+
+            panel += oPanelData_Size;
+        }
+        /* skip the two hidden border columns between rows */
+        panel += oPanelData_Size * 2;
+    }
+    return r6;
+}
+
+/* panel_800BFC4(r6, r10 = battle context) -> r6 as left by the panel callees;
+ * r4, r5, r7 are restored as the original's push/pop does. */
+Next panel_800BFC4(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
+    R6 = update_battle_panels(R6);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── panelObject_update_800C380 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_battle_panelGridFinalizeOrPickDimension_800C488_result;
+/* register form: generated wrapper: battle_panelGridFinalizeOrPickDimension_800C488 has no typed C interface yet */
+static inline call_battle_panelGridFinalizeOrPickDimension_800C488_result call_battle_panelGridFinalizeOrPickDimension_800C488(void) {
+    GUEST_CALL(battle_panelGridFinalizeOrPickDimension_800C488);
+    return (call_battle_panelGridFinalizeOrPickDimension_800C488_result){ R1, R2 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_object_updatePanelParameters_result;
+/* register form: generated wrapper: object_updatePanelParameters has no typed C interface yet */
+static inline call_object_updatePanelParameters_result call_object_updatePanelParameters(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_updatePanelParameters);
+    return (call_object_updatePanelParameters_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r2, r3; } call_object_getPanelParameters_result_panelObject_update_800C380;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result_panelObject_update_800C380 call_object_getPanelParameters_panelObject_update_800C380(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result_panelObject_update_800C380){ R0, R2, R3 };
+}
+
+typedef struct { u32 r2, r3, r10; } call_PlaySoundEffect_result_panelObject_update_800C380;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_panelObject_update_800C380 call_PlaySoundEffect_panelObject_update_800C380(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_panelObject_update_800C380){ R2, R3, R10 };
+}
+
+/* register form: generated wrapper: spawnBattleObjectType3Kind7 has no typed C interface yet */
+static inline void call_spawnBattleObjectType3Kind7(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(spawnBattleObjectType3Kind7);
+}
+
+/* Panel object fields (offsets into the object at r7) */
+#define PANELOBJ_STATE        0x02   /* u8  */
+#define PANELOBJ_BLINK        0x06   /* u8  */
+#define PANELOBJ_X            0x0A   /* u8  */
+#define PANELOBJ_Y            0x0B   /* u8  */
+#define PANELOBJ_TIMER        0x0E   /* u16 */
+#define PANELOBJ_LONG_TIMER   0x12   /* u16 */
+#define PANELOBJ_FLAGS        0x18   /* u32 */
+
+#define PANELOBJ_TIMER_RESET  0x708
+
+/* Blink value for a countdown: stays `normal` above 60 frames left,
+ * otherwise flips to 2 when bit 1 of the counter is set. */
+static u8 blink_value(u32 counter, u8 normal) {
+    if ((s32)counter > 0x3C)
+        return normal;
+    if ((counter >> 1) & 1)
+        return 2;
+    return normal;
+}
+
+/* Refresh the panel parameters, set state 2 and restart the short timer. */
+static void finish_countdown(u32 obj, u32 panelX, u32 panelY, u32 r6) {
+    ST8(obj + PANELOBJ_STATE, 2);
+    call_object_updatePanelParameters(panelX, panelY, panelX, panelY, r6, obj);
+    ST16(obj + PANELOBJ_TIMER, call_battle_panelGridFinalizeOrPickDimension_800C488().r1);
+}
+
+static void panel_object_update(u32 panelX, u32 panelY, u32 r6, u32 obj) {
+    u32 state = LD8(obj + PANELOBJ_STATE);
+    u32 timer;
+
+    if (state == 0)
+        return;
+
+    if (state == 1) {
+        /* Counting down the short timer, blinking near the end */
+        ST16(obj + PANELOBJ_LONG_TIMER, PANELOBJ_TIMER_RESET);
+        timer = LD16(obj + PANELOBJ_TIMER) - 1;
+        ST16(obj + PANELOBJ_TIMER, timer);
+        if (timer == 0) {
+            finish_countdown(obj, panelX, panelY, r6);
+            return;
+        }
+        ST8(obj + PANELOBJ_BLINK, blink_value(timer, 1));
+        return;
+    }
+
+    if (state == 3) {
+        /* Waiting for the panel to change; start the countdown when it does */
+        call_battle_panelGridFinalizeOrPickDimension_800C488_result fin;
+        u32 flags;
+        ST16(obj + PANELOBJ_TIMER, call_battle_panelGridFinalizeOrPickDimension_800C488().r1);
+        ST16(obj + PANELOBJ_LONG_TIMER, PANELOBJ_TIMER_RESET);
+        flags = LD32(obj + PANELOBJ_FLAGS);
+        if ((flags & 0xF800000) == 0)
+            return;
+        if (flags & 0x100000)
+            return;
+        if (call_object_getPanelParameters_panelObject_update_800C380(panelX, panelY).r0 & 0xF880080)
+            return;
+        ST8(obj + PANELOBJ_STATE, 1);
+        call_object_updatePanelParameters(panelX, panelY, panelX, panelY, r6, obj);
+        fin = call_battle_panelGridFinalizeOrPickDimension_800C488();
+        ST16(obj + PANELOBJ_TIMER, fin.r1);
+        call_PlaySoundEffect_panelObject_update_800C380(0x97, fin.r2);
+        return;
+    }
+
+    if (state == 8) {
+        /* Spawn an effect when the global counter hits the trigger frame */
+        u32 counter;
+        u32 trigger;
+        ST16(obj + PANELOBJ_TIMER, call_battle_panelGridFinalizeOrPickDimension_800C488().r1);
+        ST16(obj + PANELOBJ_LONG_TIMER, PANELOBJ_TIMER_RESET);
+        counter = LD32(A_byte_203CB04);
+        trigger = (LD8(obj + PANELOBJ_X) <= 3) ? 0x8C : 0x46;
+        if (counter == trigger)
+            call_spawnBattleObjectType3Kind7(LD8(obj + PANELOBJ_X), LD8(obj + PANELOBJ_Y),
+                                             0, 0, 0x28, 0x32);
+        return;
+    }
+
+    if (state >= 9 && state <= 12) {
+        /* Long timer, blinking near the end */
+        ST16(obj + PANELOBJ_TIMER, call_battle_panelGridFinalizeOrPickDimension_800C488().r1);
+        timer = LD16(obj + PANELOBJ_LONG_TIMER) - 1;
+        ST16(obj + PANELOBJ_LONG_TIMER, timer);
+        if (timer == 0) {
+            ST8(obj + PANELOBJ_STATE, 2);
+            call_object_updatePanelParameters(panelX, panelY, panelX, panelY, r6, obj);
+            ST16(obj + PANELOBJ_LONG_TIMER, PANELOBJ_TIMER_RESET);
+            return;
+        }
+        ST8(obj + PANELOBJ_BLINK, blink_value(timer, (u8)LD8(obj + PANELOBJ_STATE)));
+        return;
+    }
+
+    /* Any other state: just reset both timers */
+    ST16(obj + PANELOBJ_TIMER, call_battle_panelGridFinalizeOrPickDimension_800C488().r1);
+    ST16(obj + PANELOBJ_LONG_TIMER, PANELOBJ_TIMER_RESET);
+}
+
+/* panelObject_update_800C380(r0 = panel x, r1 = panel y, r6, r7 = object)
+ * The original pushes/pops r4-r7; callees clobber them, so restore here. */
+Next panelObject_update_800C380(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    panel_object_update(R0, R1, R6, R7);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_buildPlayerPanelGrid_800C4BC ── */
 /* register form: calls getTable12Record outside this file, which has no typed C interface yet */
 static u32 get_table12_record(u32 arg0, u32 arg1) {

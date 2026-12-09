@@ -5042,6 +5042,23 @@ Next battle_checkEnemyInAttackRangeAndTrigger_80A7B32(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── readU32Unaligned ── */
+/* Read a little-endian u32 from a byte address that may be unaligned.
+ * Bytes are loaded in order from the lowest address upward. */
+static u32 read_u32_unaligned(u32 addr) {
+    u32 byte0 = LD8(addr);
+    u32 byte1 = LD8(addr + 1);
+    u32 byte2 = LD8(addr + 2);
+    u32 byte3 = LD8(addr + 3);
+    return byte0 | (byte1 << 8) | (byte2 << 16) | (byte3 << 24);
+}
+
+/* readU32Unaligned(r0 = address) -> r1 */
+Next readU32Unaligned(void) {
+    R1 = read_u32_unaligned(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── getSignedHalfword ── */
 /* Read a little-endian signed 16-bit value at addr, sign-extended to 32 bits. */
 static u32 read_signed_halfword(u32 addr) {
@@ -10899,6 +10916,133 @@ Next battle_tryEncounter_80AA4C0(void) {
     R0 = res.result;
     R2 = res.out_r2;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── pickBattleSettingsEntry_80AA5F4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_pickBattleSettingsEntry_80AA5F4;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_pickBattleSettingsEntry_80AA5F4 call_TestEventFlagFromImmediate_pickBattleSettingsEntry_80AA5F4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_pickBattleSettingsEntry_80AA5F4){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatchGameHandlerByIndex_80AA6A4_result;
+/* register form: generated wrapper: dispatchGameHandlerByIndex_80AA6A4 has no typed C interface yet */
+static inline call_dispatchGameHandlerByIndex_80AA6A4_result call_dispatchGameHandlerByIndex_80AA6A4(u32 r0, u32 r7) {
+    R0 = r0;
+    R7 = r7;
+    GUEST_CALL(dispatchGameHandlerByIndex_80AA6A4);
+    return (call_dispatchGameHandlerByIndex_80AA6A4_result){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r2, r4, r6, r7; } call_battle_getEnemyIconFlags_80AA824_result;
+/* register form: generated wrapper: battle_getEnemyIconFlags_80AA824 has no typed C interface yet */
+static inline call_battle_getEnemyIconFlags_80AA824_result call_battle_getEnemyIconFlags_80AA824(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getEnemyIconFlags_80AA824);
+    return (call_battle_getEnemyIconFlags_80AA824_result){ R0, R2, R4, R6, R7 };
+}
+
+/* pickBattleSettingsEntry_80AA5F4 (080AA5F4-080AA6A4, bn6f).
+ *
+ * Picks one entry from the current map's battle-settings list. The list is
+ * chosen by story-event flags, filtered by the caller's mask (r2), and the
+ * winner is chosen by the current frame counter.
+ *
+ * Scratch candidate storage is a C array, not guest stack memory. Nothing
+ * outside this function reads the original's frame, and its address is never
+ * passed to a callee.
+ *
+ * The original saves r4-r7 with push and restores them with pop, so the
+ * caller sees their entry values. The callee wrappers may change them, so the
+ * entry values are passed in and returned unchanged. */
+
+#define PICK_CANDIDATE_CAP 29   /* the original's 0xEC-byte frame holds 29 eight-byte slots */
+#define PICK_ENTRY_SIZE    0x10 /* list entries are 16 bytes */
+#define PICK_END_MARKER    0xFF /* first byte of the terminating entry */
+#define PICK_HANDLER_OFF   7    /* offset of the handler index byte within an entry */
+
+typedef struct {
+    u32 entry;   /* result in r0 */
+    u32 r4;      /* entry values of r4-r7, restored on return */
+    u32 r5;
+    u32 r6;
+    u32 r7;
+} PickResult;
+
+/* Returns the address of the table-pointer slot for the active event set. */
+static u32 settings_slot_for_events(void) {
+    /* movflag EVENT_67F: r0 = 6, r1 = 0x7F. The flag is set when Z is clear. */
+    if (!call_TestEventFlagFromImmediate_pickBattleSettingsEntry_80AA5F4(6, 0x7F).z)
+        return A_off_8020178;
+    /* movflag EVENT_680 */
+    if (!call_TestEventFlagFromImmediate_pickBattleSettingsEntry_80AA5F4(6, 0x80).z)
+        return A_off_8020180;
+    /* movflag EVENT_681 */
+    if (!call_TestEventFlagFromImmediate_pickBattleSettingsEntry_80AA5F4(6, 0x81).z)
+        return A_off_8020188;
+    return A_off_8020170;
+}
+
+/* filter:   the caller's mask (original r2).
+ * toolkit:  the global toolkit pointer (original r10).
+ * r4..r7:   the caller's register values, returned unchanged.
+ * The chosen entry address goes in .entry, or 0 if no entry qualifies. */
+static PickResult pick_battle_settings_entry(u32 filter, u32 toolkit,
+                                             u32 r4, u32 r5, u32 r6, u32 r7) {
+    PickResult res = { 0, r4, r5, r6, r7 };
+
+    u32 slot = settings_slot_for_events();
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 mapGroup = LD8(gameState + oGameState_MapGroup);
+    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
+
+    /* Groups 0x80 and up use the second table, with the group index rebased. */
+    if (mapGroup >= 0x80) {
+        mapGroup -= 0x80;
+        slot += 4;
+    }
+
+    /* Two-level lookup: table -> group list -> entry list for this map. */
+    u32 groupList = LD32(LD32(slot) + mapGroup * 4);
+    u32 entry = LD32(groupList + mapNumber * 4);
+
+    /* Collect entries whose handler dispatch succeeds and whose icon flags
+     * overlap the filter. Each candidate has weight 1. */
+    u32 candidates[PICK_CANDIDATE_CAP];
+    u32 count = 0;
+    for (; LD8(entry) != PICK_END_MARKER; entry += PICK_ENTRY_SIZE) {
+        u8 handlerIndex = LD8(entry + PICK_HANDLER_OFF);
+        if (call_dispatchGameHandlerByIndex_80AA6A4(handlerIndex, entry).r0 == 0)
+            continue;
+        if ((call_battle_getEnemyIconFlags_80AA824(entry).r0 & filter) == 0)
+            continue;
+        if (count < PICK_CANDIDATE_CAP)
+            candidates[count++] = entry;
+    }
+
+    if (count == 0)
+        return res;
+
+    /* Every candidate has weight 1, so the frame counter modulo the count
+     * selects the same index the original's remainder loop would. */
+    u32 frame = LD16(A_iCurrFrame);
+    res.entry = candidates[frame % count];
+    return res;
+}
+
+/* pickBattleSettingsEntry_80AA5F4(r2 = filter, r10 = toolkit, r4-r7 kept) -> r0 */
+Next pickBattleSettingsEntry_80AA5F4(void) {
+    PickResult res = pick_battle_settings_entry(R2, R10, R4, R5, R6, R7);
+    R0 = res.entry;
+    R4 = res.r4;
+    R5 = res.r5;
+    R6 = res.r6;
+    R7 = res.r7;
     RETURN_TO_CALLER();
 }
 

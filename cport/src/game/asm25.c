@@ -1020,6 +1020,69 @@ Next checkObjectField20Zero_808FF8C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_spawnMapObject1b ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; } call_getAreaTableEntry_808FFC0_result;
+/* register form: generated wrapper: getAreaTableEntry_808FFC0 has no typed C interface yet */
+static inline call_getAreaTableEntry_808FFC0_result call_getAreaTableEntry_808FFC0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(getAreaTableEntry_808FFC0);
+    return (call_getAreaTableEntry_808FFC0_result){ R0, R1, R2, R3 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6; bool c, v; } call_SpawnOverworldMapObject_result;
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+    return (call_SpawnOverworldMapObject_result){ R1, R2, R3, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* ow_spawnMapObject1b: spawns overworld map object 0x1B for the area table entry
+ * at r5, then writes the entry's fourth byte (r3) into the new object's +5 field.
+ * The original restores r4, r5 and r6 from the stack and sets r0 = 0; the spawn
+ * call's C and V flags are left as they are. */
+typedef struct {
+    u32 r0;
+    u32 r4;
+    u32 r5;
+    u32 r6;
+} SpawnMapObject1bResult;
+
+static SpawnMapObject1bResult spawn_map_object_1b(u32 entry, u32 savedR4, u32 savedR6) {
+    call_getAreaTableEntry_808FFC0_result area = call_getAreaTableEntry_808FFC0(entry);
+
+    /* Spawn object 0x1B at the entry's position; r3 = 0x40 << 16 as in the original. */
+    call_SpawnOverworldMapObject_result spawned =
+        call_SpawnOverworldMapObject(0x1B, area.r0, area.r1, 0x40u << 16, area.r2);
+
+    /* The spawn returns the new object in r5; store the entry's r3 byte at +5. */
+    ST8(spawned.r5 + 5, (u8)area.r3);
+
+    /* The original restores r4, r5 and r6 to their values on entry. */
+    SpawnMapObject1bResult result;
+    result.r0 = 0;
+    result.r4 = savedR4;
+    result.r5 = entry;
+    result.r6 = savedR6;
+    return result;
+}
+
+/* 0808FF9C: r5 -> r0 = 0, r4/r5/r6 unchanged; N/Z from r0 = 0, C/V from the spawn call. */
+Next ow_spawnMapObject1b(void) {
+    SpawnMapObject1bResult res = spawn_map_object_1b(R5, R4, R6);
+    R0 = res.r0;
+    R4 = res.r4;
+    R5 = res.r5;
+    R6 = res.r6;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── getAreaTableEntry_808FFC0 ── */
 /* Map-entry lookup: pick one of four per-area tables based on the current map
  * group (map group 0x85 always uses the last slot), index it by the byte at

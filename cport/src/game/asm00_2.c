@@ -1032,6 +1032,88 @@ Next dirOffsetFromAlliance_800F9DE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── playerObject_checkDirectionButtons_800FA54 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_playerObject_checkDirectionButtons_800FA54(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+/* Joypad bits held in the AI data, and the direction codes this returns. */
+#define KEY_RIGHT 0x10
+#define KEY_LEFT  0x20
+#define KEY_UP    0x40
+#define KEY_DOWN  0x80
+
+#define DIR_NONE  0
+#define DIR_UP    1
+#define DIR_DOWN  2
+#define DIR_LEFT  3
+#define DIR_RIGHT 4
+
+#define OBJFLAG_IGNORE_DIRECTIONS 0x1000   /* movement input disabled */
+#define OBJFLAG_INVERTED_CONTROLS 0x8000   /* up/down and left/right swapped */
+
+typedef struct {
+    u32 direction;   /* r0: DIR_* code, 0 if no direction button is held */
+    u32 r1_scratch;  /* r1 as the original leaves it */
+    u32 r2_scratch;  /* r2 as the original leaves it */
+} DirectionInput;
+
+/* Read which direction button the player object holds (up, down, right, left
+ * in that priority). If the object has inverted controls, the direction is
+ * mirrored through byte_800FAA4 (up<->down, left<->right). */
+static DirectionInput check_direction_buttons(u32 object, u32 entry_r2) {
+    DirectionInput result;
+
+    if (call_object_getFlag_playerObject_checkDirectionButtons_800FA54(object) & OBJFLAG_IGNORE_DIRECTIONS) {
+        result.direction = DIR_NONE;
+        result.r1_scratch = OBJFLAG_IGNORE_DIRECTIONS;
+        result.r2_scratch = entry_r2;            /* object_getFlag leaves r2 alone */
+        return result;
+    }
+
+    u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
+    u32 held = LD16(ai_data + oAIData_JoypadHeld);
+
+    u32 direction;
+    u32 key;
+    if (held & KEY_UP) {
+        direction = DIR_UP;    key = KEY_UP;
+    } else if (held & KEY_DOWN) {
+        direction = DIR_DOWN;  key = KEY_DOWN;
+    } else if (held & KEY_RIGHT) {
+        direction = DIR_RIGHT; key = KEY_RIGHT;
+    } else if (held & KEY_LEFT) {
+        direction = DIR_LEFT;  key = KEY_LEFT;
+    } else {
+        result.direction = DIR_NONE;
+        result.r1_scratch = held;
+        result.r2_scratch = KEY_LEFT;            /* last mask tested */
+        return result;
+    }
+
+    result.r2_scratch = key;
+    if (call_object_getFlag_playerObject_checkDirectionButtons_800FA54(object) & OBJFLAG_INVERTED_CONTROLS) {
+        direction = LD8(A_byte_800FAA4 + direction);
+        result.r2_scratch = A_byte_800FAA4;
+    }
+    result.direction = direction;
+    result.r1_scratch = OBJFLAG_INVERTED_CONTROLS;
+    return result;
+}
+
+/* playerObject_checkDirectionButtons_800FA54(r5 = player object) -> r0 = direction */
+Next playerObject_checkDirectionButtons_800FA54(void) {
+    DirectionInput input = check_direction_buttons(R5, R2);
+    R0 = input.direction;
+    R1 = input.r1_scratch;
+    R2 = input.r2_scratch;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_SpawnObjectOnFrontPanel_800FAAC ── */
 /* battle_SpawnObjectOnFrontPanel_800FAAC(r0, r1, r2, r3 = effect parameters, r5 = battle object):
  * Spawns a type-3 battle object on the panel in front of the given object
@@ -1186,6 +1268,246 @@ Next scanFrontPanels_800FAF6(void) {
     R1 = out.index;
     R2 = 6; /* the original's "mov r2, #6" mul operand is still live at return */
     SET_FLAGS_ADD(out.index_add_a, out.index_add_b);
+    RETURN_TO_CALLER();
+}
+
+/* ── playerAI_tryExecuteAttackChip_800FB54 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_playerAI_tryExecuteAttackChip_800FB54(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r0, r3; } call_GetAIData_Unk_44_Flag_result;
+/* register form: generated wrapper: GetAIData_Unk_44_Flag has no typed C interface yet */
+static inline call_GetAIData_Unk_44_Flag_result call_GetAIData_Unk_44_Flag(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(GetAIData_Unk_44_Flag);
+    return (call_GetAIData_Unk_44_Flag_result){ R0, R3 };
+}
+
+typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_getBattleObjectStateInfo_800EDD0_result_playerAI_tryExecuteAttackChip_800FB54;
+/* register form: generated wrapper: getBattleObjectStateInfo_800EDD0 has no typed C interface yet */
+static inline call_getBattleObjectStateInfo_800EDD0_result_playerAI_tryExecuteAttackChip_800FB54 call_getBattleObjectStateInfo_800EDD0_playerAI_tryExecuteAttackChip_800FB54(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(getBattleObjectStateInfo_800EDD0);
+    return (call_getBattleObjectStateInfo_800EDD0_result_playerAI_tryExecuteAttackChip_800FB54){ R0, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r2; bool c, v; } call_getChip8021DA8_result_playerAI_tryExecuteAttackChip_800FB54;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_playerAI_tryExecuteAttackChip_800FB54 call_getChip8021DA8_playerAI_tryExecuteAttackChip_800FB54(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_playerAI_tryExecuteAttackChip_800FB54){ R0, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_dispatchBPwrAtkHandler_result;
+/* register form: generated wrapper: battle_dispatchBPwrAtkHandler has no typed C interface yet */
+static inline call_battle_dispatchBPwrAtkHandler_result call_battle_dispatchBPwrAtkHandler(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_dispatchBPwrAtkHandler);
+    return (call_battle_dispatchBPwrAtkHandler_result){ R0, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: object_setAttack2 has no typed C interface yet */
+static inline void call_object_setAttack2_playerAI_tryExecuteAttackChip_800FB54(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAttack2);
+}
+
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_playerAI_tryExecuteAttackChip_800FB54;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_playerAI_tryExecuteAttackChip_800FB54 call_GetBattleNaviStatsByte_AllianceFromBattleObject_playerAI_tryExecuteAttackChip_800FB54(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_playerAI_tryExecuteAttackChip_800FB54){ R0, R6 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_battle_beastPwrAtkHitEnemies_result;
+/* register form: generated wrapper: battle_beastPwrAtkHitEnemies has no typed C interface yet */
+static inline call_battle_beastPwrAtkHitEnemies_result call_battle_beastPwrAtkHitEnemies(u32 r4, u32 r5, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battle_beastPwrAtkHitEnemies);
+    return (call_battle_beastPwrAtkHitEnemies_result){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_useChipRelated_80127C0_result_playerAI_tryExecuteAttackChip_800FB54;
+/* register form: generated wrapper: useChipRelated_80127C0 has no typed C interface yet */
+static inline call_useChipRelated_80127C0_result_playerAI_tryExecuteAttackChip_800FB54 call_useChipRelated_80127C0_playerAI_tryExecuteAttackChip_800FB54(u32 r0, u32 r4, u32 r5, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(useChipRelated_80127C0);
+    return (call_useChipRelated_80127C0_result_playerAI_tryExecuteAttackChip_800FB54){ R0, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: ClearAIData_Unk_44_Flag has no typed C interface yet */
+static inline void call_ClearAIData_Unk_44_Flag(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ClearAIData_Unk_44_Flag);
+}
+
+/* Values the adapter writes back. r4 and r7 are restored from the caller's values, because the
+ * original pops them from the stack on every path. r2 is the caller's value on the early outs. */
+typedef struct {
+    u32 chip_id;        /* r0 */
+    u32 damage;         /* r1 */
+    u32 attack_boost;   /* r2 */
+    u32 restored_r4;
+    u32 restored_r7;
+} AttackChipResult;
+
+/* Navi stat byte (offset 0x2C) of a battle object. */
+static u32 navi_stat_of(u32 obj) {
+    return call_GetBattleNaviStatsByte_AllianceFromBattleObject_playerAI_tryExecuteAttackChip_800FB54(0x2C, obj).r0;
+}
+
+/* Attack IDs that skip the power-attack dispatcher and run the chip routine with r0 = 1. */
+static bool attack_id_routes_to_chip(u32 attack_id) {
+    return attack_id == 0x0D || attack_id == 0x1F || attack_id == 0x20 ||
+           attack_id == 0x29 || attack_id == 0x2D || attack_id == 0x05;
+}
+
+/* Runs the selected chip, or a power attack, while A is pressed or held. */
+static AttackChipResult try_execute_attack_chip(u32 battle_obj, u32 caller_r2, u32 caller_r4,
+                                                u32 caller_r7, u32 caller_r8, u32 caller_r9,
+                                                u32 caller_r11, u32 caller_r12) {
+    AttackChipResult out;
+    u32 obj = battle_obj;
+    u32 attack_vars = LD32(obj + oBattleObject_AIDataPtr) + oAIData_AttackVars;
+    u32 input_bits;
+    u32 chip_arg = 0;                 /* r0 handed to the chip routine */
+    bool run_chip_routine = true;
+
+    /* Defaults for the early outs; the normal exit overwrites them. */
+    out.chip_id = 0xFFFF;
+    out.damage = 0x1000;
+    out.attack_boost = caller_r2;
+    out.restored_r4 = caller_r4;
+    out.restored_r7 = caller_r7;
+
+    /* Flag 0x1000 set: nothing to do. */
+    if (call_object_getFlag_playerAI_tryExecuteAttackChip_800FB54(obj) & 0x1000)
+        return out;
+
+    /* 0x4 and 0x8 are set while A is pressed or held; 0x1000 is the gate checked above. */
+    input_bits = call_GetAIData_Unk_44_Flag(obj).r0 & 0x1000C;
+    if (input_bits == 0) {
+        out.damage = 0x1000C;
+        return out;
+    }
+
+    if (input_bits & 0x8) {
+        /* A is pressed: choose the attack from the object's state and the selected chip. */
+        call_getBattleObjectStateInfo_800EDD0_result_playerAI_tryExecuteAttackChip_800FB54 state =
+            call_getBattleObjectStateInfo_800EDD0_playerAI_tryExecuteAttackChip_800FB54(obj, 8);
+        u32 chip_kind;
+        u32 ai_data;
+        u32 attack_id;
+
+        input_bits = state.r4;
+        obj = state.r5;
+        attack_vars = state.r7;
+        chip_kind = LD8(call_getChip8021DA8_playerAI_tryExecuteAttackChip_800FB54(state.r0).r0 + 6);
+
+        ai_data = LD32(obj + oBattleObject_AIDataPtr);
+        if (chip_kind == 0xA) {
+            /* Beast-out chip: clear its stored chip ID and use the beast-out power attack. */
+            ST16(ai_data + 0xA0 + oAIAttackVars_ChipID, 0);
+            chip_arg = 0;
+            attack_id = LD8(ai_data + oAIData_BeastOutAPwrAtk);
+        } else {
+            chip_arg = chip_kind;
+            attack_id = LD8(ai_data + oAIData_APwrAtk);
+        }
+
+        if (attack_id == 0x18) {
+            /* Beast power attack: its results feed the chip routine. */
+            call_battle_beastPwrAtkHitEnemies_result beast =
+                call_battle_beastPwrAtkHitEnemies(input_bits, obj, attack_vars);
+            chip_arg = beast.r0;
+            input_bits = beast.r4;
+            obj = beast.r5;
+            attack_vars = beast.r7;
+        } else if (attack_id == 0xFF) {
+            /* No attack: run the chip routine with the current chip_arg. */
+        } else if (attack_id_routes_to_chip(attack_id)) {
+            chip_arg = 1;
+        } else {
+            /* Power attack: dispatch it, set the attack state, and skip the chip routine. */
+            call_battle_dispatchBPwrAtkHandler_result dispatch;
+            u32 dispatch_result;
+
+            ST8(attack_vars + oAIAttackVars_ChargeReadyFlag, 0);
+            dispatch = call_battle_dispatchBPwrAtkHandler(attack_id, obj);
+            obj = dispatch.r5;
+            attack_vars = dispatch.r7;
+            dispatch_result = dispatch.r0;
+            call_object_setAttack2_playerAI_tryExecuteAttackChip_800FB54(dispatch_result, obj);
+
+            /* 0x52 always counts; 0x41 counts only when the navi stat is 0x0F. */
+            if (dispatch_result == 0x52 ||
+                (dispatch_result == 0x41 && navi_stat_of(obj) == 0xF)) {
+                ST8(attack_vars + oAIAttackVars_PwrAtkState, 1);
+            }
+            run_chip_routine = false;
+        }
+    }
+
+    if (run_chip_routine) {
+        call_useChipRelated_80127C0_result_playerAI_tryExecuteAttackChip_800FB54 chip =
+            call_useChipRelated_80127C0_playerAI_tryExecuteAttackChip_800FB54(chip_arg, input_bits, obj, attack_vars,
+                                        caller_r8, caller_r9, caller_r11, caller_r12);
+        bool set_pwr_state;
+
+        obj = chip.r5;
+        attack_vars = chip.r7;
+        call_object_setAttack2_playerAI_tryExecuteAttackChip_800FB54(chip.r0, obj);
+
+        /* Set the power state when invincible, or when the navi stat is in [0x0B, 0x18]. */
+        set_pwr_state = LD8(attack_vars + oAIAttackVars_IsInvincible) != 0;
+        if (!set_pwr_state) {
+            s32 navi_stat = (s32)navi_stat_of(obj);
+            set_pwr_state = navi_stat >= 0xB && navi_stat <= 0x18;
+        }
+        if (set_pwr_state) {
+            call_getChip8021DA8_result_playerAI_tryExecuteAttackChip_800FB54 chip_info =
+                call_getChip8021DA8_playerAI_tryExecuteAttackChip_800FB54(LD16(attack_vars + oAIAttackVars_ChipID));
+            ST8(attack_vars + oAIAttackVars_PwrAtkState, LD8(chip_info.r0 + 0xF));
+        }
+    }
+
+    /* Common exit: clear the flag bits and report the chosen attack's values. */
+    call_ClearAIData_Unk_44_Flag(0x1000C, obj);
+    out.chip_id = LD16(attack_vars + oAIAttackVars_ChipID);
+    out.damage = LD16(attack_vars + oAIAttackVars_Damage);
+    out.attack_boost = LD16(attack_vars + oAIAttackVars_AttackBoost);
+    return out;
+}
+
+/* playerAI_tryExecuteAttackChip_800FB54: 0800FB54-0800FC30 THUMB */
+Next playerAI_tryExecuteAttackChip_800FB54(void) {
+    AttackChipResult res = try_execute_attack_chip(R5, R2, R4, R7, R8, R9, R11, R12);
+    R0 = res.chip_id;
+    R1 = res.damage;
+    R2 = res.attack_boost;
+    R4 = res.restored_r4;
+    R7 = res.restored_r7;
     RETURN_TO_CALLER();
 }
 

@@ -4100,6 +4100,279 @@ Next scene_nextOrUpdate_80053E4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── pet_menuUpdateAndHandleExit_8005462 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_mapName_runSequence_811EC50_result;
+/* register form: generated wrapper: mapName_runSequence_811EC50 has no typed C interface yet */
+static inline call_mapName_runSequence_811EC50_result call_mapName_runSequence_811EC50(void) {
+    GUEST_CALL(mapName_runSequence_811EC50);
+    return (call_mapName_runSequence_811EC50_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_80339CC_result_pet_menuUpdateAndHandleExit_8005462;
+/* register form: generated wrapper: dispatch_80339CC has no typed C interface yet */
+static inline call_dispatch_80339CC_result_pet_menuUpdateAndHandleExit_8005462 call_dispatch_80339CC_pet_menuUpdateAndHandleExit_8005462(void) {
+    GUEST_CALL(dispatch_80339CC);
+    return (call_dispatch_80339CC_result_pet_menuUpdateAndHandleExit_8005462){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_scenario_runEffectStateJumptable_80039AA_result_pet_menuUpdateAndHandleExit_8005462;
+/* register form: generated wrapper: scenario_runEffectStateJumptable_80039AA has no typed C interface yet */
+static inline call_scenario_runEffectStateJumptable_80039AA_result_pet_menuUpdateAndHandleExit_8005462 call_scenario_runEffectStateJumptable_80039AA_pet_menuUpdateAndHandleExit_8005462(void) {
+    GUEST_CALL(scenario_runEffectStateJumptable_80039AA);
+    return (call_scenario_runEffectStateJumptable_80039AA_result_pet_menuUpdateAndHandleExit_8005462){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_object_dispatchByType_8003AFA_result_pet_menuUpdateAndHandleExit_8005462;
+/* register form: generated wrapper: object_dispatchByType_8003AFA has no typed C interface yet */
+static inline call_object_dispatchByType_8003AFA_result_pet_menuUpdateAndHandleExit_8005462 call_object_dispatchByType_8003AFA_pet_menuUpdateAndHandleExit_8005462(u32 r4, u32 r6) {
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(object_dispatchByType_8003AFA);
+    return (call_object_dispatchByType_8003AFA_result_pet_menuUpdateAndHandleExit_8005462){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: sprite_setRenderFlushState_80027B4 has no typed C interface yet */
+static inline void call_sprite_setRenderFlushState_80027B4_pet_menuUpdateAndHandleExit_8005462(void) {
+    GUEST_CALL(sprite_setRenderFlushState_80027B4);
+}
+
+/* register form: generated wrapper: sprite_resetPaletteCount_800286C has no typed C interface yet */
+static inline void call_sprite_resetPaletteCount_800286C_pet_menuUpdateAndHandleExit_8005462(void) {
+    GUEST_CALL(sprite_resetPaletteCount_800286C);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_owMapObject_renderAll_8003BF4_result_pet_menuUpdateAndHandleExit_8005462;
+/* register form: generated wrapper: owMapObject_renderAll_8003BF4 has no typed C interface yet */
+static inline call_owMapObject_renderAll_8003BF4_result_pet_menuUpdateAndHandleExit_8005462 call_owMapObject_renderAll_8003BF4_pet_menuUpdateAndHandleExit_8005462(void) {
+    GUEST_CALL(owMapObject_renderAll_8003BF4);
+    return (call_owMapObject_renderAll_8003BF4_result_pet_menuUpdateAndHandleExit_8005462){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: scene_perFrame_paletteGroupRecordInit_8003E98 has no typed C interface yet */
+static inline void call_scene_perFrame_paletteGroupRecordInit_8003E98_pet_menuUpdateAndHandleExit_8005462(void) {
+    GUEST_CALL(scene_perFrame_paletteGroupRecordInit_8003E98);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_drawSprites_800467C_result_pet_menuUpdateAndHandleExit_8005462;
+/* register form: generated wrapper: npc_drawSprites_800467C has no typed C interface yet */
+static inline call_npc_drawSprites_800467C_result_pet_menuUpdateAndHandleExit_8005462 call_npc_drawSprites_800467C_pet_menuUpdateAndHandleExit_8005462(void) {
+    GUEST_CALL(npc_drawSprites_800467C);
+    return (call_npc_drawSprites_800467C_result_pet_menuUpdateAndHandleExit_8005462){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: sprite_finalizeBattleSpriteGroupQueue_8004298 has no typed C interface yet */
+static inline void call_sprite_finalizeBattleSpriteGroupQueue_8004298_pet_menuUpdateAndHandleExit_8005462(void) {
+    GUEST_CALL(sprite_finalizeBattleSpriteGroupQueue_8004298);
+}
+
+/* register form: generated wrapper: sprite_finishGroup_8004590 has no typed C interface yet */
+static inline void call_sprite_finishGroup_8004590_pet_menuUpdateAndHandleExit_8005462(void) {
+    GUEST_CALL(sprite_finishGroup_8004590);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_owMapObject_queueSprites_8004934_result_pet_menuUpdateAndHandleExit_8005462;
+/* register form: generated wrapper: owMapObject_queueSprites_8004934 has no typed C interface yet */
+static inline call_owMapObject_queueSprites_8004934_result_pet_menuUpdateAndHandleExit_8005462 call_owMapObject_queueSprites_8004934_pet_menuUpdateAndHandleExit_8005462(void) {
+    GUEST_CALL(owMapObject_queueSprites_8004934);
+    return (call_owMapObject_queueSprites_8004934_result_pet_menuUpdateAndHandleExit_8005462){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r8, r9, r10, r11, r12; } call_event_runArmedCallback_80024AE_result_pet_menuUpdateAndHandleExit_8005462;
+/* register form: generated wrapper: event_runArmedCallback_80024AE has no typed C interface yet */
+static inline call_event_runArmedCallback_80024AE_result_pet_menuUpdateAndHandleExit_8005462 call_event_runArmedCallback_80024AE_pet_menuUpdateAndHandleExit_8005462(u32 r4, u32 r6, u32 r7) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(event_runArmedCallback_80024AE);
+    return (call_event_runArmedCallback_80024AE_result_pet_menuUpdateAndHandleExit_8005462){ R2, R4, R5, R6, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3; bool z, n, c, v; } call_IsScreenFadeActive_result_pet_menuUpdateAndHandleExit_8005462;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_pet_menuUpdateAndHandleExit_8005462 call_IsScreenFadeActive_pet_menuUpdateAndHandleExit_8005462(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_pet_menuUpdateAndHandleExit_8005462){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; } call_copyMemory_8001850_result;
+/* register form: generated wrapper: copyMemory_8001850 has no typed C interface yet */
+static inline call_copyMemory_8001850_result call_copyMemory_8001850_pet_menuUpdateAndHandleExit_8005462(void) {
+    GUEST_CALL(copyMemory_8001850);
+    return (call_copyMemory_8001850_result){ R3 };
+}
+
+typedef struct { u32 r3; } call_zeroFill_e2009740_result;
+/* register form: generated wrapper: zeroFill_e2009740 has no typed C interface yet */
+static inline call_zeroFill_e2009740_result call_zeroFill_e2009740(void) {
+    GUEST_CALL(zeroFill_e2009740);
+    return (call_zeroFill_e2009740_result){ R3 };
+}
+
+typedef struct { u32 r2; } call_zeroFill_e200F3A0_result;
+/* register form: generated wrapper: zeroFill_e200F3A0 has no typed C interface yet */
+static inline call_zeroFill_e200F3A0_result call_zeroFill_e200F3A0(void) {
+    GUEST_CALL(zeroFill_e200F3A0);
+    return (call_zeroFill_e200F3A0_result){ R2 };
+}
+
+typedef struct { u32 r4, r5; } call_pet_prepareMenuOnReturn_811F6C0_result;
+/* register form: generated wrapper: pet_prepareMenuOnReturn_811F6C0 has no typed C interface yet */
+static inline call_pet_prepareMenuOnReturn_811F6C0_result call_pet_prepareMenuOnReturn_811F6C0(void) {
+    GUEST_CALL(pet_prepareMenuOnReturn_811F6C0);
+    return (call_pet_prepareMenuOnReturn_811F6C0_result){ R4, R5 };
+}
+
+typedef struct { u32 r3, r5, r8, r9, r10, r11, r12; } call_mainState_resetGameAndGoto28_8005524_result_pet_menuUpdateAndHandleExit_8005462;
+/* register form: generated wrapper: mainState_resetGameAndGoto28_8005524 has no typed C interface yet */
+static inline call_mainState_resetGameAndGoto28_8005524_result_pet_menuUpdateAndHandleExit_8005462 call_mainState_resetGameAndGoto28_8005524_pet_menuUpdateAndHandleExit_8005462(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(mainState_resetGameAndGoto28_8005524);
+    return (call_mainState_resetGameAndGoto28_8005524_result_pet_menuUpdateAndHandleExit_8005462){ R3, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_TerminateGFXAnim_result;
+/* register form: generated wrapper: TerminateGFXAnim has no typed C interface yet */
+static inline call_TerminateGFXAnim_result call_TerminateGFXAnim(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TerminateGFXAnim);
+    return (call_TerminateGFXAnim_result){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_resetEStructRecords_8046664_result_pet_menuUpdateAndHandleExit_8005462;
+/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
+static inline call_battle_resetEStructRecords_8046664_result_pet_menuUpdateAndHandleExit_8005462 call_battle_resetEStructRecords_8046664_pet_menuUpdateAndHandleExit_8005462(void) {
+    GUEST_CALL(battle_resetEStructRecords_8046664);
+    return (call_battle_resetEStructRecords_8046664_result_pet_menuUpdateAndHandleExit_8005462){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r5; bool z, n; } call_chatbox_8040818_result_pet_menuUpdateAndHandleExit_8005462;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result_pet_menuUpdateAndHandleExit_8005462 call_chatbox_8040818_pet_menuUpdateAndHandleExit_8005462(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result_pet_menuUpdateAndHandleExit_8005462){ R0, R1, R2, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r5, r7, r8, r9, r10, r11, r12; } call_ho_811ED1C_result;
+/* register form: generated wrapper: ho_811ED1C has no typed C interface yet */
+static inline call_ho_811ED1C_result call_ho_811ED1C(u32 r4, u32 r6, u32 r7) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ho_811ED1C);
+    return (call_ho_811ED1C_result){ R5, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result_pet_menuUpdateAndHandleExit_8005462;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_pet_menuUpdateAndHandleExit_8005462 call_SetScreenFade_pet_menuUpdateAndHandleExit_8005462(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_pet_menuUpdateAndHandleExit_8005462){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: owPlayer_ClearStateBytes_D_E_F_809E04C has no typed C interface yet */
+static inline void call_owPlayer_ClearStateBytes_D_E_F_809E04C(void) {
+    GUEST_CALL(owPlayer_ClearStateBytes_D_E_F_809E04C);
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate_pet_menuUpdateAndHandleExit_8005462(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define PETMENU_STATE_CLOSING    4   /* menu is closing: fade out, then go back to the overworld */
+#define PETMENU_STATE_EXIT       8   /* menu is done: hand control back to the game state */
+#define GAMESTATE_MODE_OVERWORLD 4
+
+/* ClearEventFlagFromImmediate takes the flag split into a high byte (r0) and a low byte (r1) */
+static void clear_event_flag_pet_menuUpdateAndHandleExit_8005462(u32 flag) {
+    call_ClearEventFlagFromImmediate_pet_menuUpdateAndHandleExit_8005462(flag >> 8, flag & 0xFF);
+}
+
+/* One frame of the PET menu: run the menu, update and draw the world behind it,
+ * then deal with the menu closing or exiting. */
+static void pet_menu_update_and_handle_exit(void) {
+    /* On the menu's first frame, start the map name sequence */
+    if (LD8(A_ePETMenuData + (A_byte_200DF28 - 0x200DF20)) == 0) {
+        ST8(A_ePETMenuData + (A_byte_200DF28 - 0x200DF20), 1);
+        call_mapName_runSequence_811EC50();
+    }
+
+    /* Update the scene and objects, then queue the sprites to draw */
+    call_dispatch_80339CC_pet_menuUpdateAndHandleExit_8005462();
+    call_scenario_runEffectStateJumptable_80039AA_result_pet_menuUpdateAndHandleExit_8005462 scenario =
+        call_scenario_runEffectStateJumptable_80039AA_pet_menuUpdateAndHandleExit_8005462();
+    call_object_dispatchByType_8003AFA_pet_menuUpdateAndHandleExit_8005462(scenario.r4, scenario.r6);
+    call_sprite_setRenderFlushState_80027B4_pet_menuUpdateAndHandleExit_8005462();
+    call_sprite_resetPaletteCount_800286C_pet_menuUpdateAndHandleExit_8005462();
+    call_owMapObject_renderAll_8003BF4_pet_menuUpdateAndHandleExit_8005462();
+    call_scene_perFrame_paletteGroupRecordInit_8003E98_pet_menuUpdateAndHandleExit_8005462();
+    call_npc_drawSprites_800467C_pet_menuUpdateAndHandleExit_8005462();
+    call_sprite_finalizeBattleSpriteGroupQueue_8004298_pet_menuUpdateAndHandleExit_8005462();
+    call_sprite_finishGroup_8004590_pet_menuUpdateAndHandleExit_8005462();
+    call_owMapObject_queueSprites_8004934_result_pet_menuUpdateAndHandleExit_8005462 queued = call_owMapObject_queueSprites_8004934_pet_menuUpdateAndHandleExit_8005462();
+    call_event_runArmedCallback_80024AE_result_pet_menuUpdateAndHandleExit_8005462 ev =
+        call_event_runArmedCallback_80024AE_pet_menuUpdateAndHandleExit_8005462(queued.r4, queued.r6, queued.r7);
+
+    u32 menuState = LD8(A_ePETMenuData + (A_byte_200DF21 - 0x200DF20));
+
+    /* Closing and the fade has finished (IsScreenFadeActive clears Z): reset and leave */
+    if (menuState == PETMENU_STATE_CLOSING && !call_IsScreenFadeActive_pet_menuUpdateAndHandleExit_8005462().z) {
+        call_copyMemory_8001850_pet_menuUpdateAndHandleExit_8005462();
+        call_zeroFill_e2009740();
+        call_zeroFill_e200F3A0();
+        call_pet_prepareMenuOnReturn_811F6C0_result ret = call_pet_prepareMenuOnReturn_811F6C0();
+        call_mainState_resetGameAndGoto28_8005524_pet_menuUpdateAndHandleExit_8005462(ret.r4, ret.r5, ev.r6, A_ePETMenuData,
+                                                  ev.r9, ev.r11, ev.r12);
+        call_TerminateGFXAnim(0x11);
+        call_battle_resetEStructRecords_8046664_pet_menuUpdateAndHandleExit_8005462();
+        call_chatbox_8040818_pet_menuUpdateAndHandleExit_8005462();
+        return;
+    }
+
+    /* Run the menu itself */
+    call_ho_811ED1C_result menu = call_ho_811ED1C(ev.r4, ev.r6, A_ePETMenuData);
+
+    menuState = LD8(A_ePETMenuData + (A_byte_200DF21 - 0x200DF20));
+    if (menuState == PETMENU_STATE_CLOSING) {
+        call_SetScreenFade_pet_menuUpdateAndHandleExit_8005462(0xC, 0x10);          /* start the fade out */
+        return;
+    }
+    if (menuState != PETMENU_STATE_EXIT)
+        return;
+
+    /* Exit to the overworld; r5 is the game state that ho_811ED1C leaves behind */
+    u32 gameState = menu.r5;
+    ST8(gameState, GAMESTATE_MODE_OVERWORLD);
+    ST8(gameState + 0xE, 0);
+    call_owPlayer_ClearStateBytes_D_E_F_809E04C();
+    clear_event_flag_pet_menuUpdateAndHandleExit_8005462(0x742);
+    clear_event_flag_pet_menuUpdateAndHandleExit_8005462(0x743);
+    clear_event_flag_pet_menuUpdateAndHandleExit_8005462(0x962);
+    clear_event_flag_pet_menuUpdateAndHandleExit_8005462(0x963);
+}
+
+/* pet_menuUpdateAndHandleExit_8005462(r5 = game state); r8-r12 are left as the callees set them.
+ * The original pushes/pops r7, so it is restored here after the callees changed it. */
+Next pet_menuUpdateAndHandleExit_8005462(void) {
+    u32 saved_r7 = R7;
+    pet_menu_update_and_handle_exit();
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── mainState_resetGameAndGoto28_8005524 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result;

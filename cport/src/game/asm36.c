@@ -8490,6 +8490,98 @@ Next battle_beginInit(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── pet_naviHealCutsceneStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_reloadCurNaviStatBoosts_813c3ac_result;
+/* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
+static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStatBoosts_813c3ac(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
+    return (call_reloadCurNaviStatBoosts_813c3ac_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_8046696_result_pet_naviHealCutsceneStep;
+/* register form: generated wrapper: sub_8046696 has no typed C interface yet */
+static inline call_sub_8046696_result_pet_naviHealCutsceneStep call_sub_8046696_pet_naviHealCutsceneStep(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_8046696);
+    return (call_sub_8046696_result_pet_naviHealCutsceneStep){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result_pet_naviHealCutsceneStep;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_pet_naviHealCutsceneStep call_battle_spawnEStructRecordsFromTable_80465A0_pet_naviHealCutsceneStep(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_pet_naviHealCutsceneStep){ R1, R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_pet_naviHealCutsceneStep;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_pet_naviHealCutsceneStep call_PlaySoundEffect_pet_naviHealCutsceneStep(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_pet_naviHealCutsceneStep){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r5; } call_battle_beastOutReapplyCrossLevels_result_pet_naviHealCutsceneStep;
+/* register form: generated wrapper: battle_beastOutReapplyCrossLevels has no typed C interface yet */
+static inline call_battle_beastOutReapplyCrossLevels_result_pet_naviHealCutsceneStep call_battle_beastOutReapplyCrossLevels_pet_naviHealCutsceneStep(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_beastOutReapplyCrossLevels);
+    return (call_battle_beastOutReapplyCrossLevels_result_pet_naviHealCutsceneStep){ R5 };
+}
+
+/* pet_naviHealCutsceneStep (0x081369D0): advances the cutscene timer byte at state+0x12.
+ * When the timer reaches 0x50, it runs the heal finale. Every path ends with
+ * battle_beastOutReapplyCrossLevels(2, state). Each callee returns its r5, which is the
+ * state pointer as updated by that callee, so later accesses use the returned value. */
+static void pet_naviHealCutsceneStep_body(u32 state, u32 input_r4, u32 input_r6,
+                                          u32 input_r7, u32 input_r9,
+                                          u32 input_r11, u32 input_r12) {
+    /* The compare uses the unwrapped sum, so 0xFF + 1 = 0x100 still triggers the finale. */
+    u32 timer = LD8(state + 0x12) + 1;
+    ST8(state + 0x12, (u8)timer);
+
+    if (timer >= 0x50) {
+        call_battle_spawnEStructRecordsFromTable_80465A0_result_pet_naviHealCutsceneStep spawn;
+
+        /* Reload Navi stat boosts, then set the state field at +0x1C to 0xB. */
+        state = call_reloadCurNaviStatBoosts_813c3ac(input_r4, state, input_r6, input_r7,
+                                                     input_r9, input_r11, input_r12).r5;
+        ST16(state + 0x1C, 0xB);
+
+        call_sub_8046696_pet_naviHealCutsceneStep(0xB);
+
+        /* Spawn the E-struct records for the heal effect. PlaySoundEffect takes r2 from
+         * this call's result, since the original leaves r2 set by it. */
+        spawn = call_battle_spawnEStructRecordsFromTable_80465A0_pet_naviHealCutsceneStep(A_byte_813683C);
+        state = spawn.r5;
+
+        /* Set the phase byte at +3 to 0x30 and clear the byte at +0x15. */
+        ST8(state + 0x03, 0x30);
+        ST8(state + 0x15, 0);
+
+        state = call_PlaySoundEffect_pet_naviHealCutsceneStep(SOUND_UNK_74, spawn.r2).r5;
+    }
+
+    call_battle_beastOutReapplyCrossLevels_pet_naviHealCutsceneStep(2, state);
+}
+
+/* Thin adapter: reads the guest registers the body needs and returns to the caller. */
+Next pet_naviHealCutsceneStep(void) {
+    pet_naviHealCutsceneStep_body(R5, R4, R6, R7, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_beastOutTimerTick ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5; } call_sub_8136B74_result;
@@ -8789,6 +8881,69 @@ Next copy_loadBackgroundChunk(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── renderTextBoxToBg3 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result){ R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_CopyBackgroundTiles_result_renderTextBoxToBg3;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_renderTextBoxToBg3 call_CopyBackgroundTiles_renderTextBoxToBg3(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_renderTextBoxToBg3){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* renderTextBoxToBg3 (0x08136BA0): draws the text box into BG3.
+ * Renders the text graphics from the source in r0, then copies a 10x6 tile block into the
+ * 32x32 BG3 block 3. The caller's r10 passes through both callees via their wrappers. */
+static void render_text_box_to_bg3(u32 text_source) {
+    /* Render text into VRAM 0x600B800: 10 rows, 3 columns, with the palette table. */
+    call_renderTextGfx_8045F8C(A_eTextScript201D280, text_source, A_byte_201B200, 0x600B800,
+                               10, 3, A_dword_86A5D60, 0);
+
+    /* Copy the 10x6 tile block at (0x12, 0xD) from byte_813565C into 32x32 block 3. */
+    call_CopyBackgroundTiles_renderTextBoxToBg3(0x12, 0xD, 3, A_byte_813565C, 10, 6);
+}
+
+/* renderTextBoxToBg3(r0 = text source, r4-r7 = caller's values) -> r4-r7 as on entry,
+ * r5 returned as on entry (the original pops r4-r7 from the stack on exit). */
+Next renderTextBoxToBg3(void) {
+    /* register form: the call wrappers overwrite r4-r7 with their own arguments, and the
+     * original restores the caller's r4-r7 from the stack on exit. The typed function cannot
+     * hand those values back through a return, so the adapter holds the entry values and
+     * writes them back. */
+    u32 entry_r4 = R4;
+    u32 entry_r5 = R5;
+    u32 entry_r6 = R6;
+    u32 entry_r7 = R7;
+
+    render_text_box_to_bg3(R0);
+
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_refreshPETNaviStats_8136C24 ── */
 /* Register-form helpers for the PET Navi stats API (no typed C interface yet). */
 
@@ -8899,6 +9054,86 @@ static void save_restore_pet_navi_stats(void) {
 /* battle_refreshPETNaviStats_8136C24() — no meaningful inputs used; outputs (r1,r2,c,v) left by last callee GUEST_CALL. */
 Next battle_refreshPETNaviStats_8136C24(void) {
     save_restore_pet_navi_stats();
+    RETURN_TO_CALLER();
+}
+
+/* ── pet_returnToPetMenu ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_SetEventFlagFromImmediate_result_pet_returnToPetMenu;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_pet_returnToPetMenu call_SetEventFlagFromImmediate_pet_returnToPetMenu(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_pet_returnToPetMenu){ R3 };
+}
+
+typedef struct { u32 r1, r2; } call_ZeroFillByByte_result;
+/* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
+static inline call_ZeroFillByByte_result call_ZeroFillByByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByByte);
+    return (call_ZeroFillByByte_result){ R1, R2 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_decompAndCopyData_result_pet_returnToPetMenu;
+/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
+static inline call_decompAndCopyData_result_pet_returnToPetMenu call_decompAndCopyData_pet_returnToPetMenu(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(decompAndCopyData);
+    return (call_decompAndCopyData_result_pet_returnToPetMenu){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5; } call_pet_prepareMenuOnReturn_811F6C0_result_pet_returnToPetMenu;
+/* register form: generated wrapper: pet_prepareMenuOnReturn_811F6C0 has no typed C interface yet */
+static inline call_pet_prepareMenuOnReturn_811F6C0_result_pet_returnToPetMenu call_pet_prepareMenuOnReturn_811F6C0_pet_returnToPetMenu(void) {
+    GUEST_CALL(pet_prepareMenuOnReturn_811F6C0);
+    return (call_pet_prepareMenuOnReturn_811F6C0_result_pet_returnToPetMenu){ R4, R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_mainState_resetGameAndGoto28_8005524_result;
+/* register form: generated wrapper: mainState_resetGameAndGoto28_8005524 has no typed C interface yet */
+static inline call_mainState_resetGameAndGoto28_8005524_result call_mainState_resetGameAndGoto28_8005524(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(mainState_resetGameAndGoto28_8005524);
+    return (call_mainState_resetGameAndGoto28_8005524_result){ R1, R2, R3, R8, R9, R10, R11, R12 };
+}
+
+/* Re-arm the two return event flags, clear the 16-byte scratch block, rebuild the
+ * pet menu, then reset into state 0x28. The callees' arguments come from their
+ * own results, as in the original. Returns with r9-r12 as the final callee left them. */
+static void pet_return_to_menu(u32 r9, u32 r10, u32 r11, u32 r12) {
+    call_SetEventFlagFromImmediate_pet_returnToPetMenu(0, EVENT_F4);
+    call_SetEventFlagFromImmediate_pet_returnToPetMenu(0, EVENT_F2);
+
+    call_ZeroFillByByte(A_byte_2009390, 0x10);
+
+    call_decompAndCopyData_result_pet_returnToPetMenu decomp = call_decompAndCopyData_pet_returnToPetMenu(A_off_8136EC8);
+    call_pet_prepareMenuOnReturn_811F6C0_result_pet_returnToPetMenu menu = call_pet_prepareMenuOnReturn_811F6C0_pet_returnToPetMenu();
+
+    /* Write state 0x28 through the pointer stored at [r10 + 0x34]. */
+    ST8(LD32(r10 + 0x34), 0x28);
+
+    call_mainState_resetGameAndGoto28_8005524(menu.r4, menu.r5, decomp.r6, decomp.r7, r9, r11, r12);
+}
+
+/* register form: every callee wrapper leaves its own argument values in r4-r7, and
+ * the original pops r4-r7 from its stack on return, so the entry values are restored
+ * here after the call. Nothing else in the adapter touches the guest registers. */
+Next pet_returnToPetMenu(void) {
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
+    pet_return_to_menu(R9, R10, R11, R12);
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 

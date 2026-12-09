@@ -1667,6 +1667,125 @@ Next battleObject_runAITurnPhase_8123C00(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── pet_menu_drawCharacterStatBlock_8123C98 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7; } call_call_sub_3005EBA_result_pet_menu_drawCharacterStatBlock_8123C98;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_pet_menu_drawCharacterStatBlock_8123C98 call_call_sub_3005EBA_pet_menu_drawCharacterStatBlock_8123C98(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_pet_menu_drawCharacterStatBlock_8123C98){ R2, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: battle_getPlayerCurState_8137884 has no typed C interface yet */
+static inline u32 call_battle_getPlayerCurState_8137884(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getPlayerCurState_8137884);
+    return R0;
+}
+
+typedef struct { u32 r7; } call_sub_8120348_result;
+/* register form: generated wrapper: sub_8120348 has no typed C interface yet */
+static inline call_sub_8120348_result call_sub_8120348(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(sub_8120348);
+    return (call_sub_8120348_result){ R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_CopyBackgroundTiles_result_pet_menu_drawCharacterStatBlock_8123C98;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_pet_menu_drawCharacterStatBlock_8123C98 call_CopyBackgroundTiles_pet_menu_drawCharacterStatBlock_8123C98(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_pet_menu_drawCharacterStatBlock_8123C98){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0; } call_GetCurPETNaviStatsByte_result_pet_menu_drawCharacterStatBlock_8123C98;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_pet_menu_drawCharacterStatBlock_8123C98 call_GetCurPETNaviStatsByte_pet_menu_drawCharacterStatBlock_8123C98(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_pet_menu_drawCharacterStatBlock_8123C98){ R0 };
+}
+
+typedef struct { u32 r2, r3; } call_battleObject_drawIndicatorOrStatusIcon_812053C_result;
+/* register form: generated wrapper: battleObject_drawIndicatorOrStatusIcon_812053C has no typed C interface yet */
+static inline call_battleObject_drawIndicatorOrStatusIcon_812053C_result call_battleObject_drawIndicatorOrStatusIcon_812053C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battleObject_drawIndicatorOrStatusIcon_812053C);
+    return (call_battleObject_drawIndicatorOrStatusIcon_812053C_result){ R2, R3 };
+}
+
+/* Tilemap area of the stat block, in tiles, on tile block 2 */
+#define STAT_BLOCK_BG        2
+#define STAT_ROW_Y           6
+#define STAT_ROW_HEIGHT      2
+#define STAT_CLEAR_X         3
+#define STAT_CLEAR_WIDTH     0x17
+#define STAT_VALUE_X         11
+#define STAT_VALUE_WIDTH     15
+
+/* Offsets into the PET menu state passed in r5 */
+#define MENU_PLAYER_INDEX    0x0C
+#define MENU_NAVI_INDEX      0x14
+
+#define NAVI_STAT_ICON_FIELD 9           /* navi stats byte shown as the icon */
+#define STAT_ICON_ATTR2      0x8160
+#define STAT_ICON_POSITION   0x00BA0037  /* packed screen position */
+
+/* Redraw the character stat block of the PET menu: clear its row, lay out the
+ * player's current state value as tiles, then draw the navi's stat icon.
+ * Returns the menu state pointer, which the caller keeps using. */
+static u32 draw_character_stat_block(u32 menu) {
+    /* blank the whole row with tile 0 */
+    call_call_sub_3005EBA_pet_menu_drawCharacterStatBlock_8123C98(STAT_CLEAR_X, STAT_ROW_Y, STAT_BLOCK_BG, 0,
+                          STAT_CLEAR_WIDTH, STAT_ROW_HEIGHT);
+
+    /* build the tiles for the state value (upper bits) in a work buffer */
+    u32 state = call_battle_getPlayerCurState_8137884(LD8(menu + MENU_PLAYER_INDEX));
+    call_sub_8120348(state >> 4, A_unk_20347D8, 11, 1, STAT_VALUE_WIDTH);
+
+    /* copy the buffer onto the background */
+    call_CopyBackgroundTiles_pet_menu_drawCharacterStatBlock_8123C98(STAT_VALUE_X, STAT_ROW_Y, STAT_BLOCK_BG, A_unk_20347D8,
+                             STAT_VALUE_WIDTH, STAT_ROW_HEIGHT);
+
+    u32 icon = call_GetCurPETNaviStatsByte_pet_menu_drawCharacterStatBlock_8123C98(LD8(menu + MENU_NAVI_INDEX),
+                                           NAVI_STAT_ICON_FIELD).r0;
+    call_battleObject_drawIndicatorOrStatusIcon_812053C(icon, STAT_ICON_ATTR2,
+                                                        STAT_ICON_POSITION);
+
+    return menu;
+}
+
+/* pet_menu_drawCharacterStatBlock_8123C98(r5 = PET menu state) -> r5 unchanged */
+/* register form: the callee wrappers leave r4, r6 and r7 changed, but callers
+ * expect them preserved, so they are saved and restored around the call. */
+Next pet_menu_drawCharacterStatBlock_8123C98(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    R5 = draw_character_stat_block(R5);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── chipFolder_initEntryList ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_battle_initEmotionTableEntry_8046670_result;

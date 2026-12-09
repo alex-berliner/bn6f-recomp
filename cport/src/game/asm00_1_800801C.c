@@ -2729,6 +2729,57 @@ Next battle_populateBattleFolder_800A3E4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── pet_getCurNaviChainedLookup_800A4E0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_pet_getCurNaviChainedLookup_800A4E0(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_pet_getCurNaviChainedLookup_800A4E0;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_pet_getCurNaviChainedLookup_800A4E0 call_GetCurPETNavi_pet_getCurNaviChainedLookup_800A4E0(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_pet_getCurNaviChainedLookup_800A4E0){ R0, R3 };
+}
+
+typedef struct { u32 r0, r3, r4, r6; } call_battle_getNaviStatsByte_800A540_result_pet_getCurNaviChainedLookup_800A4E0;
+/* register form: generated wrapper: battle_getNaviStatsByte_800A540 has no typed C interface yet */
+static inline call_battle_getNaviStatsByte_800A540_result_pet_getCurNaviChainedLookup_800A4E0 call_battle_getNaviStatsByte_800A540_pet_getCurNaviChainedLookup_800A4E0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_getNaviStatsByte_800A540);
+    return (call_battle_getNaviStatsByte_800A540_result_pet_getCurNaviChainedLookup_800A4E0){ R0, R3, R4, R6 };
+}
+
+/* Battle mode value in which the current navi lookup is skipped. */
+#define BATTLE_MODE_NO_NAVI_LOOKUP 1
+/* Result when no navi lookup is done. */
+#define NAVI_LOOKUP_NONE           0xFF
+/* Navi stats byte holding the offset of the chained entry. */
+#define NAVI_STAT_CHAIN_OFFSET     0x2D
+/* Base index of the chained stats bytes. */
+#define NAVI_STAT_CHAIN_BASE       0x2E
+
+/* Chained stats lookup for the navi currently set in the PET:
+ * stat[0x2E + stat[0x2D]].
+ * Returns 0xFF instead when the battle mode is 1. */
+static u32 get_cur_navi_chained_stat(void) {
+    if (call_GetBattleMode_pet_getCurNaviChainedLookup_800A4E0() == BATTLE_MODE_NO_NAVI_LOOKUP)
+        return NAVI_LOOKUP_NONE;
+
+    u32 navi = call_GetCurPETNavi_pet_getCurNaviChainedLookup_800A4E0().r0;
+    u32 chainOffset = call_battle_getNaviStatsByte_800A540_pet_getCurNaviChainedLookup_800A4E0(navi, NAVI_STAT_CHAIN_OFFSET).r0;
+    return call_battle_getNaviStatsByte_800A540_pet_getCurNaviChainedLookup_800A4E0(navi, NAVI_STAT_CHAIN_BASE + chainOffset).r0;
+}
+
+/* pet_getCurNaviChainedLookup_800A4E0() -> r0 */
+Next pet_getCurNaviChainedLookup_800A4E0(void) {
+    R0 = get_cur_navi_chained_stat();
+    RETURN_TO_CALLER();
+}
+
 /* ── pet_getCurNaviStatusPair_800A506 ── */
 /* pet_getCurNaviStatusPair_800A506: read the two status bytes of the navi currently in the PET.
  *

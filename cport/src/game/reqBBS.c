@@ -500,6 +500,245 @@ Next ExitReqBBSMenu813F590(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── reqBBS_813F5EC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_chatbox_reqBBS_80404C0_result;
+/* register form: generated wrapper: chatbox_reqBBS_80404C0 has no typed C interface yet */
+static inline call_chatbox_reqBBS_80404C0_result call_chatbox_reqBBS_80404C0(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(chatbox_reqBBS_80404C0);
+    return (call_chatbox_reqBBS_80404C0_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_reqBBS_8140600_result_reqBBS_813F5EC;
+/* register form: generated wrapper: reqBBS_8140600 has no typed C interface yet */
+static inline call_reqBBS_8140600_result_reqBBS_813F5EC call_reqBBS_8140600_reqBBS_813F5EC(void) {
+    GUEST_CALL(reqBBS_8140600);
+    return (call_reqBBS_8140600_result_reqBBS_813F5EC){ R5 };
+}
+
+typedef struct { u32 r5; } call_reqBBS_drawChatbox_dup1_result;
+/* register form: generated wrapper: reqBBS_drawChatbox_dup1 has no typed C interface yet */
+static inline call_reqBBS_drawChatbox_dup1_result call_reqBBS_drawChatbox_dup1(void) {
+    GUEST_CALL(reqBBS_drawChatbox_dup1);
+    return (call_reqBBS_drawChatbox_dup1_result){ R5 };
+}
+
+typedef struct { u32 r5, r10, r11; } call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_813F5EC;
+/* register form: generated wrapper: reqBBS_renderSelectedEntry_HeaderText has no typed C interface yet */
+static inline call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_813F5EC call_reqBBS_renderSelectedEntry_HeaderText_reqBBS_813F5EC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_renderSelectedEntry_HeaderText);
+    return (call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_813F5EC){ R5, R10, R11 };
+}
+
+typedef struct { u32 r5, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813F5EC;
+/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
+static inline call_reqBBS_813F8F0_result_reqBBS_813F5EC call_reqBBS_813F8F0_reqBBS_813F5EC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813F8F0);
+    return (call_reqBBS_813F8F0_result_reqBBS_813F5EC){ R5, R10, R11 };
+}
+
+/* Shows the request chosen on the request board. Sets the chatbox to mode 4, draws
+ * the selected entry's header and text, and marks the entry as finished (state 0x10).
+ * Returns the entry pointer as the last callee left it in r5. */
+static u32 reqBBS_showSelectedRequest(u32 entry, u32 toolkit) {
+    u32 requestEntry, selectedIndex, entryId;
+
+    ST32(LD32(toolkit + oToolkit_ChatboxPtr) + 0x4C, 4);
+
+    requestEntry  = LD32(entry + 0x28);
+    selectedIndex = LD16(entry + 0x20) + LD16(entry + 0x24);
+    entryId       = LD8(A_reqBBS_eRequestEntriesIDs + selectedIndex);
+
+    entry = call_chatbox_reqBBS_80404C0(LD32(requestEntry + 4), entryId,
+                                        A_reqBBS_textualShades).r5;
+    entry = call_reqBBS_8140600_reqBBS_813F5EC().r5;
+    entry = call_reqBBS_drawChatbox_dup1().r5;
+    entry = call_reqBBS_renderSelectedEntry_HeaderText_reqBBS_813F5EC(entry).r5;
+
+    ST8(entry, 0x10);
+    return entry;
+}
+
+/* Per-frame step for one request-board entry. Scrolls the two background offsets,
+ * counts the entry's display timer down, and when it runs out shows the selected
+ * request. Always finishes with the shared board update. */
+static void reqBBS_stepEntry(u32 entry, u32 toolkit) {
+    u32 renderInfo, scrollA, scrollB;
+    s32 timer;
+
+    /* Set the render info mode register to 0x5F40. */
+    renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(renderInfo, 0x5F40);
+
+    /* Advance scroll A by 8 units. The coarse copy holds the value divided by 16.
+     * The division uses the unwrapped sum, so it is taken before the byte store. */
+    scrollA = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    {
+        u32 offset = LD8(scrollA + 6) + 8;
+        ST8(scrollA + 6, offset);
+        ST8(scrollA + 4, offset >> 4);
+    }
+
+    /* Move scroll B by 8 units in the opposite direction on its two bytes. */
+    scrollB = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
+    ST8(scrollB + 7, LD8(scrollB + 7) - 8);
+    ST8(scrollB + 6, LD8(scrollB + 6) + 8);
+
+    /* Count the entry's timer down by one. */
+    timer = (s32)LD8(entry + 8) - 1;
+    ST8(entry + 8, (u8)timer);
+
+    if (timer <= 0)
+        entry = reqBBS_showSelectedRequest(entry, toolkit);
+
+    call_reqBBS_813F8F0_reqBBS_813F5EC(entry);
+}
+
+/* Entry point: reqBBS_813F5EC(r5 = entry, r10 = toolkit) */
+Next reqBBS_813F5EC(void) {
+    reqBBS_stepEntry(R5, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_813F65C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_reqBBS_813F65C;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_reqBBS_813F65C call_chatbox_mask_eFlags2009F38_reqBBS_813F65C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_reqBBS_813F65C){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlag_result_reqBBS_813F65C;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_reqBBS_813F65C call_TestEventFlag_reqBBS_813F65C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_reqBBS_813F65C){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r3; } call_ClearEventFlag_result;
+/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
+static inline call_ClearEventFlag_result call_ClearEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ClearEventFlag);
+    return (call_ClearEventFlag_result){ R1, R3 };
+}
+
+typedef struct { u32 r2, r5; } call_chatbox_8040818_result_reqBBS_813F65C;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result_reqBBS_813F65C call_chatbox_8040818_reqBBS_813F65C(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result_reqBBS_813F65C){ R2, R5 };
+}
+
+typedef struct { u32 r0, r5; } call_reqBBS_8140868_result_reqBBS_813F65C;
+/* register form: generated wrapper: reqBBS_8140868 has no typed C interface yet */
+static inline call_reqBBS_8140868_result_reqBBS_813F65C call_reqBBS_8140868_reqBBS_813F65C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(reqBBS_8140868);
+    return (call_reqBBS_8140868_result_reqBBS_813F65C){ R0, R5 };
+}
+
+typedef struct { u32 r5; } call_chatbox_reqBBS_80404C0_result_reqBBS_813F65C;
+/* register form: generated wrapper: chatbox_reqBBS_80404C0 has no typed C interface yet */
+static inline call_chatbox_reqBBS_80404C0_result_reqBBS_813F65C call_chatbox_reqBBS_80404C0_reqBBS_813F65C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(chatbox_reqBBS_80404C0);
+    return (call_chatbox_reqBBS_80404C0_result_reqBBS_813F65C){ R5 };
+}
+
+typedef struct { u32 r5, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813F65C;
+/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
+static inline call_reqBBS_813F8F0_result_reqBBS_813F65C call_reqBBS_813F8F0_reqBBS_813F65C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813F8F0);
+    return (call_reqBBS_813F8F0_result_reqBBS_813F65C){ R5, R10, R11 };
+}
+
+typedef struct { u32 r5; } call_reqBBS_8140588_result;
+/* register form: generated wrapper: reqBBS_8140588 has no typed C interface yet */
+static inline call_reqBBS_8140588_result call_reqBBS_8140588(void) {
+    GUEST_CALL(reqBBS_8140588);
+    return (call_reqBBS_8140588_result){ R5 };
+}
+
+/* register form: generated wrapper: reqBBS_81402CC has no typed C interface yet */
+static inline void call_reqBBS_81402CC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_81402CC);
+}
+
+/* Byte offset of the current request inside reqBBS_eRequestEntriesIDs. */
+static u32 request_entry_index(u32 req) {
+    return (u32)LD16(req + 0x20) + (u32)LD16(req + 0x24);
+}
+
+/* Per-frame BBS request step.
+ * req:     request struct (guest r5)
+ * toolkit: toolkit pointer (guest r10) */
+static void reqbbs_step(u32 req, u32 toolkit) {
+    u32 unk = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    u8 counter = LD8(unk + 6);
+
+    /* Advance the counter by 8 while it is below 0x40, mirror it into
+     * unk+4 (high nibble), and set the display mode byte to 0x1B. */
+    if (counter < 0x40) {
+        u8 advanced = (u8)(counter + 8);
+        ST8(unk + 6, advanced);
+        ST8(unk + 4, (u8)(advanced >> 4));
+        ST8(LD32(toolkit + oToolkit_Unk200f3a0_Ptr) + 9, 0x1B);
+    }
+
+    /* Chat box is free: handle the pending request. */
+    if (!call_chatbox_mask_eFlags2009F38_reqBBS_813F65C(8).z) {
+        u32 index = request_entry_index(req);
+        u32 flagId = LD8(A_reqBBS_eRequestEntriesIDs + index)
+                   + LD32(LD32(req + 0x28) + 0xC);
+
+        /* If the request's event flag is set, clear it. The original then
+         * re-stores the flags byte unchanged (its "add #0" is a no-op). */
+        if (!call_TestEventFlag_reqBBS_813F65C(flagId).z) {
+            call_ClearEventFlag(flagId);
+            ST8(req + 5, LD8(req + 5));
+        }
+
+        req = call_chatbox_8040818_reqBBS_813F65C().r5;
+        index = request_entry_index(req);
+
+        /* Look up the entry and show its text: 2 if the lookup succeeds,
+         * 0x11 otherwise. */
+        u8 entryId = LD8(A_reqBBS_eRequestEntriesIDs + index);
+        call_reqBBS_8140868_result_reqBBS_813F65C pick = call_reqBBS_8140868_reqBBS_813F65C(entryId);
+        req = pick.r5;
+        u32 mode = (pick.r0 != 0) ? 2 : 0x11;
+
+        req = call_chatbox_reqBBS_80404C0_reqBBS_813F65C(A_reqBBS_eTextScript, mode,
+                                          A_reqBBS_textualShades).r5;
+        ST8(req, 0x40);
+    }
+
+    req = call_reqBBS_813F8F0_reqBBS_813F65C(req).r5;
+    req = call_reqBBS_8140588().r5;
+    call_reqBBS_81402CC(req);
+}
+
+/* reqBBS_813F65C: inputs r5 (request struct) and r10 (toolkit).
+ * The typed step writes no result registers of its own; the callees
+ * leave r10 and r11 as the original does. */
+Next reqBBS_813F65C(void) {
+    reqbbs_step(R5, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── reqBBS_813F6F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_reqBBS_813FEB0_result_reqBBS_813F6F8;
@@ -684,6 +923,82 @@ Next reqBBS_813F7B0(void) {
     bbs_request_setup(R10, R5);
     R0 = 0;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_813F80C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_chatbox_runScript_result;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r5, r10, r11; } call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_813F80C;
+/* register form: generated wrapper: reqBBS_renderSelectedEntry_HeaderText has no typed C interface yet */
+static inline call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_813F80C call_reqBBS_renderSelectedEntry_HeaderText_reqBBS_813F80C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_renderSelectedEntry_HeaderText);
+    return (call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_813F80C){ R5, R10, R11 };
+}
+
+typedef struct { u32 r5, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813F80C;
+/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
+static inline call_reqBBS_813F8F0_result_reqBBS_813F80C call_reqBBS_813F8F0_reqBBS_813F80C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813F8F0);
+    return (call_reqBBS_813F8F0_result_reqBBS_813F80C){ R5, R10, R11 };
+}
+
+/* Per-frame update of the BBS menu entry at `entry`, with the toolkit at `toolkit`.
+ * - Sets the render-info word to 0x5F40.
+ * - Advances toolkit animation byte +6 by 8, then sets byte +4 to the new sum >> 4.
+ * - Scrolls the other toolkit block: byte +7 down by 8, byte +6 up by 8.
+ * - Counts down the entry timer at +8. When it has run out (zero or below), runs the
+ *   reqBBS text script (index 1 if the word at +0x1E is zero, else 0), refreshes the
+ *   header, and sets the entry state byte to 0x20.
+ * - Finally calls reqBBS_813F8F0 on the (possibly updated) entry. */
+static void tick_reqBBS(u32 toolkit, u32 entry) {
+    u32 anim;
+    u32 scroll;
+    u32 sum;
+    s32 timer;
+    u32 list_entry;
+    u32 script_index;
+
+    ST16(LD32(toolkit + oToolkit_RenderInfoPtr), 0x5F40);
+
+    /* Animation counters: the +4 byte follows the unwrapped sum, as the original does. */
+    anim = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    sum = (u32)LD8(anim + 6) + 8;
+    ST8(anim + 6, (u8)sum);
+    ST8(anim + 4, (u8)(sum >> 4));
+
+    /* Scroll bytes of the other toolkit block. */
+    scroll = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
+    ST8(scroll + 7, (u8)(LD8(scroll + 7) - 8));
+    ST8(scroll + 6, (u8)(LD8(scroll + 6) + 8));
+
+    /* Entry timer: the branch is taken only while the decremented value is positive. */
+    timer = (s32)LD8(entry + 8) - 1;
+    ST8(entry + 8, (u8)timer);
+
+    list_entry = entry;
+    if (timer <= 0) {
+        script_index = (LD16(entry + 0x1E) == 0) ? 1 : 0;
+        list_entry = call_chatbox_runScript(A_reqBBS_eTextScript, script_index).r5;
+        list_entry = call_reqBBS_renderSelectedEntry_HeaderText_reqBBS_813F80C(list_entry).r5;
+        ST8(list_entry, 0x20);
+    }
+    call_reqBBS_813F8F0_reqBBS_813F80C(list_entry);
+}
+
+/* reqBBS_813F80C(r5 = entry, r10 = toolkit). r10 and r11 come from the final callee call. */
+Next reqBBS_813F80C(void) {
+    tick_reqBBS(R10, R5);
     RETURN_TO_CALLER();
 }
 

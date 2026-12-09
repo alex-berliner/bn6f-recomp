@@ -2245,6 +2245,93 @@ Next CheckKeyItem(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── pet_syncNaviActiveNaviMaxHP_803CE44 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; } call_GetCurPETNaviStatsHword_result;
+/* register form: generated wrapper: GetCurPETNaviStatsHword has no typed C interface yet */
+static inline call_GetCurPETNaviStatsHword_result call_GetCurPETNaviStatsHword(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsHword);
+    return (call_GetCurPETNaviStatsHword_result){ R0, R1, R3 };
+}
+
+typedef struct { u32 r1, r2; bool c, v; } call_SetCurPETNaviStatsHword_result;
+/* register form: generated wrapper: SetCurPETNaviStatsHword has no typed C interface yet */
+static inline call_SetCurPETNaviStatsHword_result call_SetCurPETNaviStatsHword(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsHword);
+    return (call_SetCurPETNaviStatsHword_result){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_pet_syncNaviActiveNaviMaxHP_803CE44;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_pet_syncNaviActiveNaviMaxHP_803CE44 call_TestEventFlagFromImmediate_pet_syncNaviActiveNaviMaxHP_803CE44(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_pet_syncNaviActiveNaviMaxHP_803CE44){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_pet_syncNaviActiveNaviMaxHP_803CE44;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_pet_syncNaviActiveNaviMaxHP_803CE44 call_GetCurPETNavi_pet_syncNaviActiveNaviMaxHP_803CE44(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_pet_syncNaviActiveNaviMaxHP_803CE44){ R0, R3 };
+}
+
+/* Stat slots of the PET navi stats table (GetCurPETNaviStatsHword / SetCurPETNaviStatsHword). */
+#define NAVI_STAT_HP_BONUS  0x3E   /* base value added to the navi's max HP */
+#define NAVI_STAT_CUR_HP    0x40   /* current HP */
+#define NAVI_STAT_MAX_HP    0x42   /* max HP */
+
+/* Event flag EVENT_PET_NAVI_ACTIVE, passed as the (r0, r1) pair of TestEventFlagFromImmediate. */
+#define EVENT_PET_NAVI_ACTIVE_R0  0x17
+#define EVENT_PET_NAVI_ACTIVE_R1  0x1D
+
+/* Skipped unless the map group is below 0x80. Recomputes the max HP of PET navi 0 from the
+ * HP bonus stat plus the base HP read through the toolkit. While the PET navi is active, copies
+ * the active navi's max HP and current HP. */
+static void sync_active_navi_max_hp(u32 toolkit) {
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u8 mapGroup = LD8(gameState + oGameState_MapGroup);
+    if (mapGroup >= 0x80)
+        return;
+
+    u32 hpBonus = call_GetCurPETNaviStatsHword(0, NAVI_STAT_HP_BONUS).r0;
+    u32 statsBlock = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+    u32 baseHp = LD16(statsBlock);
+    u32 newMaxHp = baseHp + hpBonus;
+    call_SetCurPETNaviStatsHword(0, NAVI_STAT_MAX_HP, newMaxHp);
+
+    /* Only continue while EVENT_PET_NAVI_ACTIVE is set (Z clear when the flag is set). */
+    if (call_TestEventFlagFromImmediate_pet_syncNaviActiveNaviMaxHP_803CE44(EVENT_PET_NAVI_ACTIVE_R0, EVENT_PET_NAVI_ACTIVE_R1).z)
+        return;
+
+    call_SetCurPETNaviStatsHword(0, NAVI_STAT_CUR_HP, newMaxHp);
+
+    /* Active navi index 0 means no navi is out, so nothing more to sync. */
+    if (call_GetCurPETNavi_pet_syncNaviActiveNaviMaxHP_803CE44().r0 == 0)
+        return;
+
+    u32 activeNavi = call_GetCurPETNavi_pet_syncNaviActiveNaviMaxHP_803CE44().r0;
+    u32 activeHpBonus = call_GetCurPETNaviStatsHword(activeNavi, NAVI_STAT_HP_BONUS).r0;
+
+    u32 activeForMaxHp = call_GetCurPETNavi_pet_syncNaviActiveNaviMaxHP_803CE44().r0;
+    call_SetCurPETNaviStatsHword(activeForMaxHp, NAVI_STAT_MAX_HP, activeHpBonus);
+
+    u32 activeForCurHp = call_GetCurPETNavi_pet_syncNaviActiveNaviMaxHP_803CE44().r0;
+    call_SetCurPETNaviStatsHword(activeForCurHp, NAVI_STAT_CUR_HP, activeHpBonus);
+}
+
+/* pet_syncNaviActiveNaviMaxHP_803CE44 (0x0803CE44): no register results; r10 is the toolkit. */
+Next pet_syncNaviActiveNaviMaxHP_803CE44(void) {
+    sync_active_navi_max_hp(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── SetCurNaviHPToFull ── */
 /* SetCurNaviHPToFull: set the current PET navi's HP to its maximum.
  * Leaves r0 = 0 and Z set (N clear), matching the original's final "mov r0, #0". */
