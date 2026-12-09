@@ -615,7 +615,7 @@ def fate(r: dict[str, Any]) -> str:
     why = r.get("taken_out") or ""
     if not why:
         return "stock"
-    if why == "bisect":
+    if why == "bisect" or "reconverted" in why:   # mid-bisect, or a reconverted earlier culprit not yet tried
         return "open"
     if why.startswith("farm.test preserves"):
         return "preserves"
