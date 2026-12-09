@@ -9779,6 +9779,60 @@ Next battle_objectUpdateWithFieldC_8116F8C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_randVisibilityUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setPaletteUnlessFieldsEqual_81170AC has no typed C interface yet */
+static inline void call_sprite_setPaletteUnlessFieldsEqual_81170AC_sprite_randVisibilityUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_setPaletteUnlessFieldsEqual_81170AC);
+}
+
+typedef struct { u32 r5; } call_sub_81170C0_result;
+/* register form: generated wrapper: sub_81170C0 has no typed C interface yet */
+static inline call_sub_81170C0_result call_sub_81170C0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_81170C0);
+    return (call_sub_81170C0_result){ R5 };
+}
+
+typedef struct { u32 r0, r1, r3; } call_sprite_getCoordinates_result;
+/* register form: generated wrapper: sprite_getCoordinates has no typed C interface yet */
+static inline call_sprite_getCoordinates_result call_sprite_getCoordinates(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getCoordinates);
+    return (call_sprite_getCoordinates_result){ R0, R1, R3 };
+}
+
+/* sprite_randVisibilityUpdate: 08116F9C-08116FD4 THUMB, bn6f asm32.s:18808
+ * Sets the state byte at +0 to 0xA3 while the field at +0xE is nonzero, else 1.
+ * Then runs the palette and position helpers. When the submenu is 0x18 or 8 and
+ * the sprite's x-position is below 0x38, the state byte is set to 1. Returns the
+ * sprite pointer as the helper left it. */
+static u32 update_sprite_visibility(u32 sprite) {
+    u16 field = LD16(sprite + 0xE);
+    ST8(sprite, (u8)(field != 0 ? 0xA3 : 1));
+
+    call_sprite_setPaletteUnlessFieldsEqual_81170AC_sprite_randVisibilityUpdate(sprite);
+
+    field = LD16(sprite + 0xE);
+    sprite = call_sub_81170C0(field, sprite).r5;
+
+    u8 submenu = LD8(A_sSubmenu);
+    if (submenu == 0x18 || submenu == 8) {
+        u32 x = call_sprite_getCoordinates(sprite).r0;
+        if ((s32)x < 0x38)
+            ST8(sprite, 1);
+    }
+    return sprite;
+}
+
+/* sprite_randVisibilityUpdate(r5 = sprite) -> r5 */
+Next sprite_randVisibilityUpdate(void) {
+    R5 = update_sprite_visibility(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_positionSubmenuEntries_8116FDC ── */
 /* register form: calls getStructFrom2008450 outside this file, which has no typed C interface yet */
 static u32 lookupPoolEntry(u32 index) {
@@ -11095,6 +11149,62 @@ Next sub_8117C4C(void) {
     R5 = result.r5;
     R10 = result.r10;
     R11 = result.r11;
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_playAnim1Once ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sprite_playAnim1Once(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sprite_playAnim1Once;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sprite_playAnim1Once call_sprite_loadAnimationData_sprite_playAnim1Once(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_sprite_playAnim1Once){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_sprite_playAnim1Once(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_sprite_playAnim1Once;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_sprite_playAnim1Once call_sprite_getFrameParameters_sprite_playAnim1Once(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_sprite_playAnim1Once){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Byte offsets inside the sprite object used by this routine. */
+#define SPRITE_DONE_OFF      0x0   /* set to 1 when the frame's animation-end bits (0xC0) are seen */
+#define SPRITE_ANIM_REQ_OFF  0xC   /* current animation request; 1 means the play-once anim is active */
+
+/* Start the play-once animation (id 1) on a sprite if it is not already active,
+ * refresh its frame parameters, and mark the sprite done once the end bits are set. */
+static void play_anim1_once(u32 sprite) {
+    if (LD8(sprite + SPRITE_ANIM_REQ_OFF) != 1) {
+        ST8(sprite + SPRITE_ANIM_REQ_OFF, 1);
+        call_sprite_setAnimation_sprite_playAnim1Once(1, sprite);
+        call_sprite_loadAnimationData_sprite_playAnim1Once(sprite);
+        call_sprite_noShadow_sprite_playAnim1Once(sprite);
+    }
+
+    call_sprite_getFrameParameters_result_sprite_playAnim1Once frame = call_sprite_getFrameParameters_sprite_playAnim1Once(sprite);
+    if (frame.r0 & 0xC0)
+        ST8(sprite + SPRITE_DONE_OFF, 1);
+}
+
+/* sprite_playAnim1Once: r5 = sprite object; r5 is preserved, all other clobbers are dead. */
+Next sprite_playAnim1Once(void) {
+    play_anim1_once(R5);
     RETURN_TO_CALLER();
 }
 
@@ -13546,6 +13656,45 @@ Next battle_dispatchEventScript_8119018(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_lr = LR;
     do_battle_event_script(saved_r5);
     R4 = saved_r4; R5 = saved_r5; R6 = saved_r6; R7 = saved_r7; LR = saved_lr;
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_queueOamRowOf8_8119084 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result){ R4, R5, R6, R7 };
+}
+
+/* A row of eight 8x16 sprites, drawn left to right. */
+#define ROW_SPRITE_COUNT 8
+#define ROW_SPRITE_X_STEP (8u << 16)   /* 8 pixels right (X lives in the upper halfword, attr1) */
+#define ROW_SPRITE_TILE_STEP 2         /* each 8x16 sprite uses two tiles */
+#define ROW_FIRST_VARIANT 7            /* value of the object's byte 3 that selects row 0 */
+
+/* Queue the row of sprites chosen by the byte at object+3 (7, 8 or 9).
+ * Each variant has its own screen position and starting tile. */
+static void queue_oam_row_of_8(u32 object) {
+    u32 table_offset = (LD8(object + 3) - ROW_FIRST_VARIANT) * 4;
+    u32 attr2 = LD32(A_byte_81190CC + table_offset);    /* tile, priority and palette */
+    u32 attr01 = LD32(A_byte_81190B8 + table_offset);   /* shape, Y and X */
+
+    for (int i = 0; i < ROW_SPRITE_COUNT; i++) {
+        call_sprite_queueOamEntryThunk_802FE28(attr01, attr2, 0, 5);
+        attr01 += ROW_SPRITE_X_STEP;
+        attr2 += ROW_SPRITE_TILE_STEP;
+    }
+}
+
+/* sprite_queueOamRowOf8_8119084(r5 = object); r5 is left unchanged */
+Next sprite_queueOamRowOf8_8119084(void) {
+    queue_oam_row_of_8(R5);
     RETURN_TO_CALLER();
 }
 

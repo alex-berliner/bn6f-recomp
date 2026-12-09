@@ -5536,6 +5536,81 @@ Next battleObject_drawIndicatorOrStatusIcon_812053C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_queueTwoOamEntries_81205C0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTwoOamEntries_81205C0;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTwoOamEntries_81205C0 call_sprite_queueOamEntryThunk_802FE28_sprite_queueTwoOamEntries_81205C0(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTwoOamEntries_81205C0){ R4, R5, R6, R7 };
+}
+
+#define BIOS_DIV     6
+#define DIGIT_COUNT  2
+
+typedef struct {
+    s32 quotient;
+    s32 remainder;
+} DivResult;
+
+/* register form: besides returning the BIOS division results, this leaves the quotient in r2
+ * and the BIOS's |quotient| in r3, which callers see if no OAM entry gets queued. */
+static DivResult bios_divide(s32 numerator, s32 denominator) {
+    DivResult result;
+    R0 = (u32)numerator;
+    R1 = (u32)denominator;
+    swi_call(BIOS_DIV);
+    R2 = R0;
+    result.quotient = (s32)R0;
+    result.remainder = (s32)R1;
+    return result;
+}
+
+/* Draw a two-digit number as two sprites, tens then ones.
+ * attr01 holds OAM attributes 0 (low half) and 1 (high half, X position).
+ * Digit graphic n+1 shows the digit n; graphic 0 is used for a leading zero.
+ * tileShift is log2 of the tiles per digit graphic.
+ * Returns attr01 advanced past both digits. */
+static u32 queue_two_digit_sprites(s32 number, u32 baseAttr2, u32 attr01, u32 tileShift) {
+    DivResult split = bios_divide(number, 10);
+    u32 digits[DIGIT_COUNT];
+    digits[0] = (u32)split.quotient;
+    digits[1] = (u32)split.remainder;
+
+    for (u32 i = 0; i < DIGIT_COUNT; i++) {
+        /* a digit whose attr01 has the top bit set is not queued */
+        if ((s32)attr01 >= 0) {
+            u32 graphic = digits[i];
+            if (i != 0 || graphic != 0)
+                graphic++;
+
+            u32 shift = tileShift & 0xFF;
+            u32 tileOffset = shift < 32 ? graphic << shift : 0;
+            call_sprite_queueOamEntryThunk_802FE28_sprite_queueTwoOamEntries_81205C0(attr01, tileOffset + baseAttr2, 0, 1);
+        }
+
+        /* move X right for the next digit, keeping attribute 0 */
+        u32 attr0 = attr01 & 0xFFFF;
+        s32 x = (s32)attr01 >> 16;
+        x += (tileShift == 0) ? 7 : 8;
+        attr01 = ((u32)x << 16) | attr0;
+    }
+    return attr01;
+}
+
+/* sprite_queueTwoOamEntries_81205C0(r0 = number, r1 = base attr2, r2 = attr01, r3 = tile shift)
+ * -> r0 = next attr01, r1 = its attribute 0 */
+Next sprite_queueTwoOamEntries_81205C0(void) {
+    R0 = queue_two_digit_sprites((s32)R0, R1, R2, R3);
+    R1 = R0 & 0xFFFF;
+    SET_FLAGS_ADD(R0, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8120618 ── */
 /* Decode one 0x20-byte panel: if the activity flag (bits 7+ of the u16 at +0x1C) is set
  * and the low halfword of the u32 at +0x14 is nonzero, clamp the high halfword to 0x63,

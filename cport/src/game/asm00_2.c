@@ -2720,6 +2720,153 @@ Next battle_tickAiSelfDrain_8010230(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── handleCustHPBug_80102AC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; bool c, v; } call_battle_GetObjectByteAt14_800A9E2_result;
+/* register form: generated wrapper: battle_GetObjectByteAt14_800A9E2 has no typed C interface yet */
+static inline call_battle_GetObjectByteAt14_800A9E2_result call_battle_GetObjectByteAt14_800A9E2(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_GetObjectByteAt14_800A9E2);
+    return (call_battle_GetObjectByteAt14_800A9E2_result){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; bool c, v; } call_GetBattleNaviStatsByte_result_handleCustHPBug_80102AC;
+/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_result_handleCustHPBug_80102AC call_GetBattleNaviStatsByte_handleCustHPBug_80102AC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetBattleNaviStatsByte);
+    return (call_GetBattleNaviStatsByte_result_handleCustHPBug_80102AC){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r6; } call_battle_findPlayer_result_handleCustHPBug_80102AC;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result_handleCustHPBug_80102AC call_battle_findPlayer_handleCustHPBug_80102AC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result_handleCustHPBug_80102AC){ R0, R1, R2, R6 };
+}
+
+typedef struct { u32 r1, r4; bool c, v; } call_object_subtractHP_result_handleCustHPBug_80102AC;
+/* register form: generated wrapper: object_subtractHP has no typed C interface yet */
+static inline call_object_subtractHP_result_handleCustHPBug_80102AC call_object_subtractHP_handleCustHPBug_80102AC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_subtractHP);
+    return (call_object_subtractHP_result_handleCustHPBug_80102AC){ R1, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Custom HP Bug table: how many turns pass between 1-HP drains,
+ * indexed by the bug level (0 = no bug). */
+#define CUST_HP_BUG_TABLE A_byte_80102F8
+
+/* What the adapter needs to leave the guest flags exactly as the original does:
+ * C and V come from "CMP cmp_lhs, cmp_rhs", then N and Z from flag_value. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r3;
+    u32 cmp_lhs;
+    u32 cmp_rhs;
+    u32 flag_value;
+} CustHPBugResult;
+
+/* Fill in compare operands whose CMP gives the requested carry/overflow
+ * (used where the original's C/V were left by a callee or by MOVS). */
+static void set_carry_overflow(CustHPBugResult *res, bool carry, bool overflow) {
+    if (carry && overflow) {
+        res->cmp_lhs = 0x80000000u; res->cmp_rhs = 1;           /* C=1 V=1 */
+    } else if (carry) {
+        res->cmp_lhs = 0; res->cmp_rhs = 0;                     /* C=1 V=0 */
+    } else if (overflow) {
+        res->cmp_lhs = 0x7FFFFFFFu; res->cmp_rhs = 0xFFFFFFFFu; /* C=0 V=1 */
+    } else {
+        res->cmp_lhs = 0; res->cmp_rhs = 1;                     /* C=0 V=0 */
+    }
+}
+
+/* Custom HP Bug: every N turns (N from the bug level) the navi loses 1 HP,
+ * as long as it has more than 1 HP left. */
+static CustHPBugResult handle_cust_hp_bug(u32 alliance) {
+    CustHPBugResult res;
+
+    call_battle_GetObjectByteAt14_800A9E2_result obj_byte =
+        call_battle_GetObjectByteAt14_800A9E2(alliance);
+    res.r3 = obj_byte.r3;   /* r3 survives the following calls unchanged */
+
+    if ((obj_byte.r0 & 5) == 0) {
+        res.r0 = obj_byte.r0;
+        res.r1 = 5;
+        res.flag_value = 0;
+        set_carry_overflow(&res, obj_byte.c, obj_byte.v);
+        return res;
+    }
+
+    call_GetBattleNaviStatsByte_result_handleCustHPBug_80102AC bug_level =
+        call_GetBattleNaviStatsByte_handleCustHPBug_80102AC(alliance, oNaviStats_CustHPBug);
+    u32 turn_interval = LD8(CUST_HP_BUG_TABLE + bug_level.r0);
+    if (turn_interval == 0) {
+        res.r0 = bug_level.r0;
+        res.r1 = CUST_HP_BUG_TABLE;
+        res.flag_value = 0;
+        set_carry_overflow(&res, bug_level.c, bug_level.v);
+        return res;
+    }
+
+    call_battle_findPlayer_result_handleCustHPBug_80102AC found = call_battle_findPlayer_handleCustHPBug_80102AC(alliance);
+    u32 player = found.r0;
+    res.r1 = found.r1;
+    if (player == 0) {
+        res.r0 = 0;
+        res.flag_value = 0;
+        set_carry_overflow(&res, false, false);   /* MOVS r5, r0 */
+        return res;
+    }
+
+    u32 ai_data = LD32(player + oBattleObject_AIDataPtr);
+    u32 hp = LD16(player + oBattleObject_HP);
+    if ((s32)hp <= 1) {
+        res.r0 = hp;
+        res.cmp_lhs = hp;
+        res.cmp_rhs = 1;
+        res.flag_value = hp - 1;
+        return res;
+    }
+
+    u32 turns = LD8(ai_data + oAIData_SelfDestructTurnCounter) + 1;
+    ST8(ai_data + oAIData_SelfDestructTurnCounter, turns);
+    res.r3 = turns;
+    if ((s32)turns < (s32)turn_interval) {
+        res.r0 = hp;
+        res.cmp_lhs = turns;
+        res.cmp_rhs = turn_interval;
+        res.flag_value = turns - turn_interval;
+        return res;
+    }
+
+    /* Interval reached: drain 1 HP and restart the turn count. */
+    call_object_subtractHP_result_handleCustHPBug_80102AC drained = call_object_subtractHP_handleCustHPBug_80102AC(1, player);
+    ST8(ai_data + oAIData_SelfDestructTurnCounter, 0);
+    res.r0 = 0;
+    res.r1 = drained.r1;
+    res.flag_value = 0;
+    set_carry_overflow(&res, drained.c, drained.v);
+    return res;
+}
+
+/* handleCustHPBug_80102AC(r0 = alliance) -> r0, r1, r3, flags; r4-r6 preserved
+ * (the original pushes/pops them, the callees' wrappers change them). */
+Next handleCustHPBug_80102AC(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
+    CustHPBugResult res = handle_cust_hp_bug(R0);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6;
+    R0 = res.r0;
+    R1 = res.r1, R3 = res.r3;
+    SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
+    SET_FLAGS_NZ(res.flag_value);
+    RETURN_TO_CALLER();
+}
+
 /* ── SetAIDataUnk0x48Flag ── */
 /* SetAIDataUnk0x48Flag: ORs r0 into the flags word of the battle object's AI data.
  * Returns the updated flags (r1) and the AI data pointer (r3). */
@@ -5771,6 +5918,156 @@ static u32 compute_beast_damage_cap(u32 battle_object) {
 
 Next computeBeastDamageCap_801265A(void) {
     R0 = compute_beast_damage_cap(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_aiClassifyChipCategory_8012A38 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getChip8021DA8_result_battle_aiClassifyChipCategory_8012A38;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_battle_aiClassifyChipCategory_8012A38 call_getChip8021DA8_battle_aiClassifyChipCategory_8012A38(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_battle_aiClassifyChipCategory_8012A38){ R0 };
+}
+
+typedef struct { u32 r0, r2, r3, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result_battle_aiClassifyChipCategory_8012A38;
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
+static inline call_callPossiblyGetBattleEmotion_8015B54_result_battle_aiClassifyChipCategory_8012A38 call_callPossiblyGetBattleEmotion_8015B54_battle_aiClassifyChipCategory_8012A38(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+    return (call_callPossiblyGetBattleEmotion_8015B54_result_battle_aiClassifyChipCategory_8012A38){ R0, R2, R3, R5, R6 };
+}
+
+typedef struct { u32 r0, r2, r6; } call_sub_8012AFA_result;
+/* register form: generated wrapper: sub_8012AFA has no typed C interface yet */
+static inline call_sub_8012AFA_result call_sub_8012AFA(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sub_8012AFA);
+    return (call_sub_8012AFA_result){ R0, R2, R6 };
+}
+
+typedef struct { u32 r0, r2, r6; } call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E_result;
+/* register form: generated wrapper: battle_chipMatchesHpFullRestoreAiBranch_8012B4E has no typed C interface yet */
+static inline call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E_result call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_chipMatchesHpFullRestoreAiBranch_8012B4E);
+    return (call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E_result){ R0, R2, R6 };
+}
+
+typedef struct { u32 r0, r2, r6; } call_ai_decidePowerAttack_8012BA2_result;
+/* register form: generated wrapper: ai_decidePowerAttack_8012BA2 has no typed C interface yet */
+static inline call_ai_decidePowerAttack_8012BA2_result call_ai_decidePowerAttack_8012BA2(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(ai_decidePowerAttack_8012BA2);
+    return (call_ai_decidePowerAttack_8012BA2_result){ R0, R2, R6 };
+}
+
+typedef struct { u32 r0, r2, r6; } call_battle_isChipSpecialDarkInvisQualifying_8012ABC_result;
+/* register form: generated wrapper: battle_isChipSpecialDarkInvisQualifying_8012ABC has no typed C interface yet */
+static inline call_battle_isChipSpecialDarkInvisQualifying_8012ABC_result call_battle_isChipSpecialDarkInvisQualifying_8012ABC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_isChipSpecialDarkInvisQualifying_8012ABC);
+    return (call_battle_isChipSpecialDarkInvisQualifying_8012ABC_result){ R0, R2, R6 };
+}
+
+/* Byte 9 of ChipData holds flags; this bit marks a chip the AI may categorize. */
+#define CHIP_FLAG_AI_CLASSIFIABLE   0x02
+/* Set in the returned flags word when the chip got a category. */
+#define AI_CHIP_CATEGORIZED         0x8000
+
+/* Emotion values from callPossiblyGetBattleEmotion_8015B54 */
+#define EMOTION_FULL_SYNCHRO        2
+#define EMOTION_ANGRY               3
+
+/* AI chip categories */
+enum {
+    AI_CHIP_CAT_NONE           = 0,
+    AI_CHIP_CAT_FULL_SYNCHRO   = 1,
+    AI_CHIP_CAT_ANGRY          = 2,
+    AI_CHIP_CAT_SPECIAL        = 4,
+    AI_CHIP_CAT_POWER          = 6,
+};
+
+typedef struct {
+    u32 flags;      /* r0: incoming flags word, with 0x8000 set if categorized */
+    u32 category;   /* r1 */
+    u32 r2;         /* r2: 2 if the chip is not classifiable, else what the last check left */
+} ChipCategoryResult;
+
+/* Classify a chip for the battle AI. If the chip's data marks it as
+ * classifiable, the owner's emotion and several chip checks pick a category;
+ * when one matches, bit 0x8000 is set in the flags word. */
+static ChipCategoryResult classify_chip_category(u32 battleObject, u32 chipId,
+                                                 u32 flags, u32 extra) {
+    ChipCategoryResult res = { flags, AI_CHIP_CAT_NONE, 0 };
+    u32 chipData = call_getChip8021DA8_battle_aiClassifyChipCategory_8012A38(chipId).r0;
+
+    if ((LD8(chipData + 9) & CHIP_FLAG_AI_CLASSIFIABLE) == 0) {
+        res.r2 = CHIP_FLAG_AI_CLASSIFIABLE;   /* original leaves the mask in r2 */
+        return res;
+    }
+
+    call_callPossiblyGetBattleEmotion_8015B54_result_battle_aiClassifyChipCategory_8012A38 emo =
+        call_callPossiblyGetBattleEmotion_8015B54_battle_aiClassifyChipCategory_8012A38(LD8(battleObject + oBattleObject_Alliance));
+    res.r2 = emo.r2;
+
+    if (emo.r0 == EMOTION_FULL_SYNCHRO) {
+        res.category = AI_CHIP_CAT_FULL_SYNCHRO;
+    } else if (emo.r0 == EMOTION_ANGRY) {
+        res.category = AI_CHIP_CAT_ANGRY;
+    } else {
+        call_sub_8012AFA_result a = call_sub_8012AFA(chipId, extra, battleObject);
+        res.r2 = a.r2;
+        if (a.r0 != 0) {
+            res.category = AI_CHIP_CAT_SPECIAL;
+        } else {
+            call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E_result b =
+                call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E(chipId, extra, battleObject);
+            res.r2 = b.r2;
+            if (b.r0 != 0) {
+                res.category = AI_CHIP_CAT_POWER;
+            } else {
+                call_ai_decidePowerAttack_8012BA2_result c =
+                    call_ai_decidePowerAttack_8012BA2(chipId, extra, battleObject);
+                res.r2 = c.r2;
+                if (c.r0 != 0) {
+                    res.category = AI_CHIP_CAT_POWER;
+                } else {
+                    call_battle_isChipSpecialDarkInvisQualifying_8012ABC_result d =
+                        call_battle_isChipSpecialDarkInvisQualifying_8012ABC(chipId, battleObject);
+                    res.r2 = d.r2;
+                    if (d.r0 == 0)
+                        return res;               /* no category: flags unchanged */
+                    res.category = AI_CHIP_CAT_SPECIAL;
+                }
+            }
+        }
+    }
+
+    res.flags |= AI_CHIP_CATEGORIZED;
+    return res;
+}
+
+/* battle_aiClassifyChipCategory_8012A38(r0 = battle object, r1 = chip id,
+ *   r2 = flags word, r3 = extra arg) -> r0 = flags, r1 = category.
+ * The original pushes/pops r4-r7; the callees' wrappers change r4/r5,
+ * so they are saved here and restored on return. */
+Next battle_aiClassifyChipCategory_8012A38(void) {
+    u32 saved_r4 = R4, saved_r5 = R5;
+    ChipCategoryResult res = classify_chip_category(R0, R1, R2, R3);
+    R0 = res.flags;
+    R1 = res.category;
+    R2 = res.r2;
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

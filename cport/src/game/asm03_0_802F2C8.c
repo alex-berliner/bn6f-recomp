@@ -109,6 +109,93 @@ Next flags_clearFlagWordBit_802FE6A(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_setAffineTransform_802FE7A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_battle_aiDivMod_802FF10_result;
+/* register form: generated wrapper: battle_aiDivMod_802FF10 has no typed C interface yet */
+static inline call_battle_aiDivMod_802FF10_result call_battle_aiDivMod_802FF10(u32 r3) {
+    R3 = r3;
+    GUEST_CALL(battle_aiDivMod_802FF10);
+    return (call_battle_aiDivMod_802FF10_result){ R2, R3 };
+}
+
+/* Table entries are 12 bytes. Entry `index` gets the cos/sin values for the
+ * first scale and entry `index + 16` gets the second set.
+ * Byte layout: +0 pa, +2 pb, +4 pc, +6 pd (s16), +8 tag, +9 and +10 (u8).
+ *
+ * The sample index is tag << 1 (a byte offset into the 256-entry tables).
+ * battle_aiDivMod_802FF10 leaves r2 unchanged, so the index is the same for
+ * both lookups and both calls; only r3 (the stored byte) is read from it. */
+
+/* Table sample (signed 16-bit at table + offset), optionally negated, times scale.
+ * Returns the 32-bit product exactly as MUL leaves it. */
+static u32 scaled_sample(u32 table, u32 offset, u32 scale, bool negate) {
+    s32 sample = LDS16(table + offset);
+    if (negate)
+        sample = -sample;
+    return (u32)sample * scale;
+}
+
+typedef struct {
+    u32 entry;        /* address of entry `index` (-> r0) */
+    u32 table_index;  /* tag << 1 (-> r2) */
+    u32 scale_y;      /* second scale, raw_y >> 2 (-> r3) */
+    u32 result;       /* final product >> 4 (sets N and Z) */
+    bool carry;       /* C of that LSR #4: bit 3 of the final product */
+} AffineSetup;
+
+static AffineSetup set_affine_entries(u32 tag, u32 raw_x, u32 index, u32 raw_y) {
+    u32 scale_x = raw_x >> 2;
+    u32 scale_y = raw_y >> 2;
+    u32 table_index = tag << 1;
+    u32 entry_a = A_word_200A6F0 + 12u * index;
+    u32 entry_b = A_word_200A6F0 + 12u * (index + 0x10u);
+    u32 last;
+    AffineSetup out;
+
+    ST8(entry_b + 8, 0);
+    ST8(entry_a + 8, (u8)tag);
+
+    /* First pair: rotation values scaled by scale_x. */
+    call_battle_aiDivMod_802FF10_result dx = call_battle_aiDivMod_802FF10(scale_x);
+    ST8(entry_a + 9, (u8)dx.r3);
+    ST16(entry_b + 0, (u16)(scaled_sample(A_math_cosTable, 0, scale_x, false) >> 4));
+    ST16(entry_a + 0, (u16)(scaled_sample(A_math_cosTable, table_index, scale_x, false) >> 4));
+    ST16(entry_b + 2, (u16)(scaled_sample(A_math_sinTable, 0, scale_x, false) >> 4));
+    ST16(entry_a + 2, (u16)(scaled_sample(A_math_sinTable, table_index, scale_x, false) >> 4));
+
+    /* Second pair: scale_y, with the negated sine. */
+    call_battle_aiDivMod_802FF10_result dy = call_battle_aiDivMod_802FF10(scale_y);
+    ST8(entry_a + 10, (u8)dy.r3);
+    ST16(entry_b + 6, (u16)(scaled_sample(A_math_cosTable, 0, scale_y, false) >> 4));
+    ST16(entry_a + 6, (u16)(scaled_sample(A_math_cosTable, table_index, scale_y, false) >> 4));
+    ST16(entry_b + 4, (u16)(scaled_sample(A_math_sinTable, 0, scale_y, true) >> 4));
+
+    last = scaled_sample(A_math_sinTable, table_index, scale_y, true);
+    ST16(entry_a + 4, (u16)(last >> 4));
+
+    out.entry = entry_a;
+    out.table_index = table_index;
+    out.scale_y = scale_y;
+    out.result = last >> 4;
+    out.carry = ((last >> 3) & 1) != 0;
+    return out;
+}
+
+/* sprite_setAffineTransform_802FE7A(r0 = tag, r1 = x, r2 = y, r3 = index) */
+Next sprite_setAffineTransform_802FE7A(void) {
+    AffineSetup s = set_affine_entries(R0, R1, R3, R2);
+    R0 = s.entry;
+    R1 = A_math_sinTable;
+    R2 = s.table_index;
+    R3 = s.scale_y;
+    /* The original ends on LSRS #4: N and Z come from the result, C is bit 3 of
+     * the product, V is 0 (the last flag-setting NEG cannot overflow).
+     * ADDS of (-carry) and (result + carry) gives the same N, Z, C and V = 0. */
+    SET_FLAGS_ADD(0u - (u32)s.carry, s.result + (u32)s.carry);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_aiDivMod_802FF10 ── */
 /* battle_aiDivMod_802FF10: 0802FF10-0802FF2C THUMB, bn6f asm03_0.s:21923
  * Unsigned-style division by repeated subtraction, from a fixed dividend of 0x100.
@@ -1125,6 +1212,59 @@ Next LoadBGAnimData(void) {
     R3 = result.r3;
     SET_FLAGS_ADD(result.cv_lhs, result.cv_rhs);
     SET_FLAGS_NZ(result.nz_value);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_redrawTilemapAtCamera ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_redrawBGTileMapWholeWindow_803086C_result;
+/* register form: generated wrapper: redrawBGTileMapWholeWindow_803086C has no typed C interface yet */
+static inline call_redrawBGTileMapWholeWindow_803086C_result call_redrawBGTileMapWholeWindow_803086C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(redrawBGTileMapWholeWindow_803086C);
+    return (call_redrawBGTileMapWholeWindow_803086C_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Redraw the overworld BG tilemap for the whole window, centered on the camera.
+ * The camera's X/Y (signed 16-bit pixels at +4/+6) are converted to tile units. */
+static void redraw_tilemap_at_camera(u32 toolkit) {
+    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
+    s32 camera_x = LDS16(camera + 4);
+    s32 camera_y = LDS16(camera + 6);
+
+    call_redrawBGTileMapWholeWindow_803086C((u32)(camera_x >> 3),
+                                            (u32)(camera_y >> 3),
+                                            A_eMapTilesState200be70);
+}
+
+/* register form: the original pushes r4-r7, r8, r9 and r12 and pops them after the
+ * call, but the callee (and the wrapper, which loads r5) changes them. Restoring
+ * them here keeps them as on entry. r1/r2/r3/c/v stay as the callee left them. */
+static void redraw_tilemap_at_camera_preserving(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+    u32 saved_r8 = R8;
+    u32 saved_r9 = R9;
+    u32 saved_r12 = R12;
+
+    redraw_tilemap_at_camera(R10);
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    R8 = saved_r8;
+    R9 = saved_r9;
+    R12 = saved_r12;
+}
+
+/* ow_redrawTilemapAtCamera(r10 = toolkit pointer) */
+Next ow_redrawTilemapAtCamera(void) {
+    redraw_tilemap_at_camera_preserving();
     RETURN_TO_CALLER();
 }
 

@@ -261,6 +261,35 @@ Next sprite_addCoordinates(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_getCoordinates ── */
+/* sprite_getCoordinates: returns the sprite's X/Y (signed 16-bit) and the
+ * base pointer it read them from. The base is the sprite struct address with
+ * the low nibble of the byte at +2 cleared (r3 = r5 + (byte & 0xF0)). */
+typedef struct {
+    u32 base; /* r3 */
+    s32 x;    /* r0 */
+    s32 y;    /* r1 */
+} SpriteCoords;
+
+static SpriteCoords sprite_get_coordinates(u32 sprite) {
+    SpriteCoords c;
+    u32 flags_byte = LD8(sprite + 2);
+
+    c.base = sprite + (flags_byte & 0xF0);  /* lsr #4 / lsl #4 clears the low nibble */
+    c.x = (s32)LDS16(c.base + 0xC);         /* signed halfword at +0xC */
+    c.y = (s32)LDS16(c.base + 0xE);         /* signed halfword at +0xE */
+    return c;
+}
+
+/* sprite_getCoordinates(r5 = sprite) -> r0 = X, r1 = Y, r3 = base */
+Next sprite_getCoordinates(void) {
+    SpriteCoords c = sprite_get_coordinates(R5);
+    R0 = (u32)c.x;
+    R1 = (u32)c.y;
+    R3 = c.base;
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_getShadowOffsetForFrame_80030BA ── */
 /* Shadow offset entry is a 5-byte record: flag byte + signed X/Y at +1, +2.
  * A flag of 0xFF terminates the list. */

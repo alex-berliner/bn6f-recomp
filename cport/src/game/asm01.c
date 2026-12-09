@@ -314,6 +314,88 @@ Next eStruct2038160_clearStruct(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_checkTerminateFlagAndDispatch_8020140 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_test0x200bc50_0x5_813D60C_result;
+/* register form: generated wrapper: test0x200bc50_0x5_813D60C has no typed C interface yet */
+static inline call_test0x200bc50_0x5_813D60C_result call_test0x200bc50_0x5_813D60C(void) {
+    GUEST_CALL(test0x200bc50_0x5_813D60C);
+    return (call_test0x200bc50_0x5_813D60C_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0; } call_eStruct200BC30_getJumpOffset00_result_battleObject_checkTerminateFlagAndDispatch_8020140;
+/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
+static inline call_eStruct200BC30_getJumpOffset00_result_battleObject_checkTerminateFlagAndDispatch_8020140 call_eStruct200BC30_getJumpOffset00_battleObject_checkTerminateFlagAndDispatch_8020140(void) {
+    GUEST_CALL(eStruct200BC30_getJumpOffset00);
+    return (call_eStruct200BC30_getJumpOffset00_result_battleObject_checkTerminateFlagAndDispatch_8020140){ R0 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_sub_813D66C_result;
+/* register form: generated wrapper: sub_813D66C has no typed C interface yet */
+static inline call_sub_813D66C_result call_sub_813D66C(u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_813D66C);
+    return (call_sub_813D66C_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_803C620_result;
+/* register form: generated wrapper: dispatch_803C620 has no typed C interface yet */
+static inline call_dispatch_803C620_result call_dispatch_803C620(u32 r2, u32 r4, u32 r5, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(dispatch_803C620);
+    return (call_dispatch_803C620_result){ R0, R2, R3, R4, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Value eStruct200BC30_getJumpOffset00 reports while the battle is in its terminate state. */
+#define BATTLE_JUMP_OFFSET_TERMINATE 0xC
+
+/* Opaque battle-context registers that sub_813D66C / dispatch_803C620 pass between them. */
+typedef struct {
+    u32 r4, r5, r6, r8, r9, r11, r12;
+} BattleContextRegs;
+
+/* If the battle-terminate flag is set and the battle state is the terminate state,
+ * run sub_813D66C, then dispatch_803C620. Store the dispatcher's result in the
+ * BattleTerminate01 byte of eStruct2038160.
+ * Every other register result is whatever those callees leave behind. */
+static void check_terminate_flag_and_dispatch(BattleContextRegs ctx) {
+    if (call_test0x200bc50_0x5_813D60C().z)                  /* terminate flag clear */
+        return;
+    if (call_eStruct200BC30_getJumpOffset00_battleObject_checkTerminateFlagAndDispatch_8020140().r0 != BATTLE_JUMP_OFFSET_TERMINATE)
+        return;
+
+    /* sub_813D66C receives r7 = eStruct2038160 */
+    call_sub_813D66C_result prep = call_sub_813D66C(ctx.r4, ctx.r5, ctx.r6, A_eStruct2038160,
+                                                    ctx.r8, ctx.r9, ctx.r11, ctx.r12);
+    call_dispatch_803C620_result result = call_dispatch_803C620(prep.r2, prep.r4, prep.r5, prep.r6,
+                                                                prep.r8, prep.r9, prep.r11, prep.r12);
+    ST8(A_eStruct2038160_BattleTerminate01, (u8)result.r0);
+}
+
+/* battleObject_checkTerminateFlagAndDispatch_8020140(battle context in r4-r6, r8-r12) */
+Next battleObject_checkTerminateFlagAndDispatch_8020140(void) {
+    /* register form: the original pushes and pops r7. The sub_813D66C wrapper loads
+     * r7 with eStruct2038160, so the caller's r7 must be put back afterwards. */
+    u32 saved_r7 = R7;
+    check_terminate_flag_and_dispatch((BattleContextRegs){ R4, R5, R6, R8, R9, R11, R12 });
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── eStruct2038160_getBattleTerminate01 ── */
 /* eStruct2038160_getBattleTerminate01: read the BattleTerminate01 flag (byte offset 1)
  * from the global eStruct2038160 struct and return it in r0.

@@ -2405,6 +2405,43 @@ Next background_drawPresetTileBlock_801C9C8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_queueOamPair ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Queue the two OAM entries that make up the pair. The entry attributes are fixed
+ * constants; the thunk is called once for each entry. */
+#define OAM_PAIR_FIRST_ATTR01   0x8064403Fu
+#define OAM_PAIR_FIRST_ATTR2    0xE370u
+#define OAM_PAIR_SECOND_ATTR01  0x0084803Fu
+#define OAM_PAIR_SECOND_ATTR2   0xE378u
+#define OAM_PAIR_LAYER          0u
+#define OAM_PAIR_POSITION       6
+
+static void queue_oam_pair(void) {
+    /* The thunk leaves r2/r3 unchanged, so the second entry uses the same layer and position. */
+    call_sprite_queueOamEntryThunk_802FE28(OAM_PAIR_FIRST_ATTR01, OAM_PAIR_FIRST_ATTR2,
+                                           OAM_PAIR_LAYER, OAM_PAIR_POSITION);
+    call_sprite_queueOamEntryThunk_802FE28(OAM_PAIR_SECOND_ATTR01, OAM_PAIR_SECOND_ATTR2,
+                                           OAM_PAIR_LAYER, OAM_PAIR_POSITION);
+}
+
+/* sprite_queueOamPair(): no register results or flags are computed here; the callee
+ * wrappers leave r3-r7 and the flags as the original does. */
+Next sprite_queueOamPair(void) {
+    queue_oam_pair();
+    RETURN_TO_CALLER();
+}
+
 /* ── object_countdownTimer_801CA0C ── */
 /* object_countdownTimer_801CA0C: tick the 8-bit countdown timer at [R5+0x0B]. Each call decrements
  * it by one; once it reaches zero it is left at 0xFF... no — once the decrement
@@ -2854,6 +2891,95 @@ Next battleObject_loadBeastOutFormGfx_801CC34(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_ai_tickPwrAtkPresses_801CC94 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r4, r6; } call_battle_preUpdateAndGetPlayerObject_80103EC_result;
+/* register form: generated wrapper: battle_preUpdateAndGetPlayerObject_80103EC has no typed C interface yet */
+static inline call_battle_preUpdateAndGetPlayerObject_80103EC_result call_battle_preUpdateAndGetPlayerObject_80103EC(void) {
+    GUEST_CALL(battle_preUpdateAndGetPlayerObject_80103EC);
+    return (call_battle_preUpdateAndGetPlayerObject_80103EC_result){ R0, R2, R4, R6 };
+}
+
+typedef struct { u32 r0, r4, r6; } call_countActiveNaviBonuses_800FE52_result;
+/* register form: generated wrapper: countActiveNaviBonuses_800FE52 has no typed C interface yet */
+static inline call_countActiveNaviBonuses_800FE52_result call_countActiveNaviBonuses_800FE52(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(countActiveNaviBonuses_800FE52);
+    return (call_countActiveNaviBonuses_800FE52_result){ R0, R4, R6 };
+}
+
+typedef struct { u32 r0, r7; } call_GetPositiveSignedRNGSecondary_result;
+/* register form: generated wrapper: GetPositiveSignedRNGSecondary has no typed C interface yet */
+static inline call_GetPositiveSignedRNGSecondary_result call_GetPositiveSignedRNGSecondary(void) {
+    GUEST_CALL(GetPositiveSignedRNGSecondary);
+    return (call_GetPositiveSignedRNGSecondary_result){ R0, R7 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result_battle_ai_tickPwrAtkPresses_801CC94;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_battle_ai_tickPwrAtkPresses_801CC94 call_QueueEightWordAlignedGFXTransfer_battle_ai_tickPwrAtkPresses_801CC94(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_battle_ai_tickPwrAtkPresses_801CC94){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define PWRATK_PRESS_FRAMES   0x0C   /* frames per press */
+#define PWRATK_CHECK_INTERVAL 0x14   /* frames between "start pressing?" checks */
+
+/* Battle AI: simulate the 1-2 button presses of a power attack.
+ * While idle, every PWRATK_CHECK_INTERVAL frames decide whether to start pressing
+ * (always when charge allowed, or when the player has navi bonuses), choosing
+ * 1 or 2 presses at random. While pressing, count down each press and flash
+ * a palette slot via a blank GFX transfer.
+ * Returns the value r5 must hold afterwards (the object, or what the transfer left). */
+static u32 tick_pwr_atk_presses(u32 obj) {
+    u8 pressesLeft = LD8(obj + 0x1D);
+
+    if (pressesLeft == 0) {
+        u32 timer = (u16)(LD16(obj + 0x38) - 1);
+        if (timer == 0) {
+            bool startPressing;
+            if (LD8(obj + 0x15) != 0) {
+                startPressing = (LD8(obj + 0x17) == 0xFF)
+                    && call_countActiveNaviBonuses_800FE52(
+                           call_battle_preUpdateAndGetPlayerObject_80103EC().r0).r0 != 0;
+            } else if (LD8(obj + 0x1E) != 0) {
+                startPressing = true;
+            } else {
+                startPressing = call_countActiveNaviBonuses_800FE52(
+                                    call_battle_preUpdateAndGetPlayerObject_80103EC().r0).r0 != 0;
+            }
+            if (startPressing) {
+                u32 rng = call_GetPositiveSignedRNGSecondary().r0;
+                ST8(obj + 0x1D, (rng & 1) + 1);
+                ST8(obj + 0x0F, PWRATK_PRESS_FRAMES);
+            }
+            timer = PWRATK_CHECK_INTERVAL;
+        }
+        ST16(obj + 0x38, timer);
+        return obj;
+    }
+
+    /* Currently pressing: count down this press */
+    u8 pressTimer = LD8(obj + 0x0F);
+    ST8(obj + 0x0F, (u8)(pressTimer - 1));
+    if ((u8)(pressTimer - 1) == 0) {
+        ST8(obj + 0x1D, (u8)(pressesLeft - 1));
+        ST8(obj + 0x0F, PWRATK_PRESS_FRAMES);
+    }
+    if (pressTimer & 2)
+        return call_QueueEightWordAlignedGFXTransfer_battle_ai_tickPwrAtkPresses_801CC94(A_byte_801CDA4, A_byte_30016D0, 0x20).r5;
+    return obj;
+}
+
+/* battle_ai_tickPwrAtkPresses_801CC94(r5 = battle object) */
+Next battle_ai_tickPwrAtkPresses_801CC94(void) {
+    R5 = tick_pwr_atk_presses(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── palette_QueueObjectPalettePair_801CDEC ── */
 /* Palette-transfer destination descriptors. The object's byte at +0x12 is
  * shifted into bits 16-23, filling the low half of each descriptor and thus
@@ -3199,6 +3325,65 @@ Next sub_801CF3C(void) {
     R1 = queue_map_fills(R7);
     R2 = 0;
     R3 = 0;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_shouldUseSimpleAnimMode_801D814 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_battle_shouldUseSimpleAnimMode_801D814(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
+
+typedef struct { u32 r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { bool z, n; } call_TestBattleFlag_0x40_result;
+/* register form: generated wrapper: TestBattleFlag_0x40 has no typed C interface yet */
+static inline call_TestBattleFlag_0x40_result call_TestBattleFlag_0x40(void) {
+    GUEST_CALL(TestBattleFlag_0x40);
+    return (call_TestBattleFlag_0x40_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+/* Decide whether battle animations should use the simple mode.
+ * Returns 1 for simple mode, 0 otherwise. */
+static u32 battle_should_use_simple_anim_mode(void) {
+    u32 mode = call_GetBattleMode_battle_shouldUseSimpleAnimMode_801D814();
+
+    if (mode == 1)
+        return 0;
+    if (mode == 5)
+        return 1;                                   /* mode 5 always uses simple mode */
+
+    if (!call_TestEventFlagFromImmediate(1, 0x63).z)  /* EVENT_163 set: normal mode */
+        return 0;
+    if (!call_TestBattleFlag_0x40().z)                /* battle flag 0x40 set: normal mode */
+        return 0;
+    if (call_GetBattleEffects() & 0x200000)           /* this battle effect is active: normal mode */
+        return 0;
+
+    /* EVENT_E0 must be set for simple mode */
+    if (call_TestEventFlagFromImmediate(0, 0xE0).z)
+        return 0;
+    return 1;
+}
+
+/* battle_shouldUseSimpleAnimMode_801D814() -> r0 (r4 is saved and restored by the original) */
+Next battle_shouldUseSimpleAnimMode_801D814(void) {
+    R0 = battle_should_use_simple_anim_mode();
     RETURN_TO_CALLER();
 }
 

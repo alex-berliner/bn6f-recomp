@@ -512,6 +512,69 @@ Next GetTotalChipCount(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_countChipAcrossFolders ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5; bool z, n; } call_pack_hasChipOfCode_8006EA4_result;
+/* register form: generated wrapper: pack_hasChipOfCode_8006EA4 has no typed C interface yet */
+static inline call_pack_hasChipOfCode_8006EA4_result call_pack_hasChipOfCode_8006EA4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(pack_hasChipOfCode_8006EA4);
+    return (call_pack_hasChipOfCode_8006EA4_result){ R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct {
+    u32 count;      /* r0: number of matching chips */
+    u32 folderBase; /* r3: base of the last folder scanned */
+} ChipCountResult;
+
+#define FOLDER_SLOT_BYTES 0x3C
+#define CHIP_ID_MASK 0x1FF
+
+/* Count the chips with the given ID and code across the folders, counting a slot
+ * only when pack_hasChipOfCode reports Z set. Also returns the base address of the
+ * last folder scanned, which the original leaves in r3. */
+static ChipCountResult countChipAcrossFolders(u32 chipId, u32 chipCode, u32 toolkit) {
+    u32 folderCount = LD8(LD32(toolkit + oToolkit_S2001c04_Ptr) + 5);
+    u32 folderIdx = 0;
+    u32 count = 0;
+    u32 folderBase;
+
+    do {
+        u32 chipsBase = LD32(toolkit + oToolkit_S_Chip_2002178_Ptr);
+        u32 folderNum = LD8(A_unk_20018EC + folderIdx) >> 4;
+        u32 offset;
+
+        folderBase = folderNum * FOLDER_SLOT_BYTES + chipsBase;
+        for (offset = 0; (s32)offset < FOLDER_SLOT_BYTES; offset += 2) {
+            u32 entry = LD16(folderBase + offset);
+            u32 entryId = entry & CHIP_ID_MASK;
+            u32 entryCode = entry >> 9;
+            if (chipId == entryId && chipCode == entryCode) {
+                if (call_pack_hasChipOfCode_8006EA4(entryId, entryCode).z)
+                    count++;
+            }
+        }
+        folderIdx++;
+        folderCount--;
+    } while (folderCount != 0);
+
+    ChipCountResult result;
+    result.count = count;
+    result.folderBase = folderBase;
+    return result;
+}
+
+/* chatbox_countChipAcrossFolders(r0 = chip ID, r1 = chip code, r10 = toolkit) -> r0 count, r3 */
+Next chatbox_countChipAcrossFolders(void) {
+    u32 savedR1 = R1;
+    ChipCountResult res = countChipAcrossFolders(R0, R1, R10);
+    R0 = res.count;
+    R3 = res.folderBase;
+    R1 = savedR1;
+    RETURN_TO_CALLER();
+}
+
 /* ── zeroFill_e2002230 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; } call_ZeroFillByWord_result;

@@ -2937,6 +2937,193 @@ Next screenFadeWaitStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_customScreenConfirmSelectedChip ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result_battle_customScreenConfirmSelectedChip;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_battle_customScreenConfirmSelectedChip call_IsScreenFadeActive_battle_customScreenConfirmSelectedChip(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_battle_customScreenConfirmSelectedChip){ R0, R1, R3 };
+}
+
+typedef struct { u32 r2, r3, r5; } call_SetScreenFade_result_battle_customScreenConfirmSelectedChip;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_battle_customScreenConfirmSelectedChip call_SetScreenFade_battle_customScreenConfirmSelectedChip(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_battle_customScreenConfirmSelectedChip){ R2, R3, R5 };
+}
+
+typedef struct { u32 r4, r5, r6; } call_sub_802A088_result;
+/* register form: generated wrapper: sub_802A088 has no typed C interface yet */
+static inline call_sub_802A088_result call_sub_802A088(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_802A088);
+    return (call_sub_802A088_result){ R4, R5, R6 };
+}
+
+typedef struct { u32 r4, r5, r6; } call_initBackgroundTilemap_result_battle_customScreenConfirmSelectedChip;
+/* register form: generated wrapper: initBackgroundTilemap has no typed C interface yet */
+static inline call_initBackgroundTilemap_result_battle_customScreenConfirmSelectedChip call_initBackgroundTilemap_battle_customScreenConfirmSelectedChip(void) {
+    GUEST_CALL(initBackgroundTilemap);
+    return (call_initBackgroundTilemap_result_battle_customScreenConfirmSelectedChip){ R4, R5, R6 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r8, r9, r10, r11, r12; } call_battle_customScreen_clearSelection_80279C8_result_battle_customScreenConfirmSelectedChip;
+/* register form: generated wrapper: battle_customScreen_clearSelection_80279C8 has no typed C interface yet */
+static inline call_battle_customScreen_clearSelection_80279C8_result_battle_customScreenConfirmSelectedChip call_battle_customScreen_clearSelection_80279C8_battle_customScreenConfirmSelectedChip(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_customScreen_clearSelection_80279C8);
+    return (call_battle_customScreen_clearSelection_80279C8_result_battle_customScreenConfirmSelectedChip){ R2, R3, R4, R5, R6, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_customScreenConfirmSelectedChip;
+/* register form: generated wrapper: battleObject_runCustomScreenChipPickerEffect_8028476 has no typed C interface yet */
+static inline call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_customScreenConfirmSelectedChip call_battleObject_runCustomScreenChipPickerEffect_8028476_battle_customScreenConfirmSelectedChip(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battleObject_runCustomScreenChipPickerEffect_8028476);
+    return (call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_customScreenConfirmSelectedChip){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_customScreenConfirmSelectedChip;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_customScreenConfirmSelectedChip call_PlaySoundEffect_battle_customScreenConfirmSelectedChip(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_customScreenConfirmSelectedChip){ R1, R2, R3, R5, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define SOUND_CUSTOM_CONFIRM_CHIP   0x92
+#define CUSTOM_SCREEN_STATE_CONFIRMED 0x0C
+
+/* Confirm the chip selection on the custom screen.
+ * customScreen is the custom-screen state struct (r5 on entry).
+ * Each callee takes the r2..r6 left by the previous one, as in the original. */
+static void confirm_selected_chip(u32 customScreen) {
+    /* Do nothing while a screen fade is still running. */
+    if (call_IsScreenFadeActive_battle_customScreenConfirmSelectedChip().r0 != 0)
+        return;
+
+    call_SetScreenFade_battle_customScreenConfirmSelectedChip(0, 0x20);
+    call_sub_802A088(LD8(customScreen + 0x1A));
+    call_initBackgroundTilemap_result_battle_customScreenConfirmSelectedChip tilemap = call_initBackgroundTilemap_battle_customScreenConfirmSelectedChip();
+
+    call_battle_customScreen_clearSelection_80279C8_result_battle_customScreenConfirmSelectedChip cleared =
+        call_battle_customScreen_clearSelection_80279C8_battle_customScreenConfirmSelectedChip(tilemap.r5);
+
+    call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_customScreenConfirmSelectedChip picked =
+        call_battleObject_runCustomScreenChipPickerEffect_8028476_battle_customScreenConfirmSelectedChip(
+            cleared.r2, cleared.r3, cleared.r4, cleared.r5, cleared.r6);
+
+    call_PlaySoundEffect_battle_customScreenConfirmSelectedChip(SOUND_CUSTOM_CONFIRM_CHIP, picked.r2);
+
+    /* Move the custom screen on to its "confirmed" state. */
+    ST16(picked.r5 + 2, CUSTOM_SCREEN_STATE_CONFIRMED);
+}
+
+/* battle_customScreenConfirmSelectedChip(r5 = custom screen); r4/r6 restored by the original's pop */
+Next battle_customScreenConfirmSelectedChip(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    confirm_selected_chip(R5);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_tickTutorialCustomScreen ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result_battle_tickTutorialCustomScreen;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_battle_tickTutorialCustomScreen call_IsScreenFadeActive_battle_tickTutorialCustomScreen(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_battle_tickTutorialCustomScreen){ R0, R1, R3 };
+}
+
+typedef struct { u32 r4, r5, r6; } call_initBackgroundTilemap_result_battle_tickTutorialCustomScreen;
+/* register form: generated wrapper: initBackgroundTilemap has no typed C interface yet */
+static inline call_initBackgroundTilemap_result_battle_tickTutorialCustomScreen call_initBackgroundTilemap_battle_tickTutorialCustomScreen(void) {
+    GUEST_CALL(initBackgroundTilemap);
+    return (call_initBackgroundTilemap_result_battle_tickTutorialCustomScreen){ R4, R5, R6 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r8, r9, r10, r11, r12; } call_battle_customScreen_clearSelection_80279C8_result_battle_tickTutorialCustomScreen;
+/* register form: generated wrapper: battle_customScreen_clearSelection_80279C8 has no typed C interface yet */
+static inline call_battle_customScreen_clearSelection_80279C8_result_battle_tickTutorialCustomScreen call_battle_customScreen_clearSelection_80279C8_battle_tickTutorialCustomScreen(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_customScreen_clearSelection_80279C8);
+    return (call_battle_customScreen_clearSelection_80279C8_result_battle_tickTutorialCustomScreen){ R2, R3, R4, R5, R6, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_tickTutorialCustomScreen;
+/* register form: generated wrapper: battleObject_runCustomScreenChipPickerEffect_8028476 has no typed C interface yet */
+static inline call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_tickTutorialCustomScreen call_battleObject_runCustomScreenChipPickerEffect_8028476_battle_tickTutorialCustomScreen(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battleObject_runCustomScreenChipPickerEffect_8028476);
+    return (call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_tickTutorialCustomScreen){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_battle_tickTutorialCustomScreen;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_battle_tickTutorialCustomScreen call_chatbox_runScript_battle_tickTutorialCustomScreen(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_battle_tickTutorialCustomScreen){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define TUTORIAL_CUSTOM_SCREEN_MODE_FIRST_BATTLE 6
+
+/* Per-frame tick of the tutorial custom screen.
+ * Once the screen fade has finished, rebuild the custom screen background, clear the
+ * selection and run the chip picker effect, then reset the state machine.
+ * In the first-battle tutorial (mode 6), start the tutorial text script and switch to
+ * the state that waits for it.
+ * The output registers are left by the callees, so nothing is returned. */
+static void tick_tutorial_custom_screen(void) {
+    if (call_IsScreenFadeActive_battle_tickTutorialCustomScreen().r0 != 0)
+        return;
+
+    call_initBackgroundTilemap_result_battle_tickTutorialCustomScreen bg = call_initBackgroundTilemap_battle_tickTutorialCustomScreen();
+    call_battle_customScreen_clearSelection_80279C8_result_battle_tickTutorialCustomScreen clr =
+        call_battle_customScreen_clearSelection_80279C8_battle_tickTutorialCustomScreen(bg.r5);
+    call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_tickTutorialCustomScreen pick =
+        call_battleObject_runCustomScreenChipPickerEffect_8028476_battle_tickTutorialCustomScreen(clr.r2, clr.r3, clr.r4, clr.r5, clr.r6);
+
+    u32 screen = pick.r5;
+
+    ST8(screen + 1, 4);
+    ST16(screen + 2, 0);
+
+    u32 mode = LD8(screen + 0xC);
+    if (mode != TUTORIAL_CUSTOM_SCREEN_MODE_FIRST_BATTLE)
+        return;
+
+    u32 archive = LD32(A_TextScriptFirstBattleTutorials + (mode << 2));
+    call_chatbox_runScript_result_battle_tickTutorialCustomScreen script = call_chatbox_runScript_battle_tickTutorialCustomScreen(archive, 2);
+    screen = script.r5;
+
+    ST8(screen + 0xD, 4);
+    ST8(screen + 1, 0x34);
+    ST16(screen + 2, 0);
+}
+
+/* battle_tickTutorialCustomScreen(r5 = custom screen state, r10 = toolkit) */
+Next battle_tickTutorialCustomScreen(void) {
+    tick_tutorial_custom_screen();
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8027CCC ── */
 /* unk_2035000 is a grid of u16 entries (tile indices); one row of the grid
  * is 30 bytes, i.e. 15 entries. */

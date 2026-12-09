@@ -3764,6 +3764,30 @@ Next sub_803537C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_loadBeastSpAnims ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_LoadGFXAnims_result_sprite_loadBeastSpAnims;
+/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
+static inline call_LoadGFXAnims_result_sprite_loadBeastSpAnims call_LoadGFXAnims_sprite_loadBeastSpAnims(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadGFXAnims);
+    return (call_LoadGFXAnims_result_sprite_loadBeastSpAnims){ R1, R2, R3, R8, R9, R10, R11, R12 };
+}
+
+/* sprite_loadBeastSpAnims: 08035408-08035424 THUMB, bn6f asm03_1_0.s:3241
+ * Loads the beast sprite animation script table. The callee's register results
+ * are left in place by the wrapper call; only r0 = 0 is returned here. */
+static u32 load_beast_sp_anims(void) {
+    call_LoadGFXAnims_sprite_loadBeastSpAnims(A_off_8035418);
+    return 0;
+}
+
+/* sprite_loadBeastSpAnims(lr) -> r0 = 0 */
+Next sprite_loadBeastSpAnims(void) {
+    R0 = load_beast_sp_anims();
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_loadDeathAnims_8035424 ── */
 /* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
 static bool event_28_active(void) {

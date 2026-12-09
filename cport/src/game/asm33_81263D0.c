@@ -809,6 +809,146 @@ Next sub_812674C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_queueBattleOamEntry ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_computeAndQueueOamEntry_811FA98_result_sprite_queueBattleOamEntry;
+/* register form: generated wrapper: object_computeAndQueueOamEntry_811FA98 has no typed C interface yet */
+static inline call_object_computeAndQueueOamEntry_811FA98_result_sprite_queueBattleOamEntry call_object_computeAndQueueOamEntry_811FA98_sprite_queueBattleOamEntry(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_computeAndQueueOamEntry_811FA98);
+    return (call_object_computeAndQueueOamEntry_811FA98_result_sprite_queueBattleOamEntry){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sprite_queueBattleOamEntry: 081267A8-081267F0 THUMB, bn6f asm33.s:7262
+ *
+ * Queues a battle OAM entry for the object in r5 when its counter is at least 7.
+ * The counter is a 32-bit value in the object's counter table when the slot index
+ * (byte at +0xD) is non-zero, otherwise a halfword in the slot record.
+ *
+ * Outputs: r0..r3 as the original leaves them. r4, r6 and r7 are restored to their
+ * entry values, as the original's pop does; the callee's leftovers are discarded.
+ * Flags: on the non-queued paths they are the compare of the counter against 7. On
+ * the queued path they are the callee's flags, reproduced with a SUBS pair. The
+ * pair is exact when SUBS can produce the callee's flag combination, and the closest
+ * match otherwise.
+ */
+
+#define OAM_SLOT_OFFSET      0x0D       /* byte: slot index inside the object */
+#define OAM_SLOT_STRIDE      10         /* bytes per slot record */
+#define OAM_COUNTER_BASE     0x58       /* counter table, 4 bytes per non-zero slot */
+#define SLOT_HALFWORD_12     0x12       /* halfword in the slot record: counter for slot 0 */
+#define SLOT_HALFWORD_18     0x18       /* halfword in the slot record: second value */
+#define OAM_THRESHOLD        7          /* queue when the counter is at least this */
+#define OAM_ATTR0            0xE2001Au  /* (0xE2 << 16) | 0x1A */
+#define OAM_PALETTE          0xC24Cu
+#define OAM_SHAPE            0x6Au
+
+typedef struct {
+    u32 r0, r1, r2, r3;
+    u32 flag_a, flag_b;   /* SUBS operands that reproduce this path's flags */
+} BattleOamResult;
+
+/* Flags left by SUBS a, b: N = bit0, Z = bit1, C = bit2, V = bit3. */
+static u32 subs_flag_bits(u32 a, u32 b) {
+    u32 diff = a - b;
+    u32 n = diff >> 31;
+    u32 z = (diff == 0);
+    u32 c = (a >= b);
+    u32 v = ((a ^ b) & (a ^ diff)) >> 31;
+    return n | (z << 1) | (c << 2) | (v << 3);
+}
+
+static const u32 flag_probe[8] = {
+    0, 1, 2, 0x7FFFFFFFu, 0x80000000u, 0x80000001u, 0xFFFFFFFEu, 0xFFFFFFFFu
+};
+
+/* Find SUBS operands whose flags match the wanted N/Z/C/V bits. */
+static void operands_for_flags(u32 wanted, u32 *a_out, u32 *b_out) {
+    u32 best = 5;   /* more mismatched bits than any candidate can have */
+    u32 i, j;
+    for (i = 0; i < 8; i++) {
+        for (j = 0; j < 8; j++) {
+            u32 got = subs_flag_bits(flag_probe[i], flag_probe[j]) ^ wanted;
+            u32 mismatch = (got & 1) + ((got >> 1) & 1) + ((got >> 2) & 1) + ((got >> 3) & 1);
+            if (mismatch < best) {
+                best = mismatch;
+                *a_out = flag_probe[i];
+                *b_out = flag_probe[j];
+            }
+        }
+    }
+}
+
+static BattleOamResult queue_battle_oam_entry(u32 object, u32 r3_in) {
+    BattleOamResult out;
+    u32 slot = LD8(object + OAM_SLOT_OFFSET);
+    u32 record = object + slot * OAM_SLOT_STRIDE;
+    u32 value;
+
+    if (slot != 0) {
+        /* Counter lives in the object's counter table. */
+        u32 counter_offset = slot * 4 + OAM_COUNTER_BASE;
+        value = LD32(object + counter_offset);
+        out.r0 = value;
+        out.r1 = OAM_COUNTER_BASE;
+        out.r2 = counter_offset;
+        out.r3 = r3_in;
+    } else {
+        /* Counter is the halfword in the slot record. */
+        value = LD16(record + SLOT_HALFWORD_12);
+        out.r0 = value;
+        out.r1 = OAM_SLOT_STRIDE;
+        out.r2 = slot;
+        out.r3 = r3_in;
+    }
+
+    /* The last flag-setting instruction on this path is the compare with the threshold. */
+    out.flag_a = value;
+    out.flag_b = OAM_THRESHOLD;
+
+    if ((s32)value < OAM_THRESHOLD)
+        return out;
+
+    /* Queue the entry. Its results and flags are the outputs. */
+    {
+        call_object_computeAndQueueOamEntry_811FA98_result_sprite_queueBattleOamEntry queued =
+            call_object_computeAndQueueOamEntry_811FA98_sprite_queueBattleOamEntry(
+                OAM_ATTR0,
+                0,
+                LD16(record + SLOT_HALFWORD_12),
+                LD16(record + SLOT_HALFWORD_18),
+                OAM_THRESHOLD,
+                OAM_PALETTE,
+                OAM_SHAPE);
+        u32 wanted = (u32)queued.n | ((u32)queued.z << 1) |
+                     ((u32)queued.c << 2) | ((u32)queued.v << 3);
+
+        out.r0 = queued.r0;
+        out.r1 = queued.r1;
+        out.r2 = queued.r2;
+        out.r3 = queued.r3;
+        operands_for_flags(wanted, &out.flag_a, &out.flag_b);
+    }
+    return out;
+}
+
+/* sprite_queueBattleOamEntry: r5 = object, r3 = pass-through -> r0..r3, flags */
+Next sprite_queueBattleOamEntry(void) {
+    /* The callee clobbers r4, r6 and r7; the original's pop restores their entry values. */
+    u32 keep_r4 = R4, keep_r6 = R6, keep_r7 = R7;
+    BattleOamResult res = queue_battle_oam_entry(R5, R3);
+    R0 = res.r0, R1 = res.r1, R2 = res.r2, R3 = res.r3;
+    R4 = keep_r4, R6 = keep_r6, R7 = keep_r7;
+    SET_FLAGS_CMP(res.flag_a, res.flag_b);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_queueFixedOverlayOam ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_battle_queueAnimatedOamEntry_result_battle_queueFixedOverlayOam;

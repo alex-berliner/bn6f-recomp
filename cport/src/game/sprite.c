@@ -194,6 +194,23 @@ Next sprite_setRenderFlushState_80027B4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_initBattleFadeGfxState_80027C4 ── */
+/* Reset the battle fade graphics state block: clear the byte at +1, set the byte at +0
+ * to 0x0C, and set the halfword at +2 to 0x032F. */
+static void init_battle_fade_gfx_state(void) {
+    u32 state = A_byte_20098A8;
+    ST8(state + 0x1, 0);
+    ST8(state, 0xC);
+    ST16(state + 0x2, 0x32F);
+}
+
+/* sprite_initBattleFadeGfxState_80027C4: 080027C4-080027D4 THUMB
+ *   inputs: lr   outputs: -   clobbers: nz r0 r1   preserved: - */
+Next sprite_initBattleFadeGfxState_80027C4(void) {
+    init_battle_fade_gfx_state();
+    RETURN_TO_CALLER();
+}
+
 /* ── palette_InitTransferState_80027D4 ── */
 /* Set up the palette transfer state block at byte_20098A8:
  * +0 = 0x0A, +1 = 0x04, +2 = 0x02FF (halfword). */

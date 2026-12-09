@@ -6303,6 +6303,292 @@ Next chatbox_8043164(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_80434E0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_chatbox_setflags_3e_result_chatbox_80434E0;
+/* register form: generated wrapper: chatbox_setflags_3e has no typed C interface yet */
+static inline call_chatbox_setflags_3e_result_chatbox_80434E0 call_chatbox_setflags_3e_chatbox_80434E0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(chatbox_setflags_3e);
+    return (call_chatbox_setflags_3e_result_chatbox_80434E0){ R1 };
+}
+
+typedef struct { u32 r4, r5; } call_chatbox_clearWorkBuffers_8040DDC_result;
+/* register form: generated wrapper: chatbox_clearWorkBuffers_8040DDC has no typed C interface yet */
+static inline call_chatbox_clearWorkBuffers_8040DDC_result call_chatbox_clearWorkBuffers_8040DDC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_clearWorkBuffers_8040DDC);
+    return (call_chatbox_clearWorkBuffers_8040DDC_result){ R4, R5 };
+}
+
+typedef struct { u32 r4, r5, r7; } call_chatbox_80409E0_result_chatbox_80434E0;
+/* register form: generated wrapper: chatbox_80409E0 has no typed C interface yet */
+static inline call_chatbox_80409E0_result_chatbox_80434E0 call_chatbox_80409E0_chatbox_80434E0(u32 r4, u32 r5, u32 r6) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(chatbox_80409E0);
+    return (call_chatbox_80409E0_result_chatbox_80434E0){ R4, R5, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_chatbox_80434E0;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_chatbox_80434E0 call_PlaySoundEffect_chatbox_80434E0(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_chatbox_80434E0){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_chatbox_clearFlags_3e_result_chatbox_80434E0;
+/* register form: generated wrapper: chatbox_clearFlags_3e has no typed C interface yet */
+static inline call_chatbox_clearFlags_3e_result_chatbox_80434E0 call_chatbox_clearFlags_3e_chatbox_80434E0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(chatbox_clearFlags_3e);
+    return (call_chatbox_clearFlags_3e_result_chatbox_80434E0){ R1 };
+}
+
+/* register form: generated wrapper: chatbox_set_eFlags2009F38 has no typed C interface yet */
+static inline void call_chatbox_set_eFlags2009F38_chatbox_80434E0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_set_eFlags2009F38);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_chatbox_entryMatchesBuffer_8042EE8_result;
+/* register form: generated wrapper: chatbox_entryMatchesBuffer_8042EE8 has no typed C interface yet */
+static inline call_chatbox_entryMatchesBuffer_8042EE8_result call_chatbox_entryMatchesBuffer_8042EE8(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(chatbox_entryMatchesBuffer_8042EE8);
+    return (call_chatbox_entryMatchesBuffer_8042EE8_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_80434E0;
+/* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
+static inline call_chatbox_config_80408D0_result_chatbox_80434E0 call_chatbox_config_80408D0_chatbox_80434E0(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(chatbox_config_80408D0);
+    return (call_chatbox_config_80408D0_result_chatbox_80434E0){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define CHOICE_FLAGS_MASK  (FLAGS_3E_UNK_0010 | FLAGS_3E_UNK_0001)
+
+#define CHOICE_COUNT_OFFSET       0x80   /* number of choices in the box */
+#define CHOICE_VALUES_OFFSET      0x4C   /* per-choice value bytes (0..9) */
+#define CHOICE_LINE_LIST_OFFSET   0x154  /* 0xC-byte entries, one per choice line */
+#define SFX_CANCEL_OFFSET         0x6A
+#define SFX_CURSOR_OFFSET         0x6C
+#define SFX_CONFIRM_OFFSET        0x6E
+
+#define CHOICE_JOYPAD_UP_B        0x0002
+#define CHOICE_JOYPAD_UP_A        0x0001
+#define CHOICE_JOYPAD_UP_R        0x0008
+#define KEY_DOWN_HELD             0x80
+#define KEY_UP_HELD               0x40
+
+typedef struct {
+    u32 r0, r2, r3, r4, r6, r7;
+} ChoiceResult;
+
+/* Render one choice line's subtitle graphics via the RAM routine. */
+static void render_choice_line(u32 value, u32 r4, u32 r5, u32 gfxPtr, u32 r7) { /* register form: calls through a guest code address (noted by the tool) */
+    R1 = value;
+    R4 = r4;
+    R5 = r5;
+    R6 = gfxPtr;
+    R7 = r7;
+    GUEST_CALL_ADDR(A_chatbox_renderLineSubtitleGfx_03007038 + 1);
+}
+
+/* Per-frame update of a multi-choice chatbox menu.
+ * Returns r0 = 1 if a new script was started, 0 otherwise; the other
+ * fields are the register leftovers the callers expect. */
+static ChoiceResult chatbox_choice_update(u32 r4, u32 r5, u32 r6, u32 toolkit) {
+    u32 r0, r2, r3, r7;
+    u32 choiceCount, cursor, lastChoice, joyDown, pos;
+    u32 savedHalf, offset;
+    u32 i;
+    ChoiceResult res;
+
+    call_chatbox_setflags_3e_chatbox_80434E0(CHOICE_FLAGS_MASK, r5);
+    call_chatbox_clearWorkBuffers_8040DDC(LD8(r5 + CHOICE_COUNT_OFFSET));
+
+    /* Load the graphics/tile info of the current cursor position's entry */
+    cursor = LD8(r5 + oChatbox_ChoiceCursorPos);
+    offset = 0xA0 + 0x10 * cursor + 4;
+    savedHalf = LD16(r5 + offset);
+    r7 = offset + 4;
+    ST32(r5 + oChatbox_TileBufferOffset, LD32(r5 + r7));
+
+    ST8(r5 + oChatbox_BoxGfxLoadState_0F, LD8(r5 + oChatbox_BoxGfxLoadState_0F) - 2);
+    call_chatbox_80409E0_chatbox_80434E0(r4, r5, r6);
+    r3 = LD8(r5 + oChatbox_BoxGfxLoadState_0F) + 2;
+    ST8(r5 + oChatbox_BoxGfxLoadState_0F, r3);
+
+    /* Directional input: table of key masks, nibble selected by shift */
+    joyDown = LD16(r5 + oChatbox_JoypadDown);
+    pos = A_word_80436A8;
+    r3 = 0xC;
+    for (;;) {
+        r6 = LD16(pos);
+        if (r6 & joyDown) {
+            u32 newCursor, oldCursor;
+            r6 = 0xF0;
+            joyDown &= ~r6;
+            ST16(r5 + oChatbox_JoypadDown, joyDown);
+            newCursor = (savedHalf >> r3) & 0xF;
+            oldCursor = LD8(r5 + oChatbox_ChoiceCursorPos);
+            ST8(r5 + oChatbox_ChoiceCursorPos, newCursor);
+            if (newCursor != oldCursor) {
+                r2 = SFX_CURSOR_OFFSET;
+                call_PlaySoundEffect_chatbox_80434E0(LD16(r5 + r2), r2);
+            }
+            break;
+        }
+        pos += 2;
+        r3 -= 4;
+        if ((s32)r3 < 0)
+            break;
+    }
+
+    /* Left/right adjusts the value of the highlighted choice (not the last one) */
+    cursor = LD8(r5 + oChatbox_ChoiceCursorPos);
+    choiceCount = LD32(r5 + CHOICE_COUNT_OFFSET);
+    lastChoice = LD8(r5 + CHOICE_COUNT_OFFSET) - 1;
+    r2 = 0;
+    if (lastChoice != cursor && cursor != choiceCount) {
+        u32 held;
+        bool changed = true;
+        r2 = cursor + CHOICE_VALUES_OFFSET;
+        r3 = LD8(r5 + r2);
+        held = LD16(LD32(toolkit + oToolkit_JoypadPtr) + oJoypad_LowSensitivityHeld);
+        if (held & KEY_DOWN_HELD) {
+            if ((s32)r3 >= 1)
+                r3 -= 1;
+            else
+                r3 = 9;
+        } else if (held & KEY_UP_HELD) {
+            r3 += 1;
+            if ((s32)r3 > 9)
+                r3 = 0;
+        } else {
+            changed = false;
+        }
+        if (changed) {
+            call_PlaySoundEffect_chatbox_80434E0(LD16(r5 + SFX_CURSOR_OFFSET), r2);
+            ST8(r5 + r2, r3);
+        }
+    }
+
+    /* Draw every choice line */
+    {
+        u32 entry = r5 + CHOICE_LINE_LIST_OFFSET;
+        s32 remaining = (s32)(LD8(r5 + CHOICE_COUNT_OFFSET) - 2);
+        u32 table = LD32(A_byte_803FCE4 + 8);
+        do {
+            u32 value = LD8(r5 + LD8(entry) + CHOICE_VALUES_OFFSET) + 1;
+            u32 gfxPtr = (LD32(entry + 4) << 2) + table;
+            render_choice_line(value, r4, r5, gfxPtr, r7);
+            entry += 0xC;
+            remaining -= 1;
+        } while (remaining >= 0);
+        r2 = (u32)remaining;
+    }
+
+    /* Box open/scroll animation */
+    r0 = LD16(r5 + oChatbox_BoxYX);
+    if ((s32)r0 > 0) {
+        ST16(r5 + oChatbox_BoxYX, r0 - 1);
+        goto return_zero;
+    }
+    if (LD8(r5 + oChatbox_TextScriptState_04) != 1) {
+        ST8(r5 + oChatbox_TextScriptState_04, 1);
+        goto return_zero;
+    }
+    if (LD8(r5 + oChatbox_JumpTableOffset_11) != 0) {
+        ST8(r5 + oChatbox_CurrLine, 0);
+        ST8(r5 + 0x3D, 0);
+    }
+
+    {
+        u32 joyUp = LD16(r5 + oChatbox_JoypadUp);
+        if (joyUp & CHOICE_JOYPAD_UP_B) {
+            /* B: cancel, use the "cancel" script slot */
+            call_PlaySoundEffect_chatbox_80434E0(LD16(r5 + SFX_CANCEL_OFFSET), r2);
+            r2 = 4;
+        } else if (joyUp & CHOICE_JOYPAD_UP_A) {
+            /* A: only confirms on the last choice */
+            if (LD8(r5 + oChatbox_ChoiceCursorPos) != LD32(r5 + CHOICE_COUNT_OFFSET) - 1)
+                goto return_zero;
+            call_chatbox_clearFlags_3e_chatbox_80434E0(CHOICE_FLAGS_MASK, r5);
+            ST8(r5 + oChatbox_TextScriptState_04, 0);
+            ST16(r5 + oChatbox_BoxYX, 0);
+            ST32(r5 + oChatbox_PrintDelay, 4);
+            call_chatbox_set_eFlags2009F38_chatbox_80434E0(0x20);
+            r2 = 1;
+            r0 = call_chatbox_entryMatchesBuffer_8042EE8(
+                     LD8(r4 + 5), LD32(r5 + CHOICE_COUNT_OFFSET) - 1, r5).r0;
+            if (r0 != 0) {
+                call_PlaySoundEffect_chatbox_80434E0(LD16(r5 + SFX_CONFIRM_OFFSET), r2);
+                r2 = 0;
+            }
+            r2 += 2;
+        } else {
+            /* R: jump the cursor to the last choice */
+            if (joyUp & CHOICE_JOYPAD_UP_R) {
+                u32 last = LD32(r5 + CHOICE_COUNT_OFFSET) - 1;
+                if (LD8(r5 + oChatbox_ChoiceCursorPos) != last) {
+                    call_PlaySoundEffect_chatbox_80434E0(LD16(r5 + SFX_CURSOR_OFFSET), r2);
+                    ST8(r5 + oChatbox_ChoiceCursorPos, LD32(r5 + CHOICE_COUNT_OFFSET) - 1);
+                }
+            }
+            goto return_zero;
+        }
+    }
+
+    /* Run the script selected by r2 (entry bytes after the choice header) */
+    call_chatbox_clearFlags_3e_chatbox_80434E0(CHOICE_FLAGS_MASK, r5);
+    ST32(r5 + oChatbox_PrintDelay, 4);
+    {
+        u32 scriptId = LD8(r4 + r2);
+        if (scriptId == 0xFF) {
+            r4 += 5;
+            r0 = 0;
+        } else {
+            r4 = call_chatbox_config_80408D0_chatbox_80434E0(scriptId, r5).r4;
+            r0 = 1;
+        }
+    }
+    goto done;
+
+return_zero:
+    r0 = 0;
+done:
+    res.r0 = r0;
+    res.r2 = r2;
+    res.r3 = r3;
+    res.r4 = r4;
+    res.r6 = r6;
+    res.r7 = r7;
+    return res;
+}
+
+/* chatbox_80434E0(r4 = script ptr, r5 = chatbox, r6, r10 = toolkit) -> r0 (1 if script started) */
+Next chatbox_80434E0(void) {
+    ChoiceResult res = chatbox_choice_update(R4, R5, R6, R10);
+    R0 = res.r0;
+    R2 = res.r2;
+    R3 = res.r3;
+    R4 = res.r4;
+    R6 = res.r6;
+    R7 = res.r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_storeWord_8045EDC ── */
 /* Write one 32-bit word into the chatbox's word buffer.
  * r0 = slot index (scaled by 4), r1 = value to store, r10 = toolkit whose

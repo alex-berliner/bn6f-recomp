@@ -630,6 +630,363 @@ Next DeterminePowerAttackChargeTime(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── pwrAtkRelated_readsFromJoypad_8012FC8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetAIData_Unk_44_Flag_result_pwrAtkRelated_readsFromJoypad_8012FC8;
+/* register form: generated wrapper: GetAIData_Unk_44_Flag has no typed C interface yet */
+static inline call_GetAIData_Unk_44_Flag_result_pwrAtkRelated_readsFromJoypad_8012FC8 call_GetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(GetAIData_Unk_44_Flag);
+    return (call_GetAIData_Unk_44_Flag_result_pwrAtkRelated_readsFromJoypad_8012FC8){ R0, R3 };
+}
+
+typedef struct { bool z, n; } call_battle_isTimeStop_result_pwrAtkRelated_readsFromJoypad_8012FC8;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_pwrAtkRelated_readsFromJoypad_8012FC8 call_battle_isTimeStop_pwrAtkRelated_readsFromJoypad_8012FC8(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_pwrAtkRelated_readsFromJoypad_8012FC8){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r2; } call_battle_canAllianceAct_800A772_result;
+/* register form: generated wrapper: battle_canAllianceAct_800A772 has no typed C interface yet */
+static inline call_battle_canAllianceAct_800A772_result call_battle_canAllianceAct_800A772(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_canAllianceAct_800A772);
+    return (call_battle_canAllianceAct_800A772_result){ R0, R2 };
+}
+
+typedef struct { u32 r0, r2; } call_getCurChipInBattleHand_8010004_result_pwrAtkRelated_readsFromJoypad_8012FC8;
+/* register form: generated wrapper: getCurChipInBattleHand_8010004 has no typed C interface yet */
+static inline call_getCurChipInBattleHand_8010004_result_pwrAtkRelated_readsFromJoypad_8012FC8 call_getCurChipInBattleHand_8010004_pwrAtkRelated_readsFromJoypad_8012FC8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(getCurChipInBattleHand_8010004);
+    return (call_getCurChipInBattleHand_8010004_result_pwrAtkRelated_readsFromJoypad_8012FC8){ R0, R2 };
+}
+
+typedef struct { u32 r1, r3; } call_SetAIData_Unk_44_Flag_result_pwrAtkRelated_readsFromJoypad_8012FC8;
+/* register form: generated wrapper: SetAIData_Unk_44_Flag has no typed C interface yet */
+static inline call_SetAIData_Unk_44_Flag_result_pwrAtkRelated_readsFromJoypad_8012FC8 call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(SetAIData_Unk_44_Flag);
+    return (call_SetAIData_Unk_44_Flag_result_pwrAtkRelated_readsFromJoypad_8012FC8){ R1, R3 };
+}
+
+typedef struct { u32 r1, r4; bool z, n, v; } call_battle_testFlag0x40_800A8F8_result;
+/* register form: generated wrapper: battle_testFlag0x40_800A8F8 has no typed C interface yet */
+static inline call_battle_testFlag0x40_800A8F8_result call_battle_testFlag0x40_800A8F8(void) {
+    GUEST_CALL(battle_testFlag0x40_800A8F8);
+    return (call_battle_testFlag0x40_800A8F8_result){ R1, R4, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; } call_getEntryPtr_2036120_1D0_802E070_result;
+/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
+static inline call_getEntryPtr_2036120_1D0_802E070_result call_getEntryPtr_2036120_1D0_802E070(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
+    return (call_getEntryPtr_2036120_1D0_802E070_result){ R0 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_pwrAtkRelated_readsFromJoypad_8012FC8;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_pwrAtkRelated_readsFromJoypad_8012FC8 call_PlaySoundEffect_pwrAtkRelated_readsFromJoypad_8012FC8(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_pwrAtkRelated_readsFromJoypad_8012FC8){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_hudQueueGfxLoadAndStartTimer_result;
+/* register form: generated wrapper: battle_hudQueueGfxLoadAndStartTimer has no typed C interface yet */
+static inline call_battle_hudQueueGfxLoadAndStartTimer_result call_battle_hudQueueGfxLoadAndStartTimer(void) {
+    GUEST_CALL(battle_hudQueueGfxLoadAndStartTimer);
+    return (call_battle_hudQueueGfxLoadAndStartTimer_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_pwrAtkRelated_readsFromJoypad_8012FC8(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
+
+typedef struct { u32 r0, r3; } call_GetAIDataUnk0x48Flag_result_pwrAtkRelated_readsFromJoypad_8012FC8;
+/* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_GetAIDataUnk0x48Flag_result_pwrAtkRelated_readsFromJoypad_8012FC8 call_GetAIDataUnk0x48Flag_pwrAtkRelated_readsFromJoypad_8012FC8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(GetAIDataUnk0x48Flag);
+    return (call_GetAIDataUnk0x48Flag_result_pwrAtkRelated_readsFromJoypad_8012FC8){ R0, R3 };
+}
+
+/* register form: generated wrapper: battle_getFlags has no typed C interface yet */
+static inline u32 call_battle_getFlags(void) {
+    GUEST_CALL(battle_getFlags);
+    return R0;
+}
+
+typedef struct { u32 r2; } call_battle_setFlags_result;
+/* register form: generated wrapper: battle_setFlags has no typed C interface yet */
+static inline call_battle_setFlags_result call_battle_setFlags(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_setFlags);
+    return (call_battle_setFlags_result){ R2 };
+}
+
+typedef struct { u32 r1, r3; } call_ClearAIData_Unk_44_Flag_result_pwrAtkRelated_readsFromJoypad_8012FC8;
+/* register form: generated wrapper: ClearAIData_Unk_44_Flag has no typed C interface yet */
+static inline call_ClearAIData_Unk_44_Flag_result_pwrAtkRelated_readsFromJoypad_8012FC8 call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ClearAIData_Unk_44_Flag);
+    return (call_ClearAIData_Unk_44_Flag_result_pwrAtkRelated_readsFromJoypad_8012FC8){ R1, R3 };
+}
+
+typedef struct { u32 r4, r6, r7; bool z, n; } call_aiTrySelectChipFromHand_801336C_result;
+/* register form: generated wrapper: aiTrySelectChipFromHand_801336C has no typed C interface yet */
+static inline call_aiTrySelectChipFromHand_801336C_result call_aiTrySelectChipFromHand_801336C(u32 r4, u32 r5, u32 r6, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(aiTrySelectChipFromHand_801336C);
+    return (call_aiTrySelectChipFromHand_801336C_result){ R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0; bool z, n; } call_aiAttackingBuster_8013396_result;
+/* register form: generated wrapper: aiAttackingBuster_8013396 has no typed C interface yet */
+static inline call_aiAttackingBuster_8013396_result call_aiAttackingBuster_8013396(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(aiAttackingBuster_8013396);
+    return (call_aiAttackingBuster_8013396_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_pwrAtkRelated_readsFromJoypad_8012FC8;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_pwrAtkRelated_readsFromJoypad_8012FC8 call_GetBattleNaviStatsByte_AllianceFromBattleObject_pwrAtkRelated_readsFromJoypad_8012FC8(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_pwrAtkRelated_readsFromJoypad_8012FC8){ R0, R1, R6 };
+}
+
+/* AIData_Unk_44 action-request bits raised by this input reader. */
+#define ACT_B_ATTACK          0x1u          /* B attack / buster */
+#define ACT_B_CHARGED         0x2u          /* B released with a charged power attack */
+#define ACT_USE_CHIP          0x4u          /* A: use current chip */
+#define ACT_USE_CHIP_CHARGED  0x8u          /* A with a charged power attack */
+#define ACT_BURST_SHOT        0x10u
+#define ACT_TIMESTOP_MIRROR   0x800u
+#define ACT_FACE_LEFT         0x1000u
+#define ACT_FACE_RIGHT        0x2000u
+#define ACT_CHIP_HOLD         0x20000u      /* holding A on a chip */
+#define ACT_BUSTER_HOLD       0x40000u      /* holding B on the buster */
+#define ACT_HOLD_MASK         (ACT_CHIP_HOLD | ACT_BUSTER_HOLD)
+#define ACT_NO_B_ATTACK       0x10000u
+#define ACT_DUSTMAN_GAME_A    0x10000000u
+
+#define BATTLE_MODE_1         1
+#define BATTLE_MODE_DUSTMAN   9
+
+/* During time stop: only the mirror-hold request can be raised. */
+static void read_joypad_time_stop(u32 obj, u32 ai, u32 flags) {
+    if (call_battle_canAllianceAct_800A772(LD8(obj + oBattleObject_Alliance), obj).r0 == 0)
+        return;
+    if (flags & ACT_TIMESTOP_MIRROR)
+        return;
+    u32 chip = call_getCurChipInBattleHand_8010004_pwrAtkRelated_readsFromJoypad_8012FC8(obj).r0;
+    if (((chip + 1) & 0xFFFF) == 0)                  /* no chip (0xFFFF) */
+        return;
+    if (LD16(ai + oAIData_TimeStopMirrorHeld) & 1)
+        call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_TIMESTOP_MIRROR, obj);
+}
+
+/* Start, continue or cancel the "hold A on a chip" / "hold B on the buster" states. */
+static void update_hold_states(u32 obj, u32 ai, u32 flags, u32 held) {
+    u32 state = call_GetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(obj).r0;
+
+    if (!(state & ACT_HOLD_MASK)) {
+        if (!call_aiTrySelectChipFromHand_801336C(ai, obj, flags, held).z && (held & 1)) {
+            call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_CHIP_HOLD, obj);
+            return;
+        }
+        call_aiAttackingBuster_8013396_result buster = call_aiAttackingBuster_8013396(obj);
+        if (!buster.z) {
+            if (held & 2)
+                call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_BUSTER_HOLD, obj);
+            return;
+        }
+        state = buster.r0;
+    }
+
+    if (state & ACT_CHIP_HOLD) {
+        if (LD16(ai + oAIData_JoypadPressed) & 2) {
+            /* switch from chip hold to buster hold */
+            call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_CHIP_HOLD, obj);
+            call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_BUSTER_HOLD, obj);
+            return;
+        }
+        if (!call_aiTrySelectChipFromHand_801336C(ai, obj, flags, held).z && (held & 1))
+            return;                                  /* still holding */
+        call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_HOLD_MASK, obj);
+    } else if (state & ACT_BUSTER_HOLD) {
+        if (!call_aiTrySelectChipFromHand_801336C(ai, obj, flags, held).z
+            && (LD16(ai + oAIData_JoypadPressed) & 1)) {
+            /* switch from buster hold to chip hold */
+            call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_BUSTER_HOLD, obj);
+            call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_CHIP_HOLD, obj);
+            return;
+        }
+        if (!call_aiAttackingBuster_8013396(obj).z && (held & 2))
+            return;                                  /* still holding */
+        call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_HOLD_MASK, obj);
+    }
+}
+
+/* Burst shot (B-left ability): B starts an 8-frame window for B + forward. */
+static void update_burst_shot(u32 obj, u32 ai) {
+    if (LD8(ai + oAIData_BLeftAbility) == 0xFF)
+        return;
+    if (LD8(ai + oAIData_ChipUseDelayAlt) != 0)
+        return;
+
+    u32 pressed = LD16(ai + oAIData_JoypadPressed);
+    u32 timer = LD8(ai + oAIData_BurstShotTimer);
+    if (timer == 0) {
+        if (!(pressed & 2))
+            return;
+        timer = 8;
+        ST8(ai + oAIData_BurstShotTimer, timer);
+    }
+
+    u32 forward = LD8(obj + oBattleObject_DirectionFlip) ? 0x10 : 0x20;
+    if ((pressed & forward) && (LD16(ai + oAIData_JoypadHeld) & 2)) {
+        call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_BURST_SHOT, obj);
+        ST8(ai + oAIData_BurstShotTimer, 0);
+    } else {
+        ST8(ai + oAIData_BurstShotTimer, timer - 1);
+    }
+}
+
+/* B button attack request. */
+static void update_b_attack(u32 obj, u32 ai, u32 flags) {
+    u32 bButton = LD8(ai + oAIData_BButton);
+    if (bButton == 0xFF)
+        return;
+    if (flags & 3)
+        return;
+
+    u32 buttons;
+    if (bButton == 4 || bButton == 0x2C || bButton == 3) {
+        u32 form = call_GetBattleNaviStatsByte_AllianceFromBattleObject_pwrAtkRelated_readsFromJoypad_8012FC8(oNaviStats_Transformation, obj).r0;
+        if ((form == TF_TENGUBEAST || form == TF_DUSTBEAST)
+            && (call_GetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(obj).r0 & ACT_BURST_SHOT))
+            return;
+        if (call_GetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(obj).r0 & ACT_NO_B_ATTACK)
+            return;
+        buttons = LD16(ai + oAIData_JoypadHeld);
+    } else if (LD8(ai + oAIData_BPwrAtk) != 0xFF) {
+        buttons = LD16(ai + oAIData_JoypadUp);       /* charge: fire on release */
+    } else {
+        buttons = LD16(ai + oAIData_JoypadPressed);
+    }
+
+    if (!(buttons & JOYPAD_B))
+        return;
+    u32 request = ACT_B_ATTACK;
+    if (LD8(ai + oAIData_PwrAtkButton) == JOYPAD_B && LD8(ai + oAIData_PwrAtkState) == 2)
+        request = ACT_B_CHARGED;
+    call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(request, obj);
+}
+
+/* A button chip-use request. */
+static void update_chip_use(u32 obj, u32 ai, u32 flags, u32 held) {
+    if (call_battle_canAllianceAct_800A772(LD8(obj + oBattleObject_Alliance), obj).r0 == 0)
+        return;
+    if (flags & 0xC)
+        return;
+    if (call_getCurChipInBattleHand_8010004_pwrAtkRelated_readsFromJoypad_8012FC8(obj).r0 == 0xFFFF)
+        return;
+
+    u32 buttons;
+    if (!call_aiTrySelectChipFromHand_801336C(ai, obj, flags, held).z)
+        buttons = LD16(ai + oAIData_JoypadUp);
+    else
+        buttons = LD16(ai + oAIData_JoypadPressed);
+    if (!(buttons & 1))
+        return;
+
+    u32 request = ACT_USE_CHIP;
+    if (LD8(ai + oAIData_PwrAtkButton) == 1 && LD8(ai + oAIData_PwrAtkState) == 2)
+        request = ACT_USE_CHIP_CHARGED;
+    call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(request, obj);
+}
+
+/* Translate this battle object's joypad state into AI action request flags. */
+static void read_joypad_actions(u32 obj, u32 toolkit) {
+    u32 ai = LD32(obj + oBattleObject_AIDataPtr);
+    u32 flags = call_GetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(obj).r0;
+
+    if (!call_battle_isTimeStop_pwrAtkRelated_readsFromJoypad_8012FC8().z) {
+        read_joypad_time_stop(obj, ai, flags);
+        return;
+    }
+
+    /* Select pressed: try to cross/jack out */
+    if (!call_battle_testFlag0x40_800A8F8().z && (LD16(ai + oAIData_JoypadPressed) & 4)) {
+        u32 entry = call_getEntryPtr_2036120_1D0_802E070(LD8(obj + oBattleObject_Alliance)).r0;
+        if ((s32)LD16(entry + 0x28) >= 0x1500) {
+            call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(A_timer_2000000, obj);
+            return;
+        }
+        u32 battleState = LD32(toolkit + oToolkit_BattleStatePtr);
+        if (LD8(battleState + oBattleState_PlayerSide) == LD8(obj + oBattleObject_Alliance)) {
+            call_PlaySoundEffect_pwrAtkRelated_readsFromJoypad_8012FC8(SOUND_CANT_JACK_IN, 4);
+            call_battle_hudQueueGfxLoadAndStartTimer();
+        }
+    }
+
+    /* L/R: turn around, or open the custom screen */
+    if (call_GetBattleMode_pwrAtkRelated_readsFromJoypad_8012FC8() != BATTLE_MODE_1) {
+        if (call_GetAIDataUnk0x48Flag_pwrAtkRelated_readsFromJoypad_8012FC8(obj).r0 & 0x400) {
+            if (LD16(ai + oAIData_JoypadPressed) & 0x300) {
+                if (LD8(obj + oBattleObject_DirectionFlip)) {
+                    call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_FACE_LEFT, obj);
+                    call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_FACE_RIGHT, obj);
+                } else {
+                    call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_FACE_RIGHT, obj);
+                    call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_FACE_LEFT, obj);
+                }
+            }
+        } else if ((call_battle_getFlags() & 2) && (LD16(ai + oAIData_JoypadPressed) & 0x300)) {
+            call_battle_setFlags(0x10);
+            return;
+        }
+    }
+
+    u32 held = LD16(ai + oAIData_JoypadHeld);
+    update_hold_states(obj, ai, flags, held);
+    update_burst_shot(obj, ai);
+    update_b_attack(obj, ai, flags);
+
+    if (call_GetBattleMode_pwrAtkRelated_readsFromJoypad_8012FC8() == BATTLE_MODE_DUSTMAN && (LD16(ai + oAIData_JoypadPressed) & 1))
+        call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_DUSTMAN_GAME_A, obj);
+
+    update_chip_use(obj, ai, flags, held);
+}
+
+/* pwrAtkRelated_readsFromJoypad_8012FC8(r5 = battle object, r10 = toolkit)
+ * The original pushes/pops r4, r6, r7; callees' wrappers write them, so restore. */
+Next pwrAtkRelated_readsFromJoypad_8012FC8(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+    read_joypad_actions(R5, R10);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── aiTrySelectChipFromHand_801336C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; bool z, n; } call_returnBoolIfAIDataFlagsAreSet_8012F3E_result;
@@ -1347,6 +1704,269 @@ Next GetCurPETNaviStatsHword(void) {
     NaviStatHword lookup = get_cur_pet_navi_stats_hword(R0, R1, R10);
     R0 = lookup.value;
     R3 = lookup.entry_addr;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_playerCounterSpawnPinkRingIfReady_80139C4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_playerCounterSpawnPinkRingIfReady_80139C4;
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
+static inline call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_playerCounterSpawnPinkRingIfReady_80139C4 call_callPossiblyGetBattleEmotion_8015B54_battleObject_playerCounterSpawnPinkRingIfReady_80139C4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+    return (call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_playerCounterSpawnPinkRingIfReady_80139C4){ R0, R2, R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r5; } call_SpawnCounterPinkRingMaybe_80C4C12_result;
+/* register form: generated wrapper: SpawnCounterPinkRingMaybe_80C4C12 has no typed C interface yet */
+static inline call_SpawnCounterPinkRingMaybe_80C4C12_result call_SpawnCounterPinkRingMaybe_80C4C12(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(SpawnCounterPinkRingMaybe_80C4C12);
+    return (call_SpawnCounterPinkRingMaybe_80C4C12_result){ R5 };
+}
+
+/* If the player's battle object is alive, is a player-type actor with a low AI index,
+ * its emotion state is 2, and its AI script offset is 0, spawn the counter pink ring.
+ * Returns the object pointer (r5): the spawned result, or obj unchanged if nothing spawns. */
+static u32 player_counter_spawn_pink_ring_if_ready(u32 r4, u32 obj) {
+    u32 aiData = LD32(obj + oBattleObject_AIDataPtr);
+
+    if (LD16(obj + oBattleObject_HP) == 0)
+        return obj;
+    if (LD8(aiData + oAIData_ActorType) != ACTOR_TYPE_PLAYER)
+        return obj;
+    if (LD8(aiData + oAIData_AIIndex) > 0xB)
+        return obj;
+
+    call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_playerCounterSpawnPinkRingIfReady_80139C4 emotion =
+        call_callPossiblyGetBattleEmotion_8015B54_battleObject_playerCounterSpawnPinkRingIfReady_80139C4(LD8(obj + oBattleObject_Alliance));
+    if (emotion.r0 != 2)
+        return emotion.r5;
+
+    u32 scriptOffsetPtr = aiData + oAIData_AIScriptOffset;
+    if (LD32(scriptOffsetPtr) != 0)
+        return emotion.r5;
+
+    return call_SpawnCounterPinkRingMaybe_80C4C12(4, emotion.r2, 0x10, emotion.r4,
+                                                  emotion.r5, scriptOffsetPtr).r5;
+}
+
+/* r4 = unused by callers' state, r5 = battle object -> r5; r7 is saved/restored like the original's push/pop */
+Next battleObject_playerCounterSpawnPinkRingIfReady_80139C4(void) {
+    u32 savedR7 = R7;
+    R5 = player_counter_spawn_pink_ring_if_ready(R4, R5);
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_applyStatusEffectOnTurnEnd_80139F6 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_applyStatusEffectOnTurnEnd_80139F6;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_applyStatusEffectOnTurnEnd_80139F6 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_applyStatusEffectOnTurnEnd_80139F6(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_applyStatusEffectOnTurnEnd_80139F6){ R0, R6 };
+}
+
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battleObject_applyStatusEffectOnTurnEnd_80139F6;
+/* register form: generated wrapper: GetBattleNaviStatsHword_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battleObject_applyStatusEffectOnTurnEnd_80139F6 call_GetBattleNaviStatsHword_AllianceFromBattleObject_battleObject_applyStatusEffectOnTurnEnd_80139F6(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsHword_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battleObject_applyStatusEffectOnTurnEnd_80139F6){ R0, R6 };
+}
+
+typedef struct { u32 r6, r7; } call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_applyStatusEffectOnTurnEnd_80139F6;
+/* register form: generated wrapper: SetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_applyStatusEffectOnTurnEnd_80139F6 call_SetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_applyStatusEffectOnTurnEnd_80139F6(u32 r1, u32 r2, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(SetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_applyStatusEffectOnTurnEnd_80139F6){ R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r6, r7; } call_battle_resetNaviBattleState_result;
+/* register form: generated wrapper: battle_resetNaviBattleState has no typed C interface yet */
+static inline call_battle_resetNaviBattleState_result call_battle_resetNaviBattleState(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_resetNaviBattleState);
+    return (call_battle_resetNaviBattleState_result){ R2, R3, R4, R6, R7 };
+}
+
+typedef struct { u32 r5, r7, r8, r9, r10, r11, r12; } call_sub_80140EE_result;
+/* register form: generated wrapper: sub_80140EE has no typed C interface yet */
+static inline call_sub_80140EE_result call_sub_80140EE(u32 r4, u32 r5, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_80140EE);
+    return (call_sub_80140EE_result){ R5, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r7; } call_object_spawnRelatedChildEffect_80E08C4_result;
+/* register form: generated wrapper: object_spawnRelatedChildEffect_80E08C4 has no typed C interface yet */
+static inline call_object_spawnRelatedChildEffect_80E08C4_result call_object_spawnRelatedChildEffect_80E08C4(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(object_spawnRelatedChildEffect_80E08C4);
+    return (call_object_spawnRelatedChildEffect_80E08C4_result){ R1, R2, R3, R5, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_battleObject_applyStatusEffectOnTurnEnd_80139F6;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battleObject_applyStatusEffectOnTurnEnd_80139F6 call_PlaySoundEffect_battleObject_applyStatusEffectOnTurnEnd_80139F6(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battleObject_applyStatusEffectOnTurnEnd_80139F6){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2, r3, r4, r6, r7; } call_sub_801393A_result;
+/* register form: generated wrapper: sub_801393A has no typed C interface yet */
+static inline call_sub_801393A_result call_sub_801393A(u32 r5, u32 r6, u32 r7) {
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(sub_801393A);
+    return (call_sub_801393A_result){ R2, R3, R4, R6, R7 };
+}
+
+typedef struct { u32 r5, r7, r8, r9, r10, r11, r12; } call_sub_801469C_result;
+/* register form: generated wrapper: sub_801469C has no typed C interface yet */
+static inline call_sub_801469C_result call_sub_801469C(u32 r2, u32 r3, u32 r4, u32 r5, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_801469C);
+    return (call_sub_801469C_result){ R5, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: sub_800FF5E has no typed C interface yet */
+static inline void call_sub_800FF5E(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_800FF5E);
+}
+
+/* Status IDs read from the collision data at turn end (oCollisionData + 0xA4). */
+#define STATUS_NONE              0x00
+#define STATUS_STAT_ADD_CAPPED_A 0x18   /* add to a byte stat, capped at 7 */
+#define STATUS_STAT_ADD_CAPPED_B 0x19
+#define STATUS_STAT_ADD_HWORD    0x54   /* add to a halfword stat */
+#define STATUS_FIRST_UNAPPLIED   0x64   /* stat IDs >= this are not written back */
+#define STATUS_SET_STAT_14       0xFF
+#define STATUS_SET_12_4_13_4     0xFE
+#define STATUS_RESET_NAVI        0xFB
+#define STATUS_SET_12_4_13_2     0xFA
+#define STATUS_SET_12_4_13_1     0xF9
+#define STATUS_SPAWN_EFFECT      0xF8
+#define STATUS_SET_12_3_13_1     0xF5
+
+#define COLLISION_STATUS_ID      0xA4
+#define COLLISION_STATUS_AMOUNT  0xA5
+#define NAVI_STAT_12             0x12
+#define NAVI_STAT_13             0x13
+#define NAVI_STAT_14             0x14
+
+/* Sets navi stats 0x12 and 0x13 of the object's side. */
+static void set_navi_stats_12_13(u32 obj, u32 value12, u32 value13) {
+    call_SetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_applyStatusEffectOnTurnEnd_80139F6(NAVI_STAT_12, value12, obj);
+    call_SetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_applyStatusEffectOnTurnEnd_80139F6(NAVI_STAT_13, value13, obj);
+}
+
+/* At turn end, apply the pending status effect stored in the object's collision
+ * data to the navi stats of its side, then run the common follow-up. */
+static void apply_status_effect_on_turn_end(u32 obj, u32 r7, u32 r8, u32 r9,
+                                            u32 r11, u32 r12) {
+    u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
+    u32 status = LD8(collision + COLLISION_STATUS_ID);
+
+    if (status != STATUS_NONE) {
+        u32 amount = LD8(collision + COLLISION_STATUS_AMOUNT);
+        u32 stat = status;          /* stat written back at the end */
+        u32 new_value = amount;
+        bool write_stat = true;
+
+        if (status == STATUS_STAT_ADD_CAPPED_A || status == STATUS_STAT_ADD_CAPPED_B) {
+            u32 current = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_applyStatusEffectOnTurnEnd_80139F6(status, obj).r0;
+            new_value = amount + current;
+            if ((s32)new_value > 7)
+                new_value = 7;
+        } else if (status == STATUS_STAT_ADD_HWORD) {
+            u32 current = call_GetBattleNaviStatsHword_AllianceFromBattleObject_battleObject_applyStatusEffectOnTurnEnd_80139F6(status, obj).r0;
+            new_value = amount + current;
+        } else if (status == STATUS_SET_STAT_14) {
+            stat = NAVI_STAT_14;
+            u32 current = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_applyStatusEffectOnTurnEnd_80139F6(NAVI_STAT_14, obj).r0;
+            /* adds/ble: keep current+4 only if that sum is <= 0, else 4 */
+            if ((s64)(s32)current + 4 <= 0)
+                new_value = current + 4;
+            else
+                new_value = 4;
+        } else if (status == STATUS_SET_12_4_13_4) {
+            set_navi_stats_12_13(obj, 4, 4);
+            write_stat = false;
+        } else if (status == STATUS_RESET_NAVI) {
+            call_battle_resetNaviBattleState(obj);
+            write_stat = false;
+        } else if (status == STATUS_SET_12_4_13_2) {
+            set_navi_stats_12_13(obj, 4, 2);
+            write_stat = false;
+        } else if (status == STATUS_SET_12_4_13_1) {
+            set_navi_stats_12_13(obj, 4, 1);
+            write_stat = false;
+        } else if (status == STATUS_SPAWN_EFFECT) {
+            obj = call_sub_80140EE(collision, obj, r7, r8, r9, r11, r12).r5;
+            u32 x = LD32(obj + 0x34);
+            u32 y = LD32(obj + 0x38);
+            u32 z = LD32(obj + 0x3C) + 0x100000;
+            obj = call_object_spawnRelatedChildEffect_80E08C4(x, y, z, 0xE, obj).r5;
+            obj = call_PlaySoundEffect_battleObject_applyStatusEffectOnTurnEnd_80139F6(0x8E, y).r5;
+            write_stat = false;
+        } else if (status == STATUS_SET_12_3_13_1) {
+            set_navi_stats_12_13(obj, 3, 1);
+            write_stat = false;
+        }
+
+        if (write_stat && (s32)stat < STATUS_FIRST_UNAPPLIED) {
+            call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_applyStatusEffectOnTurnEnd_80139F6 set =
+                call_SetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_applyStatusEffectOnTurnEnd_80139F6(stat, new_value, obj);
+            call_sub_801393A_result upd = call_sub_801393A(obj, set.r6, set.r7);
+            obj = call_sub_801469C(upd.r2, upd.r3, upd.r4, obj, upd.r7,
+                                   r8, r9, r11, r12).r5;
+        }
+    }
+
+    call_sub_800FF5E(obj);
+}
+
+/* battleObject_applyStatusEffectOnTurnEnd_80139F6(r5 = battle object, r7..r12 passed on).
+ * The original pushes/pops r4; the callees clobber it, so it is restored here. */
+Next battleObject_applyStatusEffectOnTurnEnd_80139F6(void) {
+    u32 saved_r4 = R4;
+    apply_status_effect_on_turn_end(R5, R7, R8, R9, R11, R12);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
