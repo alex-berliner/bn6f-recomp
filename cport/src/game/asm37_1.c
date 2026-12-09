@@ -1426,6 +1426,40 @@ Next getSoulWeaponId(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_getCursorMapTileIndex ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_GetSoulWeaponCursorCameraOffsetForMap_result_ow_getCursorMapTileIndex;
+/* register form: generated wrapper: GetSoulWeaponCursorCameraOffsetForMap has no typed C interface yet */
+static inline call_GetSoulWeaponCursorCameraOffsetForMap_result_ow_getCursorMapTileIndex call_GetSoulWeaponCursorCameraOffsetForMap_ow_getCursorMapTileIndex(void) {
+    GUEST_CALL(GetSoulWeaponCursorCameraOffsetForMap);
+    return (call_GetSoulWeaponCursorCameraOffsetForMap_result_ow_getCursorMapTileIndex){ R0, R1 };
+}
+
+/* Converts the cursor's position (16.16 fixed point, plus the camera offset from
+ * GetSoulWeaponCursorCameraOffsetForMap) into a map tile index. The tile grid is
+ * 32 pixels wide, with a 0x80 bias and 0x100 tiles per row. */
+static u32 cursor_map_tile_index(u32 cursorX, u32 cursorY) {
+    call_GetSoulWeaponCursorCameraOffsetForMap_result_ow_getCursorMapTileIndex camera = call_GetSoulWeaponCursorCameraOffsetForMap_ow_getCursorMapTileIndex();
+
+    /* Integer part of each cursor coordinate, added to the camera offset. */
+    u32 pixelX = camera.r0 + (u32)((s32)cursorX >> 16);
+    u32 pixelY = camera.r1 + (u32)((s32)cursorY >> 16);
+
+    /* Convert pixels to tile coordinates, biased by 0x80. */
+    u32 tileX = (u32)((s32)pixelX >> 5) + 0x80;
+    u32 tileY = (u32)((s32)pixelY >> 5) + 0x80;
+
+    /* Row-major index with 0x100 tiles per row. */
+    return tileX + tileY * 0x100u;
+}
+
+/* ow_getCursorMapTileIndex(r0 = cursorX, r1 = cursorY, r10 = passed to callee) -> r0.
+ * r4..r7 are restored by the original's pop, so they are left untouched. */
+Next ow_getCursorMapTileIndex(void) {
+    R0 = cursor_map_tile_index(R0, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── GetSoulWeaponCursorCameraOffsetForMap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_GetSoulWeaponsMapIndex_result;
@@ -1759,6 +1793,54 @@ Next battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── owMapObject_countByChipOrSomething_8142B04 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result;
+/* register form: generated wrapper: battleObject_getPanelChipByIndexAtPlayerPos_8142B28 has no typed C interface yet */
+static inline call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_getPanelChipByIndexAtPlayerPos_8142B28);
+    return (call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+#define OW_MAP_OBJECT_COUNT 0x38
+#define OW_MAP_OBJECT_SIZE  0x78
+
+/* The match count, plus the caller's r4/r5, which come back unchanged. */
+typedef struct {
+    u32 count;
+    u32 r4;
+    u32 r5;
+} MapObjectChipCount;
+
+/* Count the overworld map objects whose panel chip equals chip. */
+static MapObjectChipCount count_map_objects_with_chip(u32 chip, u32 saved_r4, u32 saved_r5) {
+    MapObjectChipCount result = { 0, saved_r4, saved_r5 };
+    u32 object = A_eOverworldMapObjects;
+
+    for (s32 i = 0; i < OW_MAP_OBJECT_COUNT; i++) {
+        call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result panel =
+            call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28(object);
+
+        /* Z set means this object has no chip to compare */
+        if (!panel.z && panel.r0 == chip)
+            result.count++;
+
+        object += OW_MAP_OBJECT_SIZE;
+    }
+    return result;
+}
+
+/* owMapObject_countByChipOrSomething_8142B04(r0 = chip) -> r0 = count, Z set if none */
+Next owMapObject_countByChipOrSomething_8142B04(void) {
+    MapObjectChipCount result = count_map_objects_with_chip(R0, R4, R5);
+    R0 = result.count;
+    R4 = result.r4;
+    R5 = result.r5;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_getPanelChipByIndexAtPlayerPos_8142B28 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; } call_ReadOWPlayerObjectCoords_result_battleObject_getPanelChipByIndexAtPlayerPos_8142B28;
@@ -1979,6 +2061,28 @@ static void stamp_map_tile_template(u32 dest, u32 tile_type) {
  * are caller-preserved (push/pop); only guest memory is modified. */
 Next ow_stampMapTileTemplate(void) {
     stamp_map_tile_template(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_redrawMapTilemapsCb ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r8, r9, r12; } call_ow_redrawTilemapAtCamera_result;
+/* register form: generated wrapper: ow_redrawTilemapAtCamera has no typed C interface yet */
+static inline call_ow_redrawTilemapAtCamera_result call_ow_redrawTilemapAtCamera(void) {
+    GUEST_CALL(ow_redrawTilemapAtCamera);
+    return (call_ow_redrawTilemapAtCamera_result){ R2, R8, R9, R12 };
+}
+
+/* Redraw the overworld map tilemaps around the camera. The callee's results
+ * (r2, r8, r9, r12) are left in registers by the wrapper, so nothing is returned here. */
+static void redraw_map_tilemaps(void) {
+    call_ow_redrawTilemapAtCamera();
+}
+
+/* ow_redrawMapTilemapsCb(r10 = unchanged, lr = return address) -> r2 r8 r9 r12 from the callee.
+ * r4-r7 are preserved by the original push/pop, so they need no handling here. */
+Next ow_redrawMapTilemapsCb(void) {
+    redraw_map_tilemaps();
     RETURN_TO_CALLER();
 }
 

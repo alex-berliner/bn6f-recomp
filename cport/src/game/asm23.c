@@ -44,6 +44,141 @@ Next battleObject_runUpdateJumpTable_80895A8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── owPlayer_beastOutFacingStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r5, r7; bool z, n; } call_e_scenarioEffectStateCountersAnySet_result_owPlayer_beastOutFacingStep;
+/* register form: generated wrapper: e_scenarioEffectStateCountersAnySet has no typed C interface yet */
+static inline call_e_scenarioEffectStateCountersAnySet_result_owPlayer_beastOutFacingStep call_e_scenarioEffectStateCountersAnySet_owPlayer_beastOutFacingStep(void) {
+    GUEST_CALL(e_scenarioEffectStateCountersAnySet);
+    return (call_e_scenarioEffectStateCountersAnySet_result_owPlayer_beastOutFacingStep){ R1, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3; } call_SetOWPlayerFacingDirection_result_owPlayer_beastOutFacingStep;
+/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
+static inline call_SetOWPlayerFacingDirection_result_owPlayer_beastOutFacingStep call_SetOWPlayerFacingDirection_owPlayer_beastOutFacingStep(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetOWPlayerFacingDirection);
+    return (call_SetOWPlayerFacingDirection_result_owPlayer_beastOutFacingStep){ R3 };
+}
+
+/* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */
+static inline u32 call_GetOWPlayerFacingDirection_owPlayer_beastOutFacingStep(void) {
+    GUEST_CALL(GetOWPlayerFacingDirection);
+    return R0;
+}
+
+typedef struct { u32 r1, r3; bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_owPlayer_beastOutFacingStep;
+/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
+static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_owPlayer_beastOutFacingStep call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_beastOutFacingStep(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
+    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_owPlayer_beastOutFacingStep){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: ai_setAIDataUnk18_8089CB0 has no typed C interface yet */
+static inline void call_ai_setAIDataUnk18_8089CB0_owPlayer_beastOutFacingStep(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ai_setAIDataUnk18_8089CB0);
+}
+
+typedef struct { u32 r0, r5; } call_selectSoulWeaponCursorDir_result;
+/* register form: generated wrapper: selectSoulWeaponCursorDir has no typed C interface yet */
+static inline call_selectSoulWeaponCursorDir_result call_selectSoulWeaponCursorDir(void) {
+    GUEST_CALL(selectSoulWeaponCursorDir);
+    return (call_selectSoulWeaponCursorDir_result){ R0, R5 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_ow_getPlayerTileMapIndex_8142990_result;
+/* register form: generated wrapper: ow_getPlayerTileMapIndex_8142990 has no typed C interface yet */
+static inline call_ow_getPlayerTileMapIndex_8142990_result call_ow_getPlayerTileMapIndex_8142990(void) {
+    GUEST_CALL(ow_getPlayerTileMapIndex_8142990);
+    return (call_ow_getPlayerTileMapIndex_8142990_result){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r5; } call_getSoulWeaponCursorDir8_result;
+/* register form: generated wrapper: getSoulWeaponCursorDir8 has no typed C interface yet */
+static inline call_getSoulWeaponCursorDir8_result call_getSoulWeaponCursorDir8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(getSoulWeaponCursorDir8);
+    return (call_getSoulWeaponCursorDir8_result){ R0, R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_battle_initBeastSpAIChipQueues_result;
+/* register form: generated wrapper: battle_initBeastSpAIChipQueues has no typed C interface yet */
+static inline call_battle_initBeastSpAIChipQueues_result call_battle_initBeastSpAIChipQueues(void) {
+    GUEST_CALL(battle_initBeastSpAIChipQueues);
+    return (call_battle_initBeastSpAIChipQueues_result){ R1, R2, R3, R5 };
+}
+
+typedef struct { u32 r5; } call_e_setScenarioEffectStateB_result;
+/* register form: generated wrapper: e_setScenarioEffectStateB has no typed C interface yet */
+static inline call_e_setScenarioEffectStateB_result call_e_setScenarioEffectStateB_owPlayer_beastOutFacingStep(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(e_setScenarioEffectStateB);
+    return (call_e_setScenarioEffectStateB_result){ R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_cutscene_startCameraScript_result_owPlayer_beastOutFacingStep;
+/* register form: generated wrapper: cutscene_startCameraScript has no typed C interface yet */
+static inline call_cutscene_startCameraScript_result_owPlayer_beastOutFacingStep call_cutscene_startCameraScript_owPlayer_beastOutFacingStep(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(cutscene_startCameraScript);
+    return (call_cutscene_startCameraScript_result_owPlayer_beastOutFacingStep){ R1, R2, R3, R5 };
+}
+
+/* Constants of the beast-out facing step. */
+#define OW_BEAST_OUT_FACING_DIR   4     /* facing used on the fixed-facing path */
+#define OW_BEAST_STATE_FIXED      0x74  /* state byte written on the fixed-facing path */
+#define OW_BEAST_STATE_CURSOR     4     /* state byte written on the cursor-facing path */
+
+/* Fixed-facing path: face the player at a constant direction, set the
+ * animation and AI data, then mark the beast state. */
+static void beast_out_fixed_facing(u32 state_ptr) {
+    call_SetOWPlayerFacingDirection_owPlayer_beastOutFacingStep(OW_BEAST_OUT_FACING_DIR);
+    u32 facing = call_GetOWPlayerFacingDirection_owPlayer_beastOutFacingStep();
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_beastOutFacingStep(facing);
+    call_ai_setAIDataUnk18_8089CB0_owPlayer_beastOutFacingStep(0, state_ptr);
+    ST8(state_ptr, OW_BEAST_STATE_FIXED);
+}
+
+/* Cursor path: face the direction the soul-weapon cursor points, start the
+ * beast animation and camera script, then mark the beast state.
+ * The callees preserve r4-r7, so state_ptr stays valid for the whole path. */
+static void beast_out_cursor_facing(u32 state_ptr) {
+    u32 cursor_dir = call_selectSoulWeaponCursorDir().r0;
+    u32 tile_index = call_ow_getPlayerTileMapIndex_8142990().r0;
+    u32 facing_dir = call_getSoulWeaponCursorDir8(tile_index, cursor_dir).r0;
+    call_SetOWPlayerFacingDirection_owPlayer_beastOutFacingStep(facing_dir);
+    u32 facing = call_GetOWPlayerFacingDirection_owPlayer_beastOutFacingStep();
+    /* Animation id for this facing, from the byte table. */
+    u32 anim = LD8(A_byte_80896A8 + facing);
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_beastOutFacingStep(anim);
+    call_battle_initBeastSpAIChipQueues();
+    call_e_setScenarioEffectStateB_owPlayer_beastOutFacingStep(0);
+    call_cutscene_startCameraScript_owPlayer_beastOutFacingStep(state_ptr);
+    ST8(state_ptr, OW_BEAST_STATE_CURSOR);
+}
+
+/* Picks the path from the scenario check (bne: Z clear takes the cursor path).
+ * Always returns 1, which the original leaves in r0. */
+static u32 beast_out_facing_step(u32 state_ptr) {
+    call_e_scenarioEffectStateCountersAnySet_result_owPlayer_beastOutFacingStep scen = call_e_scenarioEffectStateCountersAnySet_owPlayer_beastOutFacingStep();
+    if (scen.z)
+        beast_out_fixed_facing(state_ptr);
+    else
+        beast_out_cursor_facing(state_ptr);
+    return 1;
+}
+
+/* owPlayer_beastOutFacingStep: 0808964C
+ * Entry r5 is the beast state byte pointer. r1-r3 are left by the last callee. */
+Next owPlayer_beastOutFacingStep(void) {
+    R0 = beast_out_facing_step(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_scenarioEffectInputStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5, r7, r10; bool z, n; } call_battleObject_scenarioEffectInputHandler_8089704_result;
@@ -965,6 +1100,91 @@ Next battle_tickChipLockoutLockoutAndAttack_8089B2E(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── owPlayer_handleBeastSpawnTransition_8089B54 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_owPlayer_handleBeastSpawnTransition_8089B54;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_owPlayer_handleBeastSpawnTransition_8089B54 call_chatbox_mask_eFlags2009F38_owPlayer_handleBeastSpawnTransition_8089B54(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_owPlayer_handleBeastSpawnTransition_8089B54){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_owPlayer_handleBeastSpawnTransition_8089B54;
+/* register form: generated wrapper: battle_tickChipLockout_8089CB4 has no typed C interface yet */
+static inline call_battle_tickChipLockout_8089CB4_result_owPlayer_handleBeastSpawnTransition_8089B54 call_battle_tickChipLockout_8089CB4_owPlayer_handleBeastSpawnTransition_8089B54(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_tickChipLockout_8089CB4);
+    return (call_battle_tickChipLockout_8089CB4_result_owPlayer_handleBeastSpawnTransition_8089B54){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; } call_SetOWPlayerFacingDirection_result_owPlayer_handleBeastSpawnTransition_8089B54;
+/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
+static inline call_SetOWPlayerFacingDirection_result_owPlayer_handleBeastSpawnTransition_8089B54 call_SetOWPlayerFacingDirection_owPlayer_handleBeastSpawnTransition_8089B54(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetOWPlayerFacingDirection);
+    return (call_SetOWPlayerFacingDirection_result_owPlayer_handleBeastSpawnTransition_8089B54){ R3 };
+}
+
+/* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */
+static inline u32 call_GetOWPlayerFacingDirection_owPlayer_handleBeastSpawnTransition_8089B54(void) {
+    GUEST_CALL(GetOWPlayerFacingDirection);
+    return R0;
+}
+
+/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
+static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_handleBeastSpawnTransition_8089B54(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
+}
+
+typedef struct { u32 r1, r3, r5; } call_reqBBS_clearFlag_8140A0C_result;
+/* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
+static inline call_reqBBS_clearFlag_8140A0C_result call_reqBBS_clearFlag_8140A0C(void) {
+    GUEST_CALL(reqBBS_clearFlag_8140A0C);
+    return (call_reqBBS_clearFlag_8140A0C_result){ R1, R3, R5 };
+}
+
+/* Event flag whose set state holds back the beast spawn. */
+#define EVENT_FLAG_BEAST_SPAWN_HOLD   0x80
+/* Facing direction the player takes when the beast spawns. */
+#define FACING_DIRECTION_BEAST_SPAWN  4
+/* Value written to the player's state byte once the spawn transition is done. */
+#define OW_PLAYER_STATE_SPAWN_DONE    0x18
+
+/* Runs the beast spawn transition for the overworld player.
+ * Does nothing when the spawn-hold flag is set or the chip lockout is active.
+ * Otherwise it turns the player, plays the fixed animation, clears the BBS flag,
+ * and marks the player's state byte as spawn-done. Always returns 1.
+ * lockout_state is the address whose lockout status is checked (the original's r5). */
+static u32 owPlayer_handleBeastSpawnTransition(u32 lockout_state) {
+    /* Hold the spawn while the flag is set. */
+    if (!call_chatbox_mask_eFlags2009F38_owPlayer_handleBeastSpawnTransition_8089B54(EVENT_FLAG_BEAST_SPAWN_HOLD).z)
+        return 1;
+
+    /* Hold the spawn while the chip lockout is active. */
+    if (call_battle_tickChipLockout_8089CB4_owPlayer_handleBeastSpawnTransition_8089B54(lockout_state).z)
+        return 1;
+
+    call_SetOWPlayerFacingDirection_owPlayer_handleBeastSpawnTransition_8089B54(FACING_DIRECTION_BEAST_SPAWN);
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_handleBeastSpawnTransition_8089B54(
+        call_GetOWPlayerFacingDirection_owPlayer_handleBeastSpawnTransition_8089B54());
+
+    /* The returned address is the player's state byte. */
+    {
+        call_reqBBS_clearFlag_8140A0C_result bbs = call_reqBBS_clearFlag_8140A0C();
+        ST8(bbs.r5, OW_PLAYER_STATE_SPAWN_DONE);
+    }
+
+    return 1;
+}
+
+/* owPlayer_handleBeastSpawnTransition_8089B54(r5 = lockout state) -> r0 = 1 */
+Next owPlayer_handleBeastSpawnTransition_8089B54(void) {
+    R0 = owPlayer_handleBeastSpawnTransition(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── beastOverworldAi_decideTransformOrIdle_8089C16 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_beastOverworldAi_decideTransformOrIdle_8089C16;
@@ -1186,6 +1406,35 @@ static void start_cutscene_script(u32 cameraState, u32 mapObjectTrio) {
 /* Thin adapter: r5 = camera state, r7 = map object trio. */
 Next camera_startCutsceneScript(void) {
     start_cutscene_script(R5, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_freeMapObjectTrio ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_FreeOverworldMapObject_result;
+/* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
+static inline call_FreeOverworldMapObject_result call_FreeOverworldMapObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(FreeOverworldMapObject);
+    return (call_FreeOverworldMapObject_result){ R1, R2, R3 };
+}
+
+/* Frees each non-zero entry of a three-slot table of overworld map object pointers.
+ * saved_r5: the caller's r5, returned unchanged (the original's pop restores it).
+ * table: guest address of the first slot. */
+static u32 free_map_object_trio(u32 saved_r5, u32 table) {
+    for (u32 slot = 0; slot < 3; slot++) {
+        u32 object = LD32(table + slot * 4);
+        if (object != 0)
+            call_FreeOverworldMapObject(object);
+    }
+    return saved_r5;
+}
+
+/* ow_freeMapObjectTrio(r5 = caller's r5, r7 = table) -> r5 unchanged.
+ * r4-r7 are preserved; the loop variables live in C locals. */
+Next ow_freeMapObjectTrio(void) {
+    R5 = free_map_object_trio(R5, R7);
     RETURN_TO_CALLER();
 }
 

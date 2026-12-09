@@ -2172,6 +2172,99 @@ Next battle_clearIncompatibleChipSlot_813CEA0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_checkSecretCode ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_TestEventFlag_result_ow_checkSecretCode;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_ow_checkSecretCode call_TestEventFlag_ow_checkSecretCode(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_ow_checkSecretCode){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
+static inline void call_SetEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetEventFlag);
+}
+
+/* Results of the secret-code lookup, one per guest register the adapter writes. */
+typedef struct {
+    u32 r0, r1, r2, r3, r4;
+} SecretCodeResult;
+
+#define SECRET_FLAG_BASE        0x2620  /* event flags for secret codes start here */
+#define SECRET_ENTRY_SIZE       12      /* bytes per code table entry */
+#define SECRET_CODE_LEN         8       /* bytes compared per entry */
+#define SECRET_TABLE_END        0xFF    /* first byte of the terminating entry */
+#define SECRET_NO_VALUE         0xFF    /* filler for unused results */
+
+/* True if the 8 input bytes, mapped through the translation table, equal the entry's code. */
+static bool secret_code_matches(u32 entry, u32 input) {
+    for (u32 i = 0; i < SECRET_CODE_LEN; i++) {
+        u8 expected = LD8(entry + 4 + i);
+        u8 translated = LD8(A_byte_813D410 + LD8(input + i));
+        if (expected != translated)
+            return false;
+    }
+    return true;
+}
+
+/* Walks the secret-code table for the input. The first matching entry that has not
+ * been entered yet sets its event flag and returns its data. An entry that was already
+ * entered returns status 2. No match returns status 0. */
+static SecretCodeResult check_secret_code_ow_checkSecretCode(u32 input) {
+    SecretCodeResult res;
+    u32 entry = A_byte_813CF9C;
+    u32 index = 0;
+
+    /* Not found: status 0, everything else 0xFF. */
+    res.r0 = 0;
+    res.r1 = SECRET_NO_VALUE;
+    res.r2 = SECRET_NO_VALUE;
+    res.r3 = SECRET_NO_VALUE;
+    res.r4 = SECRET_NO_VALUE;
+
+    while (LD8(entry) != SECRET_TABLE_END) {
+        if (secret_code_matches(entry, input)) {
+            u32 flag = SECRET_FLAG_BASE + index;
+
+            if (!call_TestEventFlag_ow_checkSecretCode(flag).z) {
+                /* Already entered: status 2, everything else 0xFF. */
+                res.r0 = 2;
+                res.r1 = SECRET_NO_VALUE;
+                res.r2 = SECRET_NO_VALUE;
+                res.r3 = SECRET_NO_VALUE;
+                res.r4 = SECRET_NO_VALUE;
+                return res;
+            }
+
+            /* First entry: set its flag and return its data. */
+            call_SetEventFlag(flag);
+            res.r0 = 1;
+            res.r1 = LD8(entry);
+            res.r2 = LD16(entry + 2);
+            res.r3 = LD8(entry + 1);
+            res.r4 = flag;
+            return res;
+        }
+        index++;
+        entry += SECRET_ENTRY_SIZE;
+    }
+    return res;
+}
+
+/* ow_checkSecretCode: r0 = input pointer -> r0..r4 (r5 and r7 are restored by the original) */
+Next ow_checkSecretCode(void) {
+    SecretCodeResult res = check_secret_code_ow_checkSecretCode(R0);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    R4 = res.r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_813D5DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_814692C_result;

@@ -217,6 +217,232 @@ Next busStation_runBusMoveSequence_controller_808F900(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_seatPlayerForBusRide ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: owPlayer_setInteractionLocked_809e230 has no typed C interface yet */
+static inline void call_owPlayer_setInteractionLocked_809e230(void) {
+    GUEST_CALL(owPlayer_setInteractionLocked_809e230);
+}
+
+/* register form: generated wrapper: sub_809E304 has no typed C interface yet */
+static inline void call_sub_809E304(void) {
+    GUEST_CALL(sub_809E304);
+}
+
+/* register form: generated wrapper: owPlayer_zeroS2000AA0Param0x4_809e312 has no typed C interface yet */
+static inline void call_owPlayer_zeroS2000AA0Param0x4_809e312(void) {
+    GUEST_CALL(owPlayer_zeroS2000AA0Param0x4_809e312);
+}
+
+typedef struct { u32 r4, r5; } call_sprite_load_result;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result call_sprite_load(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result){ R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result call_sprite_loadAnimationData(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_sprite_update_result;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result call_sprite_update(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* ow_seatPlayerForBusRide (0x0808F990): seat the overworld player for a bus ride.
+ * Locks player interaction, resets the player's sprite to the seated animation, and
+ * updates the sprite. Returns r1-r4 from sprite_update, the entry r5 (restored by the
+ * original's pop), and the C/V flags that sprite_update left. */
+
+/* SET_FLAGS_CMP operands whose subtraction leaves the given C and V flags.
+ * N and Z are unused here (nz is a clobber). */
+typedef struct {
+    u32 a;
+    u32 b;
+} cmp_operands;
+
+static cmp_operands carry_overflow_operands(bool carry, bool overflow) {
+    cmp_operands op;
+    if (overflow) {
+        if (carry) {                      /* C=1, V=1 */
+            op.a = 0x80000000u;
+            op.b = 0x7FFFFFFFu;
+        } else {                          /* C=0, V=1 */
+            op.a = 0x7FFFFFFFu;
+            op.b = 0x80000000u;
+        }
+    } else {
+        if (carry) {                      /* C=1, V=0 */
+            op.a = 1;
+            op.b = 0;
+        } else {                          /* C=0, V=0 */
+            op.a = 0;
+            op.b = 1;
+        }
+    }
+    return op;
+}
+
+typedef struct {
+    u32 r1, r2, r3, r4, r5;
+    cmp_operands flags;
+} seat_bus_result;
+
+static seat_bus_result seat_player_for_bus_ride(u32 toolkit, u32 entry_r5) {
+    seat_bus_result out;
+    u32 player;
+    call_sprite_load_result loaded;
+    call_sprite_loadAnimationData_result anim;
+    call_sprite_update_result updated;
+    u32 r5;
+
+    call_owPlayer_setInteractionLocked_809e230();
+    call_sub_809E304();
+    call_owPlayer_zeroS2000AA0Param0x4_809e312();
+
+    /* The overworld player object lives behind the toolkit's game state. */
+    player = LD32(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_OverworldPlayerObjectPtr);
+
+    loaded = call_sprite_load(0x80, 0x18, 0x37, player);
+    r5 = loaded.r5;
+
+    /* Use the animation id stored in the player object. */
+    call_sprite_setAnimation(LD8(r5 + 0x14), r5);
+
+    anim = call_sprite_loadAnimationData(r5);
+    r5 = anim.r5;
+
+    call_sprite_noShadow(r5);
+
+    updated = call_sprite_update(r5);
+
+    out.r1 = updated.r1;
+    out.r2 = updated.r2;
+    out.r3 = updated.r3;
+    out.r4 = updated.r4;
+    out.r5 = entry_r5;                    /* pop {r5,pc} restores the caller's r5 */
+    out.flags = carry_overflow_operands(updated.c, updated.v);
+    return out;
+}
+
+Next ow_seatPlayerForBusRide(void) {
+    seat_bus_result res = seat_player_for_bus_ride(R10, R5);
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    R4 = res.r4;
+    R5 = res.r5;
+    SET_FLAGS_CMP(res.flags.a, res.flags.b);
+    RETURN_TO_CALLER();
+}
+
+/* ── owPlayer_stepTowardTarget ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_owPlayer_turnTowardTarget_808FA38_result;
+/* register form: generated wrapper: owPlayer_turnTowardTarget_808FA38 has no typed C interface yet */
+static inline call_owPlayer_turnTowardTarget_808FA38_result call_owPlayer_turnTowardTarget_808FA38(void) {
+    GUEST_CALL(owPlayer_turnTowardTarget_808FA38);
+    return (call_owPlayer_turnTowardTarget_808FA38_result){ R4, R5 };
+}
+
+typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result_owPlayer_stepTowardTarget;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result_owPlayer_stepTowardTarget call_ReadOWPlayerObjectCoords_owPlayer_stepTowardTarget(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result_owPlayer_stepTowardTarget){ R0, R1 };
+}
+
+typedef struct { u32 r3; } call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_owPlayer_stepTowardTarget;
+/* register form: generated wrapper: owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 has no typed C interface yet */
+static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_owPlayer_stepTowardTarget call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_owPlayer_stepTowardTarget(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188);
+    return (call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_owPlayer_stepTowardTarget){ R3 };
+}
+
+/* One axis of owPlayer_stepTowardTarget's step. Positions and targets are 16.16 fixed
+ * point, compared as signed values. Moves pos one unit (0x10000) toward target, but only
+ * if at least one full unit remains. Sets *stepped when it moves. */
+#define OW_STEP_UNIT 0x10000u
+
+static u32 step_axis_toward(u32 pos, u32 target, bool *stepped) {
+    if ((s32)pos == (s32)target)
+        return pos;
+    if ((s32)pos < (s32)target) {
+        if ((s32)(target - pos) < (s32)OW_STEP_UNIT)
+            return pos;
+        *stepped = true;
+        return pos + OW_STEP_UNIT;
+    }
+    if ((s32)(pos - target) < (s32)OW_STEP_UNIT)
+        return pos;
+    *stepped = true;
+    return pos - OW_STEP_UNIT;
+}
+
+/* Steps the player's coordinates toward the target record at A_off_808F5D4, then
+ * writes them back. Returns 1 if either axis moved, else 0. */
+static u32 ow_player_step_toward_target(void) {
+    /* The turn routine's r4/r5 results are not used: the original keeps its own
+     * moved flag (starting at 0) and the object pointer loaded before the call. */
+    u32 obj = LD32(A_off_808F5D4);
+    bool stepped = false;
+
+    call_owPlayer_turnTowardTarget_808FA38();
+
+    call_ReadOWPlayerObjectCoords_result_owPlayer_stepTowardTarget coords = call_ReadOWPlayerObjectCoords_owPlayer_stepTowardTarget();
+    u32 x = coords.r0;
+    u32 y = coords.r1;
+
+    /* Target X is a 16-bit field at +0x12, Y a 32-bit field at +0x14; both are
+     * shifted into 16.16 form. */
+    u32 target_x = (u32)LD16(obj + 0x12) << 16;
+    x = step_axis_toward(x, target_x, &stepped);
+
+    u32 target_y = LD32(obj + 0x14) << 16;
+    y = step_axis_toward(y, target_y, &stepped);
+
+    /* Second argument of the write-back is 0x40 << 16 = 0x400000. */
+    call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_owPlayer_stepTowardTarget(x, y, 0x40u << 16);
+
+    return stepped ? 1u : 0u;
+}
+
+/* owPlayer_stepTowardTarget: r0 = moved flag, NZ set from it.
+ * r4-r7 are restored by the original's pop, so they are not written here. */
+Next owPlayer_stepTowardTarget(void) {
+    R0 = ow_player_step_toward_target();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── owPlayer_turnTowardTarget_808FA38 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result;

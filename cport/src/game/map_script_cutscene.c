@@ -1913,6 +1913,20 @@ Next PlayMapMusic(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_setMapMusic ── */
+/* Store the map music id (low byte of the argument) into the overworld
+ * toolkit's S2001c04 block. The toolkit pointer comes from r10. */
+static void set_map_music(u8 music_id, u32 toolkit) {
+    u32 block = LD32(toolkit + oToolkit_S2001c04_Ptr);
+    ST8(block + oS2001c04_MapMusic, music_id);
+}
+
+/* ow_setMapMusic(r0 = music id, r10 = toolkit) -> no outputs */
+Next ow_setMapMusic(void) {
+    set_map_music((u8)R0, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── StartCutscene ── */
 /* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
 static void zero_fill_by_word(u32 dest, u32 num_bytes) {

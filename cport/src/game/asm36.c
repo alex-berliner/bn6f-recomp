@@ -6551,6 +6551,50 @@ Next navicust_handleBoardInput(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_objectStepSavePos ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_navicust_handlePlacementCursorInput_result;
+/* register form: generated wrapper: navicust_handlePlacementCursorInput has no typed C interface yet */
+static inline call_navicust_handlePlacementCursorInput_result call_navicust_handlePlacementCursorInput(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(navicust_handlePlacementCursorInput);
+    return (call_navicust_handlePlacementCursorInput_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+/* Object step helper: saves the object's current position words into their
+ * "previous" slots, then runs the placement cursor handler unless the object's
+ * gate byte is set. Always clears the byte at offset 0x13 afterwards.
+ * Returns the object pointer, which the cursor handler may have changed. */
+
+#define OW_OBJ_COORD_A        0x28  /* halfword: current position word A */
+#define OW_OBJ_SAVED_COORD_A  0x2A  /* halfword: saved copy of word A */
+#define OW_OBJ_COORD_B        0x2C  /* halfword: current position word B */
+#define OW_OBJ_SAVED_COORD_B  0x2E  /* halfword: saved copy of word B */
+#define OW_OBJ_GATE_FLAG      0x0D  /* byte: nonzero skips cursor input */
+#define OW_OBJ_CLEARED_BYTE   0x13  /* byte: cleared to 0 every step */
+
+static u32 ow_object_step_save_pos(u32 r2, u32 obj) {
+    /* Save the current position words. */
+    ST16(obj + OW_OBJ_SAVED_COORD_A, LD16(obj + OW_OBJ_COORD_A));
+    ST16(obj + OW_OBJ_SAVED_COORD_B, LD16(obj + OW_OBJ_COORD_B));
+
+    /* Handle placement cursor input only when the gate flag is clear. */
+    if (LD8(obj + OW_OBJ_GATE_FLAG) == 0) {
+        obj = call_navicust_handlePlacementCursorInput(r2, obj).r5;
+    }
+
+    /* Clear the byte at 0x13 of the object as it is after the call. */
+    ST8(obj + OW_OBJ_CLEARED_BYTE, 0);
+    return obj;
+}
+
+/* ow_objectStepSavePos(r2 = layer arg, r5 = object) -> r5 */
+Next ow_objectStepSavePos(void) {
+    R5 = ow_object_step_save_pos(R2, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── submenu_updateScroll ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_submenu_updateScroll;
@@ -10416,6 +10460,27 @@ Next navicust_testFlag(void) {
     u32 match = navicust_flag_match(R0, R1, R5);
     R2 = A_byte_813765C;
     SET_FLAGS_NZ(match);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_forceKeyState ── */
+/* Force the given key bits on in the joypad state: OR them into the current
+ * value, the held-keys word, and the 16-bit word at +2 (the same three fields
+ * the original writes). Returns the joypad state pointer, which the original
+ * leaves in r2. */
+static u32 force_keys_on(u16 keyMask, u32 toolkit) {
+    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+
+    ST16(joypad, LD16(joypad) | keyMask);
+    ST16(joypad + 4, LD16(joypad + 4) | keyMask);
+    ST16(joypad + 2, LD16(joypad + 2) | keyMask);
+
+    return joypad;
+}
+
+/* ow_forceKeyState(r0 = key mask, r10 = toolkit) -> r2 = joypad state pointer */
+Next ow_forceKeyState(void) {
+    R2 = force_keys_on((u16)R0, R10);
     RETURN_TO_CALLER();
 }
 

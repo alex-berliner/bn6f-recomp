@@ -2289,6 +2289,98 @@ Next background_LoadAreaTiles_8047800(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_runEventStepFromStateTable ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r5, r7; } call_sub_80478B8_result_ow_runEventStepFromStateTable;
+/* register form: generated wrapper: sub_80478B8 has no typed C interface yet */
+static inline call_sub_80478B8_result_ow_runEventStepFromStateTable call_sub_80478B8_ow_runEventStepFromStateTable(void) {
+    GUEST_CALL(sub_80478B8);
+    return (call_sub_80478B8_result_ow_runEventStepFromStateTable){ R2, R5, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result call_battle_spawnEStructRecordsFromTable_80465A0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_setFieldsInThreeTableEntries_811980C_result;
+/* register form: generated wrapper: setFieldsInThreeTableEntries_811980C has no typed C interface yet */
+static inline call_setFieldsInThreeTableEntries_811980C_result call_setFieldsInThreeTableEntries_811980C(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(setFieldsInThreeTableEntries_811980C);
+    return (call_setFieldsInThreeTableEntries_811980C_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_setPositionForIdRange3_8119854_result;
+/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
+static inline call_sprite_setPositionForIdRange3_8119854_result call_sprite_setPositionForIdRange3_8119854(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
+    return (call_sprite_setPositionForIdRange3_8119854_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_chatbox_runScript_result_ow_runEventStepFromStateTable;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_ow_runEventStepFromStateTable call_chatbox_runScript_ow_runEventStepFromStateTable(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_ow_runEventStepFromStateTable){ R2, R4, R5, R6, R7 };
+}
+
+/* ow_runEventStepFromStateTable: 08047834-080478B8 THUMB, bn6f asm03_2.s:3185
+ *
+ * The object at r5 is looked up in a 8-byte-per-entry state table (byte_2019A00),
+ * indexed by the sum of two halfwords in the object. The state byte selects which
+ * text script runs and which sprite and table setup happens. The object pointer
+ * is returned unchanged, since the original restores r5 from the stack.
+ */
+
+static u32 run_event_step(u32 object) {
+    u32 entry;
+    u8 state;
+
+    /* Nothing to do unless the object's active flag (byte +5) is set. */
+    if (LD8(object + 5) == 0)
+        return object;
+
+    /* Find this object's state-table entry. */
+    entry = A_byte_2019A00 + (LD16(object + 0x14) + LD16(object + 0x18)) * 8;
+    state = LD8(entry);
+
+    if (state == 2) {
+        call_sub_80478B8_ow_runEventStepFromStateTable();
+        call_battle_spawnEStructRecordsFromTable_80465A0(A_byte_8046B74);
+        call_setFieldsInThreeTableEntries_811980C(LD16(entry + 2), LD8(entry + 4), 0, 0);
+        call_sprite_setPositionForIdRange3_8119854(0x78, 0x50, 0);
+        call_chatbox_runScript_ow_runEventStepFromStateTable(A_eTextScript202BA04, 0x7F);
+    } else if (state == 1) {
+        call_chatbox_runScript_ow_runEventStepFromStateTable(A_eTextScript202BA04, LD16(entry + 2));
+        call_sub_80478B8_ow_runEventStepFromStateTable();
+    } else {
+        call_chatbox_runScript_ow_runEventStepFromStateTable(A_eTextScript202DA04, LD16(entry + 2) >> 2);
+        call_sub_80478B8_ow_runEventStepFromStateTable();
+        call_battle_spawnEStructRecordsFromTable_80465A0(A_byte_8046B84);
+    }
+
+    return object;
+}
+
+/* ow_runEventStepFromStateTable(r5 = object) -> r5 (unchanged).
+ * r4, r6, r7 are restored as in the original; only r5 is the result. */
+Next ow_runEventStepFromStateTable(void) {
+    R5 = run_event_step(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80478B8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_8046696_result;

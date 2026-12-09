@@ -1147,6 +1147,161 @@ Next pet_exitToPetMenuReturnZero_809ADA8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4 has no typed C interface yet */
+static inline void call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4);
+}
+
+/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
+static inline void call_SetOWPlayerFacingDirection_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetOWPlayerFacingDirection);
+}
+
+typedef struct { u32 r1; bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00;
+/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
+static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00 call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
+    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: ZeroOWPlayerNaviPaletteIndex has no typed C interface yet */
+static inline void call_ZeroOWPlayerNaviPaletteIndex_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(void) {
+    GUEST_CALL(ZeroOWPlayerNaviPaletteIndex);
+}
+
+typedef struct { u32 r5, r7; } call_sub_809E4F8_result;
+/* register form: generated wrapper: sub_809E4F8 has no typed C interface yet */
+static inline call_sub_809E4F8_result call_sub_809E4F8(void) {
+    GUEST_CALL(sub_809E4F8);
+    return (call_sub_809E4F8_result){ R5, R7 };
+}
+
+typedef struct { u32 r2; } call_SpawnOverworldMapObject_result_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00;
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline call_SpawnOverworldMapObject_result_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00 call_SpawnOverworldMapObject_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+    return (call_SpawnOverworldMapObject_result_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00){ R2 };
+}
+
+/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
+static inline void call_SetEventFlag_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetEventFlag);
+}
+
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00 call_TestEventFlagFromImmediate_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
+static inline void call_camera_writeUnk03_14_80301b2(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(camera_writeUnk03_14_80301b2);
+}
+
+typedef struct { u32 r3; } call_SetCameraXYZ_result;
+/* register form: generated wrapper: SetCameraXYZ has no typed C interface yet */
+static inline call_SetCameraXYZ_result call_SetCameraXYZ(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCameraXYZ);
+    return (call_SetCameraXYZ_result){ R3 };
+}
+
+/* Spawn table: one 0x3C-byte record per entry, selected by a byte of the game state */
+#define SPAWN_ENTRY_SIZE          0x3C
+#define SPAWN_ENTRY_EVENT_FLAG    0x20  /* event flag to set on entry, 0 = none */
+#define SPAWN_ENTRY_PLAYER_X      0x24
+#define SPAWN_ENTRY_PLAYER_Y      0x28
+#define SPAWN_ENTRY_PLAYER_FACING 0x2C
+#define SPAWN_ENTRY_OBJECT_X      0x30
+#define SPAWN_ENTRY_OBJECT_Y      0x34
+#define SPAWN_ENTRY_OBJECT_PARAM  0x38
+
+#define TOOLKIT_GAME_STATE_PTR    0x3C
+#define GAME_STATE_SPAWN_INDEX    0x12
+
+#define SPAWNED_MAP_OBJECT_TYPE   0x2E
+
+/* Values the caller expects to survive this function. Spawning the map object
+ * overwrites some of these registers, so they are handed back afterwards. */
+typedef struct {
+    u32 r4, r5, r7;
+} CallerValues;
+
+/* Place the player and a map object from the current spawn record, then center the
+ * camera halfway between them. Returns the caller's values unchanged. */
+static CallerValues load_spawn_and_center_camera(u32 object, u32 toolkit, CallerValues caller) {
+    u32 game_state = LD32(toolkit + TOOLKIT_GAME_STATE_PTR);
+    u32 spawn_index = LD8(game_state + GAME_STATE_SPAWN_INDEX);
+    u32 entry = A_byte_809ADB4 + spawn_index * SPAWN_ENTRY_SIZE;
+
+    /* set up the overworld player */
+    call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(
+        LD32(entry + SPAWN_ENTRY_PLAYER_X), LD32(entry + SPAWN_ENTRY_PLAYER_Y), 0);
+    call_SetOWPlayerFacingDirection_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(LD32(entry + SPAWN_ENTRY_PLAYER_FACING));
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(LD32(entry + SPAWN_ENTRY_PLAYER_FACING));
+    call_ZeroOWPlayerNaviPaletteIndex_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00();
+    call_sub_809E4F8();
+
+    call_SpawnOverworldMapObject_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(SPAWNED_MAP_OBJECT_TYPE,
+                                 LD32(entry + SPAWN_ENTRY_OBJECT_X),
+                                 LD32(entry + SPAWN_ENTRY_OBJECT_Y),
+                                 0,
+                                 LD32(entry + SPAWN_ENTRY_OBJECT_PARAM));
+
+    u32 event_flag = LD32(entry + SPAWN_ENTRY_EVENT_FLAG);
+    if (event_flag != 0)
+        call_SetEventFlag_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(event_flag);
+
+    /* byte 4 of the calling object depends on whether the CopyBot is active */
+    u32 object_value = 0x2D;
+    call_TestEventFlagFromImmediate_result_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00 copybot =
+        call_TestEventFlagFromImmediate_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(0x17, 0x29);  /* EVENT_COPYBOT_ACTIVE */
+    if (!copybot.z)
+        object_value = 0x2E;
+    ST8(object + 4, object_value);
+
+    /* the second argument is whatever the flag test left in r1 */
+    call_camera_writeUnk03_14_80301b2(0, copybot.r1);
+
+    /* center the camera on the midpoint of the player and the spawned object */
+    s32 sum_x = (s32)(LD32(entry + SPAWN_ENTRY_PLAYER_X) + LD32(entry + SPAWN_ENTRY_OBJECT_X));
+    s32 sum_y = (s32)(LD32(entry + SPAWN_ENTRY_PLAYER_Y) + LD32(entry + SPAWN_ENTRY_OBJECT_Y));
+    call_SetCameraXYZ((u32)(sum_x >> 1), (u32)(sum_y >> 1), 0);
+
+    return caller;
+}
+
+/* owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(r5 = map object, r10 = toolkit) */
+Next owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(void) {
+    CallerValues kept = load_spawn_and_center_camera(R5, R10, (CallerValues){ R4, R5, R7 });
+    R4 = kept.r4;
+    R5 = kept.r5;
+    R7 = kept.r7;
+    SET_FLAGS_NZ(0);  /* the original ends with `mov r0, #0` */
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_809AF7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result;
@@ -1216,6 +1371,132 @@ Next sub_809AF7C(void) {
     apply_ow_player_state(R10, R5);
     R0 = 0;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_beastTransformStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_ow_beastTransformStep;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_ow_beastTransformStep call_PlaySoundEffect_ow_beastTransformStep(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_ow_beastTransformStep){ R1, R2, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: ZeroOWPlayerNaviPaletteIndex has no typed C interface yet */
+static inline void call_ZeroOWPlayerNaviPaletteIndex_ow_beastTransformStep(void) {
+    GUEST_CALL(ZeroOWPlayerNaviPaletteIndex);
+}
+
+/* register form: generated wrapper: SetOWPlayerNaviPaletteIndex has no typed C interface yet */
+static inline void call_SetOWPlayerNaviPaletteIndex(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetOWPlayerNaviPaletteIndex);
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_SpawnOverworldMapObject_result_ow_beastTransformStep;
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline call_SpawnOverworldMapObject_result_ow_beastTransformStep call_SpawnOverworldMapObject_ow_beastTransformStep(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+    return (call_SpawnOverworldMapObject_result_ow_beastTransformStep){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* ow_beastTransformStep: 0809B054-0809B0D8 THUMB.
+ * Updates the unit's beast-form state from the controller timer. On a form change, or
+ * when a beast form has no pending flag, it plays the transition sound, updates the navi
+ * palette, and spawns the beast map object at the object's position. */
+
+/* Result of one step. flags is the value r0 holds at exit; the adapter sets N/Z from it.
+ * r4 and r5 are the values the original restores with its pop. */
+typedef struct {
+    u32 flags;
+    u32 r1, r2, r3;
+    u32 r4, r5;
+} BeastStepResult;
+
+/* The beast controller is at owner+0x3C; its +0x18 field points to the map object. */
+static u32 beast_object(u32 owner) {
+    return LD32(LD32(owner + 0x3C) + 0x18);
+}
+
+/* The object's +0x24 field is 16.16 fixed point; its integer part is the timer. */
+static s32 beast_timer_whole(u32 owner) {
+    return (s32)LD32(beast_object(owner) + 0x24) >> 16;
+}
+
+/* No change: r1 is the current form, r2 and r3 pass through unchanged. */
+static BeastStepResult unchanged_result(u32 form, u32 in_r2, u32 in_r3) {
+    BeastStepResult res = { .flags = 1, .r1 = form, .r2 = in_r2, .r3 = in_r3 };
+    return res;
+}
+
+/* Plays the transition sound, switches the navi palette, and spawns the beast map object.
+ * Positions are read before the sound call, as in the original. */
+static BeastStepResult beast_transition(u32 owner, u32 sound_id, u32 z_bias, bool to_beast) {
+    u32 obj = beast_object(owner);
+    u32 x = LD16(obj + 0x1E) - 0x40;
+    u32 y = LD16(obj + 0x22) + 0x40;
+    u32 z = LD16(obj + 0x26) + z_bias;
+
+    call_PlaySoundEffect_ow_beastTransformStep(sound_id, y);
+    if (to_beast)
+        call_SetOWPlayerNaviPaletteIndex(4);
+    else
+        call_ZeroOWPlayerNaviPaletteIndex_ow_beastTransformStep();
+
+    call_SpawnOverworldMapObject_result_ow_beastTransformStep spawn =
+        call_SpawnOverworldMapObject_ow_beastTransformStep(0xB, x << 16, y << 16, z << 16, 0x48020000);
+    BeastStepResult res = { .flags = 0, .r1 = spawn.r1, .r2 = spawn.r2, .r3 = spawn.r3 };
+    return res;
+}
+
+/* The state machine proper. unit = r5 (beast state block), owner = r10. */
+static BeastStepResult beast_step_core(u32 unit, u32 owner, u32 in_r2, u32 in_r3) {
+    /* The form becomes 2 once the timer reaches 60, otherwise 3. */
+    u32 new_form = 3;
+    if (beast_timer_whole(owner) >= 60)
+        new_form = 2;
+    ST8(unit + 7, new_form);
+
+    u32 old_form = LD8(unit + 6);
+    if (old_form == 2) {
+        /* Already in beast form: stop while the pending flag is set. */
+        if (LD8(unit + 0x10) != 0)
+            return unchanged_result(old_form, in_r2, in_r3);
+        return beast_transition(owner, 0xE2, 0x50, true);
+    }
+
+    /* Form unchanged: nothing to do. */
+    if (new_form == old_form)
+        return unchanged_result(old_form, in_r2, in_r3);
+
+    return beast_transition(owner, 0xE1, 0x40, false);
+}
+
+/* r4 and r5 come back to their entry values, as the original's pop restores them. */
+static BeastStepResult beast_transform_step(u32 unit, u32 owner, u32 in_r2, u32 in_r3, u32 in_r4) {
+    BeastStepResult res = beast_step_core(unit, owner, in_r2, in_r3);
+    res.r4 = in_r4;
+    res.r5 = unit;
+    return res;
+}
+
+/* Thin adapter: r5 = unit, r10 = owner, r2/r3/r4 pass through. */
+Next ow_beastTransformStep(void) {
+    BeastStepResult res = beast_transform_step(R5, R10, R2, R3, R4);
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    R4 = res.r4;
+    R5 = res.r5;
+    SET_FLAGS_NZ(res.flags);
     RETURN_TO_CALLER();
 }
 
@@ -1300,6 +1581,57 @@ Next ow_periodicObjectSpawner(void) {
     OwPeriodicSpawnRegs regs = periodic_object_spawn(R4, R5, R6, R7, R10);
     R4 = regs.r4, R5 = regs.r5, R6 = regs.r6, R7 = regs.r7;
     R0 = 1;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── owPlayer_applyStepAnimTable ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
+static inline void call_SetOWPlayerFacingDirection_owPlayer_applyStepAnimTable(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetOWPlayerFacingDirection);
+}
+
+typedef struct { u32 r1, r3; bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_owPlayer_applyStepAnimTable;
+/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
+static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_owPlayer_applyStepAnimTable call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_applyStepAnimTable(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
+    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_owPlayer_applyStepAnimTable){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Step animation table: 4-byte entries of { anim byte, facing byte, fixed anim select, unused }. */
+#define STEP_ANIM_TABLE       A_byte_809B7D4
+#define STEP_ANIM_ENTRY_SIZE  4
+
+/* Copies the table entry for the player's current step into dst, sets the
+ * player's facing and fixed animation, and clears the byte at owner+0x10.
+ * Returns 0. */
+static u32 apply_step_anim_table(u32 dst, u32 player) {
+    /* Step index lives at player->state(+0x3C)->[4]. */
+    u32 state = LD32(player + 0x3C);
+    u32 stepIndex = LD8(state + 4);
+    u32 entry = STEP_ANIM_TABLE + stepIndex * STEP_ANIM_ENTRY_SIZE;
+
+    u32 animByte = LD8(entry);
+    u32 facing = LD8(entry + 1);
+
+    ST8(dst + 4, animByte);
+    ST8(dst + 5, facing);
+
+    call_SetOWPlayerFacingDirection_owPlayer_applyStepAnimTable(facing);
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_applyStepAnimTable(LD8(entry + 2));
+
+    /* Clear the flag byte in the player's owner object. */
+    u32 owner = LD32(player + 0x14);
+    ST8(owner + 0x10, 0);
+
+    return 0;
+}
+
+Next owPlayer_applyStepAnimTable(void) {
+    R0 = apply_step_anim_table(R5, R10);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1643,6 +1975,53 @@ Next cutscene_stepMoveByPhaseTableUntilEnd_809BEC0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_loadEnterMapEntry ── */
+/* Table of enter-map entries at byte_809BF24, 0x1C bytes each. */
+#define ENTER_MAP_ENTRY_SIZE 0x1C
+#define ENTER_MAP_NO_FADE 0xFF
+#define ENTER_MAP_DEFAULT_FADE_PARAM2 0x10
+
+/* r1: the last value the original leaves in r1 (the fade byte if no fade, else 0x10).
+ * r2: the game-state pointer. */
+typedef struct {
+    u32 r1Left;
+    u32 gameState;
+} EnterMapResult;
+
+/* Copy the table entry for the map index stored in the map entry into the map entry,
+ * then, if the entry has a fade byte, set the game's fade parameters. */
+static EnterMapResult load_enter_map_entry(u32 mapEntry, u32 toolkit) {
+    EnterMapResult out;
+    u32 index = LD8(mapEntry + 4);
+    u32 entry = A_byte_809BF24 + ENTER_MAP_ENTRY_SIZE * index;
+
+    ST32(mapEntry + 0x34, entry);
+    ST8(mapEntry + 5, LD8(entry + 0x13));
+    ST8(mapEntry + 6, LD8(entry + 0x10));
+    ST8(mapEntry + 7, LD8(entry + 0x11));
+
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u8 fadeParam1 = LD8(entry + 0x12);
+
+    out.r1Left = fadeParam1;
+    if (fadeParam1 != ENTER_MAP_NO_FADE) {
+        ST8(gameState + oGameState_EnterMapFadeParam1, fadeParam1);
+        ST8(gameState + oGameState_EnterMapFadeParam2, ENTER_MAP_DEFAULT_FADE_PARAM2);
+        out.r1Left = ENTER_MAP_DEFAULT_FADE_PARAM2;
+    }
+    out.gameState = gameState;
+    return out;
+}
+
+/* ow_loadEnterMapEntry(r5 = map entry, r10 = toolkit) -> r1, r2; returns 0 in r0 */
+Next ow_loadEnterMapEntry(void) {
+    EnterMapResult res = load_enter_map_entry(R5, R10);
+    R1 = res.r1Left;
+    R2 = res.gameState;
+    SET_FLAGS_NZ(0);   /* the final mov r0, #0 sets N and Z in Thumb */
+    RETURN_TO_CALLER();
+}
+
 /* ── camera_restartWithScriptHead ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_SetCutsceneCameraScript_result;
@@ -1954,6 +2333,208 @@ Next e_setEventFlagFromStruct(void) {
     R5 = out.r5;
     R7 = out.r7;
     SET_FLAGS_NZ(0);              /* mov r0, #0 after the call */
+    RETURN_TO_CALLER();
+}
+
+/* ── overworldCoordInteractionUpdate_809C968 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; bool z, n; } call_check_playerCanAdvanceForward_8034C36_result;
+/* register form: generated wrapper: check_playerCanAdvanceForward_8034C36 has no typed C interface yet */
+static inline call_check_playerCanAdvanceForward_8034C36_result call_check_playerCanAdvanceForward_8034C36(void) {
+    GUEST_CALL(check_playerCanAdvanceForward_8034C36);
+    return (call_check_playerCanAdvanceForward_8034C36_result){ R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_overworldCoordInteractionUpdate_809C968;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_overworldCoordInteractionUpdate_809C968 call_TestEventFlagFromImmediate_overworldCoordInteractionUpdate_809C968(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_overworldCoordInteractionUpdate_809C968){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_IsCutsceneScriptNonNull_result;
+/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
+static inline call_IsCutsceneScriptNonNull_result call_IsCutsceneScriptNonNull(void) {
+    GUEST_CALL(IsCutsceneScriptNonNull);
+    return (call_IsCutsceneScriptNonNull_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline void call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+}
+
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlag_result;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_CheckKeyItem_result;
+/* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
+static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(CheckKeyItem);
+    return (call_CheckKeyItem_result){ R0, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r5; } call_StartCutscene_result;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result){ R2, R5 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_overworldCoordInteractionUpdate_809C968;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_overworldCoordInteractionUpdate_809C968 call_PlaySoundEffect_overworldCoordInteractionUpdate_809C968(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_overworldCoordInteractionUpdate_809C968){ R2, R4, R5, R6, R7, R10 };
+}
+
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline void call_ClearEventFlagFromImmediate_overworldCoordInteractionUpdate_809C968(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+}
+
+/* Event-flag arguments as movflag loads them: r0 = group, r1 = index. */
+#define COORD_FLAG_224_R0 2u
+#define COORD_FLAG_224_R1 0x24u
+#define COORD_FLAG_1B9_R0 1u
+#define COORD_FLAG_1B9_R1 0xB9u
+#define COORD_FLAG_1BA_R0 1u
+#define COORD_FLAG_1BA_R1 0xBAu
+
+#define COORD_OBJECT_FIELD      0x83u  /* byte in eOWPlayerObject holding the chosen coord value */
+#define COORD_VALUE_MIN         0x30u
+#define COORD_VALUE_MAX         0x33u
+#define COORD_MAP_GROUP_MIN     0x80u
+#define COORD_MAP_GROUP_BASE    0x90u
+#define COORD_KEY_ITEM          0x2Cu
+#define COORD_ENTRY_SIZE        0x18u
+#define COORD_ENTRY_FLAG_OFFSET 0x10u
+#define COORD_ENTRY_KEY_OFFSET  0xDu
+
+/* Z is clear when the flag is set. */
+static bool immediate_flag_set(u32 group, u32 index) {
+    return !call_TestEventFlagFromImmediate_overworldCoordInteractionUpdate_809C968(group, index).z;
+}
+
+static bool event_flag_set(u32 flag) {
+    return !call_TestEventFlag(flag).z;
+}
+
+static bool cutscene_running(void) {
+    return !call_IsCutsceneScriptNonNull().z;
+}
+
+static bool can_advance_forward(void) {
+    return !call_check_playerCanAdvanceForward_8034C36().z;
+}
+
+static void clear_interaction_flags(void) {
+    call_ClearEventFlagFromImmediate_overworldCoordInteractionUpdate_809C968(COORD_FLAG_1BA_R0, COORD_FLAG_1BA_R1);
+    call_ClearEventFlagFromImmediate_overworldCoordInteractionUpdate_809C968(COORD_FLAG_1B9_R0, COORD_FLAG_1B9_R1);
+}
+
+/* Flag 1B9 is clear. If the player is on an interaction tile with a valid value,
+ * remember that value and set flag 1B9. Returns the r2 the original leaves. */
+static u32 first_contact(u32 toolkit, u32 r2) {
+    u32 mapGroup = LD8(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_MapGroup);
+    if (mapGroup < COORD_MAP_GROUP_MIN || cutscene_running()) {
+        clear_interaction_flags();
+        return r2;
+    }
+
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 coordValue = LD8(gameState + oGameState_CoordInteractionValue);
+    if (coordValue < COORD_VALUE_MIN || coordValue > COORD_VALUE_MAX) {
+        clear_interaction_flags();
+        return r2;
+    }
+
+    ST8(A_eOWPlayerObject + COORD_OBJECT_FIELD, coordValue);
+    call_SetEventFlagFromImmediate(COORD_FLAG_1B9_R0, COORD_FLAG_1B9_R1);
+    /* The original leaves the field offset in r2. */
+    return COORD_OBJECT_FIELD;
+}
+
+/* Flags 1B9 and 1BA are both set. If the tile has a script and the key item
+ * condition is met, start its cutscene; otherwise play the "can't jack in" sound. */
+static u32 second_contact(u32 toolkit, u32 r2) {
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    if (LD8(gameState + oGameState_CoordInteractionValue) != 0) {
+        clear_interaction_flags();
+        return r2;
+    }
+
+    u32 objectCoord = LD8(A_eOWPlayerObject + COORD_OBJECT_FIELD);
+    gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 mapGroup = LD8(gameState + oGameState_MapGroup);
+    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
+
+    /* Two-level table: by map group (offset from 0x90), then by map number. */
+    u32 mapTable = LD32(A_off_809C0F0 + ((mapGroup - COORD_MAP_GROUP_BASE) << 2));
+    u32 entries = LD32(mapTable + (mapNumber << 2));
+    if (entries == 0) {
+        clear_interaction_flags();
+        return r2;
+    }
+
+    u32 entry = entries + (objectCoord - COORD_VALUE_MIN) * COORD_ENTRY_SIZE;
+    if (event_flag_set(LD32(entry + COORD_ENTRY_FLAG_OFFSET))) {
+        clear_interaction_flags();
+        return r2;
+    }
+
+    call_CheckKeyItem_result key = call_CheckKeyItem(COORD_KEY_ITEM);
+    u32 requiredKeyLevel = LD8(entry + COORD_ENTRY_KEY_OFFSET) + 1;
+    if ((s32)key.r0 < (s32)requiredKeyLevel) {
+        call_PlaySoundEffect_result_overworldCoordInteractionUpdate_809C968 sound =
+            call_PlaySoundEffect_overworldCoordInteractionUpdate_809C968(SOUND_CANT_JACK_IN, key.r2);
+        clear_interaction_flags();
+        return sound.r2;
+    }
+
+    call_StartCutscene_result cutscene =
+        call_StartCutscene(A_byte_809C354, entry);
+    clear_interaction_flags();
+    return cutscene.r2;
+}
+
+/* toolkit = r10 on entry; r2 is passed in and returned as the original leaves it. */
+static u32 overworld_coord_interaction_update(u32 toolkit, u32 r2) {
+    if (!can_advance_forward() ||
+        !immediate_flag_set(COORD_FLAG_224_R0, COORD_FLAG_224_R1)) {
+        clear_interaction_flags();
+        return r2;
+    }
+
+    if (!immediate_flag_set(COORD_FLAG_1B9_R0, COORD_FLAG_1B9_R1))
+        return first_contact(toolkit, r2);
+
+    if (!immediate_flag_set(COORD_FLAG_1BA_R0, COORD_FLAG_1BA_R1)) {
+        call_SetEventFlagFromImmediate(COORD_FLAG_1BA_R0, COORD_FLAG_1BA_R1);
+        return r2;
+    }
+
+    return second_contact(toolkit, r2);
+}
+
+Next overworldCoordInteractionUpdate_809C968(void) {
+    R2 = overworld_coord_interaction_update(R10, R2);
     RETURN_TO_CALLER();
 }
 
