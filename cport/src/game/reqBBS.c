@@ -1078,6 +1078,278 @@ Next reqBBS_813F868(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── reqBBS_813F8B0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5; bool v; } call_SetScreenFade_result_reqBBS_813F8B0;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_reqBBS_813F8B0 call_SetScreenFade_reqBBS_813F8B0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_reqBBS_813F8B0){ R2, R3, R5, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r5, r7; } call_reqBBS_813FEB0_result_reqBBS_813F8B0;
+/* register form: generated wrapper: reqBBS_813FEB0 has no typed C interface yet */
+static inline call_reqBBS_813FEB0_result_reqBBS_813F8B0 call_reqBBS_813FEB0_reqBBS_813F8B0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813FEB0);
+    return (call_reqBBS_813FEB0_result_reqBBS_813F8B0){ R5, R7 };
+}
+
+typedef struct { u32 r5, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813F8B0;
+/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
+static inline call_reqBBS_813F8F0_result_reqBBS_813F8B0 call_reqBBS_813F8F0_reqBBS_813F8B0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813F8F0);
+    return (call_reqBBS_813F8F0_result_reqBBS_813F8B0){ R5, R10, R11 };
+}
+
+/* BBS transition step: nudge the toolkit's fade offsets, count down the object's
+ * timer, then either start the screen fade (timer ran out, no pending wait) or
+ * request the next BBS state, and finally run the common tail. */
+static void bbs_transition_step(u32 toolkit, u32 obj) {
+    /* Shift the fade window: +8 on one byte, -8 on the other. */
+    u32 fade = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
+    ST8(fade + 7, (u8)(LD8(fade + 7) + 8));
+    ST8(fade + 6, (u8)(LD8(fade + 6) - 8));
+
+    /* Count the object's timer down; it is still running while the
+     * decremented value is positive. */
+    u8 timer = LD8(obj + 8);
+    ST8(obj + 8, (u8)(timer - 1));
+
+    if (timer > 1) {
+        /* Still running: nothing more to do this frame. */
+    } else if (LD16(obj + 0x1E) == 0) {
+        /* Timer expired with no pending wait: fade out, then move to state 8. */
+        call_SetScreenFade_reqBBS_813F8B0(0xC, 0x10);
+        ST8(obj, 8);
+    } else {
+        /* Timer expired with a pending wait: move to state 4 and request the next BBS. */
+        ST8(obj, 4);
+        call_reqBBS_813FEB0_reqBBS_813F8B0(obj);
+    }
+
+    /* Common tail for every path. */
+    call_reqBBS_813F8F0_reqBBS_813F8B0(obj);
+}
+
+/* reqBBS_813F8B0: r5 = object, r10 = toolkit. Outputs r10/r11 are left by the
+ * callee; this function does not modify them. */
+Next reqBBS_813F8B0(void) {
+    bbs_transition_step(R10, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_813F8F0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result call_entity_runAllUpdateHandlers_80465BC(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result call_battle_updateEStructSprites_80465F8(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r10, r11; } call_reqBBS_renderRequestNames_result_reqBBS_813F8F0;
+/* register form: generated wrapper: reqBBS_renderRequestNames has no typed C interface yet */
+static inline call_reqBBS_renderRequestNames_result_reqBBS_813F8F0 call_reqBBS_renderRequestNames_reqBBS_813F8F0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(reqBBS_renderRequestNames);
+    return (call_reqBBS_renderRequestNames_result_reqBBS_813F8F0){ R5, R10, R11 };
+}
+
+typedef struct { u32 r5; } call_reqBBS_81405E8_result;
+/* register form: generated wrapper: reqBBS_81405E8 has no typed C interface yet */
+static inline call_reqBBS_81405E8_result call_reqBBS_81405E8(void) {
+    GUEST_CALL(reqBBS_81405E8);
+    return (call_reqBBS_81405E8_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_reqBBS_anim_814004C_result;
+/* register form: generated wrapper: reqBBS_anim_814004C has no typed C interface yet */
+static inline call_reqBBS_anim_814004C_result call_reqBBS_anim_814004C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_anim_814004C);
+    return (call_reqBBS_anim_814004C_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_reqBBS_renderRequestStatus_result;
+/* register form: generated wrapper: reqBBS_renderRequestStatus has no typed C interface yet */
+static inline call_reqBBS_renderRequestStatus_result call_reqBBS_renderRequestStatus(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_renderRequestStatus);
+    return (call_reqBBS_renderRequestStatus_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_reqBBS_renderRankStars_result;
+/* register form: generated wrapper: reqBBS_renderRankStars has no typed C interface yet */
+static inline call_reqBBS_renderRankStars_result call_reqBBS_renderRankStars(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_renderRankStars);
+    return (call_reqBBS_renderRankStars_result){ R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_computeAndQueueOamEntry_811FA98_result;
+/* register form: generated wrapper: object_computeAndQueueOamEntry_811FA98 has no typed C interface yet */
+static inline call_object_computeAndQueueOamEntry_811FA98_result call_object_computeAndQueueOamEntry_811FA98(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_computeAndQueueOamEntry_811FA98);
+    return (call_object_computeAndQueueOamEntry_811FA98_result){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Returns true when the request-status sprite is drawn for this panel: the halfword at +0x1E is
+ * non-zero, the type byte at +0 is not 0x18, and the gate byte at [ctx+0x1C]+7 is 0x50, 0xFF or 0. */
+static bool request_status_visible(u32 panel, u32 ctx) {
+    u8 gate;
+    if (LD16(panel + 0x1E) == 0 || LD8(panel) == 0x18)
+        return false;
+    gate = LD8(LD32(ctx + 0x1C) + 7);
+    return gate == 0x50 || gate == 0xFF || gate == 0;
+}
+
+/* Draws one request panel. Refreshes the entity sprites, draws the request names, then
+ * queues the status sprite (when visible), the anim, the status and the rank stars, and
+ * finally the panel's OAM entry. Returns the panel pointer unchanged (the original restores
+ * r5 from the stack). */
+static u32 reqBBS_drawRequestPanel(u32 panel) {
+    u32 cur = panel;
+    u32 ctx;
+    call_reqBBS_renderRequestNames_result_reqBBS_813F8F0 names;
+
+    call_entity_runAllUpdateHandlers_80465BC();
+    call_battle_updateEStructSprites_80465F8();
+
+    names = call_reqBBS_renderRequestNames_reqBBS_813F8F0(LD16(cur + 0x24), cur);
+    cur = names.r5;
+    ctx = names.r10;
+
+    cur = call_reqBBS_81405E8().r5;
+
+    if (request_status_visible(cur, ctx)) {
+        /* The original writes the byte it just read back to the same place; kept as-is. */
+        if (LD8(cur) != 0x10)
+            ST8(cur + 9, LD8(cur + 9));
+    }
+
+    cur = call_reqBBS_anim_814004C(cur).r5;
+    cur = call_reqBBS_renderRequestStatus(cur).r5;
+    cur = call_reqBBS_renderRankStars(cur).r5;
+
+    call_object_computeAndQueueOamEntry_811FA98(0xE40010, 0x20002, LD16(cur + 0x1E),
+                                                LD16(cur + 0x24), 8, 0xC000, 0x7C);
+    return panel;
+}
+
+Next reqBBS_813F8F0(void) {
+    R5 = reqBBS_drawRequestPanel(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_copyTextDataToRAM ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_SWI_LZ77UnCompReadNormalWrite8bit_result;
+/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
+static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){ R2, R3 };
+}
+
+/* reqBBS_copyTextDataToRAM: 0813F964-0813F9A0 THUMB, bn6f reqBBS.s:2651.
+ * Decompresses the three text blobs for the text slot named by byte [object+4]
+ * into their RAM buffers. Returns object unchanged (r5 is preserved). */
+static u32 copy_text_data(u32 object) {
+    u32 slot = LD8(object + 4);
+    u32 entry = A_off_813F378 + (slot << 3);   /* each slot is two compressed pointers */
+
+    call_SWI_LZ77UnCompReadNormalWrite8bit(LD32(entry), A_unk_2025A00);
+    call_SWI_LZ77UnCompReadNormalWrite8bit(LD32(entry + 4), A_unk_2029A00);
+    call_SWI_LZ77UnCompReadNormalWrite8bit(A_CompText87EFE14, A_unk_2033A00);
+
+    return object;
+}
+
+/* reqBBS_copyTextDataToRAM(r5 = object) -> r5 (unchanged) */
+Next reqBBS_copyTextDataToRAM(void) {
+    R5 = copy_text_data(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_addRequest_813F9A0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
+static inline void call_SetEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetEventFlag);
+}
+
+/* reqBBS request queue: slots are grouped in 64-slot blocks, and each block
+ * has a u32 fill counter at reqBBS_numRequestsSent + block * 4. */
+#define REQUEST_ID_BASE    0x1B60u  /* subtracted from the request pointer to get the slot index */
+#define REQUEST_FLAG_BASE  0x1BA0u  /* added to the slot index for the second event flag */
+
+typedef struct {
+    u32 newCount;     /* r0: block fill count after the append */
+    u32 counterAddr;  /* r1: address of reqBBS_numRequestsSent */
+    u32 blockAddr;    /* r2: address of the block's first entry */
+    u32 savedR3;      /* r3: entry value, restored by the original's pop */
+    u32 savedR7;      /* r7: entry value, restored by the original's pop */
+} RequestAppend;
+
+/* Appends one request to its block and bumps the block's fill counter.
+ * The flag calls may clobber r3, so the caller's r3 and r7 are handed back unchanged. */
+static RequestAppend append_request(u32 requestPtr, u32 entryR3, u32 entryR7) {
+    u32 slotIndex = requestPtr - REQUEST_ID_BASE;
+    u32 blockStart = slotIndex & ~0x3Fu;   /* first slot of the 64-slot block */
+    u32 counterAddr = A_reqBBS_numRequestsSent;
+    u32 counterOffset = blockStart >> 4;   /* one u32 counter per block: block * 4 */
+    u32 blockAddr = A_reqBBS_requestEntriesList + blockStart;
+    u32 count;
+    RequestAppend result;
+
+    call_SetEventFlag(requestPtr);
+    call_SetEventFlag(slotIndex + REQUEST_FLAG_BASE);
+
+    /* Read the counter after the flag calls, in case they touch it. */
+    count = LD32(counterAddr + counterOffset);
+    ST8(blockAddr + count, (u8)(slotIndex & 0x3Fu));
+    ST32(counterAddr + counterOffset, count + 1);
+
+    result.newCount = count + 1;
+    result.counterAddr = counterAddr;
+    result.blockAddr = blockAddr;
+    result.savedR3 = entryR3;
+    result.savedR7 = entryR7;
+    return result;
+}
+
+/* Thin adapter. r3 and r7 are passed in and returned unchanged, as the original's pop does. */
+Next reqBBS_addRequest_813F9A0(void) {
+    RequestAppend r = append_request(R0, R3, R7);
+    R0 = r.newCount;
+    R1 = r.counterAddr;
+    R2 = r.blockAddr;
+    R3 = r.savedR3;
+    R7 = r.savedR7;
+    RETURN_TO_CALLER();
+}
+
 /* ── reqBBS_initMemory_813F9DA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ByteFill has no typed C interface yet */
@@ -1108,6 +1380,237 @@ static void reqBBS_clearMemory(void) {
 /* reqBBS_initMemory_813F9DA: clears the request-BBS memory. No register outputs. */
 Next reqBBS_initMemory_813F9DA(void) {
     reqBBS_clearMemory();
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_813FC8C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_reqBBS_81408F0_result;
+/* register form: generated wrapper: reqBBS_81408F0 has no typed C interface yet */
+static inline call_reqBBS_81408F0_result call_reqBBS_81408F0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_81408F0);
+    return (call_reqBBS_81408F0_result){ R0, R5 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_chatbox_runScript_result_reqBBS_813FC8C;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_reqBBS_813FC8C call_chatbox_runScript_reqBBS_813FC8C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_reqBBS_813FC8C){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_reqBBS_813FC8C;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_reqBBS_813FC8C call_chatbox_mask_eFlags2009F38_reqBBS_813FC8C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_reqBBS_813FC8C){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r5; } call_chatbox_8040818_result_reqBBS_813FC8C;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result_reqBBS_813FC8C call_chatbox_8040818_reqBBS_813FC8C(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result_reqBBS_813FC8C){ R5 };
+}
+
+typedef struct { u32 r5; } call_reqBBS_813FE54_result_reqBBS_813FC8C;
+/* register form: generated wrapper: reqBBS_813FE54 has no typed C interface yet */
+static inline call_reqBBS_813FE54_result_reqBBS_813FC8C call_reqBBS_813FE54_reqBBS_813FC8C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813FE54);
+    return (call_reqBBS_813FE54_result_reqBBS_813FC8C){ R5 };
+}
+
+typedef struct { u32 r5, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813FC8C;
+/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
+static inline call_reqBBS_813F8F0_result_reqBBS_813FC8C call_reqBBS_813F8F0_reqBBS_813FC8C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813F8F0);
+    return (call_reqBBS_813F8F0_result_reqBBS_813FC8C){ R5, R10, R11 };
+}
+
+typedef struct { u32 r5; } call_reqBBS_8140588_result_reqBBS_813FC8C;
+/* register form: generated wrapper: reqBBS_8140588 has no typed C interface yet */
+static inline call_reqBBS_8140588_result_reqBBS_813FC8C call_reqBBS_8140588_reqBBS_813FC8C(void) {
+    GUEST_CALL(reqBBS_8140588);
+    return (call_reqBBS_8140588_result_reqBBS_813FC8C){ R5 };
+}
+
+/* register form: generated wrapper: reqBBS_81402CC has no typed C interface yet */
+static inline void call_reqBBS_81402CC_reqBBS_813FC8C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_81402CC);
+}
+
+typedef struct { u32 r5, r7; } call_reqBBS_813FEB0_result_reqBBS_813FC8C;
+/* register form: generated wrapper: reqBBS_813FEB0 has no typed C interface yet */
+static inline call_reqBBS_813FEB0_result_reqBBS_813FC8C call_reqBBS_813FEB0_reqBBS_813FC8C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813FEB0);
+    return (call_reqBBS_813FEB0_result_reqBBS_813FC8C){ R5, R7 };
+}
+
+/* Tail for "nothing to show": refresh the three idle sub-states. */
+static void reqBBS_refresh_idle(u32 state) {
+    state = call_reqBBS_813F8F0_reqBBS_813FC8C(state).r5;
+    state = call_reqBBS_8140588_reqBBS_813FC8C().r5;
+    call_reqBBS_81402CC_reqBBS_813FC8C(state);
+}
+
+/* Tail after the menu has been opened. */
+static void reqBBS_refresh_menu(u32 state) {
+    state = call_reqBBS_813F8F0_reqBBS_813FC8C(state).r5;
+    call_reqBBS_813FEB0_reqBBS_813FC8C(state);
+}
+
+/* One step of the BBS request state machine.
+ * Advances the request timer by 8 (up to 0x40). If a reply is waiting, plays its
+ * text script. Otherwise, once the menu is ready, opens it and arms the timer. */
+static void reqBBS_step(u32 state, u32 toolkit) {
+    u32 timer = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+
+    /* Advance the timer while it is below 0x40 and mirror it into the display. */
+    u32 progress = LD8(timer + 6);
+    if (progress < 0x40) {
+        progress += 8;
+        ST8(timer + 6, progress);
+        ST8(timer + 4, progress >> 4);
+        ST8(LD32(toolkit + oToolkit_Unk200f3a0_Ptr) + 9, 0x1B);
+    }
+
+    /* A reply is waiting: play its script, then go idle. */
+    call_reqBBS_81408F0_result reply = call_reqBBS_81408F0(state);
+    state = reply.r5;
+    if (reply.r0 != 0) {
+        call_chatbox_runScript_result_reqBBS_813FC8C script =
+            call_chatbox_runScript_reqBBS_813FC8C(A_reqBBS_eTextScript, reply.r0);
+        state = script.r5;
+        ST8(state, 0x44);
+        reqBBS_refresh_idle(state);
+        return;
+    }
+
+    /* No reply: open the menu only when the mask check says it is ready. */
+    call_chatbox_mask_eFlags2009F38_result_reqBBS_813FC8C menu_ready =
+        call_chatbox_mask_eFlags2009F38_reqBBS_813FC8C(8);
+    if (menu_ready.z) {
+        reqBBS_refresh_idle(state);
+        return;
+    }
+
+    state = call_chatbox_8040818_reqBBS_813FC8C().r5;
+    state = call_reqBBS_813FE54_reqBBS_813FC8C(state).r5;
+    ST8(state, 0x14);
+    ST8(LD32(toolkit + oToolkit_Unk200f3a0_Ptr) + 9, 0x1B);
+    ST8(state + 8, 6);
+
+    /* Re-arm the timer block for the next request cycle. */
+    timer = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    ST8(timer, 0xF7);
+    ST8(timer + 4, 4);
+    ST8(timer + 6, 0x40);
+    reqBBS_refresh_menu(state);
+}
+
+Next reqBBS_813FC8C(void) {
+    reqBBS_step(R5, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_813FD14 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_reqBBS_813FD14;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_reqBBS_813FD14 call_chatbox_mask_eFlags2009F38_reqBBS_813FD14(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_reqBBS_813FD14){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r5; } call_chatbox_8040818_result_reqBBS_813FD14;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result_reqBBS_813FD14 call_chatbox_8040818_reqBBS_813FD14(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result_reqBBS_813FD14){ R5 };
+}
+
+typedef struct { u32 r5; } call_reqBBS_813FE54_result_reqBBS_813FD14;
+/* register form: generated wrapper: reqBBS_813FE54 has no typed C interface yet */
+static inline call_reqBBS_813FE54_result_reqBBS_813FD14 call_reqBBS_813FE54_reqBBS_813FD14(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813FE54);
+    return (call_reqBBS_813FE54_result_reqBBS_813FD14){ R5 };
+}
+
+typedef struct { u32 r5, r10, r11; } call_reqBBS_813F8F0_result_reqBBS_813FD14;
+/* register form: generated wrapper: reqBBS_813F8F0 has no typed C interface yet */
+static inline call_reqBBS_813F8F0_result_reqBBS_813FD14 call_reqBBS_813F8F0_reqBBS_813FD14(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813F8F0);
+    return (call_reqBBS_813F8F0_result_reqBBS_813FD14){ R5, R10, R11 };
+}
+
+typedef struct { u32 r5, r7; } call_reqBBS_813FEB0_result_reqBBS_813FD14;
+/* register form: generated wrapper: reqBBS_813FEB0 has no typed C interface yet */
+static inline call_reqBBS_813FEB0_result_reqBBS_813FD14 call_reqBBS_813FEB0_reqBBS_813FD14(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_813FEB0);
+    return (call_reqBBS_813FEB0_result_reqBBS_813FD14){ R5, R7 };
+}
+
+/* reqBBS_813FD14: 0813FD14-0813FDA8 THUMB, bn6f reqBBS.s:3158
+ *
+ * entry   = request entry pointer (r5)
+ * toolkit = toolkit base pointer (r10)
+ *
+ * While the request counter is below 0x40, advance it by 8 and mirror
+ * its high nibble. Then, if the chatbox mask is set, send the request
+ * and reset the toolkit state. Otherwise just run the request pump. */
+static void req_bbs_step(u32 entry, u32 toolkit) {
+    u32 state = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    u32 counter = LD8(state + 6);
+    u32 gui;
+
+    if (counter < 0x40) {
+        counter += 8;
+        ST8(state + 6, counter);
+        ST8(state + 4, counter >> 4);
+        gui = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
+        ST8(gui + 9, 0x1B);
+    }
+
+    if (call_chatbox_mask_eFlags2009F38_reqBBS_813FD14(8).z) {
+        /* Mask clear: nothing to send, just run the request pump. */
+        call_reqBBS_813F8F0_reqBBS_813FD14(entry);
+        return;
+    }
+
+    /* Mask set: send the request. The callees can change memory and
+     * the entry pointer, so re-read both after each call. */
+    entry = call_chatbox_8040818_reqBBS_813FD14().r5;
+    entry = call_reqBBS_813FE54_reqBBS_813FD14(entry).r5;
+
+    ST8(entry, 0x14);
+    gui = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
+    ST8(gui + 9, 0x1B);
+    ST8(entry + 8, 6);
+
+    state = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    ST8(state, 0xF7);
+    ST8(state + 4, 4);
+    ST8(state + 6, 0x40);
+
+    entry = call_reqBBS_813F8F0_reqBBS_813FD14(entry).r5;
+    call_reqBBS_813FEB0_reqBBS_813FD14(entry);
+}
+
+/* reqBBS_813FD14: r5 r10 in; r10 r11 out (left by the callees). */
+Next reqBBS_813FD14(void) {
+    req_bbs_step(R5, R10);
     RETURN_TO_CALLER();
 }
 
@@ -1182,6 +1685,155 @@ static u32 reqBBS_813FDA8_init(u32 r5_in) {
 /* reqBBS_813FDA8(r10, lr) -> r5 (r5 unchanged; r0-r3, lr and flags clobbered) */
 Next reqBBS_813FDA8(void) {
     R5 = reqBBS_813FDA8_init(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_813FE54 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ByteFill has no typed C interface yet */
+static inline void call_ByteFill_reqBBS_813FE54(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(ByteFill);
+}
+
+typedef struct { u32 r0, r5, r6, r7; } call_reqBBS_8140604_result;
+/* register form: generated wrapper: reqBBS_8140604 has no typed C interface yet */
+static inline call_reqBBS_8140604_result call_reqBBS_8140604(u32 r3, u32 r5, u32 r7) {
+    R3 = r3;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(reqBBS_8140604);
+    return (call_reqBBS_8140604_result){ R0, R5, R6, R7 };
+}
+
+typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_reqBBS_813FE54;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_reqBBS_813FE54 call_TestEventFlag_reqBBS_813FE54(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_reqBBS_813FE54){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+enum {
+    REQUEST_SLOTS     = 0x30,  /* size of the request entry list */
+    REQUEST_NO_ENTRY  = 0x2F,  /* filler ID for unused slots */
+
+    /* BBS menu state (r5) */
+    BBS_STATE         = 0x00,
+    BBS_FLAGGED_COUNT = 0x05,
+    BBS_ENTRY_COUNT   = 0x1E,
+    BBS_BOARD_INFO    = 0x28,
+
+    /* board descriptor pointed to by BBS_BOARD_INFO */
+    BOARD_FIRST_FLAG  = 0x0C,
+    BOARD_COUNT_PTR   = 0x1C,
+    BOARD_ENTRY_IDS   = 0x24
+};
+
+/* register form: reqBBS_8140604 takes the list slot in r7, which this function
+ * must hand back to its caller unchanged, so r7 is saved around the call. */
+static void process_request_entry(u32 entry_id, u32 menu, u32 slot) {
+    u32 caller_r7 = R7;
+    call_reqBBS_8140604(entry_id, menu, slot);
+    R7 = caller_r7;
+}
+
+/* Build the request board's entry list (in reverse of the source order), then
+ * count how many of the board's 0x30 event flags are set. */
+static void load_request_entries(u32 menu) {
+    call_ByteFill_reqBBS_813FE54(A_reqBBS_eRequestEntriesIDs, REQUEST_SLOTS, REQUEST_NO_ENTRY);
+
+    u32 board = LD32(menu + BBS_BOARD_INFO);
+    u32 remaining = LD32(LD32(board + BOARD_COUNT_PTR));
+    ST16(menu + BBS_ENTRY_COUNT, remaining);
+
+    u32 source_ids = LD32(board + BOARD_ENTRY_IDS);
+    u32 slot = A_reqBBS_eRequestEntriesIDs;
+    while ((s32)remaining >= 1) {
+        remaining--;
+        u32 entry_id = LD8(source_ids + remaining);
+        ST8(slot, entry_id);
+        if (LD8(menu + BBS_STATE) == 0)
+            process_request_entry(entry_id, menu, slot);
+        slot++;
+    }
+
+    u32 first_flag = LD32(LD32(menu + BBS_BOARD_INFO) + BOARD_FIRST_FLAG);
+    u32 flagged = 0;
+    if (LD16(menu + BBS_ENTRY_COUNT) != 0) {
+        for (u32 i = 0; i < REQUEST_SLOTS; i++) {
+            if (!call_TestEventFlag_reqBBS_813FE54(first_flag + i).z)  /* Z clear: flag is set */
+                flagged++;
+        }
+    }
+    ST8(menu + BBS_FLAGGED_COUNT, flagged);
+}
+
+/* reqBBS_813FE54(r5 = BBS menu state); r5 is left unchanged */
+Next reqBBS_813FE54(void) {
+    load_request_entries(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_813FEB0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r6, r7; } call_CopyBackgroundTiles_result_reqBBS_813FEB0;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_reqBBS_813FEB0 call_CopyBackgroundTiles_reqBBS_813FEB0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_reqBBS_813FEB0){ R6, R7 };
+}
+
+typedef struct { u32 r1, r2; bool c, v; } call_call_sub_3005EBA_result_reqBBS_813FEB0;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_reqBBS_813FEB0 call_call_sub_3005EBA_reqBBS_813FEB0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_reqBBS_813FEB0){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Registers the caller expects to get back; the tile-copy calls overwrite both. */
+typedef struct {
+    u32 kept_r4;
+    u32 menu;
+} RequestBbsDrawResult;
+
+/* Draw the BBS request screen's background layers:
+ *  - a fixed 23x16 tile panel at (5, 3) in tile block 2,
+ *  - the full 30x20 screen tilemap from the menu's graphics table in tile block 1,
+ *  - then run call_sub_3005EBA over the 30x20 screen area of tile block 3 with value 0.
+ * caller_r4 and menu are handed back unchanged. */
+static RequestBbsDrawResult draw_request_bbs_background(u32 menu, u32 caller_r4) {
+    call_CopyBackgroundTiles_reqBBS_813FEB0(5, 3, 2, A_tileIds_813EF4C, 23, 16);
+
+    u32 gfx_table = LD32(menu + 0x28);
+    u32 screen_tile_ids = LD32(gfx_table + 0x28);
+    call_CopyBackgroundTiles_reqBBS_813FEB0(0, 0, 1, screen_tile_ids, 30, 20);
+
+    call_call_sub_3005EBA_reqBBS_813FEB0(0, 0, 3, 0, 30, 20);
+
+    RequestBbsDrawResult result = { caller_r4, menu };
+    return result;
+}
+
+/* reqBBS_813FEB0(r5 = menu state) -> r4, r5 unchanged */
+Next reqBBS_813FEB0(void) {
+    RequestBbsDrawResult result = draw_request_bbs_background(R5, R4);
+    R4 = result.kept_r4;
+    R5 = result.menu;
     RETURN_TO_CALLER();
 }
 
@@ -1324,6 +1976,57 @@ static void render_rank_stars(u32 gui) {
 /* reqBBS_renderRankStars(r5 = gui) -> r5 (unchanged) */
 Next reqBBS_renderRankStars(void) {
     render_rank_stars(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_81402CC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_reqBBS_81408C8_result_reqBBS_81402CC;
+/* register form: generated wrapper: reqBBS_81408C8 has no typed C interface yet */
+static inline call_reqBBS_81408C8_result_reqBBS_81402CC call_reqBBS_81408C8_reqBBS_81402CC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(reqBBS_81408C8);
+    return (call_reqBBS_81408C8_result_reqBBS_81402CC){ R0, R5 };
+}
+
+typedef struct { u32 r2, r3; } call_CopyBackgroundTiles_result_reqBBS_81402CC;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_reqBBS_81402CC call_CopyBackgroundTiles_reqBBS_81402CC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_reqBBS_81402CC){ R2, R3 };
+}
+
+/* reqBBS_81402CC (081402CC): loads a run of background tile rows, one 32x32
+ * tile block at a time. The row count comes from a lookup table indexed by the
+ * value reqBBS_81408C8 returns in r0 (stored as count - 1). */
+static void load_bbs_tile_rows(u32 selector) {
+    call_reqBBS_81408C8_result_reqBBS_81402CC lookup = call_reqBBS_81408C8_reqBBS_81402CC(selector);
+
+    /* The table stores count - 1, and the original adds 1, so the count is 1..256. */
+    u32 rowCount = (u32)LD8(A_byte_813F380 + lookup.r0) + 1;
+
+    /* Rows fill from the bottom of the block upward. */
+    for (u32 row = 0; row < rowCount; row++) {
+        call_CopyBackgroundTiles_reqBBS_81402CC(0x1A - row, 6, 1, A_dword_8140308, 1, 2);
+    }
+}
+
+/* reqBBS_81402CC(r5 = selector) -> no results.
+ * register form: the CopyBackgroundTiles wrapper loads r4 and r5 with its own
+ * arguments, but the original restores r4-r5 from the stack before returning,
+ * so the adapter saves them on entry and writes them back after the call. */
+Next reqBBS_81402CC(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    load_bbs_tile_rows(R5);
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -1557,6 +2260,107 @@ Next reqBBS_81403C0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── reqBBS_drawChatbox_dup1 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline void call_CopyBackgroundTiles_reqBBS_drawChatbox_dup1(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+}
+
+/* Copies the 2018A04 chat box tile IDs into tile block 1 at (j = 2, i = 5), size 0x1A x 0xA. */
+static void draw_chatbox_tiles(void) {
+    call_CopyBackgroundTiles_reqBBS_drawChatbox_dup1(2, 5, 1, A_eTileIds2018A04, 0x1A, 0xA);
+}
+
+/* reqBBS_drawChatbox_dup1 (0x081404A0). The original pops r4-r7 back to their entry values,
+ * so the adapter restores r4 and r5, which the call overwrote. */
+Next reqBBS_drawChatbox_dup1(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    draw_chatbox_tiles();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_8140588 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_QueueEightWordAlignedGFXTransfer_result_reqBBS_8140588;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_reqBBS_8140588 call_QueueEightWordAlignedGFXTransfer_reqBBS_8140588(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_reqBBS_8140588){ R3 };
+}
+
+/* Queue an 8-word-aligned GFX transfer of the BBS tile block from the
+ * toolkit's iBGTileIdBlocks pointer, starting 0x180 bytes in, into VRAM
+ * source 0x80 bytes long. Source is the byte_813F22C table. */
+static void queue_bbs_tile_block_transfer(u32 toolkit) {
+    u32 tile_blocks = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr);
+    u32 dest = tile_blocks + (6 << 6);   /* 0x180 offset into the block table */
+    call_QueueEightWordAlignedGFXTransfer_reqBBS_8140588(A_byte_813F22C, dest, 0x80);
+}
+
+/* reqBBS_8140588: r10 = toolkit pointer. Preserves r4-r7 and r5 (the output). */
+Next reqBBS_8140588(void) {
+    queue_bbs_tile_block_transfer(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_81405C0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; bool v; } call_renderTextGfx_8045F8C_result;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result){ R2, R3, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+}
+
+/* Registers that reqBBS_81405C0 leaves behind. r4-r7 are restored to their
+ * entry values (the original's pop does this); r10/r11 come from the callee. */
+typedef struct {
+    u32 r4, r5, r6, r7;
+    u32 r10, r11;
+} reqbbs_regs;
+
+/* Render the BBS text script with renderTextGfx. The callee overwrites r4-r7,
+ * so the caller's values are passed in and handed back unchanged. */
+static reqbbs_regs reqbbs_render_text(u32 r4, u32 r5, u32 r6, u32 r7) {
+    call_renderTextGfx_8045F8C_result res =
+        call_renderTextGfx_8045F8C(A_reqBBS_eTextScript, 0x12, A_byte_201CA00,
+                                   0x6003C00, 8, 1, A_dword_86B7AE0, 0);
+    reqbbs_regs out = { r4, r5, r6, r7, res.r10, res.r11 };
+    return out;
+}
+
+Next reqBBS_81405C0(void) {
+    reqbbs_regs out = reqbbs_render_text(R4, R5, R6, R7);
+    R4 = out.r4;
+    R5 = out.r5;
+    R6 = out.r6;
+    R7 = out.r7;
+    R10 = out.r10;
+    R11 = out.r11;
+    RETURN_TO_CALLER();
+}
+
 /* ── reqBBS_81405E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; } call_CopyBackgroundTiles_result;
@@ -1639,6 +2443,50 @@ Next reqBBS_8140600(void) {
     R4 = result.r4;
     R5 = result.r5;
     R6 = result.r6;
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_8140604 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_reqBBS_8140604;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_reqBBS_8140604 call_TestEventFlag_reqBBS_8140604(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_reqBBS_8140604){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Once a request's event flag is set, record its entry slot in the request
+ * header: 0x20 gets min(slot, 7), and 0x24/0x26 get max(slot - 7, 0).
+ * Does nothing if the request is inactive (0x1E == 0) or the flag is clear.
+ * The original saves r0 on entry and restores it on every exit, so the
+ * caller's r0 is passed in and returned unchanged. */
+static u32 update_request_slot(u32 savedR0, u32 request, u32 flagBase, u32 entryPtr) {
+    if (LD16(request + 0x1E) == 0)
+        return savedR0;
+
+    u32 slot = entryPtr - A_reqBBS_eRequestEntriesIDs;
+
+    u32 owner = LD32(request + 0x28);
+    u32 flagId = flagBase + LD32(owner + 0xC);
+    if (call_TestEventFlag_reqBBS_8140604(flagId).z)   /* Z set: flag is clear */
+        return savedR0;
+
+    if ((s32)slot >= 7) {
+        ST16(request + 0x20, 7);
+        ST16(request + 0x24, (u16)(slot - 7));
+        ST16(request + 0x26, (u16)(slot - 7));
+    } else {
+        ST16(request + 0x20, (u16)slot);
+        ST16(request + 0x24, 0);
+        ST16(request + 0x26, 0);
+    }
+    return savedR0;
+}
+
+/* reqBBS_8140604(r0 preserved, r3 = flag base, r5 = request, r7 = entry pointer) */
+Next reqBBS_8140604(void) {
+    R0 = update_request_slot(R0, R5, R3, R7);
     RETURN_TO_CALLER();
 }
 
@@ -1816,6 +2664,176 @@ Next reqBBS_getRequestBBSRank(void)
     R5 = res.r5;
     R6 = res.r6;
     R7 = res.r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_81407D8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r3; } call_reqBBS_814084C_result;
+/* register form: generated wrapper: reqBBS_814084C has no typed C interface yet */
+static inline call_reqBBS_814084C_result call_reqBBS_814084C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(reqBBS_814084C);
+    return (call_reqBBS_814084C_result){ R0, R1, R3 };
+}
+
+/* Event flag 0x173A (movflag: r0 = 0x17, r1 = 0x3A). */
+#define EVENT_173A_HI 0x17
+#define EVENT_173A_LO 0x3A
+
+/* Byte offsets into eReqBBSGui. */
+#define BBS_GUI_QUERY_OFS  0xF  /* value passed to reqBBS_814084C */
+#define BBS_GUI_MAX_OFS    0xD  /* upper bound compared against the table entry */
+#define BBS_GUI_INDEX_OFS  0xE  /* index into byte_8140828, incremented on success */
+
+/* Results of the routine. r1 and r2 carry the values the original leaves behind on each path. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r2;
+} BbsRequestResult;
+
+/* Gate on event flag 0x173A, query reqBBS_814084C, then advance the GUI index
+ * if the table entry is nonzero and not above the limit. r2_in is the entry value of r2. */
+static BbsRequestResult advance_bbs_request(u32 r2_in) {
+    BbsRequestResult out = { 0, 0, r2_in };
+
+    call_TestEventFlagFromImmediate_result flagResult =
+        call_TestEventFlagFromImmediate(EVENT_173A_HI, EVENT_173A_LO);
+    out.r1 = flagResult.r1;
+    if (flagResult.z)                      /* flag clear: Z set */
+        return out;
+
+    u32 query = LD8(A_eReqBBSGui + BBS_GUI_QUERY_OFS);
+    call_reqBBS_814084C_result queryResult = call_reqBBS_814084C(query);
+    out.r1 = queryResult.r1;
+    if (queryResult.r0 == 0)
+        return out;
+
+    u32 maxLevel = LD8(A_eReqBBSGui + BBS_GUI_MAX_OFS);
+    u32 index = LD8(A_eReqBBSGui + BBS_GUI_INDEX_OFS);
+    out.r1 = maxLevel;
+    out.r2 = index;
+
+    u32 entry = LD8(A_byte_8140828 + index);
+    if (entry == 0 || (s32)entry > (s32)maxLevel)
+        return out;
+
+    index += 1;
+    ST8(A_eReqBBSGui + BBS_GUI_INDEX_OFS, index);
+    out.r0 = 1;
+    out.r2 = index;
+    return out;
+}
+
+/* reqBBS_81407D8: r2 in; r0 = 1 if the index was advanced, else 0. */
+Next reqBBS_81407D8(void) {
+    BbsRequestResult result = advance_bbs_request(R2);
+    R0 = result.r0;
+    R1 = result.r1;
+    R2 = result.r2;
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_814084C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlag_result_reqBBS_814084C;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_reqBBS_814084C call_TestEventFlag_reqBBS_814084C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_reqBBS_814084C){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Returns 1 if the event flag at (table base + flagIndex) is set, else 0.
+ * The base is the word at reqBBS_textualPointers + 0x18. TestEventFlag
+ * leaves Z clear when the flag is set. */
+static u32 reqBBS_flagIsSet(u32 flagIndex) {
+    u32 flagBase = LD32(A_reqBBS_textualPointers + 0x18);
+    call_TestEventFlag_result_reqBBS_814084C flag = call_TestEventFlag_reqBBS_814084C(flagIndex + flagBase);
+    if (flag.z)
+        return 0;
+    return 1;
+}
+
+/* reqBBS_814084C: 0814084C-08140868 THUMB, bn6f reqBBS.s:4593
+ * inputs: r0; outputs: r0 (r1 and r3 are left by the TestEventFlag call) */
+Next reqBBS_814084C(void) {
+    R0 = reqBBS_flagIsSet(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_8140868 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlag_result_reqBBS_8140868;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_reqBBS_8140868 call_TestEventFlag_reqBBS_8140868(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_reqBBS_8140868){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* reqBBS_8140868: 08140868-08140884 THUMB, bn6f reqBBS.s:4613
+ * Returns 1 if the event flag at (text_index + word at textual table +0x14) is set, else 0.
+ * The original's push/pop of r4-r7 and lr is not reproduced. Pop restores r5 unchanged,
+ * so the adapter does not write it. */
+static u32 reqbbs_flag_set(u32 text_index) {
+    u32 flag = text_index + LD32(A_reqBBS_textualPointers + 0x14);
+    if (call_TestEventFlag_reqBBS_8140868(flag).z)   /* Z set means the flag is clear */
+        return 0;
+    return 1;
+}
+
+Next reqBBS_8140868(void) {
+    R0 = reqbbs_flag_set(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_8140884 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_reqBBS_getRequestBBSRank_result;
+/* register form: generated wrapper: reqBBS_getRequestBBSRank has no typed C interface yet */
+static inline call_reqBBS_getRequestBBSRank_result call_reqBBS_getRequestBBSRank(void) {
+    GUEST_CALL(reqBBS_getRequestBBSRank);
+    return (call_reqBBS_getRequestBBSRank_result){ R0 };
+}
+
+/* reqBBS_8140884 returns r0 = verdict (1 or 0) and leaves r5 as it was on entry. */
+typedef struct {
+    u32 r0;
+    u32 r5;
+} ReqBBSResult_reqBBS_8140884;
+
+/* Returns 1 if the BBS rank is below the threshold byte for index, else 0.
+ * The index is the caller's r0 on entry; the original keeps it on the stack
+ * across the rank lookup. The comparison is signed, as the original's blt is. */
+static ReqBBSResult_reqBBS_8140884 req_bbs_rank_below_threshold(u32 index, u32 r5) {
+    s32 rank = (s32)call_reqBBS_getRequestBBSRank().r0;
+    s32 threshold = (s32)LD8(A_byte_813F380 + index);
+    ReqBBSResult_reqBBS_8140884 result;
+
+    if (rank < threshold)
+        result.r0 = 1;
+    else
+        result.r0 = 0;
+    result.r5 = r5;
+    return result;
+}
+
+/* reqBBS_8140884: inputs r0 (index), r5 (preserved); outputs r0, r5 */
+Next reqBBS_8140884(void) {
+    ReqBBSResult_reqBBS_8140884 res = req_bbs_rank_below_threshold(R0, R5);
+    R0 = res.r0;
+    R5 = res.r5;
     RETURN_TO_CALLER();
 }
 

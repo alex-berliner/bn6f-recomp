@@ -1214,6 +1214,76 @@ Next fade_tick_80064BE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── e_stepColorCycle ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5, r6, r7; } call_sub_8002378_result_e_stepColorCycle;
+/* register form: generated wrapper: sub_8002378 has no typed C interface yet */
+static inline call_sub_8002378_result_e_stepColorCycle call_sub_8002378_e_stepColorCycle(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(sub_8002378);
+    return (call_sub_8002378_result_e_stepColorCycle){ R3, R5, R6, R7 };
+}
+
+/* Number of steps in the color cycle; the step counter stops advancing at the last one. */
+#define COLOR_CYCLE_STEPS 0x10
+/* Render dirty bit that requests a palette refresh. */
+#define RENDER_DIRTY_PALETTE 0x40
+/* Bit set in each of the three render layer control words. */
+#define RENDER_LAYER_FLAG 0x40
+
+/* Advance one step of an object's palette color cycle.
+ * Blends both palettes (object +0x10 and +0x14) toward the cycle's current
+ * target color, marks the palettes dirty, and advances the step counter
+ * (object +0xD) until the last step.
+ * It also flags the three render layers and writes the blend coefficient
+ * word built from object +6.
+ * Returns the last shifted nibble value, which the original leaves in r2. */
+static u32 step_color_cycle(u32 object, u32 toolkit) {
+    /* Blend palette slot 0x14, then 0x15, at the current step's intensity */
+    u32 step = LD8(object + 0xD);
+    u32 intensity = LD16(A_byte_80065BC + step * 2);
+    call_sub_8002378_e_stepColorCycle(0, intensity, 0x10, 0x14, LD32(object + 0x10));
+
+    step = LD8(object + 0xD);
+    intensity = LD16(A_byte_80065BC + step * 2);
+    call_sub_8002378_e_stepColorCycle(0, intensity, 0x10, 0x15, LD32(object + 0x14));
+
+    ST32(A_eRenderDirtyFlags, RENDER_DIRTY_PALETTE);
+
+    /* Advance the cycle, holding at the last step */
+    u32 next_step = LD8(object + 0xD) + 1;
+    if ((s32)next_step < COLOR_CYCLE_STEPS)
+        ST8(object + 0xD, next_step);
+
+    /* Flag the three render layer controls */
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info + 6, LD16(render_info + 6) | RENDER_LAYER_FLAG);
+    ST16(render_info + 8, LD16(render_info + 8) | RENDER_LAYER_FLAG);
+    ST16(render_info + 0xA, LD16(render_info + 0xA) | RENDER_LAYER_FLAG);
+
+    /* Replicate the object's nibble into a blend coefficient word */
+    u32 nibble = LD16(object + 6) >> 4;
+    u32 high = nibble << 12;
+    u32 coefficients = nibble | (nibble << 8) | high;
+    ST16(render_info + 2, coefficients);
+
+    return high;
+}
+
+/* e_stepColorCycle(r5 = object, r10 = toolkit) -> r2 (r3 left by the blend call) */
+Next e_stepColorCycle(void) {
+    /* register form: the blend call's wrapper passes its 5th argument in r4,
+     * which the original saves and restores around its body (push/pop r4) */
+    u32 saved_r4 = R4;
+    R2 = step_color_cycle(R5, R10);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8006580 ── */
 /* sub_8006580: tear down the transform/cross-over overlay effect.
  * Frees the two hardware palettes it grabbed (0x14, 0x15), clears its
@@ -1782,6 +1852,90 @@ Next encryption_testPack_8006e84(void) {
     PackByteCheck check = check_pack_byte(R0, R10);
     R0 = check.r0;
     SET_FLAGS_NZ(check.flag_result);
+    RETURN_TO_CALLER();
+}
+
+/* ── pack_hasChipOfCode_8006EA4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; bool z, n; } call_encryption_testPack_8006e84_result_pack_hasChipOfCode_8006EA4;
+/* register form: generated wrapper: encryption_testPack_8006e84 has no typed C interface yet */
+static inline call_encryption_testPack_8006e84_result_pack_hasChipOfCode_8006EA4 call_encryption_testPack_8006e84_pack_hasChipOfCode_8006EA4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(encryption_testPack_8006e84);
+    return (call_encryption_testPack_8006e84_result_pack_hasChipOfCode_8006EA4){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0; } call_getChip8021DA8_result;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result call_getChip8021DA8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result){ R0 };
+}
+
+typedef struct { u32 r0; } call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result;
+/* register form: generated wrapper: getOffsetToQuantityOfChipCodeMaybe_8021c7c has no typed C interface yet */
+static inline call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result call_getOffsetToQuantityOfChipCodeMaybe_8021c7c(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(getOffsetToQuantityOfChipCodeMaybe_8021c7c);
+    return (call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result){ R0 };
+}
+
+/* The game code a chip may carry: 0xFF stands for "any code". */
+#define CHIP_CODE_ANY 0xFF
+#define CHIP_CODE_SLOTS 4   /* ChipData starts with the chip's 4 possible codes */
+
+/* Is the chip in the player's pack with the given code (or any code when
+ * code == CHIP_CODE_ANY)? Returns 0 if it is, 1 if not, as the original does. */
+static u32 pack_has_chip_of_code(u32 chip, u32 code) {
+    /* The pack failed its integrity check: treat the chip as missing. */
+    if (!call_encryption_testPack_8006e84_pack_hasChipOfCode_8006EA4(chip).z)
+        return 1;
+
+    if (code == CHIP_CODE_ANY)
+        return 0;
+
+    /* The chip must be able to come in this code at all. */
+    u32 chip_data = call_getChip8021DA8(chip).r0;
+    bool code_valid = false;
+    for (u32 slot = 0; slot < CHIP_CODE_SLOTS; slot++) {
+        if (LD8(chip_data + slot) == code) {
+            code_valid = true;
+            break;
+        }
+    }
+    if (!code_valid)
+        return 1;
+
+    /* And the pack must hold at least one copy in that code. */
+    u32 quantity_ptr = call_getOffsetToQuantityOfChipCodeMaybe_8021c7c(chip, code).r0;
+    return LD8(quantity_ptr) != 0 ? 0 : 1;
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } SavedRegs_pack_hasChipOfCode_8006EA4;
+
+/* register form: the original pushes r1-r7 on entry and pops them on return, so callers
+ * see them unchanged although the callees (encryption_testPack overwrites r3-r7) do not
+ * preserve them; these registers must be captured and restored around the typed call. */
+static SavedRegs_pack_hasChipOfCode_8006EA4 save_r1_to_r7(void) {
+    SavedRegs_pack_hasChipOfCode_8006EA4 saved = { R1, R2, R3, R4, R5, R6, R7 };
+    return saved;
+}
+
+/* register form: restores r1-r7 as the original's `pop {r1-r7,pc}` does. */
+static void restore_r1_to_r7(SavedRegs_pack_hasChipOfCode_8006EA4 saved) {
+    R1 = saved.r1; R2 = saved.r2; R3 = saved.r3; R4 = saved.r4;
+    R5 = saved.r5; R6 = saved.r6; R7 = saved.r7;
+}
+
+/* pack_hasChipOfCode_8006EA4(r0 = chip, r1 = code) -> r0 / Z set when the chip is held */
+Next pack_hasChipOfCode_8006EA4(void) {
+    SavedRegs_pack_hasChipOfCode_8006EA4 saved = save_r1_to_r7();
+    u32 result = pack_has_chip_of_code(R0, R1);
+    restore_r1_to_r7(saved);
+    R0 = result;
+    SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
 
@@ -4069,5 +4223,401 @@ static void battle_stepSubstateToState4(u32 battleState) {
  * inputs: r4 r5 lr; outputs: r2 r3 r5 r6 r7 */
 Next battle_stepSubstateToState4_8007C14(void) {
     battle_stepSubstateToState4(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_state_tick_8007CA0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5, r10; bool c, v; } call_musicGameState_8000784_result;
+/* register form: generated wrapper: musicGameState_8000784 has no typed C interface yet */
+static inline call_musicGameState_8000784_result call_musicGameState_8000784(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(musicGameState_8000784);
+    return (call_musicGameState_8000784_result){ R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_state_tick_8007CA0(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r2; } call_battle_getStateByteNibbles_800A832_result;
+/* register form: generated wrapper: battle_getStateByteNibbles_800A832 has no typed C interface yet */
+static inline call_battle_getStateByteNibbles_800A832_result call_battle_getStateByteNibbles_800A832(void) {
+    GUEST_CALL(battle_getStateByteNibbles_800A832);
+    return (call_battle_getStateByteNibbles_800A832_result){ R0, R1, R2 };
+}
+
+typedef struct { u32 r0, r2, r4, r5; bool c, v; } call_battle_comparePhaseToCustCharge_result;
+/* register form: generated wrapper: battle_comparePhaseToCustCharge has no typed C interface yet */
+static inline call_battle_comparePhaseToCustCharge_result call_battle_comparePhaseToCustCharge(void) {
+    GUEST_CALL(battle_comparePhaseToCustCharge);
+    return (call_battle_comparePhaseToCustCharge_result){ R0, R2, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4; } call_SetDummyBGScrollCallbacks_result_battle_state_tick_8007CA0;
+/* register form: generated wrapper: SetDummyBGScrollCallbacks has no typed C interface yet */
+static inline call_SetDummyBGScrollCallbacks_result_battle_state_tick_8007CA0 call_SetDummyBGScrollCallbacks_battle_state_tick_8007CA0(void) {
+    GUEST_CALL(SetDummyBGScrollCallbacks);
+    return (call_SetDummyBGScrollCallbacks_result_battle_state_tick_8007CA0){ R2, R3, R4 };
+}
+
+/* register form: generated wrapper: zeroFill_e20094C0 has no typed C interface yet */
+static inline void call_zeroFill_e20094C0_battle_state_tick_8007CA0(void) {
+    GUEST_CALL(zeroFill_e20094C0);
+}
+
+/* register form: generated wrapper: palette_clearEPalette20097a0_80023A8 has no typed C interface yet */
+static inline void call_palette_clearEPalette20097a0_80023A8_battle_state_tick_8007CA0(void) {
+    GUEST_CALL(palette_clearEPalette20097a0_80023A8);
+}
+
+/* register form: generated wrapper: battleSettings_802D2B2 has no typed C interface yet */
+static inline u32 call_battleSettings_802D2B2(void) {
+    GUEST_CALL(battleSettings_802D2B2);
+    return R0;
+}
+
+/* register form: generated wrapper: setTwoStructs_800A840 has no typed C interface yet */
+static inline void call_setTwoStructs_800A840_battle_state_tick_8007CA0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(setTwoStructs_800A840);
+}
+
+/* register form: generated wrapper: setByte_200AD04_803F4EC has no typed C interface yet */
+static inline void call_setByte_200AD04_803F4EC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(setByte_200AD04_803F4EC);
+}
+
+typedef struct { u32 r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6; } call_battle_snapshotPlayerHP_800FAE0_result;
+/* register form: generated wrapper: battle_snapshotPlayerHP_800FAE0 has no typed C interface yet */
+static inline call_battle_snapshotPlayerHP_800FAE0_result call_battle_snapshotPlayerHP_800FAE0(void) {
+    GUEST_CALL(battle_snapshotPlayerHP_800FAE0);
+    return (call_battle_snapshotPlayerHP_800FAE0_result){ R4, R5, R6 };
+}
+
+typedef struct { u32 r4, r7; } call_sub_800A86E_result;
+/* register form: generated wrapper: sub_800A86E has no typed C interface yet */
+static inline call_sub_800A86E_result call_sub_800A86E(void) {
+    GUEST_CALL(sub_800A86E);
+    return (call_sub_800A86E_result){ R4, R7 };
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result){ R0, R3 };
+}
+
+typedef struct { u32 r2, r3; bool c, v; } call_SetCurPETNaviStatsHword_result;
+/* register form: generated wrapper: SetCurPETNaviStatsHword has no typed C interface yet */
+static inline call_SetCurPETNaviStatsHword_result call_SetCurPETNaviStatsHword(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsHword);
+    return (call_SetCurPETNaviStatsHword_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result;
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
+static inline call_callPossiblyGetBattleEmotion_8015B54_result call_callPossiblyGetBattleEmotion_8015B54(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+    return (call_callPossiblyGetBattleEmotion_8015B54_result){ R1, R2, R4, R5, R6 };
+}
+
+typedef struct { u32 r2, r3; bool c, v; } call_SetCurPETNaviStatsByte_result;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result call_SetCurPETNaviStatsByte(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_result;
+/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_result call_GetBattleNaviStatsByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetBattleNaviStatsByte);
+    return (call_GetBattleNaviStatsByte_result){ R0, R6 };
+}
+
+typedef struct { u32 r0; } call_table_GetByte16Row_203EAE0_800AB3A_result;
+/* register form: generated wrapper: table_GetByte16Row_203EAE0_800AB3A has no typed C interface yet */
+static inline call_table_GetByte16Row_203EAE0_800AB3A_result call_table_GetByte16Row_203EAE0_800AB3A(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(table_GetByte16Row_203EAE0_800AB3A);
+    return (call_table_GetByte16Row_203EAE0_800AB3A_result){ R0 };
+}
+
+typedef struct { u32 r4, r5; } call_battle_updateSlotBestRecords_802C9B8_result;
+/* register form: generated wrapper: battle_updateSlotBestRecords_802C9B8 has no typed C interface yet */
+static inline call_battle_updateSlotBestRecords_802C9B8_result call_battle_updateSlotBestRecords_802C9B8(void) {
+    GUEST_CALL(battle_updateSlotBestRecords_802C9B8);
+    return (call_battle_updateSlotBestRecords_802C9B8_result){ R4, R5 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_SetCurNaviHPToFull_result;
+/* register form: generated wrapper: SetCurNaviHPToFull has no typed C interface yet */
+static inline call_SetCurNaviHPToFull_result call_SetCurNaviHPToFull(void) {
+    GUEST_CALL(SetCurNaviHPToFull);
+    return (call_SetCurNaviHPToFull_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_eStruct200A008_redrawOnDirtyFlags_802CA82_result;
+/* register form: generated wrapper: eStruct200A008_redrawOnDirtyFlags_802CA82 has no typed C interface yet */
+static inline call_eStruct200A008_redrawOnDirtyFlags_802CA82_result call_eStruct200A008_redrawOnDirtyFlags_802CA82(u32 r2) {
+    R2 = r2;
+    GUEST_CALL(eStruct200A008_redrawOnDirtyFlags_802CA82);
+    return (call_eStruct200A008_redrawOnDirtyFlags_802CA82_result){ R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: zeroFill_e20097A0 has no typed C interface yet */
+static inline void call_zeroFill_e20097A0(void) {
+    GUEST_CALL(zeroFill_e20097A0);
+}
+
+/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
+static inline void call_SetRenderInfoLCDControl(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetRenderInfoLCDControl);
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_battle_tickCustomScreenEffect_800A892_result;
+/* register form: generated wrapper: battle_tickCustomScreenEffect_800A892 has no typed C interface yet */
+static inline call_battle_tickCustomScreenEffect_800A892_result call_battle_tickCustomScreenEffect_800A892(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_tickCustomScreenEffect_800A892);
+    return (call_battle_tickCustomScreenEffect_800A892_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: clear_flags32_20093A4 has no typed C interface yet */
+static inline void call_clear_flags32_20093A4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(clear_flags32_20093A4);
+}
+
+typedef struct { u32 r3; bool v; } call_ClearEventFlagFromImmediate_result;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result){ R3, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r10; bool z, n, c; } call_SetPrimaryToolkitPointers_result_battle_state_tick_8007CA0;
+/* register form: generated wrapper: SetPrimaryToolkitPointers has no typed C interface yet */
+static inline call_SetPrimaryToolkitPointers_result_battle_state_tick_8007CA0 call_SetPrimaryToolkitPointers_battle_state_tick_8007CA0(void) {
+    GUEST_CALL(SetPrimaryToolkitPointers);
+    return (call_SetPrimaryToolkitPointers_result_battle_state_tick_8007CA0){ R0, R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
+}
+
+#define BATTLE_EFFECT_PLAYER_HP_SNAPSHOT  0x40
+#define BATTLE_EFFECT_SKIP_NAVI_UPDATE    0x08
+#define BATTLE_EFFECT_FULL_HP             0x10
+#define BATTLE_EFFECT_CUSTOM_RESTART      0x400
+#define BATTLE_EFFECT_KEEP_EMOTION        0x10000
+#define BATTLE_EFFECT_FULL_HP_ON_LOSE     0x800000
+#define BATTLE_EFFECT_FULL_FORM_ON_LOSE   0x1000
+#define BATTLE_EFFECT_EMOTION_ON_LOSE     0x40000
+#define BATTLE_EFFECT_FIXED_FORM_LEVEL    0x400000
+
+#define BATTLE_RESULT_WIN       1
+#define BATTLE_RESULT_LOSE      2
+#define BATTLE_RESULT_ESCAPE    5
+#define BATTLE_RESULT_STATE_9   9
+#define BATTLE_RESULT_STATE_10  10
+
+#define NAVI_STAT_HP_HWORD      0x40
+#define NAVI_STAT_EMOTION       0x0E
+#define NAVI_STAT_FORM_LEVEL    0x21
+#define EMOTION_DEFAULT         0x80
+#define MAX_FORM_LEVEL          3
+#define BATTLE_COUNTER_MAX      0x11
+
+/* register form: loc_8007204 is a mid-function entry (no wrapper) that takes the
+ * battle settings in r0 and the toolkit pointers in r6/r7. */
+static void restart_battle_8007204(u32 settings, u32 main_jumptable_ptr, u32 game_state) {
+    R0 = settings;
+    R6 = main_jumptable_ptr;
+    R7 = game_state;
+    GUEST_CALL(loc_8007204);
+}
+
+/* register form: loc_80071FE is a mid-function entry (no wrapper) that takes the
+ * battle settings in r0 and the toolkit pointers in r6/r7. */
+static void restart_battle_80071FE(u32 settings, u32 main_jumptable_ptr, u32 game_state) {
+    R0 = settings;
+    R6 = main_jumptable_ptr;
+    R7 = game_state;
+    GUEST_CALL(loc_80071FE);
+}
+
+/* Clear the screen layers used by the battle before restarting it. */
+static void clear_battle_screen(void) {
+    call_SetDummyBGScrollCallbacks_battle_state_tick_8007CA0();
+    call_zeroFill_e20094C0_battle_state_tick_8007CA0();
+    call_palette_clearEPalette20097a0_80023A8_battle_state_tick_8007CA0();
+}
+
+/* Per-frame end-of-battle tick: handles custom-screen restarts, escape, and
+ * writes the battle results (HP, emotion, form level) back to the PET navi. */
+static void battle_state_tick(u32 music_r0, u32 music_r2, u32 battle_state,
+                              u32 r9, u32 r11, u32 r12) {
+    u32 toolkit = call_musicGameState_8000784(music_r0, music_r2).r10;
+
+    u32 s2001c04       = LD32(toolkit + oToolkit_S2001c04_Ptr);
+    u32 main_jumptable = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    u32 game_state     = LD32(toolkit + oToolkit_GameStatePtr);
+
+    /* Custom-screen restart handling */
+    if (call_GetBattleEffects_battle_state_tick_8007CA0() & BATTLE_EFFECT_CUSTOM_RESTART) {
+        u32 state = call_battle_getStateByteNibbles_800A832().r0;
+        if (state != BATTLE_RESULT_ESCAPE && state != BATTLE_RESULT_STATE_9 &&
+            state != BATTLE_RESULT_STATE_10) {
+            u32 phase = call_battle_comparePhaseToCustCharge().r0;
+            if (phase == 0) {
+                /* Restart the battle, keeping the current phase step */
+                clear_battle_screen();
+                u32 step = LD32(battle_state + oBattleState_PhaseStepIndex);
+                u32 settings = call_battleSettings_802D2B2();
+                restart_battle_8007204(settings, main_jumptable, game_state);
+                ST32(battle_state + oBattleState_PhaseStepIndex, step);
+                return;
+            }
+            u32 mode;
+            if (phase == 2)
+                mode = 3;
+            else if (phase == 1)
+                mode = 1;
+            else
+                mode = 2;
+            call_setTwoStructs_800A840_battle_state_tick_8007CA0(mode);
+        }
+    }
+
+    u32 result = call_battle_getStateByteNibbles_800A832().r0;
+    if (result == BATTLE_RESULT_WIN) {
+        u32 count = LD16(A_dword_2000B30);
+        if ((s32)count < BATTLE_COUNTER_MAX)
+            ST16(A_dword_2000B30, count + 1);
+    }
+
+    if (result == BATTLE_RESULT_ESCAPE) {
+        if (!(call_GetBattleEffects_battle_state_tick_8007CA0() & BATTLE_EFFECT_SKIP_NAVI_UPDATE)) {
+            call_setByte_200AD04_803F4EC(0);
+            if (!call_TestEventFlagFromImmediate(0x17, 0x33).z) {   /* EVENT_1733 set */
+                clear_battle_screen();
+                restart_battle_80071FE(LD32(battle_state + oBattleState_BattleSettings),
+                                       main_jumptable, game_state);
+                return;
+            }
+        }
+    } else {
+        u32 redraw_arg;   /* the r2 the last callee left behind, passed to the redraw */
+
+        call_battle_snapshotPlayerHP_800FAE0();
+        call_sub_800A86E();
+
+        if (call_GetBattleEffects_battle_state_tick_8007CA0() & BATTLE_EFFECT_PLAYER_HP_SNAPSHOT) {
+            u32 navi = call_GetCurPETNavi().r0;
+            u32 hp = LD16(battle_state + oBattleState_PlayerHPSnapshot);
+            if (hp == 0)
+                hp = 1;
+            call_SetCurPETNaviStatsHword(navi, NAVI_STAT_HP_HWORD, hp);
+        }
+
+        u32 effects = call_GetBattleEffects_battle_state_tick_8007CA0();
+        if (!(effects & BATTLE_EFFECT_SKIP_NAVI_UPDATE)) {
+            /* Carry the battle emotion over to the PET navi */
+            u32 emotion = EMOTION_DEFAULT;
+            if (!(effects & BATTLE_EFFECT_KEEP_EMOTION))
+                emotion = call_callPossiblyGetBattleEmotion_8015B54(
+                              LD8(battle_state + oBattleState_PlayerSide)).r2;
+            call_SetCurPETNaviStatsByte(call_GetCurPETNavi().r0, NAVI_STAT_EMOTION, emotion);
+
+            /* Form level: fixed at max, or raised by one if the table allows it */
+            u32 level = MAX_FORM_LEVEL;
+            if (!(call_GetBattleEffects_battle_state_tick_8007CA0() & BATTLE_EFFECT_FIXED_FORM_LEVEL)) {
+                u32 side = LD8(battle_state + oBattleState_PlayerSide);
+                level = call_GetBattleNaviStatsByte(side, NAVI_STAT_FORM_LEVEL).r0;
+                u32 row = call_table_GetByte16Row_203EAE0_800AB3A(
+                              LD8(battle_state + oBattleState_PlayerSide), 2).r0;
+                if (row == 0 && (s32)level < MAX_FORM_LEVEL)
+                    level += 1;
+            }
+            call_SetCurPETNaviStatsByte(call_GetCurPETNavi().r0, NAVI_STAT_FORM_LEVEL, level);
+
+            if (call_battle_getStateByteNibbles_800A832().r0 == BATTLE_RESULT_WIN)
+                call_battle_updateSlotBestRecords_802C9B8();
+
+            ST16(s2001c04 + 0x12, 0);
+            ST16(s2001c04 + 0x14, 0);
+        }
+
+        call_battle_getStateByteNibbles_800A832_result nibbles = call_battle_getStateByteNibbles_800A832();
+        redraw_arg = nibbles.r2;
+        if (nibbles.r0 == BATTLE_RESULT_LOSE) {
+            u32 lose_effects = call_GetBattleEffects_battle_state_tick_8007CA0();
+            if (lose_effects & BATTLE_EFFECT_FULL_HP_ON_LOSE)
+                redraw_arg = call_SetCurNaviHPToFull().r2;
+            if (lose_effects & BATTLE_EFFECT_FULL_FORM_ON_LOSE)
+                redraw_arg = call_SetCurPETNaviStatsByte(call_GetCurPETNavi().r0,
+                                                         NAVI_STAT_FORM_LEVEL, MAX_FORM_LEVEL).r2;
+            if (lose_effects & BATTLE_EFFECT_EMOTION_ON_LOSE)
+                redraw_arg = call_SetCurPETNaviStatsByte(call_GetCurPETNavi().r0,
+                                                         NAVI_STAT_EMOTION, EMOTION_DEFAULT).r2;
+        }
+
+        if (call_GetBattleEffects_battle_state_tick_8007CA0() & BATTLE_EFFECT_FULL_HP)
+            redraw_arg = call_SetCurNaviHPToFull().r2;
+
+        call_eStruct200A008_redrawOnDirtyFlags_802CA82(redraw_arg);
+    }
+
+    /* Common end of tick: unpause and refresh the screen */
+    ST8(game_state + oGameState_BattlePaused, 0);
+    call_zeroFill_e20097A0();
+    call_SetRenderInfoLCDControl(0x40);
+    call_battle_tickCustomScreenEffect_800A892(s2001c04, main_jumptable, game_state, r9, r11, r12);
+    call_clear_flags32_20093A4(1);
+    call_ClearEventFlagFromImmediate(0x17, 0x22);   /* EVENT_1722_BEAST_LINK_GATE_RELATED */
+    ST8(battle_state + oBattleState_PauseFlag, 0);
+    call_SetPrimaryToolkitPointers_battle_state_tick_8007CA0();
+}
+
+/* battle_state_tick_8007CA0(r5 = BattleState*, r10 = toolkit); r4..r7 restored as by the
+ * original's push/pop, r8..r12 left by the callees. */
+Next battle_state_tick_8007CA0(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    battle_state_tick(R0, R2, R5, R9, R11, R12);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }

@@ -111,3 +111,91 @@ Next main_updateJoypad_80003E4(void) {
     R7 = out.timer;
     RETURN_TO_CALLER();
 }
+
+/* ── main_static_screen_fade_8000454 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n, c, v; } call_IsScreenFadeActive_result;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { bool z, n; } call_test0x200bc50_0x5_813D60C_result;
+/* register form: generated wrapper: test0x200bc50_0x5_813D60C has no typed C interface yet */
+static inline call_test0x200bc50_0x5_813D60C_result call_test0x200bc50_0x5_813D60C(void) {
+    GUEST_CALL(test0x200bc50_0x5_813D60C);
+    return (call_test0x200bc50_0x5_813D60C_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_entryRomInit_800023C_result;
+/* register form: generated wrapper: entryRomInit_800023C has no typed C interface yet */
+static inline call_entryRomInit_800023C_result call_entryRomInit_800023C(void) {
+    GUEST_CALL(entryRomInit_800023C);
+    return (call_entryRomInit_800023C_result){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_main_initToolkitAndOtherSubsystems_result;
+/* register form: generated wrapper: main_initToolkitAndOtherSubsystems has no typed C interface yet */
+static inline call_main_initToolkitAndOtherSubsystems_result call_main_initToolkitAndOtherSubsystems(u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    GUEST_CALL(main_initToolkitAndOtherSubsystems);
+    return (call_main_initToolkitAndOtherSubsystems_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: clear_e200AD04 has no typed C interface yet */
+static inline void call_clear_e200AD04(void) {
+    GUEST_CALL(clear_e200AD04);
+}
+
+#define SOFT_RESET_BUTTONS   0xF   /* A | B | Select | Start */
+#define SOFT_RESET_COOLDOWN  0xA
+#define MAIN_STATE_NO_RESET  0x10  /* main jump table state in which soft reset is disabled */
+
+/* Soft-reset check: with no fade running and outside main state 0x10, count down the
+ * soft-reset cooldown (byte 4 after the main jump table index). Once it has run out,
+ * holding A+B+Select+Start with at least one of them newly pressed reinitialises the
+ * game and restarts the cooldown. */
+static void check_soft_reset(u32 toolkit, u32 r8, u32 r9, u32 r11) {
+    if (call_IsScreenFadeActive().z)
+        return;
+    if (!call_test0x200bc50_0x5_813D60C().z)
+        return;
+
+    u32 main_index_ptr = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    if (LD8(main_index_ptr) == MAIN_STATE_NO_RESET)
+        return;
+
+    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+    u32 pressed = LD16(joypad + oJoypad_Pressed);
+    u32 held = LD16(joypad + oJoypad_Held);
+
+    u32 cooldown_ptr = main_index_ptr + 4;
+    s32 cooldown = (s32)LD8(cooldown_ptr) - 1;
+
+    if (cooldown <= 0) {
+        cooldown = 0;
+        if ((held & SOFT_RESET_BUTTONS) == SOFT_RESET_BUTTONS
+            && (pressed & SOFT_RESET_BUTTONS) != 0) {
+            /* Soft reset: reinitialise the ROM state and every subsystem. */
+            call_entryRomInit_800023C_result init = call_entryRomInit_800023C();
+            call_main_initToolkitAndOtherSubsystems(init.r4, init.r5, init.r6, init.r7,
+                                                    r8, r9, r11);
+            call_clear_e200AD04();
+            cooldown = SOFT_RESET_COOLDOWN;
+        }
+    }
+    ST8(cooldown_ptr, (u32)cooldown);
+}
+
+/* main_static_screen_fade_8000454(r10 = toolkit; r8, r9, r11 passed to the reinit) */
+Next main_static_screen_fade_8000454(void) {
+    check_soft_reset(R10, R8, R9, R11);
+    RETURN_TO_CALLER();
+}

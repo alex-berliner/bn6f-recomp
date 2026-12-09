@@ -904,6 +904,86 @@ Next clearWord_e200AC1C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ProcessGFXTransferQueue ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4; } call_memory_80009CC_result;
+/* register form: generated wrapper: memory_80009CC has no typed C interface yet */
+static inline call_memory_80009CC_result call_memory_80009CC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(memory_80009CC);
+    return (call_memory_80009CC_result){ R4 };
+}
+
+typedef struct { u32 r3, r4; } call_memory_80009FC_result;
+/* register form: generated wrapper: memory_80009FC has no typed C interface yet */
+static inline call_memory_80009FC_result call_memory_80009FC(u32 r0, u32 r4) {
+    R0 = r0;
+    R4 = r4;
+    GUEST_CALL(memory_80009FC);
+    return (call_memory_80009FC_result){ R3, R4 };
+}
+
+/* register form: generated wrapper: clearWord_e200AC1C has no typed C interface yet */
+static inline void call_clearWord_e200AC1C(void) {
+    GUEST_CALL(clearWord_e200AC1C);
+}
+
+/* One queued graphics transfer: 5 words, 0x14 bytes each */
+#define GFX_XFER_SRC        0x00
+#define GFX_XFER_DEST       0x04
+#define GFX_XFER_SIZE       0x08    /* in bytes */
+#define GFX_XFER_DMA_ARG    0x0C    /* extra argument for the DMA copy */
+#define GFX_XFER_MODE       0x10    /* < 1: DMA; 1..4: CopyBytes/Halfwords/Words/ByEightWords */
+#define GFX_XFER_ENTRY_SIZE 0x14
+
+/* register form: calls a copy routine through CopyJumpTable8000AA8 (an address, not a name) */
+static void call_copy_routine(u32 routine, u32 src, u32 dest, u32 size) {
+    R0 = src;
+    R1 = dest;
+    R2 = size;
+    R3 = routine;
+    GUEST_CALL_ADDR(routine);
+}
+
+/* Run every queued graphics transfer, then clear the queue. */
+static void process_gfx_transfer_queue(void) {
+    s32 remaining = (s32)LD32(A_eGfxTransferQueueCount);
+    u32 entry = A_fiveWordArr200B4B0;
+
+    while (--remaining >= 0) {
+        u32 src  = LD32(entry + GFX_XFER_SRC);
+        u32 dest = LD32(entry + GFX_XFER_DEST);
+        u32 size = LD32(entry + GFX_XFER_SIZE);
+        s32 mode = (s32)LD32(entry + GFX_XFER_MODE);
+
+        if (mode < 1) {
+            /* DMA transfer by words */
+            u32 dma_arg = LD32(entry + GFX_XFER_DMA_ARG);
+            call_memory_80009CC_result dma = call_memory_80009CC(src, dest, size >> 2, 3, dma_arg);
+            call_memory_80009FC(8, dma.r4);
+        } else {
+            /* CPU copy using the routine chosen by mode */
+            u32 routine = LD32(A_CopyJumpTable8000AA8 + (u32)(mode - 1) * 4);
+            call_copy_routine(routine, src, dest, size);
+        }
+        entry += GFX_XFER_ENTRY_SIZE;
+    }
+
+    call_clearWord_e200AC1C();
+}
+
+/* ProcessGFXTransferQueue(void) -> (no results; r4/r8/r9 end as on entry) */
+Next ProcessGFXTransferQueue(void) {
+    u32 saved_r4 = R4;   /* the original pushes/pops r4; the DMA wrapper changes it */
+    process_gfx_transfer_queue();
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── QueueWordAlignedGFXTransfer ── */
 /* Queue one word-aligned GFX transfer. eGfxTransferQueueCount is the number of used
  * entries; each entry is 0x14 bytes in fiveWordArr200B4B0. The queue holds at most 0x60.
@@ -3591,6 +3671,82 @@ static u32 read_gfx_anim_state(u32 anim_index) {
 Next IsGFXAnimActive(void) {
     R0 = read_gfx_anim_state(R0);
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── ProcessGFXAnims ── */
+/* Commands of a GFX animation script. Each entry starts with a control word:
+ * 0 = end of script, 1 = jump back to the saved loop address,
+ * 2 = save the address in the next word as the loop point and jump there,
+ * anything else = keep going with this entry.
+ * Word 1 of the resulting entry is the frame duration. */
+enum {
+    GFXANIM_CTRL_END       = 0,
+    GFXANIM_CTRL_LOOP_BACK = 1,
+    GFXANIM_CTRL_SET_LOOP  = 2,
+};
+
+/* Run one frame handler of the command table (off_8001C24) through its code address.
+ * Handlers take the state in r7 and the script entry in r0. The original keeps the
+ * loop counter in r4 and restores r4-r9/r12 on exit, so they are saved around the call.
+ * register form: indirect call through a code-address table; the callee reads r0/r7. */
+static void run_gfx_anim_handler(u32 handler, u32 entry, u32 command, u32 state, u32 index) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+    R0 = entry;
+    R1 = command;
+    R2 = command;
+    R4 = index;
+    R6 = handler;
+    R7 = state;
+    GUEST_CALL_ADDR(handler);
+    R4 = saved_r4; R5 = saved_r5; R6 = saved_r6; R7 = saved_r7;
+    R8 = saved_r8; R9 = saved_r9; R12 = saved_r12;
+}
+
+/* Step one active GFX animation: count down its timer and, once it runs out,
+ * advance its script to the next entry and run the command's frame handler. */
+static void step_gfx_anim(u32 state, u32 index) {
+    u16 timer = (u16)(LD16(state + oGFXAnimState_Timer) - 1);
+    ST16(state + oGFXAnimState_Timer, timer);
+    if ((s32)timer > 0)
+        return;
+
+    u32 command = LD8(state + oGFXAnimState_Command);
+    u32 entry = LD32(state + oGFXAnimState_CommandPos) + LD32(A_byte_8001C08 + command);
+    u32 control = LD32(entry);
+
+    if (control == GFXANIM_CTRL_END) {
+        ST8(state + oGFXAnimState_IsActive, 0);    /* script finished */
+        return;
+    }
+    if (control == GFXANIM_CTRL_SET_LOOP) {
+        entry = LD32(entry + 4);
+        ST32(state + oGFXAnimState_LoopAddress, entry);
+    } else if (control == GFXANIM_CTRL_LOOP_BACK) {
+        entry = LD32(state + oGFXAnimState_LoopAddress);
+    }
+
+    ST32(state + oGFXAnimState_CommandPos, entry);
+    ST16(state + oGFXAnimState_Timer, (u16)LD32(entry + 4));
+
+    command = LD8(state + oGFXAnimState_Command);
+    u32 handler = LD32(A_off_8001C24 + command);
+    run_gfx_anim_handler(handler, entry, command, state, index);
+}
+
+/* Advance every active GFX animation (palette/tile animations, sounds, flags). */
+static void process_gfx_anims(void) {
+    u32 state = A_eGFXAnimStates;
+    for (u32 i = 0; i < NUM_GFX_ANIMS; i++, state += oGFXAnimState_Size) {
+        if (LD8(state + oGFXAnimState_IsActive) != 0)
+            step_gfx_anim(state, i);
+    }
+}
+
+/* ProcessGFXAnims() -> nothing (r4-r12 preserved) */
+Next ProcessGFXAnims(void) {
+    process_gfx_anims();
     RETURN_TO_CALLER();
 }
 

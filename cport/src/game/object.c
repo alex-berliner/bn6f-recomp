@@ -2990,6 +2990,140 @@ Next object_addHP(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_applyHPAndHandleSpecial_800E2FC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; } call_getTable2036720EntryFields_802CE78_result_battleObject_applyHPAndHandleSpecial_800E2FC;
+/* register form: generated wrapper: getTable2036720EntryFields_802CE78 has no typed C interface yet */
+static inline call_getTable2036720EntryFields_802CE78_result_battleObject_applyHPAndHandleSpecial_800E2FC call_getTable2036720EntryFields_802CE78_battleObject_applyHPAndHandleSpecial_800E2FC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getTable2036720EntryFields_802CE78);
+    return (call_getTable2036720EntryFields_802CE78_result_battleObject_applyHPAndHandleSpecial_800E2FC){ R0, R2, R3 };
+}
+
+/* register form: generated wrapper: object_addHP has no typed C interface yet */
+static inline void call_object_addHP(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_addHP);
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObject(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlaySoundEffect_result_battleObject_applyHPAndHandleSpecial_800E2FC;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battleObject_applyHPAndHandleSpecial_800E2FC call_PlaySoundEffect_battleObject_applyHPAndHandleSpecial_800E2FC(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battleObject_applyHPAndHandleSpecial_800E2FC){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r3, r4, r5, r6; } call_sub_80E37D2_result;
+/* register form: generated wrapper: sub_80E37D2 has no typed C interface yet */
+static inline call_sub_80E37D2_result call_sub_80E37D2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(sub_80E37D2);
+    return (call_sub_80E37D2_result){ R0, R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r3, r4; } call_battle_queueEffectRequest_result;
+/* register form: generated wrapper: battle_queueEffectRequest has no typed C interface yet */
+static inline call_battle_queueEffectRequest_result call_battle_queueEffectRequest(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_queueEffectRequest);
+    return (call_battle_queueEffectRequest_result){ R3, R4 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_sub_800ABC6_result_battleObject_applyHPAndHandleSpecial_800E2FC;
+/* register form: generated wrapper: sub_800ABC6 has no typed C interface yet */
+static inline call_sub_800ABC6_result_battleObject_applyHPAndHandleSpecial_800E2FC call_sub_800ABC6_battleObject_applyHPAndHandleSpecial_800E2FC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_800ABC6);
+    return (call_sub_800ABC6_result_battleObject_applyHPAndHandleSpecial_800E2FC){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1, r2; bool c, v; } call_battle_clearImpactSlot_result;
+/* register form: generated wrapper: battle_clearImpactSlot has no typed C interface yet */
+static inline call_battle_clearImpactSlot_result call_battle_clearImpactSlot(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_clearImpactSlot);
+    return (call_battle_clearImpactSlot_result){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Damage/heal a battle object. If special handling is requested and the opposing
+ * side's table entry is 0xBD, the HP change is turned into a special effect
+ * request instead of being applied: a value of hp + 0x1E0000 goes to sub_80E37D2,
+ * the effect is queued on the object's panel, the panel is processed, and the
+ * opponent's impact slot is cleared. Otherwise the HP is applied with a hit spark
+ * and sound.
+ * Returns 1 if the special path was taken, 0 if HP was applied normally. */
+static u32 apply_hp_and_handle_special(u32 hp, u32 checkSpecial, u32 savedR4, u32 obj) {
+    if (checkSpecial != 0) {
+        u32 opponent = LD8(obj + oBattleObject_Alliance) ^ 1;
+        call_getTable2036720EntryFields_802CE78_result_battleObject_applyHPAndHandleSpecial_800E2FC entry =
+            call_getTable2036720EntryFields_802CE78_battleObject_applyHPAndHandleSpecial_800E2FC(opponent);
+
+        if (entry.r0 == 0xBD) {
+            u32 panelX = LD8(obj + oBattleObject_PanelX);
+            u32 panelY = LD8(obj + oBattleObject_PanelY);
+            call_sub_80E37D2_result special =
+                call_sub_80E37D2(panelX, panelY, 0, entry.r3, savedR4, obj,
+                                 hp + (0x1E << 16), entry.r0);
+
+            call_battle_queueEffectRequest(LD8(obj + oBattleObject_Alliance), 1,
+                                           special.r0, special.r4, obj);
+
+            call_sub_800ABC6_battleObject_applyHPAndHandleSpecial_800E2FC(LD8(obj + oBattleObject_PanelX),
+                             LD8(obj + oBattleObject_PanelY));
+
+            call_battle_clearImpactSlot(LD8(obj + oBattleObject_Alliance) ^ 1);
+            return 1;
+        }
+    }
+
+    /* Normal path: apply the HP change, spawn a hit effect at the object's
+     * position (three words at +0x34), and play the hit sound. */
+    call_object_addHP(hp, obj);
+    call_spawn_t1_0x0_EffectObject_result spawned =
+        call_spawn_t1_0x0_EffectObject(LD32(obj + 0x34), LD32(obj + 0x38),
+                                       LD32(obj + 0x3C), 6);
+    call_PlaySoundEffect_battleObject_applyHPAndHandleSpecial_800E2FC(SOUND_UNK_8A, spawned.r2);
+    return 0;
+}
+
+/* battleObject_applyHPAndHandleSpecial_800E2FC(r0 = hp delta, r1 = check special,
+ *   r5 = battle object) -> r0 = 1 if special effect path taken, else 0.
+ * The original pushes/pops r4, r6, r7, so they are restored after the callees. */
+Next battleObject_applyHPAndHandleSpecial_800E2FC(void) {
+    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
+    R0 = apply_hp_and_handle_special(R0, R1, savedR4, R5);
+    R4 = savedR4;
+    R6 = savedR6;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
 /* ── calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE ── */
 /* calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_800E3BE(r4 = preserved, r5 = battle object):
  * Sums the five PanelDamage entries in the object's collision data, writes the sum to
@@ -3604,6 +3738,271 @@ Next IsR2BetweenR0AndR1(void) {
 
     R3 = (u32)result;
     R0 = (u32)result;
+    RETURN_TO_CALLER();
+}
+
+/* ── object_tickStatusEffectTimers_800E730 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_getFlag2 has no typed C interface yet */
+static inline u32 call_object_getFlag2(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag2);
+    return R0;
+}
+
+typedef struct { u32 r1; bool z, n; } call_battle_isPaused_result_object_tickStatusEffectTimers_800E730;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result_object_tickStatusEffectTimers_800E730 call_battle_isPaused_object_tickStatusEffectTimers_800E730(void) {
+    GUEST_CALL(battle_isPaused);
+    return (call_battle_isPaused_result_object_tickStatusEffectTimers_800E730){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2; } call_object_clearFlag_result;
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline call_object_clearFlag_result call_object_clearFlag(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag);
+    return (call_object_clearFlag_result){ R1, R2 };
+}
+
+/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
+static inline void call_object_clearFlag2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag2);
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_object_tickStatusEffectTimers_800E730(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r1, r2; } call_object_setFlag1_result;
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline call_object_setFlag1_result call_object_setFlag1(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+    return (call_object_setFlag1_result){ R1, R2 };
+}
+
+typedef struct { u32 r3, r4, r5, r6; } call_battle_spawnLinkedType4_result;
+/* register form: generated wrapper: battle_spawnLinkedType4 has no typed C interface yet */
+static inline call_battle_spawnLinkedType4_result call_battle_spawnLinkedType4(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battle_spawnLinkedType4);
+    return (call_battle_spawnLinkedType4_result){ R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r3, r5, r6; } call_battle_spawnLinkedObj3C_result;
+/* register form: generated wrapper: battle_spawnLinkedObj3C has no typed C interface yet */
+static inline call_battle_spawnLinkedObj3C_result call_battle_spawnLinkedObj3C(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battle_spawnLinkedObj3C);
+    return (call_battle_spawnLinkedObj3C_result){ R3, R5, R6 };
+}
+
+typedef struct { u32 r3, r5, r6; } call_battle_spawnParentLinkedObj6_result;
+/* register form: generated wrapper: battle_spawnParentLinkedObj6 has no typed C interface yet */
+static inline call_battle_spawnParentLinkedObj6_result call_battle_spawnParentLinkedObj6(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battle_spawnParentLinkedObj6);
+    return (call_battle_spawnParentLinkedObj6_result){ R3, R5, R6 };
+}
+
+/* Collision-data offsets of the "linked object" pointers for each status effect. */
+#define COLL_PARALYZE_OBJ_PTR  0x58   /* object spawned by battle_spawnLinkedType4 */
+#define COLL_FREEZE_OBJ_PTR    0x60   /* object spawned by battle_spawnLinkedObj3C */
+#define COLL_BUBBLE_OBJ_PTR    0x48   /* battle_spawnParentLinkedObj6, kind 0 */
+#define COLL_BLIND_OBJ_PTR     0x4C   /* battle_spawnParentLinkedObj6, kind 1 */
+
+/* Count a 16-bit timer down by one. Returns true while it is still running
+ * (the decremented value is > 0); the caller handles the expired case. */
+static bool count_down_timer(u32 timer_addr) {
+    s32 remaining = (s32)LD16(timer_addr) - 1;
+    ST16(timer_addr, (u16)remaining);
+    return remaining > 0;
+}
+
+/* Interrupt the object's current state with the given action: remember the
+ * current state as pending (unless one is already pending), switch action, reset phase. */
+static void enter_status_action(u32 obj, u8 action) {
+    if (LD32(obj + oBattleObject_PendingStateAction) == 0)
+        ST32(obj + oBattleObject_PendingStateAction,
+             LD32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized));
+    ST8(obj + oBattleObject_CurAction, action);
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+}
+
+/* Tick every status-effect timer of a battle object once per frame, applying
+ * newly requested effects (flags2) and clearing expired ones.
+ * spawn_r3/spawn_r4 are the caller's r3/r4, handed on to the spawn helpers.
+ * Returns the caller's r4 (restored on exit by the original). */
+static u32 tick_status_effect_timers(u32 spawn_r3, u32 spawn_r4, u32 obj) {
+    u32 caller_r4 = spawn_r4;
+    u32 requested = call_object_getFlag2(obj);
+    u32 coll = LD32(obj + oBattleObject_CollisionDataPtr);
+
+    if (!call_battle_isPaused_object_tickStatusEffectTimers_800E730().z)
+        return caller_r4;
+
+    /* --- Paralysis-type effect (flag 0x800, action 4) --- */
+    if (!count_down_timer(coll + oCollisionData_StatusEffectTimer1)) {
+        call_object_clearFlag(0x800, obj);
+        call_object_clearFlag2(8, obj);
+        ST16(coll + oCollisionData_StatusEffectTimer1, 0);
+    } else {
+        if (requested & 8) {
+            call_object_clearFlag2(0x88, obj);
+            enter_status_action(obj, 4);
+            ST16(coll + oCollisionData_StatusEffectTimer, 0);
+            ST16(coll + oCollisionData_HitInvulTimer, 0);
+            ST16(coll + oCollisionData_HitStunTimer, 0);
+        }
+        call_object_clearFlag(0x80018000, obj);
+        if (!(call_object_getFlag_object_tickStatusEffectTimers_800E730(obj) & 0x800)) {
+            call_object_setFlag1(0x800, obj);
+            enter_status_action(obj, 4);
+        }
+    }
+
+    /* --- Hit-invulnerability effect (flag 0x10000, action 6) --- */
+    bool skip_hitstun_tick = false;
+    if (!count_down_timer(coll + oCollisionData_HitInvulTimer)) {
+        call_object_clearFlag(0x10000, obj);
+        ST16(coll + oCollisionData_HitInvulTimer, 0);
+    } else {
+        if (requested & 0x10000) {
+            call_object_clearFlag2(0x30080, obj);
+            enter_status_action(obj, 6);
+            ST16(coll + oCollisionData_StatusEffectTimer, 0);
+            ST16(coll + oCollisionData_StatusEffectTimer1, 0);
+            ST16(coll + oCollisionData_HitStunTimer, 0);
+        }
+        call_object_clearFlag(0x80008000, obj);
+        if (!(call_object_getFlag_object_tickStatusEffectTimers_800E730(obj) & 0x10000)) {
+            call_object_setFlag1_result set = call_object_setFlag1(0x10000, obj);
+            enter_status_action(obj, 6);
+            if (LD32(coll + COLL_PARALYZE_OBJ_PTR) != 0) {
+                /* effect object already exists: skip the hit-stun countdown */
+                skip_hitstun_tick = true;
+            } else {
+                call_battle_spawnLinkedType4_result sp = call_battle_spawnLinkedType4(
+                    set.r1, set.r2, spawn_r3, spawn_r4, obj, coll + COLL_PARALYZE_OBJ_PTR);
+                spawn_r3 = sp.r3;
+                spawn_r4 = sp.r4;
+            }
+        }
+    }
+
+    /* --- Hit-stun effect (flag 0x80000000, action 7) --- */
+    bool skip_status_tick = false;
+    if (!skip_hitstun_tick && !count_down_timer(coll + oCollisionData_HitStunTimer)) {
+        call_object_clearFlag(0x80000000, obj);
+        ST16(coll + oCollisionData_HitStunTimer, 0);
+        ST32(coll + oCollisionData_StunSubTimer, 0);
+    } else {
+        if (requested & 0x20000) {
+            call_object_clearFlag2(0x20080, obj);
+            enter_status_action(obj, 7);
+            ST16(coll + oCollisionData_StatusEffectTimer, 0);
+            ST16(coll + oCollisionData_StatusEffectTimer1, 0);
+            ST16(coll + oCollisionData_HitInvulTimer, 0);
+        }
+        call_object_clearFlag(0x8000, obj);
+        if (!(call_object_getFlag_object_tickStatusEffectTimers_800E730(obj) & 0x80000000)) {
+            call_object_setFlag1_result set = call_object_setFlag1(0x80000000, obj);
+            enter_status_action(obj, 7);
+            if (LD32(coll + COLL_FREEZE_OBJ_PTR) != 0) {
+                skip_status_tick = true;
+            } else {
+                call_battle_spawnLinkedObj3C_result sp = call_battle_spawnLinkedObj3C(
+                    set.r1, set.r2, spawn_r3, spawn_r4, obj, coll + COLL_FREEZE_OBJ_PTR);
+                spawn_r3 = sp.r3;
+            }
+        }
+    }
+
+    /* --- Bubble-type effect (flag 0x8000) --- */
+    if (!skip_status_tick && !count_down_timer(coll + oCollisionData_StatusEffectTimer)) {
+        call_object_clearFlag(0x8000, obj);
+        call_object_clearFlag2(0x80, obj);
+        ST16(coll + oCollisionData_StatusEffectTimer, 0);
+        ST32(coll + oCollisionData_LastHitObjectPtr, 0);
+    } else {
+        if (requested & 0x80) {
+            call_object_clearFlag2(0x30088, obj);
+            ST16(coll + oCollisionData_StatusEffectTimer1, 0);
+            ST16(coll + oCollisionData_HitInvulTimer, 0);
+            ST16(coll + oCollisionData_HitStunTimer, 0);
+        }
+        call_object_setFlag1(0x8000, obj);
+        call_object_clearFlag_result clr = call_object_clearFlag(0x80010800, obj);
+        if (LD32(coll + COLL_BUBBLE_OBJ_PTR) == 0) {
+            call_battle_spawnParentLinkedObj6_result sp = call_battle_spawnParentLinkedObj6(
+                clr.r1, clr.r2, spawn_r3, 0, obj, coll + COLL_BUBBLE_OBJ_PTR);
+            spawn_r3 = sp.r3;
+        }
+    }
+
+    /* --- Effect with flag 0x4000 (request bit 0x40) --- */
+    if (!count_down_timer(coll + oCollisionData_StatusEffectTimer8)) {
+        call_object_clearFlag(0x4000, obj);
+        ST16(coll + oCollisionData_StatusEffectTimer8, 0);
+    } else if (requested & 0x40) {
+        call_object_clearFlag2(0x40, obj);
+        call_object_setFlag1(0x4000, obj);
+    }
+
+    /* --- Blindness (flag 0x2000, request bit 0x20) --- */
+    if (!count_down_timer(coll + oCollisionData_BlindTimer)) {
+        call_object_clearFlag(0x2000, obj);
+        ST16(coll + oCollisionData_BlindTimer, 0);
+        ST32(coll + COLL_BLIND_OBJ_PTR, 0);
+    } else if (requested & 0x20) {
+        call_object_clearFlag2(0x20, obj);
+        call_object_setFlag1_result set = call_object_setFlag1(0x2000, obj);
+        if (LD32(coll + COLL_BLIND_OBJ_PTR) == 0)
+            call_battle_spawnParentLinkedObj6(set.r1, set.r2, spawn_r3, 1, obj,
+                                              coll + COLL_BLIND_OBJ_PTR);
+    }
+
+    /* --- Invulnerability --- */
+    if (!count_down_timer(coll + oCollisionData_InvulnerabilityTimer)) {
+        call_object_clearFlag(8, obj);
+        ST16(coll + oCollisionData_InvulnerabilityTimer, 0);
+    } else {
+        call_object_setFlag1(OBJECT_FLAGS_INVULNERABLE, obj);
+    }
+
+    return caller_r4;
+}
+
+/* object_tickStatusEffectTimers_800E730(r3, r4, r5 = object) -> r4, r5 unchanged */
+Next object_tickStatusEffectTimers_800E730(void) {
+    /* register form: the spawn callees overwrite r6/r7, which the original restores by pop */
+    u32 saved_r6 = R6, saved_r7 = R7;
+    R4 = tick_status_effect_timers(R3, R4, R5);
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

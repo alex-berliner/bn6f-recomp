@@ -2046,6 +2046,109 @@ Next scene_perFrame_paletteGroupRecordInit_8003E98(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_renderObjectSprites_8004218 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_recordPaletteCountToGroupSlot_80028C0 has no typed C interface yet */
+static inline void call_sprite_recordPaletteCountToGroupSlot_80028C0_battle_renderObjectSprites_8004218(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sprite_recordPaletteCountToGroupSlot_80028C0);
+}
+
+/* Object table walked by the battle renderer: a count byte and a list of object pointers. */
+#define OBJ_FLAG_VISIBLE     0x02   /* fully drawn: project, load gfx, queue frame pieces */
+#define OBJ_FLAG_PROJECT     0x01   /* hidden but still projected/culled */
+#define OBJ_SPRITE_OFFSET    0x34   /* projection data inside the object */
+#define OBJ_FRAME_OFFSET     0x90   /* frame/piece data inside the object */
+#define FRAME_PIECE_PTR      0x24   /* cleared when the object is not drawn */
+
+/* Save/restore of the registers the original's epilogue restores (r4-r9, r12). */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r12; } SavedRegs;
+
+static SavedRegs save_regs(void) {
+    /* register form: snapshot of the callee-saved registers the original restores on exit */
+    SavedRegs s = { R4, R5, R6, R7, R8, R9, R12 };
+    return s;
+}
+
+static void restore_regs(SavedRegs s) {
+    /* register form: the original pops these back, undoing whatever the callees left there */
+    R4 = s.r4; R5 = s.r5; R6 = s.r6; R7 = s.r7; R8 = s.r8; R9 = s.r9; R12 = s.r12;
+}
+
+/* Project/cull a hidden object. Returns r3 as the callee leaves it. */
+static u32 project_and_cull(u32 obj, u32 flags, u32 r3) {
+    /* register form: called through a code address, takes the object in r5 and its
+       r3 result survives to the caller's outputs */
+    SavedRegs saved = save_regs();
+    R0 = obj + OBJ_SPRITE_OFFSET;
+    R1 = A_sprite_projectAndCull + 1;
+    R2 = flags;
+    R3 = r3;
+    R5 = obj;
+    GUEST_CALL_ADDR(A_sprite_projectAndCull + 1);
+    u32 r3_out = R3;
+    restore_regs(saved);
+    return r3_out;
+}
+
+/* Fully draw a visible object: project it, make its graphics resident and queue its
+ * frame pieces. Returns r3 as the last callee leaves it. */
+static u32 draw_visible_object(u32 obj, u32 flags) {
+    /* register form: called through code addresses, the object is passed in r5 (kept
+       across the first two calls) and the final r3 survives to the caller's outputs */
+    SavedRegs saved = save_regs();
+    R0 = obj + OBJ_SPRITE_OFFSET;
+    R1 = A_sprite_projectAndCull + 1;
+    R2 = flags;
+    R3 = 2;
+    R5 = obj;
+    GUEST_CALL_ADDR(A_sprite_projectAndCull + 1);
+
+    R0 = 3;
+    R1 = A_sprite_ensureGfxResident + 1;
+    GUEST_CALL_ADDR(A_sprite_ensureGfxResident + 1);
+
+    R0 = 2;
+    R1 = 0x40;
+    R2 = A_sprite_queueFramePieces + 1;
+    R5 = obj + OBJ_FRAME_OFFSET;
+    GUEST_CALL_ADDR(A_sprite_queueFramePieces + 1);
+    u32 r3_out = R3;
+    restore_regs(saved);
+    return r3_out;
+}
+
+/* Render every battle object in the list, then record the palette count for group 3.
+ * Returns the r3 value the original leaves behind (entry r3 if the list is empty). */
+static u32 render_object_sprites(u32 r3) {
+    s32 count = LD8(A_dword_203CA7C);
+    u32 entry = A_dword_203A010;
+
+    for (s32 i = 0; i < count; i++, entry += 4) {
+        u32 obj = LD32(entry);
+        u32 flags = LD8(obj);
+
+        if (flags & OBJ_FLAG_VISIBLE) {
+            r3 = draw_visible_object(obj, flags);
+        } else {
+            /* not drawn this frame: drop its queued frame pieces */
+            ST32(obj + OBJ_FRAME_OFFSET + FRAME_PIECE_PTR, 0);
+            r3 = 1;
+            if (flags & OBJ_FLAG_PROJECT)
+                r3 = project_and_cull(obj, flags, 1);
+        }
+    }
+
+    call_sprite_recordPaletteCountToGroupSlot_80028C0_battle_renderObjectSprites_8004218(3);
+    return r3;
+}
+
+/* battle_renderObjectSprites_8004218(r3 passed through if no objects) -> r3 */
+Next battle_renderObjectSprites_8004218(void) {
+    R3 = render_object_sprites(R3);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_finalizeBattleSpriteGroupQueue_8004298 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_recordPaletteCountToGroupSlot_80028C0 has no typed C interface yet */
@@ -2066,6 +2169,107 @@ static void finalize_battle_sprite_group_queue(void) {
  *   preserved: - */
 Next sprite_finalizeBattleSpriteGroupQueue_8004298(void) {
     finalize_battle_sprite_group_queue();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_updateSprites_8004510 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_sprite_recordPaletteCountToGroupSlot_80028C0_result_battle_updateSprites_8004510;
+/* register form: generated wrapper: sprite_recordPaletteCountToGroupSlot_80028C0 has no typed C interface yet */
+static inline call_sprite_recordPaletteCountToGroupSlot_80028C0_result_battle_updateSprites_8004510 call_sprite_recordPaletteCountToGroupSlot_80028C0_battle_updateSprites_8004510(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sprite_recordPaletteCountToGroupSlot_80028C0);
+    return (call_sprite_recordPaletteCountToGroupSlot_80028C0_result_battle_updateSprites_8004510){ R2 };
+}
+
+/* Sprite list of the battle scene: a count byte and an array of sprite pointers. */
+#define BATTLE_SPRITE_COUNT      A_byte_2036830
+#define BATTLE_SPRITE_LIST       A_byte_203F750
+
+/* Bits of the sprite's first byte */
+#define SPRITE_FLAG_PROJECT      0x01   /* only project/cull the sprite */
+#define SPRITE_FLAG_DRAW         0x02   /* project, load gfx and queue the frame pieces */
+
+#define SPRITE_FRAME_OFFSET      0x80   /* frame-piece block inside the sprite */
+#define SPRITE_POSITION_OFFSET   0x34   /* projection data inside the sprite */
+#define FRAME_PIECE_COUNT_OFFSET 0x24   /* within the frame-piece block */
+
+/* register form: sprite_projectAndCull is reached through a code address (bx r1) and reads
+ * r5 = sprite; r4-r9 and r12 are restored as the original's push/pop restores them. */
+static void project_and_cull_battle_updateSprites_8004510(u32 sprite) {
+    u32 s4 = R4, s5 = R5, s6 = R6, s7 = R7, s8 = R8, s9 = R9, s12 = R12;
+    R0 = sprite + SPRITE_POSITION_OFFSET;
+    R5 = sprite;
+    GUEST_CALL_ADDR(A_sprite_projectAndCull + 1);
+    R4 = s4; R5 = s5; R6 = s6; R7 = s7; R8 = s8; R9 = s9; R12 = s12;
+}
+
+/* register form: sprite_ensureGfxResident is reached through a code address (bx r1) and
+ * reads r5 = sprite; r4-r9 and r12 are restored as the original's push/pop does. */
+static void ensure_gfx_resident(u32 sprite) {
+    u32 s4 = R4, s5 = R5, s6 = R6, s7 = R7, s8 = R8, s9 = R9, s12 = R12;
+    R0 = 4;
+    R5 = sprite;
+    GUEST_CALL_ADDR(A_sprite_ensureGfxResident + 1);
+    R4 = s4; R5 = s5; R6 = s6; R7 = s7; R8 = s8; R9 = s9; R12 = s12;
+}
+
+/* register form: sprite_queueFramePieces is reached through a code address (bx r2) and
+ * reads r5 = the sprite's frame-piece block; r4-r9 and r12 are restored as the
+ * original's push/pop does. */
+static void queue_frame_pieces(u32 sprite) {
+    u32 s4 = R4, s5 = R5, s6 = R6, s7 = R7, s8 = R8, s9 = R9, s12 = R12;
+    R0 = 2;
+    R1 = 0x40;
+    R5 = sprite + SPRITE_FRAME_OFFSET;
+    GUEST_CALL_ADDR(A_sprite_queueFramePieces + 1);
+    R4 = s4; R5 = s5; R6 = s6; R7 = s7; R8 = s8; R9 = s9; R12 = s12;
+}
+
+/* register form: r3 is an output of this function; when the last sprite was neither drawn
+ * nor projected, the original leaves the flag mask it last tested (1) there. */
+static void leave_r3(u32 value) {
+    R3 = value;
+}
+
+/* Walk the battle sprite list: drawable sprites are projected, loaded and queued for OAM;
+ * the others get their frame-piece count cleared and are only projected if asked to.
+ * Finally records the palette count for group slot 4. */
+static void update_battle_sprites(void) {
+    s32 remaining = (s32)LD8(BATTLE_SPRITE_COUNT);
+    u32 entry = BATTLE_SPRITE_LIST;
+    bool last_was_skipped = false;
+
+    while (--remaining >= 0) {
+        u32 sprite = LD32(entry);
+        u32 flags = LD8(sprite);
+
+        if (flags & SPRITE_FLAG_DRAW) {
+            project_and_cull_battle_updateSprites_8004510(sprite);
+            ensure_gfx_resident(sprite);
+            queue_frame_pieces(sprite);
+            last_was_skipped = false;
+        } else {
+            ST32(sprite + SPRITE_FRAME_OFFSET + FRAME_PIECE_COUNT_OFFSET, 0);
+            if (flags & SPRITE_FLAG_PROJECT) {
+                project_and_cull_battle_updateSprites_8004510(sprite);
+                last_was_skipped = false;
+            } else {
+                last_was_skipped = true;
+            }
+        }
+        entry += 4;
+    }
+
+    if (last_was_skipped)
+        leave_r3(SPRITE_FLAG_PROJECT);
+
+    call_sprite_recordPaletteCountToGroupSlot_80028C0_battle_updateSprites_8004510(4);
+}
+
+/* battle_updateSprites_8004510() */
+Next battle_updateSprites_8004510(void) {
+    update_battle_sprites();
     RETURN_TO_CALLER();
 }
 
@@ -2493,6 +2697,104 @@ static void update_overworld_map_objects(u32 toolkit) {
 /* TryUpdateEachOverworldMapObject_80048D2() */
 Next TryUpdateEachOverworldMapObject_80048D2(void) {
     update_overworld_map_objects(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── owMapObject_queueSprites_8004934 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_sprite_recordPaletteCountToGroupSlot_80028C0_result_owMapObject_queueSprites_8004934;
+/* register form: generated wrapper: sprite_recordPaletteCountToGroupSlot_80028C0 has no typed C interface yet */
+static inline call_sprite_recordPaletteCountToGroupSlot_80028C0_result_owMapObject_queueSprites_8004934 call_sprite_recordPaletteCountToGroupSlot_80028C0_owMapObject_queueSprites_8004934(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sprite_recordPaletteCountToGroupSlot_80028C0);
+    return (call_sprite_recordPaletteCountToGroupSlot_80028C0_result_owMapObject_queueSprites_8004934){ R2 };
+}
+
+#define OW_MAP_OBJECT_COUNT     0x38
+#define OW_MAP_OBJECT_SIZE      0x78
+#define OW_MAP_OBJECT_SPRITE    0x40   /* embedded sprite data block */
+#define OW_MAP_OBJECT_POSITION  0x0C   /* world coordinates for projection */
+
+#define OW_FLAG_ACTIVE_owMapObject_queueSprites_8004934   0x01   /* object exists: keep its screen projection updated */
+#define OW_FLAG_VISIBLE_owMapObject_queueSprites_8004934  0x02   /* object is drawn: project, load gfx and queue pieces */
+
+#define OW_SPRITE_GROUP  5
+
+typedef struct {
+    u32 r4, r5, r6, r7, r8, r9, r12;
+} PreservedRegs;
+
+/* register form: the original pushes r4-r9/r12 at entry and pops them at exit,
+ * because the callees reached through `bx` freely overwrite them */
+static PreservedRegs save_preserved_regs(void) {
+    PreservedRegs saved = { R4, R5, R6, R7, R8, R9, R12 };
+    return saved;
+}
+
+/* register form: write back the registers saved at entry (the original's pops) */
+static void restore_preserved_regs(PreservedRegs saved) {
+    R4 = saved.r4;
+    R5 = saved.r5;
+    R6 = saved.r6;
+    R7 = saved.r7;
+    R8 = saved.r8;
+    R9 = saved.r9;
+    R12 = saved.r12;
+}
+
+/* register form: indirect call `mov lr, pc; bx r1` to sprite_projectAndCull,
+ * which takes r0 = position and r5 = owning object */
+static void project_and_cull_owMapObject_queueSprites_8004934(u32 position, u32 object) {
+    R0 = position;
+    R5 = object;
+    GUEST_CALL_ADDR(A_sprite_projectAndCull + 1);
+}
+
+/* register form: indirect call `mov lr, pc; bx r1` to sprite_ensureGfxResident (r0 = group) */
+static void ensure_gfx_resident_owMapObject_queueSprites_8004934(u32 group) {
+    R0 = group;
+    GUEST_CALL_ADDR(A_sprite_ensureGfxResident + 1);
+}
+
+/* register form: indirect call `mov lr, pc; bx r2` to sprite_queueFramePieces,
+ * which takes r0 = mode, r1 = priority bits and r5 = sprite data */
+static void queue_frame_pieces_owMapObject_queueSprites_8004934(u32 mode, u32 priority, u32 sprite) {
+    R0 = mode;
+    R1 = priority;
+    R5 = sprite;
+    GUEST_CALL_ADDR(A_sprite_queueFramePieces + 1);
+}
+
+/* Walk every overworld map object. Visible ones are projected to the screen,
+ * have their graphics made resident and their frame pieces queued. Hidden
+ * ones get their sprite field at +0x24 cleared, and if they are still active
+ * their projection is updated anyway. Finally records the palette count for
+ * sprite group 5. Returns r2 as left by that last call. */
+static u32 queue_overworld_map_object_sprites(void) {
+    PreservedRegs saved = save_preserved_regs();
+    u32 object = A_eOverworldMapObjects;
+
+    for (int i = 0; i < OW_MAP_OBJECT_COUNT; i++, object += OW_MAP_OBJECT_SIZE) {
+        u8 flags = LD8(object);
+        if (flags & OW_FLAG_VISIBLE_owMapObject_queueSprites_8004934) {
+            project_and_cull_owMapObject_queueSprites_8004934(object + OW_MAP_OBJECT_POSITION, object);
+            ensure_gfx_resident_owMapObject_queueSprites_8004934(OW_SPRITE_GROUP);
+            queue_frame_pieces_owMapObject_queueSprites_8004934(2, 0x60, object + OW_MAP_OBJECT_SPRITE);
+        } else {
+            ST32(object + OW_MAP_OBJECT_SPRITE + 0x24, 0);
+            if (flags & OW_FLAG_ACTIVE_owMapObject_queueSprites_8004934)
+                project_and_cull_owMapObject_queueSprites_8004934(object + OW_MAP_OBJECT_POSITION, object);
+        }
+    }
+
+    u32 result = call_sprite_recordPaletteCountToGroupSlot_80028C0_owMapObject_queueSprites_8004934(OW_SPRITE_GROUP).r2;
+    restore_preserved_regs(saved);
+    return result;
+}
+
+/* owMapObject_queueSprites_8004934() -> r2 */
+Next owMapObject_queueSprites_8004934(void) {
+    R2 = queue_overworld_map_object_sprites();
     RETURN_TO_CALLER();
 }
 

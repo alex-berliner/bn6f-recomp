@@ -47,6 +47,211 @@ Next battle_runMainStep_800801C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_runVictorySequence_80081A4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result call_dispatch_801DACC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2; } call_flags_clearBits_eStruct2035280_801BED6_result;
+/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
+static inline call_flags_clearBits_eStruct2035280_801BED6_result call_flags_clearBits_eStruct2035280_801BED6(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
+    return (call_flags_clearBits_eStruct2035280_801BED6_result){ R2 };
+}
+
+/* register form: generated wrapper: battle_getStateByte0d_800A7E2 has no typed C interface yet */
+static inline u32 call_battle_getStateByte0d_800A7E2_battle_runVictorySequence_80081A4(void) {
+    GUEST_CALL(battle_getStateByte0d_800A7E2);
+    return R0;
+}
+
+typedef struct { u32 r5, r6, r7, r10; } call_battle_playerHPRegenTick_8014040_result;
+/* register form: generated wrapper: battle_playerHPRegenTick_8014040 has no typed C interface yet */
+static inline call_battle_playerHPRegenTick_8014040_result call_battle_playerHPRegenTick_8014040(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_playerHPRegenTick_8014040);
+    return (call_battle_playerHPRegenTick_8014040_result){ R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_battle_countOpponentActorsWithNameIdInRange_800A7A6_result_battle_runVictorySequence_80081A4;
+/* register form: generated wrapper: battle_countOpponentActorsWithNameIdInRange_800A7A6 has no typed C interface yet */
+static inline call_battle_countOpponentActorsWithNameIdInRange_800A7A6_result_battle_runVictorySequence_80081A4 call_battle_countOpponentActorsWithNameIdInRange_800A7A6_battle_runVictorySequence_80081A4(u32 r1, u32 r2) {
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battle_countOpponentActorsWithNameIdInRange_800A7A6);
+    return (call_battle_countOpponentActorsWithNameIdInRange_800A7A6_result_battle_runVictorySequence_80081A4){ R0, R3, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_battle_runVictorySequence_80081A4(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
+
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_runVictorySequence_80081A4(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r2, r3, r4, r5, r7, r10; bool c, v; } call_PlayMusic_result_battle_runVictorySequence_80081A4;
+/* register form: generated wrapper: PlayMusic has no typed C interface yet */
+static inline call_PlayMusic_result_battle_runVictorySequence_80081A4 call_PlayMusic_battle_runVictorySequence_80081A4(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlayMusic);
+    return (call_PlayMusic_result_battle_runVictorySequence_80081A4){ R2, R3, R4, R5, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1; } call_sub_800A8D4_result;
+/* register form: generated wrapper: sub_800A8D4 has no typed C interface yet */
+static inline call_sub_800A8D4_result call_sub_800A8D4(void) {
+    GUEST_CALL(sub_800A8D4);
+    return (call_sub_800A8D4_result){ R0, R1 };
+}
+
+typedef struct { u32 r0, r1, r2; } call_battle_getPhaseMode_800A152_result;
+/* register form: generated wrapper: battle_getPhaseMode_800A152 has no typed C interface yet */
+static inline call_battle_getPhaseMode_800A152_result call_battle_getPhaseMode_800A152(void) {
+    GUEST_CALL(battle_getPhaseMode_800A152);
+    return (call_battle_getPhaseMode_800A152_result){ R0, R1, R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_dispatchKindEffect_801E792_result_battle_runVictorySequence_80081A4;
+/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
+static inline call_battle_dispatchKindEffect_801E792_result_battle_runVictorySequence_80081A4 call_battle_dispatchKindEffect_801E792_battle_runVictorySequence_80081A4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_dispatchKindEffect_801E792);
+    return (call_battle_dispatchKindEffect_801E792_result_battle_runVictorySequence_80081A4){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_runVictorySequence_80081A4;
+/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
+static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_runVictorySequence_80081A4 call_comm_checkCrossNetBattleReady_801E754_battle_runVictorySequence_80081A4(void) {
+    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
+    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_runVictorySequence_80081A4){ R0, R1, R2 };
+}
+
+typedef struct { u32 r1; } call_eStruct200A008_setUnk02_result_battle_runVictorySequence_80081A4;
+/* register form: generated wrapper: eStruct200A008_setUnk02 has no typed C interface yet */
+static inline call_eStruct200A008_setUnk02_result_battle_runVictorySequence_80081A4 call_eStruct200A008_setUnk02_battle_runVictorySequence_80081A4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct200A008_setUnk02);
+    return (call_eStruct200A008_setUnk02_result_battle_runVictorySequence_80081A4){ R1 };
+}
+
+/* Frame countdown values stored at obj+8 (halfword) once the victory sequence starts. */
+#define VICTORY_TIMER_SHORT 0x5E
+#define VICTORY_TIMER_LONG  0x66
+
+/* Range of opponent name IDs that skip the victory jingle. */
+#define VICTORY_NAMEID_MIN 0x173
+#define VICTORY_NAMEID_MAX 0x17E
+
+#define VICTORY_FLAGS 0xE4C53
+
+/* First frame of the victory sequence: stop the battle, mark the loser side,
+ * pick and play the winner jingle, arm the countdown and dispatch the
+ * win-kind effect. */
+static void start_victory_sequence(u32 obj, u32 toolkit) {
+    call_dispatch_801DACC(VICTORY_FLAGS);
+    call_flags_clearBits_eStruct2035280_801BED6(VICTORY_FLAGS);
+    call_battle_playerHPRegenTick_8014040(call_battle_getStateByte0d_800A7E2_battle_runVictorySequence_80081A4());
+
+    /* The player's opponent lost: loser side = player side value. */
+    u32 battleState = LD32(toolkit + oToolkit_BattleStatePtr);
+    ST8(battleState + oBattleState_LoserSide, LD8(battleState + oBattleState_PlayerSide));
+    ST8(obj + 3, 4);
+
+    /* Certain opponents: no jingle, just the long countdown. */
+    if (call_battle_countOpponentActorsWithNameIdInRange_800A7A6_battle_runVictorySequence_80081A4(VICTORY_NAMEID_MIN,
+                                                                 VICTORY_NAMEID_MAX).r0 != 0) {
+        ST16(obj + 8, VICTORY_TIMER_LONG);
+        return;
+    }
+
+    u32 song;
+    u32 timer;
+    u32 mode = call_GetBattleMode_battle_runVictorySequence_80081A4();
+    if (mode == 4 || mode == 5 || mode == 8) {
+        song = SONG_WINNER_0;
+        timer = VICTORY_TIMER_SHORT;
+    } else if (call_GetBattleEffects_battle_runVictorySequence_80081A4() & 2) {
+        song = 0x19;
+        timer = VICTORY_TIMER_SHORT;
+    } else {
+        song = SONG_WINNER_1;
+        timer = VICTORY_TIMER_LONG;
+    }
+
+    call_PlayMusic_result_battle_runVictorySequence_80081A4 music = call_PlayMusic_battle_runVictorySequence_80081A4(song, song);
+    ST16(obj + 8, timer);
+
+    /* Choose the effect kind; r1/r2 reaching the dispatcher are whatever the
+     * last callee left there, as in the original. */
+    u32 kind = 4;
+    u32 argR1;
+    u32 argR2;
+    if (call_GetBattleEffects_battle_runVictorySequence_80081A4() & 8) {
+        call_sub_800A8D4_result sub = call_sub_800A8D4();
+        kind = sub.r0;
+        argR1 = sub.r1;
+        argR2 = music.r2;
+    } else {
+        call_battle_getPhaseMode_800A152_result phase = call_battle_getPhaseMode_800A152();
+        if (phase.r0 == 7)
+            kind = 0x14;
+        argR1 = phase.r1;
+        argR2 = phase.r2;
+    }
+
+    call_battle_dispatchKindEffect_801E792_battle_runVictorySequence_80081A4(kind, argR1, argR2, music.r3, music.r4,
+                                           obj, kind, music.r7);
+}
+
+/* Per-frame victory handler: start the sequence on the first frame, then
+ * count down; when the timer runs out (and no CrossNet sync is pending)
+ * end the battle. */
+static void run_victory_sequence(u32 obj, u32 toolkit) {
+    if (LD8(obj + 3) == 0)
+        start_victory_sequence(obj, toolkit);
+
+    ST16(obj + 8, (u16)(LD16(obj + 8) - 1));
+
+    if (call_comm_checkCrossNetBattleReady_801E754_battle_runVictorySequence_80081A4().r0 != 0)
+        return;
+    if ((s32)LDS16(obj + 8) > 0)
+        return;
+
+    ST8(obj + 4, 1);
+    ST8(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_BattleEndSubState, 1);
+    call_eStruct200A008_setUnk02_battle_runVictorySequence_80081A4(0);
+}
+
+/* battle_runVictorySequence_80081A4(r5 = battle object, r10 = toolkit).
+ * The original saves and restores r4/r6 (push/pop), so the adapter does too. */
+Next battle_runVictorySequence_80081A4(void) {
+    u32 savedR4 = R4;
+    u32 savedR6 = R6;
+    run_victory_sequence(R5, R10);
+    R4 = savedR4;
+    R6 = savedR6;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_runLoserSequence_800825A ── */
 /* battle_runLoserSequence_800825A: once-per-frame update of the post-battle wait state.
  * controller: block with the oEndCtrl_* fields; toolkit: Toolkit holding the
@@ -1136,6 +1341,198 @@ static void battle_sub_phase_step(u32 state, u32 r2, u32 r4, u32 r6, u32 r7) {
 /* sub_8009338: r5 = battle state; r2 r4 r6 r7 passed through to the sub-phase update. */
 Next sub_8009338(void) {
     battle_sub_phase_step(R5, R2, R4, R6, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_stepRunAndDecideResult_800938A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5; } call_clearDword_203CA70Record_80084C0_result;
+/* register form: generated wrapper: clearDword_203CA70Record_80084C0 has no typed C interface yet */
+static inline call_clearDword_203CA70Record_80084C0_result call_clearDword_203CA70Record_80084C0(void) {
+    GUEST_CALL(clearDword_203CA70Record_80084C0);
+    return (call_clearDword_203CA70Record_80084C0_result){ R2, R3, R5 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_runMainStep_800801C_result;
+/* register form: generated wrapper: battle_runMainStep_800801C has no typed C interface yet */
+static inline call_battle_runMainStep_800801C_result call_battle_runMainStep_800801C(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_runMainStep_800801C);
+    return (call_battle_runMainStep_800801C_result){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9; } call_someChipHandValidationHappensHere_800B090_result;
+/* register form: generated wrapper: someChipHandValidationHappensHere_800B090 has no typed C interface yet */
+static inline call_someChipHandValidationHappensHere_800B090_result call_someChipHandValidationHappensHere_800B090(void) {
+    GUEST_CALL(someChipHandValidationHappensHere_800B090);
+    return (call_someChipHandValidationHappensHere_800B090_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r1; } call_eStruct200A008_setUnk03_result;
+/* register form: generated wrapper: eStruct200A008_setUnk03 has no typed C interface yet */
+static inline call_eStruct200A008_setUnk03_result call_eStruct200A008_setUnk03(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct200A008_setUnk03);
+    return (call_eStruct200A008_setUnk03_result){ R1 };
+}
+
+/* register form: generated wrapper: setTwoStructs_800A840 has no typed C interface yet */
+static inline void call_setTwoStructs_800A840(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(setTwoStructs_800A840);
+}
+
+typedef struct { u32 r0, r2, r3, r5, r6, r7; bool c, v; } call_battle_bustingLevelCategoryForEffect_800AF84_result;
+/* register form: generated wrapper: battle_bustingLevelCategoryForEffect_800AF84 has no typed C interface yet */
+static inline call_battle_bustingLevelCategoryForEffect_800AF84_result call_battle_bustingLevelCategoryForEffect_800AF84(u32 r4, u32 r6, u32 r7) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_bustingLevelCategoryForEffect_800AF84);
+    return (call_battle_bustingLevelCategoryForEffect_800AF84_result){ R0, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: eStruct200A008_setUnk00 has no typed C interface yet */
+static inline void call_eStruct200A008_setUnk00(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct200A008_setUnk00);
+}
+
+typedef struct { u32 r3, r6, r7; bool v; } call_sub_800B6F2_result;
+/* register form: generated wrapper: sub_800B6F2 has no typed C interface yet */
+static inline call_sub_800B6F2_result call_sub_800B6F2(void) {
+    GUEST_CALL(sub_800B6F2);
+    return (call_sub_800B6F2_result){ R3, R6, R7, OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_battle_stepRunAndDecideResult_800938A(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
+
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_stepRunAndDecideResult_800938A(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r5; bool c, v; } call_battle_comparePhaseToCustCharge_result_battle_stepRunAndDecideResult_800938A;
+/* register form: generated wrapper: battle_comparePhaseToCustCharge has no typed C interface yet */
+static inline call_battle_comparePhaseToCustCharge_result_battle_stepRunAndDecideResult_800938A call_battle_comparePhaseToCustCharge_battle_stepRunAndDecideResult_800938A(void) {
+    GUEST_CALL(battle_comparePhaseToCustCharge);
+    return (call_battle_comparePhaseToCustCharge_result_battle_stepRunAndDecideResult_800938A){ R0, R1, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Values written to oBattleState_Index_01 when the battle step ends */
+#define BATTLE_INDEX_CHIP_HAND_RESULT   0x08  /* chip-hand validation returned 6 */
+#define BATTLE_INDEX_FULL_SYNCHRO       0x10
+#define BATTLE_INDEX_DEFAULT_RESULT     0x14
+#define BATTLE_INDEX_MODE_4_RESULT      0x18
+#define BATTLE_INDEX_MODE_5_RESULT      0x1C
+#define BATTLE_INDEX_MODE_8_RESULT      0x20
+
+/* Leave the battle step: set the next state index and reset phase + init flag. */
+static void leave_battle_step(u32 state, u32 next_index) {
+    ST8(state + oBattleState_Index_01, next_index);
+    ST16(state + oBattleState_StatePhaseAndInitFlag, 0);
+}
+
+/* With battle effect 0x400 set, the result depends on the custom gauge:
+ * comparePhaseToCustCharge returning 0 or 2 gives the default result. */
+static u32 index_after_cust_charge_check(u32 effects) {
+    if ((effects & 0x400) == 0)
+        return BATTLE_INDEX_FULL_SYNCHRO;
+    u32 cmp = call_battle_comparePhaseToCustCharge_battle_stepRunAndDecideResult_800938A().r0;
+    if (cmp == 0 || cmp == 2)
+        return BATTLE_INDEX_DEFAULT_RESULT;
+    return BATTLE_INDEX_FULL_SYNCHRO;
+}
+
+/* Record the busting level category for this outcome (1 or 2). */
+static void record_busting_level(u32 state, u32 outcome, u32 r4, u32 r6, u32 r7) {
+    call_setTwoStructs_800A840(outcome);
+    u32 category = call_battle_bustingLevelCategoryForEffect_800AF84(r4, r6, r7).r0;
+    ST8(state + oBattleState_BustingLevelCategory, category);
+    call_eStruct200A008_setUnk00(category);
+}
+
+/* Outcome 1: pick the next state index from the battle mode and effects. */
+static u32 next_index_outcome1(void) {
+    call_sub_800B6F2();
+    u32 mode = call_GetBattleMode_battle_stepRunAndDecideResult_800938A();
+    if (mode == 4)
+        return BATTLE_INDEX_MODE_4_RESULT;
+    if (mode == 5)
+        return BATTLE_INDEX_MODE_5_RESULT;
+    if (mode == 8)
+        return BATTLE_INDEX_MODE_8_RESULT;
+    if ((call_GetBattleEffects_battle_stepRunAndDecideResult_800938A() & 2) == 0)
+        return BATTLE_INDEX_DEFAULT_RESULT;
+    return index_after_cust_charge_check(call_GetBattleEffects_battle_stepRunAndDecideResult_800938A());
+}
+
+/* Outcome 2: needs battle effects 8 and 2 for anything but the default result. */
+static u32 next_index_outcome2(void) {
+    u32 effects = call_GetBattleEffects_battle_stepRunAndDecideResult_800938A();
+    if ((effects & 8) == 0 || (effects & 2) == 0)
+        return BATTLE_INDEX_DEFAULT_RESULT;
+    return index_after_cust_charge_check(effects);
+}
+
+/* Run one main battle step and, once the chip-hand validation reports an
+ * outcome, decide the next battle state. Returns the final r2: the chosen
+ * state index, or what the validation left in r2 when nothing was decided
+ * here (outcome 0 or 6). */
+static u32 step_run_and_decide_result(u32 state, u32 r2, u32 r3, u32 r4,
+                                      u32 r6, u32 r7) {
+    if (LD8(state + oBattleState_SubPhaseInitFlag) == 0) {
+        call_clearDword_203CA70Record_80084C0_result cleared =
+            call_clearDword_203CA70Record_80084C0();
+        r2 = cleared.r2;
+        r3 = cleared.r3;
+        ST8(state + oBattleState_SubPhaseInitFlag, 4);
+    }
+
+    call_battle_runMainStep_800801C(r2, r3, r4, r6, r7);
+
+    call_someChipHandValidationHappensHere_800B090_result chip =
+        call_someChipHandValidationHappensHere_800B090();
+    u32 outcome = chip.r0;
+
+    if (outcome == 6) {
+        leave_battle_step(state, BATTLE_INDEX_CHIP_HAND_RESULT);
+        return chip.r2;
+    }
+    if (outcome == 0)
+        return chip.r2;   /* battle still running */
+
+    call_eStruct200A008_setUnk03(LD8(state + oBattleState_BattlePhase));
+
+    u32 next_index;
+    if (outcome == 1) {
+        record_busting_level(state, 1, chip.r4, chip.r6, chip.r7);
+        next_index = next_index_outcome1();
+    } else if (outcome == 2) {
+        record_busting_level(state, 2, chip.r4, chip.r6, chip.r7);
+        next_index = next_index_outcome2();
+    } else {
+        next_index = BATTLE_INDEX_DEFAULT_RESULT;
+    }
+
+    leave_battle_step(state, next_index);
+    return next_index;
+}
+
+/* battle_stepRunAndDecideResult_800938A(r5 = battle state, r2 r3 r4 r6 r7 passed on) -> r2 */
+Next battle_stepRunAndDecideResult_800938A(void) {
+    u32 saved_r4 = R4;   /* the original pushes/pops r4 around its calls */
+    R2 = step_run_and_decide_result(R5, R2, R3, R4, R6, R7);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -4022,6 +4419,74 @@ Next sub_800AE54(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── handleVariableDamageChip_800AEE8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool c, v; } call_getChip8021DA8_result_handleVariableDamageChip_800AEE8;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_handleVariableDamageChip_800AEE8 call_getChip8021DA8_handleVariableDamageChip_800AEE8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_handleVariableDamageChip_800AEE8){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_battle_chipEffectDispatcher_80109A4_result;
+/* register form: generated wrapper: battle_chipEffectDispatcher_80109A4 has no typed C interface yet */
+static inline call_battle_chipEffectDispatcher_80109A4_result call_battle_chipEffectDispatcher_80109A4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_chipEffectDispatcher_80109A4);
+    return (call_battle_chipEffectDispatcher_80109A4_result){ R0, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Per-side chip selection buffers: side 0 at byte_20349C0, side 1 0x50 bytes later.
+ * Byte 0 is the index of the current chip; the halfword list of chip ids starts at +2.
+ * The damage value for each entry is stored 0xC bytes after its chip id. */
+#define CHIP_SELECT_SIDE_STRIDE   0x50
+#define CHIP_SELECT_IDS_OFFSET    2
+#define CHIP_SELECT_DAMAGE_OFFSET 0xC
+#define CHIPDATA_FLAGS_OFFSET     9
+#define CHIPFLAG_VARIABLE_DAMAGE  0x80
+
+/* If the side's current chip has variable damage, compute its damage through the
+ * chip effect dispatcher and store it in the selection buffer. */
+static void update_variable_damage_for_side(u32 side) {
+    u32 buffer = A_byte_20349C0 + side * CHIP_SELECT_SIDE_STRIDE;
+    u32 slot = buffer + CHIP_SELECT_IDS_OFFSET + LD8(buffer) * 2;
+    u32 chip_id = LD16(slot);
+
+    u32 chip_data = call_getChip8021DA8_handleVariableDamageChip_800AEE8(chip_id).r0;
+    if ((LD8(chip_data + CHIPDATA_FLAGS_OFFSET) & CHIPFLAG_VARIABLE_DAMAGE) == 0)
+        return;
+
+    /* register form: the dispatcher hands back its incoming r5 (and r4/r6) on some
+     * paths and the original stores the damage through that r5, so the registers
+     * must hold the buffer, entry address and chip id across the call as they do
+     * in the original. The adapter restores them afterwards. */
+    R4 = buffer;
+    R5 = slot;
+    R6 = chip_id;
+    call_battle_chipEffectDispatcher_80109A4_result result =
+        call_battle_chipEffectDispatcher_80109A4(chip_id, side);
+    ST16(result.r5 + CHIP_SELECT_DAMAGE_OFFSET, result.r0);
+}
+
+/* Refresh the damage of variable-damage chips selected by both sides. */
+static void handle_variable_damage_chips(void) {
+    update_variable_damage_for_side(0);
+    update_variable_damage_for_side(1);
+}
+
+/* handleVariableDamageChip_800AEE8(r10 = toolkit) ; r8-r12 are left by the dispatcher,
+ * r4-r6 are saved and restored like the original's push/pop. */
+Next handleVariableDamageChip_800AEE8(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
+    handle_variable_damage_chips();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_bustingLevelCategoryForEffect_800AF84 ── */
 /* battle_bustingLevelCategoryForEffect_800AF84: choose a battle-mode pair and hand it to sub_800AC20.
  *
@@ -4058,6 +4523,111 @@ Next battle_bustingLevelCategoryForEffect_800AF84(void) {
     }
 
     GUEST_CALL(sub_800AC20);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_canUseChip_800AFBA ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_canUseChip_800AFBA(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r0; } call_TestBattleFlag_0x40_result_battle_canUseChip_800AFBA;
+/* register form: generated wrapper: TestBattleFlag_0x40 has no typed C interface yet */
+static inline call_TestBattleFlag_0x40_result_battle_canUseChip_800AFBA call_TestBattleFlag_0x40_battle_canUseChip_800AFBA(void) {
+    GUEST_CALL(TestBattleFlag_0x40);
+    return (call_TestBattleFlag_0x40_result_battle_canUseChip_800AFBA){ R0 };
+}
+
+typedef struct { u32 r0, r2; } call_getChip8021DA8_result_battle_canUseChip_800AFBA;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_battle_canUseChip_800AFBA call_getChip8021DA8_battle_canUseChip_800AFBA(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_battle_canUseChip_800AFBA){ R0, R2 };
+}
+
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_result_battle_canUseChip_800AFBA;
+/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_result_battle_canUseChip_800AFBA call_GetBattleNaviStatsByte_battle_canUseChip_800AFBA(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetBattleNaviStatsByte);
+    return (call_GetBattleNaviStatsByte_result_battle_canUseChip_800AFBA){ R0, R6 };
+}
+
+typedef struct { bool z, n; } call_encryption_testPack_8006e84_result;
+/* register form: generated wrapper: encryption_testPack_8006e84 has no typed C interface yet */
+static inline call_encryption_testPack_8006e84_result call_encryption_testPack_8006e84(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(encryption_testPack_8006e84);
+    return (call_encryption_testPack_8006e84_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Chip codes (bits 9+) that skip the per-chip stat limit check */
+#define CHIP_CODE_SKIP_LIMIT_A  0x1B
+#define CHIP_CODE_SKIP_LIMIT_B  0x1C
+#define CHIP_ID_MASK_battle_canUseChip_800AFBA            0x1FF
+#define CHIP_ID_COUNT           0x19B   /* ids at or above this skip the pack test */
+#define BATTLE_EFFECT_BIT_8_battle_canUseChip_800AFBA     0x08
+
+typedef struct {
+    u32 flag_value;   /* value whose N/Z flags give the result (Z set = usable) */
+    u32 effect_bits;  /* (battle effect 8 ? 1 : 0) | TestBattleFlag_0x40 (left in r0) */
+} CanUseChipResult;
+
+/* Decide whether the chip (id | code << 9) may be used in battle.
+ * Z set: usable. Chips of limit type 1 or 2 are blocked when the navi's
+ * stat byte (0xA + type) is below the limit in dword_20367E0[type]. Chips
+ * with an id below 0x19B also need to be in the pack. */
+static CanUseChipResult can_use_chip(u32 chip, u32 toolkit) {
+    CanUseChipResult result;
+    u32 effect_bits = 0;
+
+    if (call_GetBattleEffects_battle_canUseChip_800AFBA() & BATTLE_EFFECT_BIT_8_battle_canUseChip_800AFBA)
+        effect_bits = 1;
+    effect_bits |= call_TestBattleFlag_0x40_battle_canUseChip_800AFBA().r0;
+    result.effect_bits = effect_bits;
+
+    u32 code = chip >> 9;
+    u32 chip_id = chip & CHIP_ID_MASK_battle_canUseChip_800AFBA;
+
+    if (code != CHIP_CODE_SKIP_LIMIT_A && code != CHIP_CODE_SKIP_LIMIT_B) {
+        u32 chip_data = call_getChip8021DA8_battle_canUseChip_800AFBA(chip_id).r0;
+        u32 limit_type = LD8(chip_data + 7);
+        if (limit_type == 1 || limit_type == 2) {
+            u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+            u32 side = LD8(battle_state + oBattleState_PlayerSide);
+            u32 stat = call_GetBattleNaviStatsByte_battle_canUseChip_800AFBA(side, 0xA + limit_type).r0;
+            u32 limit = LD8(A_dword_20367E0 + limit_type);
+            if ((s32)limit > (s32)stat) {
+                result.flag_value = 0;   /* original ends with cmp r0, r0: Z set */
+                return result;
+            }
+        }
+    }
+
+    if ((s32)chip_id >= CHIP_ID_COUNT) {
+        result.flag_value = 0;           /* cmp r0, r0: Z set */
+        return result;
+    }
+
+    call_encryption_testPack_8006e84_result pack = call_encryption_testPack_8006e84(chip_id);
+    result.flag_value = pack.z ? 0u : (pack.n ? 0x80000000u : 1u);
+    return result;
+}
+
+/* battle_canUseChip_800AFBA(r0 = chip, r10 = toolkit) -> Z set if usable; r1-r7 preserved */
+Next battle_canUseChip_800AFBA(void) {
+    u32 saved_r1 = R1, saved_r2 = R2, saved_r6 = R6;   /* original pushes/pops r1-r7 */
+    CanUseChipResult result = can_use_chip(R0, R10);
+    R0 = result.effect_bits;
+    R1 = saved_r1;
+    R2 = saved_r2;
+    R6 = saved_r6;
+    SET_FLAGS_NZ(result.flag_value);
     RETURN_TO_CALLER();
 }
 
