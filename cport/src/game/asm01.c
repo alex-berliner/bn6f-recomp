@@ -278,6 +278,105 @@ Next eStruct200BC30_dispatchStateHandler_801FEEE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_801FF18 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool v; } call_input_recordStateChangeForEntry_800A0D6_result;
+/* register form: generated wrapper: input_recordStateChangeForEntry_800A0D6 has no typed C interface yet */
+static inline call_input_recordStateChangeForEntry_800A0D6_result call_input_recordStateChangeForEntry_800A0D6(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(input_recordStateChangeForEntry_800A0D6);
+    return (call_input_recordStateChangeForEntry_800A0D6_result){ R2, R3, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r4, r5; bool c, v; } call_link_getSlotState_803F740_result;
+/* register form: generated wrapper: link_getSlotState_803F740 has no typed C interface yet */
+static inline call_link_getSlotState_803F740_result call_link_getSlotState_803F740(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(link_getSlotState_803F740);
+    return (call_link_getSlotState_803F740_result){ R0, R2, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: net_isLinkConnected_803EA2C has no typed C interface yet */
+static inline u32 call_net_isLinkConnected_803EA2C(void) {
+    GUEST_CALL(net_isLinkConnected_803EA2C);
+    return R0;
+}
+
+/* Battle-link per-frame exchange: when the mode is 2, handle both players'
+ * received packets, then record our own held buttons, state flags and slot
+ * state in the outgoing packet. r2/r3 are left behind by the callees. */
+static void battle_link_exchange(u32 mode, u32 toolkit) {
+    u32 linkState, recvBase, battleState, transferBuf, info, held, idx, counter;
+
+    if (mode != 2)
+        return;
+
+    linkState = A_eStruct203F7D8;
+    recvBase = A_unk_20399F0;
+    battleState = LD32(toolkit + oToolkit_BattleStatePtr);
+    transferBuf = A_battleLinkTransferBuffer;
+
+    /* Packet from player 0 */
+    info = LD16(recvBase + 2);
+    if (info & 0xFC00) {
+        call_input_recordStateChangeForEntry_800A0D6(0, info);
+        ST8(battleState + oBattleState_BackgroundType, LD8(recvBase + 6));
+        ST16(A_unk_2036120 + 0x2C, LD16(recvBase + 0xC));
+        idx = LDS8(recvBase + 4);
+        if ((s32)idx >= 0)
+            ST32(transferBuf + (idx << 2), LD32(recvBase + 8));
+    }
+
+    /* Packet from player 1 */
+    recvBase += 0x10;
+    transferBuf = A_dword_203F5A0;
+    info = LD8(linkState);
+    if (info != 0)
+        info = LD16(recvBase + 2);
+    if (LD8(linkState) == 0 || (info & 0xFC00)) {
+        call_input_recordStateChangeForEntry_800A0D6(1, info);
+        ST8(battleState + oBattleState_PendingFieldChange, LD8(recvBase + 6));
+        ST16(A_unk_20362F0 + 0x2C, LD16(recvBase + 0xC));
+        idx = LDS8(recvBase + 4);
+        if ((s32)idx >= 0)
+            ST32(transferBuf + (idx << 2), LD32(recvBase + 8));
+    }
+
+    /* Build our outgoing packet */
+    u32 out = A_eStruct2036780;
+    held = LD16(LD32(toolkit + oToolkit_JoypadPtr) + oJoypad_Held);
+    ST16(out + 2, held);
+    ST8(out + 6, LD8(LD32(toolkit + oToolkit_BattleStatePtr) + oBattleState_StateFlags));
+    {
+        call_link_getSlotState_803F740_result slot = call_link_getSlotState_803F740(4);
+        ST16(out + 0xC, slot.r0);
+    }
+
+    if (LD8(linkState + 2) & 1) {
+        if (call_net_isLinkConnected_803EA2C() != 0)
+            return;
+        counter = (u32)((s32)LDS8(linkState + 3) - 1);
+        ST8(linkState + 3, counter);
+        if ((s32)counter >= 0) {
+            /* Send the next queued word */
+            ST8(out + 4, counter);
+            ST32(out + 8, LD32(A_dword_203CBE0 + (counter << 2)));
+            return;
+        }
+    }
+
+    /* Nothing queued: clear the pending flag and send "no entry" */
+    ST8(linkState + 2, LD8(linkState + 2) & ~1u);
+    ST8(out + 4, 0xFF);
+}
+
+/* sub_801FF18(r0 = mode, r10 = toolkit pointer) -> r2, r3 (left by the callees) */
+Next sub_801FF18(void) {
+    battle_link_exchange(R0, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_requestSetBattleMode_80200A4 ── */
 /* Set the "value" byte of eStruct203F7D8 and OR the "flags" byte with 1.
  * Returns 1 in r1, leaves r3 pointing at eStruct203F7D8. */

@@ -2855,6 +2855,75 @@ Next sub_81245D4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_textShowNextPage ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6; bool z, n, c, v; } call_chatbox_runScript201C100_812474C_result_chatbox_textShowNextPage;
+/* register form: generated wrapper: chatbox_runScript201C100_812474C has no typed C interface yet */
+static inline call_chatbox_runScript201C100_812474C_result_chatbox_textShowNextPage call_chatbox_runScript201C100_812474C_chatbox_textShowNextPage(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript201C100_812474C);
+    return (call_chatbox_runScript201C100_812474C_result_chatbox_textShowNextPage){ R0, R1, R2, R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Chatbox state machine states written to byte 2 of the chatbox state. */
+#define CHATBOX_STATE_WAIT_NEXT_PAGE  0x0C
+#define CHATBOX_STATE_LAST_PAGE       0x08
+
+/* Script commands handed to chatbox_runScript201C100_812474C. */
+#define CHATBOX_SCRIPT_NEXT_PAGE      7
+#define CHATBOX_SCRIPT_END_OF_TEXT    6
+
+/* Special "page mode" byte meaning "use the fixed 0x32 value" instead of the page target. */
+#define CHATBOX_PAGE_MODE_FIXED       0x80
+#define CHATBOX_FIXED_PAGE_VALUE      0x32
+
+/* Advance the chatbox text to its next page.
+ * chatbox    : chatbox state (r5)
+ * page_mode  : byte stored at +0x10 (r0)
+ * caller_r4  : r4 on entry, forwarded to the script runner on the last-page path
+ * toolkit    : r10, the toolkit block
+ * If the current page (+0x18) differs from the page target (+0x1A), the chatbox
+ * enters the "next page" state and runs script 7; otherwise it enters the
+ * "last page" state and runs script 6. */
+static void chatbox_show_next_page(u32 chatbox, u32 page_mode, u32 caller_r4, u32 toolkit) {
+    ST8(chatbox + 0x10, page_mode);
+
+    u16 current_page = LD16(chatbox + 0x18);
+    u16 page_target = LD16(chatbox + 0x1A);
+
+    if (current_page == page_target) {
+        /* No more pages: finish the text. */
+        ST8(chatbox + 2, CHATBOX_STATE_LAST_PAGE);
+        call_chatbox_runScript201C100_812474C_chatbox_textShowNextPage(CHATBOX_SCRIPT_END_OF_TEXT, caller_r4, chatbox);
+        return;
+    }
+
+    ST8(chatbox + 2, CHATBOX_STATE_WAIT_NEXT_PAGE);
+    ST8(chatbox + 3, 0);
+
+    u32 chatbox_data = LD32(toolkit + oToolkit_ChatboxPtr);
+    u8 mode = LD8(chatbox + 0x10);
+
+    /* Fixed mode stores a constant; otherwise remember the page target. */
+    u16 page_value = (mode == CHATBOX_PAGE_MODE_FIXED) ? CHATBOX_FIXED_PAGE_VALUE : page_target;
+    ST16(chatbox + 0x16, page_value);
+    ST32(chatbox_data + 0x4C, mode);
+
+    call_chatbox_runScript201C100_812474C_chatbox_textShowNextPage(CHATBOX_SCRIPT_NEXT_PAGE, chatbox_data, chatbox);
+}
+
+/* chatbox_textShowNextPage(r0 = page mode, r4, r5 = chatbox, r10 = toolkit)
+ * r2/r5 outputs are left behind by the script runner call; r4 is restored
+ * as the original's push/pop does. */
+Next chatbox_textShowNextPage(void) {
+    u32 saved_r4 = R4;
+    chatbox_show_next_page(R5, R0, R4, R10);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── npc_runBeastOutDialog ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5, r6; bool z, n, c, v; } call_chatbox_runScript201C100_812474C_result_npc_runBeastOutDialog;
@@ -4732,6 +4801,91 @@ Next sub_81254FC(void) {
     call_renderTextGfx_8045F8C_result res = render_text_strips();
     R4 = r4_in, R5 = r5_in, R6 = r6_in, R7 = r7_in;
     R8 = res.r8, R9 = res.r9, R10 = res.r10, R11 = res.r11, R12 = res.r12;
+    RETURN_TO_CALLER();
+}
+
+/* ── menu_handleStartAndDpad_8125594 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r10; } call_menu_confirmExitAndFade_812580C_result_menu_handleStartAndDpad_8125594;
+/* register form: generated wrapper: menu_confirmExitAndFade_812580C has no typed C interface yet */
+static inline call_menu_confirmExitAndFade_812580C_result_menu_handleStartAndDpad_8125594 call_menu_confirmExitAndFade_812580C_menu_handleStartAndDpad_8125594(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(menu_confirmExitAndFade_812580C);
+    return (call_menu_confirmExitAndFade_812580C_result_menu_handleStartAndDpad_8125594){ R10 };
+}
+
+typedef struct { u32 r10; } call_playSoundEffect_7A_81258E8_result_menu_handleStartAndDpad_8125594;
+/* register form: generated wrapper: playSoundEffect_7A_81258E8 has no typed C interface yet */
+static inline call_playSoundEffect_7A_81258E8_result_menu_handleStartAndDpad_8125594 call_playSoundEffect_7A_81258E8_menu_handleStartAndDpad_8125594(u32 r2) {
+    R2 = r2;
+    GUEST_CALL(playSoundEffect_7A_81258E8);
+    return (call_playSoundEffect_7A_81258E8_result_menu_handleStartAndDpad_8125594){ R10 };
+}
+
+typedef struct { u32 r5, r7, r9, r10, r12; } call_submenu_moveListCursor_result;
+/* register form: generated wrapper: submenu_moveListCursor has no typed C interface yet */
+static inline call_submenu_moveListCursor_result call_submenu_moveListCursor(u32 r0, u32 r1, u32 r2, u32 r5, u32 r8) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(submenu_moveListCursor);
+    return (call_submenu_moveListCursor_result){ R5, R7, R9, R10, R12 };
+}
+
+/* Menu input: START/B confirms exit, bit 4 of the repeat/held word plays a
+ * sound and sets state 4, otherwise the D-pad moves the list cursor.
+ * Returns the incoming r0 unchanged; the caller needs it in r8. */
+static u32 menu_handle_start_and_dpad(u32 r0, u32 r2, u32 r5, u32 r10) {
+    u32 joypad = LD32(r10 + oToolkit_JoypadPtr);
+    u32 pressed = LD16(joypad + oJoypad_Pressed);
+
+    /* START or B: confirm exit and fade */
+    if (pressed & (JOYPAD_START | JOYPAD_B)) {
+        call_menu_confirmExitAndFade_812580C_menu_handleStartAndDpad_8125594(0x34, r2, r5);
+        return r0;
+    }
+
+    /* Bit 4 of the word at +4: set state 4 and play the sound */
+    if (LD16(joypad + 4) & 0x10) {
+        ST8(r5 + 2, 4);
+        call_playSoundEffect_7A_81258E8_menu_handleStartAndDpad_8125594(r2);
+        return r0;
+    }
+
+    /* Nothing to scroll if the list is empty */
+    if (LD16(r5 + 0x12) == 0)
+        return r0;
+
+    u32 keys = LD16(joypad + 4);
+    u32 held = LD16(joypad);
+
+    if (keys & 0x300) {
+        /* Shoulder-button page move: ignore the up/down bits */
+        call_submenu_moveListCursor_result res =
+            call_submenu_moveListCursor(keys & ~0xC0u, 7, 0, r5, r0);
+        ST32(r5 + 0x70, res.r7);
+    } else if (!(held & 0x300) && (keys & 0xC0)) {
+        /* Up/down move */
+        call_submenu_moveListCursor_result res =
+            call_submenu_moveListCursor(keys, 7, 0, r5, r0);
+        ST32(r5 + 0x70, res.r7);
+    }
+    return r0;
+}
+
+/* menu_handleStartAndDpad_8125594(r0, r2, r5, r10) -> r5 r8 r9 r10 r12
+ * The original pushes and pops r4-r7, so they are saved and restored here
+ * (the callee wrappers leave them changed). */
+Next menu_handleStartAndDpad_8125594(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    R8 = menu_handle_start_and_dpad(R0, R2, R5, R10);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

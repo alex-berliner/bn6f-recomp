@@ -4661,6 +4661,38 @@ Next battle_countFlaggedActions_81284B4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_fieldLockApply ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_fieldLockDispatch_8120018_result;
+/* register form: generated wrapper: battle_fieldLockDispatch_8120018 has no typed C interface yet */
+static inline call_battle_fieldLockDispatch_8120018_result call_battle_fieldLockDispatch_8120018(u32 r0, u32 r1, u32 r2, u32 r3, u32 r8) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R8 = r8;
+    GUEST_CALL(battle_fieldLockDispatch_8120018);
+    return (call_battle_fieldLockDispatch_8120018_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Apply the field lock: pass the two bytes of lock state at 0x2000FE0/0x2000FE1,
+ * the lock work area (0x2027590) and the halfword at +0x1E of the object in r5
+ * to the field-lock dispatcher. The dispatcher leaves r4..r12 as this
+ * function's outputs, so nothing is returned here. */
+static void field_lock_apply(u32 object, u32 r8) {
+    u32 lockByte0 = LD8(A_byte_2000FE0);
+    u32 lockByte1 = LD8(A_byte_2000FE1);
+    u32 objectValue = LD16(object + 0x1E);
+
+    call_battle_fieldLockDispatch_8120018(A_dword_2027590, objectValue, lockByte0, lockByte1, r8);
+}
+
+/* battle_fieldLockApply(r5 = object, r8 = passthrough) -> r4..r12 (set by the dispatcher) */
+Next battle_fieldLockApply(void) {
+    field_lock_apply(R5, R8);
+    RETURN_TO_CALLER();
+}
+
 /* ── HandleKeyItemMenu8128730 ── */
 /* Call a key item handler through its table entry, as the original does:
  * r0 = handler address (with the Thumb bit set), r1 = table byte offset. */
@@ -9122,6 +9154,54 @@ Next bg_LoadFullScreenTilesAndSetup_812AFB0(void) {
 
     GUEST_CALL(sub_812B4AC);
 
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── screens3_loadBackgroundTiles ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_CopyBackgroundTiles_result_screens3_loadBackgroundTiles;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_screens3_loadBackgroundTiles call_CopyBackgroundTiles_screens3_loadBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_screens3_loadBackgroundTiles){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_sub_812B430_result;
+/* register form: generated wrapper: sub_812B430 has no typed C interface yet */
+static inline call_sub_812B430_result call_sub_812B430(void) {
+    GUEST_CALL(sub_812B430);
+    return (call_sub_812B430_result){ R1, R2, R3, R8, R9, R10, R11, R12 };
+}
+
+/* Load the background tile map for this screen: copy the 30x20 tile block
+ * from the tile-ID table at unk_201D120 into 32x32 block 1 at (0,0),
+ * then run the follow-up setup in sub_812B430. */
+static void screens3_load_background_tiles(void) {
+    call_CopyBackgroundTiles_screens3_loadBackgroundTiles(0,                /* j: start column */
+                             0,                /* i: start row */
+                             1,                /* 32x32 tile block number */
+                             A_unk_201D120,    /* tile IDs */
+                             0x1E,             /* j_size: 30 columns */
+                             0x14);            /* i_size: 20 rows */
+    call_sub_812B430();
+}
+
+/* r10 = caller's value, passed through the callees unchanged.
+ * r4-r7 are pushed/popped by the original, so restore them after the calls
+ * (the wrapper sets r4/r5 as arguments to CopyBackgroundTiles). */
+Next screens3_loadBackgroundTiles(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    screens3_load_background_tiles();
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;

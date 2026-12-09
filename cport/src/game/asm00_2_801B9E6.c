@@ -3328,6 +3328,75 @@ Next sub_801CF3C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_801CF9E ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result_sub_801CF9E;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_sub_801CF9E call_sprite_queueOamEntryThunk_802FE28_sub_801CF9E(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_sub_801CF9E){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Registers the original restores on return: r4, r5, r6. */
+typedef struct { u32 r4, r5, r6; } queue_regs;
+
+/* Queues the sprite parts of the object at obj (the original's r7): a run of
+ * parts stepping the position by 0x80000, then up to three extra parts chosen
+ * by the bytes at +0xA, +0xB and +0xC. The queue thunk preserves r4-r7 and
+ * r3, so r4-r6 come back as they went in. */
+static queue_regs queue_object_sprites(u32 obj, u32 entry_r4, u32 entry_r5, u32 entry_r6) {
+    queue_regs out = { entry_r4, entry_r5, entry_r6 };
+    u32 attr = (0x8100u + ((u32)LD8(obj + 2) << 16) + LD8(obj + 3))
+             | ((u32)LD8(obj + 6) << 25);
+    u32 tile = 0xB370u;
+    u32 parts = LD8(obj + 9);
+    u32 extra;
+
+    /* Base run: one entry per part, stepping the position by 0x80000. */
+    do {
+        call_sprite_queueOamEntryThunk_802FE28_sub_801CF9E(attr, tile, 0, 6);
+        attr += 0x00080000u;
+        tile += 2;
+    } while (--parts != 0);
+
+    /* Extra part 1: placed from the count at +0xA (4 - n, in 0x80000 steps). */
+    extra = LD8(obj + 0xA);
+    if (extra != 0) {
+        attr = attr - 0x8100u - ((4u - extra) << 19) + 0x80004100u;
+        call_sprite_queueOamEntryThunk_802FE28_sub_801CF9E(attr, 0xB380u, 0, 6);
+        attr += 0x00200000u;
+
+        /* Extra part 2: same placement rule, keyed by +0xB. */
+        extra = LD8(obj + 0xB);
+        if (extra != 0) {
+            attr -= (4u - extra) << 19;
+            call_sprite_queueOamEntryThunk_802FE28_sub_801CF9E(attr, 0xB388u, 0, 6);
+            attr += 0x00200000u;
+        }
+
+        /* Extra part 3: attribute bits 14-15 and bit 8 are replaced, keyed by +0xC. */
+        if (LD8(obj + 0xC) != 0) {
+            attr = (attr & ~0xC000C000u) | 0x40000100u;
+            call_sprite_queueOamEntryThunk_802FE28_sub_801CF9E(attr, 0xB390u, 0, 6);
+        }
+    }
+    return out;
+}
+
+/* sub_801CF9E: inputs r7 lr; outputs r3 r4 r5 r6; r3 is left by the queue thunk
+ * (always 6), r7 is unchanged, and the adapter restores r4-r6 to their entry values. */
+Next sub_801CF9E(void) {
+    queue_regs regs = queue_object_sprites(R7, R4, R5, R6);
+    R4 = regs.r4;
+    R5 = regs.r5;
+    R6 = regs.r6;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_shouldUseSimpleAnimMode_801D814 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetBattleMode has no typed C interface yet */
@@ -4747,6 +4816,30 @@ Next battle_loadModeGfx_801E10E(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_801E138 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801E138;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801E138 call_flags_clearBits_20352C4_801BEC2_sub_801E138(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801E138){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Clear bit 9 (0x200) in the shared flags word at 0x20352C4 via flags_clearBits.
+ * The callee leaves r1, r2 and the flags as it sets them. */
+#define CLEAR_FLAG_BIT_MASK 0x200
+
+static void clear_bit9_flag(void) {
+    call_flags_clearBits_20352C4_801BEC2_sub_801E138(CLEAR_FLAG_BIT_MASK);
+}
+
+/* sub_801E138: clears bit 9 of the flags word, then returns to the caller. */
+Next sub_801E138(void) {
+    clear_bit9_flag();
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_setFlagBits200_801E144 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result;
@@ -5524,6 +5617,57 @@ static void init_battle_scene(void) {
  * flags and r0/r1/lr are clobbers. */
 Next battle_initSceneStart_801E5F8(void) {
     init_battle_scene();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801E660 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result;
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
+static inline call_callPossiblyGetBattleEmotion_8015B54_result call_callPossiblyGetBattleEmotion_8015B54(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+    return (call_callPossiblyGetBattleEmotion_8015B54_result){ R0, R3, R4, R5, R6 };
+}
+
+/* Emotion bonus on the slot's base value (sub_801E660).
+ * Slots 0x0B and 0x0C add 1 when the emotion table entry is 3.
+ * Slots 1..10 add 5 when the entry is 2. Other slots add nothing.
+ * The bonus depends on the alliance's current emotion, read from the object at +0x48.
+ * Returns the adjusted value and the callee's r3 (the original leaves it in r1). */
+
+typedef struct {
+    u32 value;
+    u32 r1;
+} emotion_bonus_result;
+
+static emotion_bonus_result emotion_bonus(u32 slot, u32 object) {
+    /* Base value for this slot, taken from the lookup table. */
+    u32 value = LD8(A_byte_801E700 + slot);
+
+    /* Look up the alliance from the object and query its emotion state. */
+    u32 alliance = LD8(LD32(object + 0x48) + 0x16);
+    call_callPossiblyGetBattleEmotion_8015B54_result emotion =
+        call_callPossiblyGetBattleEmotion_8015B54(alliance);
+
+    if (slot == 0x0B || slot == 0x0C) {
+        if (LD8(A_byte_801E6F4 + emotion.r0) == 3)
+            value += 1;
+    } else if ((s32)slot >= 1 && (s32)slot <= 10) {
+        if (LD8(A_byte_801E6F4 + emotion.r0) == 2)
+            value += 5;
+    }
+
+    /* The original's pop restores r6 on exit, so the caller's r6 is left unchanged here.
+     * Only r0 and r1 are written below. r3 and r5 are left by the wrapper call. */
+    return (emotion_bonus_result){ value, emotion.r3 };
+}
+
+/* sub_801E660(r0 = slot, r5 = object) -> r0 = adjusted value, r1 = callee r3 */
+Next sub_801E660(void) {
+    emotion_bonus_result out = emotion_bonus(R0, R5);
+    R0 = out.value;
+    R1 = out.r1;
     RETURN_TO_CALLER();
 }
 

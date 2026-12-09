@@ -3101,6 +3101,214 @@ Next battleObject_submenuHandleExitStartOrB_8133C0C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_selectPress_8133C58 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_chatbox_selectPress_8133C58;
+/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+static inline call_IsButtonPressed_result_chatbox_selectPress_8133C58 call_IsButtonPressed_chatbox_selectPress_8133C58(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsButtonPressed);
+    return (call_IsButtonPressed_result_chatbox_selectPress_8133C58){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r5, r7, r10; } call_PlaySoundEffect_result_chatbox_selectPress_8133C58;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_chatbox_selectPress_8133C58 call_PlaySoundEffect_chatbox_selectPress_8133C58(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_chatbox_selectPress_8133C58){ R2, R3, R5, R7, R10 };
+}
+
+typedef struct { bool z, n; } call_submenu_isOpen_81355D8_result_chatbox_selectPress_8133C58;
+/* register form: generated wrapper: submenu_isOpen_81355D8 has no typed C interface yet */
+static inline call_submenu_isOpen_81355D8_result_chatbox_selectPress_8133C58 call_submenu_isOpen_81355D8_chatbox_selectPress_8133C58(void) {
+    GUEST_CALL(submenu_isOpen_81355D8);
+    return (call_submenu_isOpen_81355D8_result_chatbox_selectPress_8133C58){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r7; } call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_chatbox_selectPress_8133C58;
+/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript2028A20 has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_chatbox_selectPress_8133C58 call_chatbox_runScript_803FD9C_on_eTextScript2028A20_chatbox_selectPress_8133C58(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript2028A20);
+    return (call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_chatbox_selectPress_8133C58){ R4, R5, R7 };
+}
+
+/* Select button on the chatbox: play the select sound, reset the cursor
+ * byte, run the script for the chosen action and remember the new state.
+ * Returns 1 if the press was handled, 0 otherwise (used for the Z flag). */
+static u32 chatbox_select_press(u32 sfx_arg, u32 box) {
+    u32 script_id;
+    u32 next_state;
+
+    /* Select not pressed: nothing to do */
+    if (call_IsButtonPressed_chatbox_selectPress_8133C58(JOYPAD_SELECT).z)
+        return 0;
+
+    /* Ignore the press while the blocking flag is set */
+    if (LD8(box + 0x44) != 0)
+        return 0;
+
+    box = call_PlaySoundEffect_chatbox_selectPress_8133C58(SOUND_MENU_SELECT, sfx_arg).r5;
+    ST8(box + 3, 0);
+
+    next_state = 0xC;
+    script_id = 0xA;
+    if (!call_submenu_isOpen_81355D8_chatbox_selectPress_8133C58().z)
+        script_id = 0x1B;   /* a submenu is open: use its script instead */
+
+    {
+        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_chatbox_selectPress_8133C58 res =
+            call_chatbox_runScript_803FD9C_on_eTextScript2028A20_chatbox_selectPress_8133C58(script_id, next_state, box);
+        next_state = res.r4;
+        box = res.r5;
+    }
+
+    ST8(box + 2, next_state);
+    ST8(box + 0xD, LD8(box + 3));
+    return 1;
+}
+
+/* chatbox_selectPress_8133C58(r2 = sound arg, r5 = chatbox state, r10 = ctx) -> nz, r5, r10
+ * r4 is saved and restored, as the original's push/pop does. */
+Next chatbox_selectPress_8133C58(void) {
+    u32 saved_r4 = R4;
+    u32 handled = chatbox_select_press(R2, R5);
+    R4 = saved_r4;
+    SET_FLAGS_NZ(handled);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_confirmSpawnPanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_battle_confirmSpawnPanel;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_battle_confirmSpawnPanel call_getStructFrom2008450_battle_confirmSpawnPanel(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_battle_confirmSpawnPanel){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_confirmSpawnPanel;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_confirmSpawnPanel call_PlaySoundEffect_battle_confirmSpawnPanel(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_confirmSpawnPanel){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6, r7; bool c, v; } call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_confirmSpawnPanel;
+/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript2028A20 has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_confirmSpawnPanel call_chatbox_runScript_803FD9C_on_eTextScript2028A20_battle_confirmSpawnPanel(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript2028A20);
+    return (call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_confirmSpawnPanel){ R1, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r4, r5; } call_battle_checkSpawnCellCost_result;
+/* register form: generated wrapper: battle_checkSpawnCellCost has no typed C interface yet */
+static inline call_battle_checkSpawnCellCost_result call_battle_checkSpawnCellCost(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_checkSpawnCellCost);
+    return (call_battle_checkSpawnCellCost_result){ R0, R1, R4, R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_confirmSpawnPanel;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_confirmSpawnPanel call_battle_spawnEStructRecordsFromTable_80465A0_battle_confirmSpawnPanel(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_confirmSpawnPanel){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r4, r5; } call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battle_confirmSpawnPanel;
+/* register form: generated wrapper: battleObject_alignRowOffsetCheckSN3_81353DC has no typed C interface yet */
+static inline call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battle_confirmSpawnPanel call_battleObject_alignRowOffsetCheckSN3_81353DC_battle_confirmSpawnPanel(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_alignRowOffsetCheckSN3_81353DC);
+    return (call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battle_confirmSpawnPanel){ R2, R4, R5 };
+}
+
+/* Spawn-panel cursor states written to the object's +0x68 field */
+#define SPAWN_STATE_CLOSED   0x0
+#define SPAWN_STATE_MESSAGE  0x8
+#define SPAWN_STATE_DONE     0xC
+
+#define SPAWN_FLAG_PLACED    1      /* bit 0 of +0x4C: a spawn panel is currently placed */
+
+/* The player confirmed the panel under the cursor (obj + 0x20 + obj + 0x24).
+ * - Confirming the panel that is already placed takes the placement back.
+ * - Panels listed in +0x5C/+0x60 are refused with a message.
+ * - Otherwise the cell cost is checked, then the panel is placed.
+ * caller_r4 is the r4 the caller passed in, still live for the message script. */
+static void confirm_spawn_panel(u32 caller_r4, u32 obj) {
+    call_getStructFrom2008450_result_battle_confirmSpawnPanel menu = call_getStructFrom2008450_battle_confirmSpawnPanel(4);
+    u32 cell = (u32)LD16(obj + 0x20) + LD16(obj + 0x24);
+
+    /* Same panel confirmed again while the menu struct exists: undo the placement */
+    if (!menu.z && cell == LD16(obj + 0x1C)) {
+        ST8(menu.r1 + 8, 8);
+        ST32(obj + 0x4C, LD32(obj + 0x4C) & ~(u32)SPAWN_FLAG_PLACED);
+        ST16(obj + 0x1C, 0xFFFF);
+        call_PlaySoundEffect_result_battle_confirmSpawnPanel snd = call_PlaySoundEffect_battle_confirmSpawnPanel(SOUND_EXIT_SUBMENU, menu.r2);
+        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_confirmSpawnPanel msg =
+            call_chatbox_runScript_803FD9C_on_eTextScript2028A20_battle_confirmSpawnPanel(0x21, snd.r4, obj);
+        ST32(msg.r5 + 0x68, SPAWN_STATE_DONE);
+        return;
+    }
+
+    /* Panels blocked for spawning (0xFFFF marks an unused slot) */
+    for (u32 slot = 0x5C; slot <= 0x60; slot += 4) {
+        u32 blocked = LD32(obj + slot);
+        if (blocked != 0xFFFF && blocked == cell) {
+            call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_confirmSpawnPanel msg =
+                call_chatbox_runScript_803FD9C_on_eTextScript2028A20_battle_confirmSpawnPanel(0xE, caller_r4, obj);
+            ST32(msg.r5 + 0x68, SPAWN_STATE_MESSAGE);
+            return;
+        }
+    }
+
+    call_battle_checkSpawnCellCost_result cost = call_battle_checkSpawnCellCost(obj);
+    if (cost.r0 & 1) {
+        /* Can't place here */
+        call_PlaySoundEffect_result_battle_confirmSpawnPanel snd = call_PlaySoundEffect_battle_confirmSpawnPanel(SOUND_CANT_JACK_IN, cost.r1);
+        if (cost.r1 == 0) {
+            ST8(obj + 3, 4);
+            ST32(obj + 0x68, SPAWN_STATE_CLOSED);
+        } else {
+            call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_confirmSpawnPanel msg =
+                call_chatbox_runScript_803FD9C_on_eTextScript2028A20_battle_confirmSpawnPanel(1, snd.r4, obj);
+            ST32(msg.r5 + 0x68, SPAWN_STATE_MESSAGE);
+        }
+        return;
+    }
+
+    /* First placement: spawn the panel's effect objects */
+    if (!(LD32(obj + 0x4C) & SPAWN_FLAG_PLACED))
+        call_battle_spawnEStructRecordsFromTable_80465A0_battle_confirmSpawnPanel(A_byte_8133154);
+
+    ST16(obj + 0x1C, LD16(obj + 0x20) + LD16(obj + 0x24));
+    call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battle_confirmSpawnPanel align =
+        call_battleObject_alignRowOffsetCheckSN3_81353DC_battle_confirmSpawnPanel(obj);
+    ST32(obj + 0x4C, LD32(obj + 0x4C) | SPAWN_FLAG_PLACED);
+    call_PlaySoundEffect_result_battle_confirmSpawnPanel snd = call_PlaySoundEffect_battle_confirmSpawnPanel(SOUND_SELECT_82, align.r2);
+    call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_confirmSpawnPanel msg =
+        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_battle_confirmSpawnPanel(0x19, snd.r4, obj);
+    ST32(msg.r5 + 0x68, SPAWN_STATE_DONE);
+}
+
+/* battle_confirmSpawnPanel(r4 = caller value, r5 = spawn-panel object) */
+Next battle_confirmSpawnPanel(void) {
+    confirm_spawn_panel(R4, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── checkLeftRightInputForFolderEdit_8133E3C ── */
 #define oToolkit_JoypadPtr          4
 #define oJoypad_LowSensitivityHeld  4
@@ -4291,6 +4499,151 @@ static void run_sub_81345FC_body(u32 caller_r4, u32 caller_r5, u32 caller_r6, u3
 /* sub_81345FC(r5 forwarded, r10 untouched) -> r0 r1 r2 r3 nz c v lr from the callee */
 Next sub_81345FC(void) {
     run_sub_81345FC_body(R4, R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_queueOamPanelGrid_8134610 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_queueOamPanelGrid_8134610;
+/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
+static inline call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_queueOamPanelGrid_8134610 call_battleObject_queueOamFromTableRow_811FAF4_battleObject_queueOamPanelGrid_8134610(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
+    return (call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_queueOamPanelGrid_8134610){ R0, R3, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r3; bool v; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_queueOamPanelGrid_8134610;
+/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_queueOamPanelGrid_8134610 call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_queueOamPanelGrid_8134610(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_queueOamPanelGrid_8134610){ R0, R1, R3, OVERFLOW_FLAG() };
+}
+
+#define PANEL_GRID_OAM_ATTR_BASE   0x20u        /* base X/size bits ORed into attr0/1 */
+#define PANEL_GRID_ROW_STEP        0x10u        /* one grid row = 16 px */
+#define PANEL_GRID_MAX_ROW         6
+#define PANEL_GRID_OAM_ATTR2       0x20003u
+#define PANEL_GRID_PALETTE_FLAG    0x80000000u  /* bit 31 ORed into the frame index */
+#define PANEL_GRID_OAM_FLAGS       0x40000000u
+#define PANEL_GRID_STATE_ALT_REF   2            /* state that measures from field 0x2E */
+
+typedef struct {
+    u32 r0, r1, r2, r3;
+    u32 cmp_a, cmp_b;   /* operands whose CMP yields the final C and V flags */
+    u32 nz_value;       /* value the final N/Z flags reflect */
+} PanelGridResult;
+
+/* register form: the queueOamFromTableRow wrapper loads its r4 argument into the
+ * guest r4, which the original saves with push {r4} and restores with pop {r4};
+ * this puts the caller's value back after that call. */
+static void restore_caller_r4(u32 value) {
+    R4 = value;
+}
+
+/* Pick CMP operands that leave exactly the given carry / overflow flags. */
+static void cmp_operands_for_cv(bool carry, bool overflow, u32 *a, u32 *b) {
+    if (carry && !overflow)      { *a = 0;          *b = 0; }
+    else if (!carry && !overflow){ *a = 0;          *b = 1; }
+    else if (carry && overflow)  { *a = 0x80000000; *b = 1; }
+    else                         { *a = 0;          *b = 0x80000000; }
+}
+
+/* Draw the panel grid sprite of a battle object: one row of a 7-row grid,
+ * chosen from how far the object has travelled. Also steps the animation
+ * nibble pair stored in byte 0x16 (low nibble = frame, high nibble = timer). */
+static PanelGridResult queue_oam_panel_grid(u32 obj, u32 in_r1, u32 in_r2, u32 in_r3,
+                                            u32 caller_r4, bool in_carry, bool in_overflow) {
+    PanelGridResult res;
+
+    /* Sprite not enabled: nothing drawn, C/V and r1-r3 untouched. */
+    if (LD8(obj + 0x44) == 0) {
+        res.r0 = 0;
+        res.r1 = in_r1;
+        res.r2 = in_r2;
+        res.r3 = in_r3;
+        cmp_operands_for_cv(in_carry, in_overflow, &res.cmp_a, &res.cmp_b);
+        res.nz_value = 0;
+        return res;
+    }
+
+    u32 state = LD32(obj + 0x40);
+    u32 base_y = LD32(A_byte_813470C + state * 4);
+    s32 offset = LDS16(obj + 0x18);
+    u32 attr01 = (base_y - ((u32)offset << 3)) << 16;
+
+    u32 travelled = (u32)LD16(obj + 0x3E) + (u32)LD16(obj + 0x3C);
+    u32 reference = (state == PANEL_GRID_STATE_ALT_REF) ? LD16(obj + 0x2E) : LD16(obj + 0x24);
+    u32 row = travelled - reference;
+
+    res.r0 = attr01;
+    res.r1 = PANEL_GRID_OAM_ATTR_BASE;
+    res.r2 = row;
+    res.r3 = state;
+
+    /* Off the top of the grid. */
+    if ((s32)row < 0) {
+        res.cmp_a = travelled;
+        res.cmp_b = reference;
+        res.nz_value = row;
+        return res;
+    }
+    /* Past the last row. */
+    if ((s32)row > PANEL_GRID_MAX_ROW) {
+        res.cmp_a = row;
+        res.cmp_b = PANEL_GRID_MAX_ROW;
+        res.nz_value = row - PANEL_GRID_MAX_ROW;
+        return res;
+    }
+
+    attr01 |= PANEL_GRID_OAM_ATTR_BASE + row * PANEL_GRID_ROW_STEP;
+
+    u32 anim = LD8(obj + 0x16);
+    u32 frame = (anim & 0xF) | PANEL_GRID_PALETTE_FLAG;
+    call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_queueOamPanelGrid_8134610 q =
+        call_battleObject_queueOamFromTableRow_811FAF4_battleObject_queueOamPanelGrid_8134610(attr01, PANEL_GRID_OAM_ATTR2, frame,
+                                                       A_byte_81331F4, PANEL_GRID_OAM_FLAGS);
+    restore_caller_r4(caller_r4);
+    u32 last_r3 = q.r3;
+
+    /* Count the frame timer down; when it expires, advance to the next frame. */
+    u32 timer = (anim >> 4) - 1;
+    bool overflow = false;   /* the timer decrement never overflows */
+    if (timer == 0) {
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_queueOamPanelGrid_8134610 adv =
+            call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_queueOamPanelGrid_8134610(q.r0, A_dword_81331FC);
+        ST8(obj + 0x16, adv.r0);
+        timer = adv.r1;
+        last_r3 = adv.r3;
+        overflow = adv.v;
+    }
+
+    u32 packed = (LD8(obj + 0x16) & 0xF) | (timer << 4);
+    ST8(obj + 0x16, packed);
+
+    res.r0 = packed;
+    res.r1 = timer << 4;
+    res.r2 = 0xF;
+    res.r3 = last_r3;
+    cmp_operands_for_cv(((timer >> 28) & 1) != 0, overflow, &res.cmp_a, &res.cmp_b);
+    res.nz_value = packed;
+    return res;
+}
+
+/* battleObject_queueOamPanelGrid_8134610(r5 = battle object) -> r0-r3, flags */
+Next battleObject_queueOamPanelGrid_8134610(void) {
+    PanelGridResult res = queue_oam_panel_grid(R5, R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
+    SET_FLAGS_NZ(res.nz_value);
     RETURN_TO_CALLER();
 }
 
@@ -5824,6 +6177,102 @@ static void copy_then_zero_fill(u32 src, u32 dst, u32 count) {
  * r4-r7 preserved via push/pop, r0/r1/lr/nz/c/v clobbered. */
 Next battle_copyStateSlotsAndZeroNext_813527C(void) {
     copy_then_zero_fill(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_setupPETNavis_8135314 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_battle_setupPETNavis_8135314;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_battle_setupPETNavis_8135314 call_GetCurPETNavi_battle_setupPETNavis_8135314(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_battle_setupPETNavis_8135314){ R0, R3 };
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_battle_setupPETNavis_8135314;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_battle_setupPETNavis_8135314 call_GetCurPETNaviStatsByte_battle_setupPETNavis_8135314(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_battle_setupPETNavis_8135314){ R0, R3 };
+}
+
+typedef struct { u32 r4, r5, r6; } call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_setupPETNavis_8135314;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_setupPETNavis_8135314 call_battle_spawnEStructRecordsFromTable_80465A0_battle_setupPETNavis_8135314(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_setupPETNavis_8135314){ R4, R5, R6 };
+}
+
+typedef struct { u32 r2, r5; } call_battle_aiCheckPanelRangeAndDoAttack_8134930_result;
+/* register form: generated wrapper: battle_aiCheckPanelRangeAndDoAttack_8134930 has no typed C interface yet */
+static inline call_battle_aiCheckPanelRangeAndDoAttack_8134930_result call_battle_aiCheckPanelRangeAndDoAttack_8134930(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battle_aiCheckPanelRangeAndDoAttack_8134930);
+    return (call_battle_aiCheckPanelRangeAndDoAttack_8134930_result){ R2, R5 };
+}
+
+/* Number of PET navi slots set up per battle object. */
+#define PET_NAVI_SLOT_COUNT 2
+
+/* For each of the two PET navi slots, look up the current navi's stat byte for that slot.
+ * If a slot has an entry (not 0xFF):
+ *   - add the upper half of the entry's word at +0x18 (32-byte records in recordTable)
+ *     to the running total,
+ *   - spawn the slot's eStruct records,
+ *   - store the entry index in the battle object's slot field (+0x5C / +0x60),
+ *   - start its AI panel-range attack (mode 0x24, timer 6),
+ *   - set the slot's flag bit (0x20 / 0x40) in the object's flags word at +0x4C.
+ * The total is stored at +0x64 at the end. */
+static void setup_pet_navis(u32 recordTable, u32 spawnTables, u32 attackArg1,
+                            u32 attackArg2, u32 attackParamTable, u32 battleObj) {
+    u32 total = 0;
+
+    for (u32 slot = 0; slot < PET_NAVI_SLOT_COUNT; slot++) {
+        u32 kind = LD8(battleObj + 0xC);
+        u32 statIndex = LD8(A_byte_81353B4 + kind) + slot;
+
+        u32 navi = call_GetCurPETNavi_battle_setupPETNavis_8135314().r0;
+        u32 entry = call_GetCurPETNaviStatsByte_battle_setupPETNavis_8135314(navi, statIndex).r0;
+        if (entry == 0xFF)
+            continue;
+
+        total += LD32(recordTable + entry * 0x20 + 0x18) >> 16;
+
+        call_battle_spawnEStructRecordsFromTable_80465A0_battle_setupPETNavis_8135314(LD32(spawnTables + slot * 4));
+
+        u32 slotFieldOffset = LD32(A_off_813539C + slot * 4);
+        ST16(battleObj + slotFieldOffset, entry);
+
+        u32 attackParam = LD32(attackParamTable + slot * 4);
+        call_battle_aiCheckPanelRangeAndDoAttack_8134930(0x24, attackArg1, attackArg2,
+                                                         slot, 6, battleObj, attackParam);
+
+        u32 slotFlag = LD32(A_byte_81353A8 + slot * 4);
+        ST32(battleObj + 0x4C, LD32(battleObj + 0x4C) | slotFlag);
+    }
+
+    ST32(battleObj + 0x64, total);
+}
+
+/* battle_setupPETNavis_8135314(r0 = record table, r1 = spawn tables, r2/r3 = attack args,
+ *                              r4 = attack param table, r5 = battle object); r4-r7 preserved
+ * (the callees overwrite them; the original restores them with its final pop). */
+Next battle_setupPETNavis_8135314(void) {
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    setup_pet_navis(R0, R1, R2, R3, savedR4, savedR5);
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
+    R7 = savedR7;
     RETURN_TO_CALLER();
 }
 

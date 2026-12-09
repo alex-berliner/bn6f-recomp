@@ -2846,6 +2846,59 @@ Next object_tickIcePanelFreeze_801A36A(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_801A3DA ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_sub_801A3DA(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r1, r2; } call_object_setFlag2_result_sub_801A3DA;
+/* register form: generated wrapper: object_setFlag2 has no typed C interface yet */
+static inline call_object_setFlag2_result_sub_801A3DA call_object_setFlag2_sub_801A3DA(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag2);
+    return (call_object_setFlag2_result_sub_801A3DA){ R1, R2 };
+}
+
+/* Object contact check (sub_801A3DA).
+ * If the object's primary collision element is not 2, and its flags have
+ * neither bit 0x24 nor bit 0x2000000 set (the bit-0x2000000 test is the
+ * "timer" bit), raise flag 0x10 on the object and set its contact state to 2.
+ * The original leaves r2 alone on paths that don't call object_setFlag2,
+ * and object_setFlag2 leaves its own r2 result when it is called. */
+static void check_object_contact(u32 object) {
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    u8 primary_element = LD8(collision + oCollisionData_PrimaryElement);
+
+    /* Element 2 objects are never treated as contacts. */
+    if (primary_element == 2)
+        return;
+
+    u32 flags = call_object_getFlag_sub_801A3DA(object);
+
+    /* Bits 0x24 mean the object is already handled or busy. */
+    if (flags & 0x24)
+        return;
+
+    /* Only objects with the 0x2000000 timer bit set get the contact flag. */
+    if ((flags & 0x02000000) == 0)
+        return;
+
+    call_object_setFlag2_sub_801A3DA(0x10, object);
+    ST8(object + oBattleObject_ContactState, 2);
+}
+
+/* sub_801A3DA: 0801A3DA-0801A400 THUMB, bn6f asm00_2.s:23837
+ * inputs: r5; outputs: r2; clobbers: nz c v r0 r1 lr; preserved: r7 */
+Next sub_801A3DA(void) {
+    check_object_contact(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_tickCounterTimer_801A420 ── */
 /* Count the object's counter-hit window down by one frame, stopping at 0.
  * Returns the timer value from before the tick. */

@@ -1964,6 +1964,33 @@ Next battle_aiGetVersionedTableEntry_800FE12(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_800FE28 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; bool z, n, c, v; } call_battle_getAiDifficultyTier_800FE36_result;
+/* register form: generated wrapper: battle_getAiDifficultyTier_800FE36 has no typed C interface yet */
+static inline call_battle_getAiDifficultyTier_800FE36_result call_battle_getAiDifficultyTier_800FE36(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_getAiDifficultyTier_800FE36);
+    return (call_battle_getAiDifficultyTier_800FE36_result){ R0, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Reads one byte from the table that battle_getAiDifficultyTier_800FE36 returns,
+ * indexed by the caller's index (the original pushes r0 and pops it back as the index).
+ * The callee's r2 and flags are left as the callee set them. */
+static u32 read_ai_tier_byte(u32 index, u32 tier_source) {
+    call_battle_getAiDifficultyTier_800FE36_result tier = call_battle_getAiDifficultyTier_800FE36(tier_source);
+    return LD8(tier.r0 + index);
+}
+
+/* sub_800FE28(r0 = index, r5 = tier source) -> r0 = table byte, r1 = index.
+ * Flags, r2 and lr come from the callee, as in the original. */
+Next sub_800FE28(void) {
+    u32 index = R0;
+    R0 = read_ai_tier_byte(index, R5);
+    R1 = index;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getAiDifficultyTier_800FE36 ── */
 /* battle_getAiDifficultyTier_800FE36(r5 = battle object):
  * Maps the AI data's difficulty byte to a tier (0-2) in r0, but only when the
@@ -4232,6 +4259,57 @@ static void nullsub_42_body(void) {
 /* nullsub_42 has no inputs or outputs; it only returns to the caller. */
 Next nullsub_42(void) {
     nullsub_42_body();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8010F7A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r5, r6, r7; } call_object_spawnType55Linked_result;
+/* register form: generated wrapper: object_spawnType55Linked has no typed C interface yet */
+static inline call_object_spawnType55Linked_result call_object_spawnType55Linked(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(object_spawnType55Linked);
+    return (call_object_spawnType55Linked_result){ R0, R3, R5, R6, R7 };
+}
+
+/* sub_8010F7A: spawn a type-55 linked object with r4 = 0, then store the
+ * new object's pointer into the RelatedObject2 slot of the object in r5.
+ * The store goes through r5 as the callee left it, as the original does.
+ * The original's push/pop restores r4, so the caller's r4 is returned unchanged. */
+typedef struct {
+    u32 r0, r3, r4, r5, r6, r7;
+} sub_8010F7A_result;
+
+static sub_8010F7A_result spawn_linked_and_store(u32 arg_r1, u32 arg_r2, u32 arg_r3,
+                                                 u32 saved_r4, u32 owner) {
+    call_object_spawnType55Linked_result spawned =
+        call_object_spawnType55Linked(arg_r1, arg_r2, arg_r3, 0, owner);
+
+    ST32(spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
+
+    sub_8010F7A_result result;
+    result.r0 = spawned.r0;
+    result.r3 = spawned.r3;
+    result.r4 = saved_r4;
+    result.r5 = spawned.r5;
+    result.r6 = spawned.r6;
+    result.r7 = spawned.r7;
+    return result;
+}
+
+/* sub_8010F7A(r1 r2 r3 r4 r5) -> r0 r3 r4 r5 r6 r7 */
+Next sub_8010F7A(void) {
+    sub_8010F7A_result res = spawn_linked_and_store(R1, R2, R3, R4, R5);
+    R0 = res.r0;
+    R3 = res.r3;
+    R4 = res.r4;
+    R5 = res.r5;
+    R6 = res.r6;
+    R7 = res.r7;
     RETURN_TO_CALLER();
 }
 

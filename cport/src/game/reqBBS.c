@@ -3592,3 +3592,27 @@ Next reqBBS_setFlags_8140A40(void) {
     R0 = 0;
     RETURN_TO_CALLER();
 }
+
+/* ── reqBBS_RunTextScriptWhoAmI ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5; } call_chatbox_runScript_result_reqBBS_RunTextScriptWhoAmI;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_reqBBS_RunTextScriptWhoAmI call_chatbox_runScript_reqBBS_RunTextScriptWhoAmI(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_reqBBS_RunTextScriptWhoAmI){ R2, R4, R5 };
+}
+
+/* Run script `script_idx` from the "Who Am I" text script archive selected by `archive_idx`.
+ * The archive pointer is looked up in the TextScriptWhoAmIPtr table. */
+static void run_whoami_text_script(u32 archive_idx, u32 script_idx) {
+    u32 archive = LD32(A_TextScriptWhoAmIPtr + (archive_idx << 2));
+    call_chatbox_runScript_reqBBS_RunTextScriptWhoAmI(archive, script_idx);
+}
+
+/* reqBBS_RunTextScriptWhoAmI(r0 = archive index, r1 = script index) -> r4, r5 (left by chatbox_runScript) */
+Next reqBBS_RunTextScriptWhoAmI(void) {
+    run_whoami_text_script(R0, R1);
+    RETURN_TO_CALLER();
+}

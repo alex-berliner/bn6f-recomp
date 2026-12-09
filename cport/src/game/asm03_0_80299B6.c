@@ -3228,6 +3228,87 @@ Next textWindow_openDialog_802C5B0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_802C5E6 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r7; } call_memory_bcdConvert_result_sub_802C5E6;
+/* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
+static inline call_memory_bcdConvert_result_sub_802C5E6 call_memory_bcdConvert_sub_802C5E6(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(memory_bcdConvert);
+    return (call_memory_bcdConvert_result_sub_802C5E6){ R0, R2, R3, R4, R7 };
+}
+
+typedef struct { u32 r0; } call_countHexDigits_8000C5C_result_sub_802C5E6;
+/* register form: generated wrapper: countHexDigits_8000C5C has no typed C interface yet */
+static inline call_countHexDigits_8000C5C_result_sub_802C5E6 call_countHexDigits_8000C5C_sub_802C5E6(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(countHexDigits_8000C5C);
+    return (call_countHexDigits_8000C5C_result_sub_802C5E6){ R0 };
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_sub_802C5E6;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_sub_802C5E6 call_renderTextGfx_8045F8C_sub_802C5E6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_sub_802C5E6){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r6, r7; } call_blitTileBlockToRowBuffer_802C4B6_result_sub_802C5E6;
+/* register form: generated wrapper: blitTileBlockToRowBuffer_802C4B6 has no typed C interface yet */
+static inline call_blitTileBlockToRowBuffer_802C4B6_result_sub_802C5E6 call_blitTileBlockToRowBuffer_802C4B6_sub_802C5E6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(blitTileBlockToRowBuffer_802C4B6);
+    return (call_blitTileBlockToRowBuffer_802C4B6_result_sub_802C5E6){ R2, R6, R7 };
+}
+
+/* Draws the counter panel for a value. Zero shows four digits; otherwise the
+ * value is converted to decimal, stored in the toolkit, and drawn first.
+ * The second panel is then drawn right-aligned by digit count.
+ * Returns r5_in unchanged: the original restores r5 from its stack save. */
+static u32 draw_counter_panel(u32 value, u32 toolkit, u32 r5_in) {
+    u32 digit_count;
+
+    if (value == 0) {
+        digit_count = 4;
+    } else {
+        u32 bcd_value = call_memory_bcdConvert_sub_802C5E6(value).r0;
+        digit_count = call_countHexDigits_8000C5C_sub_802C5E6(bcd_value).r0;
+
+        /* Store the raw value in the toolkit's buffer, then draw the label. */
+        u32 buffer = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+        ST32(buffer + 8, value);
+        call_renderTextGfx_8045F8C_sub_802C5E6(A_TextScript8736D74, 6, A_unk_20354E0,
+                                   0x600BC40, 3, 1, A_dword_86B7AE0, 8);
+    }
+
+    /* Draw the number, right-aligned: column = 10 - digit count. */
+    call_renderTextGfx_8045F8C_sub_802C5E6(A_TextScript8736D74, 1, A_unk_2035320,
+                               0x600BA80, 0xA - digit_count, 1, A_dword_86B7AE0, 8);
+
+    /* Blit the tile block to the row buffer. */
+    call_blitTileBlockToRowBuffer_802C4B6_sub_802C5E6(2, 0xC, A_byte_802C6C4, 0xA, 2);
+
+    return r5_in;
+}
+
+/* sub_802C5E6: draws the counter panel for r0, using toolkit pointer r10. */
+Next sub_802C5E6(void) {
+    R5 = draw_counter_panel(R0, R10, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_802C6EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4, r7; } call_memory_bcdConvert_result;
@@ -3536,6 +3617,159 @@ Next battle_getStateTableEntryPtr_802C8EA(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_802C8FA ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_sub_802C8FA(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r0, r1; } call_battle_getStateByteNibbles_800A832_result;
+/* register form: generated wrapper: battle_getStateByteNibbles_800A832 has no typed C interface yet */
+static inline call_battle_getStateByteNibbles_800A832_result call_battle_getStateByteNibbles_800A832(void) {
+    GUEST_CALL(battle_getStateByteNibbles_800A832);
+    return (call_battle_getStateByteNibbles_800A832_result){ R0, R1 };
+}
+
+/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+static inline u32 call_battle_getStateUnk40_800A704(void) {
+    GUEST_CALL(battle_getStateUnk40_800A704);
+    return R0;
+}
+
+typedef struct { u32 r0; } call_battle_preUpdateAndGetPlayerObject_80103EC_result;
+/* register form: generated wrapper: battle_preUpdateAndGetPlayerObject_80103EC has no typed C interface yet */
+static inline call_battle_preUpdateAndGetPlayerObject_80103EC_result call_battle_preUpdateAndGetPlayerObject_80103EC(void) {
+    GUEST_CALL(battle_preUpdateAndGetPlayerObject_80103EC);
+    return (call_battle_preUpdateAndGetPlayerObject_80103EC_result){ R0 };
+}
+
+typedef struct { u32 r0, r1, r4, r7; bool c, v; } call_sub_80AA8E0_result;
+/* register form: generated wrapper: sub_80AA8E0 has no typed C interface yet */
+static inline call_sub_80AA8E0_result call_sub_80AA8E0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(sub_80AA8E0);
+    return (call_sub_80AA8E0_result){ R0, R1, R4, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r4, r7; bool c, v; } call_battle_rollRandomChipDrop_result;
+/* register form: generated wrapper: battle_rollRandomChipDrop has no typed C interface yet */
+static inline call_battle_rollRandomChipDrop_result call_battle_rollRandomChipDrop(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_rollRandomChipDrop);
+    return (call_battle_rollRandomChipDrop_result){ R0, R4, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Result of the busting update: the count for r2, plus the two ADDS operands
+ * that leave the same carry and overflow flags the original ends with. */
+typedef struct {
+    u32 count;
+    u32 flags_a;
+    u32 flags_b;
+} busting_result;
+
+/* Picks ADDS operands whose result sets C = carry and V = overflow. */
+static void flag_operands(bool carry, bool overflow, u32 *a, u32 *b) {
+    if (carry) {
+        *a = overflow ? 0x80000000u : 0xFFFFFFFFu;
+        *b = overflow ? 0x80000000u : 1u;
+    } else {
+        *a = overflow ? 0x7FFFFFFFu : 0u;
+        *b = overflow ? 1u : 0u;
+    }
+}
+
+/* Writes the busting record at base (r0), using the toolkit (r10) for the battle state.
+ * The record is always addressed through base, since the original does the same. */
+static busting_result busting_update(u32 base, u32 toolkit) {
+    u32 value_r0, value_r1, count;
+    bool carry, overflow;
+    busting_result res;
+
+    /* Byte 0: 0 when the effect bit (0x8) is off, else 1 or 2 from the nibble state. */
+    if ((call_GetBattleEffects_sub_802C8FA() & 0x8) != 0) {
+        u32 nibble_state = call_battle_getStateByteNibbles_800A832().r0;
+        if (nibble_state == 1) {
+            ST8(base, 1);
+        } else {
+            ST8(base, 2);
+        }
+    } else {
+        ST8(base, 0);
+    }
+
+    /* Word 4: unk40 value. Byte 1: busting level category from the battle state. */
+    ST32(base + 4, call_battle_getStateUnk40_800A704());
+    {
+        u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+        ST8(base + 1, LD8(battle_state + oBattleState_BustingLevelCategory));
+    }
+
+    if ((call_GetBattleEffects_sub_802C8FA() & 0x8) != 0) {
+        /* Chip-drop roll: the first result goes to the record, the second is 0. */
+        call_battle_rollRandomChipDrop_result roll =
+            call_battle_rollRandomChipDrop(LD8(base + 1));
+        ST16(base + 8, roll.r0);
+        ST16(base + 0xA, 0);
+        value_r0 = roll.r0;
+        value_r1 = 0;
+        carry = roll.c;
+        overflow = roll.v;
+    } else {
+        /* Player object path: compute the slot pointer and call the update routine. */
+        u32 player = call_battle_preUpdateAndGetPlayerObject_80103EC().r0;
+        u32 alliance = LD8(player + oBattleObject_Alliance);
+        u32 opposing = alliance ^ 1;
+        u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+        u32 slot_base = battle_state + (opposing << 3) + 0x4C;
+        u32 slot_byte = LD8(battle_state + opposing + 8);
+        u32 hp = LD16(player + oBattleObject_HP);
+        u32 max_hp = LD16(player + oBattleObject_MaxHP);
+        call_sub_80AA8E0_result sub =
+            call_sub_80AA8E0(slot_base, slot_byte, LD8(base + 1), hp, max_hp, alliance);
+        ST16(base + 8, sub.r0);
+        ST16(base + 0xA, sub.r1);
+        value_r0 = sub.r0;
+        value_r1 = sub.r1;
+        carry = sub.c;
+        overflow = sub.v;
+    }
+
+    /* Count the non-zero results. If any is non-zero, the original's final ADDS
+     * runs and leaves C and V clear; otherwise the callee's C and V remain. */
+    count = 0;
+    if (value_r0 != 0)
+        count++;
+    if (value_r1 != 0)
+        count++;
+    if (count != 0) {
+        carry = false;
+        overflow = false;
+    }
+    ST8(base + 3, count);
+
+    res.count = count;
+    flag_operands(carry, overflow, &res.flags_a, &res.flags_b);
+    return res;
+}
+
+/* sub_802C8FA(r0 = base, r10 = toolkit) -> r2, c, v; r4 left by the callee;
+ * r5-r7 and lr restored to their entry values. */
+Next sub_802C8FA(void) {
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, return_lr = LR;
+    busting_result res = busting_update(R0, R10);
+    R2 = res.count;
+    SET_FLAGS_ADD(res.flags_a, res.flags_b);
+    R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, LR = return_lr;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_checkTimerWindowSubstate_802C97E ── */
 /* battle_checkTimerWindowSubstate_802C97E(r5 = battle object, r10 = battle state context):
  * Re-evaluates the object's sub-state byte at [r5+0x0E] based on the battle's
@@ -3768,6 +4002,113 @@ Next eStruct200A008_redrawOnDirtyFlags_802CA82(void) {
         GUEST_CALL(sub_802CAA6);
     }
 
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_802CAA6 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_sub_802CAA6(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r0; } call_battle_getStateByteNibbles_800A832_result_sub_802CAA6;
+/* register form: generated wrapper: battle_getStateByteNibbles_800A832 has no typed C interface yet */
+static inline call_battle_getStateByteNibbles_800A832_result_sub_802CAA6 call_battle_getStateByteNibbles_800A832_sub_802CAA6(void) {
+    GUEST_CALL(battle_getStateByteNibbles_800A832);
+    return (call_battle_getStateByteNibbles_800A832_result_sub_802CAA6){ R0 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_GiveChips_result;
+/* register form: generated wrapper: GiveChips has no typed C interface yet */
+static inline call_GiveChips_result call_GiveChips(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(GiveChips);
+    return (call_GiveChips_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r7; } call_TakeChips_result;
+/* register form: generated wrapper: TakeChips has no typed C interface yet */
+static inline call_TakeChips_result call_TakeChips(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(TakeChips);
+    return (call_TakeChips_result){ R2, R3, R4, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_GiveZenny_result;
+/* register form: generated wrapper: GiveZenny has no typed C interface yet */
+static inline call_GiveZenny_result call_GiveZenny(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GiveZenny);
+    return (call_GiveZenny_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_GiveBugfrags_result;
+/* register form: generated wrapper: GiveBugfrags has no typed C interface yet */
+static inline call_GiveBugfrags_result call_GiveBugfrags(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GiveBugfrags);
+    return (call_GiveBugfrags_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+/* Reward dispatch: the first argument selects what is granted. */
+#define REWARD_CHIPS      0   /* chips, or a chip take on the battle-effect path */
+#define REWARD_ZENNY      1
+#define REWARD_NO_OP      2   /* nothing happens */
+#define REWARD_BUGFRAGS   3
+
+#define BATTLE_EFFECT_CHIP_BIT  0x8u   /* GetBattleEffects bit that enables the chip check */
+#define CHIP_STATE_GIVE         1      /* chips are given */
+#define CHIP_STATE_TAKE         2      /* chips are taken */
+
+#define KEEP_R2_AS_CALLEE_LEFT  0x00000000u
+#define FORCE_R2_TO_ONE         0xFFFFFFFFu
+
+/* Grants or takes a reward. Returns FORCE_R2_TO_ONE when nothing is granted and
+ * the original leaves r2 = 1. Otherwise returns KEEP_R2_AS_CALLEE_LEFT: r2 is either
+ * the callee's result (already set by its wrapper) or unchanged. */
+static u32 dispatch_reward(u32 kind, u32 arg, u32 extra) {
+    if (kind == REWARD_CHIPS) {
+        if (call_GetBattleEffects_sub_802CAA6() & BATTLE_EFFECT_CHIP_BIT) {
+            u32 chip_state = call_battle_getStateByteNibbles_800A832_sub_802CAA6().r0;
+            if (chip_state == CHIP_STATE_GIVE) {
+                call_GiveChips(arg, extra, 1);
+                return KEEP_R2_AS_CALLEE_LEFT;
+            }
+            if (chip_state == CHIP_STATE_TAKE) {
+                call_TakeChips(arg, extra, 1);
+                return KEEP_R2_AS_CALLEE_LEFT;
+            }
+            return FORCE_R2_TO_ONE;   /* no chips changed */
+        }
+        call_GiveChips(arg, extra, 1);
+        return KEEP_R2_AS_CALLEE_LEFT;
+    }
+
+    if (kind == REWARD_ZENNY) {
+        call_GiveZenny(arg);
+        return KEEP_R2_AS_CALLEE_LEFT;
+    }
+
+    if (kind == REWARD_BUGFRAGS) {
+        call_GiveBugfrags(arg);
+        return KEEP_R2_AS_CALLEE_LEFT;
+    }
+
+    /* REWARD_NO_OP and unknown kinds: r2 is left as it was on entry */
+    return KEEP_R2_AS_CALLEE_LEFT;
+}
+
+/* sub_802CAA6(r0 = kind, r1 = argument, r2 = extra) -> r2 */
+Next sub_802CAA6(void) {
+    u32 set_r2_to_one = dispatch_reward(R0, R1, R2);
+    /* Read R2 only after the call, so a callee's r2 is kept when the mask is 0 */
+    R2 = (R2 & ~set_r2_to_one) | (1u & set_r2_to_one);
     RETURN_TO_CALLER();
 }
 
@@ -4518,6 +4859,52 @@ Next battle_isAllianceActiveAndAiFlag0x4000_802DD2A(void) {
     AllianceAiResult result = battle_alliance_ai_check(R5);
     R0 = result.r0;
     R1 = result.r1;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_802DD4A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetAIDataUnk0x48Flag_result_sub_802DD4A;
+/* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_GetAIDataUnk0x48Flag_result_sub_802DD4A call_GetAIDataUnk0x48Flag_sub_802DD4A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(GetAIDataUnk0x48Flag);
+    return (call_GetAIDataUnk0x48Flag_result_sub_802DD4A){ R0, R3 };
+}
+
+/* Unk0x48 flag bit tested on AI data, see GetAIDataUnk0x48Flag. */
+#define AI_UNK48_FLAG_BIT 0x2000u
+
+typedef struct {
+    u32 r0;
+    u32 r2;
+} Unk48FlagResult;
+
+/* Returns 1 when the AI data's unk0x48 flag has AI_UNK48_FLAG_BIT set, else 0.
+ * A zero index returns 0 and leaves r2 as it was on entry. */
+static Unk48FlagResult ai_unk48_flag_test(u32 ai_index, u32 entry_r2) {
+    Unk48FlagResult out;
+
+    if (ai_index == 0) {
+        out.r0 = 0;
+        out.r2 = entry_r2;
+        return out;
+    }
+
+    call_GetAIDataUnk0x48Flag_result_sub_802DD4A lookup = call_GetAIDataUnk0x48Flag_sub_802DD4A(ai_index);
+    u32 flag = (lookup.r0 & AI_UNK48_FLAG_BIT) != 0;
+    out.r0 = flag;
+    out.r2 = flag;
+    return out;
+}
+
+/* sub_802DD4A(r0 = ai index) -> r0 = r2 = unk0x48 flag, r5 restored */
+Next sub_802DD4A(void) {
+    u32 entry_r5 = R5;
+    Unk48FlagResult res = ai_unk48_flag_test(R0, R2);
+    R0 = res.r0;
+    R2 = res.r2;
+    R5 = entry_r5;
     RETURN_TO_CALLER();
 }
 

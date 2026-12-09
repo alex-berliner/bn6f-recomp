@@ -448,6 +448,51 @@ Next battleObject_tickBeastOutActionCooldown_8141A70(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_canBeastOut_8141AD2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_battle_canBeastOut_8141AD2;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_battle_canBeastOut_8141AD2 call_TestEventFlagFromImmediate_battle_canBeastOut_8141AD2(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_battle_canBeastOut_8141AD2){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Map groups where Beast Out is allowed (zero-terminated u16 list at byte_8141B08):
+ * 0x0091, 0x0191, 0x0291, 0x0388. */
+
+/* Returns 0 if Beast Out can be used now, 1 if it is blocked.
+ * Allowed only when event flag 701 is set, byte 0x11 of the battle
+ * object is zero, and the current map group is in the table above. */
+static u32 can_beast_out(u32 battle_object, u32 toolkit) {
+    /* EVENT_701 (movflag: r0 = 7, r1 = 1); Z set means the flag is clear */
+    if (call_TestEventFlagFromImmediate_battle_canBeastOut_8141AD2(7, 1).z)
+        return 1;
+
+    if (LD8(battle_object + 0x11) != 0)
+        return 1;
+
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u16 map_group = LD16(game_state + oGameState_MapGroup);
+
+    for (u32 offset = 0; ; offset += 2) {
+        u16 allowed_group = LD16(A_byte_8141B08 + offset);
+        if (allowed_group == 0)
+            return 1;
+        if (allowed_group == map_group)
+            return 0;
+    }
+}
+
+/* battle_canBeastOut_8141AD2(r5 = battle object, r10 = toolkit) -> r0, flags NZ from r0 */
+Next battle_canBeastOut_8141AD2(void) {
+    u32 result = can_beast_out(R5, R10);
+    R0 = result;
+    SET_FLAGS_NZ(result);
+    RETURN_TO_CALLER();
+}
+
 /* ── beast_spawnObjectsAndSetup_8141F7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
@@ -1083,6 +1128,74 @@ static void clear_scenario_effect_value(void) {
 /* Thin adapter: no register arguments are read; LR is used only by RETURN_TO_CALLER. */
 Next e_clearScenarioEffectValue(void) {
     clear_scenario_effect_value();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_getBeastOutAvailability_81422BE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_TestPETMenuDataFlag_result;
+/* register form: generated wrapper: TestPETMenuDataFlag has no typed C interface yet */
+static inline call_TestPETMenuDataFlag_result call_TestPETMenuDataFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestPETMenuDataFlag);
+    return (call_TestPETMenuDataFlag_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r5, r6; } call_GetSoulWeaponsMapIndex_result_battle_getBeastOutAvailability_81422BE;
+/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
+static inline call_GetSoulWeaponsMapIndex_result_battle_getBeastOutAvailability_81422BE call_GetSoulWeaponsMapIndex_battle_getBeastOutAvailability_81422BE(void) {
+    GUEST_CALL(GetSoulWeaponsMapIndex);
+    return (call_GetSoulWeaponsMapIndex_result_battle_getBeastOutAvailability_81422BE){ R0, R5, R6 };
+}
+
+typedef struct { u32 r0, r4, r5, r7; } call_battle_getSoulWeaponBase_81427CE_result_battle_getBeastOutAvailability_81422BE;
+/* register form: generated wrapper: battle_getSoulWeaponBase_81427CE has no typed C interface yet */
+static inline call_battle_getSoulWeaponBase_81427CE_result_battle_getBeastOutAvailability_81422BE call_battle_getSoulWeaponBase_81427CE_battle_getBeastOutAvailability_81422BE(void) {
+    GUEST_CALL(battle_getSoulWeaponBase_81427CE);
+    return (call_battle_getSoulWeaponBase_81427CE_result_battle_getBeastOutAvailability_81422BE){ R0, R4, R5, R7 };
+}
+
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlag_result_battle_getBeastOutAvailability_81422BE;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_battle_getBeastOutAvailability_81422BE call_TestEventFlag_battle_getBeastOutAvailability_81422BE(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_battle_getBeastOutAvailability_81422BE){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Returns 0 if the Beast Out is available, 1 if it is not.
+ * Unavailable when the PET menu data flag 1 is set, when no soul weapon map
+ * index exists (0xFF), or when either the base event flag or the per-weapon
+ * event flag is clear. */
+static u32 get_beast_out_availability(void) {
+    u32 soulWeaponIndex;
+    u32 baseFlag;
+    u32 weaponFlag;
+
+    /* PET menu data flag 1 set: not available */
+    if (!call_TestPETMenuDataFlag(1).z)
+        return 1;
+
+    soulWeaponIndex = call_GetSoulWeaponsMapIndex_battle_getBeastOutAvailability_81422BE().r0;
+    if (soulWeaponIndex == 0xFF)
+        return 1;
+
+    baseFlag = call_battle_getSoulWeaponBase_81427CE_battle_getBeastOutAvailability_81422BE().r0;
+    if (call_TestEventFlag_battle_getBeastOutAvailability_81422BE(baseFlag).z)
+        return 1;
+
+    /* Per-soul-weapon event flag table (u16 entries) */
+    weaponFlag = LD16(A_byte_81422F8 + soulWeaponIndex * 2);
+    if (call_TestEventFlag_battle_getBeastOutAvailability_81422BE(weaponFlag).z)
+        return 1;
+
+    return 0;
+}
+
+/* battle_getBeastOutAvailability_81422BE() -> r0 (0 = available), Z flag from r0 */
+Next battle_getBeastOutAvailability_81422BE(void) {
+    R0 = get_beast_out_availability();
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
