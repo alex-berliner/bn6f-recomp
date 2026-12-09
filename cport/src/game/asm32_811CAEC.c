@@ -4733,6 +4733,33 @@ Next battle_fillChipPackEntries_81204C4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_packChipIntoBattlePackEntry_8120504 ── */
+/* Splits value into tens and ones the way the BIOS Div (svc 6) does with a divisor of 10:
+ * signed quotient and remainder, truncated toward zero. Then writes two packed 32-bit words
+ * at entry_addr. Word 0 is (ones + base + 1) in the high half and (tens + base, plus 1 when
+ * tens != 0) in the low half. Word 1 is (base + 12) in the high half and (base + 11) in the low half. */
+static void write_battle_pack_entry(u32 entry_addr, s32 value, u32 base) {
+    s32 ones = value % 10;
+    s32 tens = value / 10;
+
+    u32 tens_slot = (u32)tens + base;
+    if (tens != 0)
+        tens_slot += 1;
+    u32 ones_slot = (u32)ones + base + 1;
+
+    ST32(entry_addr, (ones_slot << 16) | tens_slot);
+
+    u32 label_slot = base + 11;
+    u32 value_slot = base + 12;
+    ST32(entry_addr + 4, (value_slot << 16) | label_slot);
+}
+
+/* sub_8120504(r0 = value, r1 = entry address, r2 = base) -> writes two words, preserves r4-r7 */
+Next battle_packChipIntoBattlePackEntry_8120504(void) {
+    write_battle_pack_entry(R1, (s32)R0, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_drawIndicatorOrStatusIcon_812053C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r6; bool c, v; } call_sprite_queueTwoOamEntries_81205C0_result;

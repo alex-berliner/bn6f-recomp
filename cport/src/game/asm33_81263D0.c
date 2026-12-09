@@ -1045,6 +1045,279 @@ Next battle_petNaviDisplayInit_8126B6C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_petNaviDisplayUpdate_8126CC0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_battle_petNaviDisplayUpdate_8126CC0;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_battle_petNaviDisplayUpdate_8126CC0 call_entity_runAllUpdateHandlers_80465BC_battle_petNaviDisplayUpdate_8126CC0(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_battle_petNaviDisplayUpdate_8126CC0){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: sub_81278D8 has no typed C interface yet */
+static inline u32 call_sub_81278D8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_81278D8);
+    return R0;
+}
+
+typedef struct { u32 r5; } call_object_setSpritePosition_8119BE8_result;
+/* register form: generated wrapper: object_setSpritePosition_8119BE8 has no typed C interface yet */
+static inline call_object_setSpritePosition_8119BE8_result call_object_setSpritePosition_8119BE8(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(object_setSpritePosition_8119BE8);
+    return (call_object_setSpritePosition_8119BE8_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_sprite_setPositionByStructIndex_811BDFC_result;
+/* register form: generated wrapper: sprite_setPositionByStructIndex_811BDFC has no typed C interface yet */
+static inline call_sprite_setPositionByStructIndex_811BDFC_result call_sprite_setPositionByStructIndex_811BDFC(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setPositionByStructIndex_811BDFC);
+    return (call_sprite_setPositionByStructIndex_811BDFC_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_sprite_setCoordsIfExists_811B46C_result;
+/* register form: generated wrapper: sprite_setCoordsIfExists_811B46C has no typed C interface yet */
+static inline call_sprite_setCoordsIfExists_811B46C_result call_sprite_setCoordsIfExists_811B46C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setCoordsIfExists_811B46C);
+    return (call_sprite_setCoordsIfExists_811B46C_result){ R5 };
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_battle_petNaviDisplayUpdate_8126CC0;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_battle_petNaviDisplayUpdate_8126CC0 call_GetCurPETNavi_battle_petNaviDisplayUpdate_8126CC0(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_battle_petNaviDisplayUpdate_8126CC0){ R0, R3 };
+}
+
+typedef struct { u32 r0; } call_GetCurPETNaviStatsByte_result;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result){ R0 };
+}
+
+typedef struct { u32 r0, r4; } call_sub_8123360_result;
+/* register form: generated wrapper: sub_8123360 has no typed C interface yet */
+static inline call_sub_8123360_result call_sub_8123360(void) {
+    GUEST_CALL(sub_8123360);
+    return (call_sub_8123360_result){ R0, R4 };
+}
+
+typedef struct { u32 r4, r5, r7; } call_registry_setEntryStatusByKey_8119C74_result;
+/* register form: generated wrapper: registry_setEntryStatusByKey_8119C74 has no typed C interface yet */
+static inline call_registry_setEntryStatusByKey_8119C74_result call_registry_setEntryStatusByKey_8119C74(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(registry_setEntryStatusByKey_8119C74);
+    return (call_registry_setEntryStatusByKey_8119C74_result){ R4, R5, R7 };
+}
+
+typedef struct { u32 r5, r7; } call_sub_811BED4_result;
+/* register form: generated wrapper: sub_811BED4 has no typed C interface yet */
+static inline call_sub_811BED4_result call_sub_811BED4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_811BED4);
+    return (call_sub_811BED4_result){ R5, R7 };
+}
+
+typedef struct { u32 r5, r7; } call_sub_811B48C_result;
+/* register form: generated wrapper: sub_811B48C has no typed C interface yet */
+static inline call_sub_811B48C_result call_sub_811B48C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_811B48C);
+    return (call_sub_811B48C_result){ R5, R7 };
+}
+
+typedef struct { u32 r1, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_updateEStructSprites_80465F8_result_battle_petNaviDisplayUpdate_8126CC0;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_battle_petNaviDisplayUpdate_8126CC0 call_battle_updateEStructSprites_80465F8_battle_petNaviDisplayUpdate_8126CC0(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_battle_petNaviDisplayUpdate_8126CC0){ R1, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r5, r7; } call_scoreboard_buildScoreBcdTilemap_8120900_result;
+/* register form: generated wrapper: scoreboard_buildScoreBcdTilemap_8120900 has no typed C interface yet */
+static inline call_scoreboard_buildScoreBcdTilemap_8120900_result call_scoreboard_buildScoreBcdTilemap_8120900(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(scoreboard_buildScoreBcdTilemap_8120900);
+    return (call_scoreboard_buildScoreBcdTilemap_8120900_result){ R5, R7 };
+}
+
+typedef struct { u32 r5, r7; } call_sub_8127060_result;
+/* register form: generated wrapper: sub_8127060 has no typed C interface yet */
+static inline call_sub_8127060_result call_sub_8127060_battle_petNaviDisplayUpdate_8126CC0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8127060);
+    return (call_sub_8127060_result){ R5, R7 };
+}
+
+typedef struct { u32 r5, r7; } call_background_drawSceneSection_81275A8_result;
+/* register form: generated wrapper: background_drawSceneSection_81275A8 has no typed C interface yet */
+static inline call_background_drawSceneSection_81275A8_result call_background_drawSceneSection_81275A8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(background_drawSceneSection_81275A8);
+    return (call_background_drawSceneSection_81275A8_result){ R5, R7 };
+}
+
+typedef struct { u32 r5, r7; } call_bg_copyTileBlockFromStructOffset_8127618_result;
+/* register form: generated wrapper: bg_copyTileBlockFromStructOffset_8127618 has no typed C interface yet */
+static inline call_bg_copyTileBlockFromStructOffset_8127618_result call_bg_copyTileBlockFromStructOffset_8127618(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(bg_copyTileBlockFromStructOffset_8127618);
+    return (call_bg_copyTileBlockFromStructOffset_8127618_result){ R5, R7 };
+}
+
+typedef struct { u32 r5, r7, r8, r9, r10, r11, r12; } call_sub_8127718_result;
+/* register form: generated wrapper: sub_8127718 has no typed C interface yet */
+static inline call_sub_8127718_result call_sub_8127718_battle_petNaviDisplayUpdate_8126CC0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8127718);
+    return (call_sub_8127718_result){ R5, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r7; } call_bg_Draw8x8TileBlock3FromTable_81277E0_result;
+/* register form: generated wrapper: bg_Draw8x8TileBlock3FromTable_81277E0 has no typed C interface yet */
+static inline call_bg_Draw8x8TileBlock3FromTable_81277E0_result call_bg_Draw8x8TileBlock3FromTable_81277E0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(bg_Draw8x8TileBlock3FromTable_81277E0);
+    return (call_bg_Draw8x8TileBlock3FromTable_81277E0_result){ R5, R7 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_chatbox_event163Progress_81273B4_result;
+/* register form: generated wrapper: chatbox_event163Progress_81273B4 has no typed C interface yet */
+static inline call_chatbox_event163Progress_81273B4_result call_chatbox_event163Progress_81273B4(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(chatbox_event163Progress_81273B4);
+    return (call_chatbox_event163Progress_81273B4_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5; } call_paintMapEventTileBlock_81273F0_result;
+/* register form: generated wrapper: paintMapEventTileBlock_81273F0 has no typed C interface yet */
+static inline call_paintMapEventTileBlock_81273F0_result call_paintMapEventTileBlock_81273F0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(paintMapEventTileBlock_81273F0);
+    return (call_paintMapEventTileBlock_81273F0_result){ R5 };
+}
+
+/* register form: generated wrapper: pet_drawBattleChipCursorOam_8127374 has no typed C interface yet */
+static inline void call_pet_drawBattleChipCursorOam_8127374(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(pet_drawBattleChipCursorOam_8127374);
+}
+
+#define oPetMenu_StateOffset   0x02  /* byte offset into the state handler table */
+#define oPetMenu_Cursor        0x0D  /* signed */
+#define oPetMenu_PrevCursor    0x0E
+#define oPetMenu_CurHP         0x34
+#define oPetMenu_MaxHP         0x36
+#define oPetMenu_CursorBaseX   0x40
+#define oPetMenu_SpriteY       0x44
+
+#define HP_TILE_ATTR_NORMAL    0x81E0
+#define HP_TILE_ATTR_LOW       0x91E0
+
+/* Run the current menu state's handler (r5 still holds the menu struct). */
+static void run_menu_state_handler(u32 handler, u32 state_offset) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = state_offset;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Draw the navi's HP number. It is blank-valued (0 of 0) while sub_8123360 is false,
+ * and uses the warning attribute when HP is at or below a quarter of the maximum. */
+static void draw_navi_hp(u32 menu) {
+    bool show_hp = call_sub_8123360().r0 != 0;
+    u32 digits_arg = (u32)(LDS8(menu + oPetMenu_Cursor) + 1);
+    u32 cur_hp = 0;
+    u32 max_hp = 0;
+    u32 tile_attr = HP_TILE_ATTR_NORMAL;
+
+    if (show_hp) {
+        cur_hp = LD16(menu + oPetMenu_CurHP);
+        max_hp = LD16(menu + oPetMenu_MaxHP);
+        if ((s32)(max_hp >> 2) >= (s32)cur_hp)
+            tile_attr = HP_TILE_ATTR_LOW;
+    }
+    call_scoreboard_buildScoreBcdTilemap_8120900(A_unk_201D720, cur_hp, max_hp,
+                                                 tile_attr, digits_arg, 2);
+}
+
+/* Per-frame update of the PET navi display: run the menu state, update the
+ * sprites, then redraw the HP number and background sections. */
+static void update_pet_navi_display(u32 menu) {
+    ST8(menu + oPetMenu_PrevCursor, LD8(menu + oPetMenu_Cursor));
+
+    u32 state_offset = LD8(menu + oPetMenu_StateOffset);
+    run_menu_state_handler(LD32(A_off_8126DC0 + state_offset), state_offset);
+    call_entity_runAllUpdateHandlers_80465BC_battle_petNaviDisplayUpdate_8126CC0();
+
+    /* position the sprites */
+    u32 x = call_sub_81278D8(menu);
+    call_object_setSpritePosition_8119BE8(x, LD32(menu + oPetMenu_SpriteY), 0);
+    x = call_sub_81278D8(menu);
+    call_sprite_setPositionByStructIndex_811BDFC(x, LD32(menu + oPetMenu_SpriteY), 5);
+
+    u32 cursor_x = (u32)LDS8(menu + oPetMenu_Cursor) * 8 + LD32(menu + oPetMenu_CursorBaseX);
+    call_sprite_setCoordsIfExists_811B46C(cursor_x, LD32(menu + oPetMenu_SpriteY), 1);
+
+    /* choose which sprites are visible */
+    u32 navi = call_GetCurPETNavi_battle_petNaviDisplayUpdate_8126CC0().r0;
+    u32 show_cursor = call_GetCurPETNaviStatsByte(navi, 0xE).r0 == 0xFF;
+
+    /* the original branches on the navi here, but both paths do the same thing */
+    call_GetCurPETNavi_battle_petNaviDisplayUpdate_8126CC0();
+    u32 show_navi = call_sub_8123360().r0 != 0;
+
+    call_registry_setEntryStatusByKey_8119C74(show_navi, 0);
+    call_sub_811BED4(show_navi, 5);
+    if (call_sub_8123360().r0 == 0)
+        show_cursor = 0;
+    call_sub_811B48C(show_cursor, 1);
+
+    call_battle_updateEStructSprites_80465F8_battle_petNaviDisplayUpdate_8126CC0();
+
+    /* redraw the HP number and the background pieces */
+    draw_navi_hp(menu);
+    call_sub_8127060_battle_petNaviDisplayUpdate_8126CC0(menu);
+    call_background_drawSceneSection_81275A8(menu);
+    call_bg_copyTileBlockFromStructOffset_8127618(menu);
+    call_sub_8127718_battle_petNaviDisplayUpdate_8126CC0(menu);
+    u32 r7_after_tiles = call_bg_Draw8x8TileBlock3FromTable_81277E0(menu).r7;
+    call_chatbox_event163Progress_81273B4(menu, r7_after_tiles);
+    call_paintMapEventTileBlock_81273F0(menu);
+    call_pet_drawBattleChipCursorOam_8127374(menu);
+}
+
+/* battle_petNaviDisplayUpdate_8126CC0(r5 = menu struct); r4-r7 are preserved */
+Next battle_petNaviDisplayUpdate_8126CC0(void) {
+    u32 saved_r4 = R4, menu = R5, saved_r6 = R6, saved_r7 = R7;
+    update_pet_navi_display(menu);
+    R4 = saved_r4;
+    R5 = menu;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_fadeGuardThenRunState_8126DF8 ── */
 /* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
 static bool screen_fade_active_sub_8126DF8(void) {

@@ -7420,6 +7420,73 @@ Next battle_spawnCollisionForObject_80CB0AE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_panelEffectAttackPhaseUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_battle_spawnOffsetCollisionRegion_result;
+/* register form: generated wrapper: battle_spawnOffsetCollisionRegion has no typed C interface yet */
+static inline call_battle_spawnOffsetCollisionRegion_result call_battle_spawnOffsetCollisionRegion(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_spawnOffsetCollisionRegion);
+    return (call_battle_spawnOffsetCollisionRegion_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_spawn_facingPanelEffect_result;
+/* register form: generated wrapper: spawn_facingPanelEffect has no typed C interface yet */
+static inline call_spawn_facingPanelEffect_result call_spawn_facingPanelEffect(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(spawn_facingPanelEffect);
+    return (call_spawn_facingPanelEffect_result){ R5 };
+}
+
+/* battle_panelEffectAttackPhaseUpdate: 080CB184-080CB1DA THUMB
+ * Attack-phase panel effect for the object in r5. Phase 0 starts the effect:
+ * it moves to phase 4, spawns the collision region and sets the timer to 0x20.
+ * Later, the timer counts down and fires panel effects at fixed values, then
+ * the object switches to the DESTROY state once the timer reaches zero.
+ * Returns the object pointer, which a spawn call may change. */
+static u32 panelEffectAttackPhaseUpdate(u32 obj) {
+    if (LD8(obj + oBattleObject_CurPhase) == 0) {
+        /* Start the effect: enter phase 4 and spawn the collision region. */
+        ST8(obj + oBattleObject_CurPhase, 4);
+        obj = call_battle_spawnOffsetCollisionRegion(0, 0x20, obj).r5;
+        ST16(obj + oBattleObject_Timer, 0x20);
+        return obj;
+    }
+
+    /* Count the timer down. Compare as signed, as the original's bgt does. */
+    u32 timerWord = (u32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, timerWord);
+    s32 timer = (s32)timerWord;
+
+    if (timer == 0xD) {
+        /* Both collision regions spawn at timer 13. */
+        obj = call_battle_spawnOffsetCollisionRegion(1, 0xD, obj).r5;
+        obj = call_battle_spawnOffsetCollisionRegion(2, 0xD, obj).r5;
+        return obj;
+    }
+    if (timer == 7) {
+        obj = call_spawn_facingPanelEffect(2, obj).r5;
+        return obj;
+    }
+    if (timer > 0)
+        return obj;
+
+    /* Timer has run out: final panel effect, then switch to DESTROY. */
+    obj = call_spawn_facingPanelEffect(1, obj).r5;
+    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    ST16(obj + oBattleObject_Timer2, 0);
+    return obj;
+}
+
+/* battle_panelEffectAttackPhaseUpdate(r5 = object) -> r5 */
+Next battle_panelEffectAttackPhaseUpdate(void) {
+    R5 = panelEffectAttackPhaseUpdate(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_objectDestroyThunk ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result_battle_objectDestroyThunk;
@@ -16696,6 +16763,47 @@ Next object_updateSlideMovement(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_phaseWaitThenAdvance ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_setObjectExtraVar1To10_80D8C06 has no typed C interface yet */
+static inline void call_battle_setObjectExtraVar1To10_80D8C06(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_setObjectExtraVar1To10_80D8C06);
+}
+
+/* Frames to wait before advancing; written to the timer on first entry. */
+#define PHASE_WAIT_FRAMES        0xF
+/* Value written to PhaseInitialized once the wait has been set up. */
+#define PHASE_INITIALIZED_VALUE  4
+/* Action the object switches to when the wait ends. */
+#define ACTION_AFTER_WAIT        8
+
+/* Counts the object's wait timer down once per call. When it runs out, runs the
+ * end-of-wait setup and moves the object to its next action. The first call sets up the wait. */
+static void phase_wait_then_advance(u32 obj) {
+    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+        ST16(obj + oBattleObject_Timer, PHASE_WAIT_FRAMES);
+        ST8(obj + oBattleObject_PhaseInitialized, PHASE_INITIALIZED_VALUE);
+    }
+
+    /* The timer is read as an unsigned 16-bit value, decremented, and tested as a
+     * signed value. The wait continues only while the result is still positive. */
+    s32 remaining = (s32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, (u16)remaining);
+    if (remaining > 0)
+        return;
+
+    call_battle_setObjectExtraVar1To10_80D8C06(obj);
+    ST8(obj + oBattleObject_CurAction, ACTION_AFTER_WAIT);
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+}
+
+/* battle_phaseWaitThenAdvance: r5 -> - */
+Next battle_phaseWaitThenAdvance(void) {
+    phase_wait_then_advance(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_repeatActionPhase ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r5; } call_battle_spawnPanelElementEffect_result;
@@ -17326,6 +17434,41 @@ static void battle_objectDestructOnHitPhase(u32 remove_r4, u32 object, u32 remov
 
 Next battle_objectDestructOnHitPhase_80DA886(void) {
     battle_objectDestructOnHitPhase(R4, R5, R7, R8);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_objectForceAction4OnStateBit ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getStateUnk5c_800139A has no typed C interface yet */
+static inline u32 call_battle_getStateUnk5c_800139A(void) {
+    GUEST_CALL(battle_getStateUnk5c_800139A);
+    return R0;
+}
+
+/* battle_objectForceAction4OnStateBit (080DA8EC): if bit 1 of the state word
+ * from battle_getStateUnk5c is set, clear the object's flag bit 0x04, set its
+ * current action to 4, and reset its phase and phase-initialized halfword.
+ *
+ * r1 is 4 when the action is forced. Otherwise the original skips the mov and
+ * leaves r1 as the callee left it, so r1_leftover is passed in and returned. */
+#define OBJECT_FLAG_FORCE_ACTION4 0x04
+#define BATTLE_STATE_CARRY_BIT    0x02   /* lsr #2 carry-out is bit 1 of r0 */
+
+static u32 force_action4_if_state_bit(u32 obj, u32 state, u32 r1_leftover) {
+    if ((state & BATTLE_STATE_CARRY_BIT) == 0)
+        return r1_leftover;
+
+    u8 flags = LD8(obj + oObjectHeader_Flags);
+    ST8(obj + oObjectHeader_Flags, flags & ~OBJECT_FLAG_FORCE_ACTION4);
+    ST8(obj + oBattleObject_CurAction, 4);
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    return 4;
+}
+
+/* battle_objectForceAction4OnStateBit(r5 = object) -> r1 */
+Next battle_objectForceAction4OnStateBit(void) {
+    u32 state = call_battle_getStateUnk5c_800139A();  /* leaves r1 as the callee set it */
+    R1 = force_action4_if_state_bit(R5, state, R1);
     RETURN_TO_CALLER();
 }
 

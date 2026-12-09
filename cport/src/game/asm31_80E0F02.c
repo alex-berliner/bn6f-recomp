@@ -1270,6 +1270,40 @@ Next battle_pickClosestPanelObject_80E1730(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_pickCloserRowObject ── */
+/* Return whichever of objA or objB sits on a row closer to the reference object's row.
+ * Distance is the absolute row difference. The field at +0x13 of objB is read as its row,
+ * as in the original (its name isn't in the disassembly). On a tie, objB wins only if the
+ * reference row is above objA's row; otherwise objA wins. */
+static s32 abs_s32(s32 value) {
+    return value < 0 ? -value : value;
+}
+
+static u32 pick_closer_row_object(u32 objA, u32 objB, u32 reference) {
+    s32 refRow = LD8(reference + oBattleObject_PanelY);
+    s32 aRow = LD8(objA + oBattleObject_PanelY);
+    s32 bRow = LD8(objB + 0x13);
+
+    s32 distA = abs_s32(aRow - refRow);
+    s32 distB = abs_s32(bRow - refRow);
+
+    if (distA < distB)
+        return objA;
+    if (distA > distB)
+        return objB;
+
+    /* Tie: prefer objB only when the reference is above objA's row. */
+    if (refRow < aRow)
+        return objB;
+    return objA;
+}
+
+/* battle_pickCloserRowObject(r0 = objA, r1 = objB, r2 = reference) -> r0 */
+Next battle_pickCloserRowObject(void) {
+    R0 = pick_closer_row_object(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── t4_0x10_80E17E8 ── */
 /* t4_0x10_80E17E8: state dispatcher for the time-freeze battle object.
  *
@@ -2483,6 +2517,24 @@ static void wait_then_set_anim3_action4(u32 obj) {
 /* battle_objWaitThenSetAnim3Action4: r5 = battle object. Clobbers r0, r1, and flags. */
 Next battle_objWaitThenSetAnim3Action4(void) {
     wait_then_set_anim3_action4(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_objectPhaseInit ── */
+/* battle_objectPhaseInit: when the object's phase is being initialized (flag == 1),
+ * start its first animation and action and clear the phase counter. */
+static void object_phase_init(u32 obj) {
+    if (LD8(obj + oBattleObject_PhaseInitialized) != 1)
+        return;
+    ST8(obj + oBattleObject_CurAnim, 1);
+    ST8(obj + oBattleObject_CurAction, 8);
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+}
+
+/* battle_objectPhaseInit(r5 = object) -> nothing; the original's push/pop of lr is
+ * covered by RETURN_TO_CALLER. */
+Next battle_objectPhaseInit(void) {
+    object_phase_init(R5);
     RETURN_TO_CALLER();
 }
 

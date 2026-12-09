@@ -672,6 +672,43 @@ Next battle_runState4CountdownOrAdvance_80092C0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_phaseDelayToState8 ── */
+/* battle_phaseDelayToState8 (0x08009314), bn6f.
+ * Counts down a delay. On the first call it arms a 10-frame countdown and
+ * sets the sub-phase init flag to 4. Each later call decrements the timer.
+ * When the timer goes below zero, it moves the battle state to index 8 and
+ * clears the phase/init word. */
+
+#define DELAY_FRAMES_INITIAL   10
+#define SUB_PHASE_COUNTING      4
+#define NEXT_STATE_INDEX        8
+
+static void phase_delay_to_state8(u32 state) {
+    if (LD8(state + oBattleState_SubPhaseInitFlag) == 0) {
+        /* First call: arm the countdown and mark the sub-phase as counting. */
+        ST16(state + oBattleState_CountdownTimer, DELAY_FRAMES_INITIAL);
+        ST8(state + oBattleState_SubPhaseInitFlag, SUB_PHASE_COUNTING);
+        return;
+    }
+
+    /* Later calls: tick the countdown. The original tests the 32-bit result
+     * of (timer - 1) for sign, so the comparison must use a signed value. */
+    s32 remaining = (s32)LD16(state + oBattleState_CountdownTimer) - 1;
+    ST16(state + oBattleState_CountdownTimer, remaining);
+    if (remaining >= 0)
+        return;
+
+    /* Countdown expired: advance to state index 8 and clear the phase word. */
+    ST8(state + oBattleState_Index_01, NEXT_STATE_INDEX);
+    ST16(state + oBattleState_StatePhaseAndInitFlag, 0);
+}
+
+/* battle_phaseDelayToState8: r5 = battle state pointer. No outputs. */
+Next battle_phaseDelayToState8(void) {
+    phase_delay_to_state8(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8009338 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; } call_setBattleStateUnk11Flag_800A9CA_result;

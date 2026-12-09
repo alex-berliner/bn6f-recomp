@@ -495,6 +495,135 @@ Next sub_810DB20(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_pickRandomRegionPanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomRegionPanel;
+/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomRegionPanel call_GetAllianceDependentPanelParamArgs_battle_pickRandomRegionPanel(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(GetAllianceDependentPanelParamArgs);
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomRegionPanel){ R2, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; } call_object_getPanelRegion_result;
+/* register form: generated wrapper: object_getPanelRegion has no typed C interface yet */
+static inline call_object_getPanelRegion_result call_object_getPanelRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_getPanelRegion);
+    return (call_object_getPanelRegion_result){ R0, R1, R2, R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_battle_pickRandomRegionPanel;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result_battle_pickRandomRegionPanel call_GetPositiveSignedRNG_battle_pickRandomRegionPanel(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result_battle_pickRandomRegionPanel){ R0, R2, R3, R7 };
+}
+
+/* Results of battle_pickRandomRegionPanel. r4, r6 and r7 are the values the original pops
+ * back from its saved frame, which are the values it was entered with. */
+typedef struct {
+    u32 r0, r1, r4, r6, r7;
+} PanelPickResult;
+
+/* register form: SWI 6 (Div) reads r0 (numerator) and r1 (denominator) and leaves
+ * r3 = |quotient| behind. The original's r3 output depends on that, so the BIOS call
+ * has to run through swi_call. The quotient is returned but not needed. */
+static u32 bios_div_battle_pickRandomRegionPanel(u32 numerator, u32 denominator) {
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R0;
+}
+
+/* Removes the first entry equal to `value` by shifting the later entries down one slot.
+ * Returns the new count. The copy loop reads the byte just past the last entry, as the
+ * original does. */
+static u32 remove_first_entry(u32 list, u32 count, u32 value) {
+    u32 index, k;
+
+    for (index = 0; index < count; index++) {
+        if (LD8(list + index) == value)
+            break;
+    }
+    if (index == count)
+        return count;
+
+    for (k = index; k < count; k++)
+        ST8(list + k, LD8(list + k + 1));
+    return count - 1;
+}
+
+/* Picks one panel of the battle object's region at random. `list` is the scratch list
+ * on the guest stack. */
+static PanelPickResult pick_random_region_panel(u32 battle_object, u32 list,
+                                                u32 saved_r4, u32 saved_r6, u32 saved_r7) {
+    PanelPickResult res;
+    call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomRegionPanel params;
+    call_object_getPanelRegion_result region;
+    call_GetPositiveSignedRNG_result_battle_pickRandomRegionPanel rng;
+    u32 panel_x, panel_y, alliance, count, special, index, entry;
+
+    res.r4 = saved_r4;
+    res.r6 = saved_r6;
+    res.r7 = saved_r7;
+
+    panel_x = LD8(battle_object + oBattleObject_PanelX);
+    panel_y = LD8(battle_object + oBattleObject_PanelY);
+    alliance = LD8(battle_object + oBattleObject_Alliance);
+
+    params = call_GetAllianceDependentPanelParamArgs_battle_pickRandomRegionPanel(A_byte_810DBF0, battle_object);
+    region = call_object_getPanelRegion(panel_x, panel_y, params.r2, params.r3,
+                                        10, alliance, list);
+    count = region.r0;
+
+    /* No panels in the region: nothing to pick. r1 is the value the region call left. */
+    if (count == 0) {
+        res.r0 = 0;
+        res.r1 = region.r1;
+        return res;
+    }
+
+    /* With two or more panels, drop the first one matching the object's special value.
+     * The original reads that value through r5 as the region call left it. */
+    if (count > 1) {
+        special = LD32(region.r5 + oBattleObject_ExtraVars + 0x10);
+        count = remove_first_entry(list, count, special);
+    }
+
+    /* The original keeps the count in r7 across the RNG call and divides by it, so the
+     * divisor is the count after removal. The count is at least 1 here. */
+    rng = call_GetPositiveSignedRNG_battle_pickRandomRegionPanel();
+    bios_div_battle_pickRandomRegionPanel(rng.r0, count);
+    index = (u32)((s32)rng.r0 % (s32)count);
+
+    entry = LD8(list + index);
+    res.r0 = entry & 7;
+    res.r1 = entry >> 4;
+    return res;
+}
+
+/* register form: the scratch list lives on the guest stack below the 16-byte push and the
+ * 0x18-byte frame, so it starts at SP - 0x28. SP stays lowered across the calls, as in the
+ * original, so callee stack use cannot overwrite the list. */
+Next battle_pickRandomRegionPanel(void) {
+    PanelPickResult res = pick_random_region_panel(R5, (SP -= 0x28), R4, R6, R7);
+    SP += 0x28;
+    R0 = res.r0;
+    R1 = res.r1;
+    R4 = res.r4;
+    R6 = res.r6;
+    R7 = res.r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_810DCCE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battle_spawnOwnedObject54_result_sub_810DCCE;
@@ -834,6 +963,77 @@ static void dispatch_attack_state(u32 r5, u32 r6, u32 r7, u32 r10) {
 
 Next ai_attackStateDispatch_810F2EC(void) {
     dispatch_attack_state(R5, R6, R7, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_objectUpdateFreeOwnedPtrs ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_battle_clearObjectTimer24_80CBAF2_result;
+/* register form: generated wrapper: battle_clearObjectTimer24_80CBAF2 has no typed C interface yet */
+static inline call_battle_clearObjectTimer24_80CBAF2_result call_battle_clearObjectTimer24_80CBAF2(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_clearObjectTimer24_80CBAF2);
+    return (call_battle_clearObjectTimer24_80CBAF2_result){ R5 };
+}
+
+typedef struct { u32 r2, r3, r5; bool c, v; } call_sub_80E5B6E_result;
+/* register form: generated wrapper: sub_80E5B6E has no typed C interface yet */
+static inline call_sub_80E5B6E_result call_sub_80E5B6E(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_80E5B6E);
+    return (call_sub_80E5B6E_result){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateFreeOwnedPtrs;
+/* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
+static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateFreeOwnedPtrs call_battle_objectUpdateDispatchPhase_80165C2_battle_objectUpdateFreeOwnedPtrs(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectUpdateFreeOwnedPtrs){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Frees one owned pointer of the object if it is set, by clearing its timer.
+ * Returns the object base (r5) as the timer clear leaves it. */
+static u32 clear_owned_timer_if_set(u32 obj, u32 field_offset) {
+    u32 owned = LD32(obj + field_offset);
+    if (owned == 0)
+        return obj;
+    return call_battle_clearObjectTimer24_80CBAF2(owned).r5;
+}
+
+/* Frees the owned pointers of an object in phase 0, then runs the phase dispatcher.
+ * The dispatcher gets the registers as they stand after the frees; r10 is left as on entry. */
+static void battle_objectUpdateFreeOwnedPtrs_body(u32 r2, u32 r3, u32 r4, u32 obj,
+                                                 u32 r6, u32 r7, u32 r8, u32 r9,
+                                                 u32 r11, u32 r12) {
+    if (LD8(obj + oBattleObject_CurPhase) == 0) {
+        obj = clear_owned_timer_if_set(obj, oBattleObject_ExtraVars + 0xC);
+        obj = clear_owned_timer_if_set(obj, oBattleObject_ExtraVars + 0x10);
+        obj = clear_owned_timer_if_set(obj, oBattleObject_ExtraVars + 0x14);
+
+        {
+            call_sub_80E5B6E_result freed =
+                call_sub_80E5B6E(LD32(obj + oBattleObject_ExtraVars + 8));
+            r2 = freed.r2;
+            r3 = freed.r3;
+            obj = freed.r5;
+        }
+    }
+    call_battle_objectUpdateDispatchPhase_80165C2_battle_objectUpdateFreeOwnedPtrs(r2, r3, r4, obj, r6, r7, r8, r9, r11, r12);
+}
+
+/* 0810F402: push {lr} ... pop {pc}; outputs come from the dispatcher call. */
+Next battle_objectUpdateFreeOwnedPtrs(void) {
+    battle_objectUpdateFreeOwnedPtrs_body(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -5914,6 +6114,71 @@ Next sub_8113114(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_object_dispatchAIState_8113124 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_object_tryUseChipWhenLowHP_81131D8_result;
+/* register form: generated wrapper: battle_object_tryUseChipWhenLowHP_81131D8 has no typed C interface yet */
+static inline call_battle_object_tryUseChipWhenLowHP_81131D8_result call_battle_object_tryUseChipWhenLowHP_81131D8(u32 r4, u32 r5, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battle_object_tryUseChipWhenLowHP_81131D8);
+    return (call_battle_object_tryUseChipWhenLowHP_81131D8_result){ R0, R1, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_battle_object_dispatchAIState_8113124(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+/* battle_object_dispatchAIState_8113124: AI-state dispatch for a battle object.
+ * Tries the low-HP chip first. If nothing was used and the object flags allow it,
+ * runs the AI script handler for the object's current script id.
+ * Outputs: r1 only. Returns the value r1 must hold on return. */
+
+/* Object flags that suppress AI script dispatch (dword_8113208). */
+#define AI_DISPATCH_BLOCK_FLAGS 0xA000u
+
+/* register form: the handler is reached through a code address (mov lr, pc; bx r1),
+ * so C cannot name the call. The handler's r1 is an output that only the handler
+ * leaves behind, so it is read back and returned through r1_after. */
+static u32 call_ai_script_handler(u32 handler, u32 script_id, u32 *r1_after) {
+    R0 = script_id;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+    *r1_after = R1;
+    return R0;
+}
+
+/* Returns the value r1 holds when the original returns.
+ * Path 1: a chip was used. r1 is the chip routine's leftover.
+ * Path 2: the flags block dispatch. r1 was loaded with the mask.
+ * Path 3: the handler ran. r1 is the handler's leftover. */
+static u32 dispatch_ai_state(u32 arg_r4, u32 arg_r5, u32 ai_state, u32 arg_r7) {
+    call_battle_object_tryUseChipWhenLowHP_81131D8_result chip =
+        call_battle_object_tryUseChipWhenLowHP_81131D8(arg_r4, arg_r5, arg_r7);
+    if (chip.r0 != 0)
+        return chip.r1;
+
+    u32 flags = call_object_getFlag_battle_object_dispatchAIState_8113124(chip.r5);
+    if (flags & AI_DISPATCH_BLOCK_FLAGS)
+        return AI_DISPATCH_BLOCK_FLAGS;
+
+    /* Script handler table is indexed by the byte script id (no scaling). */
+    u32 script_id = LD8(ai_state + oAIState_ScriptId);
+    u32 handler = LD32(A_off_8113148 + script_id);
+    u32 r1_after;
+    call_ai_script_handler(handler, script_id, &r1_after);
+    return r1_after;
+}
+
+Next battle_object_dispatchAIState_8113124(void) {
+    R1 = dispatch_ai_state(R4, R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_packObjStateBitToAttrCode_8113154 ── */
 /* battle_packObjStateBitToAttrCode_8113154(r4 = battle object, r6 = destination byte):
  * Packs the object's state bit at offset 0x16 (bit 0 only) into a small
@@ -5966,6 +6231,90 @@ Next battle_initAttackFromPreset_8113162(void) {
 
     R0 = 10;
     GUEST_CALL(object_setAttack0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_object_tryUseChipWhenLowHP_81131D8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; } call_battle_getSelectedChipForUse_800ED90_result_battle_object_tryUseChipWhenLowHP_81131D8;
+/* register form: generated wrapper: battle_getSelectedChipForUse_800ED90 has no typed C interface yet */
+static inline call_battle_getSelectedChipForUse_800ED90_result_battle_object_tryUseChipWhenLowHP_81131D8 call_battle_getSelectedChipForUse_800ED90_battle_object_tryUseChipWhenLowHP_81131D8(u32 r0, u32 r4, u32 r6) {
+    R0 = r0;
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(battle_getSelectedChipForUse_800ED90);
+    return (call_battle_getSelectedChipForUse_800ED90_result_battle_object_tryUseChipWhenLowHP_81131D8){ R0, R1, R2, R3, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_somethingWriteChipParams_80126E4_result_battle_object_tryUseChipWhenLowHP_81131D8;
+/* register form: generated wrapper: somethingWriteChipParams_80126E4 has no typed C interface yet */
+static inline call_somethingWriteChipParams_80126E4_result_battle_object_tryUseChipWhenLowHP_81131D8 call_somethingWriteChipParams_80126E4_battle_object_tryUseChipWhenLowHP_81131D8(u32 r0, u32 r5, u32 r7) {
+    R0 = r0;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(somethingWriteChipParams_80126E4);
+    return (call_somethingWriteChipParams_80126E4_result_battle_object_tryUseChipWhenLowHP_81131D8){ R0, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2; } call_object_setAttack0_result_battle_object_tryUseChipWhenLowHP_81131D8;
+/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
+static inline call_object_setAttack0_result_battle_object_tryUseChipWhenLowHP_81131D8 call_object_setAttack0_battle_object_tryUseChipWhenLowHP_81131D8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAttack0);
+    return (call_object_setAttack0_result_battle_object_tryUseChipWhenLowHP_81131D8){ R1, R2 };
+}
+
+/* register form: generated wrapper: battleObject_decrementChipHeldAndClearChip_800F322 has no typed C interface yet */
+static inline void call_battleObject_decrementChipHeldAndClearChip_800F322_battle_object_tryUseChipWhenLowHP_81131D8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_decrementChipHeldAndClearChip_800F322);
+}
+
+#define CHIP_ID_MASK_battle_object_tryUseChipWhenLowHP_81131D8 0x1FF
+
+typedef struct {
+    u32 used;   /* 1 if the chip was used, else 0 */
+    u32 r1;     /* value the original leaves in r1 on the path taken */
+} LowHpChipResult;
+
+/* If the object has a chip selected and is at or below half HP, use that chip:
+ * load its parameters, start the attack and consume it from the held chips. */
+static LowHpChipResult try_use_chip_when_low_hp(u32 object, u32 r4_on_entry) {
+    call_battle_getSelectedChipForUse_800ED90_result_battle_object_tryUseChipWhenLowHP_81131D8 selected =
+        call_battle_getSelectedChipForUse_800ED90_battle_object_tryUseChipWhenLowHP_81131D8(object, r4_on_entry, 0);
+    LowHpChipResult result = { 0, selected.r1 };
+
+    if (selected.r3 == 0)
+        return result;
+
+    u32 chip_id = selected.r0 & CHIP_ID_MASK_battle_object_tryUseChipWhenLowHP_81131D8;
+    u32 hp = LD16(selected.r5 + oBattleObject_HP);
+    u32 half_max_hp = LD16(selected.r5 + oBattleObject_MaxHP) >> 1;
+
+    if (hp > half_max_hp) {
+        result.r1 = half_max_hp;
+        return result;
+    }
+
+    call_somethingWriteChipParams_80126E4_result_battle_object_tryUseChipWhenLowHP_81131D8 params =
+        call_somethingWriteChipParams_80126E4_battle_object_tryUseChipWhenLowHP_81131D8(chip_id, selected.r5, selected.r7);
+    call_object_setAttack0_result_battle_object_tryUseChipWhenLowHP_81131D8 attack = call_object_setAttack0_battle_object_tryUseChipWhenLowHP_81131D8(params.r0, params.r5);
+    call_battleObject_decrementChipHeldAndClearChip_800F322_battle_object_tryUseChipWhenLowHP_81131D8(params.r5);
+
+    result.used = 1;
+    result.r1 = attack.r1;
+    return result;
+}
+
+/* battle_object_tryUseChipWhenLowHP_81131D8(r5 = battle object) -> r0 = chip used */
+Next battle_object_tryUseChipWhenLowHP_81131D8(void) {
+    u32 saved_r4 = R4, saved_r6 = R6;
+    LowHpChipResult result = try_use_chip_when_low_hp(R5, saved_r4);
+    R0 = result.used;
+    R1 = result.r1;
+    R4 = saved_r4;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -7205,6 +7554,55 @@ static u32 maybe_cut_short_animation(u32 object, u32 r1) {
 /* battle_checkCutShortChargeAnimSetGuard_81154B8(r5 = battle object, r1 passed through) -> r1 */
 Next battle_checkCutShortChargeAnimSetGuard_81154B8(void) {
     R1 = maybe_cut_short_animation(R5, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_objectPickRandomSignAndResetAction ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_battle_objectPickRandomSignAndResetAction;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result_battle_objectPickRandomSignAndResetAction call_GetPositiveSignedRNG_battle_objectPickRandomSignAndResetAction(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result_battle_objectPickRandomSignAndResetAction){ R0, R2, R3, R7 };
+}
+
+typedef struct { u32 r0; bool z, n; } call_battle_ResetObjectActionState_80165B8_result_battle_objectPickRandomSignAndResetAction;
+/* register form: generated wrapper: battle_ResetObjectActionState_80165B8 has no typed C interface yet */
+static inline call_battle_ResetObjectActionState_80165B8_result_battle_objectPickRandomSignAndResetAction call_battle_ResetObjectActionState_80165B8_battle_objectPickRandomSignAndResetAction(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_ResetObjectActionState_80165B8);
+    return (call_battle_ResetObjectActionState_80165B8_result_battle_objectPickRandomSignAndResetAction){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Stamina-drain disabler value written to the collision data. */
+#define STAMINA_DAMAGE_COUNTER_DISABLE_VALUE 10
+
+/* Offset of the 16-bit field cleared on reset (the original's immediate 0x6C). */
+#define OBJECT_ACTION_FIELD_6C 0x6C
+
+/* Give a battle object a random direction sign (-1 or 0), zero its 0x6C field,
+ * disable its stamina-damage counter, and reset its action state.
+ * Returns the 0x6C offset, which the original leaves in r1 on exit. */
+static u32 pick_random_sign_and_reset_action(u32 battle_object) {
+    u32 collision_data = LD32(battle_object + oBattleObject_CollisionDataPtr);
+    ST8(collision_data + oCollisionData_StaminaDamageCounterDisabler,
+        STAMINA_DAMAGE_COUNTER_DISABLE_VALUE);
+
+    /* Random value; keep bit 1 and map 0/2 to -1/+1 as 0xFFFFFFFF/0x00000001. */
+    u32 rng = call_GetPositiveSignedRNG_battle_objectPickRandomSignAndResetAction().r0;
+    u32 random_sign = (rng & 2) - 1;
+    ST32(battle_object + oBattleObject_ExtraVars, random_sign);
+
+    ST16(battle_object + OBJECT_ACTION_FIELD_6C, 0);
+
+    call_battle_ResetObjectActionState_80165B8_battle_objectPickRandomSignAndResetAction(battle_object);
+
+    return OBJECT_ACTION_FIELD_6C;
+}
+
+/* battle_objectPickRandomSignAndResetAction: r5 = battle object; r1 = 0x6C on exit. */
+Next battle_objectPickRandomSignAndResetAction(void) {
+    R1 = pick_random_sign_and_reset_action(R5);
     RETURN_TO_CALLER();
 }
 
