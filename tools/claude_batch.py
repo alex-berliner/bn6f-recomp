@@ -261,7 +261,9 @@ def reinstall(names: list[str], blocked: str) -> None:
     install(names, blocked)
 
 
-GATE_FAIL = re.compile(r"FAIL \S+?:\d+ (\w+)[: ]")
+# A gate failure names a function as "FAIL file:line NAME" (lint, preserves, ...) or, from the layout check,
+# as "FAIL symbols/db/NAME.yaml: ...".
+GATE_FAIL = re.compile(r"FAIL (?:symbols/db/(\w+)\.yaml:|\S+?:\d+ (\w+)[: ])")
 
 
 def gate_fix(batch: list[str], blocked: str) -> None:
@@ -270,13 +272,15 @@ def gate_fix(batch: list[str], blocked: str) -> None:
         g = sh("python3 tools/gate.py --all 2>&1", 3000).stdout
         if re.search(r"^gate: ok", g, re.M):
             return
-        names = set(GATE_FAIL.findall(g))
+        names = {a or b for a, b in GATE_FAIL.findall(g)}
         bad = names & set(batch)
         say("gate failed; taking out", sorted(bad), "\n".join(l[:200] for l in g.splitlines() if "FAIL" in l)[:800])
         if not bad:
             raise Stop("the gate fails on something that is not a batch function:\n" + g[-1500:])
-        why = {n: next((re.sub(r"^FAIL \S+:\d+ ", "", l[l.index("FAIL"):])[:110] for l in g.splitlines()
-                        if "FAIL" in l and re.search(rf":\d+ {n}[: ]", l)), "check failed") for n in bad}
+        why = {n: next((re.sub(r"^FAIL (symbols/db/\w+\.yaml|\S+:\d+ \w+):? ?", "", l[l.index("FAIL"):])[:110]
+                        for l in g.splitlines()
+                        if "FAIL" in l and re.search(rf"(:\d+ {n}[: ]|symbols/db/{n}\.yaml:)", l)), "check failed")
+               for n in bad}
         for n in sorted(bad):
             uninstall([n], "gate: " + why[n], blocked)
     raise Stop("the gate did not settle in 6 rounds")
