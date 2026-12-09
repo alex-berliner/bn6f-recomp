@@ -3617,6 +3617,148 @@ Next IsButtonPressed(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── menu_adjustCursorOrValue_811F7F8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5, r10; } call_PlaySoundEffect_result_menu_adjustCursorOrValue_811F7F8;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_menu_adjustCursorOrValue_811F7F8 call_PlaySoundEffect_menu_adjustCursorOrValue_811F7F8(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_menu_adjustCursorOrValue_811F7F8){ R2, R3, R5, R10 };
+}
+
+enum {
+    MENU_KEY_R    = 0x100,
+    MENU_KEY_L    = 0x200,
+    MENU_KEY_UP   = 0x40,
+    MENU_KEY_DOWN = 0x80,
+
+    MENU_MUTE_CURSOR_SOUND = 2,     /* bit of the mode argument; its other bits enable wrapping */
+
+    /* halfword fields of a menu, relative to r5 + menu offset */
+    MENU_ENTRY_COUNT = 0x1E,
+    MENU_CURSOR_ROW  = 0x20,
+    MENU_SCROLL_TOP  = 0x24
+};
+
+typedef struct {
+    u32 moved;      /* 0xFF if the cursor or the scroll position changed, else 0 */
+    u32 paged;      /* 1 if L or R was used to page */
+    u32 cursor;
+    u32 scroll;
+    u32 lastRow;    /* index of the bottom visible row */
+    u32 wrap;       /* mode argument without the mute bit */
+} MenuCursorResult;
+
+static s32 scroll_up(s32 scroll, s32 step) {
+    return scroll > step ? scroll - step : 0;
+}
+
+/* Move the cursor and scroll position of a list menu according to the pressed keys. */
+static MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode,
+                                           u32 menuOffset, u32 base) {
+    u32 menu = base + menuOffset;
+    /* options: visible row count, plus bits 6 and 7 which disable inputs */
+    bool pagingDisabled = (options >> 7) != 0;
+    bool steppingDisabled = ((options << 1) >> 7) != 0;
+    s32 lastRow = (s32)((options & ~0xC0u) - 1);
+    s32 pageSize = lastRow + 1;
+    u32 wrap = mode & ~(u32)MENU_MUTE_CURSOR_SOUND;
+
+    s32 entryCount = LD16(menu + MENU_ENTRY_COUNT);
+    s32 oldCursor = LD16(menu + MENU_CURSOR_ROW);
+    s32 oldScroll = LD16(menu + MENU_SCROLL_TOP);
+    s32 cursor = oldCursor;
+    s32 scroll = oldScroll;
+    u32 paged = 0;
+
+    if (!pagingDisabled && (keys & MENU_KEY_L)) {
+        paged = 1;
+        scroll = scroll_up(scroll, pageSize);
+    } else {
+        bool movedPastTop = false;
+
+        if (!steppingDisabled && (keys & MENU_KEY_UP)) {
+            cursor -= 1;
+            if (cursor < 0) {
+                movedPastTop = true;
+                cursor = 0;
+                if (wrap != 0 && scroll == 0) {
+                    /* wrap around to the bottom of the list */
+                    cursor = lastRow;
+                    scroll = entryCount - 1 - lastRow + 1;
+                }
+                scroll = scroll_up(scroll, 1);
+            }
+        }
+
+        /* R and Down are still checked unless Up ran off the top row */
+        if (!movedPastTop) {
+            s32 lastEntry = entryCount - 1;
+            s32 scrollStep = 0;
+            bool scrollDown = false;
+
+            if (!pagingDisabled && (keys & MENU_KEY_R)) {
+                paged = 1;
+                scrollStep = pageSize;
+                scrollDown = true;
+            } else if (!steppingDisabled && (keys & MENU_KEY_DOWN)) {
+                if (lastEntry >= lastRow)
+                    lastEntry = lastRow;
+                cursor += 1;
+                if (cursor > lastEntry) {
+                    cursor = lastEntry;
+                    scrollStep = 1;
+                    scrollDown = true;
+                }
+            }
+
+            /* only lists that fill the window can scroll */
+            if (scrollDown && lastEntry >= lastRow) {
+                s32 maxScroll = entryCount - lastRow - 1;
+
+                scroll += scrollStep;
+                if (scroll > maxScroll) {
+                    scroll = maxScroll;
+                    if (wrap != 0) {
+                        /* wrap around to the top of the list */
+                        cursor = 0;
+                        scroll = 0;
+                    }
+                }
+            }
+        }
+    }
+
+    u32 moved = 0;
+    if (cursor != oldCursor || scroll != oldScroll) {
+        if (!(mode & MENU_MUTE_CURSOR_SOUND))
+            call_PlaySoundEffect_menu_adjustCursorOrValue_811F7F8(SOUND_MENU_CUR_MOVE, (u32)cursor);
+        moved = 0xFF;
+    }
+
+    ST16(menu + MENU_CURSOR_ROW, (u32)cursor);
+    ST16(menu + MENU_SCROLL_TOP, (u32)scroll);
+
+    MenuCursorResult result = {
+        moved, paged, (u32)cursor, (u32)scroll, (u32)lastRow, wrap
+    };
+    return result;
+}
+
+/* menu_adjustCursorOrValue_811F7F8(r0 = keys, r1 = options, r2 = mode, r3 = menu offset,
+ * r5 = menu base) -> r0 = moved, r1 = paged, r2 = cursor, r3 = scroll, r9, r12 */
+Next menu_adjustCursorOrValue_811F7F8(void) {
+    MenuCursorResult result = adjust_menu_cursor(R0, R1, R2, R3, R5);
+    R0 = result.moved;
+    R1 = result.paged;
+    R2 = result.cursor, R3 = result.scroll;
+    R9 = result.lastRow, R12 = result.wrap;
+    SET_FLAGS_ADD(R0, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── menu_moveCursorLeftRight_811FA0C ── */
 /* D-pad bits that step the cursor backwards / forwards in the shared body */
 #define CURSOR_KEY_PREVIOUS 0x20 /* Left */

@@ -983,6 +983,171 @@ Next navicust_checkRowOccupied(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── navicust_checkPieceFitsInBoard ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_ai_dispatchFromGlobalByte_result;
+/* register form: generated wrapper: ai_dispatchFromGlobalByte has no typed C interface yet */
+static inline call_ai_dispatchFromGlobalByte_result call_ai_dispatchFromGlobalByte(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ai_dispatchFromGlobalByte);
+    return (call_ai_dispatchFromGlobalByte_result){ R0, R8, R9, R10, R11, R12 };
+}
+
+/* Board is 7x7. A piece's 7x7 shape is centred on (boardX, boardY). Every
+ * occupied shape cell that lands on the board must sit inside the inner 4x4
+ * area (1..4 on each axis). Cells that fall off the board are ignored.
+ * Returns 1 if the piece does NOT fit, 0 if it fits. */
+#define BOARD_SIZE        7
+#define PIECE_SIZE        7
+#define PIECE_CENTER      3
+#define INNER_AREA_FIRST  1
+#define INNER_AREA_LAST   4
+
+static u32 piece_violates_board(u32 pieceIndex, s32 boardX, s32 boardY) {
+    u32 shape = call_ai_dispatchFromGlobalByte(pieceIndex).r0;
+    s32 topLeftX = boardX - PIECE_CENTER;
+    s32 topLeftY = boardY - PIECE_CENTER;
+
+    for (s32 row = 0; row < PIECE_SIZE; row++) {
+        s32 y = topLeftY + row;
+        if (y < 0 || y >= BOARD_SIZE)
+            continue;
+
+        for (s32 col = 0; col < PIECE_SIZE; col++) {
+            s32 x = topLeftX + col;
+            if (x < 0 || x >= BOARD_SIZE)
+                continue;
+
+            if (LD8(shape + (u32)(row * PIECE_SIZE + col)) == 0)
+                continue;   /* empty cell of the shape */
+
+            bool inInnerArea = x >= INNER_AREA_FIRST && x <= INNER_AREA_LAST &&
+                               y >= INNER_AREA_FIRST && y <= INNER_AREA_LAST;
+            if (!inInnerArea)
+                return 1;
+        }
+    }
+    return 0;
+}
+
+/* navicust_checkPieceFitsInBoard(r0 = piece index, r1 = board x, r2 = board y) -> r0 */
+Next navicust_checkPieceFitsInBoard(void) {
+    R0 = piece_violates_board(R0, (s32)R1, (s32)R2);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_drawBoardTilemap ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_toolkit_getUnk2004190EntryPtr_813B9FC_result_navicust_drawBoardTilemap;
+/* register form: generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC has no typed C interface yet */
+static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result_navicust_drawBoardTilemap call_toolkit_getUnk2004190EntryPtr_813B9FC_navicust_drawBoardTilemap(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(toolkit_getUnk2004190EntryPtr_813B9FC);
+    return (call_toolkit_getUnk2004190EntryPtr_813B9FC_result_navicust_drawBoardTilemap){ R0, R2 };
+}
+
+typedef struct { u32 r0, r2; } call_battleObject_getByIndex_813B780_result_navicust_drawBoardTilemap;
+/* register form: generated wrapper: battleObject_getByIndex_813B780 has no typed C interface yet */
+static inline call_battleObject_getByIndex_813B780_result_navicust_drawBoardTilemap call_battleObject_getByIndex_813B780_navicust_drawBoardTilemap(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_getByIndex_813B780);
+    return (call_battleObject_getByIndex_813B780_result_navicust_drawBoardTilemap){ R0, R2 };
+}
+
+typedef struct { u32 r1, r4, r5, r6, r7; } call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result;
+/* register form: generated wrapper: battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8 has no typed C interface yet */
+static inline call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8(void) {
+    GUEST_CALL(battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8);
+    return (call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result){ R1, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r4, r5, r6, r7; } call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result;
+/* register form: generated wrapper: submenu_getBeastOutGateAnimScriptTablePtr_813C4C8 has no typed C interface yet */
+static inline call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(void) {
+    GUEST_CALL(submenu_getBeastOutGateAnimScriptTablePtr_813C4C8);
+    return (call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result){ R1, R4, R5, R6, R7 };
+}
+
+/* Board tilemap constants. */
+#define BOARD_ROW_STRIDE        0xE     /* bytes per row in each tile table */
+#define BOARD_CELL_COUNT        0x31    /* 49 cells */
+#define TILE_SPECIAL_A          0x4142
+#define TILE_SPECIAL_B          0x51E4
+#define TILE_SPECIAL_ON         0x6F15  /* special cell, arg != 0 */
+#define TILE_SPECIAL_OFF        0x5A91  /* special cell, arg == 0 */
+#define TILE_NORMAL_ON          0x41AA  /* other active cell, arg != 0 */
+#define TILE_NORMAL_OFF         0x3968  /* other active cell, arg == 0 */
+
+/* Walks the 49 board cells and writes each cell's tile pair into the tilemap
+ * buffer at unk_30019E0 (4 bytes per gate entry, two 16-bit halves).
+ * arg:     board row selector; scales the tile tables by 14 bytes per row
+ * toolkit: the r10 base pointer
+ * Returns the buffer address used by the last cell (the original leaves it in r2).
+ * The original pops r4-r7 on exit, so the caller sees them unchanged. */
+static u32 draw_board_tilemap(u32 arg, u32 toolkit) {
+    u32 tile_table = A_byte_813C2EC + arg * BOARD_ROW_STRIDE;
+    u32 alt_table = A_byte_813C308 + arg * BOARD_ROW_STRIDE;
+    u32 owner_table = LD32(toolkit + oToolkit_Unk200414c_Ptr);
+    u32 dest = A_unk_30019E0;
+
+    for (u32 index = 0; index < BOARD_CELL_COUNT; index++) {
+        /* Resolve the cell's owner. 'cell' is the entry or battle object the
+         * original keeps in r7; 'slot' is the byte the original reads from it. */
+        u32 owner_id = LD8(owner_table + index);
+        u32 cell = A_byte_813C2A0;      /* no owner: static zero block */
+        u32 slot = 0;
+        if (owner_id != 0) {
+            cell = call_toolkit_getUnk2004190EntryPtr_813B9FC_navicust_drawBoardTilemap(owner_id - 1).r0;
+            u32 object_id = LD16(cell);
+            if (object_id != 0) {
+                cell = call_battleObject_getByIndex_813B780_navicust_drawBoardTilemap(object_id).r0;
+                slot = LD8(cell + 3);
+            }
+        }
+        u32 offset = slot << 1;
+
+        /* Only the flag table (r1) is used from this call. */
+        u32 flag_table = call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8().r1;
+        bool active = LD8(flag_table + index) != 0;
+        u32 tile = LD16(tile_table + offset);
+
+        /* Active cells get a value chosen by whether the tile is special and by arg. */
+        u32 value = tile;
+        if (active) {
+            bool special = (tile == TILE_SPECIAL_A || tile == TILE_SPECIAL_B);
+            bool arg_set = (arg != 0);
+            if (special)
+                value = arg_set ? TILE_SPECIAL_ON : TILE_SPECIAL_OFF;
+            else
+                value = arg_set ? TILE_NORMAL_ON : TILE_NORMAL_OFF;
+        }
+
+        /* Only the gate table (r1) is used from this call. */
+        u32 gate_table = call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8().r1;
+        u32 gate = LD8(gate_table + index);
+        dest = A_unk_30019E0 + (gate << 1);
+
+        if (gate != 0) {
+            ST16(dest, value);
+            if (!active) {
+                /* Inactive cells also fill the second half-word, possibly from the alt table. */
+                ST16(dest + 2, value);
+                if (LD8(cell + 1) != 0)
+                    ST16(dest + 2, LD16(alt_table + offset));
+            }
+        }
+    }
+    return dest;
+}
+
+/* navicust_drawBoardTilemap(r0 = row selector, r10 = toolkit base) -> r2 = last buffer address.
+ * r5-r7 are restored by the original on exit, so the adapter leaves them untouched. */
+Next navicust_drawBoardTilemap(void) {
+    R2 = draw_board_tilemap(R0, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── eraseMem_ClearBuffer_813C324 ── */
 /* eraseMem_ClearBuffer_813C324: clear the 8-byte record at unk_2000090 (EraseMem buffer).
  * r2 is passed through unchanged. */
@@ -1571,6 +1736,31 @@ Next applyNavicustPrograms_813C684(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── navicust_NCP_UnderSht ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_UnderSht;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_UnderSht call_SetCurPETNaviStatsByte_navicust_NCP_UnderSht(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_UnderSht){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* navicust_NCP_UnderSht: sets the under-shirt PET navi stat byte.
+ * Calls SetCurPETNaviStatsByte(0, oNaviStats_UnderShirt, 1). The callee's
+ * result registers and flags are left as they are, as in the original. */
+static void set_under_shirt_navi_stat(void) {
+    call_SetCurPETNaviStatsByte_navicust_NCP_UnderSht(0, oNaviStats_UnderShirt, 1);
+}
+
+/* navicust_NCP_UnderSht: thin adapter, returns to the caller. */
+Next navicust_NCP_UnderSht(void) {
+    set_under_shirt_navi_stat();
+    RETURN_TO_CALLER();
+}
+
 /* ── navicust_NCP_SlipRunr ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result;
@@ -1636,6 +1826,80 @@ static void bust_pack(void) {
 /* navicust_NCP_BustPack(r10, lr) -> void; clobbers r0-r3, flags, lr */
 Next navicust_NCP_BustPack(void) {
     bust_pack();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_AttackPlus1 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_navicust_NCP_AttackPlus1;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_navicust_NCP_AttackPlus1 call_GetCurPETNaviStatsByte_navicust_NCP_AttackPlus1(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_navicust_NCP_AttackPlus1){ R0, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_AttackPlus1;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_AttackPlus1 call_SetCurPETNaviStatsByte_navicust_NCP_AttackPlus1(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_AttackPlus1){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* navicust_NCP_AttackPlus1: raise the stored Attack+1 NCP level by one, capped at 4.
+ * Arguments (0, 1) select the same stat byte for both the read and the write. */
+static void raise_attack_plus1_level(void) {
+    u32 level = call_GetCurPETNaviStatsByte_navicust_NCP_AttackPlus1(0, 1).r0;
+    u32 next_level = level + 1;
+    if ((s32)next_level > 4)
+        next_level = 4;
+    call_SetCurPETNaviStatsByte_navicust_NCP_AttackPlus1(0, 1, next_level);
+}
+
+/* navicust_NCP_AttackPlus1 (0813CADC): no register outputs; all of r0-r3 are clobbered. */
+Next navicust_NCP_AttackPlus1(void) {
+    raise_attack_plus1_level();
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_NCP_SpeedPlus1 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_navicust_NCP_SpeedPlus1;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_navicust_NCP_SpeedPlus1 call_GetCurPETNaviStatsByte_navicust_NCP_SpeedPlus1(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_navicust_NCP_SpeedPlus1){ R0, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_SpeedPlus1;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_SpeedPlus1 call_SetCurPETNaviStatsByte_navicust_NCP_SpeedPlus1(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_SpeedPlus1){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Speed Plus 1 NCP: raise the current PET navi speed stat byte by one, capped at 4.
+ * Stat byte 2 of slot 0 holds the speed value. */
+static void apply_speed_plus_one(void) {
+    u32 current_speed = call_GetCurPETNaviStatsByte_navicust_NCP_SpeedPlus1(0, 2).r0;
+    u32 new_speed = current_speed + 1;
+    if ((s32)new_speed > 4)
+        new_speed = 4;
+    call_SetCurPETNaviStatsByte_navicust_NCP_SpeedPlus1(0, 2, new_speed);
+}
+
+/* navicust_NCP_SpeedPlus1: 0813CAF8-0813CB14 THUMB */
+Next navicust_NCP_SpeedPlus1(void) {
+    apply_speed_plus_one();
     RETURN_TO_CALLER();
 }
 

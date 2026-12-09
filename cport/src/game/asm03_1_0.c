@@ -497,6 +497,61 @@ Next onUpdateInInternet_8033B1E(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── internet_redrawOverworldUi ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7, r8; } call_internet_drawHpDigits_8033E0C_result;
+/* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
+static inline call_internet_drawHpDigits_8033E0C_result call_internet_drawHpDigits_8033E0C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(internet_drawHpDigits_8033E0C);
+    return (call_internet_drawHpDigits_8033E0C_result){ R2, R4, R5, R6, R7, R8 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi;
+/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
+static inline call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi call_battle_drawBattleStartOverlay_8033F80_internet_redrawOverworldUi(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
+    return (call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_internet_tickAlertSoundTimer_result;
+/* register form: generated wrapper: internet_tickAlertSoundTimer has no typed C interface yet */
+static inline call_internet_tickAlertSoundTimer_result call_internet_tickAlertSoundTimer(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(internet_tickAlertSoundTimer);
+    return (call_internet_tickAlertSoundTimer_result){ R2, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_RenderMapName_8033EE8_result;
+/* register form: generated wrapper: RenderMapName_8033EE8 has no typed C interface yet */
+static inline call_RenderMapName_8033EE8_result call_RenderMapName_8033EE8(void) {
+    GUEST_CALL(RenderMapName_8033EE8);
+    return (call_RenderMapName_8033EE8_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Redraw the overworld UI: HP digits, battle-start overlay, alert sound timer,
+ * then the map name. The map name's results (r8-r12) are what the caller sees. */
+static void redraw_overworld_ui(u32 self_state) {
+    /* HP digits read the caller's state from r5. */
+    call_internet_drawHpDigits_8033E0C(self_state);
+
+    /* Battle-start overlay in mode 1. The alert timer takes its r2 and r5. */
+    call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi overlay =
+        call_battle_drawBattleStartOverlay_8033F80_internet_redrawOverworldUi(1);
+    call_internet_tickAlertSoundTimer(overlay.r2, overlay.r5);
+
+    /* Map name draws last; its r8-r12 results stay in the guest registers. */
+    call_RenderMapName_8033EE8();
+}
+
+/* internet_redrawOverworldUi: self state in r5; outputs r8-r12 come from RenderMapName. */
+Next internet_redrawOverworldUi(void) {
+    redraw_overworld_ui(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_queueOamByFrameIndex_8033B80 ── */
 /* register form: calls sprite_queueOamEntryThunk_802FE28 outside this file, which has no typed C interface yet */
 static void call_sub_802FE28_sub_8033B80(u32 a1, u16 a2, int a3, int a4) {
@@ -690,6 +745,165 @@ static void queue_navi_gfx(u32 base_offset) {
 /* gfxTransfer_8033DA0(r0 = base offset). */
 Next gfxTransfer_8033DA0(void) {
     queue_navi_gfx(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── internet_drawHpDigits_8033E0C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_internet_drawHpDigits_8033E0C;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_internet_drawHpDigits_8033E0C call_TestEventFlagFromImmediate_internet_drawHpDigits_8033E0C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_internet_drawHpDigits_8033E0C){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_internet_drawHpDigits_8033E0C;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_internet_drawHpDigits_8033E0C call_GetCurPETNavi_internet_drawHpDigits_8033E0C(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_internet_drawHpDigits_8033E0C){ R0, R3 };
+}
+
+typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; } call_GetMaxAndCurHPForCurPETNavi_80010D4_result;
+/* register form: generated wrapper: GetMaxAndCurHPForCurPETNavi_80010D4 has no typed C interface yet */
+static inline call_GetMaxAndCurHPForCurPETNavi_80010D4_result call_GetMaxAndCurHPForCurPETNavi_80010D4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetMaxAndCurHPForCurPETNavi_80010D4);
+    return (call_GetMaxAndCurHPForCurPETNavi_80010D4_result){ R0, R1, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3; } call_CopyByEightWords_result;
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline call_CopyByEightWords_result call_CopyByEightWords_internet_drawHpDigits_8033E0C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyByEightWords);
+    return (call_CopyByEightWords_result){ R2, R3 };
+}
+
+typedef struct { u32 r0; } call_memory_bcdConvert_result;
+/* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
+static inline call_memory_bcdConvert_result call_memory_bcdConvert(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(memory_bcdConvert);
+    return (call_memory_bcdConvert_result){ R0 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_internet_drawHpDigits_8033E0C;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_internet_drawHpDigits_8033E0C call_sprite_queueOamEntryThunk_802FE28_internet_drawHpDigits_8033E0C(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_internet_drawHpDigits_8033E0C){ R4, R5, R6, R7 };
+}
+
+/* internet_drawHpDigits_8033E0C (08033E0C): ease the displayed HP toward the navi's real HP
+ * (unless EVENT_1732 is set), then draw the HP value as four digit sprites.
+ * Outputs follow the original's final register state: r4 and r8 hold the
+ * "a nonzero digit was drawn" flag, r7 ends at -4 (the loop counter), and r6 is
+ * the ease direction when the ease block ran, otherwise it is unchanged. */
+
+#define EVENT_1732_ARG0      0x17u    /* movflag EVENT_1732: r0 = 0x17, r1 = 0x32 */
+#define EVENT_1732_ARG1      0x32u
+#define OBJ_DISPLAY_HP       8        /* displayed HP (u16) at object + 8 */
+#define HP_EASE_STEP         4        /* displayed HP moves 4 points per frame */
+#define HP_DIR_STEADY        0u
+#define HP_DIR_FALLING       1u
+#define HP_DIR_RISING        2u
+#define HP_ROW_BYTES         0x20u    /* one tile row of the HP graphics */
+#define HP_BLANK_TILE        0xBu     /* hides leading zeros */
+#define DIGIT_TILE_BASE      0xC792u
+#define HP_LABEL_TILE        0xC790u
+
+struct hp_draw_regs {
+    u32 r4, r5, r6, r7, r8;
+};
+
+static struct hp_draw_regs draw_hp_digits(u32 entryObj, u32 r6In) {
+    struct hp_draw_regs out;
+    u32 obj = entryObj;
+    u32 easeDir = HP_DIR_STEADY;
+    u32 r6Out = r6In;   /* the original only changes r6 when the ease block runs */
+
+    if (call_TestEventFlagFromImmediate_internet_drawHpDigits_8033E0C(EVENT_1732_ARG0, EVENT_1732_ARG1).z) {
+        /* Event flag clear: move the displayed HP one step toward the real HP. */
+        call_GetCurPETNavi_result_internet_drawHpDigits_8033E0C navi = call_GetCurPETNavi_internet_drawHpDigits_8033E0C();
+        call_GetMaxAndCurHPForCurPETNavi_80010D4_result hp =
+            call_GetMaxAndCurHPForCurPETNavi_80010D4(navi.r0);
+        obj = hp.r5;   /* the original keeps using the r5 this call returns */
+
+        s32 target = (s32)hp.r0;
+        s32 shown = (s32)LD16(obj + OBJ_DISPLAY_HP);
+        s32 newShown = shown;
+        if (target < shown) {
+            easeDir = HP_DIR_FALLING;
+            newShown = shown - HP_EASE_STEP;
+            if (newShown < target)
+                newShown = target;
+        } else if (target > shown) {
+            easeDir = HP_DIR_RISING;
+            newShown = shown + HP_EASE_STEP;
+            if (newShown > target)
+                newShown = target;
+        }
+        ST16(obj + OBJ_DISPLAY_HP, (u16)newShown);
+        r6Out = easeDir;
+
+        /* Pick which HP-graphics row to upload. */
+        navi = call_GetCurPETNavi_internet_drawHpDigits_8033E0C();
+        hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(navi.r0);
+        obj = hp.r5;
+
+        u32 rowOffset;
+        if (easeDir != HP_DIR_STEADY)
+            rowOffset = easeDir << 5;   /* falling: 0x20, rising: 0x40 */
+        else
+            rowOffset = ((s32)hp.r0 <= (s32)(hp.r1 >> 2)) ? HP_ROW_BYTES : 0;
+        call_CopyByEightWords_internet_drawHpDigits_8033E0C(A_byte_86C1F20 + rowOffset, A_byte_30016D0, HP_ROW_BYTES);
+    }
+
+    /* Draw the HP value as four digits, most significant first. */
+    u32 bcd = call_memory_bcdConvert(LD16(obj + OBJ_DISPLAY_HP)).r0;
+    u32 printedNonZero = 0;
+    for (u32 i = 0; i < 4; i++) {
+        u32 shift = 12 - 4 * i;
+        u32 x = 8 + 8 * i;
+        u32 digit = (bcd >> shift) & 0xF;
+        u32 tile = digit;
+
+        if (digit != 0)
+            printedNonZero = 1;
+        else if (!printedNonZero && shift != 0)
+            tile = HP_BLANK_TILE;   /* leading zero: blank it, but always keep the ones digit */
+
+        call_sprite_queueOamEntryThunk_802FE28_internet_drawHpDigits_8033E0C((x << 16) | 0x8000, DIGIT_TILE_BASE + tile * 2, 1, 0);
+    }
+
+    /* Two fixed HP label sprites. */
+    call_sprite_queueOamEntryThunk_802FE28_internet_drawHpDigits_8033E0C(0x8000, HP_LABEL_TILE, 1, 0);
+    call_sprite_queueOamEntryThunk_802FE28_internet_drawHpDigits_8033E0C(0x10288000, HP_LABEL_TILE, 1, 0);
+
+    out.r4 = printedNonZero;
+    out.r5 = entryObj;               /* the original pops its entry r5 back on exit */
+    out.r6 = r6Out;
+    out.r7 = (u32)-4;                /* the digit loop ends with its counter at -4 */
+    out.r8 = printedNonZero;
+    return out;
+}
+
+Next internet_drawHpDigits_8033E0C(void) {
+    struct hp_draw_regs out = draw_hp_digits(R5, R6);
+    R4 = out.r4;
+    R5 = out.r5;
+    R6 = out.r6;
+    R7 = out.r7;
+    R8 = out.r8;
     RETURN_TO_CALLER();
 }
 

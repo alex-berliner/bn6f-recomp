@@ -1566,6 +1566,28 @@ Next battleObject_getByIndex_81428C2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── movePackedCoordsByDir ── */
+/* Moves a packed coordinate by `scale` steps in direction `dir`.
+ * The packed value holds x in bits 0-7 and y from bit 8 up.
+ * Direction table entries are signed (dx, dy) byte pairs, indexed by dir. */
+static u32 move_packed_coords_by_dir(u32 packed, u32 dir, u32 scale) {
+    u32 entry = A_byte_8142980 + (dir << 1);
+    s32 dx = LDS8(entry);
+    s32 dy = LDS8(entry + 1);
+
+    /* Plain 32-bit arithmetic, no clamping: an x overflow carries into the y bits,
+     * which is what the original does. */
+    u32 x = (packed & 0xFF) + (u32)dx * scale;
+    u32 y = (packed >> 8) + (u32)dy * scale;
+    return x | (y << 8);
+}
+
+/* movePackedCoordsByDir(r0 = packed, r1 = dir, r2 = scale) -> r0 */
+Next movePackedCoordsByDir(void) {
+    R0 = move_packed_coords_by_dir(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_getPlayerTileMapIndex_8142990 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; } call_ReadOWPlayerObjectCoords_result;

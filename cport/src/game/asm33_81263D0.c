@@ -4447,6 +4447,196 @@ Next sceneStep_81287DC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── menu_gridCursorScreenUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_menu_gridCursorScreenUpdate;
+/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+static inline call_IsButtonPressed_result_menu_gridCursorScreenUpdate call_IsButtonPressed_menu_gridCursorScreenUpdate(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsButtonPressed);
+    return (call_IsButtonPressed_result_menu_gridCursorScreenUpdate){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_menu_gridCursorScreenUpdate;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_menu_gridCursorScreenUpdate call_chatbox_mask_eFlags2009F38_menu_gridCursorScreenUpdate(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_menu_gridCursorScreenUpdate){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_submenu_ConfirmExitAndFade_811FB64_result_menu_gridCursorScreenUpdate;
+/* register form: generated wrapper: submenu_ConfirmExitAndFade_811FB64 has no typed C interface yet */
+static inline call_submenu_ConfirmExitAndFade_811FB64_result_menu_gridCursorScreenUpdate call_submenu_ConfirmExitAndFade_811FB64_menu_gridCursorScreenUpdate(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(submenu_ConfirmExitAndFade_811FB64);
+    return (call_submenu_ConfirmExitAndFade_811FB64_result_menu_gridCursorScreenUpdate){ R2, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r10; } call_menu_moveCursorLeftRight_811FA0C_result_menu_gridCursorScreenUpdate;
+/* register form: generated wrapper: menu_moveCursorLeftRight_811FA0C has no typed C interface yet */
+static inline call_menu_moveCursorLeftRight_811FA0C_result_menu_gridCursorScreenUpdate call_menu_moveCursorLeftRight_811FA0C_menu_gridCursorScreenUpdate(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(menu_moveCursorLeftRight_811FA0C);
+    return (call_menu_moveCursorLeftRight_811FA0C_result_menu_gridCursorScreenUpdate){ R0, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r12; bool c, v; } call_menu_adjustCursorOrValue_811F7F8_result_menu_gridCursorScreenUpdate;
+/* register form: generated wrapper: menu_adjustCursorOrValue_811F7F8 has no typed C interface yet */
+static inline call_menu_adjustCursorOrValue_811F7F8_result_menu_gridCursorScreenUpdate call_menu_adjustCursorOrValue_811F7F8_menu_gridCursorScreenUpdate(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(menu_adjustCursorOrValue_811F7F8);
+    return (call_menu_adjustCursorOrValue_811F7F8_result_menu_gridCursorScreenUpdate){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_8128A44_result_menu_gridCursorScreenUpdate;
+/* register form: generated wrapper: sub_8128A44 has no typed C interface yet */
+static inline call_sub_8128A44_result_menu_gridCursorScreenUpdate call_sub_8128A44_menu_gridCursorScreenUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8128A44);
+    return (call_sub_8128A44_result_menu_gridCursorScreenUpdate){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5; } call_sub_8128AB0_result_menu_gridCursorScreenUpdate;
+/* register form: generated wrapper: sub_8128AB0 has no typed C interface yet */
+static inline call_sub_8128AB0_result_menu_gridCursorScreenUpdate call_sub_8128AB0_menu_gridCursorScreenUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8128AB0);
+    return (call_sub_8128AB0_result_menu_gridCursorScreenUpdate){ R5 };
+}
+
+typedef struct { u32 r5; } call_checkTextScriptEnd_8128BF0_result;
+/* register form: generated wrapper: checkTextScriptEnd_8128BF0 has no typed C interface yet */
+static inline call_checkTextScriptEnd_8128BF0_result call_checkTextScriptEnd_8128BF0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(checkTextScriptEnd_8128BF0);
+    return (call_checkTextScriptEnd_8128BF0_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_battleObjectAffineEnqueue_8128B4C_result_menu_gridCursorScreenUpdate;
+/* register form: generated wrapper: battleObjectAffineEnqueue_8128B4C has no typed C interface yet */
+static inline call_battleObjectAffineEnqueue_8128B4C_result_menu_gridCursorScreenUpdate call_battleObjectAffineEnqueue_8128B4C_menu_gridCursorScreenUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObjectAffineEnqueue_8128B4C);
+    return (call_battleObjectAffineEnqueue_8128B4C_result_menu_gridCursorScreenUpdate){ R5 };
+}
+
+typedef struct { u32 r5; } call_sub_8128B98_result_menu_gridCursorScreenUpdate;
+/* register form: generated wrapper: sub_8128B98 has no typed C interface yet */
+static inline call_sub_8128B98_result_menu_gridCursorScreenUpdate call_sub_8128B98_menu_gridCursorScreenUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8128B98);
+    return (call_sub_8128B98_result_menu_gridCursorScreenUpdate){ R5 };
+}
+
+/* Helpers ----------------------------------------------------------------- */
+
+/* Low-sensitivity held buttons from the toolkit's joypad state. */
+static u32 held_buttons_low(u32 toolkit) {
+    return LD16(LD32(toolkit + oToolkit_JoypadPtr) + oJoypad_LowSensitivityHeld);
+}
+
+/* True while any of the given buttons is pressed (Z clear from IsButtonPressed). */
+static bool button_pressed(u32 buttons) {
+    return !call_IsButtonPressed_menu_gridCursorScreenUpdate(buttons).z;
+}
+
+/* Per-frame update of a grid cursor menu. `cursor` is the menu object (r5) and
+ * `toolkit` the menu toolkit (r10). Callees can change both, so the current
+ * values are tracked as they come back from each call. */
+static void grid_cursor_screen_update(u32 r2, u32 r4, u32 cursor, u32 r6, u32 r7, u32 toolkit) {
+    bool exit_requested = false;
+
+    /* Mirror the cursor's index and position into the shadow fields. */
+    ST16(cursor + 0x26, LD16(cursor + 0x24));
+    ST16(cursor + 0x22, LD16(cursor + 0x20));
+    ST8(cursor + 0xE, LD8(cursor + 0xD));
+
+    /* START or B leaves the menu, unless a repeat is pending or the chat box
+     * is masking input. */
+    if (LD16(cursor + 0x1E) == 0 && button_pressed(JOYPAD_START | JOYPAD_B)) {
+        exit_requested = true;
+    } else if (!call_chatbox_mask_eFlags2009F38_menu_gridCursorScreenUpdate(8).z && button_pressed(JOYPAD_START | JOYPAD_B)) {
+        exit_requested = true;
+    }
+
+    if (exit_requested) {
+        /* Confirm exit and fade out. */
+        call_submenu_ConfirmExitAndFade_811FB64_result_menu_gridCursorScreenUpdate confirm =
+            call_submenu_ConfirmExitAndFade_811FB64_menu_gridCursorScreenUpdate(8, r2, cursor);
+        cursor = confirm.r5;
+        toolkit = confirm.r10;
+    } else if (LD16(cursor + 0x1E) != 0) {
+        /* Left/right: step is 2, or 1 when the repeat counter is nearly used up. */
+        s32 spare = (s32)LD16(cursor + 0x1E) -
+                    (s32)((LD16(cursor + 0x24) << 1) + (LD16(cursor + 0x20) << 1));
+        u32 step = (spare >= 2) ? 2 : 1;
+
+        call_menu_moveCursorLeftRight_811FA0C_result_menu_gridCursorScreenUpdate moved =
+            call_menu_moveCursorLeftRight_811FA0C_menu_gridCursorScreenUpdate(held_buttons_low(toolkit), step, 1,
+                                                  LD8(cursor + 0xD), r4, cursor, r6, r7);
+        cursor = moved.r5;
+        toolkit = moved.r10;
+
+        if (moved.r0 != LD8(cursor + 0xD)) {
+            /* The index changed: store it and finish this frame. */
+            ST8(cursor + 0xD, moved.r0);
+        } else {
+            /* Up/down: advance the repeat counter, run the adjust, then restore it. */
+            u32 repeat = LD16(cursor + 0x1E);
+            ST16(cursor + 0x1E, (repeat + 1) >> 1);
+
+            call_menu_adjustCursorOrValue_811F7F8_result_menu_gridCursorScreenUpdate adjust =
+                call_menu_adjustCursorOrValue_811F7F8_menu_gridCursorScreenUpdate(held_buttons_low(toolkit), 4, 0, 0, cursor);
+            cursor = adjust.r5;
+            toolkit = adjust.r10;
+            ST16(cursor + 0x1E, repeat);
+
+            if (adjust.r0 != 0) {
+                /* Reset the index to 0 when the computed slot position is past the counter. */
+                u32 slot_pos = (LD16(cursor + 0x24) << 1) + ((LD16(cursor + 0x20) + 1) << 1);
+                if ((s32)slot_pos > (s32)LD16(cursor + 0x1E))
+                    ST8(cursor + 0xD, 0);
+
+                call_sub_8128A44_result_menu_gridCursorScreenUpdate refresh = call_sub_8128A44_menu_gridCursorScreenUpdate(cursor);
+                cursor = refresh.r5;
+                toolkit = refresh.r10;
+                cursor = call_sub_8128AB0_menu_gridCursorScreenUpdate(cursor).r5;
+            } else if (button_pressed(JOYPAD_A)) {
+                /* A confirms the current entry. */
+                cursor = call_checkTextScriptEnd_8128BF0(cursor).r5;
+            }
+        }
+    }
+
+    /* Common tail for every path. */
+    cursor = call_battleObjectAffineEnqueue_8128B4C_menu_gridCursorScreenUpdate(cursor).r5;
+    cursor = call_sub_8128B98_menu_gridCursorScreenUpdate(cursor).r5;
+}
+
+/* menu_gridCursorScreenUpdate: 08128800-081288BC THUMB, bn6f asm33.s:11205
+ *   inputs:  r2 r4 r5 r6 r7 r10 lr
+ *   outputs: r5 r8 r9 r10 r11 r12
+ *   clobbers (unused by callers): nz c v r0 r1 r2 r3 r4 r6 lr
+ *   preserved: r7 r8 */
+Next menu_gridCursorScreenUpdate(void) {
+    grid_cursor_screen_update(R2, R4, R5, R6, R7, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_81288E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5; } call_battleObjectAffineEnqueue_8128B4C_result_sub_81288E4;
@@ -4494,6 +4684,94 @@ static u32 battle_flush_updates_and_exit_if_idle(u32 r5) {
 /* sub_81288E4(r5 = battle object state, r10 = battle context) -> r5 */
 Next sub_81288E4(void) {
     R5 = battle_flush_updates_and_exit_if_idle(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── init_loadScreenAssets ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7; } call_getKeyedTableEntry_811FB84_result;
+/* register form: generated wrapper: getKeyedTableEntry_811FB84 has no typed C interface yet */
+static inline call_getKeyedTableEntry_811FB84_result call_getKeyedTableEntry_811FB84(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(getKeyedTableEntry_811FB84);
+    return (call_getKeyedTableEntry_811FB84_result){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_decompAndCopyData_result;
+/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
+static inline call_decompAndCopyData_result call_decompAndCopyData(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(decompAndCopyData);
+    return (call_decompAndCopyData_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3; } call_CopyBackgroundTiles_result_init_loadScreenAssets;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_init_loadScreenAssets call_CopyBackgroundTiles_init_loadScreenAssets(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_init_loadScreenAssets){ R2, R3 };
+}
+
+enum {
+    SOURCE_TABLE_SIZE = 0x20,   /* two 16-byte records at off_8128950 */
+    SCREEN_WIDTH_TILES = 30,
+    SCREEN_HEIGHT_TILES = 20
+};
+
+/* The caller's r4 and r5, which must survive the load. */
+typedef struct {
+    u32 r4;
+    u32 r5;
+} CallerRegs;
+
+/* Load the graphics, text and tilemap of the screen, then draw its background.
+ * Returns the caller's r4/r5 unchanged: the background copy takes its size in
+ * those registers, and the original restores them before returning. */
+static CallerRegs load_screen_assets(CallerRegs caller) {
+    u32 src = 0;
+    u32 dst = 0;
+
+    /* Build an init-ref list. Each source record is { key, index, word, word };
+     * it becomes the keyed table entry followed by the two words as they are. */
+    do {
+        u32 key = LD32(A_off_8128950 + src);
+        src += 4;
+        u32 index = LD32(A_off_8128950 + src);
+        src += 4;
+
+        u32 entry = call_getKeyedTableEntry_811FB84(key, index).r0;
+        ST32(A_eDecompInitRefsBuffer + dst, entry);
+        dst += 4;
+
+        for (u32 i = 0; i < 2; i++) {
+            ST32(A_eDecompInitRefsBuffer + dst, LD32(A_off_8128950 + src));
+            dst += 4;
+            src += 4;
+        }
+    } while (src < SOURCE_TABLE_SIZE);
+    ST32(A_eDecompInitRefsBuffer + dst, 0);     /* list terminator */
+
+    call_decompAndCopyData(A_eDecompInitRefsBuffer);
+    call_decompAndCopyData(A_byte_8128978);     /* the screen's fixed asset list */
+
+    /* draw a full screen of tiles from the loaded tilemap into tile block 1 */
+    call_CopyBackgroundTiles_init_loadScreenAssets(0, 0, 1, A_eTextScript201BA00,
+                             SCREEN_WIDTH_TILES, SCREEN_HEIGHT_TILES);
+
+    return caller;
+}
+
+Next init_loadScreenAssets(void) {
+    CallerRegs restored = load_screen_assets((CallerRegs){ R4, R5 });
+    R4 = restored.r4;
+    R5 = restored.r5;
     RETURN_TO_CALLER();
 }
 
@@ -5437,6 +5715,264 @@ static void run_fade_pop_tick(u32 record) {
  * left behind by the callees' wrappers, so the adapter writes nothing. */
 Next scene_runFadePopTick_8129400(void) {
     run_fade_pop_tick(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── menu_yesNoPromptUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n, v; } call_IsScreenFadeActive_result_menu_yesNoPromptUpdate;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_menu_yesNoPromptUpdate call_IsScreenFadeActive_menu_yesNoPromptUpdate(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_menu_yesNoPromptUpdate){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r10; } call_menu_moveCursorLeftRight_811FA0C_result_menu_yesNoPromptUpdate;
+/* register form: generated wrapper: menu_moveCursorLeftRight_811FA0C has no typed C interface yet */
+static inline call_menu_moveCursorLeftRight_811FA0C_result_menu_yesNoPromptUpdate call_menu_moveCursorLeftRight_811FA0C_menu_yesNoPromptUpdate(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(menu_moveCursorLeftRight_811FA0C);
+    return (call_menu_moveCursorLeftRight_811FA0C_result_menu_yesNoPromptUpdate){ R0, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r10; } call_menu_moveCursorUpDown_811FA22_result_menu_yesNoPromptUpdate;
+/* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
+static inline call_menu_moveCursorUpDown_811FA22_result_menu_yesNoPromptUpdate call_menu_moveCursorUpDown_811FA22_menu_yesNoPromptUpdate(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(menu_moveCursorUpDown_811FA22);
+    return (call_menu_moveCursorUpDown_811FA22_result_menu_yesNoPromptUpdate){ R0, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_menu_yesNoPromptUpdate;
+/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_menu_yesNoPromptUpdate call_chatbox_runScript_803FD9C_on_eTextScript201BA20_menu_yesNoPromptUpdate(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
+    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_menu_yesNoPromptUpdate){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_menu_yesNoPromptUpdate;
+/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+static inline call_IsButtonPressed_result_menu_yesNoPromptUpdate call_IsButtonPressed_menu_yesNoPromptUpdate(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsButtonPressed);
+    return (call_IsButtonPressed_result_menu_yesNoPromptUpdate){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_menu_yesNoPromptUpdate;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_menu_yesNoPromptUpdate call_PlaySoundEffect_menu_yesNoPromptUpdate(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_menu_yesNoPromptUpdate){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2, r3, r5; bool v; } call_SetScreenFade_result_menu_yesNoPromptUpdate;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_menu_yesNoPromptUpdate call_SetScreenFade_menu_yesNoPromptUpdate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_menu_yesNoPromptUpdate){ R2, R3, R5, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r7; } call_zeroFill_813D960_result_menu_yesNoPromptUpdate;
+/* register form: generated wrapper: zeroFill_813D960 has no typed C interface yet */
+static inline call_zeroFill_813D960_result_menu_yesNoPromptUpdate call_zeroFill_813D960_menu_yesNoPromptUpdate(void) {
+    GUEST_CALL(zeroFill_813D960);
+    return (call_zeroFill_813D960_result_menu_yesNoPromptUpdate){ R2, R4, R7 };
+}
+
+/* register form: generated wrapper: eStruct200BC30_setJumpOffset00 has no typed C interface yet */
+static inline void call_eStruct200BC30_setJumpOffset00(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct200BC30_setJumpOffset00);
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_menu_yesNoPromptUpdate;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_menu_yesNoPromptUpdate call_entity_runAllUpdateHandlers_80465BC_menu_yesNoPromptUpdate(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_menu_yesNoPromptUpdate){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_menu_yesNoPromptUpdate;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_menu_yesNoPromptUpdate call_battle_updateEStructSprites_80465F8_menu_yesNoPromptUpdate(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_menu_yesNoPromptUpdate){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5; } call_submenu_positionOptionSpriteByIndex_result;
+/* register form: generated wrapper: submenu_positionOptionSpriteByIndex has no typed C interface yet */
+static inline call_submenu_positionOptionSpriteByIndex_result call_submenu_positionOptionSpriteByIndex(u32 r0, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(submenu_positionOptionSpriteByIndex);
+    return (call_submenu_positionOptionSpriteByIndex_result){ R5 };
+}
+
+/* Yes/no prompt state block offsets (menu_yesNoPromptUpdate). */
+#define YESNO_PHASE        0x1   /* set to 8 when a yes/no choice closes the prompt */
+#define YESNO_STATE        0x2   /* 0x14 after confirm, 0x18 after cancel, 0 when closing yes/no */
+#define YESNO_FLAG         0x3   /* cleared when a yes/no choice closes the prompt */
+#define YESNO_CURSOR       0xD   /* selected option; 2 = list navigation mode */
+#define YESNO_CURSOR_COPY  0x21  /* copy of the selected option, restored when the index wraps to 0 */
+
+/* Current joypad state: buttons pressed this frame. */
+static u32 yesNo_pressedButtons(u32 toolkit) {
+    return LD16(LD32(toolkit + oToolkit_JoypadPtr) + oJoypad_Pressed);
+}
+
+/* A confirms the selection, B cancels. Either one closes the prompt with a fade. */
+static void yesNo_handleButtons(u32 r2) {
+    call_PlaySoundEffect_result_menu_yesNoPromptUpdate sound;
+    u32 menu;
+    u32 cursor;
+    u32 jumpOffset;
+
+    if (!call_IsButtonPressed_menu_yesNoPromptUpdate(JOYPAD_A).z) {
+        sound = call_PlaySoundEffect_menu_yesNoPromptUpdate(SOUND_MENU_SELECT, r2);
+        menu = sound.r5;
+        cursor = LD8(menu + YESNO_CURSOR);
+        if (cursor <= 1) {
+            /* Yes/No: reset the state bytes and hand off to the jump offset. */
+            call_zeroFill_813D960_menu_yesNoPromptUpdate();
+            jumpOffset = (LD8(menu + YESNO_CURSOR) != 0) ? 8 : 4;
+            call_eStruct200BC30_setJumpOffset00(jumpOffset);
+            ST8(menu + YESNO_PHASE, 8);
+            ST8(menu + YESNO_STATE, 0);
+            ST8(menu + YESNO_FLAG, 0);
+        } else {
+            ST8(menu + YESNO_STATE, 0x14);
+        }
+        call_SetScreenFade_menu_yesNoPromptUpdate(0xC, 0x10);
+        return;
+    }
+
+    if (call_IsButtonPressed_menu_yesNoPromptUpdate(JOYPAD_B).z) {
+        return;
+    }
+    sound = call_PlaySoundEffect_menu_yesNoPromptUpdate(SOUND_EXIT_SUBMENU, r2);
+    menu = sound.r5;
+    ST8(menu + YESNO_STATE, 0x18);
+    call_SetScreenFade_menu_yesNoPromptUpdate(0xC, 0x10);
+}
+
+/* Up/down list navigation. An unchanged selection falls through to the buttons. */
+static void yesNo_updownOrButtons(u32 toolkit, u32 menu, u32 r6, u32 r7) {
+    u32 rowIndex;
+    call_menu_moveCursorUpDown_811FA22_result_menu_yesNoPromptUpdate ud;
+    u32 index;
+
+    rowIndex = LD8(menu + YESNO_CURSOR) >> 1;
+    ud = call_menu_moveCursorUpDown_811FA22_menu_yesNoPromptUpdate(yesNo_pressedButtons(toolkit), 2, 1,
+                                            rowIndex, rowIndex, menu, r6, r7);
+    menu = ud.r5;
+
+    if (ud.r4 == ud.r0) {
+        yesNo_handleButtons(ud.r2);
+        return;
+    }
+
+    index = ud.r0 << 1;
+    ST8(menu + YESNO_CURSOR, index);
+    if (index == 0) {
+        /* Index 0 restores the saved copy of the selection. */
+        ST8(menu + YESNO_CURSOR, LD8(menu + YESNO_CURSOR_COPY));
+    }
+    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_menu_yesNoPromptUpdate(LD8(A_dword_8129528 + index), ud.r4, menu);
+}
+
+/* One frame of the yes/no prompt. */
+static void yesNoPrompt_update(u32 toolkit, u32 menu, u32 r6, u32 r7) {
+    bool moved = false;
+    u32 cursor;
+    call_menu_moveCursorLeftRight_811FA0C_result_menu_yesNoPromptUpdate lr;
+    call_battle_updateEStructSprites_80465F8_result_menu_yesNoPromptUpdate sprites;
+
+    if (!call_IsScreenFadeActive_menu_yesNoPromptUpdate().z) {
+        /* Cursor 2 is list mode, which skips the left/right step. */
+        if (LD8(menu + YESNO_CURSOR) != 2) {
+            cursor = LD8(menu + YESNO_CURSOR);
+            lr = call_menu_moveCursorLeftRight_811FA0C_menu_yesNoPromptUpdate(yesNo_pressedButtons(toolkit), 2, 1,
+                                                       cursor, cursor, menu, r6, r7);
+            menu = lr.r5;
+            r6 = lr.r6;
+            r7 = lr.r7;
+            if (lr.r4 != lr.r0) {
+                ST8(menu + YESNO_CURSOR, lr.r0);
+                ST8(menu + YESNO_CURSOR_COPY, lr.r0);
+                moved = true;
+            }
+        }
+        if (!moved) {
+            yesNo_updownOrButtons(toolkit, menu, r6, r7);
+        }
+    }
+
+    call_entity_runAllUpdateHandlers_80465BC_menu_yesNoPromptUpdate();
+    sprites = call_battle_updateEStructSprites_80465F8_menu_yesNoPromptUpdate();
+    call_submenu_positionOptionSpriteByIndex(0xD, sprites.r4, sprites.r5, sprites.r6);
+}
+
+Next menu_yesNoPromptUpdate(void) {
+    yesNoPrompt_update(R10, R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── menu_screens3Dispatch ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_drawIfFlagSet_812B504_result_menu_screens3Dispatch;
+/* register form: generated wrapper: sprite_drawIfFlagSet_812B504 has no typed C interface yet */
+static inline call_sprite_drawIfFlagSet_812B504_result_menu_screens3Dispatch call_sprite_drawIfFlagSet_812B504_menu_screens3Dispatch(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_drawIfFlagSet_812B504);
+    return (call_sprite_drawIfFlagSet_812B504_result_menu_screens3Dispatch){ R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Menu screen 3 dispatch. If the menu object's byte at +2 is nonzero, draw the
+ * sprite first. Then run the screen routine that the same byte selects from the
+ * jump table at A_off_81295B4. The table is indexed by raw byte offset, as in the
+ * original. */
+
+/* Calls a guest routine by address (the original's `mov lr, pc; bx rN`). */
+static void call_screen_routine(u32 routine) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(routine);
+}
+
+static void menu_screens3_run(u32 menu) {
+    u32 screen_index;
+
+    /* The sprite routine may change r5, so take the updated pointer from its result. */
+    if (LD8(menu + 2) != 0)
+        menu = call_sprite_drawIfFlagSet_812B504_menu_screens3Dispatch(menu).r5;
+
+    screen_index = LD8(menu + 2);
+    call_screen_routine(LD32(A_off_81295B4 + screen_index));
+}
+
+Next menu_screens3Dispatch(void) {
+    menu_screens3_run(R5);
     RETURN_TO_CALLER();
 }
 

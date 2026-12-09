@@ -1441,6 +1441,40 @@ Next battle_aiAddCounterFromCollision_8013B20(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── init_8013B4E ── */
+/* register form: init_8013B4E has no epilogue of its own. It branches into the shared tail
+ * loc_8013B6E, which pops the {r4,r6,r7,lr} frame pushed here, so that frame must exist on
+ * the guest stack and the tail's arguments must be in its registers. */
+static void run_shared_navi_init(u32 statsOffset, u32 arg, u32 naviStats) {
+    SP -= 16;
+    ST32(SP, R4);
+    ST32(SP + 4, R6);
+    ST32(SP + 8, R7);
+    ST32(SP + 12, LR);
+
+    R0 = statsOffset;
+    R2 = oNaviStats_Size;
+    R4 = arg;
+    R7 = naviStats;
+    GUEST_CALL(loc_8013B6E);
+}
+
+/* Select a navi's stats block (any nonzero selector means the second one)
+ * and continue with the shared initialisation. */
+static void init_navi_by_side(u32 side, u32 arg, u32 toolkit) {
+    u32 statsIndex = (side != 0) ? 1 : 0;
+    u32 statsOffset = statsIndex * oNaviStats_Size;
+    u32 naviStats = LD32(toolkit + oToolkit_NaviStatsPtr) + statsOffset;
+
+    run_shared_navi_init(statsOffset, arg, naviStats);
+}
+
+/* init_8013B4E(r0 = navi selector, r1 = value handed on in r4, r10 = toolkit) */
+Next init_8013B4E(void) {
+    init_navi_by_side(R0, R1, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_naviAI_tick_8013DA0 ── */
 /* register form: calls battle_isPaused outside this file, which has no typed C interface yet */
 static bool is_battle_paused(void) {

@@ -776,6 +776,78 @@ Next shopBuyMenu_confirm_803ABB4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── markBattleObjCurDone_803ABDC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlaySoundEffect_result_markBattleObjCurDone_803ABDC;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_markBattleObjCurDone_803ABDC call_PlaySoundEffect_markBattleObjCurDone_803ABDC(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_markBattleObjCurDone_803ABDC){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* markBattleObjCurDone_803ABDC: 0803ABDC-0803ABF4 THUMB, bn6f asm03_1_1.s:4451
+ * Marks a battle object's current move as done. If the object is not already
+ * marked (state byte at +8 is not 0x3F), it plays the cursor-move sound, clears
+ * the byte at +0x13, and sets the state to 0x3F.
+ * Returns r0 = 0x3F on both paths. */
+
+/* Result: r0 value, plus two operands whose CMP leaves the flags the original leaves. */
+typedef struct {
+    u32 r0;
+    u32 flag_a;
+    u32 flag_b;
+} CurDoneResult;
+
+static CurDoneResult mark_battle_obj_cur_done(u32 battle_obj, u32 sound_arg) {
+    CurDoneResult out;
+    out.r0 = 0x3F;
+
+    /* Already marked done: the original's CMP gives Z=1, N=0, C=1, V=0. */
+    if (LD8(battle_obj + 8) == 0x3F) {
+        out.flag_a = 0x3F;
+        out.flag_b = 0x3F;
+        return out;
+    }
+
+    call_PlaySoundEffect_result_markBattleObjCurDone_803ABDC snd = call_PlaySoundEffect_markBattleObjCurDone_803ABDC(SOUND_CUR_MOVE_80, sound_arg);
+
+    ST8(battle_obj + 0x13, 0);
+    ST8(battle_obj + 8, 0x3F);
+
+    /* The final MOVS of 0x3F leaves N=0, Z=0. C and V are still the ones
+     * PlaySoundEffect left behind, so pick CMP operands that reproduce them. */
+    if (snd.c) {
+        if (snd.v) {
+            out.flag_a = 0x80000000u;   /* C=1, V=1 */
+            out.flag_b = 1;
+        } else {
+            out.flag_a = 1;             /* C=1, V=0 */
+            out.flag_b = 0;
+        }
+    } else {
+        if (snd.v) {
+            /* C=0, V=1 with N=0, Z=0 cannot be produced by CMP. Falls back to C=1, V=1.
+             * Verify that PlaySoundEffect never ends in this state. */
+            out.flag_a = 0x80000000u;
+            out.flag_b = 1;
+        } else {
+            out.flag_a = 0;             /* C=0, V=0 */
+            out.flag_b = 0x80000001u;
+        }
+    }
+    return out;
+}
+
+/* markBattleObjCurDone_803ABDC(r2 = sound arg, r5 = battle object) -> r0 = 0x3F */
+Next markBattleObjCurDone_803ABDC(void) {
+    CurDoneResult res = mark_battle_obj_cur_done(R5, R2);
+    R0 = res.r0;
+    SET_FLAGS_CMP(res.flag_a, res.flag_b);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_803ABF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlaySoundEffect_result_sub_803ABF4;
@@ -2916,6 +2988,45 @@ Next logoScreen_init_803D1FC(void) {
     R4 = logoScreen_init(R5);
     R0 = 4;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── logoScreen_setupFadeWait ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
+static inline void call_SetRenderInfoLCDControl_logoScreen_setupFadeWait(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetRenderInfoLCDControl);
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result call_SetScreenFade_logoScreen_setupFadeWait(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Sets up the logo screen's fade and wait phase: applies the LCD control
+ * setting, starts a screen fade (target 0 if the byte at +5 is nonzero,
+ * else 8), sets the wait timer to 0xB4, and advances the screen index to 8.
+ * SetScreenFade clobbers r5, so the state pointer is taken from its result. */
+static void setup_logo_fade_wait(u32 state) {
+    u32 fadeTarget;
+    call_SetRenderInfoLCDControl_logoScreen_setupFadeWait(0x1F40);
+
+    fadeTarget = (LD8(state + 5) != 0) ? 0 : 8;
+    call_SetScreenFade_result fade = call_SetScreenFade_logoScreen_setupFadeWait(fadeTarget, 8);
+
+    ST8(fade.r5 + 4, 0xB4);                             /* wait timer */
+    ST8(fade.r5 + oLogoScreenState_Index_00, 8);        /* next index */
+}
+
+/* logoScreen_setupFadeWait (0x0803D24C): r5 = state pointer; r5 is left as
+ * SetScreenFade returned it, matching the original. */
+Next logoScreen_setupFadeWait(void) {
+    setup_logo_fade_wait(R5);
     RETURN_TO_CALLER();
 }
 
