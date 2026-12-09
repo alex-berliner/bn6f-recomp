@@ -2763,6 +2763,165 @@ Next HomePages_UnkFunction_806c4b0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_806C4F8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result;
+/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
+static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadGFXAnim);
+    return (call_LoadGFXAnim_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806C4F8;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_sub_806C4F8 call_SetEventFlagFromImmediate_sub_806C4F8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_sub_806C4F8){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define EVENT_16F1_GROUP 0x16
+#define EVENT_16F1_INDEX 0xF1
+
+/* Load the GFX animation script at off_806C1C4 and set event flag 0x16F1,
+ * unless the caller passes (mode 1, step 2), in which case nothing happens.
+ * Registers left by the callees (r1-r3, r8-r11) remain as the original
+ * leaves them, because the wrapper calls set them directly. */
+static void load_anim_and_set_flag_16F1(u32 mode, u32 step) {
+    if (mode == 1 && step == 2)
+        return;
+
+    call_LoadGFXAnim(A_off_806C1C4);
+    call_SetEventFlagFromImmediate_sub_806C4F8(EVENT_16F1_GROUP, EVENT_16F1_INDEX);
+}
+
+/* sub_806C4F8(r0 = mode, r1 = step) */
+Next sub_806C4F8(void) {
+    load_anim_and_set_flag_16F1(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_806C532 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline void call_ClearEventFlagFromImmediate_sub_806C532(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806C532;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_sub_806C532 call_SetEventFlagFromImmediate_sub_806C532(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_sub_806C532){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clear event flag 8E and set event flag 8F. The exception is map (3, 2) with a
+ * saved real-world Z of 0, where both flags are left alone.
+ * Returns the value the original leaves in r1: the game state pointer when the
+ * flags are skipped, else r1 as SetEventFlagFromImmediate leaves it. r3 is
+ * untouched when skipping and otherwise comes from that same call. */
+static u32 update_event_flags_8e_8f(u32 mapGroup, u32 mapNumber, u32 toolkit) {
+    if (mapGroup == 3 && mapNumber == 2) {
+        u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+        if (LD32(gameState + oGameState_SavedRealWorldZ) == 0)
+            return gameState;
+    }
+
+    call_ClearEventFlagFromImmediate_sub_806C532(EVENT_8E >> 8, EVENT_8E & 0xFF);
+    return call_SetEventFlagFromImmediate_sub_806C532(EVENT_8F >> 8, EVENT_8F & 0xFF).r1;
+}
+
+/* sub_806C532(r0 = map group, r1 = map number, r10 = toolkit) -> r1, r3 */
+Next sub_806C532(void) {
+    R1 = update_event_flags_8e_8f(R0, R1, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_806C55A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline void call_ClearEventFlagFromImmediate_sub_806C55A(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806C55A;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_sub_806C55A call_SetEventFlagFromImmediate_sub_806C55A(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_sub_806C55A){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* movflag splits an event flag number into r0 = high byte, r1 = low byte. */
+#define EVENT_8E_HI 0x00
+#define EVENT_8E_LO 0x8E
+#define EVENT_8F_HI 0x00
+#define EVENT_8F_LO 0x8F
+
+/* Unless called with (4, 1), clear event flag 0x8E and set event flag 0x8F.
+ * The flag calls leave r1/r3 behind for the caller; on the (4, 1) path
+ * nothing is touched. */
+static void switch_event_8E_to_8F(u32 arg0, u32 arg1) {
+    if (arg0 == 4 && arg1 == 1)
+        return;
+    call_ClearEventFlagFromImmediate_sub_806C55A(EVENT_8E_HI, EVENT_8E_LO);
+    call_SetEventFlagFromImmediate_sub_806C55A(EVENT_8F_HI, EVENT_8F_LO);
+}
+
+/* sub_806C55A(r0, r1) -> r1, r3 (as left by SetEventFlagFromImmediate, or unchanged) */
+Next sub_806C55A(void) {
+    switch_event_8E_to_8F(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_806C578 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline void call_ClearEventFlagFromImmediate_sub_806C578(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806C578;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_sub_806C578 call_SetEventFlagFromImmediate_sub_806C578(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_sub_806C578){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Event flag ids, passed to the *FromImmediate routines as high byte and low byte. */
+#define FLAG_HIGH_BYTE   0x00
+#define FLAG_8E_LOW_BYTE 0x8E
+#define FLAG_8F_LOW_BYTE 0x8F
+
+/* Swap event flag 0x8E off and 0x8F on, except for the argument pair (5, 1),
+ * which leaves both flags alone. */
+static void update_event_flags_8e_8f_sub_806C578(u32 first, u32 second) {
+    if (first == 5 && second == 1)
+        return;
+
+    call_ClearEventFlagFromImmediate_sub_806C578(FLAG_HIGH_BYTE, FLAG_8E_LOW_BYTE);
+    call_SetEventFlagFromImmediate_sub_806C578(FLAG_HIGH_BYTE, FLAG_8F_LOW_BYTE);
+}
+
+/* sub_806C578(r0, r1): r1 and r3 are left as on entry, or as SetEventFlagFromImmediate leaves them */
+Next sub_806C578(void) {
+    update_event_flags_8e_8f_sub_806C578(R0, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── HomePages_SpawnMapObjectsForMap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_HomePages_SpawnMapObjectsForMap;
@@ -3085,6 +3244,78 @@ Next nullsub_70(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_806DC7A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline void call_ClearEventFlagFromImmediate_sub_806DC7A(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806DC7A;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_sub_806DC7A call_SetEventFlagFromImmediate_sub_806DC7A(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_sub_806DC7A){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* movflag EVENT_xx expands to r0 = flag >> 8, r1 = flag & 0xFF */
+#define EVENT_8E 0x8E
+#define EVENT_8F 0x8F
+
+/* Unless called with the (2, 9) combination, clear event flag 0x8E and set 0x8F.
+ * r1/r3 outputs are either untouched (skip path) or left by SetEventFlagFromImmediate. */
+static void update_events_8e_8f(u32 mode, u32 sub_mode) {
+    if (mode == 2 && sub_mode == 9)
+        return;
+    call_ClearEventFlagFromImmediate_sub_806DC7A(EVENT_8E >> 8, EVENT_8E & 0xFF);
+    call_SetEventFlagFromImmediate_sub_806DC7A(EVENT_8F >> 8, EVENT_8F & 0xFF);
+}
+
+/* sub_806DC7A(r0 = mode, r1 = sub mode) -> r1, r3 as left behind */
+Next sub_806DC7A(void) {
+    update_events_8e_8f(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_806DCB6 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline void call_ClearEventFlagFromImmediate_sub_806DCB6(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_sub_806DCB6;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_sub_806DCB6 call_SetEventFlagFromImmediate_sub_806DCB6(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_sub_806DCB6){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Switch the event flags from EVENT_8E to EVENT_8F (clear 8E, set 8F),
+ * except when the pair of arguments is exactly (5, 0).
+ * The r1/r3 that callers see are whatever the flag setter leaves behind
+ * (or the untouched entry values when nothing is done). */
+static void switch_event_8e_to_8f(u32 first, u32 second) {
+    if (first == 5 && second == 0)
+        return;
+
+    call_ClearEventFlagFromImmediate_sub_806DCB6(EVENT_8E >> 8, EVENT_8E & 0xFF);
+    call_SetEventFlagFromImmediate_sub_806DCB6(EVENT_8F >> 8, EVENT_8F & 0xFF);
+}
+
+Next sub_806DCB6(void) {
+    switch_event_8e_to_8f(R0, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── Comps1_SpawnMapObjectsForMap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_Comps1_SpawnMapObjectsForMap;
@@ -3402,6 +3633,39 @@ static void do_nothing_nullsub_27(void) {
 /* nullsub_27() */
 Next nullsub_27(void) {
     do_nothing_nullsub_27();
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_swapStoryFlags ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline void call_ClearEventFlagFromImmediate_ow_swapStoryFlags(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate_ow_swapStoryFlags(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Story flag swap on entering a map: everywhere except area 2, sub-area 10,
+ * clear EVENT_8E and set EVENT_8F. */
+static void swap_story_flags(u32 area, u32 sub_area) {
+    if (area == 2 && sub_area == 0xA)
+        return;                                   /* this map keeps the flags as they are */
+    call_ClearEventFlagFromImmediate_ow_swapStoryFlags(0, 0x8E);    /* EVENT_8E */
+    call_SetEventFlagFromImmediate_ow_swapStoryFlags(0, 0x8F);      /* EVENT_8F */
+}
+
+/* ow_swapStoryFlags(r0 = area, r1 = sub-area); r1/r3 are as the flag setter leaves them */
+Next ow_swapStoryFlags(void) {
+    swap_story_flags(R0, R1);
     RETURN_TO_CALLER();
 }
 

@@ -8,6 +8,259 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── sub_8081898 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4; bool c, v; } call_chatbox_runScript_result;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result){ R0, R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define TOOLKIT_JOYPAD_PTR_OFFSET   0x04
+#define JOYPAD_PRESSED_OFFSET       0x02
+#define OBJECT_CHAT_SCRIPT_OFFSET   0x30
+#define CHATBOX_BUSY_FLAGS          0x80
+#define PRESSED_R_BUTTON            0x100
+#define PRESSED_ANY_BUT_R           0x2FF  /* every button except R */
+#define CHAT_SCRIPT_ON_BUTTON       7
+
+typedef struct {
+    u32 r1;       /* value left in r1 */
+    u32 r2;       /* value left in r2 */
+    u32 stayOpen; /* 0 only when R was pressed */
+} ChatInputResult;
+
+/* Poll the buttons while the chatbox flags allow it: R asks to close,
+ * any other button runs the object's follow-up chatbox script. */
+static ChatInputResult poll_chat_buttons(u32 object, u32 toolkit, u32 entryR2) {
+    ChatInputResult result;
+    result.stayOpen = 1;
+
+    call_chatbox_mask_eFlags2009F38_result flags =
+        call_chatbox_mask_eFlags2009F38(CHATBOX_BUSY_FLAGS);
+    result.r1 = flags.r1;
+    result.r2 = entryR2;
+    if (!flags.z)
+        return result;
+
+    u32 joypad = LD32(toolkit + TOOLKIT_JOYPAD_PTR_OFFSET);
+    u32 pressed = LD16(joypad + JOYPAD_PRESSED_OFFSET);
+    result.r2 = pressed;
+
+    if (pressed & PRESSED_R_BUTTON) {
+        result.r1 = PRESSED_R_BUTTON;
+        result.stayOpen = 0;
+        return result;
+    }
+
+    result.r1 = PRESSED_ANY_BUT_R;
+    if (pressed & PRESSED_ANY_BUT_R) {
+        call_chatbox_runScript_result script = call_chatbox_runScript(
+            LD32(object + OBJECT_CHAT_SCRIPT_OFFSET), CHAT_SCRIPT_ON_BUTTON);
+        result.r1 = script.r1;
+        result.r2 = script.r2;
+    }
+    return result;
+}
+
+/* sub_8081898(r5 = object, r10 = toolkit) -> Z set if R was pressed */
+Next sub_8081898(void) {
+    ChatInputResult result = poll_chat_buttons(R5, R10, R2);
+    R1 = result.r1;
+    R2 = result.r2;
+    SET_FLAGS_NZ(result.stayOpen);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80818C8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result_sub_80818C8;
+/* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
+static inline call_getIndexed20ByteTableEntry_80355DE_result_sub_80818C8 call_getIndexed20ByteTableEntry_80355DE_sub_80818C8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getIndexed20ByteTableEntry_80355DE);
+    return (call_getIndexed20ByteTableEntry_80355DE_result_sub_80818C8){ R0, R1, R2 };
+}
+
+/* Fetch entry 0 of the 20-byte table and store the returned pointer in
+ * field 0x34 of the object in r5. Returns 0; the original ends with
+ * `mov r0, #0`, and that value sets the N/Z flags. */
+static u32 store_table_entry0(u32 object) {
+    u32 entry = call_getIndexed20ByteTableEntry_80355DE_sub_80818C8(0).r0;
+    ST32(object + 0x34, entry);
+    return 0;
+}
+
+/* sub_80818C8(r5 = object) -> nz from 0; r1/r2 are left by the callee */
+Next sub_80818C8(void) {
+    u32 status = store_table_entry0(R5);
+    SET_FLAGS_NZ(status);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80822B8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result_sub_80822B8;
+/* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
+static inline call_getIndexed20ByteTableEntry_80355DE_result_sub_80822B8 call_getIndexed20ByteTableEntry_80355DE_sub_80822B8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getIndexed20ByteTableEntry_80355DE);
+    return (call_getIndexed20ByteTableEntry_80355DE_result_sub_80822B8){ R0, R1, R2 };
+}
+
+/* Offset in the r5 work struct that receives the table entry's first value. */
+#define WORK_TABLE_VALUE_OFFSET 0x34
+
+/* Look up entry 2 of the 20-byte table and keep its first word in the work struct.
+ * The entry's other two values stay in r1 and r2 for the caller. */
+static void load_table_entry_2(u32 work) {
+    ST32(work + WORK_TABLE_VALUE_OFFSET, call_getIndexed20ByteTableEntry_80355DE_sub_80822B8(2).r0);
+}
+
+/* sub_80822B8(r5 = work struct) -> r1, r2 from the table lookup; Z set */
+Next sub_80822B8(void) {
+    load_table_entry_2(R5);
+    SET_FLAGS_NZ(0); /* the original ends with mov r0, #0 */
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80824C8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_8001092 has no typed C interface yet */
+static inline void call_sub_8001092(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(sub_8001092);
+}
+
+/* What sub_80824C8 hands back: the caller's r4, restored after the call
+ * (the original pushes and pops it), and the value its final mov sets the flags from. */
+typedef struct {
+    u32 saved_r4;
+    u32 flag_value;
+} FixedCallResult;
+
+/* Make one fixed call to sub_8001092 (arguments 0, 0, 0, 4, 0x502).
+ * The wrapper overwrites r4 with 0x502, so the caller's r4 is passed through
+ * and returned for the adapter to put back. The original ends with r0 = 0,
+ * which sets the caller-visible flags (Z set). */
+static FixedCallResult run_fixed_sub_8001092_call(u32 caller_r4) {
+    FixedCallResult result;
+    call_sub_8001092(0, 0, 0, 4, 0x502);
+    result.saved_r4 = caller_r4;
+    result.flag_value = 0;
+    return result;
+}
+
+/* sub_80824C8() -> N/Z flags from 0 (Z set).
+ * r1-r3 are whatever sub_8001092 left there; r4 is restored, r5 and r7 are preserved. */
+Next sub_80824C8(void) {
+    FixedCallResult result = run_fixed_sub_8001092_call(R4);
+    R4 = result.saved_r4;
+    SET_FLAGS_NZ(result.flag_value);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8082D38 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result_sub_8082D38;
+/* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
+static inline call_getIndexed20ByteTableEntry_80355DE_result_sub_8082D38 call_getIndexed20ByteTableEntry_80355DE_sub_8082D38(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getIndexed20ByteTableEntry_80355DE);
+    return (call_getIndexed20ByteTableEntry_80355DE_result_sub_8082D38){ R0, R1, R2 };
+}
+
+enum { TABLE_ENTRY_INDEX = 3 };
+
+/* Point the object's +0x34 field at entry 3 of the 20-byte table.
+ * Always returns 0, which callers see as the Z flag set. */
+static u32 set_object_table_entry_3(u32 object) {
+    ST32(object + 0x34, call_getIndexed20ByteTableEntry_80355DE_sub_8082D38(TABLE_ENTRY_INDEX).r0);
+    return 0;
+}
+
+/* sub_8082D38(r5 = object) -> Z set; r1, r2 as left by the table lookup */
+Next sub_8082D38(void) {
+    R0 = set_object_table_entry_3(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8083C3C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_SpawnOverworldMapObject_result;
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+    return (call_SpawnOverworldMapObject_result){ R1, R2, R3, R4, R5, R6 };
+}
+
+/* Spawn a batch of overworld map objects: 8 of them when the controlling
+ * object's type byte is 0x85, otherwise 11.  Each spawn gets its index in r4,
+ * and the batch size is written to byte 5 of every object just spawned.
+ * r1-r3 are left as the last spawn call leaves them. */
+static void spawn_map_object_batch(u32 toolkit) {
+    u32 controller = LD32(toolkit + 0x3C);
+    s32 count = (LD8(controller + 4) == 0x85) ? 8 : 11;
+
+    for (s32 index = 0; index < count; index++) {
+        call_SpawnOverworldMapObject_result spawned =
+            call_SpawnOverworldMapObject(4, 0, 0, 0, (u32)index);
+        /* the callee returns the new object in r5 */
+        ST8(spawned.r5 + 5, (u8)count);
+    }
+}
+
+/* sub_8083C3C(r10 = toolkit) -> r1-r3 from the last spawn; r4-r6 preserved
+ * (the original restores them from its stack frame) */
+Next sub_8083C3C(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    spawn_map_object_batch(R10);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8083D34 ── */
+/* Set byte 6 of the structure pointed to by off_8083C38 to 0x5A.
+ * Returns 0, the value the caller's N/Z flags are based on. */
+static u32 sub_8083D34_set_byte(void) {
+    u32 state = LD32(A_off_8083C38);
+
+    ST8(state + 6, 0x5A);
+    return 0;
+}
+
+/* sub_8083D34() -> Z set, N clear; r5 unchanged */
+Next sub_8083D34(void) {
+    u32 result = sub_8083D34_set_byte();
+    SET_FLAGS_NZ(result);
+    RETURN_TO_CALLER();
+}
+
 /* ── clear_8083D7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_ZeroFillByWord_result;
@@ -375,6 +628,138 @@ Next cutscene_runIntroStateMachine_8083DF0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8083F34 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r7, r8, r9, r10, r11, r12; } call_run_eStruct200a6a0_Callback_8002484_result;
+/* register form: generated wrapper: run_eStruct200a6a0_Callback_8002484 has no typed C interface yet */
+static inline call_run_eStruct200a6a0_Callback_8002484_result call_run_eStruct200a6a0_Callback_8002484(u32 r4, u32 r6, u32 r7) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(run_eStruct200a6a0_Callback_8002484);
+    return (call_run_eStruct200a6a0_Callback_8002484_result){ R4, R5, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r5, r8, r9, r10, r11, r12; } call_load_gfx_anim_8084068_result_sub_8083F34;
+/* register form: generated wrapper: load_gfx_anim_8084068 has no typed C interface yet */
+static inline call_load_gfx_anim_8084068_result_sub_8083F34 call_load_gfx_anim_8084068_sub_8083F34(void) {
+    GUEST_CALL(load_gfx_anim_8084068);
+    return (call_load_gfx_anim_8084068_result_sub_8083F34){ R2, R5, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline void call_ClearEventFlagFromImmediate_sub_8083F34(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+}
+
+typedef struct { u32 r1, r3; } call_reqBBS_clearFlag_8140A0C_result_sub_8083F34;
+/* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
+static inline call_reqBBS_clearFlag_8140A0C_result_sub_8083F34 call_reqBBS_clearFlag_8140A0C_sub_8083F34(void) {
+    GUEST_CALL(reqBBS_clearFlag_8140A0C);
+    return (call_reqBBS_clearFlag_8140A0C_result_sub_8083F34){ R1, R3 };
+}
+
+/* Event flags cleared when this state is reset (movflag splits them into r0 = high byte, r1 = low byte). */
+#define EVENT_PET_DISABLED_HI 0x17
+#define EVENT_PET_DISABLED_LO 0x07
+#define EVENT_4E9_HI          0x04
+#define EVENT_4E9_LO          0xE9
+#define EVENT_4EB_HI          0x04
+#define EVENT_4EB_LO          0xEB
+#define EVENT_4FB_HI          0x04
+#define EVENT_4FB_LO          0xFB
+
+/* Byte fields of the state struct pointed to by off_8083C38 */
+#define STATE_MODE      0   /* main state */
+#define STATE_SUBMODE   1
+#define STATE_FIELD_2   2
+#define STATE_FIELD_3   3
+#define STATE_FIELD_7   7
+#define STATE_FIELD_8   8
+
+/* Reset the state struct after running its callback and reloading graphics,
+ * then clear the PET-disabled and related event flags and the BBS request flag. */
+static void reset_state_8083F34(u32 r4, u32 r6, u32 r7) {
+    u32 state = LD32(A_off_8083C38);
+
+    call_run_eStruct200a6a0_Callback_8002484(r4, r6, r7);
+    call_load_gfx_anim_8084068_sub_8083F34();
+
+    ST8(state + STATE_FIELD_8, 2);
+    ST8(state + STATE_MODE, 0);
+    ST8(state + STATE_SUBMODE, 0);
+    ST8(state + STATE_FIELD_2, 0);
+    ST8(state + STATE_FIELD_3, 0);
+    ST8(state + STATE_FIELD_7, 0);
+
+    call_ClearEventFlagFromImmediate_sub_8083F34(EVENT_PET_DISABLED_HI, EVENT_PET_DISABLED_LO);
+    call_ClearEventFlagFromImmediate_sub_8083F34(EVENT_4E9_HI, EVENT_4E9_LO);
+    call_ClearEventFlagFromImmediate_sub_8083F34(EVENT_4EB_HI, EVENT_4EB_LO);
+    call_ClearEventFlagFromImmediate_sub_8083F34(EVENT_4FB_HI, EVENT_4FB_LO);
+    call_reqBBS_clearFlag_8140A0C_sub_8083F34();
+}
+
+/* sub_8083F34(r4, r6, r7 passed through to the callback); ends with mov r0, #0 setting N/Z */
+Next sub_8083F34(void) {
+    reset_state_8083F34(R4, R6, R7);
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8083F80 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5; } call_Initialize_eStruct200a6a0_result;
+/* register form: generated wrapper: Initialize_eStruct200a6a0 has no typed C interface yet */
+static inline call_Initialize_eStruct200a6a0_result call_Initialize_eStruct200a6a0(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(Initialize_eStruct200a6a0);
+    return (call_Initialize_eStruct200a6a0_result){ R2, R3, R4, R5 };
+}
+
+typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_run_eStruct200a6a0_Callback_8002484_result_sub_8083F80;
+/* register form: generated wrapper: run_eStruct200a6a0_Callback_8002484 has no typed C interface yet */
+static inline call_run_eStruct200a6a0_Callback_8002484_result_sub_8083F80 call_run_eStruct200a6a0_Callback_8002484_sub_8083F80(u32 r4, u32 r6, u32 r7) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(run_eStruct200a6a0_Callback_8002484);
+    return (call_run_eStruct200a6a0_Callback_8002484_result_sub_8083F80){ R2, R3, R5, R8, R9, R10, R11, R12 };
+}
+
+enum {
+    oSub8083F80State_Step = 1  /* byte: 0 = set up the chatbox runner, 1 = waiting to run it */
+};
+
+/* Two-step sequence: first set up the eStruct200a6a0 runner with the chatbox
+ * handlers, then on a later call run its callback once `counter` has dropped
+ * to 1 or below, and start over.
+ * `callbackR7` is only passed through to the callback. */
+static void update_chatbox_runner(s32 counter, u32 state, u32 callbackR7) {
+    u32 step = LD8(state + oSub8083F80State_Step);
+
+    if (step == 0) {
+        call_Initialize_eStruct200a6a0(A_chatbox_dispatchTable_804C058 + 1,
+                                       A_sub_804C074 + 1, 0);
+        ST8(state + oSub8083F80State_Step, step + 1);
+    } else if (counter <= 1) {
+        call_run_eStruct200a6a0_Callback_8002484_sub_8083F80(step, (u32)counter, callbackR7);
+        ST8(state + oSub8083F80State_Step, 0);
+    }
+}
+
+/* sub_8083F80(r0 = counter, r5 = state object, r7 = passed to the callback) */
+Next sub_8083F80(void) {
+    u32 savedR4 = R4, savedR6 = R6;  /* the calls load these; the caller keeps them */
+    update_chatbox_runner((s32)R0, R5, R7);
+    R4 = savedR4;
+    R6 = savedR6;
+    RETURN_TO_CALLER();
+}
+
 /* ── load_gfx_anim_8083FC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_uses_svc_8084308_result;
@@ -499,6 +884,414 @@ static void load_two_gfx_anims(void) {
 /* load_gfx_anim_8084068() -> r2 r8..r12 as left by LoadGFXAnim, r5 unchanged */
 Next load_gfx_anim_8084068(void) {
     load_two_gfx_anims();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8084080 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5; } call_sub_80841F0_result;
+/* register form: generated wrapper: sub_80841F0 has no typed C interface yet */
+static inline call_sub_80841F0_result call_sub_80841F0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_80841F0);
+    return (call_sub_80841F0_result){ R2, R3, R4, R5 };
+}
+
+enum {
+    OBJ_PHASE       = 0x02,  /* 0 = needs setup, 1 = counting down, 2 = finished */
+    OBJ_CYCLE_COUNT = 0x09,  /* countdowns completed */
+    OBJ_SIDE_TIMER  = 0x0F,  /* independent timer, ticks down to 0 */
+    OBJ_PHASE_TIMER = 0x10,  /* frames left in the current countdown */
+
+    PHASE_FINISHED  = 2,
+    PHASE_FRAMES    = 0x3C,
+    CYCLES_NEEDED   = 1
+};
+
+/* Run one frame of the object's countdown: set it up if idle, tick it, and
+ * mark it finished once enough countdowns have elapsed. */
+static void update_countdown(u32 obj) {
+    s32 phase = LD8(obj + OBJ_PHASE);
+
+    if (phase <= 0) {
+        /* Setup keeps the caller's phase value; only the object pointer is taken back. */
+        call_sub_80841F0_result setup = call_sub_80841F0(obj);
+        obj = setup.r5;
+        ST8(obj + OBJ_PHASE_TIMER, PHASE_FRAMES);
+        phase += 1;
+        ST8(obj + OBJ_PHASE, phase);
+    }
+
+    if (phase <= 1) {
+        u32 framesLeft = LD8(obj + OBJ_PHASE_TIMER) - 1;
+        ST8(obj + OBJ_PHASE_TIMER, framesLeft);
+
+        if (framesLeft == 0) {
+            u32 cycles = LD8(obj + OBJ_CYCLE_COUNT) + 1;
+            ST8(obj + OBJ_CYCLE_COUNT, cycles);
+
+            if ((s32)cycles >= CYCLES_NEEDED) {
+                ST8(obj + OBJ_PHASE, PHASE_FINISHED);
+                ST8(obj + OBJ_CYCLE_COUNT, 0);
+            } else {
+                ST8(obj + OBJ_PHASE, 0);
+            }
+        }
+    }
+
+    u32 sideTimer = LD8(obj + OBJ_SIDE_TIMER);
+    if (sideTimer != 0)
+        ST8(obj + OBJ_SIDE_TIMER, sideTimer - 1);
+}
+
+/* sub_8084080(r5 = object); r2/r3 are left as the setup call leaves them, if it runs */
+Next sub_8084080(void) {
+    u32 savedR4 = R4;
+    u32 obj = R5;
+    update_countdown(obj);
+    R4 = savedR4;   /* the setup call may change r4/r5; the original restores both */
+    R5 = obj;
+    RETURN_TO_CALLER();
+}
+
+/* ── struct_copy_80840C4 ── */
+/* Copy the record at `src` into the staging buffer at unk_2000AC0.
+ * Bytes 0x00-0x05 and 0x07-0x0E keep their offsets (byte 0x06 is skipped);
+ * bytes 0x0F/0x10 go to 0x1E/0x1F; halfwords 0x12/0x14/0x16 go to 0x20/0x22/0x24;
+ * words 0x18/0x1C go to 0x28/0x2C.
+ * Returns the last word copied (the original leaves it in r1). */
+static u32 copy_record_to_staging(u32 src) {
+    const u32 dst = A_unk_2000AC0;
+    u32 offset;
+
+    for (offset = 0x00; offset <= 0x05; offset++)
+        ST8(dst + offset, LD8(src + offset));
+    for (offset = 0x07; offset <= 0x0E; offset++)
+        ST8(dst + offset, LD8(src + offset));
+
+    ST8(dst + 0x1E, LD8(src + 0x0F));
+    ST8(dst + 0x1F, LD8(src + 0x10));
+
+    ST16(dst + 0x20, LD16(src + 0x12));
+    ST16(dst + 0x22, LD16(src + 0x14));
+    ST16(dst + 0x24, LD16(src + 0x16));
+
+    ST32(dst + 0x28, LD32(src + 0x18));
+
+    u32 last_word = LD32(src + 0x1C);
+    ST32(dst + 0x2C, last_word);
+    return last_word;
+}
+
+/* struct_copy_80840C4(r5 = source record) -> r1 (last word copied) */
+Next struct_copy_80840C4(void) {
+    R1 = copy_record_to_staging(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8084180 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_80841B0 has no typed C interface yet */
+static inline u32 call_sub_80841B0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_80841B0);
+    return R0;
+}
+
+typedef struct { u32 r0, r2, r6, r7; } call_reqBBS_81409D0_result;
+/* register form: generated wrapper: reqBBS_81409D0 has no typed C interface yet */
+static inline call_reqBBS_81409D0_result call_reqBBS_81409D0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(reqBBS_81409D0);
+    return (call_reqBBS_81409D0_result){ R0, R2, R6, R7 };
+}
+
+typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_sub_8084180;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_sub_8084180 call_TestEventFlagFromImmediate_sub_8084180(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_sub_8084180){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Value passed to reqBBS_81409D0 to get its choice for this screen. */
+#define BBS_REQUEST_CHOICE 4
+/* Highest choice; stepping past it wraps to 0. */
+#define BBS_LAST_CHOICE 3
+
+/* Pick the choice byte at +5 of the caller's state.
+ * It takes the value from reqBBS, but if that matches what sub_80841B0 returns,
+ * it steps to the next one (wrapping) so the same choice is not repeated.
+ * Event flag 0x4DF forces choice 1. */
+static void pick_bbs_choice(u32 state) {
+    u32 previous = call_sub_80841B0(state);
+    u32 choice = call_reqBBS_81409D0(BBS_REQUEST_CHOICE).r0;
+
+    if (choice == previous) {
+        if (choice == BBS_LAST_CHOICE)
+            choice = 0;
+        else
+            choice++;
+    }
+    ST8(state + 5, choice);
+
+    if (!call_TestEventFlagFromImmediate_sub_8084180(EVENT_4DF >> 8, EVENT_4DF & 0xFF).z)   /* flag is set */
+        ST8(state + 5, 1);
+}
+
+/* sub_8084180(r5 = state); r2 and r7 are left as the callees set them */
+Next sub_8084180(void) {
+    pick_bbs_choice(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80841B0 ── */
+/* Byte read through toolkit +0x3C at offset 5: picks one of three tables. */
+#define TOOLKIT_STATE_PTR   0x3C
+#define STATE_TABLE_SELECT  5
+/* Byte of the object (r5) used to index the chosen table. */
+#define OBJECT_TABLE_INDEX  4
+
+/* Return the table entry for this object. The table is byte_80841D8 when the
+ * state byte is 0, byte_80841DE when it is 1, and byte_80841E7 otherwise. */
+static u8 lookup_object_table_byte(u32 object, u32 toolkit) {
+    u32 state = LD32(toolkit + TOOLKIT_STATE_PTR);
+    u8 select = LD8(state + STATE_TABLE_SELECT);
+    u32 table;
+
+    if (select == 0)
+        table = A_byte_80841D8;
+    else if (select == 1)
+        table = A_byte_80841DE;
+    else
+        table = A_byte_80841E7;
+
+    return LD8(table + LD8(object + OBJECT_TABLE_INDEX));
+}
+
+/* sub_80841B0(r5 = object, r10 = toolkit) -> r0 = table byte */
+Next sub_80841B0(void) {
+    R0 = lookup_object_table_byte(R5, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80841F0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r4, r5; } call_sub_8084258_result;
+/* register form: generated wrapper: sub_8084258 has no typed C interface yet */
+static inline call_sub_8084258_result call_sub_8084258(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_8084258);
+    return (call_sub_8084258_result){ R0, R1, R4, R5 };
+}
+
+typedef struct { u32 r2, r3, r4, r6; } call_SpawnOverworldMapObject_result_sub_80841F0;
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline call_SpawnOverworldMapObject_result_sub_80841F0 call_SpawnOverworldMapObject_sub_80841F0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+    return (call_SpawnOverworldMapObject_result_sub_80841F0){ R2, R3, R4, R6 };
+}
+
+#define MAP_OBJECT_COUNT  5
+#define MAP_OBJECT_TYPE   5
+#define MAP_OBJECT_Z      (0x10 << 16)   /* 16.0 in 16.16 fixed point */
+
+/* Spawn the five map objects of type 5, each at the position sub_8084258 gives for its index.
+ * r5 is the caller's context pointer, carried across the spawns; returns it. */
+static u32 spawn_map_object_set(u32 r5) {
+    for (s32 index = 0; index < MAP_OBJECT_COUNT; index++) {
+        call_sub_8084258_result position = call_sub_8084258(index, r5);   /* r0 = x, r1 = y */
+        r5 = position.r5;
+        call_SpawnOverworldMapObject_sub_80841F0(MAP_OBJECT_TYPE, position.r0, position.r1,
+                                     MAP_OBJECT_Z, index);
+    }
+    return r5;
+}
+
+/* sub_80841F0(r5) -> r2, r3 (as left by the last spawn), r4 (unchanged), r5 */
+Next sub_80841F0(void) {
+    u32 caller_r4 = R4;
+    R5 = spawn_map_object_set(R5);
+    R4 = caller_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8084214 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result){ R0, R1, R2 };
+}
+
+#define OW_PLACE_OFFSET 0xC80000u   /* 0xC8 units in 16.16 fixed point */
+
+/* Position the overworld object at r5 one step (0xC8 units) from the player,
+ * on the side given by its direction byte:
+ * 0 = -X, 1 = -Y, 2 = +X, anything else = +Y.
+ * Stores the result in the object's X (+0x18) and Y (+0x1C).
+ * Returns the offset, which the original leaves in r3. */
+static u32 place_object_next_to_player(u32 object) {
+    call_ReadOWPlayerObjectCoords_result player = call_ReadOWPlayerObjectCoords();
+    u32 x = player.r0;
+    u32 y = player.r1;
+
+    switch (LD8(object + 5)) {
+    case 0:  x -= OW_PLACE_OFFSET; break;
+    case 1:  y -= OW_PLACE_OFFSET; break;
+    case 2:  x += OW_PLACE_OFFSET; break;
+    default: y += OW_PLACE_OFFSET; break;
+    }
+
+    ST32(object + 0x18, x);
+    ST32(object + 0x1C, y);
+    return OW_PLACE_OFFSET;
+}
+
+/* sub_8084214(r5 = object, r10 = toolkit) -> r3; r2 left by ReadOWPlayerObjectCoords */
+Next sub_8084214(void) {
+    R3 = place_object_next_to_player(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8084258 ── */
+/* Fields of the object in r5 (positions are 16.16 fixed point). */
+#define OBJ_ORIENTATION 0x05
+#define OBJ_X           0x18
+#define OBJ_Y           0x1C
+
+/* Both coordinates are finally shifted by 16 pixels: x down, y up. */
+#define POINT_SHIFT (16u << 16)
+
+typedef struct {
+    u32 x;
+    u32 y;
+} OffsetPoint;
+
+/* Compute a point next to the object. A per-index pixel offset from byte_8084290
+ * is added to Y when the orientation is 0 or 2, and to X otherwise. */
+static OffsetPoint object_offset_point(u32 index, u32 object) {
+    u32 orientation = LD8(object + OBJ_ORIENTATION);
+    u32 offset = (u32)LDS16(A_byte_8084290 + (index << 1)) << 16;
+    OffsetPoint point;
+
+    point.x = LD32(object + OBJ_X);
+    point.y = LD32(object + OBJ_Y);
+
+    if (orientation == 0 || orientation == 2)
+        point.y += offset;
+    else
+        point.x += offset;
+
+    point.x -= POINT_SHIFT;
+    point.y += POINT_SHIFT;
+    return point;
+}
+
+/* sub_8084258(r0 = offset table index, r5 = object) -> r0 = x, r1 = y */
+Next sub_8084258(void) {
+    OffsetPoint point = object_offset_point(R0, R5);
+    R0 = point.x;
+    R1 = point.y;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_808429C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_sub_808429C;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_sub_808429C call_PlaySoundEffect_sub_808429C(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_sub_808429C){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_GetMaxAndCurHPForCurPETNavi_80010D4_result;
+/* register form: generated wrapper: GetMaxAndCurHPForCurPETNavi_80010D4 has no typed C interface yet */
+static inline call_GetMaxAndCurHPForCurPETNavi_80010D4_result call_GetMaxAndCurHPForCurPETNavi_80010D4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetMaxAndCurHPForCurPETNavi_80010D4);
+    return (call_GetMaxAndCurHPForCurPETNavi_80010D4_result){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sub_80010EC_result;
+/* register form: generated wrapper: sub_80010EC has no typed C interface yet */
+static inline call_sub_80010EC_result call_sub_80010EC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_80010EC);
+    return (call_sub_80010EC_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+#define SFX_HP_DRAIN            0x6B
+#define TOOLKIT_GAME_STATE_PTR  0x3C   /* toolkit field: pointer to the game state */
+#define GAME_STATE_MAP_GROUP    0x04   /* game state byte compared against 0x85 */
+#define MAP_GROUP_HEAVY_DRAIN   0x85
+
+/* Play the drain sound and take HP away from the current PET navi:
+ * 100 HP in map group 0x85, 10 HP anywhere else.
+ * If the navi has no more HP than the drain amount, its HP is set to 1 instead.
+ * sound_arg is the caller's r2, which PlaySoundEffect also reads. */
+static void drain_navi_hp(u32 sound_arg, u32 toolkit) {
+    call_PlaySoundEffect_sub_808429C(SFX_HP_DRAIN, sound_arg);
+
+    s32 cur_hp = (s32)call_GetMaxAndCurHPForCurPETNavi_80010D4(0).r0;
+
+    u32 game_state = LD32(toolkit + TOOLKIT_GAME_STATE_PTR);
+    s32 drain = (LD8(game_state + GAME_STATE_MAP_GROUP) == MAP_GROUP_HEAVY_DRAIN) ? 100 : 10;
+
+    u32 new_hp = (cur_hp > drain) ? (u32)(cur_hp - drain) : 1;
+    call_sub_80010EC(0, new_hp);   /* set current HP */
+}
+
+/* sub_808429C(r2 = sound arg, r10 = toolkit) -> r0 = 0, flags from r0 */
+Next sub_808429C(void) {
+    drain_navi_hp(R2, R10);
+    R0 = 0;
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80842D8 ── */
+/* Offsets the disassembly leaves as raw numbers. */
+#define TOOLKIT_STATE_PTR_sub_80842D8   0x3C  /* toolkit -> pointer to a state struct */
+#define STATE_VARIANT       0x05  /* state byte selecting which group of table rows to use */
+#define OBJECT_KIND         0x04  /* base index into the tables */
+#define OBJECT_VALUE2_BYTE  0x0B  /* byte copy of the second table value */
+#define OBJECT_VALUE1       0x14
+#define OBJECT_VALUE2       0x16
+
+/* Load the object's two per-kind values from byte_8140A74 / byte_8140A8C.
+ * The state's variant byte shifts the row: 0 -> +0, 1 -> +6, anything else -> +15. */
+static void load_object_table_values(u32 object, u32 toolkit) {
+    u32 row = LD8(object + OBJECT_KIND);
+    u32 variant = LD8(LD32(toolkit + TOOLKIT_STATE_PTR_sub_80842D8) + STATE_VARIANT);
+
+    if (variant != 0) {
+        row += 6;
+        if (variant != 1)
+            row += 9;
+    }
+
+    ST16(object + OBJECT_VALUE1, LD8(A_byte_8140A74 + row));
+
+    u32 value2 = LD8(A_byte_8140A8C + row);
+    ST16(object + OBJECT_VALUE2, value2);
+    ST8(object + OBJECT_VALUE2_BYTE, value2);
+}
+
+/* sub_80842D8(r5 = object, r10 = toolkit) */
+Next sub_80842D8(void) {
+    load_object_table_values(R5, R10);
     RETURN_TO_CALLER();
 }
 
