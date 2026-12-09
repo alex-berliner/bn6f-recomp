@@ -12640,6 +12640,125 @@ Next battleObject_dispatchSpriteUpdate_8118874(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_forceAnimIndex2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6; } call_submenu_easeLinkedRecordToSlot_8118AB0_result_object_forceAnimIndex2;
+/* register form: generated wrapper: submenu_easeLinkedRecordToSlot_8118AB0 has no typed C interface yet */
+static inline call_submenu_easeLinkedRecordToSlot_8118AB0_result_object_forceAnimIndex2 call_submenu_easeLinkedRecordToSlot_8118AB0_object_forceAnimIndex2(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(submenu_easeLinkedRecordToSlot_8118AB0);
+    return (call_submenu_easeLinkedRecordToSlot_8118AB0_result_object_forceAnimIndex2){ R4, R5, R6 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_object_forceAnimIndex2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_loadAnimationData_result_object_forceAnimIndex2;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_object_forceAnimIndex2 call_sprite_loadAnimationData_object_forceAnimIndex2(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_object_forceAnimIndex2){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Force animation index 2 on an object: set state to 1, run the easing
+ * record submenu, store 2 as the animation index, and reload the sprite
+ * animation only when the object's current index differs from 2.
+ * Returns the object pointer as the callee left it in r5. */
+static u32 force_anim_index2(u32 object, u32 arg_r6) {
+    ST8(object, 1);
+
+    call_submenu_easeLinkedRecordToSlot_8118AB0_result_object_forceAnimIndex2 ease =
+        call_submenu_easeLinkedRecordToSlot_8118AB0_object_forceAnimIndex2(object, arg_r6);
+    object = ease.r5;
+
+    ST8(object + 0xC, 2);
+
+    /* Already on animation 2: nothing more to do. */
+    if (LD8(object + 0xD) == 2)
+        return object;
+
+    call_sprite_setAnimation_object_forceAnimIndex2(2, object);
+    return call_sprite_loadAnimationData_object_forceAnimIndex2(object).r5;
+}
+
+/* object_forceAnimIndex2: r5 = object, r6 -> r5 */
+Next object_forceAnimIndex2(void) {
+    R5 = force_anim_index2(R5, R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── npc_updateState23 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6; bool z, n; } call_submenu_easeLinkedRecordToSlot_8118AB0_result;
+/* register form: generated wrapper: submenu_easeLinkedRecordToSlot_8118AB0 has no typed C interface yet */
+static inline call_submenu_easeLinkedRecordToSlot_8118AB0_result call_submenu_easeLinkedRecordToSlot_8118AB0(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(submenu_easeLinkedRecordToSlot_8118AB0);
+    return (call_submenu_easeLinkedRecordToSlot_8118AB0_result){ R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_npc_updateState23(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_loadAnimationData_result_npc_updateState23;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_npc_updateState23 call_sprite_loadAnimationData_npc_updateState23(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_npc_updateState23){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* npc_updateState23 (0x08118998): set state 0x23. If the ease step reports
+ * equal (Z set), flag the partner (+0xD = 1). Then request animation 4 and,
+ * if it differs from the current animation, restart the animation.
+ * Returns the npc pointer in r5 as the callees leave it. */
+
+#define NPC_STATE_23              0x23
+#define NPC_ANIM_REQUEST_OFS      0xC   /* requested animation index */
+#define NPC_ANIM_CURRENT_OFS      0xD   /* animation currently playing */
+#define PARTNER_FLAG_OFS          0xD
+#define PARTNER_FLAG_SET          1
+#define ANIM_REQUEST_4            4
+
+static u32 update_state_23(u32 npc, u32 partner) {
+    call_submenu_easeLinkedRecordToSlot_8118AB0_result ease;
+
+    ST8(npc, NPC_STATE_23);
+
+    ease = call_submenu_easeLinkedRecordToSlot_8118AB0(npc, partner);
+    npc = ease.r5;
+    partner = ease.r6;
+    if (ease.z)  /* Z set: the ease step finished */
+        ST8(partner + PARTNER_FLAG_OFS, PARTNER_FLAG_SET);
+
+    ST8(npc + NPC_ANIM_REQUEST_OFS, ANIM_REQUEST_4);
+    {
+        u8 requested = LD8(npc + NPC_ANIM_REQUEST_OFS);
+        u8 current = LD8(npc + NPC_ANIM_CURRENT_OFS);
+        if (requested != current) {
+            call_sprite_setAnimation_npc_updateState23(requested, npc);
+            npc = call_sprite_loadAnimationData_npc_updateState23(npc).r5;
+        }
+    }
+    return npc;
+}
+
+Next npc_updateState23(void) {
+    R5 = update_state_23(R5, R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── table_getNextLinkedRecord_8118B98 ── */
 /* Step from one record of a linked table to the next: the high nibble of
  * the byte at offset 2 within each record holds the stride (in units of

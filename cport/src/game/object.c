@@ -1082,6 +1082,88 @@ Next object_updatePanelParameters(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_crackPanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_crackPanel;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_object_crackPanel call_object_getPanelDataOffset_object_crackPanel(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result_object_crackPanel){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    PANEL_TYPE_BROKEN = 1,
+    PANEL_TYPE_CRACKED = 3,
+};
+
+#define PANEL_FLAG_SOLID          0x10u        /* panel has a floor that can be damaged */
+#define PANEL_FLAG_CRACKED        0x40u
+#define PANEL_FLAGS_OCCUPIED      0x0F880080u  /* any of these keeps a cracked panel from breaking */
+#define PANEL_FLAGS_CRACK_CLEAR   0x3F0Fu      /* replaced when a panel cracks */
+#define PANEL_FLAGS_BREAK_CLEAR   0x3F5Fu      /* replaced when a panel breaks (incl. solid, cracked) */
+#define SOUND_PANEL_CRACK         0x97
+
+typedef struct {
+    u32 changed;  /* 1 if the panel was cracked or broken */
+    u32 r1, r2;   /* values the original leaves in r1 and r2 */
+} CrackPanelResult;
+
+/* Store the panel's new flags and type, then play the cracking sound. */
+static CrackPanelResult set_damaged_panel(u32 panel, u32 flags, u32 type) {
+    ST32(panel + oPanelData_Flags, flags);
+    ST8(panel + oPanelData_Type, type);
+    ST8(panel + oPanelData_Animation, type);
+
+    call_PlaySoundEffect_result sound = call_PlaySoundEffect(SOUND_PANEL_CRACK, type);
+
+    /* the original still has the new flags in r1 after the sound call */
+    return (CrackPanelResult){ 1, flags, sound.r2 };
+}
+
+/* Damage the panel at (x, y): a solid panel becomes cracked, and a cracked panel
+ * with nothing on it breaks. */
+static CrackPanelResult crack_panel(u32 x, u32 y) {
+    call_object_getPanelDataOffset_result_object_crackPanel lookup = call_object_getPanelDataOffset_object_crackPanel(x, y);
+    u32 panel = lookup.r0;
+    if (panel == 0)
+        return (CrackPanelResult){ 0, lookup.r1, lookup.r2 };
+
+    u32 flags = LD32(panel + oPanelData_Flags);
+    if (!(flags & PANEL_FLAG_SOLID))
+        return (CrackPanelResult){ 0, flags, PANEL_FLAG_SOLID };
+
+    if (!(flags & PANEL_FLAG_CRACKED)) {
+        u32 cracked = ((flags | PANEL_FLAG_CRACKED) & ~PANEL_FLAGS_CRACK_CLEAR) + PANEL_TYPE_CRACKED;
+        return set_damaged_panel(panel, cracked, PANEL_TYPE_CRACKED);
+    }
+
+    if (flags & PANEL_FLAGS_OCCUPIED)
+        return (CrackPanelResult){ 0, flags, PANEL_FLAGS_OCCUPIED };
+
+    u32 broken = (flags & ~PANEL_FLAGS_BREAK_CLEAR) + PANEL_TYPE_BROKEN;
+    return set_damaged_panel(panel, broken, PANEL_TYPE_BROKEN);
+}
+
+/* object_crackPanel(r0 = panel x, r1 = panel y) -> r0 = changed */
+Next object_crackPanel(void) {
+    CrackPanelResult result = crack_panel(R0, R1);
+    R0 = result.changed;
+    R1 = result.r1;
+    R2 = result.r2;
+    RETURN_TO_CALLER();
+}
+
 /* ── object_breakPanel ── */
 /* object_breakPanel(r0 = object):
  * Breaks the panel underneath the given object, if there is one and it is

@@ -3234,6 +3234,86 @@ Next owPlayer_80350a8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── npc_80350BC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_IsNotSlipRunningAndNotInCutscene_result_npc_80350BC;
+/* register form: generated wrapper: IsNotSlipRunningAndNotInCutscene has no typed C interface yet */
+static inline call_IsNotSlipRunningAndNotInCutscene_result_npc_80350BC call_IsNotSlipRunningAndNotInCutscene_npc_80350BC(void) {
+    GUEST_CALL(IsNotSlipRunningAndNotInCutscene);
+    return (call_IsNotSlipRunningAndNotInCutscene_result_npc_80350BC){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_npc_80350BC;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_npc_80350BC call_TestEventFlagFromImmediate_npc_80350BC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_npc_80350BC){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r5; } call_StartCutscene_result_npc_80350BC;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result_npc_80350BC call_StartCutscene_npc_80350BC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result_npc_80350BC){ R2, R5 };
+}
+
+typedef struct { u32 r3; } call_ClearEventFlagFromImmediate_result;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result){ R3 };
+}
+
+/* Starts a cutscene for the NPC on the current map, based on event flags 170A and 170B.
+ * Only runs on map groups >= 0x80, and only when the slip/cutscene check passes.
+ * Returns nothing: the original's r0 result is clobbered and not part of the contract. */
+static void npc_trigger_cutscenes(u32 toolkit) {
+    u8 map_group = LD8(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_MapGroup);
+    if (map_group < 0x80)
+        return;
+    if (call_IsNotSlipRunningAndNotInCutscene_npc_80350BC().z)
+        return;
+
+    /* EVENT_1708: if set, play the first cutscene (its param is the flag call's r1) */
+    call_TestEventFlagFromImmediate_result_npc_80350BC first = call_TestEventFlagFromImmediate_npc_80350BC(0x17, 0x08);
+    if (!first.z) {
+        call_StartCutscene_npc_80350BC(A_byte_8099E04, first.r1);
+        return;
+    }
+
+    /* EVENT_170A: if set and the object's field at +0x24 is zero, consume it and play cutscene 1 */
+    u32 s2001c04 = LD32(toolkit + oToolkit_S2001c04_Ptr);
+    call_TestEventFlagFromImmediate_result_npc_80350BC ev170a = call_TestEventFlagFromImmediate_npc_80350BC(0x17, 0x0A);
+    if (!ev170a.z) {
+        if (LD32(s2001c04 + 0x24) == 0) {
+            call_ClearEventFlagFromImmediate(0x17, 0x0A);
+            call_StartCutscene_npc_80350BC(A_byte_8099DC0, 1);
+            return;
+        }
+    }
+
+    /* EVENT_170B: same pattern with field +0x28 and cutscene 2 (param 0) */
+    call_TestEventFlagFromImmediate_result_npc_80350BC ev170b = call_TestEventFlagFromImmediate_npc_80350BC(0x17, 0x0B);
+    if (ev170b.z)
+        return;
+    if (LD32(s2001c04 + 0x28) != 0)
+        return;
+    call_ClearEventFlagFromImmediate(0x17, 0x0B);
+    call_StartCutscene_npc_80350BC(A_byte_8099DC0, 0);
+}
+
+/* npc_80350BC(r10 = toolkit) -> r2 (r2 is left as StartCutscene leaves it, if called) */
+Next npc_80350BC(void) {
+    npc_trigger_cutscenes(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── npc_spawnOverworldNPCObjectsForMap ── */
 /* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
 static bool event_flag_1721_set(void) {

@@ -4482,6 +4482,120 @@ Next basicHandleBattleObjectDamage_801156A(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_applyDamage ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r5, r6, r7, r10; } call_basicHandleBattleObjectDamage_801156A_result;
+/* register form: generated wrapper: basicHandleBattleObjectDamage_801156A has no typed C interface yet */
+static inline call_basicHandleBattleObjectDamage_801156A_result call_basicHandleBattleObjectDamage_801156A(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(basicHandleBattleObjectDamage_801156A);
+    return (call_basicHandleBattleObjectDamage_801156A_result){ R0, R2, R3, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObject(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_object_applyDamage;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_object_applyDamage call_PlaySoundEffect_object_applyDamage(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_object_applyDamage){ R2, R3, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Compare operands whose CMP leaves the given C and V flags (N and Z are clobbered by the caller anyway). */
+typedef struct {
+    u32 a, b;
+} CmpOperands_object_applyDamage;
+
+typedef struct {
+    u32 r0;                 /* result of the damage check, unchanged on every path */
+    u32 r4;                 /* the caller's r4, restored by the original's pop */
+    CmpOperands_object_applyDamage flags;      /* gives the C and V flags the original leaves */
+} DamageResult;
+
+/* Pick CMP operands that set exactly this carry and overflow pair. */
+static CmpOperands_object_applyDamage cmp_operands_for_cv_object_applyDamage(bool c, bool v) {
+    CmpOperands_object_applyDamage ops;
+    if (c) {
+        ops.a = v ? 0x80000000u : 0u;
+        ops.b = v ? 1u : 0u;
+    } else {
+        ops.a = v ? 0x7FFFFFFFu : 0u;
+        ops.b = v ? 0xFFFFFFFFu : 1u;
+    }
+    return ops;
+}
+
+/* If the object took damage, spawn the hit effect from its effect block and play the hit sound.
+ * Returns the damage result unchanged. r2, r3, r5, r6, r7 and r10 are left by the last callee. */
+static DamageResult object_apply_damage(u32 r0, u32 r2, u32 r5, u32 r4) {
+    call_basicHandleBattleObjectDamage_801156A_result hit =
+        call_basicHandleBattleObjectDamage_801156A(r0, r2, r5);
+
+    DamageResult out;
+    out.r0 = hit.r0;
+    out.r4 = r4;
+
+    if (hit.r0 == 0) {
+        /* cmp r0, #0 with r0 == 0 leaves C set and V clear */
+        out.flags = cmp_operands_for_cv_object_applyDamage(true, false);
+        return out;
+    }
+
+    /* Hit: the effect parameters are the 3 words at object + 0x34 */
+    u32 effect = hit.r5 + 0x34;
+    call_spawn_t1_0x0_EffectObject_result spawn =
+        call_spawn_t1_0x0_EffectObject(LD32(effect), LD32(effect + 4), LD32(effect + 8), 0);
+
+    call_PlaySoundEffect_result_object_applyDamage sfx =
+        call_PlaySoundEffect_object_applyDamage(SOUND_HIT_BOMB_1, spawn.r2);
+
+    /* The flags come from the sound call; its wrapper returns them as c and v. */
+    out.flags = cmp_operands_for_cv_object_applyDamage(sfx.c, sfx.v);
+    return out;
+}
+
+/* object_applyDamage (0x0801162A): r0 r2 r5 r10 lr in, c v r0 r2 r3 r4 r5 r6 r7 r10 out. */
+Next object_applyDamage(void) {
+    DamageResult res = object_apply_damage(R0, R2, R5, R4);
+    R0 = res.r0;
+    R4 = res.r4;
+    SET_FLAGS_CMP(res.flags.a, res.flags.b);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_exitAttackState ── */
+/* register form: no generated wrapper covers this call. The teardown takes the
+ * battle object in r5 (still holding this function's own argument) and leaves
+ * its results in r0-r3 and the flags, which pass straight on to our caller. */
+static void run_attack_teardown(void) {
+    GUEST_CALL(object_exitAttackState_801171C);
+}
+
+/* Return a battle object to animation 0, then tear down its current AI attack. */
+static void exit_attack_state(u32 battle_object) {
+    ST8(battle_object + oBattleObject_CurAnim, 0);
+    run_attack_teardown();
+}
+
+/* object_exitAttackState(r5 = battle object) */
+Next object_exitAttackState(void) {
+    exit_attack_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── calledOnBAtkProbInit_8011764 ── */
 /* register form: B-button attack handlers are reached via a computed-address bx from a jump
  * table. They have no typed C signature of their own; they take r5/r6/r7/r10, so the

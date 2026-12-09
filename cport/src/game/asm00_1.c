@@ -1660,6 +1660,51 @@ Next event_ackNewFlagByte_8003AEA(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_dispatchByType_8003AFA ── */
+/* Calls through a code address read from a table. C cannot express the
+ * guest-level indirect branch (mov lr, pc; bx rN), so the guest registers
+ * are set here. The original pops r4-r7 on every path, so their entry
+ * values are restored after the callee returns. */
+/* register form: indirect call through a code address; saves and restores r4-r7 */
+static void call_dispatch_entry(u32 entry, u32 table_entry, u32 struct_addr) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+
+    R0 = entry;
+    R1 = 0x10;
+    R5 = struct_addr;
+    R7 = table_entry;
+    GUEST_CALL_ADDR(entry);
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+}
+
+/* If the object-dispatch state byte is non-zero and bit 7 is clear, call the
+ * handler for the current object type. Each type table entry is 0x10 bytes
+ * and begins with the handler's code address. */
+static void dispatch_object_by_type(void) {
+    u8 state = LD8(A_eStruct2001010);
+    if (state == 0 || (state & 0x80) != 0)
+        return;
+
+    u8 object_type = LD8(A_byte_2001011);
+    u32 table_entry = A_off_80039F8 + (u32)object_type * 0x10;
+    u32 handler = LD32(table_entry);
+
+    call_dispatch_entry(handler, table_entry, A_eStruct2001010);
+}
+
+/* object_dispatchByType_8003AFA (0x08003AFA): dispatch the current object's handler */
+Next object_dispatchByType_8003AFA(void) {
+    dispatch_object_by_type();
+    RETURN_TO_CALLER();
+}
+
 /* ── SpawnOWPlayerObject ── */
 #define OW_PLAYER_OBJECT_SIZE  0xC8
 #define OW_PLAYER_OBJECT_INUSE 9    /* header flags of a freshly spawned object */

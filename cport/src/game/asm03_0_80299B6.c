@@ -2018,6 +2018,49 @@ Next battle_chipSelectStep_802BDC0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_dispatchByStep ── */
+/* object_dispatchByStep (0802BDF0): calls the handler for the object's current step.
+ * The step is a byte at object+2, used directly as a byte offset into the handler table
+ * at off_802BE04. Handler 0 is objStepFinishSetState4 (802BE0C), handler 4 is sub_802BE36.
+ * Returns the caller's return address, which the adapter restores into lr. */
+
+/* Calls a step handler through its code address. The original sets r0 to the step and
+ * r1 to the handler address, then does mov lr, pc; bx r1. */
+/* register form: the handler is reached through a code address loaded from a table */
+static u32 call_step_handler(u32 step, u32 handler) {
+    R0 = step;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+    return R0;
+}
+
+/* Runs the handler for the object's current step. The original pushes the return
+ * address before the call and pops it after, so the handler sees the same SP. */
+/* register form: the handler reads SP, so the return address is pushed and popped
+ * around the call exactly as the original does */
+static u32 dispatch_by_step(u32 object, u32 return_addr) {
+    u32 step;
+    u32 handler;
+    u32 popped;
+
+    SP -= 4;
+    ST32(SP, return_addr);
+
+    step = LD8(object + 2);
+    handler = LD32(A_off_802BE04 + step);
+    (void)call_step_handler(step, handler);
+
+    popped = LD32(SP);
+    SP += 4;
+    return popped;
+}
+
+/* object_dispatchByStep: r5 = object, lr = return address. Returns to the caller in lr. */
+Next object_dispatchByStep(void) {
+    LR = dispatch_by_step(R5, LR);
+    RETURN_TO_CALLER();
+}
+
 /* ── objStepFinishSetState4_802BE0C ── */
 /* objStepFinishSetState4_802BE0C — finish step for the object in r5 (r10 = toolkit pointer):
  * calls call_sub_3005EBA with the fixed argument set (0, 0, 3, 0, 6, 2),

@@ -209,6 +209,74 @@ Next toolkit_getUnk2004190EntryPtr_813B9FC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── navicust_validatePartPlacement ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r7, r8, r9, r10, r11, r12; bool z, n; } call_battle_checkPanelPlacement_813BB00_result;
+/* register form: generated wrapper: battle_checkPanelPlacement_813BB00 has no typed C interface yet */
+static inline call_battle_checkPanelPlacement_813BB00_result call_battle_checkPanelPlacement_813BB00(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(battle_checkPanelPlacement_813BB00);
+    return (call_battle_checkPanelPlacement_813BB00_result){ R5, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_navicust_checkPieceOverlap_result;
+/* register form: generated wrapper: navicust_checkPieceOverlap has no typed C interface yet */
+static inline call_navicust_checkPieceOverlap_result call_navicust_checkPieceOverlap(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(navicust_checkPieceOverlap);
+    return (call_navicust_checkPieceOverlap_result){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* navicust_validatePartPlacement: 0813BAEC-0813BB00 THUMB, bn6f asm37_0.s:636
+ *
+ * Checks that a navicust part fits its panel placement, then that it does not
+ * overlap another piece. Returns the original r0 and r2 when the placement check
+ * fails; otherwise returns the overlap check's r0 and r2. The other outputs (r5,
+ * r7-r12) come from whichever callee ran last and are already in the guest registers.
+ */
+
+typedef struct {
+    u32 r0;
+    u32 r2;
+} PartPlacementResult;
+
+static PartPlacementResult validate_part_placement(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
+    PartPlacementResult result;
+
+    /* Both checks receive the same four arguments. */
+    call_battle_checkPanelPlacement_813BB00_result placement =
+        call_battle_checkPanelPlacement_813BB00(arg0, arg1, arg2, arg3);
+
+    /* Placement failed: the original leaves r0 and r2 as they were on entry. */
+    if (!placement.z) {
+        result.r0 = arg0;
+        result.r2 = arg2;
+        return result;
+    }
+
+    /* Placement is valid: the result is the piece overlap check's output. */
+    call_navicust_checkPieceOverlap_result overlap =
+        call_navicust_checkPieceOverlap(arg0, arg1, arg2, arg3);
+    result.r0 = overlap.r0;
+    result.r2 = overlap.r2;
+    return result;
+}
+
+/* navicust_validatePartPlacement(r0, r1, r2, r3, r10) -> r0, r2
+ * The flags are clobbered, so no flag output is needed. */
+Next navicust_validatePartPlacement(void) {
+    PartPlacementResult result = validate_part_placement(R0, R1, R2, R3);
+    R0 = result.r0;
+    R2 = result.r2;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_checkPanelPlacement_813BB00 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_sub_813B790_result;

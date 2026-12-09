@@ -919,6 +919,58 @@ Next get_valueFromIdPairTable(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── npc_lotteryTalkStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5; } call_chatbox_runScript_result_npc_lotteryTalkStep;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_npc_lotteryTalkStep call_chatbox_runScript_npc_lotteryTalkStep(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_npc_lotteryTalkStep){ R2, R3, R5 };
+}
+
+/* npc_lotteryTalkStep: 0809AC88-0809ACA4 THUMB, bn6f asm28_0.s:2653.
+ * Starts the lottery NPC's talk script, then sets the NPC's byte at +8 to
+ * 0x1C if the NPC's script index is 0xF afterwards, else 0. */
+
+/* r1 = value stored into the NPC's +8 byte; r5 = the NPC pointer, unchanged. */
+typedef struct {
+    u32 r1;
+    u32 r5;
+} lottery_talk_result;
+
+#define LOTTERY_SCRIPT_INDEX_DONE 0xF   /* script index that selects the 0x1C flag */
+#define LOTTERY_FLAG_SET          0x1C
+
+static lottery_talk_result lottery_npc_talk_step(u32 npc) {
+    lottery_talk_result res;
+    u32 script_idx = LD32(npc + 0x74);
+    u32 flag;
+
+    /* Run the lottery talk script; the callee clobbers r5, so the adapter restores it. */
+    call_chatbox_runScript_npc_lotteryTalkStep(A_TextScriptLottery86C67E4, script_idx);
+
+    /* Read the script index again, since the script may have changed it. */
+    script_idx = LD32(npc + 0x74);
+    flag = (script_idx == LOTTERY_SCRIPT_INDEX_DONE) ? LOTTERY_FLAG_SET : 0;
+    ST8(npc + 8, flag);
+
+    res.r1 = flag;
+    res.r5 = npc;
+    return res;
+}
+
+/* npc_lotteryTalkStep(r5 = NPC) -> r1 = stored flag, r5 unchanged; Z set, N clear */
+Next npc_lotteryTalkStep(void) {
+    lottery_talk_result res = lottery_npc_talk_step(R5);
+    R1 = res.r1;
+    R5 = res.r5;
+    R0 = 0;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_animateWindowOpen ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6; bool v; } call_sprite_setPositionForIdRange3_8119854_result;

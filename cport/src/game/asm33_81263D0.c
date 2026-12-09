@@ -3517,6 +3517,70 @@ Next battle_setupSceneTiles_8127CB8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── npc_runFlagConditionalText ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5, r6, r7; } call_sub_8127EF4_result;
+/* register form: generated wrapper: sub_8127EF4 has no typed C interface yet */
+static inline call_sub_8127EF4_result call_sub_8127EF4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8127EF4);
+    return (call_sub_8127EF4_result){ R0, R5, R6, R7 };
+}
+
+typedef struct { u32 r5, r6, r7; } call_chatbox_runVariantScript_8127ED4_result_npc_runFlagConditionalText;
+/* register form: generated wrapper: chatbox_runVariantScript_8127ED4 has no typed C interface yet */
+static inline call_chatbox_runVariantScript_8127ED4_result_npc_runFlagConditionalText call_chatbox_runVariantScript_8127ED4_npc_runFlagConditionalText(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runVariantScript_8127ED4);
+    return (call_chatbox_runVariantScript_8127ED4_result_npc_runFlagConditionalText){ R5, R6, R7 };
+}
+
+/* npc_runFlagConditionalText (0x08127E9C).
+ * If the word at +0x1E is zero, the text mode is 2. Otherwise sub_8127EF4 runs,
+ * and the mode is 1 when its result matches the game-state value selected by
+ * bit 0 of the NPC's flag byte (+0xD), or 0 when it does not. The mode is then
+ * passed to chatbox_runVariantScript, and the NPC's byte at +2 is cleared.
+ * The original pushes and pops r4, so the caller's r4 is returned unchanged. */
+static u32 npc_run_flag_text(u32 preservedR4, u32 npc, u32 toolkit) {
+    u32 mode;
+    u32 npcAfter = npc;
+
+    if (LD16(npc + 0x1E) == 0) {
+        mode = 2;
+    } else {
+        call_sub_8127EF4_result sub = call_sub_8127EF4(npc);
+        u32 gameState;
+        u32 flagByte;
+        u32 expected;
+
+        npcAfter = sub.r5;
+        gameState = LD32(toolkit + oToolkit_GameStatePtr);
+        flagByte = LD8(npcAfter + 0xD);
+
+        if (flagByte & 1)
+            expected = LD32(gameState + 0x78);
+        else
+            expected = LD8(gameState + 0x13);
+
+        mode = (sub.r0 == expected) ? 1 : 0;
+    }
+
+    {
+        call_chatbox_runVariantScript_8127ED4_result_npc_runFlagConditionalText chat =
+            call_chatbox_runVariantScript_8127ED4_npc_runFlagConditionalText(mode, mode, npcAfter);
+        ST8(chat.r5 + 2, 0);
+    }
+
+    return preservedR4;
+}
+
+Next npc_runFlagConditionalText(void) {
+    R4 = npc_run_flag_text(R4, R5, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_runVariantScript_8127ED4 ── */
 /* chatbox_runVariantScript_8127ED4(r0 = text index, [r5+0xD] = variant flag byte):
  * Run one chatbox script from the fixed text archive eTextScript201BA00.
@@ -3665,6 +3729,102 @@ Next sub_8127FE4(void) {
     R6 = save_r6;
     R7 = save_r7;
 
+    RETURN_TO_CALLER();
+}
+
+/* ── npc_renderEntryRows ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r5; } call_buildNpcEntryEventTable_81280DC_result;
+/* register form: generated wrapper: buildNpcEntryEventTable_81280DC has no typed C interface yet */
+static inline call_buildNpcEntryEventTable_81280DC_result call_buildNpcEntryEventTable_81280DC(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(buildNpcEntryEventTable_81280DC);
+    return (call_buildNpcEntryEventTable_81280DC_result){ R2, R5 };
+}
+
+typedef struct { u32 r1, r2, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_npc_renderEntryRows;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_npc_renderEntryRows call_renderTextGfx_8045F8C_npc_renderEntryRows(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_npc_renderEntryRows){ R1, R2, R8, R9, R10, R11, R12 };
+}
+
+/* Entry-time r4..r7. The original restores them from its push/pop, so the adapter writes them back. */
+typedef struct {
+    u32 r4, r5, r6, r7;
+} npc_entry_regs;
+
+/* Address of NPC entry record `index` (32-byte records at dword_2027590). */
+static u32 npc_entry_record(u32 index) {
+    return A_dword_2027590 + index * 0x20;
+}
+
+/* Renders the NPC entry rows (at most four). `toolkit` is the r10 pointer.
+ * The renderTextGfx calls can change r10, so the current value is tracked
+ * in `toolkit` after each call. r4..r7 are returned as they came in. */
+static npc_entry_regs npc_render_entry_rows_body(u32 entryR4, u32 entryR5, u32 entryR6, u32 entryR7, u32 toolkit) {
+    npc_entry_regs kept = { entryR4, entryR5, entryR6, entryR7 };
+    u32 rowCount = LD16(entryR5 + 0x1E);
+    u32 table;
+    u32 firstEntry;
+    u32 count;
+
+    if (rowCount > 4)
+        rowCount = 4;
+
+    /* The table builder returns the table pointer in r5. */
+    table = call_buildNpcEntryEventTable_81280DC(0x201, rowCount, entryR5).r5;
+
+    firstEntry = LD16(table + 0x24);
+    count = LD16(table + 0x1E);
+    if (count == 0)
+        return kept;
+    if (count > 4)
+        count = 4;
+
+    for (u32 i = 0; i < count; i++) {
+        u32 offset = i * 0x5C0;                 /* per-row buffer and VRAM stride */
+        u32 record = npc_entry_record(firstEntry + i);
+
+        /* Line 1: text from record+0x14 */
+        toolkit = call_renderTextGfx_8045F8C_npc_renderEntryRows(A_unk_2025700, LD8(record + 0x14),
+                      A_byte_2017A20 + offset, 0x6004020 + offset,
+                      0xB, 1, A_dword_86A5D60, 0).r10;
+
+        /* Line 2: text from record+0x10 */
+        toolkit = call_renderTextGfx_8045F8C_npc_renderEntryRows(A_unk_2025700, LD8(record + 0x10),
+                      A_unk_2017D20 + offset, 0x6004320 + offset,
+                      8, 1, A_dword_86A5D60, 0).r10;
+
+        /* Store the high halfword of record+0x1C into the toolkit's display slot */
+        ST32(LD32(toolkit + oToolkit_Unk200a220_Ptr) + 8, LD32(record + 0x1C) >> 16);
+
+        /* Row label */
+        toolkit = call_renderTextGfx_8045F8C_npc_renderEntryRows(A_eTextScript201BA00, 3,
+                      A_npcEntryRowNameBuffers + offset, 0x6004560 + offset,
+                      2, 1, A_dword_86A5D60, 0).r10;
+    }
+
+    return kept;
+}
+
+/* Thin adapter: reads r4..r7 and r10, calls the typed body, writes r4..r7 back. */
+Next npc_renderEntryRows(void) {
+    npc_entry_regs kept = npc_render_entry_rows_body(R4, R5, R6, R7, R10);
+    R4 = kept.r4;
+    R5 = kept.r5;
+    R6 = kept.r6;
+    R7 = kept.r7;
     RETURN_TO_CALLER();
 }
 

@@ -7332,6 +7332,64 @@ Next battleObject_throwAndLandAction_80C58E0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_blinkTimedDespawn ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_object_blinkTimedDespawn;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_object_blinkTimedDespawn call_object_clearCollisionRegion_object_blinkTimedDespawn(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_object_blinkTimedDespawn){ R1 };
+}
+
+/* object_blinkTimedDespawn: blink an object during its last frames, then despawn it.
+ * Inputs: obj (r5), r1_in (the original's r1 on entry; returned unchanged when no path sets it).
+ * Returns r1: 2 if the blink window ran, the callee's r1 if the object was just activated,
+ * otherwise r1_in. */
+#define OBJECT_BLINK_FLAG      0x02u   /* bit of oObjectHeader_Flags toggled during blinking */
+#define OBJECT_BLINK_START_TIME 0x1Au  /* timer value when the despawn countdown begins */
+#define OBJECT_BLINK_WINDOW    8       /* blink while timer <= this value */
+
+static u32 blink_timed_despawn(u32 obj, u32 r1_in) {
+    u32 r1 = r1_in;
+
+    /* First call: mark the phase, clear the collision region, start the countdown. */
+    if (LD8(obj + oBattleObject_CurPhase) == 0) {
+        ST8(obj + oBattleObject_CurPhase, 1);
+        r1 = call_object_clearCollisionRegion_object_blinkTimedDespawn(obj).r1;
+        ST16(obj + oBattleObject_Timer, OBJECT_BLINK_START_TIME);
+    }
+
+    /* Blink: inside the window, the flag bit follows the low bit of the timer. */
+    s32 timer = (s32)LD16(obj + oBattleObject_Timer);
+    if (timer <= OBJECT_BLINK_WINDOW) {
+        u8 flags = LD8(obj + oObjectHeader_Flags);
+        flags = flags & ~OBJECT_BLINK_FLAG;
+        ST8(obj + oObjectHeader_Flags, flags);
+
+        if ((LD16(obj + oBattleObject_Timer) & 2) != 0) {
+            flags = flags | OBJECT_BLINK_FLAG;
+            ST8(obj + oObjectHeader_Flags, flags);
+        }
+        r1 = 2;
+    }
+
+    /* Count down; when the timer runs out (was 0), switch the object to its destroy state. */
+    s32 remaining = (s32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, remaining);
+    if (remaining < 0) {
+        ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    }
+
+    return r1;
+}
+
+/* Thin adapter: r5 = object, r1 = passed through as the original leaves it when no path sets it. */
+Next object_blinkTimedDespawn(void) {
+    R1 = blink_timed_despawn(R5, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_0x8_80C5BB0 ── */
 /*
  * t3_0x8_80C5BB0 — battle-object state-machine dispatcher.

@@ -2598,6 +2598,46 @@ Next battle_objectPhaseInit(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_animSwap ── */
+/* object_animSwap: 080E3904-080E3930 THUMB, bn6f asm31.s:98790
+ * Battle object animation swap. The first call starts phase 4 with a timer of 0x1B.
+ * Later calls count the timer down. When it runs out, the object switches to
+ * animation 2 and action 0x0C, and its phase is reset to 0. */
+#define ANIM_SWAP_START_TIMER 0x1B
+#define ANIM_SWAP_PHASE_START 4
+#define ANIM_SWAP_ANIM_START  1
+#define ANIM_SWAP_ANIM_FINAL  2
+#define ANIM_SWAP_ACTION_NEXT 0x0C
+
+static void object_anim_swap(u32 obj) {
+    u8 phase = LD8(obj + oBattleObject_CurPhase);
+
+    if (phase == 0) {
+        /* First call: enter phase 4 and arm the timer. */
+        ST8(obj + oBattleObject_CurPhase, ANIM_SWAP_PHASE_START);
+        ST8(obj + oBattleObject_CurAnim, ANIM_SWAP_ANIM_START);
+        ST16(obj + oBattleObject_Timer, ANIM_SWAP_START_TIMER);
+        return;
+    }
+
+    /* Count the timer down. The original branches on the 32-bit result of
+     * the decrement, so the countdown uses signed arithmetic. */
+    s32 remaining = (s32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, (u16)remaining);
+    if (remaining > 0)
+        return;
+
+    /* Timer expired: move on to the next animation and action, then reset the phase. */
+    ST8(obj + oBattleObject_CurAnim, ANIM_SWAP_ANIM_FINAL);
+    ST8(obj + oBattleObject_CurAction, ANIM_SWAP_ACTION_NEXT);
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+}
+
+Next object_animSwap(void) {
+    object_anim_swap(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_finishObjectPhase_80E3950 ── */
 /* Advance a battle object past its current phase: when the phase has finished
  * initializing, move it to action 8 (phase done) and clear the phase counter

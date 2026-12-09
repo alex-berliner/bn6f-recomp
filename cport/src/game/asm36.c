@@ -7520,6 +7520,43 @@ Next beastsp_getCodeEntry(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── navicust_hasBoardJackInKeyItem ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battleObject_getByIndex_813B780_result_navicust_hasBoardJackInKeyItem;
+/* register form: generated wrapper: battleObject_getByIndex_813B780 has no typed C interface yet */
+static inline call_battleObject_getByIndex_813B780_result_navicust_hasBoardJackInKeyItem call_battleObject_getByIndex_813B780_navicust_hasBoardJackInKeyItem(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_getByIndex_813B780);
+    return (call_battleObject_getByIndex_813B780_result_navicust_hasBoardJackInKeyItem){ R0 };
+}
+
+typedef struct { u32 r0, r2, r3, r5, r6, r7; } call_npc_checkKeyItemTrampoline_803D138_result;
+/* register form: generated wrapper: npc_checkKeyItemTrampoline_803D138 has no typed C interface yet */
+static inline call_npc_checkKeyItemTrampoline_803D138_result call_npc_checkKeyItemTrampoline_803D138(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(npc_checkKeyItemTrampoline_803D138);
+    return (call_npc_checkKeyItemTrampoline_803D138_result){ R0, R2, R3, R5, R6, R7 };
+}
+
+/* Key-item check for the battle object at (position - 0x90). The key-item id is
+ * the position rounded down to a multiple of 4. Returns the callee's r0, which
+ * is nonzero when the key item is held. */
+static u32 board_jack_key_item_held(u32 position) {
+    u32 object = call_battleObject_getByIndex_813B780_navicust_hasBoardJackInKeyItem(position - 0x90).r0;
+    u32 key_item = position & ~3u;
+    u32 object_byte = LD8(object + 3);   /* byte 3 of the battle object */
+    return call_npc_checkKeyItemTrampoline_803D138(key_item, object_byte, object).r0;
+}
+
+/* navicust_hasBoardJackInKeyItem(r0 = position) -> r0; Z set when the key item is not held */
+Next navicust_hasBoardJackInKeyItem(void) {
+    R0 = board_jack_key_item_held(R0);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_hasKeyItem ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: beastsp_getCodeEntry has no typed C interface yet */
@@ -7759,6 +7796,103 @@ Next navicust_checkPartPlacement(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── navicust_installSelectedPart ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_TestEventFlag_result;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r5, r7; } call_req_queueAddEntry_result;
+/* register form: generated wrapper: req_queueAddEntry has no typed C interface yet */
+static inline call_req_queueAddEntry_result call_req_queueAddEntry(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(req_queueAddEntry);
+    return (call_req_queueAddEntry_result){ R0, R5, R7 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_ai_stampAreaPattern_result;
+/* register form: generated wrapper: ai_stampAreaPattern has no typed C interface yet */
+static inline call_ai_stampAreaPattern_result call_ai_stampAreaPattern(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(ai_stampAreaPattern);
+    return (call_ai_stampAreaPattern_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r5, r6; } call_submenu_rebuildKeyItemList_result_navicust_installSelectedPart;
+/* register form: generated wrapper: submenu_rebuildKeyItemList has no typed C interface yet */
+static inline call_submenu_rebuildKeyItemList_result_navicust_installSelectedPart call_submenu_rebuildKeyItemList_navicust_installSelectedPart(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(submenu_rebuildKeyItemList);
+    return (call_submenu_rebuildKeyItemList_result_navicust_installSelectedPart){ R2, R5, R6 };
+}
+
+/* navicust_installSelectedPart: 081364E8-0813652C THUMB, bn6f asm36.s:13529
+ * Installs the navi-cust part whose id is in r0 into the placement record in r5.
+ * The original pops r4 and r7 on return, so their entry values are handed back.
+ * The stamping and menu calls leave r5 and r8-r12 in the guest registers. */
+
+#define NAVICUST_PART_FLAG_BASE 0x2660
+
+/* Entry values of the registers the original restores with its pop. */
+typedef struct {
+    u32 r4, r7;
+} PreservedRegs_navicust_installSelectedPart;
+
+static PreservedRegs_navicust_installSelectedPart install_selected_part(u32 part, u32 record, u32 entryR4, u32 entryR7) {
+    PreservedRegs_navicust_installSelectedPart kept = { entryR4, entryR7 };
+
+    /* A part whose event flag is already set is queued as "already owned" (flag = 1). */
+    u32 alreadyOwned = 0;
+    if (!call_TestEventFlag(NAVICUST_PART_FLAG_BASE + part).z)
+        alreadyOwned = 1;
+
+    call_req_queueAddEntry_result queued = call_req_queueAddEntry(
+        part,
+        LD16(record + 0x28),
+        LD16(record + 0x2C),
+        LD8(record + 0xE),
+        alreadyOwned);
+    record = queued.r5;
+
+    call_ai_stampAreaPattern_result stamped = call_ai_stampAreaPattern(
+        queued.r0,
+        part,
+        LD16(record + 0x28),
+        LD16(record + 0x2C));
+    record = stamped.r5;
+
+    record = call_submenu_rebuildKeyItemList_navicust_installSelectedPart(record).r5;
+
+    /* Mark the record as ready and copy the placement fields into the display slots. */
+    ST8(record + 0xC, 0x10);
+    ST8(record + 0x2, 8);
+    ST16(record + 0x3A, LD16(record + 0x24));
+    ST16(record + 0x38, LD16(record + 0x20));
+
+    return kept;
+}
+
+Next navicust_installSelectedPart(void) {
+    /* register form: the req_queueAddEntry wrapper overwrites r4 with the
+     * "already owned" flag, and r7 is clobbered by the callees. The original
+     * restores both from its stack, so the entry values are written back here. */
+    PreservedRegs_navicust_installSelectedPart kept = install_selected_part(R0, R5, R4, R7);
+    R4 = kept.r4;
+    R7 = kept.r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_writeBeastOutOamAttr0 ── */
 /* Write six u16 OAM attribute values for a Beast Out sprite.
  * For each entry i (0..5), read the index byte from eBattleState_TrackedObjectTags[i],
@@ -7984,6 +8118,64 @@ Next beastsp_feedBoardCodeInput(void) {
     FeedResult res = feed_board_code_input(R0, R5, R10);
     R5 = res.r5;
     R10 = res.r10;
+    RETURN_TO_CALLER();
+}
+
+/* ── object_beastOutSetup ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result_object_beastOutSetup;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_object_beastOutSetup call_battle_spawnEStructRecordsFromTable_80465A0_object_beastOutSetup(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_object_beastOutSetup){ R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: copy_loadBackgroundChunk has no typed C interface yet */
+static inline void call_copy_loadBackgroundChunk_object_beastOutSetup(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(copy_loadBackgroundChunk);
+}
+
+/* Sets up the beast-out object: its state fields, the toolkit's sprite,
+ * render and background records, and loads the background chunk. */
+static void setup_beast_out_object(u32 obj, u32 toolkit) {
+    /* Object state */
+    ST8(obj + 3, 0);
+    ST8(obj + 0x12, 8);
+    ST16(obj + 0x1C, 10);
+
+    /* Spawn the E-structure records from the fixed table. */
+    call_battle_spawnEStructRecordsFromTable_80465A0_object_beastOutSetup(A_byte_8136828);
+
+    /* Sprite palette/attribute bytes */
+    u32 sprite = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
+    ST8(sprite + 9, 0x27);
+    ST8(sprite + 0xA, 0x37);
+    ST8(sprite + 0xB, 0x3F);
+
+    /* Render info: value picked from the table by the object's index byte */
+    u32 render = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u32 tableIndex = (u32)LD8(obj + 0xF) << 2;
+    u32 renderValue = LD32(A_byte_81368C8 + tableIndex);
+    ST16(render + 0x18, renderValue);
+    ST16(render + 0x1A, 0);
+
+    /* Background setup */
+    u32 background = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    ST8(background + 0, 0x48);
+    ST8(background + 2, 0xC);
+    ST8(background + 3, 0x10);
+    ST8(background + 1, 0x37);
+
+    /* Load background chunk 0 for this object. */
+    call_copy_loadBackgroundChunk_object_beastOutSetup(0, obj);
+}
+
+/* object_beastOutSetup: inputs r5 (object), r10 (toolkit). No outputs. */
+Next object_beastOutSetup(void) {
+    setup_beast_out_object(R5, R10);
     RETURN_TO_CALLER();
 }
 
@@ -8265,6 +8457,59 @@ static u32 beast_out_timer_tick(u32 beast, u32 toolkit) {
 /* battle_beastOutTimerTick: r5 = beast object, r10 = toolkit. Returns r5. */
 Next battle_beastOutTimerTick(void) {
     R5 = beast_out_timer_tick(R5, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_stateWaitFramesThenAdvance ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r5; } call_chatbox_runScript_803FD9C_on_eTextScript201D280_result;
+/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201D280 has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_on_eTextScript201D280_result call_chatbox_runScript_803FD9C_on_eTextScript201D280(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201D280);
+    return (call_chatbox_runScript_803FD9C_on_eTextScript201D280_result){ R2, R5 };
+}
+
+typedef struct { u32 r2, r5, r6, r7; } call_navicust_drawBoardTilemap_result_navicust_stateWaitFramesThenAdvance;
+/* register form: generated wrapper: navicust_drawBoardTilemap has no typed C interface yet */
+static inline call_navicust_drawBoardTilemap_result_navicust_stateWaitFramesThenAdvance call_navicust_drawBoardTilemap_navicust_stateWaitFramesThenAdvance(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(navicust_drawBoardTilemap);
+    return (call_navicust_drawBoardTilemap_result_navicust_stateWaitFramesThenAdvance){ R2, R5, R6, R7 };
+}
+
+/* navicust state at +0x00 = phase, +0x03 = next phase, +0x12 = frame counter, +0x13 = per-frame flag */
+#define NAVICUST_WAIT_FRAMES      0x20
+#define NAVICUST_PHASE_SKIP_TEXT  0x28
+#define NAVICUST_PHASE_REDRAW     0x2C
+
+/* Counts one frame. After NAVICUST_WAIT_FRAMES frames, runs the chatbox script
+ * (unless already in NAVICUST_PHASE_SKIP_TEXT), switches to the redraw phase,
+ * redraws the board tilemap, and restarts the counter. Always clears the per-frame flag.
+ * Returns the (possibly updated) state pointer; script_arg is passed through to the script call. */
+static u32 navicust_waitFramesThenAdvance(u32 state, u32 script_arg) {
+    u32 frames = LD8(state + 0x12) + 1;
+    ST8(state + 0x12, frames);
+
+    if (frames >= NAVICUST_WAIT_FRAMES) {
+        if (LD8(state) != NAVICUST_PHASE_SKIP_TEXT)
+            state = call_chatbox_runScript_803FD9C_on_eTextScript201D280(1, script_arg, state).r5;
+
+        ST8(state + 0x03, NAVICUST_PHASE_REDRAW);
+        state = call_navicust_drawBoardTilemap_navicust_stateWaitFramesThenAdvance(0).r5;
+        ST8(state + 0x12, 0);
+    }
+
+    ST8(state + 0x13, 0);
+    return state;
+}
+
+/* navicust_stateWaitFramesThenAdvance: 08136A74-08136AA0 THUMB
+ *   inputs: r4 r5   outputs: r5   preserved: r4 r6 r7 r10 */
+Next navicust_stateWaitFramesThenAdvance(void) {
+    R5 = navicust_waitFramesThenAdvance(R5, R4);
     RETURN_TO_CALLER();
 }
 
@@ -8678,6 +8923,37 @@ Next npc_tickTimerPhaseEnd4_8136EE4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── navicust_showDialogStore8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: clearBeastSpState has no typed C interface yet */
+static inline void call_clearBeastSpState_navicust_showDialogStore8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(clearBeastSpState);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_RunTextScriptNaviCustDialog_result_navicust_showDialogStore8;
+/* register form: generated wrapper: RunTextScriptNaviCustDialog has no typed C interface yet */
+static inline call_RunTextScriptNaviCustDialog_result_navicust_showDialogStore8 call_RunTextScriptNaviCustDialog_navicust_showDialogStore8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(RunTextScriptNaviCustDialog);
+    return (call_RunTextScriptNaviCustDialog_result_navicust_showDialogStore8){ R2, R4, R5, R6, R7 };
+}
+
+/* Clear the beast special state, run the navi-cust dialog script (id 0),
+ * then store 8 at the byte that status_ptr points to. The dialog call
+ * leaves its results in r2 r4 r6 r7; status_ptr is preserved across it. */
+static void navicust_show_dialog_store8(u32 status_ptr) {
+    call_clearBeastSpState_navicust_showDialogStore8(status_ptr);
+    call_RunTextScriptNaviCustDialog_navicust_showDialogStore8(0);
+    ST8(status_ptr, 8);
+}
+
+/* navicust_showDialogStore8: r5 = status byte pointer; r2 r4 r6 r7 come from the dialog call */
+Next navicust_showDialogStore8(void) {
+    navicust_show_dialog_store8(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── navicust_advanceBeastEventDialog ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_navicust_advanceBeastEventDialog;
@@ -8753,6 +9029,214 @@ static void advance_beast_event_dialog(u32 dialog_state_addr) {
  * the callees leave their output registers in place. */
 Next navicust_advanceBeastEventDialog(void) {
     advance_beast_event_dialog(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_runOnceDialog ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_navicust_runOnceDialog;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_navicust_runOnceDialog call_TestEventFlagFromImmediate_navicust_runOnceDialog(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_navicust_runOnceDialog){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_sub_81375F4_result_navicust_runOnceDialog;
+/* register form: generated wrapper: sub_81375F4 has no typed C interface yet */
+static inline call_sub_81375F4_result_navicust_runOnceDialog call_sub_81375F4_navicust_runOnceDialog(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sub_81375F4);
+    return (call_sub_81375F4_result_navicust_runOnceDialog){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; bool z, n; } call_navicust_countBeastOutUses_result_navicust_runOnceDialog;
+/* register form: generated wrapper: navicust_countBeastOutUses has no typed C interface yet */
+static inline call_navicust_countBeastOutUses_result_navicust_runOnceDialog call_navicust_countBeastOutUses_navicust_runOnceDialog(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(navicust_countBeastOutUses);
+    return (call_navicust_countBeastOutUses_result_navicust_runOnceDialog){ R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_navicust_runOnceDialog;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_navicust_runOnceDialog call_chatbox_mask_eFlags2009F38_navicust_runOnceDialog(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_navicust_runOnceDialog){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_RunTextScriptNaviCustDialog_result_navicust_runOnceDialog;
+/* register form: generated wrapper: RunTextScriptNaviCustDialog has no typed C interface yet */
+static inline call_RunTextScriptNaviCustDialog_result_navicust_runOnceDialog call_RunTextScriptNaviCustDialog_navicust_runOnceDialog(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(RunTextScriptNaviCustDialog);
+    return (call_RunTextScriptNaviCustDialog_result_navicust_runOnceDialog){ R2, R4, R5, R6, R7 };
+}
+
+/* Outputs of navicust_runOnceDialog: the original's r2 r4 r6 r7 r10. */
+typedef struct {
+    u32 r2, r4, r6, r7, r10;
+} NaviCustDialogRegs;
+
+/* Show the NaviCust dialog once. The dialog is shown only when the event flag is set,
+ * the beast-out count check passes, and the chatbox is not masked. On success the
+ * "seen" byte at seenPtr is set to 0x14. Returns the final register values. */
+static NaviCustDialogRegs navicust_runOnceDialog_body(u32 seenPtr, u32 r2, u32 r4,
+                                                      u32 r6, u32 r7, u32 r10) {
+    NaviCustDialogRegs out = { r2, r4, r6, r7, r10 };
+
+    /* Stop unless EVENT_EE is set (TestEventFlagFromImmediate: Z clear when set). */
+    if (call_TestEventFlagFromImmediate_navicust_runOnceDialog(0, EVENT_EE).z)
+        return out;
+
+    /* Only r10 from this call survives: the next call overwrites r4 to r7. */
+    out.r10 = call_sub_81375F4_navicust_runOnceDialog(0x48, 0x61, 0).r10;
+
+    /* Stop unless the beast-out count check reports a nonzero result. */
+    {
+        call_navicust_countBeastOutUses_result_navicust_runOnceDialog beast = call_navicust_countBeastOutUses_navicust_runOnceDialog(seenPtr);
+        out.r2 = beast.r2;
+        out.r4 = beast.r4;
+        out.r6 = beast.r6;
+        out.r7 = beast.r7;
+        if (beast.z)
+            return out;
+    }
+
+    /* Stop if the chatbox mask 0x80 is set (bne: Z clear). */
+    if (!call_chatbox_mask_eFlags2009F38_navicust_runOnceDialog(0x80).z)
+        return out;
+
+    /* Run the dialog script and mark it as seen. */
+    {
+        call_RunTextScriptNaviCustDialog_result_navicust_runOnceDialog script = call_RunTextScriptNaviCustDialog_navicust_runOnceDialog(3);
+        out.r2 = script.r2;
+        out.r4 = script.r4;
+        out.r6 = script.r6;
+        out.r7 = script.r7;
+    }
+    ST8(seenPtr, 0x14);
+    return out;
+}
+
+/* navicust_runOnceDialog: 08136F74-08136FA4 THUMB, bn6f asm36.s:14958
+ * inputs: r5 r10 lr; outputs: r2 r4 r6 r7 r10 */
+Next navicust_runOnceDialog(void) {
+    NaviCustDialogRegs out = navicust_runOnceDialog_body(R5, R2, R4, R6, R7, R10);
+    R2 = out.r2;
+    R4 = out.r4;
+    R6 = out.r6;
+    R7 = out.r7;
+    R10 = out.r10;
+    RETURN_TO_CALLER();
+}
+
+/* ── npc_holdTimerDuringChatbox ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_npc_holdTimerDuringChatbox;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_npc_holdTimerDuringChatbox call_chatbox_mask_eFlags2009F38_npc_holdTimerDuringChatbox(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_npc_holdTimerDuringChatbox){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Mask for the chatbox event flag checked by this NPC's hold logic. */
+#define CHATBOX_FLAG_MASK 0x80
+
+/* State byte value the NPC is set to when its hold timer is cleared. */
+#define NPC_STATE_RESET 0x18
+
+/* While the chatbox is open (flag set), the NPC holds: its hold timer
+ * (byte +4) is cleared and its state byte (byte +0) is reset. When the
+ * chatbox is closed, nothing changes. */
+static void npc_hold_timer_during_chatbox(u32 npc) {
+    /* Z clear means the flag is not set; leave the NPC alone. */
+    if (!call_chatbox_mask_eFlags2009F38_npc_holdTimerDuringChatbox(CHATBOX_FLAG_MASK).z)
+        return;
+
+    ST8(npc + 4, 0);                  /* clear hold timer */
+    ST8(npc, NPC_STATE_RESET);        /* reset state */
+}
+
+/* npc_holdTimerDuringChatbox: r5 = NPC base; no outputs; clobbers nz, r0, lr. */
+Next npc_holdTimerDuringChatbox(void) {
+    npc_hold_timer_during_chatbox(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_runObjectDialogScript ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_sub_8137670_result_navicust_runObjectDialogScript;
+/* register form: generated wrapper: sub_8137670 has no typed C interface yet */
+static inline call_sub_8137670_result_navicust_runObjectDialogScript call_sub_8137670_navicust_runObjectDialogScript(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_8137670);
+    return (call_sub_8137670_result_navicust_runObjectDialogScript){ R2 };
+}
+
+typedef struct { u32 r2; bool z, n; } call_navicust_testFlag_result_navicust_runObjectDialogScript;
+/* register form: generated wrapper: navicust_testFlag has no typed C interface yet */
+static inline call_navicust_testFlag_result_navicust_runObjectDialogScript call_navicust_testFlag_navicust_runObjectDialogScript(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(navicust_testFlag);
+    return (call_navicust_testFlag_result_navicust_runObjectDialogScript){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_RunTextScriptNaviCustDialog_result_navicust_runObjectDialogScript;
+/* register form: generated wrapper: RunTextScriptNaviCustDialog has no typed C interface yet */
+static inline call_RunTextScriptNaviCustDialog_result_navicust_runObjectDialogScript call_RunTextScriptNaviCustDialog_navicust_runObjectDialogScript(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(RunTextScriptNaviCustDialog);
+    return (call_RunTextScriptNaviCustDialog_result_navicust_runObjectDialogScript){ R2, R4, R5, R6, R7 };
+}
+
+/* Set the object's dialog-state byte at state_ptr (r5) to next_state, after
+ * running the text script for dialog_id. The text script returns the state
+ * pointer it leaves in r5, so the store goes through that value. */
+#define OBJECT_STATE_AFTER_DIALOG 0x1C
+#define OBJECT_STATE_IDLE_SET     0x20
+
+static void run_dialog_and_set_state(u32 state_ptr, u32 dialog_id, u8 next_state) {
+    call_sub_8137670_navicust_runObjectDialogScript(0, state_ptr);
+    u32 state_after = call_RunTextScriptNaviCustDialog_navicust_runObjectDialogScript(dialog_id).r5;
+    ST8(state_after, next_state);
+}
+
+/* Per-frame check for a navicust object's dialog. state_ptr is the state byte
+ * (r5) and object is the object record (r7). */
+static void navicust_object_dialog_step(u32 state_ptr, u32 object) {
+    call_sub_8137670_navicust_runObjectDialogScript(0x3F8, state_ptr);
+
+    /* Flag 0x0A must be set; testFlag returns Z clear when it is set. */
+    if (call_navicust_testFlag_navicust_runObjectDialogScript(0, 0xA, state_ptr).z)
+        return;
+
+    /* Only act when the object's byte at +2 is 4. */
+    if (LD8(object + 2) != 4)
+        return;
+
+    u16 kind = LD16(object + 0x20);
+    if (kind == 1 || kind == 2) {
+        run_dialog_and_set_state(state_ptr, 0xA, OBJECT_STATE_AFTER_DIALOG);
+    } else if (kind == 3) {
+        run_dialog_and_set_state(state_ptr, 0xB, OBJECT_STATE_AFTER_DIALOG);
+    } else {
+        call_sub_8137670_navicust_runObjectDialogScript(1, state_ptr);
+        ST8(state_ptr, OBJECT_STATE_IDLE_SET);
+    }
+}
+
+/* navicust_runObjectDialogScript: 08136FB8-08137018 THUMB */
+Next navicust_runObjectDialogScript(void) {
+    navicust_object_dialog_step(R5, R7);
     RETURN_TO_CALLER();
 }
 
@@ -9598,6 +10082,86 @@ Next navicust_dialogDelayTick(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── navicust_queueBeastOutDialog ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_navicust_queueBeastOutDialog;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_navicust_queueBeastOutDialog call_TestEventFlagFromImmediate_navicust_queueBeastOutDialog(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_navicust_queueBeastOutDialog){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_sub_81375F4_result_navicust_queueBeastOutDialog;
+/* register form: generated wrapper: sub_81375F4 has no typed C interface yet */
+static inline call_sub_81375F4_result_navicust_queueBeastOutDialog call_sub_81375F4_navicust_queueBeastOutDialog(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sub_81375F4);
+    return (call_sub_81375F4_result_navicust_queueBeastOutDialog){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; bool z, n; } call_navicust_countBeastOutUses_result_navicust_queueBeastOutDialog;
+/* register form: generated wrapper: navicust_countBeastOutUses has no typed C interface yet */
+static inline call_navicust_countBeastOutUses_result_navicust_queueBeastOutDialog call_navicust_countBeastOutUses_navicust_queueBeastOutDialog(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(navicust_countBeastOutUses);
+    return (call_navicust_countBeastOutUses_result_navicust_queueBeastOutDialog){ R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_navicust_queueBeastOutDialog;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_navicust_queueBeastOutDialog call_chatbox_mask_eFlags2009F38_navicust_queueBeastOutDialog(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_navicust_queueBeastOutDialog){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_RunTextScriptNaviCustDialog_result_navicust_queueBeastOutDialog;
+/* register form: generated wrapper: RunTextScriptNaviCustDialog has no typed C interface yet */
+static inline call_RunTextScriptNaviCustDialog_result_navicust_queueBeastOutDialog call_RunTextScriptNaviCustDialog_navicust_queueBeastOutDialog(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(RunTextScriptNaviCustDialog);
+    return (call_RunTextScriptNaviCustDialog_result_navicust_queueBeastOutDialog){ R2, R4, R5, R6, R7 };
+}
+
+/* navicust_queueBeastOutDialog: show the Beast Out dialog when the EE event
+ * flag is set, Beast Out still has uses left, and the chatbox is free.
+ * Sets the dialog marker byte at the navi state pointer it gets back from
+ * the text script. Callee wrappers leave r2/r4/r6/r7/r10 as the original does. */
+static void queue_beast_out_dialog(void) {
+    u32 navi_state;
+
+    /* movflag EVENT_EE: r0 = 0, r1 = 0xEE. Z set means the flag is clear. */
+    if (call_TestEventFlagFromImmediate_navicust_queueBeastOutDialog(0, 0xEE).z)
+        return;
+
+    /* Setup call with r0 = 0x3C, r1 = 0x20, r2 = 0; its r5 feeds the count. */
+    navi_state = call_sub_81375F4_navicust_queueBeastOutDialog(0x3C, 0x20, 0).r5;
+
+    /* No Beast Out uses left. */
+    if (call_navicust_countBeastOutUses_navicust_queueBeastOutDialog(navi_state).z)
+        return;
+
+    /* Chatbox mask 8 is busy. */
+    if (call_chatbox_mask_eFlags2009F38_navicust_queueBeastOutDialog(8).z)
+        return;
+
+    /* Run the Beast Out text script, then mark the dialog as queued. */
+    navi_state = call_RunTextScriptNaviCustDialog_navicust_queueBeastOutDialog(0x26).r5;
+    ST8(navi_state, 0x88);
+}
+
+Next navicust_queueBeastOutDialog(void) {
+    /* Save the return address first: the calls above overwrite LR. */
+    u32 return_addr = LR;
+    queue_beast_out_dialog();
+    LR = return_addr;
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_queueCmd8C_ifFlag80Clear_813759C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_813759C;
@@ -9747,6 +10311,26 @@ static u32 count_beast_out_uses(u32 entry) {
 Next navicust_countBeastOutUses(void) {
     u32 capped = count_beast_out_uses(R5);
     SET_FLAGS_NZ(capped);
+    RETURN_TO_CALLER();
+}
+
+/* ── navicust_testFlag ── */
+/* Flag-word table lookup used by navicust_testFlag.
+ * tableOffset selects a 16-bit flag word from the table at byte_813765C.
+ * maskOffset + maskBase addresses a 16-bit mask. Returns the bitwise AND
+ * of the two halfwords; zero means none of the mask's bits are set. */
+static u32 navicust_flag_match(u32 tableOffset, u32 maskOffset, u32 maskBase) {
+    u32 flagWord = LD16(A_byte_813765C + tableOffset);
+    u32 mask = LD16(maskBase + maskOffset);
+    return flagWord & mask;
+}
+
+/* navicust_testFlag(r0 = table offset, r1 = mask offset, r5 = mask base)
+ * Sets Z when no bits match. Leaves r2 = byte_813765C. */
+Next navicust_testFlag(void) {
+    u32 match = navicust_flag_match(R0, R1, R5);
+    R2 = A_byte_813765C;
+    SET_FLAGS_NZ(match);
     RETURN_TO_CALLER();
 }
 

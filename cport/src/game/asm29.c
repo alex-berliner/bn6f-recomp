@@ -900,6 +900,83 @@ Next sub_80A52E4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_beastRoarCutsceneTick ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; } call_sprite_getFrameParameters_result_object_beastRoarCutsceneTick;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_object_beastRoarCutsceneTick call_sprite_getFrameParameters_object_beastRoarCutsceneTick(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_object_beastRoarCutsceneTick){ R0, R2, R3 };
+}
+
+/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
+static inline void call_SetEventFlag_object_beastRoarCutsceneTick(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetEventFlag);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_object_beastRoarCutsceneTick;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_object_beastRoarCutsceneTick call_PlaySoundEffect_object_beastRoarCutsceneTick(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_object_beastRoarCutsceneTick){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_object_beastRoarCutsceneTick;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_object_beastRoarCutsceneTick call_sprite_update_object_beastRoarCutsceneTick(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_object_beastRoarCutsceneTick){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Beast roar cutscene object: each tick, either wait for the animation to finish
+ * (then set the event flag and mark the object done) or advance the timer and
+ * play the roar sound effects at fixed frames. Always ends by updating the sprite. */
+
+#define ROAR_ANIM_DONE_MASK   0x80    /* frame parameter bit: animation finished */
+#define ROAR_STATE_DONE       0x10    /* object state written when the roar ends */
+#define OBJ_STATE_OFF         0x08    /* u8 state field */
+#define OBJ_TIMER_OFF         0x24    /* u32 frame timer */
+#define PARAMS_EVENT_FLAG_OFF 0x02    /* u16 event flag id in the parameter block */
+
+#define ROAR_SFX_FRAME_32     0x14C   /* roar starts */
+#define ROAR_SFX_FRAME_4A     0xE6    /* roar mid-section */
+#define ROAR_SFX_FRAME_5D     0x99    /* roar ends */
+#define ROAR_TIMER_START      0x32
+#define ROAR_TIMER_MID        0x4A
+#define ROAR_TIMER_END        0x5D
+
+static void beast_roar_cutscene_tick(u32 obj, u32 params) {
+    call_sprite_getFrameParameters_result_object_beastRoarCutsceneTick frame = call_sprite_getFrameParameters_object_beastRoarCutsceneTick(obj);
+
+    if (frame.r0 & ROAR_ANIM_DONE_MASK) {
+        call_SetEventFlag_object_beastRoarCutsceneTick(LD16(params + PARAMS_EVENT_FLAG_OFF));
+        ST8(obj + OBJ_STATE_OFF, ROAR_STATE_DONE);
+    } else {
+        u32 timer = LD32(obj + OBJ_TIMER_OFF) + 1;
+        ST32(obj + OBJ_TIMER_OFF, timer);
+
+        if (timer == ROAR_TIMER_START)
+            call_PlaySoundEffect_object_beastRoarCutsceneTick(ROAR_SFX_FRAME_32, frame.r2);
+        else if (timer == ROAR_TIMER_MID)
+            call_PlaySoundEffect_object_beastRoarCutsceneTick(ROAR_SFX_FRAME_4A, frame.r2);
+        else if (timer == ROAR_TIMER_END)
+            call_PlaySoundEffect_object_beastRoarCutsceneTick(ROAR_SFX_FRAME_5D, frame.r2);
+    }
+
+    call_sprite_update_object_beastRoarCutsceneTick(obj);
+}
+
+/* object_beastRoarCutsceneTick (0x080A5304): r5 = object, r7 = parameter block */
+Next object_beastRoarCutsceneTick(void) {
+    beast_roar_cutscene_tick(R5, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80A5350 ── */
 /* sub_80A5350: thin wrapper that calls FreeOverworldMapObject and pops PC.
  * Register contract:
@@ -5559,6 +5636,35 @@ Next ow_swapMapEventFlags(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── npc_runStateHandler ── */
+/* Calls the state handler at `handler` through a code address, as the original does:
+ * r0 = handler (set by the call), r1 = state byte, r6 = unk_2000B40 (set before the call). */
+static void call_state_handler(u32 handler, u32 state_byte) { /* register form: calls through a guest code address (noted by the tool) */
+    R1 = state_byte;
+    R6 = A_unk_2000B40;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Runs the handler for the actor's current state. The state byte at +8 indexes a
+ * table of handler addresses (byte offsets, as the original's ldr [r0,r1] does).
+ * Returns unk_2000B40, the value the original leaves in r6. */
+static u32 npc_run_state_handler(u32 actor) {
+    u32 state_byte = LD8(actor + 8);
+    u32 handler = LD32(A_off_80A83A8 + state_byte);
+    call_state_handler(handler, state_byte);
+    return A_unk_2000B40;
+}
+
+/* npc_runStateHandler: 080A8394-080A83B8 THUMB, bn6f asm29.s:6529
+ * inputs:  r5 r10 lr
+ * outputs: r2 r4 r5 r6 r10 r11
+ * clobbers (unused by callers): nz c v r0 r1 r3 r7 r8 r9 r12 lr
+ * preserved: - */
+Next npc_runStateHandler(void) {
+    R6 = npc_run_state_handler(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_initBeastEventActor ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5; } call_sprite_load_result_ow_initBeastEventActor;
@@ -5746,6 +5852,156 @@ static void ow_initBeastEventActor_impl(u32 actor_ptr, u32 spawn_desc, u32 r10) 
 /* ow_initBeastEventActor(r5 = actor ptr, r6 = spawn descriptor, r10, lr) -> r2 r3 r4 r5 r8-r12 */
 Next ow_initBeastEventActor(void) {
     ow_initBeastEventActor_impl(R5, R6, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── npc_updateGuarded ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_npc_updateGuarded;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_npc_updateGuarded call_TestEventFlagFromImmediate_npc_updateGuarded(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_npc_updateGuarded){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { bool z, n; } call_IsCutsceneScriptNonNull_result_npc_updateGuarded;
+/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
+static inline call_IsCutsceneScriptNonNull_result_npc_updateGuarded call_IsCutsceneScriptNonNull_npc_updateGuarded(void) {
+    GUEST_CALL(IsCutsceneScriptNonNull);
+    return (call_IsCutsceneScriptNonNull_result_npc_updateGuarded){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_owPlayer_isBusyOrCutsceneActive_809E462_result_npc_updateGuarded;
+/* register form: generated wrapper: owPlayer_isBusyOrCutsceneActive_809E462 has no typed C interface yet */
+static inline call_owPlayer_isBusyOrCutsceneActive_809E462_result_npc_updateGuarded call_owPlayer_isBusyOrCutsceneActive_809E462_npc_updateGuarded(void) {
+    GUEST_CALL(owPlayer_isBusyOrCutsceneActive_809E462);
+    return (call_owPlayer_isBusyOrCutsceneActive_809E462_result_npc_updateGuarded){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_npc_updateGuarded;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_npc_updateGuarded call_chatbox_mask_eFlags2009F38_npc_updateGuarded(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_npc_updateGuarded){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_TestPETMenuDataFlag_result;
+/* register form: generated wrapper: TestPETMenuDataFlag has no typed C interface yet */
+static inline call_TestPETMenuDataFlag_result call_TestPETMenuDataFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestPETMenuDataFlag);
+    return (call_TestPETMenuDataFlag_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_obj_decrementFixedCounterBy4_80A856C_result;
+/* register form: generated wrapper: obj_decrementFixedCounterBy4_80A856C has no typed C interface yet */
+static inline call_obj_decrementFixedCounterBy4_80A856C_result call_obj_decrementFixedCounterBy4_80A856C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(obj_decrementFixedCounterBy4_80A856C);
+    return (call_obj_decrementFixedCounterBy4_80A856C_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r5, r6; } call_npc_stepTowardTargetPos_result;
+/* register form: generated wrapper: npc_stepTowardTargetPos has no typed C interface yet */
+static inline call_npc_stepTowardTargetPos_result call_npc_stepTowardTargetPos(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(npc_stepTowardTargetPos);
+    return (call_npc_stepTowardTargetPos_result){ R5, R6 };
+}
+
+/* register form: generated wrapper: npc_playerProximityEventTrigger has no typed C interface yet */
+static inline void call_npc_playerProximityEventTrigger(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(npc_playerProximityEventTrigger);
+}
+
+/* register form: generated wrapper: npc_syncScreenPosToCamera has no typed C interface yet */
+static inline void call_npc_syncScreenPosToCamera(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(npc_syncScreenPosToCamera);
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_npc_updateGuarded;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_npc_updateGuarded call_sprite_update_npc_updateGuarded(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_npc_updateGuarded){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* npc_updateGuarded (080A8424): guarded NPC update.
+ * Event 9FF puts the NPC in state 1 and skips the update. Otherwise, when no
+ * cutscene, player action, chat box, or PET menu blocks it, the NPC steps toward
+ * its target and fires proximity events. The sprite is always synced to the
+ * camera and updated. Returns the r4/r5/r6 values the original restores on exit.
+ * r2 is left by the sprite_update call. */
+
+/* Registers the original restores from its push/pop on exit. */
+typedef struct {
+    u32 r4;
+    u32 r5;
+    u32 r6;
+} npc_guard_regs;
+
+/* True when no cutscene, player action, chat box, or PET menu blocks the NPC. */
+static bool npc_gates_open(void) {
+    if (!call_IsCutsceneScriptNonNull_npc_updateGuarded().z)
+        return false;
+    if (!call_owPlayer_isBusyOrCutsceneActive_809E462_npc_updateGuarded().z)
+        return false;
+    if (!call_chatbox_mask_eFlags2009F38_npc_updateGuarded(0x80).z)
+        return false;
+    if (!call_TestEventFlagFromImmediate_npc_updateGuarded(0x09, 0xD4).z)   /* movflag EVENT_9D4 */
+        return false;
+    if (!call_TestPETMenuDataFlag(1).z)
+        return false;
+    return true;
+}
+
+/* The byte at +9 is a counter. A nonzero counter lets the NPC step. At zero,
+ * try the fixed-step decrement; on success, bump the counter and step. */
+static bool npc_counter_allows_step(u32 r5) {
+    u8 counter = LD8(r5 + 9);
+    if (counter != 0)
+        return true;
+    if (!call_obj_decrementFixedCounterBy4_80A856C(r5).z)
+        return false;
+    ST8(r5 + 9, counter + 1);
+    return true;
+}
+
+static npc_guard_regs npc_update_guarded_body(u32 r4, u32 r5, u32 r6) {
+    npc_guard_regs entry = { r4, r5, r6 };
+    u32 sync_r5 = r5;
+    u32 sync_r6 = r6;
+
+    if (!call_TestEventFlagFromImmediate_npc_updateGuarded(0x09, 0xFF).z) {   /* movflag EVENT_9FF */
+        /* Event 9FF is set: switch the NPC to state 1 and skip the update */
+        ST8(r5 + 8, 8);
+        ST8(r5 + 7, 1);
+    } else if (npc_gates_open() && npc_counter_allows_step(r5)) {
+        /* Step toward the target, then fire proximity events at the new position */
+        call_npc_stepTowardTargetPos_result step = call_npc_stepTowardTargetPos(r5, r6);
+        sync_r5 = step.r5;
+        sync_r6 = step.r6;
+        call_npc_playerProximityEventTrigger(sync_r5);
+    }
+
+    call_npc_syncScreenPosToCamera(sync_r5, sync_r6);
+    call_sprite_update_npc_updateGuarded(sync_r5);
+    return entry;
+}
+
+Next npc_updateGuarded(void) {
+    npc_guard_regs saved = npc_update_guarded_body(R4, R5, R6);
+    R4 = saved.r4;
+    R5 = saved.r5;
+    R6 = saved.r6;
     RETURN_TO_CALLER();
 }
 

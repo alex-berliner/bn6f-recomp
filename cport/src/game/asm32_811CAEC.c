@@ -3875,6 +3875,69 @@ Next menu_moveCursor_811FA36(void) {
     RETURN_TO(ret);
 }
 
+/* ── object_computeAndQueueOamEntry_811FA98 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result_object_computeAndQueueOamEntry_811FA98;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_object_computeAndQueueOamEntry_811FA98 call_sprite_queueOamEntryThunk_802FE28_object_computeAndQueueOamEntry_811FA98(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_object_computeAndQueueOamEntry_811FA98){ R0, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Division through the BIOS (SWI 6). The original reads only the quotient; the
+ * remainder and absolute quotient the BIOS leaves in r1/r3 are discarded by the pop. */
+/* register form: SWI 6 takes numerator in r0 and denominator in r1, returns the quotient in r0 */
+static u32 bios_div(u32 numerator, u32 denominator) {
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R0;
+}
+
+/* Queue one OAM entry for an object past the origin line. The sprite's offset scales
+ * with numerator / (layer - origin). Returns the thunk's r0 if queued, else attr01 unchanged. */
+static u32 compute_and_queue_oam_entry(u32 attr01, u32 packed, u32 layer, u32 scale,
+                                       u32 origin, u32 attr2Base, u32 numerator) {
+    u32 ratio, scaledOffset, lowHalf, newAttr01, attr2, byteHi, byteLo;
+
+    /* Skip when attr01 is negative (signed) or layer is not past the origin (signed). */
+    if ((s32)attr01 < 0 || (s32)layer <= (s32)origin)
+        return attr01;
+
+    ratio = bios_div(numerator << 16, (layer - origin) << 4);
+    scaledOffset = (ratio * scale) >> 12;
+
+    lowHalf = attr01 & 0xFFFF;
+    newAttr01 = (attr01 & 0xFFFF0000u) | (lowHalf + scaledOffset) | 0x8000u;
+
+    attr2 = attr2Base | ((packed >> 16) << 10);
+    byteHi = (packed & 0xFFFF) >> 8;
+    byteLo = packed & 0xFF;
+
+    return call_sprite_queueOamEntryThunk_802FE28_object_computeAndQueueOamEntry_811FA98(newAttr01, attr2, byteHi, byteLo).r0;
+}
+
+/* object_computeAndQueueOamEntry_811FA98(r0 = attr01, r1 = packed, r2 = layer, r3 = scale,
+ * r4 = origin, r6 = attr2Base, r7 = numerator) -> r0, nz, c, v */
+Next object_computeAndQueueOamEntry_811FA98(void) {
+    u32 packed = R1;
+    /* All ones when r0 < 0 (signed), else zero; selects the operands without branching. */
+    u32 negMask = 0u - (u32)((s32)R0 < 0);
+
+    /* Flags the skip path leaves: CMP r0,#0 if r0 < 0, else CMP r2,r4. Set before the call
+     * so a queued entry's flags come from the callee. */
+    SET_FLAGS_CMP((R0 & negMask) | (R2 & ~negMask), R4 & ~negMask);
+
+    /* r1 on the skip path; the call overwrites it when an entry is queued. */
+    R1 = (packed & 0xFFFF) >> 8;
+    R0 = compute_and_queue_oam_entry(R0, packed, R2, R3, R4, R6, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_queueOamFromTableRow_811FAF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r7; } call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueOamFromTableRow_811FAF4;
