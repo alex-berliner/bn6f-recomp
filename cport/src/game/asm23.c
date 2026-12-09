@@ -44,6 +44,82 @@ Next battleObject_runUpdateJumpTable_80895A8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_scenarioEffectInputStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r7, r10; bool z, n; } call_battleObject_scenarioEffectInputHandler_8089704_result;
+/* register form: generated wrapper: battleObject_scenarioEffectInputHandler_8089704 has no typed C interface yet */
+static inline call_battleObject_scenarioEffectInputHandler_8089704_result call_battleObject_scenarioEffectInputHandler_8089704(u32 r2) {
+    R2 = r2;
+    GUEST_CALL(battleObject_scenarioEffectInputHandler_8089704);
+    return (call_battleObject_scenarioEffectInputHandler_8089704_result){ R0, R1, R2, R3, R5, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r5; } call_camera_startCutsceneScript_result;
+/* register form: generated wrapper: camera_startCutsceneScript has no typed C interface yet */
+static inline call_camera_startCutsceneScript_result call_camera_startCutsceneScript(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(camera_startCutsceneScript);
+    return (call_camera_startCutsceneScript_result){ R2, R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep;
+/* register form: generated wrapper: battle_clearEntryFlagAndMakeUnscalable_80468EC has no typed C interface yet */
+static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep call_battle_clearEntryFlagAndMakeUnscalable_80468EC_battle_scenarioEffectInputStep(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_clearEntryFlagAndMakeUnscalable_80468EC);
+    return (call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep){ R1, R2, R3, R5 };
+}
+
+typedef struct { u32 r1, r2, r3; } call_cutscene_startCameraScript_result;
+/* register form: generated wrapper: cutscene_startCameraScript has no typed C interface yet */
+static inline call_cutscene_startCameraScript_result call_cutscene_startCameraScript(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(cutscene_startCameraScript);
+    return (call_cutscene_startCameraScript_result){ R1, R2, R3 };
+}
+
+/* battle_scenarioEffectInputStep: 080896D4-08089704 THUMB, bn6f asm23.s:949
+ *
+ * Runs the scenario-effect input handler and dispatches on its result:
+ *   Z set (no input)       -> nothing
+ *   result 1               -> start the cutscene camera script
+ *   result 2               -> set the state byte to 0x10
+ *   anything else          -> start the cutscene script, clear the entry flag,
+ *                             and set the state byte to 0x18
+ * The state byte lives at the r5 pointer, and r5/r7 come back from the
+ * handler, so later calls and the store use the values the callees left.
+ */
+static void scenario_effect_input_step(u32 r2) {
+    call_battleObject_scenarioEffectInputHandler_8089704_result handler =
+        call_battleObject_scenarioEffectInputHandler_8089704(r2);
+
+    if (handler.z)
+        return;
+
+    if (handler.r0 == 1) {
+        call_cutscene_startCameraScript(handler.r5);
+        return;
+    }
+
+    if (handler.r0 == 2) {
+        ST8(handler.r5, 0x10);
+        return;
+    }
+
+    call_camera_startCutsceneScript(handler.r5, handler.r7);
+    call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep cleared =
+        call_battle_clearEntryFlagAndMakeUnscalable_80468EC_battle_scenarioEffectInputStep(1);
+    ST8(cleared.r5, 0x18);
+}
+
+/* battle_scenarioEffectInputStep(r2) -> r0 = 1 always */
+Next battle_scenarioEffectInputStep(void) {
+    scenario_effect_input_step(R2);
+    R0 = 1;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_scenarioEffectInputHandler_8089704 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5, r6; } call_battle_getScenarioEffectStateField_81421D0_result_battleObject_scenarioEffectInputHandler_8089704;

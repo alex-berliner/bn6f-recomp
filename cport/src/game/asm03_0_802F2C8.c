@@ -1798,6 +1798,45 @@ Next sub_8031122(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_scrollAccumulateStep_8031176 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_worldToScreenPos_80310EC has no typed C interface yet */
+static inline void call_sprite_worldToScreenPos_80310EC_battle_scrollAccumulateStep_8031176(u32 r0, u32 r5, u32 r6) {
+    R0 = r0;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(sprite_worldToScreenPos_80310EC);
+}
+
+/* Scroll accumulator update, then hand the accumulator base to
+ * sprite_worldToScreenPos_80310EC. The result is left in r0 by that callee. */
+static void scroll_accumulate_step(u32 srcBlock, u32 r5Value) {
+    s32 dx, dy;
+
+    /* Offset between the source block and the scroll reference, per axis. */
+    dx = (s32)(LD32(srcBlock) - LD32(srcBlock + 0xC));
+    ST32(A_dword_200F3F8, (u32)dx);
+    dy = (s32)(LD32(srcBlock + 4) - LD32(srcBlock + 0x10));
+    ST32(A_dword_200F3FC, (u32)dy);
+
+    /* Keep the offset only when both axes are negative and equal; otherwise clear it. */
+    if (!(dx < 0 && dy < 0 && dx == dy)) {
+        ST32(A_dword_200F3F8, 0);
+        ST32(A_dword_200F3FC, 0);
+    }
+
+    call_sprite_worldToScreenPos_80310EC_battle_scrollAccumulateStep_8031176(A_dword_200F3E0, r5Value, srcBlock);
+}
+
+/* battle_scrollAccumulateStep_8031176(r0 = source block, r5 = passed through) -> r0 (from callee) */
+Next battle_scrollAccumulateStep_8031176(void) {
+    /* The callee's bl overwrites LR, so save our return address and restore it before returning. */
+    u32 returnAddr = LR;
+    scroll_accumulate_step(R0, R5);
+    LR = returnAddr;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80311B6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_worldToScreenPos_80310EC has no typed C interface yet */

@@ -3929,6 +3929,42 @@ Next battle_spawnRelatedObject_10E_8011330(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnObj56StoreRelatedObject2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObj56StoreRelatedObject2;
+/* register form: generated wrapper: battle_spawnObject56LinkedToOwner_80C44A8 has no typed C interface yet */
+static inline call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObj56StoreRelatedObject2 call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObj56StoreRelatedObject2(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_spawnObject56LinkedToOwner_80C44A8);
+    return (call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObj56StoreRelatedObject2){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Typed body of battle_spawnObj56StoreRelatedObject2: calls the spawn routine with
+ * the packed argument (high half-word from r2, low from r0), then stores the object
+ * it returns into the owner's RelatedObject2 slot. The owner is taken from the
+ * r5 the callee left behind, as the original does. */
+static void store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, u32 owner) {
+    u32 packed_arg = (high_arg << 16) + low_arg;
+    call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObj56StoreRelatedObject2 spawn =
+        call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObj56StoreRelatedObject2(r1, high_arg, r3, packed_arg, owner);
+    ST32(spawn.r5 + oBattleObject_RelatedObject2Ptr, spawn.r0);
+}
+
+/* battle_spawnObj56StoreRelatedObject2: 08011344-08011352 THUMB, bn6f asm00_2.s:5646
+ * inputs:  r0 r1 r2 r3 r5 lr
+ * outputs: nz c v r0 r1 r2 r3 r4 r5 r6 r7 lr
+ * preserved: r4 r5 r6 r7 */
+Next battle_spawnObj56StoreRelatedObject2(void) {
+    u32 saved_r4 = R4;
+    store_related_object2(R0, R1, R2, R3, R5);
+    R4 = saved_r4;   /* original pops r4 back to its entry value */
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_dispatchDetachRelatedObject_8011384 ── */
 /* Battle-object "detach related object" dispatch: the type index in r0 selects one
  * of the handlers in the table at off_8011398 (27 entries), which is then called
@@ -4681,6 +4717,37 @@ Next ai_beastSpAtkInit(void) {
     BeastSpAtkInitResult out = beast_sp_atk_init(R7, R5);
     R0 = out.nextOpcode;
     R5 = out.r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_setupBeastPwrAttackVars ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result_battle_setupBeastPwrAttackVars;
+/* register form: generated wrapper: battle_beastPwrAtk_addScaledBaseFromIndex_8010D04 has no typed C interface yet */
+static inline call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result_battle_setupBeastPwrAttackVars call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_battle_setupBeastPwrAttackVars(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_beastPwrAtk_addScaledBaseFromIndex_8010D04);
+    return (call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result_battle_setupBeastPwrAttackVars){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_setupBeastPwrAttackVars: 080121F8-08012210 THUMB, bn6f asm00_2.s:7837
+ * Fills the beast-power attack vars: damage from the battle object's alliance,
+ * a fixed extra damage, and the init flag. Returns 9, as the original leaves r0. */
+static u32 setup_beast_power_attack_vars(u32 battleObject, u32 attackVars) {
+    /* The original loads r1 from the alliance byte before the call. The callee
+     * does not read r1 (it is not in its input list), so that load is dropped. */
+    u32 damage = call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_battle_setupBeastPwrAttackVars(0xA, battleObject).r0;
+
+    ST16(attackVars + oAIAttackVars_Damage, damage);
+    ST16(attackVars + oAIAttackVars_ExtraDamage, 0x8A);
+    ST8(attackVars + oAIAttackVars_InitFlag, 2);
+    return 9;
+}
+
+/* battle_setupBeastPwrAttackVars: r5 = battle object, r7 = attack vars -> r0 */
+Next battle_setupBeastPwrAttackVars(void) {
+    R0 = setup_beast_power_attack_vars(R5, R7);
     RETURN_TO_CALLER();
 }
 

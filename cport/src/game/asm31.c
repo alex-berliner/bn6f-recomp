@@ -3182,6 +3182,66 @@ Next sub_80C0EE2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnLinkedObjType2d ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_object_spawnType1_result_battle_spawnLinkedObjType2d;
+/* register form: generated wrapper: object_spawnType1 has no typed C interface yet */
+static inline call_object_spawnType1_result_battle_spawnLinkedObjType2d call_object_spawnType1_battle_spawnLinkedObjType2d(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType1);
+    return (call_object_spawnType1_result_battle_spawnLinkedObjType2d){ R3, R4, R5, R6, R7 };
+}
+
+/* Results of battle_spawnLinkedObjType2d: r0 (the new object or 0), r1, r2, r5. */
+typedef struct {
+    u32 obj;
+    u32 r1;
+    u32 r2;
+    u32 r5;
+} LinkedSpawnResult;
+
+/* Spawns a type-0x2D battle object. If the spawn succeeded, links the new object
+ * to its parent and copies the parent's alliance/direction flags.
+ * The original pops its saved registers in the wrong order, so the caller's r0 (parent)
+ * comes back in r1 and the caller's r1 (param) comes back in r2. */
+static LinkedSpawnResult spawn_linked_obj_type2d(u32 parent, u32 param, u32 y, u32 z,
+                                                 u32 params, u32 callerR5) {
+    LinkedSpawnResult res;
+    u32 obj = call_object_spawnType1_battle_spawnLinkedObjType2d(0x2D, param, y, z, params).r5;
+
+    res.obj = obj;
+    res.r1 = parent;
+    res.r2 = param;
+    res.r5 = callerR5;
+
+    if (obj == 0)
+        return res;   /* spawn failed: nothing to link */
+
+    ST32(obj + oBattleObject_RelatedObject1Ptr, parent);
+    ST8(obj + oBattleObject_Param4, (u8)param);
+    res.r2 = LD16(parent + oBattleObject_AllianceAndDirectionFlip);
+    ST16(obj + oBattleObject_AllianceAndDirectionFlip, res.r2);
+    return res;
+}
+
+/* battle_spawnLinkedObjType2d(r0 = parent, r1 = param, r2 = y, r3 = z, r4 = params, r5)
+ * -> r0 r1 r2 r5. The original's "mov r0, r5" (low registers, flag-setting form)
+ * sets N and Z from the object pointer and clears C and V, which is what the
+ * adapter reproduces with SET_FLAGS_ADD(obj, 0). */
+Next battle_spawnLinkedObjType2d(void) {
+    LinkedSpawnResult out = spawn_linked_obj_type2d(R0, R1, R2, R3, R4, R5);
+    R0 = out.obj;
+    R1 = out.r1;
+    R2 = out.r2;
+    R5 = out.r5;
+    SET_FLAGS_ADD(out.obj, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObj_initSprite_80C3F00 ── */
 /* battleObj_initSprite_80C3F00: initialize a battle object's sprite (panels, sprite, anim, palette, flip),
  * set the state phase to CUR_STATE_UPDATE_sub_80C3F00, then tail-call t1_0x54_updateFromRelatedObject_80C3F52. */
@@ -3666,6 +3726,24 @@ static u32 update_from_related_object(u32 r5) {
 /* t1_0x55_updateFromRelatedObject_80C4146(r5 = battle object) -> r5 */
 Next t1_0x55_updateFromRelatedObject_80C4146(void) {
     R5 = update_from_related_object(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_setActionPhase8 ── */
+/* battle_setActionPhase8(r0 = battle object or NULL, r1 = passed in) -> r1
+ * Sets the object's action phase to 8 when the pointer is non-null.
+ * Returns 8 if the phase was set, else r1 unchanged (the original leaves r1 alone). */
+static u32 set_action_phase_8(u32 battle_object, u32 r1) {
+    if (battle_object == 0)
+        return r1;
+    ST32(battle_object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, 8);
+    return 8;
+}
+
+/* battle_setActionPhase8: 080C4204-080C420C, bn6f asm31.s:28169
+ * inputs: r0 lr; outputs: r1; clobbers: nz; preserved: - */
+Next battle_setActionPhase8(void) {
+    R1 = set_action_phase_8(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -7546,6 +7624,45 @@ Next sub_80C5D84(void) {
     PanelHitResult res = destroy_panel_hit_object(R4, R5);
     R1 = res.r1;
     R5 = res.r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnLinkedObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_object_spawnType3_result_battle_spawnLinkedObject;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_battle_spawnLinkedObject call_object_spawnType3_battle_spawnLinkedObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_battle_spawnLinkedObject){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* Spawn a child object (type 8) and link it back to the caller's object.
+ * `related` is the caller's object (r5 on entry), `damage_disabler` is r6.
+ * The spawned object's pointer is only used here; r5 is restored to `related`. */
+static u32 spawn_linked_object_battle_spawnLinkedObject(u32 arg1, u32 arg2, u32 arg3, u32 arg4,
+                               u32 related, u32 damage_disabler) {
+    u32 spawned = call_object_spawnType3_battle_spawnLinkedObject(8, arg1, arg2, arg3, arg4).r5;
+
+    if (spawned != 0) {
+        ST8(spawned + oBattleObject_Element, 0);
+        ST16(spawned + oBattleObject_AllianceAndDirectionFlip,
+             LD16(related + oBattleObject_AllianceAndDirectionFlip));
+        ST32(spawned + oBattleObject_DamageAndStaminaDamageCounterDisabler, damage_disabler);
+        ST32(spawned + oBattleObject_RelatedObject1Ptr, related);
+    }
+    return related;
+}
+
+/* battle_spawnLinkedObject (080C5DBC): r1-r4 are passed to object_spawnType3,
+ * r5 is the object to link to, r6 is the damage/stamina disabler value.
+ * Outputs: r3 is left by the spawn call; r5 is restored to its entry value. */
+Next battle_spawnLinkedObject(void) {
+    R5 = spawn_linked_object_battle_spawnLinkedObject(R1, R2, R3, R4, R5, R6);
     RETURN_TO_CALLER();
 }
 

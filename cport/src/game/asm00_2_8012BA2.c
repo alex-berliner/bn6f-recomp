@@ -3443,6 +3443,337 @@ Next battle_runBeastTransformationAction_8014A38(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_runTransformationIntroStep_8014BEE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_sprite_forceWhitePalette_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: sprite_forceWhitePalette has no typed C interface yet */
+static inline call_sprite_forceWhitePalette_result_battle_runTransformationIntroStep_8014BEE call_sprite_forceWhitePalette_battle_runTransformationIntroStep_8014BEE(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_forceWhitePalette);
+    return (call_sprite_forceWhitePalette_result_battle_runTransformationIntroStep_8014BEE){ R1, R2, R3 };
+}
+
+typedef struct { u32 r0, r6; bool v; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_runTransformationIntroStep_8014BEE call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_runTransformationIntroStep_8014BEE(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_runTransformationIntroStep_8014BEE){ R0, R6, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_dispatchDetachRelatedObject_8011384_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: battle_dispatchDetachRelatedObject_8011384 has no typed C interface yet */
+static inline call_battle_dispatchDetachRelatedObject_8011384_result_battle_runTransformationIntroStep_8014BEE call_battle_dispatchDetachRelatedObject_8011384_battle_runTransformationIntroStep_8014BEE(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_dispatchDetachRelatedObject_8011384);
+    return (call_battle_dispatchDetachRelatedObject_8011384_result_battle_runTransformationIntroStep_8014BEE){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r3; } call_battle_ai_getActorInfo_801595E_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: battle_ai_getActorInfo_801595E has no typed C interface yet */
+static inline call_battle_ai_getActorInfo_801595E_result_battle_runTransformationIntroStep_8014BEE call_battle_ai_getActorInfo_801595E_battle_runTransformationIntroStep_8014BEE(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_ai_getActorInfo_801595E);
+    return (call_battle_ai_getActorInfo_801595E_result_battle_runTransformationIntroStep_8014BEE){ R0, R3 };
+}
+
+typedef struct { u32 r1, r2; } call_chip_class_lookup_800FC9E_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: chip_class_lookup_800FC9E has no typed C interface yet */
+static inline call_chip_class_lookup_800FC9E_result_battle_runTransformationIntroStep_8014BEE call_chip_class_lookup_800FC9E_battle_runTransformationIntroStep_8014BEE(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chip_class_lookup_800FC9E);
+    return (call_chip_class_lookup_800FC9E_result_battle_runTransformationIntroStep_8014BEE){ R1, R2 };
+}
+
+typedef struct { u32 r4, r5; } call_sprite_load_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_battle_runTransformationIntroStep_8014BEE call_sprite_load_battle_runTransformationIntroStep_8014BEE(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_battle_runTransformationIntroStep_8014BEE){ R4, R5 };
+}
+
+typedef struct { u32 r2, r3, r4, r5; bool c, v; } call_sprite_loadAnimationData_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battle_runTransformationIntroStep_8014BEE call_sprite_loadAnimationData_battle_runTransformationIntroStep_8014BEE(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battle_runTransformationIntroStep_8014BEE){ R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; bool c, v; } call_sprite_hasShadow_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: sprite_hasShadow has no typed C interface yet */
+static inline call_sprite_hasShadow_result_battle_runTransformationIntroStep_8014BEE call_sprite_hasShadow_battle_runTransformationIntroStep_8014BEE(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_hasShadow);
+    return (call_sprite_hasShadow_result_battle_runTransformationIntroStep_8014BEE){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: object_setAnimation has no typed C interface yet */
+static inline void call_object_setAnimation_battle_runTransformationIntroStep_8014BEE(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAnimation);
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battle_runTransformationIntroStep_8014BEE(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r0; } call_object_getFlip_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: object_getFlip has no typed C interface yet */
+static inline call_object_getFlip_result_battle_runTransformationIntroStep_8014BEE call_object_getFlip_battle_runTransformationIntroStep_8014BEE(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlip);
+    return (call_object_getFlip_result_battle_runTransformationIntroStep_8014BEE){ R0 };
+}
+
+/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
+static inline void call_sprite_setFlip_battle_runTransformationIntroStep_8014BEE(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setFlip);
+}
+
+typedef struct { u32 r2; } call_object_setCoordinatesFromPanels_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline call_object_setCoordinatesFromPanels_result_battle_runTransformationIntroStep_8014BEE call_object_setCoordinatesFromPanels_battle_runTransformationIntroStep_8014BEE(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+    return (call_object_setCoordinatesFromPanels_result_battle_runTransformationIntroStep_8014BEE){ R2 };
+}
+
+typedef struct { u32 r6, r7; } call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: SetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_runTransformationIntroStep_8014BEE call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_runTransformationIntroStep_8014BEE(u32 r1, u32 r2, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(SetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_runTransformationIntroStep_8014BEE){ R6, R7 };
+}
+
+/* register form: generated wrapper: battle_setObjectTextId_8015B22 has no typed C interface yet */
+static inline void call_battle_setObjectTextId_8015B22_battle_runTransformationIntroStep_8014BEE(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_setObjectTextId_8015B22);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8011268_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: sub_8011268 has no typed C interface yet */
+static inline call_sub_8011268_result_battle_runTransformationIntroStep_8014BEE call_sub_8011268_battle_runTransformationIntroStep_8014BEE(u32 r0, u32 r3, u32 r5) {
+    R0 = r0;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(sub_8011268);
+    return (call_sub_8011268_result_battle_runTransformationIntroStep_8014BEE){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r4, r6; } call_battleObject_computeAIStepForwardDeltaX_8018856_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: battleObject_computeAIStepForwardDeltaX_8018856 has no typed C interface yet */
+static inline call_battleObject_computeAIStepForwardDeltaX_8018856_result_battle_runTransformationIntroStep_8014BEE call_battleObject_computeAIStepForwardDeltaX_8018856_battle_runTransformationIntroStep_8014BEE(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battleObject_computeAIStepForwardDeltaX_8018856);
+    return (call_battleObject_computeAIStepForwardDeltaX_8018856_result_battle_runTransformationIntroStep_8014BEE){ R0, R1, R4, R6 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r6, r7; } call_battleObject_setCustomGaugeBarAnimate_801DC06_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: battleObject_setCustomGaugeBarAnimate_801DC06 has no typed C interface yet */
+static inline call_battleObject_setCustomGaugeBarAnimate_801DC06_result_battle_runTransformationIntroStep_8014BEE call_battleObject_setCustomGaugeBarAnimate_801DC06_battle_runTransformationIntroStep_8014BEE(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battleObject_setCustomGaugeBarAnimate_801DC06);
+    return (call_battleObject_setCustomGaugeBarAnimate_801DC06_result_battle_runTransformationIntroStep_8014BEE){ R1, R2, R3, R4, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_runTransformationIntroStep_8014BEE call_PlaySoundEffect_battle_runTransformationIntroStep_8014BEE(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_runTransformationIntroStep_8014BEE){ R1, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_beginTurnOpenProcess_80144C0_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: battle_beginTurnOpenProcess_80144C0 has no typed C interface yet */
+static inline call_battle_beginTurnOpenProcess_80144C0_result_battle_runTransformationIntroStep_8014BEE call_battle_beginTurnOpenProcess_80144C0_battle_runTransformationIntroStep_8014BEE(u32 r4, u32 r5, u32 r6, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_beginTurnOpenProcess_80144C0);
+    return (call_battle_beginTurnOpenProcess_80144C0_result_battle_runTransformationIntroStep_8014BEE){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2; } call_battleObject_markUsedAction_80143A6_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: battleObject_markUsedAction_80143A6 has no typed C interface yet */
+static inline call_battleObject_markUsedAction_80143A6_result_battle_runTransformationIntroStep_8014BEE call_battleObject_markUsedAction_80143A6_battle_runTransformationIntroStep_8014BEE(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_markUsedAction_80143A6);
+    return (call_battleObject_markUsedAction_80143A6_result_battle_runTransformationIntroStep_8014BEE){ R2 };
+}
+
+typedef struct { u32 r4, r5, r6; bool c, v; } call_battle_setPlayerNaviStatsField0E_8015BEC_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: battle_setPlayerNaviStatsField0E_8015BEC has no typed C interface yet */
+static inline call_battle_setPlayerNaviStatsField0E_8015BEC_result_battle_runTransformationIntroStep_8014BEE call_battle_setPlayerNaviStatsField0E_8015BEC_battle_runTransformationIntroStep_8014BEE(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_setPlayerNaviStatsField0E_8015BEC);
+    return (call_battle_setPlayerNaviStatsField0E_8015BEC_result_battle_runTransformationIntroStep_8014BEE){ R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; } call_object_clearInvulnerableTime_result_battle_runTransformationIntroStep_8014BEE;
+/* register form: generated wrapper: object_clearInvulnerableTime has no typed C interface yet */
+static inline call_object_clearInvulnerableTime_result_battle_runTransformationIntroStep_8014BEE call_object_clearInvulnerableTime_battle_runTransformationIntroStep_8014BEE(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearInvulnerableTime);
+    return (call_object_clearInvulnerableTime_result_battle_runTransformationIntroStep_8014BEE){ R1, R2 };
+}
+
+/* battle_runTransformationIntroStep_8014BEE: 08014BEE-08014CC0 THUMB, bn6f asm00_2.s:14496
+ *
+ * Transformation intro step. On the first pass (AI attack element clear) it sets the
+ * transformed object up: clears its related-object links, loads and positions the sprite,
+ * re-registers the alliance stat, and plays the transformation sounds. On every pass it
+ * counts the step timer down, and when the timer runs out it opens the next turn.
+ *
+ * Values the next call needs from r4/r5/r6/r7 are kept current as each call returns them.
+ * The outputs (r5, r8-r12) are left in the guest registers by the calls themselves. */
+static void run_transformation_intro_step(u32 turn_r4, u32 obj, u32 turn_r6, u32 ai) {
+    call_sprite_forceWhitePalette_battle_runTransformationIntroStep_8014BEE(obj);
+
+    if (LD8(ai + oAIAttackVars_AttackElement) == 0) {
+        ST32(obj + oBattleObject_RelatedObject1Ptr, 0);
+        ST32(LD32(obj + oBattleObject_AIDataPtr) + oAIData_TempAttackObjectPtr, 0);
+
+        /* Detach the related object */
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_runTransformationIntroStep_8014BEE stat =
+            call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_runTransformationIntroStep_8014BEE(0x2C, obj);
+        turn_r6 = stat.r6;
+        call_battle_dispatchDetachRelatedObject_8011384_result_battle_runTransformationIntroStep_8014BEE detach =
+            call_battle_dispatchDetachRelatedObject_8011384_battle_runTransformationIntroStep_8014BEE(stat.r0, obj);
+        turn_r4 = detach.r4;
+        turn_r6 = detach.r6;
+        obj = detach.r5;
+        ai = detach.r7;
+
+        /* Load and set up the transformed sprite */
+        call_battle_ai_getActorInfo_801595E_result_battle_runTransformationIntroStep_8014BEE actor =
+            call_battle_ai_getActorInfo_801595E_battle_runTransformationIntroStep_8014BEE(LD8(obj + oBattleObject_Alliance));
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_runTransformationIntroStep_8014BEE stat29 =
+            call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_runTransformationIntroStep_8014BEE(0x29, obj);
+        turn_r6 = stat29.r6;
+        call_chip_class_lookup_800FC9E_result_battle_runTransformationIntroStep_8014BEE chip =
+            call_chip_class_lookup_800FC9E_battle_runTransformationIntroStep_8014BEE(stat29.r0, actor.r0);
+        call_sprite_load_result_battle_runTransformationIntroStep_8014BEE loaded = call_sprite_load_battle_runTransformationIntroStep_8014BEE(0x80, chip.r1, chip.r2, obj);
+        turn_r4 = loaded.r4;
+        obj = loaded.r5;
+
+        call_sprite_loadAnimationData_result_battle_runTransformationIntroStep_8014BEE anim = call_sprite_loadAnimationData_battle_runTransformationIntroStep_8014BEE(obj);
+        turn_r4 = anim.r4;
+        obj = anim.r5;
+        call_sprite_hasShadow_battle_runTransformationIntroStep_8014BEE(obj);
+        call_object_setAnimation_battle_runTransformationIntroStep_8014BEE(0, obj);
+        call_sprite_setAnimation_battle_runTransformationIntroStep_8014BEE(LD8(obj + oBattleObject_CurAnim), obj);
+        anim = call_sprite_loadAnimationData_battle_runTransformationIntroStep_8014BEE(obj);
+        turn_r4 = anim.r4;
+        obj = anim.r5;
+
+        call_object_getFlip_result_battle_runTransformationIntroStep_8014BEE flip = call_object_getFlip_battle_runTransformationIntroStep_8014BEE(obj);
+        call_sprite_setFlip_battle_runTransformationIntroStep_8014BEE(flip.r0, obj);
+        call_sprite_forceWhitePalette_battle_runTransformationIntroStep_8014BEE(obj);
+        call_object_setCoordinatesFromPanels_battle_runTransformationIntroStep_8014BEE(obj);
+        ST16(ai + oAIAttackVars_StepTimer, 10);
+
+        /* Re-register the alliance stat; show its text if it is in range 1..24 */
+        call_battle_ai_getActorInfo_801595E_result_battle_runTransformationIntroStep_8014BEE actor2 =
+            call_battle_ai_getActorInfo_801595E_battle_runTransformationIntroStep_8014BEE(LD8(obj + oBattleObject_Alliance));
+        call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_runTransformationIntroStep_8014BEE setStat =
+            call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_runTransformationIntroStep_8014BEE(0x2C, actor2.r0, obj);
+        turn_r6 = setStat.r6;
+        ai = setStat.r7;
+
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_runTransformationIntroStep_8014BEE stat2 =
+            call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_runTransformationIntroStep_8014BEE(0x2C, obj);
+        turn_r6 = stat2.r6;
+        if ((s32)stat2.r0 >= 1 && (s32)stat2.r0 <= 0x18)
+            call_battle_setObjectTextId_8015B22_battle_runTransformationIntroStep_8014BEE(stat2.r0, obj);
+
+        /* Update the object's sub-state, then move it forward */
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_runTransformationIntroStep_8014BEE stat3 =
+            call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_runTransformationIntroStep_8014BEE(0x2C, obj);
+        turn_r6 = stat3.r6;
+        /* actor2.r3 is r3 as the last getActorInfo left it */
+        call_sub_8011268_result_battle_runTransformationIntroStep_8014BEE sub = call_sub_8011268_battle_runTransformationIntroStep_8014BEE(stat3.r0, actor2.r3, obj);
+        turn_r4 = sub.r4;
+        turn_r6 = sub.r6;
+        obj = sub.r5;
+        ai = sub.r7;
+
+        call_battleObject_computeAIStepForwardDeltaX_8018856_result_battle_runTransformationIntroStep_8014BEE step =
+            call_battleObject_computeAIStepForwardDeltaX_8018856_battle_runTransformationIntroStep_8014BEE(3, obj);
+        turn_r4 = step.r4;
+        turn_r6 = step.r6;
+        call_battleObject_setCustomGaugeBarAnimate_801DC06_result_battle_runTransformationIntroStep_8014BEE gauge =
+            call_battleObject_setCustomGaugeBarAnimate_801DC06_battle_runTransformationIntroStep_8014BEE(step.r0, 0u - step.r1, obj);
+        turn_r4 = gauge.r4;
+        turn_r6 = gauge.r6;
+        ai = gauge.r7;
+
+        /* Transformation sounds; the second call takes r2 from the first */
+        call_PlaySoundEffect_result_battle_runTransformationIntroStep_8014BEE snd = call_PlaySoundEffect_battle_runTransformationIntroStep_8014BEE(0x8D, gauge.r2);
+        turn_r4 = snd.r4;
+        turn_r6 = snd.r6;
+        obj = snd.r5;
+        ai = snd.r7;
+        call_PlaySoundEffect_result_battle_runTransformationIntroStep_8014BEE snd2 = call_PlaySoundEffect_battle_runTransformationIntroStep_8014BEE(SOUND_LOG_IN_77, snd.r2);
+        turn_r4 = snd2.r4;
+        turn_r6 = snd2.r6;
+        obj = snd2.r5;
+        ai = snd2.r7;
+
+        ST8(ai + oAIAttackVars_AttackElement, 4);
+    }
+
+    /* Count the step timer down. While it has not run out, this step is done. */
+    s32 timer = (s32)LD16(ai + oAIAttackVars_StepTimer) - 1;
+    ST16(ai + oAIAttackVars_StepTimer, (u16)timer);
+    if (timer > 0)
+        return;
+
+    /* Timer ran out: open the next turn and close out this action */
+    call_battle_beginTurnOpenProcess_80144C0_result_battle_runTransformationIntroStep_8014BEE turn =
+        call_battle_beginTurnOpenProcess_80144C0_battle_runTransformationIntroStep_8014BEE(turn_r4, obj, turn_r6, ai);
+    obj = turn.r5;
+    ai = turn.r7;
+    call_battleObject_markUsedAction_80143A6_battle_runTransformationIntroStep_8014BEE(obj);
+    call_battle_setPlayerNaviStatsField0E_8015BEC_result_battle_runTransformationIntroStep_8014BEE player =
+        call_battle_setPlayerNaviStatsField0E_8015BEC_battle_runTransformationIntroStep_8014BEE(LD8(obj + oBattleObject_Alliance), 0x80);
+    obj = player.r5;
+    call_object_clearInvulnerableTime_battle_runTransformationIntroStep_8014BEE(obj);
+    /* asm: strh r0, [r7,#oAIAttackVars_HitElement] */
+    ST16(ai + oAIAttackVars_HitElement, 12);
+}
+
+/* Thin adapter: the typed function above does all the work. */
+Next battle_runTransformationIntroStep_8014BEE(void) {
+    run_transformation_intro_step(R4, R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_aiAttackTickBeastSp_8014CC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: setIndexedTableByte has no typed C interface yet */

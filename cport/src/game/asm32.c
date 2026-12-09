@@ -966,6 +966,34 @@ Next ai_attackStateDispatch_810F2EC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnObj71Extra ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_spawnType4Obj71_result;
+/* register form: generated wrapper: battle_spawnType4Obj71 has no typed C interface yet */
+static inline call_battle_spawnType4Obj71_result call_battle_spawnType4Obj71(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battle_spawnType4Obj71);
+    return (call_battle_spawnType4Obj71_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Spawns a type-4 obj71 and stores it in the battle object at ExtraVars+8.
+ * The spawn call may overwrite LR, so the caller's return address is passed in and handed back. */
+static u32 spawn_obj71_extra(u32 r1, u32 r2, u32 r3, u32 r4, u32 return_addr) {
+    call_battle_spawnType4Obj71_result spawn = call_battle_spawnType4Obj71(r1, r2, r3, r4);
+    /* Store into the battle object, as r5 stands after the spawn call */
+    ST32(spawn.r5 + (oBattleObject_ExtraVars + 8), spawn.r0);
+    return return_addr;
+}
+
+/* Thin adapter. The original's pop {pc} restores the entry LR, so LR is set to it before returning. */
+Next battle_spawnObj71Extra(void) {
+    LR = spawn_obj71_extra(R1, R2, R3, R4, LR);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_objectUpdateFreeOwnedPtrs ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5; } call_battle_clearObjectTimer24_80CBAF2_result;

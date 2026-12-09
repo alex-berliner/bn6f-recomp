@@ -210,6 +210,66 @@ Next t4_0xa_80E10A4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnExtraVarsObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_object_spawnType4_result_battle_spawnExtraVarsObject;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_battle_spawnExtraVarsObject call_object_spawnType4_battle_spawnExtraVarsObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_battle_spawnExtraVarsObject){ R1, R2, R3, R4, R5, R6 };
+}
+
+/* battle_spawnExtraVarsObject (080E11E0): spawn a type-4 object and, if that
+ * succeeds, store extra_vars in its ExtraVars field and set the extra-vars
+ * bits in its header flags. */
+
+#define OBJ_FLAGS_EXTRA_VARS 0x14
+
+typedef struct {
+    u32 r1;
+    u32 r2;
+} spawn_extra_regs;
+
+/* Returns r1/r2 as the caller should see them. On failure they are the spawn
+ * call's leftovers, so they are passed through unchanged. */
+static spawn_extra_regs spawn_extra_vars_object(u32 r1, u32 r2, u32 r3, u32 r4,
+                                                u32 extra_vars) {
+    call_object_spawnType4_result_battle_spawnExtraVarsObject spawned =
+        call_object_spawnType4_battle_spawnExtraVarsObject(0x0A, r1, r2, r3, r4);
+    spawn_extra_regs out;
+    u32 object = spawned.r5;
+
+    out.r1 = spawned.r1;
+    out.r2 = spawned.r2;
+
+    if (object == 0)  /* spawn failed: nothing to set up */
+        return out;
+
+    ST32(object + oBattleObject_ExtraVars, extra_vars);
+
+    out.r1 = LD8(object + oObjectHeader_Flags) | OBJ_FLAGS_EXTRA_VARS;
+    out.r2 = OBJ_FLAGS_EXTRA_VARS;
+    ST8(object + oObjectHeader_Flags, out.r1);
+    return out;
+}
+
+/* battle_spawnExtraVarsObject: inputs r1 r2 r3 r4 r7 lr */
+Next battle_spawnExtraVarsObject(void) {
+    u32 entry_r5 = R5;
+    u32 entry_r7 = R7;
+    spawn_extra_regs out = spawn_extra_vars_object(R1, R2, R3, R4, entry_r7);
+    R1 = out.r1;
+    R2 = out.r2;
+    R5 = entry_r5;  /* original pops r5 and r7 back to their entry values */
+    R7 = entry_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80E1332 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_spawnLinkedObjType2d_result;
@@ -2553,6 +2613,80 @@ static void finish_battle_object_phase(u32 obj) {
 /* battle_finishObjectPhase_80E3950(r5 = battle object) -> nothing */
 Next battle_finishObjectPhase_80E3950(void) {
     finish_battle_object_phase(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnLinkedPanelObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5, r6, r7; } call_object_spawnType4_result_battle_spawnLinkedPanelObject;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_battle_spawnLinkedPanelObject call_object_spawnType4_battle_spawnLinkedPanelObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_battle_spawnLinkedPanelObject){ R3, R5, R6, R7 };
+}
+
+/* Registers the original leaves for the caller:
+ *   spawn failed: r1 = panelX and r2 = panelY (popped back from the stack), r5 = linkedObj
+ *   spawn ok:     r1 = 0x10 (the original reuses r1 for the ORR constant),
+ *                 r2 = new object's header flags | 0x10, r5 = linkedObj
+ */
+typedef struct {
+    u32 r1;
+    u32 r2;
+    u32 r5;
+} LinkedPanelSpawn;
+
+/* Spawn a type-4 object at a panel and link it to linkedObj.
+ * On failure (no object created) nothing is written to memory. */
+static LinkedPanelSpawn spawn_linked_panel_object(u32 panelX, u32 panelY,
+                                                  u32 arg2, u32 arg3, u32 arg4,
+                                                  u32 linkedObj) {
+    LinkedPanelSpawn out;
+    call_object_spawnType4_result_battle_spawnLinkedPanelObject spawned =
+        call_object_spawnType4_battle_spawnLinkedPanelObject(0x2D, panelY, arg2, arg3, arg4);
+    u32 newObj = spawned.r5;
+
+    out.r5 = linkedObj;
+    if (newObj == 0) {
+        out.r1 = panelX;
+        out.r2 = panelY;
+        return out;
+    }
+
+    /* Place the new object and link it to the source object. */
+    ST8(newObj + oBattleObject_PanelX, panelX);
+    ST8(newObj + oBattleObject_PanelY, panelY);
+    ST32(newObj + oBattleObject_RelatedObject1Ptr, linkedObj);
+    ST32(newObj + oBattleObject_ExtraVars, spawned.r7);
+    ST32(spawned.r7, newObj);
+
+    /* Copy alliance and direction-flip from the linked object. */
+    u32 alliance = LD16(linkedObj + oBattleObject_AllianceAndDirectionFlip);
+    ST16(newObj + oBattleObject_AllianceAndDirectionFlip, alliance);
+
+    /* Set bit 0x10 in the new object's header flags. */
+    u32 flags = (u32)LD8(newObj + oObjectHeader_Flags) | 0x10u;
+    ST8(newObj + oObjectHeader_Flags, flags);
+
+    out.r1 = 0x10;
+    out.r2 = flags;
+    return out;
+}
+
+/* battle_spawnLinkedPanelObject(r0 = panel X, r1 = panel Y, r2..r4 passed on, r5 = linked object) */
+Next battle_spawnLinkedPanelObject(void) {
+    LinkedPanelSpawn out = spawn_linked_panel_object(R0, R1, R2, R3, R4, R5);
+    R1 = out.r1;
+    R2 = out.r2;
+    R5 = out.r5;
+    /* The original's last flag-setting op before the branch is ADDS r0, r5, #0,
+     * which leaves C and V clear on both paths. */
+    SET_FLAGS_ADD(0, 0);
     RETURN_TO_CALLER();
 }
 

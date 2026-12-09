@@ -337,6 +337,39 @@ Next battle_initEStructArr_804657C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnEStructRecordsFromTable_80465A0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r4, r5, r6; } call_battle_initEmotionTableEntry_8046670_result;
+/* register form: generated wrapper: battle_initEmotionTableEntry_8046670 has no typed C interface yet */
+static inline call_battle_initEmotionTableEntry_8046670_result call_battle_initEmotionTableEntry_8046670(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battle_initEmotionTableEntry_8046670);
+    return (call_battle_initEmotionTableEntry_8046670_result){ R1, R4, R5, R6 };
+}
+
+/* Walks a table of 4-byte emotion records until a record whose first byte is 0xFF.
+ * Each record is { u8 emotion, u8 param, u16 data }; every record is passed to
+ * battle_initEmotionTableEntry_8046670. Returns the address of the 0xFF terminator. */
+static u32 spawn_emotion_records(u32 record) {
+    u32 cursor = record;
+    while (LD8(cursor) != 0xFF) {
+        call_battle_initEmotionTableEntry_8046670(LD8(cursor), LD8(cursor + 1), LD16(cursor + 2));
+        cursor += 4;
+    }
+    return cursor;
+}
+
+/* The loop only exits through the terminator check, where the compared value is 0xFF,
+ * so the flags always come from comparing 0xFF with 0xFF: Z and C set, N and V clear.
+ * r4-r7 are restored by the original's pop and need no handling here. */
+Next battle_spawnEStructRecordsFromTable_80465A0(void) {
+    R0 = spawn_emotion_records(R0);
+    SET_FLAGS_CMP(0xFF, 0xFF);
+    RETURN_TO_CALLER();
+}
+
 /* ── entity_runAllUpdateHandlers_80465BC ── */
 /* entity_runAllUpdateHandlers_80465BC: run the update handler of every active record in the
  * 15-entry array at eStructArr2008450 (0x58 bytes per record).

@@ -8506,6 +8506,86 @@ Next object_clearExtraBackrefAndDestroy(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnLinkedLaserShot ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_object_spawnType3_result_battle_spawnLinkedLaserShot;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_battle_spawnLinkedLaserShot call_object_spawnType3_battle_spawnLinkedLaserShot(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_battle_spawnLinkedLaserShot){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r6, r7, r8; } call_battleObject_initLaserShot_80CC110_result;
+/* register form: generated wrapper: battleObject_initLaserShot_80CC110 has no typed C interface yet */
+static inline call_battleObject_initLaserShot_80CC110_result call_battleObject_initLaserShot_80CC110(u32 r5, u32 r8) {
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(battleObject_initLaserShot_80CC110);
+    return (call_battleObject_initLaserShot_80CC110_result){ R2, R3, R4, R6, R7, R8 };
+}
+
+/* battle_spawnLinkedLaserShot: returns the r2 and r5 the original leaves behind.
+ * Spawns a laser shot object and links it to the related object. The original
+ * pops r1,r2,r5 from the stack, so r1 gets the entry r0 (panel X) and r2 gets
+ * the entry r1 (panel Y). Callee-set registers (r3, r4, r8, and r2 on the
+ * success path) are left to the wrapper calls. */
+typedef struct {
+    u32 r2;
+    u32 r5;
+} LinkedLaserShotResult;
+
+static LinkedLaserShotResult spawn_linked_laser_shot(u32 panel_x, u32 panel_y,
+                                                     u32 arg2, u32 arg3, u32 arg4,
+                                                     u32 related, u32 r8) {
+    LinkedLaserShotResult result;
+    call_object_spawnType3_result_battle_spawnLinkedLaserShot spawn;
+    u32 object;
+    u32 flags;
+    call_battleObject_initLaserShot_80CC110_result init;
+
+    spawn = call_object_spawnType3_battle_spawnLinkedLaserShot(0x40, panel_y, arg2, arg3, arg4);
+    object = spawn.r5;
+
+    /* The original restores r5 from the stack on every path. */
+    result.r5 = related;
+
+    if (object == 0) {
+        /* Spawn failed: r2 holds the restored panel Y value. */
+        result.r2 = panel_y;
+        return result;
+    }
+
+    /* Place the new object on the panel and link it to the related object. */
+    ST8(object + oBattleObject_PanelX, panel_x);
+    ST8(object + oBattleObject_PanelY, panel_y);
+    ST8(object + oBattleObject_Alliance, LD8(related + oBattleObject_Alliance));
+    ST32(object + oBattleObject_RelatedObject1Ptr, related);
+    ST32(object + oBattleObject_ExtraVars + 4, spawn.r6);
+    ST32(object + oBattleObject_ExtraVars, spawn.r7);
+    ST32(spawn.r7, object);
+
+    /* Set the flag bit 0x10 on the new object's header flags. */
+    flags = LD8(object + oObjectHeader_Flags);
+    ST8(object + oObjectHeader_Flags, flags | 0x10);
+
+    /* Initialize the laser shot; its r2 is the value the caller sees. */
+    init = call_battleObject_initLaserShot_80CC110(object, r8);
+    result.r2 = init.r2;
+    return result;
+}
+
+Next battle_spawnLinkedLaserShot(void) {
+    LinkedLaserShotResult res = spawn_linked_laser_shot(R0, R1, R2, R3, R4, R5, R8);
+    R2 = res.r2;
+    R5 = res.r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_0x41_80CC4C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_handleRenderBlindForSpecificObjectsMaybe_80169BE_result_t3_0x41_80CC4C4;
@@ -9399,6 +9479,73 @@ static void object_stepXAndDestroyIfBlocked_impl(u32 obj) {
 /* object_stepXAndDestroyIfBlocked(r5 = battle object) */
 Next object_stepXAndDestroyIfBlocked(void) {
     object_stepXAndDestroyIfBlocked_impl(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnObject49 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_battle_spawnObject49;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_battle_spawnObject49 call_object_spawnType3_battle_spawnObject49(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_battle_spawnObject49){ R4, R5, R6, R7 };
+}
+
+/* battle_spawnObject49: spawn object type 0x49 and, if one was created, copy the
+ * caller's fields into it. The caller's r1..r3 and r5 are restored as the original
+ * leaves them; r4, r6 and r7 are whatever the spawn call left. */
+typedef struct {
+    u32 object;          /* spawned object pointer (the original's r0 after mov r0, r5) */
+    u32 r1, r2, r3;      /* caller's arguments, restored by the original's pop */
+    u32 r5;              /* caller's r5, restored by the original's pop */
+} BattleSpawnObject49Result;
+
+static BattleSpawnObject49Result spawn_object49(u32 arg0, u32 arg1, u32 arg2,
+                                                u32 arg3, u32 arg4, u32 entry_r5) {
+    BattleSpawnObject49Result out;
+    call_object_spawnType3_result_battle_spawnObject49 spawn =
+        call_object_spawnType3_battle_spawnObject49(0x49, arg1, arg2, arg3, arg4);
+    u32 object = spawn.r5;
+
+    out.object = object;
+    out.r1 = arg0;
+    out.r2 = arg1;
+    out.r3 = arg2;
+    out.r5 = entry_r5;
+
+    if (object == 0)
+        return out;
+
+    /* Copy the caller's fields into the new object. */
+    ST8(object + 0x12, (u8)arg0);
+    ST8(object + 0x13, (u8)arg1);
+    ST16(object + 0x16, (u16)arg2);
+    ST32(object + 0x2C, spawn.r6);
+    ST32(object + 0x64, spawn.r7);
+
+    /* If the spawn returned a flag pointer, set that flag byte to 1. */
+    if (spawn.r7 != 0) {
+        ST8(spawn.r7, 1);
+        out.r1 = 1;
+    }
+    return out;
+}
+
+/* battle_spawnObject49 (0x080CD488): r0..r4 in; r1..r3 and r5 out.
+ * The original's mov r0, r5 sets N/Z from the object pointer and clears C and V,
+ * which is what SET_FLAGS_ADD(object, 0) produces. */
+Next battle_spawnObject49(void) {
+    BattleSpawnObject49Result res = spawn_object49(R0, R1, R2, R3, R4, R5);
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    R5 = res.r5;
+    SET_FLAGS_ADD(res.object, 0);
     RETURN_TO_CALLER();
 }
 
@@ -15812,6 +15959,69 @@ static void snakearm_hitUpdate_logic(u32 r4, u32 r5, u32 r7, u32 r8) {
 /* snakearm_hitUpdate(r4, r5, r7, r8) -> r5, r8 */
 Next snakearm_hitUpdate(void) {
     snakearm_hitUpdate_logic(R4, R5, R7, R8);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnLinkedType3Object ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType3_result_battle_spawnLinkedType3Object;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_battle_spawnLinkedType3Object call_object_spawnType3_battle_spawnLinkedType3Object(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_battle_spawnLinkedType3Object){ R4, R5, R6, R7 };
+}
+
+/* Result of battle_spawnLinkedType3Object: the new object (0 if none) and the value left in r3. */
+typedef struct {
+    u32 object;
+    u32 r3;
+} LinkedSpawn;
+
+/* Spawn a type-3 object (type 0x8C) and link it to `linked`. On failure nothing is written.
+ * Note: after the call the original pops its saved arguments one register higher, so the
+ * panel X value lands in r1, panel Y in r2 and element in r3. Only the stores use that shift. */
+static LinkedSpawn spawn_linked_type3(u32 panel_x, u32 panel_y, u32 element,
+                                      u32 entry_r3, u32 entry_r4, u32 linked) {
+    call_object_spawnType3_result_battle_spawnLinkedType3Object spawned =
+        call_object_spawnType3_battle_spawnLinkedType3Object(0x8C, panel_y, element, entry_r3, entry_r4);
+    u32 obj = spawned.r5;
+    LinkedSpawn out = { obj, element };
+
+    if (obj == 0)
+        return out;
+
+    ST8(obj + oBattleObject_PanelX, panel_x);
+    ST8(obj + oBattleObject_PanelY, panel_y);
+    ST8(obj + oBattleObject_Element, element);
+    ST32(obj + oBattleObject_DamageAndStaminaDamageCounterDisabler, spawned.r6);
+
+    /* Copy the alliance/direction flags from the linked object. */
+    out.r3 = LD16(linked + oBattleObject_AllianceAndDirectionFlip);
+    ST16(obj + oBattleObject_AllianceAndDirectionFlip, out.r3);
+
+    ST32(obj + oBattleObject_RelatedObject1Ptr, linked);
+    /* Publish the new object through the pointer the caller passed in r7. */
+    ST32(spawned.r7, obj);
+    ST32(obj + oBattleObject_ExtraVars, spawned.r7);
+    return out;
+}
+
+/* battle_spawnLinkedType3Object(r0 = panel X, r1 = panel Y, r2 = element,
+ *                               r3, r4 = spawn args, r5 = linked object)
+ * -> r0 = new object or 0, r1 = panel X, r2 = panel Y, r3 = see spawn_linked_type3, r5 = linked */
+Next battle_spawnLinkedType3Object(void) {
+    u32 panel_x = R0, panel_y = R1, element = R2, linked = R5;
+    LinkedSpawn res = spawn_linked_type3(panel_x, panel_y, element, R3, R4, linked);
+    R0 = res.object;
+    R1 = panel_x;
+    R2 = panel_y;
+    R3 = res.r3;
+    R5 = linked;
     RETURN_TO_CALLER();
 }
 

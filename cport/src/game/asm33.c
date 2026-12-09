@@ -4187,6 +4187,77 @@ Next sub_81252C0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_runTransition_8125444 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_drawBattleRowSprites_81265DC_result;
+/* register form: generated wrapper: drawBattleRowSprites_81265DC has no typed C interface yet */
+static inline call_drawBattleRowSprites_81265DC_result call_drawBattleRowSprites_81265DC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(drawBattleRowSprites_81265DC);
+    return (call_drawBattleRowSprites_81265DC_result){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_battle_updateChipSprite_8126630_result;
+/* register form: generated wrapper: battle_updateChipSprite_8126630 has no typed C interface yet */
+static inline call_battle_updateChipSprite_8126630_result call_battle_updateChipSprite_8126630(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_updateChipSprite_8126630);
+    return (call_battle_updateChipSprite_8126630_result){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_battle_runTransition_8125444;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_battle_runTransition_8125444 call_entity_runAllUpdateHandlers_80465BC_battle_runTransition_8125444(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_battle_runTransition_8125444){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_battle_runTransition_8125444;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_battle_runTransition_8125444 call_battle_updateEStructSprites_80465F8_battle_runTransition_8125444(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_battle_runTransition_8125444){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r6; } call_sub_81252C0_result;
+/* register form: generated wrapper: sub_81252C0 has no typed C interface yet */
+static inline call_sub_81252C0_result call_sub_81252C0_battle_runTransition_8125444(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_81252C0);
+    return (call_sub_81252C0_result){ R5, R6 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_sub_812546C_result;
+/* register form: generated wrapper: sub_812546C has no typed C interface yet */
+static inline call_sub_812546C_result call_sub_812546C_battle_runTransition_8125444(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_812546C);
+    return (call_sub_812546C_result){ R3, R4, R5, R6, R7 };
+}
+
+/* battle_runTransition_8125444: run the per-frame battle sprite and entity updates.
+ * If the entity's pending-transition flag (+0x70) is set, clear it and run the
+ * two transition steps. Returns the entity pointer as left by the last call. */
+static u32 battle_runTransition(u32 entity) {
+    entity = call_drawBattleRowSprites_81265DC(entity).r5;
+    entity = call_battle_updateChipSprite_8126630(entity).r5;
+    entity = call_entity_runAllUpdateHandlers_80465BC_battle_runTransition_8125444().r5;
+    entity = call_battle_updateEStructSprites_80465F8_battle_runTransition_8125444().r5;
+
+    if (LD32(entity + 0x70) != 0) {
+        ST32(entity + 0x70, 0);
+        entity = call_sub_81252C0_battle_runTransition_8125444(entity).r5;
+        entity = call_sub_812546C_battle_runTransition_8125444(entity).r5;
+    }
+    return entity;
+}
+
+/* battle_runTransition_8125444: r5 = entity -> r5 (other output registers are left by the callees) */
+Next battle_runTransition_8125444(void) {
+    R5 = battle_runTransition(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_812546C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4, r6, r7; } call_CopyBackgroundTiles_result_sub_812546C;

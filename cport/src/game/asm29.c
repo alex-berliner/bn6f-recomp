@@ -1848,6 +1848,45 @@ Next battleObject_updateBeastOutPwrAtk_80A5828(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_setPlayerDirectionAndAnimFromAIState_80A5890 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_owPlayer_setDirectionAnimFromOffset_80A5974_result;
+/* register form: generated wrapper: owPlayer_setDirectionAnimFromOffset_80A5974 has no typed C interface yet */
+static inline call_owPlayer_setDirectionAnimFromOffset_80A5974_result call_owPlayer_setDirectionAnimFromOffset_80A5974(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(owPlayer_setDirectionAnimFromOffset_80A5974);
+    return (call_owPlayer_setDirectionAnimFromOffset_80A5974_result){ R4, R5 };
+}
+
+/* battle_setPlayerDirectionAndAnimFromAIState_80A5890
+ * Copies three words of AI state (ai_state+0x7C..0x84) into the player object
+ * (player_obj+0xC..0x14), then calls owPlayer_setDirectionAnimFromOffset with
+ * anim_arg and player_obj. Returns that call's r4/r5 results. */
+static call_owPlayer_setDirectionAnimFromOffset_80A5974_result
+set_player_direction_and_anim_from_ai_state(u32 anim_arg, u32 player_obj, u32 ai_state) {
+    /* Read all three words before writing, as the original does. */
+    u32 word0 = LD32(ai_state + 0x7C);
+    u32 word1 = LD32(ai_state + 0x80);
+    u32 word2 = LD32(ai_state + 0x84);
+
+    ST32(player_obj + 0xC, word0);
+    ST32(player_obj + 0x10, word1);
+    ST32(player_obj + 0x14, word2);
+
+    /* Pass anim_arg and player_obj through to the direction/animation setter. */
+    return call_owPlayer_setDirectionAnimFromOffset_80A5974(anim_arg, player_obj);
+}
+
+/* battle_setPlayerDirectionAndAnimFromAIState_80A5890: r4 r5 r6 r10 lr -> r4 r5 */
+Next battle_setPlayerDirectionAndAnimFromAIState_80A5890(void) {
+    call_owPlayer_setDirectionAnimFromOffset_80A5974_result res =
+        set_player_direction_and_anim_from_ai_state(R4, R5, R6);
+    R4 = res.r4;
+    R5 = res.r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── owPlayer_setupPrologue_80A58E0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: owPlayer_copyPositionOffset has no typed C interface yet */
@@ -3151,6 +3190,45 @@ static void battleObject_stepBeastOut(u32 obj) {
 /* battleObject_stepBeastOut_80A6F78(r5 = object) -> no results; r5/r6 are preserved. */
 Next battleObject_stepBeastOut_80A6F78(void) {
     battleObject_stepBeastOut(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_setObjectChargeParamsFromTable_80A6FDC ── */
+/* Charge-parameter table, indexed as table[kind][variant][step]. Each entry is
+ * two u16 values (a, b). A value of 0xFF at a step marks the end of that list:
+ * the step counter in the object resets to 0 and the lookup is retried. */
+#define CHARGE_OFF_KIND      5      /* byte: first table index (x4) */
+#define CHARGE_OFF_VARIANT   4      /* byte: second table index (x4) */
+#define CHARGE_OFF_STEP      6      /* byte: index into the list (x4) */
+#define CHARGE_OFF_PARAM_A   0x24   /* word: output, param a << 16 */
+#define CHARGE_OFF_PARAM_B   0x28   /* word: output, param b << 16 */
+#define CHARGE_LIST_END      0xFF
+
+/* Loads the charge parameters for the object's current kind, variant and step
+ * into the object. If the step points at the list terminator, the step is
+ * reset to 0 and the lookup is repeated. */
+static void set_charge_params_from_table(u32 obj) {
+    for (;;) {
+        u32 kindTable = LD32(A_off_80A7010 + (LD8(obj + CHARGE_OFF_KIND) << 2));
+        u32 list = LD32(kindTable + (LD8(obj + CHARGE_OFF_VARIANT) << 2));
+        u32 entry = list + (LD8(obj + CHARGE_OFF_STEP) << 2);
+
+        u16 paramA = LD16(entry);
+        if (paramA == CHARGE_LIST_END) {
+            ST8(obj + CHARGE_OFF_STEP, 0);  /* wrap to start of list and retry */
+            continue;
+        }
+
+        u16 paramB = LD16(entry + 2);
+        ST32(obj + CHARGE_OFF_PARAM_A, (u32)paramA << 16);
+        ST32(obj + CHARGE_OFF_PARAM_B, (u32)paramB << 16);
+        return;
+    }
+}
+
+/* Entry point: r5 = battle object. No register outputs. */
+Next battle_setObjectChargeParamsFromTable_80A6FDC(void) {
+    set_charge_params_from_table(R5);
     RETURN_TO_CALLER();
 }
 

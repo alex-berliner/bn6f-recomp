@@ -3288,6 +3288,67 @@ Next sub_8133EC0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_setupChipSelectEStructs ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_setupChipSelectEStructs;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_setupChipSelectEStructs call_battle_spawnEStructRecordsFromTable_80465A0_battle_setupChipSelectEStructs(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_setupChipSelectEStructs){ R4, R5, R7 };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_battle_setupChipSelectEStructs;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_battle_setupChipSelectEStructs call_getStructFrom2008450_battle_setupChipSelectEStructs(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_battle_setupChipSelectEStructs){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3; } call_sprite_setCoordinates_result;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result call_sprite_setCoordinates(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result){ R3 };
+}
+
+/* Sprite placement for the chip-select E-structs. The first valid struct
+ * (slot 0) becomes the owner; every valid slot gets placed at (0x30, 0x58)
+ * and points its +0x14 field at the owner. */
+static void setup_chip_select_e_structs(u32 fallback_owner) {
+    u32 owner = fallback_owner;
+
+    call_battle_spawnEStructRecordsFromTable_80465A0_battle_setupChipSelectEStructs(A_byte_813313C);
+
+    for (u32 slot = 0; slot <= 2; slot++) {
+        call_getStructFrom2008450_result_battle_setupChipSelectEStructs found = call_getStructFrom2008450_battle_setupChipSelectEStructs(slot);
+        if (found.z)
+            continue;                       /* no struct in this slot */
+
+        if (slot == 0)
+            owner = found.r1;
+
+        call_sprite_setCoordinates(0x30, 0x58, found.r1);
+        ST32(found.r1 + 0x14, owner);
+    }
+}
+
+/* battle_setupChipSelectEStructs: the callees above overwrite r4-r7 in guest
+ * state; the original restores them from the stack on return, so do the same. */
+Next battle_setupChipSelectEStructs(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    setup_chip_select_e_structs(saved_r7);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnChipSelectHeaderEntries_81340DC ── */
 /* battle_spawnChipSelectHeaderEntries_81340DC: run the update routine for the data at byte_813314C, then, if
  * battle struct slot 3 currently exists, reposition its sprite to (0xC0, 3)
