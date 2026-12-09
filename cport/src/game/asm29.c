@@ -2504,6 +2504,63 @@ Next battle_beastOutCheckUnlockFlag(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_loadBeastOutFormParams ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4; } call_e_setFlagFromIndexTable_result_battle_loadBeastOutFormParams;
+/* register form: generated wrapper: e_setFlagFromIndexTable has no typed C interface yet */
+static inline call_e_setFlagFromIndexTable_result_battle_loadBeastOutFormParams call_e_setFlagFromIndexTable_battle_loadBeastOutFormParams(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(e_setFlagFromIndexTable);
+    return (call_e_setFlagFromIndexTable_result_battle_loadBeastOutFormParams){ R4 };
+}
+
+/* Offsets into the table at byte_2000EC0. These are byte arrays indexed by the
+ * object's byte at +4. */
+enum {
+    BEAST_PARAM_WORD24_TABLE = 0x0A,
+    BEAST_PARAM_BYTE7_TABLE  = 0x0E,
+    BEAST_PARAM_BYTE6_TABLE  = 0x12
+};
+
+/* register form: e_setFlagFromIndexTable must be entered with the form index in r4,
+ * which its wrapper does not set; the caller's r4 is put back afterwards.
+ * Returns the index as the callee leaves it in r4. */
+static u32 set_flag_for_form(u32 object, u32 index) {
+    u32 caller_r4 = R4;
+    R4 = index;
+    u32 index_after = call_e_setFlagFromIndexTable_battle_loadBeastOutFormParams(object).r4;
+    R4 = caller_r4;
+    return index_after;
+}
+
+/* Load the Beast Out form parameters into the object at `object` and copy
+ * three saved words into the structure at `dest`. */
+static void load_beast_out_form_params(u32 object, u32 dest) {
+    const u32 params = A_byte_2000EC0;
+    u32 index = LD8(object + 4);
+
+    ST32(object + 0x24, LD8(params + BEAST_PARAM_WORD24_TABLE + index));
+
+    u32 byte7 = LD8(params + BEAST_PARAM_BYTE7_TABLE + index);
+    ST8(object + 7, byte7);
+    if (byte7 == 0) {
+        ST8(object, 1);
+        index = set_flag_for_form(object, index);
+    }
+
+    ST8(object + 6, LD8(params + BEAST_PARAM_BYTE6_TABLE + index));
+
+    ST32(dest + 0x88, LD32(A_dword_2000F94));
+    ST32(dest + 0x8C, LD32(A_dword_2000F98));
+    ST32(dest + 0x90, LD32(A_dword_2000F9C));
+}
+
+/* battle_loadBeastOutFormParams(r5 = object, r6 = destination) */
+Next battle_loadBeastOutFormParams(void) {
+    load_beast_out_form_params(R5, R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_dispatchRunActionByState_80A6A16 ── */
 /* Table of action handlers, indexed by the byte at battle_object+8.
  * The original indexes with a byte offset, not a word index, so the
@@ -4479,6 +4536,74 @@ static void check_beast_sp_trigger(u32 toolkit)
  * → r5 r6 r10 preserved */
 Next battle_checkBeastSpTrigger_80A7BC0(void) {
     check_beast_sp_trigger(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_isInputAllowedOrBattleBusy_80A7C58 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_isInputAllowedOrBattleBusy_80A7C58;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_battle_isInputAllowedOrBattleBusy_80A7C58 call_chatbox_mask_eFlags2009F38_battle_isInputAllowedOrBattleBusy_80A7C58(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_battle_isInputAllowedOrBattleBusy_80A7C58){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_IsCutsceneScriptNonNull_result;
+/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
+static inline call_IsCutsceneScriptNonNull_result call_IsCutsceneScriptNonNull(void) {
+    GUEST_CALL(IsCutsceneScriptNonNull);
+    return (call_IsCutsceneScriptNonNull_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_owPlayer_isBusyOrCutsceneActive_809E462_result_battle_isInputAllowedOrBattleBusy_80A7C58;
+/* register form: generated wrapper: owPlayer_isBusyOrCutsceneActive_809E462 has no typed C interface yet */
+static inline call_owPlayer_isBusyOrCutsceneActive_809E462_result_battle_isInputAllowedOrBattleBusy_80A7C58 call_owPlayer_isBusyOrCutsceneActive_809E462_battle_isInputAllowedOrBattleBusy_80A7C58(void) {
+    GUEST_CALL(owPlayer_isBusyOrCutsceneActive_809E462);
+    return (call_owPlayer_isBusyOrCutsceneActive_809E462_result_battle_isInputAllowedOrBattleBusy_80A7C58){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_isInputAllowedOrBattleBusy_80A7C58;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_battle_isInputAllowedOrBattleBusy_80A7C58 call_IsScreenFadeActive_battle_isInputAllowedOrBattleBusy_80A7C58(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_battle_isInputAllowedOrBattleBusy_80A7C58){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { bool z, n; } call_owMapObject_isHoveringElevator_0809E3A2_result;
+/* register form: generated wrapper: owMapObject_isHoveringElevator_0809E3A2 has no typed C interface yet */
+static inline call_owMapObject_isHoveringElevator_0809E3A2_result call_owMapObject_isHoveringElevator_0809E3A2(void) {
+    GUEST_CALL(owMapObject_isHoveringElevator_0809E3A2);
+    return (call_owMapObject_isHoveringElevator_0809E3A2_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* battle_isInputAllowedOrBattleBusy_80A7C58 (080A7C58): is battle input blocked?
+ * Returns 1 if any check says the game is busy, else 0. The original keeps this in r4
+ * and sets the N/Z flags from it with tst; the adapter below does the same. */
+static u32 battle_input_blocked(void) {
+    /* Chatbox mask 0x80 is up. */
+    if (!call_chatbox_mask_eFlags2009F38_battle_isInputAllowedOrBattleBusy_80A7C58(0x80).z)
+        return 1;
+    /* A cutscene script is running. */
+    if (!call_IsCutsceneScriptNonNull().z)
+        return 1;
+    /* The player is busy or a cutscene is active. */
+    if (!call_owPlayer_isBusyOrCutsceneActive_809E462_battle_isInputAllowedOrBattleBusy_80A7C58().z)
+        return 1;
+    /* Screen fade check: busy when the wrapper reports Z set. */
+    if (call_IsScreenFadeActive_battle_isInputAllowedOrBattleBusy_80A7C58().z)
+        return 1;
+    /* Hovering over an elevator: busy when the wrapper reports Z set. */
+    if (call_owMapObject_isHoveringElevator_0809E3A2().z)
+        return 1;
+    return 0;
+}
+
+/* battle_isInputAllowedOrBattleBusy_80A7C58: no register inputs beyond lr.
+ * Outputs N/Z from the result, as the original's final tst r0, r0 does. */
+Next battle_isInputAllowedOrBattleBusy_80A7C58(void) {
+    u32 busy = battle_input_blocked();
+    SET_FLAGS_NZ(busy);
     RETURN_TO_CALLER();
 }
 

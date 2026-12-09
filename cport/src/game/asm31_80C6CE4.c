@@ -7420,6 +7420,28 @@ Next battle_spawnCollisionForObject_80CB0AE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_objectDestroyThunk ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result_battle_objectDestroyThunk;
+/* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
+static inline call_object_genericDestroy_result_battle_objectDestroyThunk call_object_genericDestroy_battle_objectDestroyThunk(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_genericDestroy);
+    return (call_object_genericDestroy_result_battle_objectDestroyThunk){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Destroy an object through the generic path. The object pointer in r5 is
+ * passed through, and whatever object_genericDestroy leaves in r5 is returned. */
+static u32 object_destroy_thunk(u32 object) {
+    return call_object_genericDestroy_battle_objectDestroyThunk(object).r5;
+}
+
+/* battle_objectDestroyThunk: r5 -> r5, then return to the caller via lr. */
+Next battle_objectDestroyThunk(void) {
+    R5 = object_destroy_thunk(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_0x3d_80CB900 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_t3_0x3d_80CB900;
@@ -17150,6 +17172,160 @@ static void init_battle_object(u32 obj) {
 /* battle_initObject_80DA834(r5 = battle object) -> void (outputs R0-R2, flags from battle_objectDestructOnHitPhase_80DA886) */
 Next battle_initObject_80DA834(void) {
     init_battle_object(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_objectDestructOnHitPhase_80DA886 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result_battle_objectDestructOnHitPhase_80DA886;
+/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
+static inline call_object_removeCollisionData_result_battle_objectDestructOnHitPhase_80DA886 call_object_removeCollisionData_battle_objectDestructOnHitPhase_80DA886(u32 r4, u32 r5, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(object_removeCollisionData);
+    return (call_object_removeCollisionData_result_battle_objectDestructOnHitPhase_80DA886){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_object_spawnCollisionEffect_result_battle_objectDestructOnHitPhase_80DA886;
+/* register form: generated wrapper: object_spawnCollisionEffect has no typed C interface yet */
+static inline call_object_spawnCollisionEffect_result_battle_objectDestructOnHitPhase_80DA886 call_object_spawnCollisionEffect_battle_objectDestructOnHitPhase_80DA886(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_spawnCollisionEffect);
+    return (call_object_spawnCollisionEffect_result_battle_objectDestructOnHitPhase_80DA886){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_basicHandleBattleObjectDamage_801156A_result_battle_objectDestructOnHitPhase_80DA886;
+/* register form: generated wrapper: basicHandleBattleObjectDamage_801156A has no typed C interface yet */
+static inline call_basicHandleBattleObjectDamage_801156A_result_battle_objectDestructOnHitPhase_80DA886 call_basicHandleBattleObjectDamage_801156A_battle_objectDestructOnHitPhase_80DA886(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(basicHandleBattleObjectDamage_801156A);
+    return (call_basicHandleBattleObjectDamage_801156A_result_battle_objectDestructOnHitPhase_80DA886){ R0, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_battle_isTimeStop_result_battle_objectDestructOnHitPhase_80DA886;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_battle_objectDestructOnHitPhase_80DA886 call_battle_isTimeStop_battle_objectDestructOnHitPhase_80DA886(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battle_objectDestructOnHitPhase_80DA886){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8; bool z, n, c, v; } call_object_presentCollisionData_result_battle_objectDestructOnHitPhase_80DA886;
+/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
+static inline call_object_presentCollisionData_result_battle_objectDestructOnHitPhase_80DA886 call_object_presentCollisionData_battle_objectDestructOnHitPhase_80DA886(u32 r1, u32 r5, u32 r8) {
+    R1 = r1;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(object_presentCollisionData);
+    return (call_object_presentCollisionData_result_battle_objectDestructOnHitPhase_80DA886){ R0, R1, R2, R3, R4, R5, R6, R7, R8, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_battle_objectDestructOnHitPhase_80DA886;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result_battle_objectDestructOnHitPhase_80DA886 call_spawn_t1_0x0_EffectObject_battle_objectDestructOnHitPhase_80DA886(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result_battle_objectDestructOnHitPhase_80DA886){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_objectDestructOnHitPhase_80DA886;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_objectDestructOnHitPhase_80DA886 call_PlaySoundEffect_battle_objectDestructOnHitPhase_80DA886(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_objectDestructOnHitPhase_80DA886){ R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_battle_objectDestructOnHitPhase_80DA886;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_battle_objectDestructOnHitPhase_80DA886 call_object_clearCollisionRegion_battle_objectDestructOnHitPhase_80DA886(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_battle_objectDestructOnHitPhase_80DA886){ R1 };
+}
+
+/* Object-state flags that send a hit object straight to destruction instead of its action. */
+#define COLLISION_DESTROY_FLAGS 0x3F800000u
+/* Offset of the three effect-position words inside the battle object. */
+#define OBJ_EFFECT_PARAMS 0x34u
+
+/* Calls the per-action handler at 'handler' through its code address (mov lr, pc; bx r1).
+ * The handler receives r0 = action and r5 = object. Returns the handler's r1, because
+ * presentCollisionData takes r1 as an argument. */
+/* register form: the handler is reached through a jump-table address, so r0, r1 and r5 are set by hand */
+static u32 call_action_handler_battle_objectDestructOnHitPhase_80DA886(u32 handler, u32 action, u32 object) {
+    R0 = action;
+    R1 = handler;
+    R5 = object;
+    GUEST_CALL_ADDR(handler);
+    return R1;
+}
+
+/* Plays the destroy effect, clears the collision region and marks the object destroyed. */
+static void destroy_object_on_hit(u32 object) {
+    call_spawn_t1_0x0_EffectObject_result_battle_objectDestructOnHitPhase_80DA886 effect = call_spawn_t1_0x0_EffectObject_battle_objectDestructOnHitPhase_80DA886(
+        LD32(object + OBJ_EFFECT_PARAMS),
+        LD32(object + OBJ_EFFECT_PARAMS + 4),
+        LD32(object + OBJ_EFFECT_PARAMS + 8),
+        0);
+    object = effect.r5;
+
+    call_PlaySoundEffect_result_battle_objectDestructOnHitPhase_80DA886 sound = call_PlaySoundEffect_battle_objectDestructOnHitPhase_80DA886(SOUND_UNK_85, effect.r2);
+    object = sound.r5;
+
+    call_object_clearCollisionRegion_battle_objectDestructOnHitPhase_80DA886(object);
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+}
+
+/* Handles an object that hit something: clear its collision, spawn the hit effect,
+ * apply damage, then either destroy it or run its action and present its collision. */
+static void battle_objectDestructOnHitPhase(u32 remove_r4, u32 object, u32 remove_r7, u32 present_r8) {
+    call_object_removeCollisionData_result_battle_objectDestructOnHitPhase_80DA886 removed =
+        call_object_removeCollisionData_battle_objectDestructOnHitPhase_80DA886(remove_r4, object, remove_r7);
+    object = removed.r5;
+
+    call_object_spawnCollisionEffect_result_battle_objectDestructOnHitPhase_80DA886 spawned = call_object_spawnCollisionEffect_battle_objectDestructOnHitPhase_80DA886(object);
+    object = spawned.r5;
+
+    call_basicHandleBattleObjectDamage_801156A_result_battle_objectDestructOnHitPhase_80DA886 damage =
+        call_basicHandleBattleObjectDamage_801156A_battle_objectDestructOnHitPhase_80DA886(0, spawned.r2, object);
+    object = damage.r5;
+
+    /* blt: taken when N (result negative) differs from V left by the damage call */
+    bool damage_negative = (s32)damage.r0 < 0;
+    if (damage_negative != damage.v) {
+        destroy_object_on_hit(object);
+        return;
+    }
+
+    /* Destroy instead of acting if any destroy flag is set on the collision data */
+    u32 collision_data = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 collision_flags = LD32(collision_data + oCollisionData_FlagsFromCollision);
+    if ((collision_flags & COLLISION_DESTROY_FLAGS) != 0) {
+        destroy_object_on_hit(object);
+        return;
+    }
+
+    /* Non-zero result means time stop is active: skip the action, just present collision */
+    call_battle_isTimeStop_result_battle_objectDestructOnHitPhase_80DA886 time_stop = call_battle_isTimeStop_battle_objectDestructOnHitPhase_80DA886();
+    u32 present_r1 = time_stop.r1;
+    if (time_stop.z) {
+        u32 action = LD8(object + oBattleObject_CurAction);
+        u32 handler = LD32(A_off_80DA8DC + action);
+        present_r1 = call_action_handler_battle_objectDestructOnHitPhase_80DA886(handler, action, object);
+    }
+
+    call_object_presentCollisionData_battle_objectDestructOnHitPhase_80DA886(present_r1, object, present_r8);
+}
+
+Next battle_objectDestructOnHitPhase_80DA886(void) {
+    battle_objectDestructOnHitPhase(R4, R5, R7, R8);
     RETURN_TO_CALLER();
 }
 

@@ -5136,6 +5136,66 @@ Next battle_checkAnyHitFlag(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_objectCleanupExtraAllocsAndDispatch ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_80D1EE8 has no typed C interface yet */
+static inline void call_sub_80D1EE8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_80D1EE8);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectCleanupExtraAllocsAndDispatch;
+/* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
+static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectCleanupExtraAllocsAndDispatch call_battle_objectUpdateDispatchPhase_80165C2_battle_objectCleanupExtraAllocsAndDispatch(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectCleanupExtraAllocsAndDispatch){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Battle object cleanup: when the object is in phase 0, free its three optional
+ * extra allocations (ExtraVars +8, +0xC, +0x10) that are non-null, then always
+ * run the phase dispatcher. */
+
+/* Frees one extra allocation through sub_80D1EE8, skipping null pointers. */
+static void free_extra_alloc_if_set(u32 alloc) {
+    if (alloc != 0)
+        call_sub_80D1EE8(alloc);
+}
+
+/* Cleanup runs only in phase 0; the dispatcher call is made by the caller. */
+static void battle_objectCleanupExtraAllocs(u32 object) {
+    if (LD8(object + oBattleObject_CurPhase) != 0)
+        return;
+    free_extra_alloc_if_set(LD32(object + (oBattleObject_ExtraVars + 0x8)));
+    free_extra_alloc_if_set(LD32(object + (oBattleObject_ExtraVars + 0xC)));
+    free_extra_alloc_if_set(LD32(object + (oBattleObject_ExtraVars + 0x10)));
+}
+
+/* Passes the entry values of r2-r12 (except r10, which stays as on entry) to the
+ * dispatcher. Assumes the cleanup calls leave r2-r4, r6-r9, r11 and r12 unchanged;
+ * if sub_80D1EE8 is found to clobber any of them, this needs revisiting. */
+static void battle_objectCleanupAndDispatch(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6,
+                                            u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    battle_objectCleanupExtraAllocs(r5);
+    call_battle_objectUpdateDispatchPhase_80165C2_battle_objectCleanupExtraAllocsAndDispatch(r2, r3, r4, r5, r6, r7, r8, r9, r11, r12);
+}
+
+/* battle_objectCleanupExtraAllocsAndDispatch at 0x08112A1E.
+ * Outputs are whatever the dispatcher call leaves in the guest registers. */
+Next battle_objectCleanupExtraAllocsAndDispatch(void) {
+    battle_objectCleanupAndDispatch(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
 /* ── snakearm_dispatchScriptStep ── */
 /* SnakeArm boss AI: dispatch one step of the boss script through a jump table.
  *
@@ -5462,6 +5522,99 @@ Next ai_attackStepChooseFrontPanel(void) {
     ai_panel_result res = ai_attack_tick(R5, R7, R1, R5);
     R1 = res.r1;
     R5 = res.r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_initBeastOutAttack_8112E34 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r5, r6, r7; } call_battle_spawnOwnedObject54_result_battle_initBeastOutAttack_8112E34;
+/* register form: generated wrapper: battle_spawnOwnedObject54 has no typed C interface yet */
+static inline call_battle_spawnOwnedObject54_result_battle_initBeastOutAttack_8112E34 call_battle_spawnOwnedObject54_battle_initBeastOutAttack_8112E34(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_spawnOwnedObject54);
+    return (call_battle_spawnOwnedObject54_result_battle_initBeastOutAttack_8112E34){ R0, R3, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: battle_SetObjectExtraFlag14_80C4086 has no typed C interface yet */
+static inline void call_battle_SetObjectExtraFlag14_80C4086(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_SetObjectExtraFlag14_80C4086);
+}
+
+typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_initBeastOutAttack_8112E34;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_battle_initBeastOutAttack_8112E34 call_object_getFrontDirection_battle_initBeastOutAttack_8112E34(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_battle_initBeastOutAttack_8112E34){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_object_setCounterTime_result_battle_initBeastOutAttack_8112E34;
+/* register form: generated wrapper: object_setCounterTime has no typed C interface yet */
+static inline call_object_setCounterTime_result_battle_initBeastOutAttack_8112E34 call_object_setCounterTime_battle_initBeastOutAttack_8112E34(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setCounterTime);
+    return (call_object_setCounterTime_result_battle_initBeastOutAttack_8112E34){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Spawn parameter loaded from the literal pool at dword_8113074 (bn6f). */
+#define BEAST_OUT_SPAWN_PARAM 0x12810
+#define BEAST_OUT_COUNTER_FRAMES 0x1E
+
+/* Registers the function leaves behind: r1 and r3 from the counter call, r5 is the actor. */
+typedef struct {
+    u32 r1;
+    u32 r3;
+    u32 r5;
+} BeastOutAttackRegs;
+
+/* Starts the beast-out attack when the actor has a related object 1.
+ * If the related pointer is zero, the hit element is set to 0x0C instead.
+ * Any other value leaves the attack state unchanged. */
+static BeastOutAttackRegs init_beast_out_attack(u32 actor, u32 ai_vars, u32 r1_in, u32 r3_in) {
+    BeastOutAttackRegs out = { r1_in, r3_in, actor };
+    u32 related = LD32(actor + oBattleObject_RelatedObject1Ptr);
+
+    if (related == 1) {
+        /* Switch the actor to the beast-out animation and clear the panel callback. */
+        ST8(actor + oBattleObject_CurAnim, 2);
+        ST32(ai_vars + oAIAttackVars_PanelChooseCallback, 0);
+
+        /* Spawn the beast object and remember it for later steps. */
+        u32 beast = call_battle_spawnOwnedObject54_battle_initBeastOutAttack_8112E34(0, 0, 0, 0, BEAST_OUT_SPAWN_PARAM, actor).r0;
+        ST32(ai_vars + oAIAttackVars_ScratchVar, beast);
+        call_battle_SetObjectExtraFlag14_80C4086(beast);
+
+        /* Timer = sub-step index * 10. */
+        u8 sub_step = LD8(ai_vars + oAIAttackVars_SubStepIndex);
+        ST16(beast + oBattleObject_Timer, (u16)(sub_step * 10));
+
+        /* Record the facing direction and start the counter. */
+        u32 front = call_object_getFrontDirection_battle_initBeastOutAttack_8112E34(actor).r0;
+        ST32(ai_vars + oAIAttackVars_AiAttackParam, front);
+
+        call_object_setCounterTime_battle_initBeastOutAttack_8112E34(BEAST_OUT_COUNTER_FRAMES, actor);
+        ST16(ai_vars + oAIAttackVars_HitElement, 8);
+    } else if (related == 0) {
+        ST16(ai_vars + oAIAttackVars_HitElement, 0xC);
+    }
+
+    return out;
+}
+
+/* battle_initBeastOutAttack_8112E34: r5 = actor, r7 = AI attack vars.
+ * Outputs r1, r3 (passed through on the non-spawn paths) and r5. */
+Next battle_initBeastOutAttack_8112E34(void) {
+    BeastOutAttackRegs out = init_beast_out_attack(R5, R7, R1, R3);
+    R1 = out.r1;
+    R3 = out.r3;
+    R5 = out.r5;
     RETURN_TO_CALLER();
 }
 
@@ -11081,6 +11234,100 @@ static u32 set_flag_byte_true(u32 addr) {
 Next setFlagByteTrue_8118424(void) {
     R0 = set_flag_byte_true(R5);
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_initBeastOutForm ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r7; } call_sprite_setAlpha_8002c7a_result;
+/* register form: generated wrapper: sprite_setAlpha_8002c7a has no typed C interface yet */
+static inline call_sprite_setAlpha_8002c7a_result call_sprite_setAlpha_8002c7a(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAlpha_8002c7a);
+    return (call_sprite_setAlpha_8002c7a_result){ R1, R2, R7 };
+}
+
+typedef struct { u32 r3; } call_sprite_zeroColorShader_result;
+/* register form: generated wrapper: sprite_zeroColorShader has no typed C interface yet */
+static inline call_sprite_zeroColorShader_result call_sprite_zeroColorShader(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_zeroColorShader);
+    return (call_sprite_zeroColorShader_result){ R3 };
+}
+
+typedef struct { u32 r4, r5, r6; } call_battle_beastOutScrollStep_result;
+/* register form: generated wrapper: battle_beastOutScrollStep has no typed C interface yet */
+static inline call_battle_beastOutScrollStep_result call_battle_beastOutScrollStep(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_beastOutScrollStep);
+    return (call_battle_beastOutScrollStep_result){ R4, R5, R6 };
+}
+
+/* register form: generated wrapper: battleObject_setPaletteFromOffsetTable_81185E4 has no typed C interface yet */
+static inline void call_battleObject_setPaletteFromOffsetTable_81185E4(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battleObject_setPaletteFromOffsetTable_81185E4);
+}
+
+typedef struct { u32 r5, r6, r10, r11; } call_battle_beastSpBuildSpriteMaskFromFlagTable_result;
+/* register form: generated wrapper: battle_beastSpBuildSpriteMaskFromFlagTable has no typed C interface yet */
+static inline call_battle_beastSpBuildSpriteMaskFromFlagTable_result call_battle_beastSpBuildSpriteMaskFromFlagTable(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_beastSpBuildSpriteMaskFromFlagTable);
+    return (call_battle_beastSpBuildSpriteMaskFromFlagTable_result){ R5, R6, R10, R11 };
+}
+
+/* battle_initBeastOutForm: sets up a battle object for the beast-out form.
+ * Sprite attributes are updated and the scroll, palette and sprite-mask steps
+ * run in order. The scroll step can change the object pointer and aux value,
+ * so the later steps use its returned values. */
+typedef struct {
+    u32 r5, r6, r10, r11;
+} BeastOutRegs;
+
+static BeastOutRegs init_beast_out_form(u32 object, u32 aux) {
+    /* Form 0x23 if flag 0x80 is set, otherwise 1 */
+    u8 form = 1;
+    if (call_chatbox_mask_eFlags2009F38(0x80).z)
+        form = 0x23;
+    ST8(object, form);
+    ST8(object + 0xC, 0);
+
+    call_sprite_setAlpha_8002c7a(0xA, object);
+    call_sprite_zeroColorShader(object);
+
+    /* The scroll step may change the object pointer and aux value */
+    call_battle_beastOutScrollStep_result scroll = call_battle_beastOutScrollStep(object, aux);
+    object = scroll.r5;
+    aux = scroll.r6;
+
+    call_battleObject_setPaletteFromOffsetTable_81185E4(object, aux);
+
+    call_battle_beastSpBuildSpriteMaskFromFlagTable_result mask =
+        call_battle_beastSpBuildSpriteMaskFromFlagTable(object, aux);
+    BeastOutRegs out = { mask.r5, mask.r6, mask.r10, mask.r11 };
+    return out;
+}
+
+/* battle_initBeastOutForm(r5 = object, r6 = aux) -> r5 r6 r10 r11 */
+Next battle_initBeastOutForm(void) {
+    BeastOutRegs out = init_beast_out_form(R5, R6);
+    R5 = out.r5;
+    R6 = out.r6;
+    R10 = out.r10;
+    R11 = out.r11;
     RETURN_TO_CALLER();
 }
 

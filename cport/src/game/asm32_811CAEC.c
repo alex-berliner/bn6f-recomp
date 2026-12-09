@@ -4595,6 +4595,83 @@ Next battle_buildChipFolderOamPack_81203E4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_loadChipIconSlots_8120458 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_ZeroFillByHalfword_result_battle_loadChipIconSlots_8120458;
+/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
+static inline call_ZeroFillByHalfword_result_battle_loadChipIconSlots_8120458 call_ZeroFillByHalfword_battle_loadChipIconSlots_8120458(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByHalfword);
+    return (call_ZeroFillByHalfword_result_battle_loadChipIconSlots_8120458){ R3 };
+}
+
+typedef struct { u32 r0; } call_getChip8021DA8_result_battle_loadChipIconSlots_8120458;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_battle_loadChipIconSlots_8120458 call_getChip8021DA8_battle_loadChipIconSlots_8120458(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_battle_loadChipIconSlots_8120458){ R0 };
+}
+
+/* battle_loadChipIconSlots_8120458: fills a table of 4-byte slot entries.
+ * Each entry holds two halfword tile numbers. A slot whose chip icon is
+ * unknown gets zeros. The loop always runs at least once, as in the original. */
+
+/* True if chip_id is one of the four bytes at icon_table. */
+static bool chip_icon_is_listed(u32 icon_table, u32 chip_id) {
+    for (u32 k = 0; k < 4; k++) {
+        if (LD8(icon_table + k) == chip_id)
+            return true;
+    }
+    return false;
+}
+
+/* bank:      slot bank index (each object is 0x20 bytes)
+ * slot_base: byte offset of the first object within the bank
+ * table:     destination table, cleared first
+ * count:     number of slots to process */
+static void load_chip_icon_slots(u32 bank, u32 slot_base, u32 table, s32 count) {
+    /* The clear routine returns r3, which becomes the palette base. */
+    u32 palette_base = call_ZeroFillByHalfword_battle_loadChipIconSlots_8120458(table, 0xE).r3;
+    u32 slot = bank * 0x20 + slot_base;
+    u32 i = 0;
+
+    do {
+        u32 icon = LD16(slot + 0x1C);     /* icon word of this object */
+        u32 chip_index = icon >> 7;
+        u32 chip_id = icon & 0x7F;
+        u32 entry = table + i * 4;
+        bool listed = false;
+
+        if (chip_index != 0) {
+            u32 icon_table = call_getChip8021DA8_battle_loadChipIconSlots_8120458(chip_index).r0;
+            listed = chip_icon_is_listed(icon_table, chip_id);
+        }
+
+        if (listed) {
+            /* Two consecutive tile numbers for the chip's icon. */
+            u32 tile = palette_base + chip_id * 2;
+            ST16(entry, (u16)tile);
+            ST16(entry + 2, (u16)(tile + 1));
+        } else {
+            ST16(entry, 0);
+            ST16(entry + 2, 0);
+        }
+
+        slot += 0x20;
+        i++;
+    } while ((s32)i < count);
+}
+
+/* Entry point: r0 bank, r1 slot_base, r2 table, r5 count.
+ * r7 is restored from the stack on return, so the caller's r7 is kept
+ * and nothing is written to it here. */
+Next battle_loadChipIconSlots_8120458(void) {
+    load_chip_icon_slots(R0, R1, R2, (s32)R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_fillChipPackEntries_81204C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_getChip8021DA8_result_battle_fillChipPackEntries_81204C4;

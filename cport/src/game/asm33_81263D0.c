@@ -1258,6 +1258,49 @@ Next battle_cursorMoveAndDispatchNext_8126E10(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_markSuspendDuringFade ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_IsScreenFadeActive_result_battle_markSuspendDuringFade;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_battle_markSuspendDuringFade call_IsScreenFadeActive_battle_markSuspendDuringFade(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_battle_markSuspendDuringFade){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_dispatchNextCmd_81272C4_result_battle_markSuspendDuringFade;
+/* register form: generated wrapper: battle_dispatchNextCmd_81272C4 has no typed C interface yet */
+static inline call_battle_dispatchNextCmd_81272C4_result_battle_markSuspendDuringFade call_battle_dispatchNextCmd_81272C4_battle_markSuspendDuringFade(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_dispatchNextCmd_81272C4);
+    return (call_battle_dispatchNextCmd_81272C4_result_battle_markSuspendDuringFade){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_markSuspendDuringFade: when no screen fade is running (the original's
+ * beq skips the block when Z is set), set the suspend bit in the object's status
+ * word and set its state byte to 8. Then dispatch the next command.
+ * Returns the r5 that battle_dispatchNextCmd_81272C4 leaves behind. */
+#define OBJ_STATUS_WORD   0xC   /* u32 status flags of the battle object */
+#define OBJ_STATE_BYTE    0x1   /* u8 state of the battle object */
+#define STATUS_SUSPEND    0x1u  /* bit set while suspended during a fade */
+#define STATE_SUSPENDED   8u
+
+static u32 mark_suspend_during_fade(u32 obj) {
+    call_IsScreenFadeActive_result_battle_markSuspendDuringFade fade = call_IsScreenFadeActive_battle_markSuspendDuringFade();
+
+    if (!fade.z) {
+        ST32(obj + OBJ_STATUS_WORD, LD32(obj + OBJ_STATUS_WORD) | STATUS_SUSPEND);
+        ST8(obj + OBJ_STATE_BYTE, STATE_SUSPENDED);
+    }
+
+    return call_battle_dispatchNextCmd_81272C4_battle_markSuspendDuringFade(obj).r5;
+}
+
+/* battle_markSuspendDuringFade(r5 = object) -> r5 */
+Next battle_markSuspendDuringFade(void) {
+    R5 = mark_suspend_during_fade(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── pet_menuScreenTick_8126FF0 ── */
 /* register form: calls entity_runAllUpdateHandlers_80465BC outside this file, which has no typed C interface yet */
 static void run_all_entity_updates(void) {
@@ -1525,6 +1568,91 @@ static void build_dispatch_table_and_init(void) {
  * text-script/decompression tables used by the title screens. */
 Next initTitleScreens_81270D0(void) {
     build_dispatch_table_and_init();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_menuOpenScreenFade ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_menuOpenScreenFade;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_battle_menuOpenScreenFade call_chatbox_mask_eFlags2009F38_battle_menuOpenScreenFade(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_battle_menuOpenScreenFade){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result){ R0, R3 };
+}
+
+typedef struct { u32 r5; } call_SetScreenFade_result_battle_menuOpenScreenFade;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_battle_menuOpenScreenFade call_SetScreenFade_battle_menuOpenScreenFade(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_battle_menuOpenScreenFade){ R5 };
+}
+
+typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result;
+/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
+static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C(void) {
+    GUEST_CALL(chatbox_GetState_8045F4C);
+    return (call_chatbox_GetState_8045F4C_result){ R0 };
+}
+
+/* TestEventFlagFromImmediate with r0 = 0 (the movflag macro): true when the flag is set. */
+static bool event_flag_set_battle_menuOpenScreenFade(u32 flag) {
+    return !call_TestEventFlagFromImmediate(0, flag).z;
+}
+
+/* Sets up the battle menu screen fade and writes the fade mode byte at status_ptr + 2.
+ * Returns 1 when the fade was set up, 0 when the chatbox check fails (nothing is written). */
+static u32 battle_menu_open_fade(u32 status_ptr) {
+    if (call_chatbox_mask_eFlags2009F38_battle_menuOpenScreenFade(0x20).z)
+        return 0;
+
+    /* Bit 0: EVENT_F2 is set. Bit 1: EVENT_F7 is set. */
+    u32 fade_flags = 0;
+    if (event_flag_set_battle_menuOpenScreenFade(0xF2))
+        fade_flags |= 1;
+    if (event_flag_set_battle_menuOpenScreenFade(0xF7))
+        fade_flags |= 2;
+
+    if (fade_flags == 3) {
+        /* Both events set: the fade mode depends on the current PET navi. */
+        if (call_GetCurPETNavi().r0 != 0) {
+            call_SetScreenFade_battle_menuOpenScreenFade(0xC, 0xC);
+            ST8(status_ptr + 2, 0xC);
+            return 1;
+        }
+        fade_flags = call_chatbox_GetState_8045F4C().r0 + 1;
+    }
+
+    call_SetScreenFade_battle_menuOpenScreenFade(0xC, 0xC);
+    if (fade_flags == 1)
+        ST8(status_ptr + 2, 8);
+    else
+        ST8(status_ptr + 2, 0xC);
+    return 1;
+}
+
+/* sub_8127264(r5 = status pointer) -> r0 = result, nz from r0 */
+Next battle_menuOpenScreenFade(void) {
+    R0 = battle_menu_open_fade(R5);
+    SET_FLAGS_NZ(R0);  /* r4-r7 are restored by the original's pop, so they are left alone */
     RETURN_TO_CALLER();
 }
 

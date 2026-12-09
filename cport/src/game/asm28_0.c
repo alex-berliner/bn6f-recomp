@@ -567,6 +567,247 @@ Next camera_followOverworldPlayer(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_lotteryStep_809AB20 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_battle_lotteryStep_809AB20;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_battle_lotteryStep_809AB20 call_TestEventFlagFromImmediate_battle_lotteryStep_809AB20(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_battle_lotteryStep_809AB20){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_chatbox_runScript_result;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_lotteryStep_809AB20;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_battle_lotteryStep_809AB20 call_chatbox_mask_eFlags2009F38_battle_lotteryStep_809AB20(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_battle_lotteryStep_809AB20){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline void call_CopyWords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r7; } call_ow_checkSecretCode_result;
+/* register form: generated wrapper: ow_checkSecretCode has no typed C interface yet */
+static inline call_ow_checkSecretCode_result call_ow_checkSecretCode(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ow_checkSecretCode);
+    return (call_ow_checkSecretCode_result){ R0, R1, R2, R3, R4, R5, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_GiveChips_result;
+/* register form: generated wrapper: GiveChips has no typed C interface yet */
+static inline call_GiveChips_result call_GiveChips(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(GiveChips);
+    return (call_GiveChips_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_decompAndCopyData_result;
+/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
+static inline call_decompAndCopyData_result call_decompAndCopyData(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(decompAndCopyData);
+    return (call_decompAndCopyData_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_GiveItem_result;
+/* register form: generated wrapper: GiveItem has no typed C interface yet */
+static inline call_GiveItem_result call_GiveItem(u32 r0, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(GiveItem);
+    return (call_GiveItem_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r5; } call_get_valueFromIdPairTable_result;
+/* register form: generated wrapper: get_valueFromIdPairTable has no typed C interface yet */
+static inline call_get_valueFromIdPairTable_result call_get_valueFromIdPairTable(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(get_valueFromIdPairTable);
+    return (call_get_valueFromIdPairTable_result){ R0, R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_GiveNaviCustPrograms_result;
+/* register form: generated wrapper: GiveNaviCustPrograms has no typed C interface yet */
+static inline call_GiveNaviCustPrograms_result call_GiveNaviCustPrograms(u32 r0, u32 r1, u32 r2, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(GiveNaviCustPrograms);
+    return (call_GiveNaviCustPrograms_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Fields of the lottery state object (r5). */
+#define LOTTERY_SUBSTEP       0x05
+#define LOTTERY_TIMER         0x06
+#define LOTTERY_STATE         0x08
+#define LOTTERY_PRIZE_MESSAGE 0x74
+#define LOTTERY_CODE_INFO     0x78
+#define LOTTERY_CHIP_ID       0x7C
+#define LOTTERY_CHIP_CODE     0x80
+#define LOTTERY_COUNTDOWN     0x84
+
+#define CHATBOX_ENTERED_CODE  0x4C   /* two words typed by the player */
+#define JOYPAD_PRESSED        0x02
+#define JOYPAD_B_BUTTON       0x02
+
+enum { CODE_WINS = 1, CODE_ALTERNATE_REPLY = 2 };
+enum { PRIZE_KEY_ITEM = 1, PRIZE_ITEM = 2, PRIZE_NAVICUST_PROGRAM = 3 };  /* otherwise: a chip */
+
+typedef struct {
+    u32 waiting;   /* 1 while still waiting for input, 0 once cancelled or checked */
+    u32 r1;        /* value left in r1 for the caller */
+} LotteryResult;
+
+/* register form: the entered code is copied to a stack buffer whose guest address is passed on */
+static call_ow_checkSecretCode_result check_entered_code(u32 entered_code) {
+    SP -= 8;
+    call_CopyWords(entered_code, SP, 8);
+    call_ow_checkSecretCode_result result = call_ow_checkSecretCode(SP);
+    SP += 8;
+    return result;
+}
+
+/* Show a lottery message; the entry is then finished. */
+static LotteryResult finish_with_script(u32 archive, u32 script) {
+    LotteryResult result;
+    result.r1 = call_chatbox_runScript(archive, script).r1;
+    result.waiting = 0;
+    return result;
+}
+
+/* One frame of the lottery number entry. */
+static LotteryResult lottery_step(u32 lottery, u32 toolkit, u32 sound_r2,
+                                  u32 r9, u32 r11, u32 r12) {
+    /* With event flag 1725 set, B cancels the entry. */
+    call_TestEventFlagFromImmediate_result_battle_lotteryStep_809AB20 cancel_flag = call_TestEventFlagFromImmediate_battle_lotteryStep_809AB20(0x17, 0x25);
+    u32 leftover_r1 = cancel_flag.r1;
+
+    if (!cancel_flag.z) {
+        u32 countdown = LD32(lottery + LOTTERY_COUNTDOWN);
+        if (countdown != 0)
+            ST32(lottery + LOTTERY_COUNTDOWN, countdown - 1);
+
+        u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+        leftover_r1 = LD8(joypad + JOYPAD_PRESSED) & JOYPAD_B_BUTTON;
+        if (leftover_r1 != 0) {
+            ST8(lottery + LOTTERY_STATE, 4);
+            call_PlaySoundEffect(SOUND_UNSELECT_68, sound_r2);
+            return finish_with_script(A_eTextScript2033404, 0xB);
+        }
+    }
+
+    /* Wait until the chatbox reports that the code has been entered. */
+    if (call_chatbox_mask_eFlags2009F38_battle_lotteryStep_809AB20(8).z) {
+        LotteryResult still_waiting = { 1, leftover_r1 };
+        return still_waiting;
+    }
+
+    call_ow_checkSecretCode_result code =
+        check_entered_code(LD32(toolkit + oToolkit_ChatboxPtr) + CHATBOX_ENTERED_CODE);
+    ST32(lottery + LOTTERY_CODE_INFO, code.r4);
+
+    if (code.r0 == CODE_ALTERNATE_REPLY) {
+        LotteryResult result = finish_with_script(A_eTextScript2033404, 0x14);
+        ST8(lottery + LOTTERY_STATE, 1);
+        return result;
+    }
+    if (code.r0 != CODE_WINS) {
+        LotteryResult result = finish_with_script(A_eTextScript2033404, 0xD);
+        ST8(lottery + LOTTERY_STATE, 1);
+        return result;
+    }
+
+    /* Winning code: hand out the prize. */
+    u32 prize_type = code.r1;
+    u32 prize_id = code.r2;
+    u32 prize_variant = code.r3;
+    u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
+    ST32(chatbox + CHATBOX_ENTERED_CODE, prize_id);
+    ST32(chatbox + CHATBOX_ENTERED_CODE + 4, prize_variant);
+
+    u32 message;
+    u32 next_state = 3;
+
+    if (prize_type == PRIZE_KEY_ITEM) {
+        call_GiveItem(prize_id, 1, code.r5, code.r7, r9, r11, r12);
+        message = call_get_valueFromIdPairTable(prize_id).r0;
+    } else if (prize_type == PRIZE_ITEM) {
+        if (call_GiveItem(prize_id, 1, code.r5, code.r7, r9, r11, r12).r0 == 0) {
+            message = 0x11;
+        } else {
+            message = 0x12;
+            next_state = 0;
+        }
+    } else if (prize_type == PRIZE_NAVICUST_PROGRAM) {
+        ST32(chatbox + CHATBOX_ENTERED_CODE, prize_id);
+        call_GiveNaviCustPrograms(prize_id, prize_variant, 1, code.r5, code.r7, r9, r11, r12);
+        message = 0x13;
+    } else {
+        ST32(lottery + LOTTERY_CHIP_ID, prize_id);
+        ST32(lottery + LOTTERY_CHIP_CODE, prize_variant);
+        ST16(lottery + LOTTERY_TIMER, 0);
+        ST8(lottery + LOTTERY_SUBSTEP, 0);
+        call_GiveChips(prize_id, prize_variant, 1);
+        call_decompAndCopyData(A_dword_809AC2C);   /* load the chip prize graphics */
+        message = 0xF;
+    }
+
+    ST32(lottery + LOTTERY_PRIZE_MESSAGE, message);
+    ST8(lottery + LOTTERY_STATE, next_state);
+    return finish_with_script(A_TextScriptLottery86C67E4, 0xE);
+}
+
+/* battle_lotteryStep_809AB20(r5 = lottery state) -> Z set when the entry is finished */
+Next battle_lotteryStep_809AB20(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
+    LotteryResult result = lottery_step(R5, R10, R2, R9, R11, R12);
+    R1 = result.r1;
+    SET_FLAGS_NZ(result.waiting);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── pet_exitToPetMenuReturnZero_809ADA8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; } call_pet_returnToPetMenu_result;

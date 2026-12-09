@@ -869,6 +869,105 @@ Next battle_waitLinkSync_8009478(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_initFadeToBattleResult_80094DA ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_battle_countOpponentActorsWithNameIdInRange_800A7A6_result;
+/* register form: generated wrapper: battle_countOpponentActorsWithNameIdInRange_800A7A6 has no typed C interface yet */
+static inline call_battle_countOpponentActorsWithNameIdInRange_800A7A6_result call_battle_countOpponentActorsWithNameIdInRange_800A7A6(u32 r1, u32 r2) {
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battle_countOpponentActorsWithNameIdInRange_800A7A6);
+    return (call_battle_countOpponentActorsWithNameIdInRange_800A7A6_result){ R0, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r2; } call_battle_getStateByteNibbles_800A832_result;
+/* register form: generated wrapper: battle_getStateByteNibbles_800A832 has no typed C interface yet */
+static inline call_battle_getStateByteNibbles_800A832_result call_battle_getStateByteNibbles_800A832(void) {
+    GUEST_CALL(battle_getStateByteNibbles_800A832);
+    return (call_battle_getStateByteNibbles_800A832_result){ R0, R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_battle_initFadeToBattleResult_80094DA;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_battle_initFadeToBattleResult_80094DA call_SetScreenFade_battle_initFadeToBattleResult_80094DA(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_battle_initFadeToBattleResult_80094DA){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_initFadeToBattleResult_80094DA;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_battle_initFadeToBattleResult_80094DA call_IsScreenFadeActive_battle_initFadeToBattleResult_80094DA(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_battle_initFadeToBattleResult_80094DA){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; bool c, v; } call_musicGameState_8000784_result_battle_initFadeToBattleResult_80094DA;
+/* register form: generated wrapper: musicGameState_8000784 has no typed C interface yet */
+static inline call_musicGameState_8000784_result_battle_initFadeToBattleResult_80094DA call_musicGameState_8000784_battle_initFadeToBattleResult_80094DA(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(musicGameState_8000784);
+    return (call_musicGameState_8000784_result_battle_initFadeToBattleResult_80094DA){ R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_FreeAllObjectsOfSpecifiedTypes_result_battle_initFadeToBattleResult_80094DA;
+/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
+static inline call_FreeAllObjectsOfSpecifiedTypes_result_battle_initFadeToBattleResult_80094DA call_FreeAllObjectsOfSpecifiedTypes_battle_initFadeToBattleResult_80094DA(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
+    return (call_FreeAllObjectsOfSpecifiedTypes_result_battle_initFadeToBattleResult_80094DA){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Battle init sub-phase: while SubPhaseInitFlag is 0, pick a fade style from
+ * the opponent-actor check, start the fade, and set the flag to 4. Once the
+ * flag is set, wait for the fade to finish, run the music and object
+ * teardown, then advance the battle state to 8.
+ *
+ * Several callees also return r5, and the original reads r5 after each call,
+ * so the stores below use the r5 each callee left behind. */
+static void battle_initFadeToBattleResult_logic(u32 battle_state, u32 r2_in) {
+    if (LD8(battle_state + oBattleState_SubPhaseInitFlag) == 0) {
+        call_battle_countOpponentActorsWithNameIdInRange_800A7A6_result matches;
+        call_battle_getStateByteNibbles_800A832_result nibbles;
+        call_SetScreenFade_result_battle_initFadeToBattleResult_80094DA fade;
+        u32 fade_style = 0xC;
+
+        matches = call_battle_countOpponentActorsWithNameIdInRange_800A7A6(0x173, 0x17E);
+        if (matches.r0 != 0) {
+            nibbles = call_battle_getStateByteNibbles_800A832();
+            if (nibbles.r0 == 1)
+                fade_style = 4;
+        }
+
+        fade = call_SetScreenFade_battle_initFadeToBattleResult_80094DA(fade_style, 0x10);
+        ST8(fade.r5 + oBattleState_SubPhaseInitFlag, 4);
+    } else {
+        call_IsScreenFadeActive_result_battle_initFadeToBattleResult_80094DA screen;
+        call_musicGameState_8000784_result_battle_initFadeToBattleResult_80094DA music;
+        call_FreeAllObjectsOfSpecifiedTypes_result_battle_initFadeToBattleResult_80094DA freed;
+
+        screen = call_IsScreenFadeActive_battle_initFadeToBattleResult_80094DA();
+        if (screen.z)
+            return;   /* fade not finished yet */
+
+        music = call_musicGameState_8000784_battle_initFadeToBattleResult_80094DA(screen.r0, r2_in);
+        freed = call_FreeAllObjectsOfSpecifiedTypes_battle_initFadeToBattleResult_80094DA(0x1A, music.r4, music.r5, music.r6, music.r7);
+        ST32(freed.r5 + oBattleState_Index_00, 8);
+    }
+}
+
+/* r5 = battle state pointer, r2 is passed through to musicGameState. */
+Next battle_initFadeToBattleResult_80094DA(void) {
+    battle_initFadeToBattleResult_logic(R5, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_dadCybeastTutStep_8009552 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result;
@@ -1767,6 +1866,69 @@ Next battle_checkNaviFreeze_800A1D0(void) {
     R0 = res.active;
     R1 = res.mask;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_isCustGaugeFull_800A21C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_battle_isTimeStop_result_battle_isCustGaugeFull_800A21C;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_battle_isCustGaugeFull_800A21C call_battle_isTimeStop_battle_isCustGaugeFull_800A21C(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battle_isCustGaugeFull_800A21C){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_battle_isCustGaugeFull_800A21C;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_battle_isCustGaugeFull_800A21C call_battle_isBattleOver_battle_isCustGaugeFull_800A21C(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_battle_isCustGaugeFull_800A21C){ R0, R1, R3 };
+}
+
+/* register form: generated wrapper: GetCustGauge has no typed C interface yet */
+static inline u32 call_GetCustGauge(void) {
+    GUEST_CALL(GetCustGauge);
+    return R0;
+}
+
+/* battle_isCustGaugeFull_800A21C: returns 1 in r0 when the Cust gauge is full
+ * (GetCustGauge == 0x4000) and no time stop or battle end is in effect, else 0.
+ * r1 is 0x4000 once the gauge is read. On early exits it keeps the value the
+ * last callee left in r1. */
+#define CUST_GAUGE_FULL_VALUE 0x4000
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+} cust_gauge_check;
+
+static cust_gauge_check check_cust_gauge_full(void) {
+    call_battle_isTimeStop_result_battle_isCustGaugeFull_800A21C stop = call_battle_isTimeStop_battle_isCustGaugeFull_800A21C();
+    if (!stop.z) {                              /* time stop active: not full */
+        return (cust_gauge_check){0, stop.r1};
+    }
+
+    call_battle_isBattleOver_result_battle_isCustGaugeFull_800A21C over = call_battle_isBattleOver_battle_isCustGaugeFull_800A21C();
+    if (over.r0 != 0) {                         /* battle is over: not full */
+        return (cust_gauge_check){0, over.r1};
+    }
+
+    u32 gauge = call_GetCustGauge();
+    cust_gauge_check res;
+    if (gauge == CUST_GAUGE_FULL_VALUE) {
+        res.r0 = 1;
+    } else {
+        res.r0 = 0;
+    }
+    res.r1 = CUST_GAUGE_FULL_VALUE;
+    return res;
+}
+
+/* battle_isCustGaugeFull_800A21C(-> r0 r1 r3 lr) */
+Next battle_isCustGaugeFull_800A21C(void) {
+    cust_gauge_check res = check_cust_gauge_full();
+    R0 = res.r0;
+    R1 = res.r1;
     RETURN_TO_CALLER();
 }
 

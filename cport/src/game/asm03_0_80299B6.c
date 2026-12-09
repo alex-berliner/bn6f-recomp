@@ -1839,6 +1839,93 @@ Next expireBattleFlag_802A646(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_initChipSelect_802BD60 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_battle_getStateTableEntryPtr_802C8EA_result;
+/* register form: generated wrapper: battle_getStateTableEntryPtr_802C8EA has no typed C interface yet */
+static inline call_battle_getStateTableEntryPtr_802C8EA_result call_battle_getStateTableEntryPtr_802C8EA(void) {
+    GUEST_CALL(battle_getStateTableEntryPtr_802C8EA);
+    return (call_battle_getStateTableEntryPtr_802C8EA_result){ R0, R2 };
+}
+
+typedef struct { u32 r2, r3, r4, r6, r7; } call_CopyBackgroundTiles_result_battle_initChipSelect_802BD60;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_battle_initChipSelect_802BD60 call_CopyBackgroundTiles_battle_initChipSelect_802BD60(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_battle_initChipSelect_802BD60){ R2, R3, R4, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_chipSelect_handleUpDownInput_802C460_result;
+/* register form: generated wrapper: battle_chipSelect_handleUpDownInput_802C460 has no typed C interface yet */
+static inline call_battle_chipSelect_handleUpDownInput_802C460_result call_battle_chipSelect_handleUpDownInput_802C460(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_chipSelect_handleUpDownInput_802C460);
+    return (call_battle_chipSelect_handleUpDownInput_802C460_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* eS20364C0: the chip select (Custom screen) state */
+#define oChipSelect_Phase        0x00   /* byte offset into the phase handler table */
+#define oChipSelect_Active       0x05
+#define oChipSelect_ScrollColumn 0x06   /* signed tile column of the window */
+#define oChipSelect_PrevColumn   0x07
+#define oChipSelect_TableEntry   0x18
+
+/* Run the handler for the current chip select phase (it expects the state in r5). */
+static void run_chip_select_phase(u32 phase, u32 handler, u32 chip_select) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = phase;
+    R1 = handler;
+    R5 = chip_select;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame chip select update: run the current phase, redraw the window and
+ * handle up/down input. Returns the active flag. */
+/* register form: the callees must run at the original's stack depth, because a
+ * stack address is left behind in r6 and is visible to the caller. */
+static u32 update_chip_select(void) {
+    u32 chip_select = A_eS20364C0;
+
+    SP -= 8;    /* the original's frame: saved r5 and lr */
+
+    ST8(chip_select + oChipSelect_Active, 1);
+    ST32(chip_select + oChipSelect_TableEntry,
+         call_battle_getStateTableEntryPtr_802C8EA().r0);
+    ST8(chip_select + oChipSelect_PrevColumn,
+        LD8(chip_select + oChipSelect_ScrollColumn));
+
+    u32 phase = LD8(chip_select + oChipSelect_Phase);
+    run_chip_select_phase(phase, LD32(A_off_802BDA0 + phase), chip_select);
+    chip_select = R5;
+
+    /* copy the 24x18 tile window to tile block 3, at row 2 and the scroll column */
+    u32 column = (u32)LDS8(chip_select + oChipSelect_ScrollColumn);
+    SP -= 4;    /* the state pointer is saved across the copy */
+    call_CopyBackgroundTiles_result_battle_initChipSelect_802BD60 copied =
+        call_CopyBackgroundTiles_battle_initChipSelect_802BD60(column, 2, 3, A_unk_2034B30, 0x18, 0x12);
+    SP += 4;
+
+    call_battle_chipSelect_handleUpDownInput_802C460_result input =
+        call_battle_chipSelect_handleUpDownInput_802C460(chip_select, copied.r6);
+
+    SP += 8;
+    return LD8(input.r5 + oChipSelect_Active);
+}
+
+/* battle_initChipSelect_802BD60() -> r0 = active flag; r5 is preserved */
+Next battle_initChipSelect_802BD60(void) {
+    u32 caller_r5 = R5;
+    R0 = update_chip_select();
+    R5 = caller_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_802BDB4 ── */
 /* sub_802BDB4: tail work after battle_checkTimerWindowSubstate_802C97E -- store the value 4 into the
  * word pointed to by r5 (likely a state/step counter being advanced). */
@@ -4220,6 +4307,66 @@ Next ai_CheckSpecialFlagPair_802DCEC(void) {
 Next sub_802DD1E(void) {
     R0 = 0;
     SET_FLAGS_ADD(0, 0);   /* "adds r0, r7, #0" with r7 = 0: N=0, Z=1, C=0, V=0 */
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_isAllianceActiveAndAiFlag0x4000_802DD2A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result call_GetBattleNaviStatsByte_AllianceFromBattleObject(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result){ R0, R1, R6 };
+}
+
+typedef struct { u32 r0, r3; } call_GetAIDataUnk0x48Flag_result_battle_isAllianceActiveAndAiFlag0x4000_802DD2A;
+/* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_GetAIDataUnk0x48Flag_result_battle_isAllianceActiveAndAiFlag0x4000_802DD2A call_GetAIDataUnk0x48Flag_battle_isAllianceActiveAndAiFlag0x4000_802DD2A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(GetAIDataUnk0x48Flag);
+    return (call_GetAIDataUnk0x48Flag_result_battle_isAllianceActiveAndAiFlag0x4000_802DD2A){ R0, R3 };
+}
+
+/* battle_isAllianceActiveAndAiFlag0x4000_802DD2A: 0802DD2A-0802DD4A THUMB, bn6f asm03_0.s:17134
+ * Returns r0 = 1 if the battle object's alliance is active and its AI data has flag 0x4000 set,
+ * else 0. r1 is 0x2000 on the success path, 0x4000 when only the AI flag test fails, and the
+ * first call's r1 when the alliance check fails. r3, r6 and r7 are left as the callees leave them
+ * (r7 is restored by the original's pop). */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} AllianceAiResult;
+
+static AllianceAiResult battle_alliance_ai_check(u32 battleObject) {
+    AllianceAiResult out;
+    call_GetBattleNaviStatsByte_AllianceFromBattleObject_result alliance =
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x29, battleObject);
+
+    /* Alliance check failed: result 0, r1 as the callee left it. */
+    out.r0 = 0;
+    out.r1 = alliance.r1;
+    if (alliance.r0 == 0)
+        return out;
+
+    /* AI flag test; the original loads 0x4000 into r1 before the tst. */
+    call_GetAIDataUnk0x48Flag_result_battle_isAllianceActiveAndAiFlag0x4000_802DD2A ai = call_GetAIDataUnk0x48Flag_battle_isAllianceActiveAndAiFlag0x4000_802DD2A(battleObject);
+    out.r1 = 0x4000;
+    if ((ai.r0 & 0x4000) == 0)
+        return out;
+
+    /* Active and flagged. */
+    out.r0 = 1;
+    out.r1 = 0x2000;
+    return out;
+}
+
+/* Thin adapter: r5 -> r0, r1 */
+Next battle_isAllianceActiveAndAiFlag0x4000_802DD2A(void) {
+    AllianceAiResult result = battle_alliance_ai_check(R5);
+    R0 = result.r0;
+    R1 = result.r1;
     RETURN_TO_CALLER();
 }
 

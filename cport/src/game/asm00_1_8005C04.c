@@ -2933,6 +2933,84 @@ Next battle_finishBattle_8007850(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_initForMatchStart_0800794C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: clearBattleObjectLinkedLists_800318C has no typed C interface yet */
+static inline void call_clearBattleObjectLinkedLists_800318C(void) {
+    GUEST_CALL(clearBattleObjectLinkedLists_800318C);
+}
+
+typedef struct { u32 r7; } call_InitializeT1BattleObjectStructs_result;
+/* register form: generated wrapper: InitializeT1BattleObjectStructs has no typed C interface yet */
+static inline call_InitializeT1BattleObjectStructs_result call_InitializeT1BattleObjectStructs(void) {
+    GUEST_CALL(InitializeT1BattleObjectStructs);
+    return (call_InitializeT1BattleObjectStructs_result){ R7 };
+}
+
+typedef struct { u32 r7; } call_InitializeT3BattleObjectStructs_result;
+/* register form: generated wrapper: InitializeT3BattleObjectStructs has no typed C interface yet */
+static inline call_InitializeT3BattleObjectStructs_result call_InitializeT3BattleObjectStructs(void) {
+    GUEST_CALL(InitializeT3BattleObjectStructs);
+    return (call_InitializeT3BattleObjectStructs_result){ R7 };
+}
+
+typedef struct { u32 r7; } call_InitializeT4BattleObjectStructs_result;
+/* register form: generated wrapper: InitializeT4BattleObjectStructs has no typed C interface yet */
+static inline call_InitializeT4BattleObjectStructs_result call_InitializeT4BattleObjectStructs(void) {
+    GUEST_CALL(InitializeT4BattleObjectStructs);
+    return (call_InitializeT4BattleObjectStructs_result){ R7 };
+}
+
+/* register form: generated wrapper: battle_setBeastLinkFlag_0802E112 has no typed C interface yet */
+static inline void call_battle_setBeastLinkFlag_0802E112(void) {
+    GUEST_CALL(battle_setBeastLinkFlag_0802E112);
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_resetToOrigin_8007338_result;
+/* register form: generated wrapper: camera_resetToOrigin_8007338 has no typed C interface yet */
+static inline call_camera_resetToOrigin_8007338_result call_camera_resetToOrigin_8007338(void) {
+    GUEST_CALL(camera_resetToOrigin_8007338);
+    return (call_camera_resetToOrigin_8007338_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: clearBattleCounters_800A0C6 has no typed C interface yet */
+static inline void call_clearBattleCounters_800A0C6(void) {
+    GUEST_CALL(clearBattleCounters_800A0C6);
+}
+
+/* register form: generated wrapper: resetBattleBuffers_801BE70 has no typed C interface yet */
+static inline void call_resetBattleBuffers_801BE70(void) {
+    GUEST_CALL(resetBattleBuffers_801BE70);
+}
+
+typedef struct { u32 r2; } call_copy_8002668_result;
+/* register form: generated wrapper: copy_8002668 has no typed C interface yet */
+static inline call_copy_8002668_result call_copy_8002668(void) {
+    GUEST_CALL(copy_8002668);
+    return (call_copy_8002668_result){ R2 };
+}
+
+/* Reset the battle subsystems for a match start, then set the battle state
+ * index to 4 so the battle dispatch phase runs next. */
+static void battle_initForMatchStart(u32 battleState) {
+    call_clearBattleObjectLinkedLists_800318C();
+    call_InitializeT1BattleObjectStructs();
+    call_InitializeT3BattleObjectStructs();
+    call_InitializeT4BattleObjectStructs();
+    call_battle_setBeastLinkFlag_0802E112();
+    call_camera_resetToOrigin_8007338();
+    call_clearBattleCounters_800A0C6();
+    call_resetBattleBuffers_801BE70();
+    call_copy_8002668();
+    ST8(battleState + oBattleState_Index_01, 4);
+}
+
+/* battle_initForMatchStart_0800794C(r5 = battle state pointer) */
+Next battle_initForMatchStart_0800794C(void) {
+    battle_initForMatchStart(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_dispatchPhase_8007978 ── */
 /* Battle phase dispatch. The table at off_800798C holds one thumb handler
  * address per phase, indexed by the StatePhase byte (0x00, 0x04, 0x08, 0x0C). */

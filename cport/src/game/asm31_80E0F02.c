@@ -238,6 +238,372 @@ Next sub_80E1332(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_objectCleanup ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; } call_SetAIDataUnk0x48Flag_result_battle_objectCleanup;
+/* register form: generated wrapper: SetAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_SetAIDataUnk0x48Flag_result_battle_objectCleanup call_SetAIDataUnk0x48Flag_battle_objectCleanup(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(SetAIDataUnk0x48Flag);
+    return (call_SetAIDataUnk0x48Flag_result_battle_objectCleanup){ R1, R3 };
+}
+
+typedef struct { u32 r1; } call_battle_clearSubordinateObjectField0C_result;
+/* register form: generated wrapper: battle_clearSubordinateObjectField0C has no typed C interface yet */
+static inline call_battle_clearSubordinateObjectField0C_result call_battle_clearSubordinateObjectField0C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_clearSubordinateObjectField0C);
+    return (call_battle_clearSubordinateObjectField0C_result){ R1 };
+}
+
+typedef struct { u32 r0, r1, r2; } call_battle_networkInvert_result_battle_objectCleanup;
+/* register form: generated wrapper: battle_networkInvert has no typed C interface yet */
+static inline call_battle_networkInvert_result_battle_objectCleanup call_battle_networkInvert_battle_objectCleanup(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_networkInvert);
+    return (call_battle_networkInvert_result_battle_objectCleanup){ R0, R1, R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_dispatch_801DACC_result_battle_objectCleanup;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result_battle_objectCleanup call_dispatch_801DACC_battle_objectCleanup(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result_battle_objectCleanup){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_sub_80E0F22_result;
+/* register form: generated wrapper: sub_80E0F22 has no typed C interface yet */
+static inline call_sub_80E0F22_result call_sub_80E0F22(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_80E0F22);
+    return (call_sub_80E0F22_result){ R1 };
+}
+
+typedef struct { u32 r1; } call_battle_aIScriptClearCurrent_result;
+/* register form: generated wrapper: battle_aIScriptClearCurrent has no typed C interface yet */
+static inline call_battle_aIScriptClearCurrent_result call_battle_aIScriptClearCurrent(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_aIScriptClearCurrent);
+    return (call_battle_aIScriptClearCurrent_result){ R1 };
+}
+
+/* Each bit set in skipMask leaves out one step of the cleanup. */
+enum {
+    CLEANUP_SKIP_SUBORDINATE_OBJECT = 1 << 0,
+    CLEANUP_SKIP_LAST_HIT_OBJECT    = 1 << 1,
+    CLEANUP_SKIP_COLLISION_OBJ_4C   = 1 << 2,
+    CLEANUP_SKIP_DISPATCH_801DACC   = 1 << 3,
+    CLEANUP_SKIP_SUBORDINATE_AI     = 1 << 4,
+    CLEANUP_SKIP_AI_SCRIPT          = 1 << 5
+};
+
+#define OBJECT_FLAG_BIT_1      2
+#define AI_UNK48_CLEANUP_FLAG  0x100000
+#define COLLISION_OBJECT_4C    0x4C
+
+typedef struct {
+    u32 r1, r2, r3;          /* leftover register values callers can see */
+    u32 r5;                  /* the caller's r5, handed back unchanged */
+    u32 flagAddA, flagAddB;  /* addends that reproduce the final C and V flags */
+} CleanupResult;
+
+/* Clear bit 1 of an object's header flags; returns the new flags byte. */
+static u32 clear_object_flag_bit1(u32 object) {
+    u32 flags = LD8(object + oObjectHeader_Flags) & ~(u32)OBJECT_FLAG_BIT_1;
+    ST8(object + oObjectHeader_Flags, flags);
+    return flags;
+}
+
+/* Pick a pair of addends whose ADDS yields the wanted carry and overflow. */
+static void encode_carry_overflow(CleanupResult *result, bool carry, bool overflow) {
+    if (carry && overflow) {
+        result->flagAddA = 0x80000000u;
+        result->flagAddB = 0x80000000u;
+    } else if (carry) {
+        result->flagAddA = 0xFFFFFFFFu;
+        result->flagAddB = 1;
+    } else if (overflow) {
+        result->flagAddA = 0x7FFFFFFFu;
+        result->flagAddB = 1;
+    } else {
+        result->flagAddA = 0;
+        result->flagAddB = 0;
+    }
+}
+
+/* Detach a battle object from the things that still refer to it. */
+static CleanupResult cleanup_battle_object(u32 object, u32 skipMask, u32 callerR5) {
+    CleanupResult result;
+    bool overflow = false;
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+
+    /* SetAIDataUnk0x48Flag takes the object in r5, so r5 must be restored on return */
+    result.r5 = callerR5;
+
+    result.r2 = clear_object_flag_bit1(object);
+
+    call_SetAIDataUnk0x48Flag_result_battle_objectCleanup aiFlag =
+        call_SetAIDataUnk0x48Flag_battle_objectCleanup(AI_UNK48_CLEANUP_FLAG, object);
+    result.r1 = aiFlag.r1;
+    result.r3 = aiFlag.r3;
+
+    if (!(skipMask & CLEANUP_SKIP_SUBORDINATE_OBJECT)) {
+        result.r2 = LD32(object + oBattleObject_AIDataPtr);
+        result.r1 = LD32(result.r2 + oAIData_SubordinateObjectPtr);
+        if (result.r1 != 0)
+            result.r1 = call_battle_clearSubordinateObjectField0C(result.r1).r1;
+    }
+
+    if (!(skipMask & CLEANUP_SKIP_LAST_HIT_OBJECT)) {
+        result.r1 = LD32(collision + oCollisionData_LastHitObjectPtr);
+        if (result.r1 != 0) {
+            result.r2 = clear_object_flag_bit1(result.r1);
+            result.r3 = OBJECT_FLAG_BIT_1;
+        }
+    }
+
+    if (!(skipMask & CLEANUP_SKIP_COLLISION_OBJ_4C)) {
+        result.r2 = COLLISION_OBJECT_4C;
+        result.r1 = LD32(collision + COLLISION_OBJECT_4C);
+        if (result.r1 != 0) {
+            result.r2 = clear_object_flag_bit1(result.r1);
+            result.r3 = OBJECT_FLAG_BIT_1;
+        }
+    }
+
+    if (!(skipMask & CLEANUP_SKIP_DISPATCH_801DACC)) {
+        call_battle_networkInvert_result_battle_objectCleanup side =
+            call_battle_networkInvert_battle_objectCleanup(LD8(object + oBattleObject_Alliance));
+        result.r1 = side.r1;
+        result.r2 = side.r2;
+        if (side.r0 != 1) {
+            call_dispatch_801DACC_result_battle_objectCleanup dispatched = call_dispatch_801DACC_battle_objectCleanup(2);
+            result.r1 = dispatched.r1;
+            result.r2 = dispatched.r2;
+            result.r3 = dispatched.r3;
+            overflow = dispatched.v;
+        }
+    }
+
+    if (!(skipMask & CLEANUP_SKIP_SUBORDINATE_AI)) {
+        u32 aiData = LD32(object + oBattleObject_AIDataPtr);
+        u32 subordinate = LD32(aiData + oAIData_SubordinateAIObjectPtr);
+        if (subordinate != 0)
+            result.r1 = call_sub_80E0F22(subordinate).r1;
+    }
+
+    if (!(skipMask & CLEANUP_SKIP_AI_SCRIPT)) {
+        u32 aiData = LD32(object + oBattleObject_AIDataPtr);
+        u32 script = LD32(aiData + oAIData_AIScriptOffset);
+        if (script != 0)
+            result.r1 = call_battle_aIScriptClearCurrent(script).r1;
+    }
+
+    /* carry ends up as the last skip bit tested */
+    encode_carry_overflow(&result, (skipMask & CLEANUP_SKIP_AI_SCRIPT) != 0, overflow);
+    return result;
+}
+
+/* battle_objectCleanup(r0 = battle object, r1 = skip mask) -> r1, r2, r3, c, v */
+Next battle_objectCleanup(void) {
+    CleanupResult result = cleanup_battle_object(R0, R1, R5);
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
+    R5 = result.r5;
+    SET_FLAGS_ADD(result.flagAddA, result.flagAddB);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_killObjectWithDependents ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_battle_killObjectWithDependents(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r0, r2, r4, r6; } call_battle_findPlayerByAlliance_800EB6C_result;
+/* register form: generated wrapper: battle_findPlayerByAlliance_800EB6C has no typed C interface yet */
+static inline call_battle_findPlayerByAlliance_800EB6C_result call_battle_findPlayerByAlliance_800EB6C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayerByAlliance_800EB6C);
+    return (call_battle_findPlayerByAlliance_800EB6C_result){ R0, R2, R4, R6 };
+}
+
+typedef struct { u32 r3; } call_ClearAIDataUnk0x48Flag_result_battle_killObjectWithDependents;
+/* register form: generated wrapper: ClearAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_ClearAIDataUnk0x48Flag_result_battle_killObjectWithDependents call_ClearAIDataUnk0x48Flag_battle_killObjectWithDependents(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ClearAIDataUnk0x48Flag);
+    return (call_ClearAIDataUnk0x48Flag_result_battle_killObjectWithDependents){ R3 };
+}
+
+/* register form: generated wrapper: sub_80E0DD0 has no typed C interface yet */
+static inline void call_sub_80E0DD0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_80E0DD0);
+}
+
+typedef struct { u32 r0, r1, r2; } call_battle_networkInvert_result_battle_killObjectWithDependents;
+/* register form: generated wrapper: battle_networkInvert has no typed C interface yet */
+static inline call_battle_networkInvert_result_battle_killObjectWithDependents call_battle_networkInvert_battle_killObjectWithDependents(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_networkInvert);
+    return (call_battle_networkInvert_result_battle_killObjectWithDependents){ R0, R1, R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DA48_result;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result call_dispatch_801DA48(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_sub_80E0F28_result;
+/* register form: generated wrapper: sub_80E0F28 has no typed C interface yet */
+static inline call_sub_80E0F28_result call_sub_80E0F28(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_80E0F28);
+    return (call_sub_80E0F28_result){ R1 };
+}
+
+typedef struct { u32 r1; bool z, n; } call_object_markDeleted_result;
+/* register form: generated wrapper: object_markDeleted has no typed C interface yet */
+static inline call_object_markDeleted_result call_object_markDeleted(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(object_markDeleted);
+    return (call_object_markDeleted_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* battle_killObjectWithDependents: 080E13DC-080E146C THUMB
+ * Kills an object and its dependents: marks the owner and linked collision
+ * objects as hit, clears the AI flag, and tears down subordinate objects.
+ * Returns with flags from the last compare/test the original performs. */
+
+#define AI_FLAG_CLEAR_MASK        0x100000u  /* literal pool word at 0x080E1518 */
+#define OBJECT_FLAG_SKIP_BIT      0x4u       /* object_getFlag bit: skip the owner-hit check */
+#define OBJECT_FLAG_HIT           0x2u       /* bit set on objects that were hit */
+#define COLLISION_OFFSET_4C       0x4Cu      /* unnamed CollisionData field read as ldr r1,[r4,r2] */
+
+typedef struct {
+    u32 script_offset;   /* final r0: the AI script offset */
+    u32 r3;              /* final r3 */
+    u32 cmp_lhs;         /* SET_FLAGS_CMP(cmp_lhs, cmp_rhs) gives the final C and V */
+    u32 cmp_rhs;
+    u32 flag_source;     /* SET_FLAGS_NZ(flag_source) gives the final N and Z */
+} KillResult;
+
+/* Operands such that SET_FLAGS_CMP(*lhs, *rhs) produces the given carry and overflow. */
+static void operands_for_carry_overflow(bool carry, bool overflow, u32 *lhs, u32 *rhs) {
+    if (carry) {
+        if (overflow) { *lhs = 0x80000000u; *rhs = 1u; }          /* signed overflow, no borrow */
+        else          { *lhs = 1u;          *rhs = 0u; }
+    } else {
+        if (overflow) { *lhs = 0x7FFFFFFFu; *rhs = 0xFFFFFFFFu; } /* signed overflow, borrow */
+        else          { *lhs = 0u;          *rhs = 1u; }
+    }
+}
+
+/* Sets the "hit" bit on the object flags byte at addr. */
+static void set_hit_flag(u32 addr) {
+    ST8(addr, LD8(addr) | OBJECT_FLAG_HIT);
+}
+
+static KillResult kill_object_with_dependents(u32 obj) {
+    KillResult out;
+    u32 collision;
+    u32 r3;
+    u32 ai;
+    u32 subordinate;
+    u32 last_hit;
+    u32 other;
+    u32 sub_ai;
+    u32 script_offset;
+    call_battle_findPlayerByAlliance_800EB6C_result player;
+    call_ClearAIDataUnk0x48Flag_result_battle_killObjectWithDependents cleared;
+    call_battle_networkInvert_result_battle_killObjectWithDependents inverted;
+    call_dispatch_801DA48_result dispatched;
+    call_object_markDeleted_result deleted;
+
+    collision = LD32(obj + oBattleObject_CollisionDataPtr);
+
+    /* Unless flag bit 2 is set, mark the owner as hit when a player exists for
+     * its alliance. The lookup also leaves its r4, which is the collision
+     * pointer used by the collision steps below. */
+    if ((call_object_getFlag_battle_killObjectWithDependents(obj) & OBJECT_FLAG_SKIP_BIT) == 0) {
+        player = call_battle_findPlayerByAlliance_800EB6C(LD8(obj + oBattleObject_Alliance));
+        collision = player.r4;
+        if (player.r0 != 0)
+            set_hit_flag(obj + oObjectHeader_Flags);
+    }
+
+    /* Clear the AI flag and tear down the subordinate object, if any. */
+    cleared = call_ClearAIDataUnk0x48Flag_battle_killObjectWithDependents(AI_FLAG_CLEAR_MASK, obj);
+    r3 = cleared.r3;
+
+    ai = LD32(obj + oBattleObject_AIDataPtr);
+    subordinate = LD32(ai + oAIData_SubordinateObjectPtr);
+    if (subordinate != 0)
+        call_sub_80E0DD0(subordinate);
+
+    /* Mark the linked collision objects as hit. Each mark sets r3 to 2. */
+    last_hit = LD32(collision + oCollisionData_LastHitObjectPtr);
+    if (last_hit != 0) {
+        set_hit_flag(last_hit);
+        r3 = 2;
+    }
+    other = LD32(collision + COLLISION_OFFSET_4C);
+    if (other != 0) {
+        set_hit_flag(other);
+        r3 = 2;
+    }
+
+    /* The final C and V come from comparing the network value with 1, unless
+     * the dispatch call runs and sets them itself. */
+    inverted = call_battle_networkInvert_battle_killObjectWithDependents(LD8(obj + oBattleObject_Alliance));
+    out.cmp_lhs = inverted.r0;
+    out.cmp_rhs = 1u;
+    if (inverted.r0 != 1) {
+        dispatched = call_dispatch_801DA48(2);
+        r3 = dispatched.r3;
+        operands_for_carry_overflow(dispatched.c, dispatched.v, &out.cmp_lhs, &out.cmp_rhs);
+    }
+
+    /* Tear down the subordinate AI object, if any. */
+    sub_ai = LD32(LD32(obj + oBattleObject_AIDataPtr) + oAIData_SubordinateAIObjectPtr);
+    if (sub_ai != 0)
+        call_sub_80E0F28(sub_ai);
+
+    /* Delete the object when it has an AI script. A zero offset leaves Z set and N clear. */
+    script_offset = LD32(LD32(obj + oBattleObject_AIDataPtr) + oAIData_AIScriptOffset);
+    out.script_offset = script_offset;
+    out.r3 = r3;
+    out.flag_source = 0u;
+    if (script_offset != 0) {
+        deleted = call_object_markDeleted(script_offset);
+        out.flag_source = deleted.n ? 0x80000000u : (deleted.z ? 0u : 1u);
+    }
+    return out;
+}
+
+/* battle_killObjectWithDependents: r0 = object -> r0 = AI script offset, r3, flags */
+Next battle_killObjectWithDependents(void) {
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r7 = R7;   /* the original pops these before returning */
+    KillResult k = kill_object_with_dependents(R0);
+    R0 = k.script_offset;
+    R3 = k.r3;
+    R4 = entry_r4, R5 = entry_r5, R7 = entry_r7;
+    SET_FLAGS_CMP(k.cmp_lhs, k.cmp_rhs);
+    SET_FLAGS_NZ(k.flag_source);
+    RETURN_TO_CALLER();
+}
+
 /* ── t4_0xf_80E1520 ── */
 /*
  * t4_0xf_80E1520 -- snake-arm battle object state dispatcher.
@@ -2087,6 +2453,36 @@ static void battle_object_set_extra_var_c(u32 object, u32 value) {
 /* battle_objectSetExtraVar3_80E341E(r0 = object, r1 = value) -> void */
 Next battle_objectSetExtraVar3_80E341E(void) {
     battle_object_set_extra_var_c(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_objWaitThenSetAnim3Action4 ── */
+/* battle_objWaitThenSetAnim3Action4 (0x080E38C8): one step of a wait-then-animate state.
+ * On the first step (CurPhase == 0) it enters phase 4 with a timer of 9. Each step
+ * then counts the timer down. Once it drops to 0 or below, the object switches to
+ * animation 3 and action 4, and its phase state is cleared. */
+static void wait_then_set_anim3_action4(u32 obj) {
+    if (LD8(obj + oBattleObject_CurPhase) == 0) {
+        ST8(obj + oBattleObject_CurPhase, 4);
+        ST16(obj + oBattleObject_Timer, 9);
+    }
+
+    /* Count down. The original compares the 32-bit result of (timer - 1) against 0,
+     * so a signed 32-bit subtraction matches it exactly. */
+    s32 remaining = (s32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, (u16)remaining);
+    if (remaining > 0)
+        return;
+
+    /* Timer expired: switch to animation 3 / action 4 and reset the phase state. */
+    ST8(obj + oBattleObject_CurAnim, 3);
+    ST8(obj + oBattleObject_CurAction, 4);
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+}
+
+/* battle_objWaitThenSetAnim3Action4: r5 = battle object. Clobbers r0, r1, and flags. */
+Next battle_objWaitThenSetAnim3Action4(void) {
+    wait_then_set_anim3_action4(R5);
     RETURN_TO_CALLER();
 }
 

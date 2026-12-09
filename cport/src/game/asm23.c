@@ -295,6 +295,67 @@ Next battle_chipLockoutExpiredSetState(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_initBeastOutAiTurn_808983A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r7; bool c, v; } call_battle_initAIChipQueueSlot3_result;
+/* register form: generated wrapper: battle_initAIChipQueueSlot3 has no typed C interface yet */
+static inline call_battle_initAIChipQueueSlot3_result call_battle_initAIChipQueueSlot3(void) {
+    GUEST_CALL(battle_initAIChipQueueSlot3);
+    return (call_battle_initAIChipQueueSlot3_result){ R1, R2, R3, R5, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r4, r5, r7; } call_battleScenarioEffect_isActive_814216E_result_battle_initBeastOutAiTurn_808983A;
+/* register form: generated wrapper: battleScenarioEffect_isActive_814216E has no typed C interface yet */
+static inline call_battleScenarioEffect_isActive_814216E_result_battle_initBeastOutAiTurn_808983A call_battleScenarioEffect_isActive_814216E_battle_initBeastOutAiTurn_808983A(void) {
+    GUEST_CALL(battleScenarioEffect_isActive_814216E);
+    return (call_battleScenarioEffect_isActive_814216E_result_battle_initBeastOutAiTurn_808983A){ R0, R4, R5, R7 };
+}
+
+/* register form: generated wrapper: ai_setAIDataUnk18_8089CB0 has no typed C interface yet */
+static inline void call_ai_setAIDataUnk18_8089CB0_battle_initBeastOutAiTurn_808983A(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ai_setAIDataUnk18_8089CB0);
+}
+
+/* battle_initBeastOutAiTurn_808983A: 0808983A-0808985A THUMB, bn6f asm23.s:1165
+ *
+ * If the screen fade is not active, queue the AI chip slot, store whether a battle
+ * scenario effect is running into the AI struct (+0xC), set the AI data unk18
+ * parameter to 0x1E, and mark the turn state byte as 0x30. Always returns 1.
+ */
+#define BEAST_OUT_AI_UNK18_PARAM      0x1E
+#define BEAST_OUT_TURN_STATE          0x30
+#define AI_STRUCT_EFFECT_ACTIVE_OFF   0xC
+
+static void battle_initBeastOutAiTurn(u32 turnStateAddr, u32 aiStructAddr) {
+    /* beq: the fade check skips the whole setup when Z is set */
+    if (call_IsScreenFadeActive().z)
+        return;
+
+    call_battle_initAIChipQueueSlot3();
+
+    u32 effectActive = call_battleScenarioEffect_isActive_814216E_battle_initBeastOutAiTurn_808983A().r0;
+    ST32(aiStructAddr + AI_STRUCT_EFFECT_ACTIVE_OFF, effectActive);
+
+    call_ai_setAIDataUnk18_8089CB0_battle_initBeastOutAiTurn_808983A(BEAST_OUT_AI_UNK18_PARAM, turnStateAddr);
+    ST8(turnStateAddr, BEAST_OUT_TURN_STATE);
+}
+
+/* sub_808983A(r5 = turn state addr, r7 = AI struct addr) -> r0 = 1 */
+Next battle_initBeastOutAiTurn_808983A(void) {
+    battle_initBeastOutAiTurn(R5, R7);
+    R0 = 1;
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_chatScriptTickStoreState38_808989C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n, c, v; } call_sub_8089CB4_result;
@@ -724,6 +785,60 @@ Next beastOverworldAi_decideTransformOrIdle_8089C16(void) {
     beastOverworldAi_decideTransformOrIdle_impl(R5);
     R0 = 1;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_initBeastSpAIChipQueues ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r4, r5, r6, r7; bool c, v; } call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initBeastSpAIChipQueues;
+/* register form: generated wrapper: battleObject_initAIChipQueueSlot_80468C6 has no typed C interface yet */
+static inline call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initBeastSpAIChipQueues call_battleObject_initAIChipQueueSlot_80468C6_battle_initBeastSpAIChipQueues(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battleObject_initAIChipQueueSlot_80468C6);
+    return (call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initBeastSpAIChipQueues){ R1, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3, r5; } call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_initBeastSpAIChipQueues;
+/* register form: generated wrapper: battle_clearEntryFlagAndMakeUnscalable_80468EC has no typed C interface yet */
+static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_initBeastSpAIChipQueues call_battle_clearEntryFlagAndMakeUnscalable_80468EC_battle_initBeastSpAIChipQueues(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_clearEntryFlagAndMakeUnscalable_80468EC);
+    return (call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_initBeastSpAIChipQueues){ R3, R5 };
+}
+
+/* battle_initBeastSpAIChipQueues: 08089D26-08089D44 THUMB, bn6f asm23.s:1935
+ *
+ * Initializes two AI chip queue slots: a beast-SP slot for entry 4 and a
+ * slot for entry 3, with the entry flag cleared between them.
+ * Output registers: r1 is the second slot's return value, r3 is the
+ * cleared entry's return value. r2 is left as the second slot's callee
+ * left it. r5 is not written: the original restores it from the stack. */
+typedef struct {
+    u32 r1;
+    u32 r3;
+} BeastQueueResult;
+
+static BeastQueueResult init_beast_sp_ai_chip_queues(void) {
+    BeastQueueResult result;
+
+    call_battleObject_initAIChipQueueSlot_80468C6_battle_initBeastSpAIChipQueues(4, 1, 0);
+    call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_initBeastSpAIChipQueues cleared =
+        call_battle_clearEntryFlagAndMakeUnscalable_80468EC_battle_initBeastSpAIChipQueues(0);
+    call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initBeastSpAIChipQueues second =
+        call_battleObject_initAIChipQueueSlot_80468C6_battle_initBeastSpAIChipQueues(3, 0, 1);
+
+    result.r1 = second.r1;
+    result.r3 = cleared.r3;
+    return result;
+}
+
+/* Thin adapter: r1 and r3 come from the typed function's result. */
+Next battle_initBeastSpAIChipQueues(void) {
+    BeastQueueResult result = init_beast_sp_ai_chip_queues();
+    R1 = result.r1;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 

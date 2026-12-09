@@ -5811,6 +5811,124 @@ Next battle_dispatchAIDispatchByType_80166B6(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_objectArriveAtFuturePanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline void call_object_setFlag1_battle_objectArriveAtFuturePanel(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+}
+
+typedef struct { bool z, n, c, v; } call_object_setCoordinatesFromPanels_result;
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline call_object_setCoordinatesFromPanels_result call_object_setCoordinatesFromPanels_battle_objectArriveAtFuturePanel(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+    return (call_object_setCoordinatesFromPanels_result){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4; } call_object_setCollisionPanelsToCurrent_result;
+/* register form: generated wrapper: object_setCollisionPanelsToCurrent has no typed C interface yet */
+static inline call_object_setCollisionPanelsToCurrent_result call_object_setCollisionPanelsToCurrent(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCollisionPanelsToCurrent);
+    return (call_object_setCollisionPanelsToCurrent_result){ R4 };
+}
+
+typedef struct { u32 r2, r3; bool v; } call_object_removePanelReserve_result_battle_objectArriveAtFuturePanel;
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline call_object_removePanelReserve_result_battle_objectArriveAtFuturePanel call_object_removePanelReserve_battle_objectArriveAtFuturePanel(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+    return (call_object_removePanelReserve_result_battle_objectArriveAtFuturePanel){ R2, R3, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r8, r9, r10, r11, r12; } call_battle_objectResolveContactOffset_800E468_result_battle_objectArriveAtFuturePanel;
+/* register form: generated wrapper: battle_objectResolveContactOffset_800E468 has no typed C interface yet */
+static inline call_battle_objectResolveContactOffset_800E468_result_battle_objectArriveAtFuturePanel call_battle_objectResolveContactOffset_800E468_battle_objectArriveAtFuturePanel(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(battle_objectResolveContactOffset_800E468);
+    return (call_battle_objectResolveContactOffset_800E468_result_battle_objectArriveAtFuturePanel){ R0, R1, R2, R3, R4, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_object_reservePanel_result;
+/* register form: generated wrapper: object_reservePanel has no typed C interface yet */
+static inline call_object_reservePanel_result call_object_reservePanel(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_reservePanel);
+    return (call_object_reservePanel_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_object_clearFlag_result;
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline call_object_clearFlag_result call_object_clearFlag_battle_objectArriveAtFuturePanel(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag);
+    return (call_object_clearFlag_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Flag bit 12 of the object's flag word, set on arrival and cleared when it settles. */
+#define OBJECT_ARRIVAL_FLAG (1u << 12)
+
+/* The object has reached its future panel. If a panel shift is pending, reserve the
+ * next panel and start moving there. Otherwise settle on the contact panel, freeze
+ * the AI's collision timer if the object was in contact, and clear the arrival flag. */
+static void arrive_at_future_panel(u32 object) {
+    call_object_setFlag1_battle_objectArriveAtFuturePanel(OBJECT_ARRIVAL_FLAG, object);
+    ST16(object + oBattleObject_PanelXY, LD16(object + oBattleObject_FuturePanelXY));
+
+    call_object_setCoordinatesFromPanels_battle_objectArriveAtFuturePanel(object);
+    call_object_setCollisionPanelsToCurrent(object);
+
+    {
+        u32 futureX = LD8(object + oBattleObject_FuturePanelX);
+        u32 futureY = LD8(object + oBattleObject_FuturePanelY);
+        call_object_removePanelReserve_result_battle_objectArriveAtFuturePanel reserve =
+            call_object_removePanelReserve_battle_objectArriveAtFuturePanel(futureX, futureY, object);
+        call_battle_objectResolveContactOffset_800E468_result_battle_objectArriveAtFuturePanel contact =
+            call_battle_objectResolveContactOffset_800E468_battle_objectArriveAtFuturePanel(reserve.r2, object);
+
+        ST8(object + oBattleObject_ContactPanelOffsetX, contact.r0);
+        ST8(object + oBattleObject_ContactOffsetY, contact.r1);
+        ST8(object + oBattleObject_PanelShiftCounter, contact.r2);
+
+        if (contact.r2 != 0) {
+            /* Panel shift pending: the next future panel is the contact offset
+             * added to the current panel. Values are not truncated before the call. */
+            u32 nextX = contact.r0 + LD8(object + oBattleObject_PanelX);
+            u32 nextY = contact.r1 + LD8(object + oBattleObject_PanelY);
+            ST8(object + oBattleObject_FuturePanelX, nextX);
+            ST8(object + oBattleObject_FuturePanelY, nextY);
+            call_object_reservePanel(nextX, nextY, object);
+
+            ST8(object + oBattleObject_MoveToFuturePanelStepTimer, 4);
+            ST8(object + oBattleObject_AIType, 4);
+            return;
+        }
+    }
+
+    /* Settled on the contact panel. */
+    if (LD8(object + oBattleObject_ContactState) == 3) {
+        u32 aiData = LD32(object + oBattleObject_AIDataPtr);
+        ST16(aiData + oAIData_CollisionFreezeTimer, 5);
+    }
+    ST8(object + oBattleObject_ContactState, 0);
+    call_object_clearFlag_battle_objectArriveAtFuturePanel(OBJECT_ARRIVAL_FLAG, object);
+}
+
+/* battle_objectArriveAtFuturePanel: 080166D0 (r5 = object) */
+Next battle_objectArriveAtFuturePanel(void) {
+    arrive_at_future_panel(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_stepMoveToFuturePanel_8016730 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; } call_object_removePanelReserve_result_battleObject_stepMoveToFuturePanel_8016730;
