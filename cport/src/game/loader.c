@@ -1788,6 +1788,40 @@ Next AquariumComp_UnkFunction_8067d1c(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── nullsub_64 ── */
+/* nullsub_64: an empty routine in the game; it does nothing and returns. */
+static void nullsub_64_body(void) {
+}
+
+/* nullsub_64() -> nothing */
+Next nullsub_64(void) {
+    nullsub_64_body();
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_65 ── */
+/* Empty stub: does nothing. */
+static void do_nothing_65(void) {
+}
+
+/* nullsub_65: no arguments, no results */
+Next nullsub_65(void) {
+    do_nothing_65();
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_66 ── */
+/* nullsub_66: empty placeholder routine; it has no effect and returns immediately. */
+static void nullsub_66_body(void) {
+    /* intentionally empty */
+}
+
+/* nullsub_66() -- no arguments, no results */
+Next nullsub_66(void) {
+    nullsub_66_body();
+    RETURN_TO_CALLER();
+}
+
 /* ── AquariumComp_SpawnMapObjectsForMap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_AquariumComp_SpawnMapObjectsForMap;
@@ -2078,6 +2112,27 @@ static void nullsub_31_body(void) {
 /* nullsub_31() -> nothing */
 Next nullsub_31(void) {
     nullsub_31_body();
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_32 ── */
+/* Empty placeholder routine: does nothing and returns immediately. */
+static void do_nothing_nullsub_32(void) {
+}
+
+Next nullsub_32(void) {
+    do_nothing_nullsub_32();
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_33 ── */
+/* nullsub_33: an empty routine in the game's code. It does nothing and returns at once. */
+static void nullsub_33_body(void) {
+}
+
+/* nullsub_33() -> nothing */
+Next nullsub_33(void) {
+    nullsub_33_body();
     RETURN_TO_CALLER();
 }
 
@@ -2374,6 +2429,17 @@ static void run_mr_weather_comp_map_handler(u32 toolkit) {
 
 Next MrWeatherComp_UnkFunction_806a1b4(void) {
     run_mr_weather_comp_map_handler(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_67 ── */
+/* Placeholder routine: the game calls it as a no-op hook and it does nothing. */
+static void nullsub_67_body(void) {
+}
+
+/* nullsub_67() -- returns immediately, touches no registers or memory */
+Next nullsub_67(void) {
+    nullsub_67_body();
     RETURN_TO_CALLER();
 }
 
@@ -3008,6 +3074,17 @@ Next Comps1_UnkFunction_806dc0c(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── nullsub_70 ── */
+/* Empty stub: does nothing. */
+static void do_nothing_nullsub_70(void) {
+}
+
+/* nullsub_70() */
+Next nullsub_70(void) {
+    do_nothing_nullsub_70();
+    RETURN_TO_CALLER();
+}
+
 /* ── Comps1_SpawnMapObjectsForMap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_Comps1_SpawnMapObjectsForMap;
@@ -3317,6 +3394,17 @@ Next Comps2_UnkFunction_806ff08(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── nullsub_27 ── */
+/* An empty routine in the original game: does nothing. */
+static void do_nothing_nullsub_27(void) {
+}
+
+/* nullsub_27() */
+Next nullsub_27(void) {
+    do_nothing_nullsub_27();
+    RETURN_TO_CALLER();
+}
+
 /* ── Comps2_SpawnMapObjectsForMap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_Comps2_SpawnMapObjectsForMap;
@@ -3601,6 +3689,39 @@ Next CentralArea_UnkFunction_8071cc4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── nullsub_71 ── */
+/* nullsub_71: an empty handler that does nothing and returns. */
+static void nullsub_71_body(void) {
+}
+
+/* nullsub_71() -> nothing */
+Next nullsub_71(void) {
+    nullsub_71_body();
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_72 ── */
+/* Intentionally does nothing: an empty stub left in the original game. */
+static void do_nothing_nullsub_72(void) {
+}
+
+/* nullsub_72() */
+Next nullsub_72(void) {
+    do_nothing_nullsub_72();
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_73 ── */
+/* Empty stub: the original returns immediately without reading or writing anything. */
+static void nullsub_73_body(void) {
+}
+
+/* nullsub_73() -> nothing */
+Next nullsub_73(void) {
+    nullsub_73_body();
+    RETURN_TO_CALLER();
+}
+
 /* ── CentralArea_SpawnMapObjectsForMap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_CentralArea_SpawnMapObjectsForMap;
@@ -3865,6 +3986,39 @@ static void run_seaside_map_handler(u32 toolkit) {
 /* SeasideArea_UnkFunction_80755c4(r10 = toolkit) */
 Next SeasideArea_UnkFunction_80755c4(void) {
     run_seaside_map_handler(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_74 ── */
+/* Empty stub: does nothing in game terms. */
+static void nullsub_74_noop(void) {
+}
+
+/* nullsub_74() -> nothing */
+Next nullsub_74(void) {
+    nullsub_74_noop();
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_75 ── */
+/* Empty hook: the game calls this where it has nothing to do, and it returns at once. */
+static void do_nothing_75(void) {
+}
+
+/* nullsub_75() */
+Next nullsub_75(void) {
+    do_nothing_75();
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_76 ── */
+/* Empty stub: the game calls it, but it has no effect. */
+static void do_nothing_nullsub_76(void) {
+}
+
+/* nullsub_76() */
+Next nullsub_76(void) {
+    do_nothing_nullsub_76();
     RETURN_TO_CALLER();
 }
 
@@ -4150,6 +4304,29 @@ Next GreenArea_UnkFunction_8077e60(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── nullsub_77 ── */
+/* Placeholder routine that does nothing (an empty slot in the game code). */
+static void do_nothing_nullsub_77(void) {
+}
+
+/* nullsub_77() */
+Next nullsub_77(void) {
+    do_nothing_nullsub_77();
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_78 ── */
+/* nullsub_78: an empty handler that does nothing and returns straight away.
+ * It fills a slot in a callback table where no action is needed. */
+static void do_nothing_nullsub_78(void) {
+}
+
+/* nullsub_78() -> nothing */
+Next nullsub_78(void) {
+    do_nothing_nullsub_78();
+    RETURN_TO_CALLER();
+}
+
 /* ── GreenArea_SpawnMapObjectsForMap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_GreenArea_SpawnMapObjectsForMap;
@@ -4310,6 +4487,33 @@ Next SkyACDCArea_EnterMapGroup(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── SkyACDCArea_LoadGFXAnims ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_SkyACDCArea_LoadGFXAnims;
+/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
+static inline call_LoadGFXAnims_result_SkyACDCArea_LoadGFXAnims call_LoadGFXAnims_SkyACDCArea_LoadGFXAnims(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadGFXAnims);
+    return (call_LoadGFXAnims_result_SkyACDCArea_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Start the background tile animations for a Sky/ACDC area map.
+ * `list_offset` is the byte offset (map index * 4) into the area's table of
+ * 0xFFFFFFFF-terminated GFX anim script lists.
+ * The registers callers read afterwards are the ones LoadGFXAnims leaves behind. */
+static void load_sky_acdc_gfx_anims(u32 list_offset) {
+    u32 anim_list = LD32(A_off_807A988 + list_offset);
+
+    call_LoadGFXAnims_SkyACDCArea_LoadGFXAnims(anim_list);
+}
+
+/* SkyACDCArea_LoadGFXAnims(r1 = map index within the area) */
+Next SkyACDCArea_LoadGFXAnims(void) {
+    R1 = R1 << 2;   /* callers see the table offset in r1 unless LoadGFXAnims changes it */
+    load_sky_acdc_gfx_anims(R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── SkyACDCArea_LoadBGAnim ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_SkyACDCArea_LoadBGAnim;
@@ -4366,5 +4570,381 @@ static void skyacdc_area_load_bg_anim(u32 toolkit) {
 /* SkyACDCArea_LoadBGAnim(r10 = toolkit) -> r0-r3 and flags as left by LoadBGAnimData */
 Next SkyACDCArea_LoadBGAnim(void) {
     skyacdc_area_load_bg_anim(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── SkyACDCArea_UnkFunction_807aaac ── */
+/* register form: the map routine is reached through a code address (`mov lr, pc; bx r7`), and
+ * the original pushes/pops r4-r7 around it, so they are saved and restored here. */
+static void call_map_routine(u32 address) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+
+    GUEST_CALL_ADDR(address);
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+}
+
+/* Run the Sky ACDC Area routine for the current map, chosen from a table indexed by map number.
+ * All three entries are empty stubs. */
+static void run_sky_acdc_area_map_routine(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 map_number = LD8(game_state + oGameState_MapNumber);
+
+    call_map_routine(LD32(A_off_807AAC4 + map_number * 4));
+}
+
+/* SkyACDCArea_UnkFunction_807aaac(r10 = toolkit) */
+Next SkyACDCArea_UnkFunction_807aaac(void) {
+    run_sky_acdc_area_map_routine(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_81 ── */
+/* Empty placeholder routine of the game: it has no effect and returns at once. */
+static void nullsub_81_body(void) {
+}
+
+/* nullsub_81() -> nothing */
+Next nullsub_81(void) {
+    nullsub_81_body();
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_82 ── */
+/* Intentionally does nothing: an empty stub in the original game. */
+static void do_nothing_nullsub_82(void) {
+}
+
+/* nullsub_82() */
+Next nullsub_82(void) {
+    do_nothing_nullsub_82();
+    RETURN_TO_CALLER();
+}
+
+/* ── SkyACDCArea_SpawnMapObjectsForMap ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_SkyACDCArea_SpawnMapObjectsForMap;
+/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
+static inline call_SpawnObjectsFromList_result_SkyACDCArea_SpawnMapObjectsForMap call_SpawnObjectsFromList_SkyACDCArea_SpawnMapObjectsForMap(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(SpawnObjectsFromList);
+    return (call_SpawnObjectsFromList_result_SkyACDCArea_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Spawn lists of the Sky/ACDC area, one per map number. */
+#define SKY_ACDC_SPAWN_LISTS  A_pt_807AAF0
+
+/* Spawn the map objects of the current Sky/ACDC area map.
+ * Picks this map's spawn list from the table and hands it to SpawnObjectsFromList. */
+static void sky_acdc_spawn_map_objects(u32 toolkit, u32 r5) {
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
+    u32 spawnList = LD32(SKY_ACDC_SPAWN_LISTS + mapNumber * 4);
+    call_SpawnObjectsFromList_SkyACDCArea_SpawnMapObjectsForMap(spawnList, r5);
+}
+
+/* SkyACDCArea_SpawnMapObjectsForMap(r5, r10 = toolkit) */
+Next SkyACDCArea_SpawnMapObjectsForMap(void) {
+    sky_acdc_spawn_map_objects(R10, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── Undernet_EnterMapGroup ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_Undernet_LoadBGAnim_result;
+/* register form: generated wrapper: Undernet_LoadBGAnim has no typed C interface yet */
+static inline call_Undernet_LoadBGAnim_result call_Undernet_LoadBGAnim(void) {
+    GUEST_CALL(Undernet_LoadBGAnim);
+    return (call_Undernet_LoadBGAnim_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_Undernet_EnterMapGroup;
+/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+static inline call_initMapTilesState_803037c_result_Undernet_EnterMapGroup call_initMapTilesState_803037c_Undernet_EnterMapGroup(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(initMapTilesState_803037c);
+    return (call_initMapTilesState_803037c_result_Undernet_EnterMapGroup){ R5, R8, R9, R12 };
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_Undernet_EnterMapGroup;
+/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
+static inline call_decompressCoordEventData_8030aa4_result_Undernet_EnterMapGroup call_decompressCoordEventData_8030aa4_Undernet_EnterMapGroup(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(decompressCoordEventData_8030aa4);
+    return (call_decompressCoordEventData_8030aa4_result_Undernet_EnterMapGroup){ R5, R6, R7, R8, R9, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_init_802FF4C_result_Undernet_EnterMapGroup;
+/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
+static inline call_camera_init_802FF4C_result_Undernet_EnterMapGroup call_camera_init_802FF4C_Undernet_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(camera_init_802FF4C);
+    return (call_camera_init_802FF4C_result_Undernet_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_Undernet_EnterMapGroup;
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+static inline call_decompAndCopyMapTiles_8030472_result_Undernet_EnterMapGroup call_decompAndCopyMapTiles_8030472_Undernet_EnterMapGroup(void) {
+    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    return (call_decompAndCopyMapTiles_8030472_result_Undernet_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_Undernet_EnterMapGroup;
+/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+static inline call_initUncompSpriteState_80028d4_result_Undernet_EnterMapGroup call_initUncompSpriteState_80028d4_Undernet_EnterMapGroup(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(initUncompSpriteState_80028d4);
+    return (call_initUncompSpriteState_80028d4_result_Undernet_EnterMapGroup){ R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_uncompSprite_8002906_result_Undernet_EnterMapGroup;
+/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
+static inline call_uncompSprite_8002906_result_Undernet_EnterMapGroup call_uncompSprite_8002906_Undernet_EnterMapGroup(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(uncompSprite_8002906);
+    return (call_uncompSprite_8002906_result_Undernet_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_Undernet_EnterMapGroup;
+/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
+static inline call_chatbox_uncompMapTextArchives_803FD08_result_Undernet_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_Undernet_EnterMapGroup(void) {
+    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
+    return (call_chatbox_uncompMapTextArchives_803FD08_result_Undernet_EnterMapGroup){ R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_Undernet_SpawnMapObjectsForMap_result;
+/* register form: generated wrapper: Undernet_SpawnMapObjectsForMap has no typed C interface yet */
+static inline call_Undernet_SpawnMapObjectsForMap_result call_Undernet_SpawnMapObjectsForMap(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(Undernet_SpawnMapObjectsForMap);
+    return (call_Undernet_SpawnMapObjectsForMap_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Undernet_EnterMapGroup(void) {
+    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+}
+
+/* Set up an Undernet map on entry: warp data, BG animation, map tiles and coord events,
+ * camera, map sprites, text archives, map objects and any post-jack-in cutscene. */
+static void undernet_enter_map_group(u32 gameState, u32 toolkit) {
+    u32 warp = LD32(toolkit + oToolkit_Warp2011bb0_Ptr);
+    u32 warpData = LD32(A_off_807C82C + LD8(gameState + oGameState_MapNumber) * 4);
+    ST32(warp + oWarp2011bb0_WarpDataPtr, warpData);
+
+    call_Undernet_LoadBGAnim();
+
+    u32 mapGroup = LD8(gameState + oGameState_MapGroup);
+    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
+    call_initMapTilesState_803037c_Undernet_EnterMapGroup(mapGroup, mapNumber);
+
+    mapGroup = LD8(gameState + oGameState_MapGroup);
+    mapNumber = LD8(gameState + oGameState_MapNumber);
+    call_decompressCoordEventData_8030aa4_Undernet_EnterMapGroup(mapGroup, mapNumber);
+
+    /* centre the camera on the player */
+    u32 playerX = LD32(gameState + oGameState_PlayerX);
+    u32 playerY = LD32(gameState + oGameState_PlayerY);
+    u32 playerZ = LD32(gameState + oGameState_PlayerZ);
+    mapGroup = LD8(gameState + oGameState_MapGroup);
+    mapNumber = LD8(gameState + oGameState_MapNumber);
+    call_camera_init_802FF4C_Undernet_EnterMapGroup(playerX, playerY, playerZ, mapGroup, mapNumber);
+
+    call_decompAndCopyMapTiles_8030472_Undernet_EnterMapGroup();
+
+    /* load this map's list of sprites */
+    call_initUncompSpriteState_80028d4_Undernet_EnterMapGroup(A_unk_2037800);
+    mapNumber = LD8(gameState + oGameState_MapNumber);
+    call_uncompSprite_8002906_Undernet_EnterMapGroup(LD32(A_off_807CE50 + mapNumber * 4));
+
+    call_chatbox_uncompMapTextArchives_803FD08_Undernet_EnterMapGroup();
+    call_Undernet_SpawnMapObjectsForMap(gameState);
+    call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Undernet_EnterMapGroup();
+}
+
+/* Undernet_EnterMapGroup(r5 = game state, r10 = toolkit) */
+Next Undernet_EnterMapGroup(void) {
+    u32 savedR4 = R4; /* the callees change r4; the caller expects it back */
+    undernet_enter_map_group(R5, R10);
+    R4 = savedR4;
+    RETURN_TO_CALLER();
+}
+
+/* ── Undernet_LoadGFXAnims ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_Undernet_LoadGFXAnims;
+/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
+static inline call_LoadGFXAnims_result_Undernet_LoadGFXAnims call_LoadGFXAnims_Undernet_LoadGFXAnims(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadGFXAnims);
+    return (call_LoadGFXAnims_result_Undernet_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Load the GFX animation scripts for one Undernet area variant.
+ * off_807CEA4 is a table of four 0xFFFFFFFF-terminated lists of GFXAnimScript
+ * pointers; the selected list goes to LoadGFXAnims. */
+static void load_undernet_gfx_anims(u32 variant) {
+    u32 table_offset = variant * 4;
+    u32 anim_list = LD32(A_off_807CEA4 + table_offset);
+    /* register form: the original passes the scaled table offset to LoadGFXAnims
+     * in r1, which LoadGFXAnims leaves unchanged on some paths and callers then
+     * see as this function's r1; the wrapper only sets r0 */
+    R1 = table_offset;
+    call_LoadGFXAnims_Undernet_LoadGFXAnims(anim_list);
+}
+
+/* Undernet_LoadGFXAnims(r1 = variant); r1, r2, r4..r12 are left as LoadGFXAnims leaves them */
+Next Undernet_LoadGFXAnims(void) {
+    load_undernet_gfx_anims(R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── Undernet_LoadBGAnim ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_Undernet_LoadBGAnim;
+/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
+static inline call_SetBGScrollCallbacks_result_Undernet_LoadBGAnim call_SetBGScrollCallbacks_Undernet_LoadBGAnim(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetBGScrollCallbacks);
+    return (call_SetBGScrollCallbacks_result_Undernet_LoadBGAnim){ R2, R3, R4 };
+}
+
+/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+static inline u32 call_GetRenderInfoLCDControl_Undernet_LoadBGAnim(void) {
+    GUEST_CALL(GetRenderInfoLCDControl);
+    return R0;
+}
+
+/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
+static inline void call_SetRenderInfoLCDControl_Undernet_LoadBGAnim(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetRenderInfoLCDControl);
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result_Undernet_LoadBGAnim;
+/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
+static inline call_LoadBGAnimData_result_Undernet_LoadBGAnim call_LoadBGAnimData_Undernet_LoadBGAnim(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadBGAnimData);
+    return (call_LoadBGAnimData_result_Undernet_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Bytes per map in the scroll-callback table: three callbacks and the LCD control bits. */
+#define SCROLL_ENTRY_SIZE_Undernet_LoadBGAnim 0x10
+
+/* Set up the animated background of the current Undernet map: install its BG
+ * scroll callbacks, enable its extra LCD control bits and load its BG animations. */
+static void load_undernet_bg_anim(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 scroll_entry = A_off_807CF5C
+                     + LD8(game_state + oGameState_MapNumber) * SCROLL_ENTRY_SIZE_Undernet_LoadBGAnim;
+
+    call_SetBGScrollCallbacks_Undernet_LoadBGAnim(LD32(scroll_entry),
+                              LD32(scroll_entry + 4),
+                              LD32(scroll_entry + 8));
+
+    u32 lcd_control = call_GetRenderInfoLCDControl_Undernet_LoadBGAnim();
+    call_SetRenderInfoLCDControl_Undernet_LoadBGAnim(lcd_control | LD32(scroll_entry + 0xC));
+
+    /* One BG animation list pointer per map. */
+    u32 map = LD8(game_state + oGameState_MapNumber);
+    call_LoadBGAnimData_Undernet_LoadBGAnim(LD32(A_off_807CFA0 + map * 4));
+}
+
+Next Undernet_LoadBGAnim(void) {
+    u32 saved_r4 = R4;              /* SetBGScrollCallbacks overwrites r4 */
+    load_undernet_bg_anim(R10);     /* r0-r3 and flags are LoadBGAnimData's */
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── Undernet_UnkFunction_807cfcc ── */
+/* Number of per-map handlers in the Undernet table at off_807CFE4. */
+#define UNDERNET_MAP_HANDLER_COUNT 4
+
+/* Call one per-map Undernet handler through its code address
+ * (the original's `mov lr, pc; bx r7`).
+ * register form: the original pushes r4-r7 before the indirect call and pops
+ * them after it, so whatever the handler does to them is undone here too. */
+static void call_undernet_map_handler(u32 handler) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    GUEST_CALL_ADDR(handler);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+}
+
+/* Run the Undernet handler for the current map: look up the map number in the
+ * game state and call the handler from the table (all are nullsubs in BN6F).
+ * Registers r1-r3 and r8-r11 are left as the handler leaves them. */
+static void run_undernet_map_handler(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 map_number = LD8(game_state + oGameState_MapNumber);
+    u32 handler    = LD32(A_off_807CFE4 + map_number * 4);
+    call_undernet_map_handler(handler);
+}
+
+/* Undernet_UnkFunction_807cfcc(r10 = toolkit) */
+Next Undernet_UnkFunction_807cfcc(void) {
+    run_undernet_map_handler(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── nullsub_84 ── */
+/* Empty hook: does nothing. */
+static void do_nothing_nullsub_84(void) {
+}
+
+/* nullsub_84() */
+Next nullsub_84(void) {
+    do_nothing_nullsub_84();
+    RETURN_TO_CALLER();
+}
+
+/* ── Undernet_SpawnMapObjectsForMap ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_Undernet_SpawnMapObjectsForMap;
+/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
+static inline call_SpawnObjectsFromList_result_Undernet_SpawnMapObjectsForMap call_SpawnObjectsFromList_Undernet_SpawnMapObjectsForMap(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(SpawnObjectsFromList);
+    return (call_SpawnObjectsFromList_result_Undernet_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Table of per-map spawn lists for the Undernet maps (one pointer per map number). */
+#define UNDERNET_SPAWN_LIST_TABLE A_pt_807D014
+
+/* Spawn the map objects of the current Undernet map: look up the spawn list
+ * for the map number in the game state and hand it to SpawnObjectsFromList.
+ * The callee's registers and flags are the function's results, left in place
+ * by the wrapper's call. */
+static void undernet_spawn_map_objects(u32 toolkit, u32 r5) {
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u8 mapNumber = LD8(gameState + oGameState_MapNumber);
+    u32 spawnList = LD32(UNDERNET_SPAWN_LIST_TABLE + mapNumber * 4);
+
+    call_SpawnObjectsFromList_Undernet_SpawnMapObjectsForMap(spawnList, r5);
+}
+
+/* Undernet_SpawnMapObjectsForMap(r5, r10 = toolkit) -> registers/flags of SpawnObjectsFromList */
+Next Undernet_SpawnMapObjectsForMap(void) {
+    undernet_spawn_map_objects(R10, R5);
     RETURN_TO_CALLER();
 }
