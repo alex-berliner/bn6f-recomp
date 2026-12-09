@@ -13,7 +13,8 @@ launcher at the root) is `python -m wf ARGS` with this folder's venv.
   python -m wf intervene-routes FUNCTION...      # the shortest recorded route whose execution map enters each one (TSV)
   python -m wf verify  [--function NAME]... [--all-readable] [--snapshots DIR] [--route NAME]... [--battle-code]
                        [--trials N]   # it says first what it will compare: no functions, no difftest or oracle
-  python -m wf capture --function NAME... [--route NAME]... [--calls N]   # into build-snapshots/NAME
+  python -m wf capture --function NAME... | --functions-from FILE [--route NAME]... [--calls N] [--jobs N]
+                       # into build-snapshots/NAME, from the original's replays that the route suite makes
   python -m wf intervene   --function NAME_OR_ADDR [--intervention skip|return:K|null]
                            [--route R] [--frames N]
                        # mGBA intervention runner: patch a function, replay baseline+patched from a
@@ -65,7 +66,7 @@ from wf.tools.facts import FACTS
 from wf.repo import REPO, RUNS, SNAPSHOTS
 from wf.tools.archive import ARCHIVE, archive_cited_runs
 from wf.tools.locks import freeze_installs, install_freeze, thaw_installs
-from wf.routes import ALL_ROUTES, LONG_ROUTES, route_named
+from wf.routes import ALL_ROUTES, TRACE_RUNS, route_named, trace_run
 from wf.status import all_runs, workflow_of_run
 from wf.types import FunctionName, Rename, Route, RouteName, SnapshotDir, SymbolName
 
@@ -83,8 +84,10 @@ class VerifyCommand(BaseModel):
 class CaptureCommand(BaseModel):
     command: Literal["capture"]
     functions: tuple[FunctionName, ...] = Field(alias="function")
+    functions_from: Path | None = None
     routes: tuple[RouteName, ...] = Field(alias="route")
     calls: int
+    jobs: int
 
 
 class InterveneCommand(BaseModel):
@@ -248,11 +251,21 @@ def start_verify(command: VerifyCommand) -> None:
     print_report(run_verify(start, run_id))
 
 
+def capture_route(name: RouteName) -> Route:
+    """A route to capture on: a trace's replay by its name (beastsp_r6), or a routes.tsv route's (beastsp_r6b)."""
+    return next((run for run in TRACE_RUNS if run.name == name), None) or trace_run(route_named(name))
+
+
 def start_capture(command: CaptureCommand) -> None:
+    listed = tuple(FunctionName(line.split()[0]) for line in command.functions_from.read_text().splitlines()
+                   if line.strip()) if command.functions_from else ()
+    functions = tuple(dict.fromkeys(command.functions + listed))
+    if not functions:
+        raise SystemExit("wf capture: no functions (--function NAME or --functions-from FILE)")
     run_id, run_dir = new_run("capture")
-    start = CaptureState(run_dir=run_dir, functions=command.functions, snapshots=SnapshotDir(SNAPSHOTS),
-                         candidate_routes=routes_named(command.routes) if command.routes else ALL_ROUTES + LONG_ROUTES,
-                         calls_per_function=command.calls)
+    start = CaptureState(run_dir=run_dir, functions=functions, snapshots=SnapshotDir(SNAPSHOTS),
+                         candidate_routes=tuple(map(capture_route, command.routes)) if command.routes else TRACE_RUNS,
+                         calls_per_function=command.calls, jobs=command.jobs)
     print_json(run_capture(start, run_id))
 
 
@@ -603,9 +616,12 @@ def parse_command() -> Command:
     verify.add_argument("--trials", type=int, default=300, help="random difftest trials per function")
 
     capture = commands.add_parser("capture", help="save the original game's calls of functions (into build-snapshots)")
-    capture.add_argument("--function", action="append", required=True)
-    capture.add_argument("--route", action="append", default=[], help="routes to choose from (default: all)")
+    capture.add_argument("--function", action="append", default=[])
+    capture.add_argument("--functions-from", type=Path, help="a file of function names, one per line (first word)")
+    capture.add_argument("--route", action="append", default=[],
+                         help="routes to choose from (default: every route in tools/traces/routes.tsv)")
     capture.add_argument("--calls", type=int, default=40, help="calls to save per function")
+    capture.add_argument("--jobs", type=int, default=6, help="replays at once (default 6)")
 
     build_intervene_parser(commands)
     build_intervene_pilot_parser(commands)

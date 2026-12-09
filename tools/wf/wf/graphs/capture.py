@@ -2,18 +2,22 @@
 difftest and the CPU oracle check conversions on): give each function a
 recorded route that executes it (as few routes as possible), replay those
 routes on the original in parallel, save the first calls of each function.
+A route is the original's replay that tools/verify/suite.sh makes (its trace
+from frame 0 with its .sav and .poke; sections and scenarios included, one
+replay per trace), so the calls are the ones the suite's runs make. A route
+with an execution map is stepped only through a window around each function's
+first call, started from the route's cached state before it.
 The calls go into the snapshot store, build-snapshots/FUNCTION, next to what
-earlier captures saved there: one file per call, named by its route, and a
-replay is deterministic, so capturing on a route again writes the same files."""
-from concurrent.futures import ThreadPoolExecutor
+earlier captures saved there: one file per call, named by its route (and
+window), and a replay is deterministic, so capturing again writes the same files."""
 from pathlib import Path
 
 from pydantic import BaseModel
 
 from wf.burr_typed import Finished, Graph, Transition, Workflow
-from wf.routes import LONG_ROUTES
-from wf.tools.capture import capture_calls, routes_executing
-from wf.types import CapturedCalls, FrameCount, FunctionName, Result, Route, SnapshotDir
+from wf.routes import LONG_ROUTES, trace_run
+from wf.tools.capture import capture_on_routes, routes_executing
+from wf.types import CapturedCalls, FunctionName, Result, Route, SnapshotDir
 
 PROJECT = "recomp-capture"
 
@@ -57,8 +61,9 @@ class CaptureState(BaseModel):
     functions: tuple[FunctionName, ...]
     snapshots: SnapshotDir                       # where the calls are saved, one directory per function
                                                  # (the store, build-snapshots; tests use their own)
-    candidate_routes: tuple[Route, ...]          # routes to choose from
+    candidate_routes: tuple[Route, ...]          # routes to choose from (wf.routes.TRACE_RUNS: all of them)
     calls_per_function: int = 40
+    jobs: int = 6                                # replays at once, over all routes
     assignments: tuple[RouteAssignment, ...] | None = None
     captured: tuple[CapturedCalls, ...] = ()
     report: CaptureReport | None = None
@@ -85,7 +90,7 @@ def assign_routes(given: AssignInput) -> AssignOutput:
     The long routes (replayed in windows) only get what no other route runs."""
     executed = routes_executing(given.functions, given.candidate_routes, given.run_dir)
     by_name = {route.name: route for route in given.candidate_routes}
-    long_names = {route.name for route in LONG_ROUTES}
+    long_names = {route.name for route in LONG_ROUTES} | {trace_run(route).name for route in LONG_ROUTES}
     left = set(given.functions)
     assignments: list[RouteAssignment] = []
     for tier in ({name: run for name, run in executed.items() if name not in long_names},
@@ -105,6 +110,7 @@ class CaptureInput(Result):
     snapshots: SnapshotDir
     assignments: tuple[RouteAssignment, ...]
     calls_per_function: int
+    jobs: int
     run_dir: Path
 
 
@@ -114,15 +120,11 @@ class CaptureOutput(Result):
 
 @workflow.step
 def capture_calls_on_routes(given: CaptureInput) -> CaptureOutput:
-    """Replay each assigned route on the original game (in parallel) and save the first calls of its functions."""
-    def capture(assignment: RouteAssignment) -> tuple[CapturedCalls, ...]:
-        log = given.run_dir / f"capture-{assignment.route.name}.log"
-        return capture_calls(given.snapshots, assignment.route, FrameCount(0), assignment.route.length,
-                             given.calls_per_function, assignment.functions, log)
-
-    with ThreadPoolExecutor(max_workers=max(1, len(given.assignments))) as pool:
-        per_route = list(pool.map(capture, given.assignments))
-    return CaptureOutput(captured=tuple(calls for route_calls in per_route for calls in route_calls))
+    """Replay each assigned route's windows on the original game (`jobs` at a time) and save the first calls of
+    its functions."""
+    return CaptureOutput(captured=capture_on_routes(
+        given.snapshots, tuple((assignment.route, assignment.functions) for assignment in given.assignments),
+        given.calls_per_function, given.jobs, given.run_dir))
 
 
 class ReportInput(Result):

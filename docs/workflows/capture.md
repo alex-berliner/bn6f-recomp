@@ -4,9 +4,14 @@ Capture the original game's own calls of some functions (the inputs that
 difftest and the CPU oracle check conversions on): give each function a
 recorded route that executes it (as few routes as possible), replay those
 routes on the original in parallel, save the first calls of each function.
+A route is the original's replay that tools/verify/suite.sh makes (its trace
+from frame 0 with its .sav and .poke; sections and scenarios included, one
+replay per trace), so the calls are the ones the suite's runs make. A route
+with an execution map is stepped only through a window around each function's
+first call, started from the route's cached state before it.
 The calls go into the snapshot store, build-snapshots/FUNCTION, next to what
-earlier captures saved there: one file per call, named by its route, and a
-replay is deterministic, so capturing on a route again writes the same files.
+earlier captures saved there: one file per call, named by its route (and
+window), and a replay is deterministic, so capturing again writes the same files.
 
 ![capture](capture.png)
 
@@ -25,9 +30,10 @@ The long routes (replayed in windows) only get what no other route runs.
 
 ### `capture_calls_on_routes` (step)
 
-Replay each assigned route on the original game (in parallel) and save the first calls of its functions.
+Replay each assigned route's windows on the original game (`jobs` at a time) and save the first calls of
+its functions.
 
-- reads: `snapshots: SnapshotDir`, `assignments: tuple[RouteAssignment, ...]`, `calls_per_function: int`, `run_dir: Path`
+- reads: `snapshots: SnapshotDir`, `assignments: tuple[RouteAssignment, ...]`, `calls_per_function: int`, `jobs: int`, `run_dir: Path`
 - produces: `captured: tuple[CapturedCalls, ...]`
 - then: `write_report`
 

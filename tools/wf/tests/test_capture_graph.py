@@ -53,13 +53,30 @@ def fake_tools(monkeypatch: pytest.MonkeyPatch, executed: dict[RouteName, set[Fu
                          log_dir: Path) -> dict[RouteName, frozenset[FunctionName]]:
         return {route: frozenset(found & set(functions)) for route, found in executed.items()}
 
-    def capture_calls(snapshots: SnapshotDir, route: Route, first_frame: FrameCount, last_frame: FrameCount,
-                      calls_per_function: int, functions: tuple[FunctionName, ...],
-                      log: Path) -> tuple[CapturedCalls, ...]:
-        captured_on.append(route.name)
+    def capture_on_routes(snapshots: SnapshotDir, assignments: tuple[tuple[Route, tuple[FunctionName, ...]], ...],
+                          calls_per_function: int, jobs: int, run_dir: Path) -> tuple[CapturedCalls, ...]:
+        captured_on.extend(route.name for route, _ in assignments)
         return tuple(CapturedCalls(function=function, calls=40, directory=snapshots / function)
-                     for function in functions)
+                     for _, functions in assignments for function in functions)
 
     monkeypatch.setattr(capture, "routes_executing", routes_executing)
-    monkeypatch.setattr(capture, "capture_calls", capture_calls)
+    monkeypatch.setattr(capture, "capture_on_routes", capture_on_routes)
     return captured_on
+
+
+def test_a_mapped_route_is_stepped_only_around_each_first_call(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Functions first run in nearby segments share one window of at least MIN_WINDOW frames, started from
+    the cached state at or before it; a function in a far segment gets its own window."""
+    from wf.tools import capture as tools
+    route = Route(name=RouteName("scn_x"), trace=tmp_path / "scn_x.trace", length=FrameCount(100000))
+    segments = (1, 60000, 60256, 60512, 60768, 90000, 90256, 100001)
+    monkeypatch.setattr(tools, "_exec_map", lambda _route: (segments, {0x100: 1, 0x200: 3, 0x300: 5, 0x400: 0}))
+    monkeypatch.setattr(tools, "_function_addresses", lambda: {A: 0x100, B: 0x200, C: 0x300, NOWHERE: 0x400})
+    monkeypatch.setattr(tools, "_cached_states", lambda _route: {1: tmp_path / "1.state", 60000: tmp_path / "a.state",
+                                                                 90000: tmp_path / "b.state"})
+
+    windows = tools._plan(route, (A, B, C, NOWHERE))
+
+    assert sorted((window.first, window.last, window.at, names) for window, names in windows.items()) == [
+        (1, 60000, 1, (NOWHERE,)), (60000, 60000 + tools.MIN_WINDOW, 60000, (A, B)),
+        (90000, min(90000 + tools.MIN_WINDOW, 100001), 90000, (C,))]

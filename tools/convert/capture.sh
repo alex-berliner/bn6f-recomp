@@ -7,7 +7,10 @@
 # (no .exit.bin); long functions are nearly always interrupted, and difftest
 # -S and the CPU oracle need only the entry.
 # A route with checkpoints (CHECKPOINTS/ROUTE, tools/import_route.py) starts from the last one at or
-# before G0. SNAP_TAG=TAG: name the calls snap_TAG_N.bin (default: the trace's name).
+# before G0. START_STATE=FILE START_FRAME=G (G <= G0): start from that saved state of the same replay instead
+# (wf capture passes the route's cached states, build/intervene/states). The replay is the one
+# tools/verify/suite.sh makes of the original: the trace with its .sav and .poke (poke_args), from frame 0 or
+# from a state of that run. SNAP_TAG=TAG: name the calls snap_TAG_N.bin (default: the trace's name).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 . "$ROOT/tools/common.sh"
@@ -27,8 +30,12 @@ mkdir -p "$RAW/snaps"
 route=$(basename "$TRACE" .trace)
 # A long route has checkpoints (tools/import_route.py): start from the last one at or before G0.
 resume=()
+if [ -n "${START_STATE:-}" ]; then
+  [ "${START_FRAME:?START_STATE needs START_FRAME}" -le "$G0" ] || { echo "START_FRAME $START_FRAME is after G0 $G0" >&2; exit 2; }
+  resume=(--load-state "$START_STATE" --resume-game-frame "$START_FRAME")
+fi
 for st in "$CHECKPOINTS/$route/${route}"_*.state; do
-  [ -e "$st" ] || continue
+  [ -e "$st" ] && [ -z "${START_STATE:-}" ] || continue
   g=${st##*_}; g=$((10#${g%.state}))
   if [ "$g" -le "$G0" ]; then resume=(--load-state "$st" --resume-game-frame "$g"); fi
 done
