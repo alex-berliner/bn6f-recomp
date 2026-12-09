@@ -816,6 +816,33 @@ Next sprite_playAltAnimationOnce(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_dispatchObjectState_811E024 ── */
+/* Calls the object-state handler at a code address, entering it the way the
+ * original does: r0 = handler, r1 = table index, r5 = object, r6 = eStruct2001010.
+ * The handler's results stay in its registers for the caller. */
+static void call_object_state_handler(u32 handler, u32 index, u32 object) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = index;
+    R5 = object;
+    R6 = A_eStruct2001010;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Picks the handler from the table using the byte at object+8 as a byte offset,
+ * then runs it. */
+static void dispatch_object_state(u32 object) {
+    u32 index = LD8(object + 8);
+    u32 handler = LD32(A_off_811E038 + index);
+    call_object_state_handler(handler, index, object);
+}
+
+/* battle_dispatchObjectState_811E024: r5 = object -> handler runs, returns through lr.
+ * Outputs (r2 r3 r5 r10 r11) are whatever the handler leaves. */
+Next battle_dispatchObjectState_811E024(void) {
+    dispatch_object_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_beastOutInitSprite_811E048 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6; } call_initGuiSprite_8002770_result_battle_beastOutInitSprite_811E048;
@@ -1298,6 +1325,44 @@ static u32 clear_sprite_flags_from_ai_version(u32 saved_r5) {
 
 Next battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202(void) {
     R5 = clear_sprite_flags_from_ai_version(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_dispatchScenarioEffect_811E248 ── */
+/* battle_dispatchScenarioEffect_811E248: 0811E248-0811E26C THUMB
+ * Calls the effect handler selected by byte 8 of the object (in r5) from the
+ * table at off_811E25C. The handler's own return lands back here, then the
+ * saved return address is restored so the caller returns normally.
+ *
+ * Register form: the original does push {lr} / mov lr, pc / bx r0 / pop {pc}.
+ * The saved return address must live on the guest stack because the handler
+ * overwrites LR, so the save and restore use SP and LR directly.
+ */
+static void dispatch_scenario_effect(u32 object) {
+    /* push {lr}: save the caller's return address on the guest stack */
+    SP -= 4;
+    ST32(SP, LR);
+
+    /* The original loads the effect state pointer into r6 before the call. */
+    R6 = A_eScenarioEffectState2000780;
+
+    /* Look up the handler: table[object->effectIndex] */
+    u32 effect_index = LD8(object + 8);
+    R1 = effect_index;
+    u32 handler = LD32(A_off_811E25C + effect_index);
+    R0 = handler;
+
+    /* mov lr, pc; bx r0: call the handler; it returns into this routine */
+    GUEST_CALL_ADDR(handler);
+
+    /* pop {pc}: restore the caller's return address; the adapter returns to it */
+    LR = LD32(SP);
+    SP += 4;
+}
+
+/* r5 = battle object; r2 r3 r5 r10 r11 are left as the handler leaves them */
+Next battle_dispatchScenarioEffect_811E248(void) {
+    dispatch_scenario_effect(R5);
     RETURN_TO_CALLER();
 }
 
@@ -4017,6 +4082,228 @@ Next sub_811FF80(void) {
     u32 entry_r3 = R3;
     R0 = chip_code_for(R0);
     R3 = entry_r3;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_fieldLockDispatch_8120018 ── */
+/* battle_fieldLockDispatch_8120018 (bn6f 0x08120018)
+ *
+ * Sweeps count rows (last row down to 0, at least once) over a table of
+ * 32-byte rows, touching one 32-bit entry per row at base + 32*row + index*4.
+ * mode == 0: entries with an empty low halfword are marked 0x7FFFFFFF, the
+ *            dispatch target is called, then the markers are cleared.
+ * mode != 0: the low halfword of each entry is inverted (high half kept),
+ *            the dispatch target is called, then the sweep is inverted again.
+ */
+
+#define LOCK_ROW_STRIDE    0x20u
+#define LOCK_SENTINEL_MAX  0x7FFFFFFFu
+
+typedef struct {
+    u32 row;   /* row counter after the sweep (r7) */
+    u32 r6;    /* 32 * last row visited */
+    u32 r4;    /* high half of the last entry (invert sweep only) */
+} LockSweep;
+
+typedef struct {
+    u32 r4;
+    u32 r6;
+    u32 r7;
+} FieldLockResult;
+
+/* Pre-call pass for mode 0: an entry whose low halfword is empty becomes the marker. */
+static LockSweep lock_sweep_mark_empty(u32 base, u32 count, u32 off) {
+    LockSweep sweep = {0};
+    u32 row = count - 1;
+    do {
+        u32 addr = base + LOCK_ROW_STRIDE * row + off;
+        if ((LD32(addr) & 0xFFFFu) == 0)
+            ST32(addr, LOCK_SENTINEL_MAX);
+        sweep.r6 = LOCK_ROW_STRIDE * row;
+    } while ((s32)row-- > 0);
+    sweep.row = row;
+    return sweep;
+}
+
+/* Invert the low halfword of every entry and keep the high halfword.
+ * Used before and after the call when mode != 0. */
+static LockSweep lock_sweep_invert_low(u32 base, u32 count, u32 off) {
+    LockSweep sweep = {0};
+    u32 row = count - 1;
+    do {
+        u32 addr = base + LOCK_ROW_STRIDE * row + off;
+        u32 entry = LD32(addr);
+        u32 high = entry & 0xFFFF0000u;
+        ST32(addr, high | (~entry & 0xFFFFu));
+        sweep.r4 = high;
+        sweep.r6 = LOCK_ROW_STRIDE * row;
+    } while ((s32)row-- > 0);
+    sweep.row = row;
+    return sweep;
+}
+
+/* Post-call pass for mode 0: markers become 0.
+ * Quirk kept from the original: a non-marker entry sets the base pointer to
+ * 0x7FFFFFFF for the rest of the pass (the original's bne skips restoring r0). */
+static LockSweep lock_sweep_clear_marks(u32 base, u32 count, u32 off) {
+    LockSweep sweep = {0};
+    u32 row = count - 1;
+    do {
+        u32 addr = base + LOCK_ROW_STRIDE * row + off;
+        if (LD32(addr) == LOCK_SENTINEL_MAX)
+            ST32(addr, 0);
+        else
+            base = LOCK_SENTINEL_MAX;
+        sweep.r6 = LOCK_ROW_STRIDE * row;
+    } while ((s32)row-- > 0);
+    sweep.row = row;
+    return sweep;
+}
+
+/* register form: the dispatch target is entered through a code address, with
+ * r6/r7 still holding the sweep's values. The caller's r4 output is whatever the
+ * target leaves in r4, which C cannot read any other way, so it is handed back. */
+static u32 call_dispatch_target(u32 target, u32 a0, u32 a1, u32 a2, u32 a3,
+                                u32 r6_in, u32 r7_in) {
+    R0 = a0;
+    R1 = a1;
+    R2 = a2;
+    R3 = a3;
+    R6 = r6_in;
+    R7 = r7_in;
+    R4 = target;
+    GUEST_CALL_ADDR(target);
+    return R4;
+}
+
+static FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode) {
+    FieldLockResult result;
+    u32 off = index << 2;
+    LockSweep before;
+    LockSweep after;
+    u32 target;
+    u32 r4_after_call;
+
+    if (mode == 0)
+        before = lock_sweep_mark_empty(base, count, off);
+    else
+        before = lock_sweep_invert_low(base, count, off);
+
+    /* Dispatch target comes from the table indexed by mode (read after the sweep). */
+    target = LD32(A_byte_81200E0 + mode);
+    r4_after_call = call_dispatch_target(target, base, count, index, mode,
+                                         before.r6, before.row);
+
+    if (mode == 0) {
+        after = lock_sweep_clear_marks(base, count, off);
+        result.r4 = r4_after_call;      /* this sweep leaves r4 as the target did */
+    } else {
+        after = lock_sweep_invert_low(base, count, off);
+        result.r4 = after.r4;
+    }
+    result.r6 = after.r6;
+    result.r7 = after.row;
+    return result;
+}
+
+Next battle_fieldLockDispatch_8120018(void) {
+    FieldLockResult res = field_lock_dispatch(R0, R1, R2, R3);
+    R4 = res.r4;
+    R6 = res.r6;
+    R7 = res.r7;
+    SET_FLAGS_NZ(res.r7);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_drawChipSelectFighterNames_81200EC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r6; } call_sub_81202B4_result;
+/* register form: generated wrapper: sub_81202B4 has no typed C interface yet */
+static inline call_sub_81202B4_result call_sub_81202B4_battle_drawChipSelectFighterNames_81200EC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(sub_81202B4);
+    return (call_sub_81202B4_result){ R2, R3, R6 };
+}
+
+/* register form: generated wrapper: WordFill has no typed C interface yet */
+static inline void call_WordFill(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(WordFill);
+}
+
+#define NAME_ENTRY_SIZE        0x20   /* bytes per entry in the list being drawn */
+#define NAME_ENTRY_CHIP_FIELD  0x1C   /* halfword: chip id in bits 7..15 */
+#define NAME_TILE_ATTR_BASE    0x200
+#define NAME_LENGTH            8      /* passed in r5 to the text drawer */
+#define NAME_ROW_STRIDE        0x10   /* distance between the two destination cursors */
+
+/* Chip ids whose names come from RAM instead of the ROM text scripts. */
+enum {
+    CHIP_ID_RAM_NAME_A = 0x137,
+    CHIP_ID_RAM_NAME_B = 0x139
+};
+
+/* Address of the name string for a chip. */
+static u32 chip_name_string(u32 chip_id) {
+    if (chip_id == CHIP_ID_RAM_NAME_A)
+        return A_unk_2001186;
+    if (chip_id == CHIP_ID_RAM_NAME_B)
+        return A_unk_200119E;
+
+    /* Two text script banks of 256 names, each starting with a table of
+     * 16-bit offsets to its strings. */
+    u32 script = LD32(A_off_8120178 + (chip_id >> 8) * 4);
+    return script + LD16(script + (chip_id & 0xFF) * 2);
+}
+
+/* Draw the names for `count` consecutive entries (at least one is processed),
+ * starting at entry `first_index` of the list. An entry with chip id 0 gets
+ * its space cleared instead. */
+static void draw_chip_select_names(u32 first_index, u32 list, u32 dest, u32 palette, s32 count) {
+    u32 tile_attr = (palette << 12) | NAME_TILE_ATTR_BASE;
+    u32 entry = list + first_index * NAME_ENTRY_SIZE;
+    u32 upper_dest = dest;
+    u32 lower_dest = dest + NAME_ROW_STRIDE;
+    s32 i = 0;
+
+    do {
+        u32 chip_id = LD16(entry + NAME_ENTRY_CHIP_FIELD) >> 7;
+
+        if (chip_id != 0) {
+            /* The text drawer hands back advanced destination cursors. */
+            call_sub_81202B4_result next = call_sub_81202B4_battle_drawChipSelectFighterNames_81200EC(
+                chip_name_string(chip_id), upper_dest, lower_dest, tile_attr, NAME_LENGTH);
+            upper_dest = next.r2;
+            lower_dest = next.r3;
+        } else {
+            call_WordFill(upper_dest, 0x20, 0);
+            upper_dest += NAME_ROW_STRIDE;
+            lower_dest += NAME_ROW_STRIDE;
+        }
+
+        entry += NAME_ENTRY_SIZE;
+        upper_dest += NAME_ROW_STRIDE;
+        lower_dest += NAME_ROW_STRIDE;
+        i++;
+    } while (i < count);
+}
+
+/* battle_drawChipSelectFighterNames_81200EC(r0 = first index, r1 = list,
+ *     r2 = destination, r3 = palette, r5 = count) */
+Next battle_drawChipSelectFighterNames_81200EC(void) {
+    /* register form: r4 and r5 are preserved for the caller, but the text
+     * drawer's wrapper loads its own arguments into them. */
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    draw_chip_select_names(R0, R1, R2, R3, (s32)saved_r5);
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

@@ -1631,6 +1631,128 @@ Next battleObject_tickCustomGauge_801C470(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_drawTimerTiles_801C4E4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; } call_battle_IsBattleEnding_800A97A_result_battle_drawTimerTiles_801C4E4;
+/* register form: generated wrapper: battle_IsBattleEnding_800A97A has no typed C interface yet */
+static inline call_battle_IsBattleEnding_800A97A_result_battle_drawTimerTiles_801C4E4 call_battle_IsBattleEnding_800A97A_battle_drawTimerTiles_801C4E4(void) {
+    GUEST_CALL(battle_IsBattleEnding_800A97A);
+    return (call_battle_IsBattleEnding_800A97A_result_battle_drawTimerTiles_801C4E4){ R0, R1, R3 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_call_sub_3005EBA_result_battle_drawTimerTiles_801C4E4;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_battle_drawTimerTiles_801C4E4 call_call_sub_3005EBA_battle_drawTimerTiles_801C4E4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_battle_drawTimerTiles_801C4E4){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r7; } call_bg_writeTileIdRow_80018E0_result_battle_drawTimerTiles_801C4E4;
+/* register form: generated wrapper: bg_writeTileIdRow_80018E0 has no typed C interface yet */
+static inline call_bg_writeTileIdRow_80018E0_result_battle_drawTimerTiles_801C4E4 call_bg_writeTileIdRow_80018E0_battle_drawTimerTiles_801C4E4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(bg_writeTileIdRow_80018E0);
+    return (call_bg_writeTileIdRow_80018E0_result_battle_drawTimerTiles_801C4E4){ R0, R1, R2, R3, R7 };
+}
+
+typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_bgmap_WriteTileIdAtBlock_800187C_result;
+/* register form: generated wrapper: bgmap_WriteTileIdAtBlock_800187C has no typed C interface yet */
+static inline call_bgmap_WriteTileIdAtBlock_800187C_result call_bgmap_WriteTileIdAtBlock_800187C_battle_drawTimerTiles_801C4E4(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(bgmap_WriteTileIdAtBlock_800187C);
+    return (call_bgmap_WriteTileIdAtBlock_800187C_result){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* The gauge is 16 tiles wide on BG map 3, starting at block (7, 1).
+ * Each tile holds 0x400 units, in 8 steps of 0x80. */
+#define GAUGE_X            7
+#define GAUGE_Y            1
+#define GAUGE_BG           3
+#define GAUGE_WIDTH        16
+#define GAUGE_FULL         0x4000
+
+#define GAUGE_TILE_PARTIAL 0x9222   /* +0..7: partly filled tile (+0 = empty) */
+#define GAUGE_TILE_FILLED  0x922A   /* completely filled tile */
+#define GAUGE_TILE_FLASH   0x9232   /* +0..3: flashing colours of a full gauge */
+
+#define FULL_ANIM_FRAMES   0x70
+
+/* BIOS Div: numerator / denominator. */
+static u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R0;
+}
+
+/* Full gauge: cycle its colour every 7 frames and switch the 4-tile
+ * label in the middle every 8 frames. */
+static void draw_full_gauge(u32 gauge) {
+    u32 frame = LD8(gauge) + 1;
+    if (frame >= FULL_ANIM_FRAMES)
+        frame = 0;
+    ST8(gauge, frame);
+
+    u32 colour = bios_div(frame, 7) & 3;
+    call_call_sub_3005EBA_battle_drawTimerTiles_801C4E4(GAUGE_X, GAUGE_Y, GAUGE_BG, GAUGE_TILE_FLASH + colour,
+                          GAUGE_WIDTH, 1);
+
+    u32 label_tiles = A_byte_801C6C0 + (frame & 8);
+    call_bg_writeTileIdRow_80018E0_battle_drawTimerTiles_801C4E4(13, GAUGE_Y, GAUGE_BG, label_tiles, 4);
+}
+
+/* Filling gauge: clear the bar, draw the whole filled tiles, then the
+ * partly filled tile that follows them. */
+static void draw_filling_gauge(u32 value) {
+    call_call_sub_3005EBA_battle_drawTimerTiles_801C4E4(GAUGE_X, GAUGE_Y, GAUGE_BG, GAUGE_TILE_PARTIAL,
+                          GAUGE_WIDTH, 1);
+
+    u32 filled_tiles = value >> 10;
+    if (filled_tiles != 0)
+        call_call_sub_3005EBA_battle_drawTimerTiles_801C4E4(GAUGE_X, GAUGE_Y, GAUGE_BG, GAUGE_TILE_FILLED,
+                              filled_tiles, 1);
+
+    u32 partial_step = (value >> 7) & 7;
+    call_bgmap_WriteTileIdAtBlock_800187C_battle_drawTimerTiles_801C4E4(GAUGE_X + filled_tiles, GAUGE_Y, GAUGE_BG,
+                                          GAUGE_TILE_PARTIAL + partial_step);
+}
+
+/* Draw the battle's timer gauge, unless the battle is ending.
+ * gauge: byte 0 = full-gauge animation frame, halfword 0x20 = gauge value. */
+static void draw_timer_tiles(u32 gauge) {
+    if (call_battle_IsBattleEnding_800A97A_battle_drawTimerTiles_801C4E4().r0 != 0)
+        return;
+
+    u32 value = LD16(gauge + 0x20);
+    if (value >= GAUGE_FULL)
+        draw_full_gauge(gauge);
+    else
+        draw_filling_gauge(value);
+}
+
+/* battle_drawTimerTiles_801C4E4(r5 = gauge state); r4-r6 are preserved */
+Next battle_drawTimerTiles_801C4E4(void) {
+    u32 saved_r4 = R4, gauge = R5, saved_r6 = R6;
+    draw_timer_tiles(gauge);
+    R4 = saved_r4;
+    R5 = gauge;
+    R6 = saved_r6;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_playCounterHitSound_801C5F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r4; } call_battle_testFlag0x40_800A8F8_result;
@@ -1709,6 +1831,336 @@ static void playCounterHitSound(u32 battleObj, u32 toolkit) {
 /* battle_playCounterHitSound_801C5F4(r5 = battleObj, r10 = toolkit) */
 Next battle_playCounterHitSound_801C5F4(void) {
     playCounterHitSound(R5, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_drawOrderBGSelectionArrows_801C640 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; } call_battle_IsBattleEnding_800A97A_result_battle_drawOrderBGSelectionArrows_801C640;
+/* register form: generated wrapper: battle_IsBattleEnding_800A97A has no typed C interface yet */
+static inline call_battle_IsBattleEnding_800A97A_result_battle_drawOrderBGSelectionArrows_801C640 call_battle_IsBattleEnding_800A97A_battle_drawOrderBGSelectionArrows_801C640(void) {
+    GUEST_CALL(battle_IsBattleEnding_800A97A);
+    return (call_battle_IsBattleEnding_800A97A_result_battle_drawOrderBGSelectionArrows_801C640){ R0, R1, R3 };
+}
+
+typedef struct { u32 r4, r6, r7; } call_call_sub_3005EBA_result_battle_drawOrderBGSelectionArrows_801C640;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_battle_drawOrderBGSelectionArrows_801C640 call_call_sub_3005EBA_battle_drawOrderBGSelectionArrows_801C640(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_battle_drawOrderBGSelectionArrows_801C640){ R4, R6, R7 };
+}
+
+/* register form: generated wrapper: bgmap_WriteTileIdAtBlock_800187C has no typed C interface yet */
+static inline void call_bgmap_WriteTileIdAtBlock_800187C(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(bgmap_WriteTileIdAtBlock_800187C);
+}
+
+typedef struct { u32 r3, r7; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result_battle_drawOrderBGSelectionArrows_801C640;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_battle_drawOrderBGSelectionArrows_801C640 call_QueueEightWordAlignedGFXTransfer_battle_drawOrderBGSelectionArrows_801C640(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_battle_drawOrderBGSelectionArrows_801C640){ R3, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Callee-saved registers that the original restores from its push/pop frame. */
+typedef struct {
+    u32 r4, r5, r6;
+} SavedRegs;
+
+/* Draws the order-BG selection arrows for the battle object in r5.
+ * Returns r4-r6 unchanged, since the original pops them back on every path. */
+static SavedRegs draw_order_bg_selection_arrows(SavedRegs saved) {
+    u32 obj = saved.r5;
+    u32 bits;
+    u32 shifted;
+    u32 column;
+    u32 row;
+    s32 index;
+
+    /* Nothing to draw while the battle is ending. */
+    if (call_battle_IsBattleEnding_800A97A_battle_drawOrderBGSelectionArrows_801C640().r0 != 0)
+        return saved;
+
+    /* Arrow tile for the first cursor position. */
+    call_call_sub_3005EBA_battle_drawOrderBGSelectionArrows_801C640(7, 1, 3, 0x9222, 0x10, 1);
+
+    /* Object state: bits 10+ select a second arrow, and bits 7-9 and 10+ pick the BG tile. */
+    bits = LD16(obj + 0x20);
+    shifted = bits >> 10;
+    if (shifted != 0)
+        call_call_sub_3005EBA_battle_drawOrderBGSelectionArrows_801C640(7, 1, 3, 0x922A, shifted, 1);
+
+    /* 0x4000 means no tile needs to be written. */
+    if (bits != 0x4000) {
+        column = 7 & (bits >> 7);
+        row = 7 + (bits >> 10);
+        call_bgmap_WriteTileIdAtBlock_800187C(row, 1, 3, 0x9222 + column);
+    }
+
+    /* Pick the arrow block for the current order-list entry (0 is treated as -2). */
+    index = (s32)LD8(obj + 0x18);
+    if (index == 0)
+        index -= 2;
+    index -= 1;
+
+    /* Queue the 0x20-byte tile block for this entry. */
+    call_QueueEightWordAlignedGFXTransfer_battle_drawOrderBGSelectionArrows_801C640(
+        A_battleOrderBgTileIdBlocks + (u32)(index * 0x20),
+        A_iGfxTransferBuffer,
+        0x20);
+
+    return saved;
+}
+
+Next battle_drawOrderBGSelectionArrows_801C640(void) {
+    SavedRegs regs = {R4, R5, R6};
+    regs = draw_order_bg_selection_arrows(regs);
+    R4 = regs.r4;
+    R5 = regs.r5;
+    R6 = regs.r6;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_drawSelectedChipNameAndDamage_801C6EE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7; } call_call_sub_3005EBA_result_battle_drawSelectedChipNameAndDamage_801C6EE;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_battle_drawSelectedChipNameAndDamage_801C6EE call_call_sub_3005EBA_battle_drawSelectedChipNameAndDamage_801C6EE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_battle_drawSelectedChipNameAndDamage_801C6EE){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; } call_battle_getSelectedChipForUse_800ED90_result;
+/* register form: generated wrapper: battle_getSelectedChipForUse_800ED90 has no typed C interface yet */
+static inline call_battle_getSelectedChipForUse_800ED90_result call_battle_getSelectedChipForUse_800ED90(u32 r0, u32 r4, u32 r6) {
+    R0 = r0;
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(battle_getSelectedChipForUse_800ED90);
+    return (call_battle_getSelectedChipForUse_800ED90_result){ R0, R1, R2, R3, R5 };
+}
+
+typedef struct { u32 r0, r1; } call_chip_SelectNameTextTable_8027D10_result;
+/* register form: generated wrapper: chip_SelectNameTextTable_8027D10 has no typed C interface yet */
+static inline call_chip_SelectNameTextTable_8027D10_result call_chip_SelectNameTextTable_8027D10(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chip_SelectNameTextTable_8027D10);
+    return (call_chip_SelectNameTextTable_8027D10_result){ R0, R1 };
+}
+
+typedef struct { u32 r0, r5, r6, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_battle_drawSelectedChipNameAndDamage_801C6EE;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_battle_drawSelectedChipNameAndDamage_801C6EE call_renderTextGfx_8045F8C_battle_drawSelectedChipNameAndDamage_801C6EE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_battle_drawSelectedChipNameAndDamage_801C6EE){ R0, R5, R6, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3, r6, r7; } call_bg_writeTileIdRow_80018E0_result;
+/* register form: generated wrapper: bg_writeTileIdRow_80018E0 has no typed C interface yet */
+static inline call_bg_writeTileIdRow_80018E0_result call_bg_writeTileIdRow_80018E0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(bg_writeTileIdRow_80018E0);
+    return (call_bg_writeTileIdRow_80018E0_result){ R3, R6, R7 };
+}
+
+typedef struct { u32 r0; bool c, v; } call_getChip8021DA8_result;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result call_getChip8021DA8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3, r7; } call_memory_bcdConvert_result;
+/* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
+static inline call_memory_bcdConvert_result call_memory_bcdConvert(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(memory_bcdConvert);
+    return (call_memory_bcdConvert_result){ R0, R2, R3, R7 };
+}
+
+typedef struct { u32 r0; } call_countHexDigits_8000C5C_result;
+/* register form: generated wrapper: countHexDigits_8000C5C has no typed C interface yet */
+static inline call_countHexDigits_8000C5C_result call_countHexDigits_8000C5C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(countHexDigits_8000C5C);
+    return (call_countHexDigits_8000C5C_result){ R0 };
+}
+
+typedef struct { u32 r1, r6, r7; } call_battle_aiClassifyChipCategory_8012A38_result;
+/* register form: generated wrapper: battle_aiClassifyChipCategory_8012A38 has no typed C interface yet */
+static inline call_battle_aiClassifyChipCategory_8012A38_result call_battle_aiClassifyChipCategory_8012A38(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(battle_aiClassifyChipCategory_8012A38);
+    return (call_battle_aiClassifyChipCategory_8012A38_result){ R1, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result_battle_drawSelectedChipNameAndDamage_801C6EE;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_battle_drawSelectedChipNameAndDamage_801C6EE call_CopyBackgroundTiles_battle_drawSelectedChipNameAndDamage_801C6EE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_battle_drawSelectedChipNameAndDamage_801C6EE){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define CHIP_DATA_FLAGS        9       /* byte offset in the chip data entry */
+#define CHIP_FLAG_SHOW_DAMAGE  2
+
+#define SAVED_REGS_SIZE        20      /* room of the original's push {r4-r7,lr} */
+#define LOCALS_SIZE            0x30
+#define LOCAL_CHIP_ID          0
+#define LOCAL_DAMAGE           4
+#define LOCAL_BONUS            8
+#define LOCAL_TILES            0xC     /* 9x2 tile ids for the damage text */
+#define TILE_ROW_BYTES_battle_drawSelectedChipNameAndDamage_801C6EE         0x12    /* 9 tiles of 2 bytes */
+
+#define TILE_DIGIT_0           0xD1B8  /* each glyph is a top tile and a bottom tile */
+#define TILE_PLUS              0xD1CE
+#define TILE_MARK              0xD1D2  /* two glyph columns wide */
+
+typedef struct {
+    u32 r4, r5, r6, r7;
+} ChipTextSavedRegs;
+
+/* Write a BCD number's glyphs right to left, ending at lastCell.
+ * Returns the cell just left of the number. */
+static u32 write_damage_digits(u32 lastCell, u32 bcd, u32 digitCount) {
+    u32 cell = lastCell;
+
+    do {
+        u32 tile = TILE_DIGIT_0 + (bcd & 0xF) * 2;
+        ST16(cell, tile);
+        ST16(cell + TILE_ROW_BYTES_battle_drawSelectedChipNameAndDamage_801C6EE, tile + 1);
+        cell -= 2;
+        bcd >>= 4;
+    } while (--digitCount != 0);
+
+    return cell;
+}
+
+/* Build the "damage + bonus" tiles in the frame and copy them to the background
+ * at the given column. */
+static void draw_chip_damage(u32 frame, u32 column) {
+    u32 tiles = frame + LOCAL_TILES;
+
+    u32 damageBcd = call_memory_bcdConvert(LD32(frame + LOCAL_DAMAGE)).r0;
+    u32 cellCount = call_countHexDigits_8000C5C(damageBcd).r0;
+    u32 cursor = write_damage_digits(tiles + cellCount * 2 - 2, damageBcd, cellCount);
+
+    u32 bonus = LD32(frame + LOCAL_BONUS);
+    if (bonus != 0) {
+        u32 bonusBcd = call_memory_bcdConvert(bonus).r0;
+        u32 bonusDigits = call_countHexDigits_8000C5C(bonusBcd).r0;
+        u32 plusCell = tiles + cellCount * 2;
+
+        ST16(plusCell, TILE_PLUS);
+        ST16(plusCell + TILE_ROW_BYTES_battle_drawSelectedChipNameAndDamage_801C6EE, TILE_PLUS + 1);
+        cursor = write_damage_digits(plusCell + bonusDigits * 2, bonusBcd, bonusDigits);
+        cellCount += bonusDigits + 1;
+    }
+
+    /* the classifier also receives the digit cursor in r2 */
+    u32 category = call_battle_aiClassifyChipCategory_8012A38(
+        LD32(A_eStruct2035280 + 0x48), LD32(frame + LOCAL_CHIP_ID), cursor, 0).r1;
+    if (category != 0) {
+        u32 markCell = tiles + cellCount * 2;
+        ST16(markCell, TILE_MARK);
+        ST16(markCell + TILE_ROW_BYTES_battle_drawSelectedChipNameAndDamage_801C6EE, TILE_MARK + 1);
+        ST16(markCell + 2, TILE_MARK + 2);
+        ST16(markCell + TILE_ROW_BYTES_battle_drawSelectedChipNameAndDamage_801C6EE + 2, TILE_MARK + 3);
+    }
+
+    call_CopyBackgroundTiles_battle_drawSelectedChipNameAndDamage_801C6EE(column, 0x12, 3, tiles, 9, 2);
+}
+
+/* Clear the chip text area, then draw the selected chip's name and, for
+ * damaging chips, its damage. */
+static void draw_selected_chip_text(u32 frame) {
+    for (u32 offset = 0; offset < LOCALS_SIZE; offset += 4)
+        ST32(frame + offset, 0);
+
+    call_call_sub_3005EBA_result_battle_drawSelectedChipNameAndDamage_801C6EE cleared = call_call_sub_3005EBA_battle_drawSelectedChipNameAndDamage_801C6EE(0, 0x12, 3, 0, 0x11, 2);
+
+    call_battle_getSelectedChipForUse_800ED90_result chip =
+        call_battle_getSelectedChipForUse_800ED90(
+            LD32(A_eStruct2035280 + 0x48), cleared.r4, cleared.r6);
+    if (chip.r3 == 0)
+        return;
+
+    ST32(frame + LOCAL_CHIP_ID, chip.r0);
+    ST32(frame + LOCAL_DAMAGE, chip.r1);
+    ST32(frame + LOCAL_BONUS, chip.r2);
+
+    /* render the name; the result is its width in tiles */
+    call_chip_SelectNameTextTable_8027D10_result name =
+        call_chip_SelectNameTextTable_8027D10(chip.r0);
+    u32 nameWidth = call_renderTextGfx_8045F8C_battle_drawSelectedChipNameAndDamage_801C6EE(
+        name.r0, name.r1, A_byte_203EBA0, 0x600CB00, 8, 1, A_dword_86B7AE0, 0).r0;
+
+    call_bg_writeTileIdRow_80018E0(0, 0x12, 3, A_byte_801D944, nameWidth);
+    call_bg_writeTileIdRow_80018E0(0, 0x13, 3, A_byte_801D954, nameWidth);
+
+    u32 chipData = call_getChip8021DA8(LD32(frame + LOCAL_CHIP_ID)).r0;
+    if (LD8(chipData + CHIP_DATA_FLAGS) & CHIP_FLAG_SHOW_DAMAGE)
+        draw_chip_damage(frame, nameWidth);
+}
+
+/* register form: the tile buffer lives on the guest stack and its guest address is
+ * passed to CopyBackgroundTiles. r4-r7 are handed back unchanged. */
+static ChipTextSavedRegs draw_selected_chip_text_on_stack(ChipTextSavedRegs saved) {
+    SP -= SAVED_REGS_SIZE + LOCALS_SIZE;
+    draw_selected_chip_text(SP);
+    SP += SAVED_REGS_SIZE + LOCALS_SIZE;
+    return saved;
+}
+
+/* battle_drawSelectedChipNameAndDamage_801C6EE(): r4-r7 preserved */
+Next battle_drawSelectedChipNameAndDamage_801C6EE(void) {
+    ChipTextSavedRegs kept =
+        draw_selected_chip_text_on_stack((ChipTextSavedRegs){ R4, R5, R6, R7 });
+    R4 = kept.r4;
+    R5 = kept.r5;
+    R6 = kept.r6;
+    R7 = kept.r7;
     RETURN_TO_CALLER();
 }
 
@@ -4811,6 +5263,154 @@ Next comm_checkCrossNetBattleReady_801E754(void) {
     CrossNetCheck result = check_cross_net_battle_ready(OVERFLOW_FLAG());
     R0 = result.status;
     SET_FLAGS_CMP(result.cmp_lhs, result.cmp_rhs);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_dispatchKindEffect_801E792 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; } call_battle_allocateActorIndex_802FE48_result;
+/* register form: generated wrapper: battle_allocateActorIndex_802FE48 has no typed C interface yet */
+static inline call_battle_allocateActorIndex_802FE48_result call_battle_allocateActorIndex_802FE48(void) {
+    GUEST_CALL(battle_allocateActorIndex_802FE48);
+    return (call_battle_allocateActorIndex_802FE48_result){ R0, R1, R2, R3 };
+}
+
+typedef struct { u32 r5, r7; } call_sprite_setAffineTransform_802FE7A_result;
+/* register form: generated wrapper: sprite_setAffineTransform_802FE7A has no typed C interface yet */
+static inline call_sprite_setAffineTransform_802FE7A_result call_sprite_setAffineTransform_802FE7A(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_setAffineTransform_802FE7A);
+    return (call_sprite_setAffineTransform_802FE7A_result){ R5, R7 };
+}
+
+typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_battle_dispatchKindEffect_801E792;
+/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
+static inline call_eStruct2035280_SetRequestBits_801BECC_result_battle_dispatchKindEffect_801E792 call_eStruct2035280_SetRequestBits_801BECC_battle_dispatchKindEffect_801E792(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
+    return (call_eStruct2035280_SetRequestBits_801BECC_result_battle_dispatchKindEffect_801E792){ R1, R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_801DA48_result_battle_dispatchKindEffect_801E792;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result_battle_dispatchKindEffect_801E792 call_dispatch_801DA48_battle_dispatchKindEffect_801E792(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result_battle_dispatchKindEffect_801E792){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result call_dispatch_801DACC_battle_dispatchKindEffect_801E792(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define KIND_EFFECT_BUSY_BIT   (1u << 15)  /* set while a kind effect is already running */
+#define KIND_EFFECT_NO_ACTOR   0xFF
+#define KIND_WITH_EXTRA_FLAGS  0x24
+
+typedef struct {
+    u32 status;        /* 0 = effect started, 1 = not started */
+    u32 r3;            /* value left in r3 */
+    u32 cmpA, cmpB;    /* a compare that reproduces the final C and V flags */
+} KindEffectResult;
+
+/* Run the setup handler for this effect kind. The handlers also expect the
+ * kind's data record in r4 and the effect state block in r5. */
+static void call_kind_setup_handler(u32 handler, u32 kind, u32 arg1, u32 arg2, u32 arg3,
+                                    u32 record, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = kind;
+    R1 = arg1;
+    R2 = arg2;
+    R3 = arg3;
+    R4 = record;
+    R5 = state;
+    R6 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* register form: dispatch_801DACC can pass V through to its caller, so it must
+ * see the flags of the kind comparison that precedes it. */
+static void set_kind_compare_flags(u32 kind) {
+    SET_FLAGS_CMP(kind, KIND_WITH_EXTRA_FLAGS);
+}
+
+/* Pick compare operands that yield the given carry and overflow flags. */
+static KindEffectResult kind_effect_result(u32 status, u32 r3, bool carry, bool overflow) {
+    KindEffectResult result;
+    result.status = status;
+    result.r3 = r3;
+    if (overflow) {
+        result.cmpA = carry ? 0x80000000u : 0x7FFFFFFFu;
+        result.cmpB = carry ? 1u : 0xFFFFFFFFu;
+    } else {
+        result.cmpA = 0;
+        result.cmpB = carry ? 0u : 1u;
+    }
+    return result;
+}
+
+/* Start the battle effect of the given kind, unless one is already running or
+ * no actor slot is free. */
+static KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3,
+                                             bool entryOverflow) {
+    u32 state = A_byte_2036840;
+    u32 requestFlags = LD32(A_eStruct2035280 + 0x40);
+
+    if (requestFlags & KIND_EFFECT_BUSY_BIT)
+        return kind_effect_result(1, requestFlags, false, entryOverflow);
+
+    ST8(state + (A_byte_2036847 - A_byte_2036840), 0);
+    ST8(state, 0);
+
+    call_battle_allocateActorIndex_802FE48_result actor = call_battle_allocateActorIndex_802FE48();
+    if (actor.r0 == KIND_EFFECT_NO_ACTOR)
+        return kind_effect_result(1, actor.r3, true, false);
+
+    ST8(state + (A_byte_2036846 - A_byte_2036840), actor.r0);
+    call_sprite_setAffineTransform_802FE7A(0, 0x40, 0xE0, actor.r0);
+
+    /* kind 0 with a nonzero second argument is treated as kind 0x30 */
+    if (kind == 0 && arg1 != 0)
+        kind = 0x30;
+    ST8(state + (A_byte_2036841 - A_byte_2036840), kind);
+
+    /* the kind is a byte offset into the table of effect records */
+    u32 record = LD32(A_pt_801EF84 + kind);
+    ST16(state + (A_word_2036842 - A_byte_2036840), LD16(record));
+    u32 handlerIndex = LD8(record + 2);
+    ST8(state + (A_byte_2036848 - A_byte_2036840), handlerIndex);
+
+    u32 handler = LD32(A_off_801E944 + handlerIndex * 4);
+    call_kind_setup_handler(handler, kind, arg1, arg2, arg3, record, state);
+
+    call_eStruct2035280_SetRequestBits_801BECC_battle_dispatchKindEffect_801E792(KIND_EFFECT_BUSY_BIT);
+    call_dispatch_801DA48_result_battle_dispatchKindEffect_801E792 shown = call_dispatch_801DA48_battle_dispatchKindEffect_801E792(KIND_EFFECT_BUSY_BIT);
+
+    u32 storedKind = LD8(state + (A_byte_2036841 - A_byte_2036840));
+    if (storedKind == KIND_WITH_EXTRA_FLAGS) {
+        set_kind_compare_flags(storedKind);
+        call_dispatch_801DACC_result extra = call_dispatch_801DACC_battle_dispatchKindEffect_801E792(1u << 8);
+        return kind_effect_result(0, extra.r3, extra.c, extra.v);
+    }
+    return kind_effect_result(0, shown.r3, storedKind >= KIND_WITH_EXTRA_FLAGS, false);
+}
+
+/* battle_dispatchKindEffect_801E792(r0 = kind, r1, r2, r3 = handler arguments) -> r0 */
+Next battle_dispatchKindEffect_801E792(void) {
+    /* r5-r7 are preserved; r4 comes back as the entry r3, because the original
+     * stores r3 over its own saved r4 slot */
+    u32 arg3 = R3, saved5 = R5, saved6 = R6, saved7 = R7;
+    KindEffectResult result = dispatch_kind_effect(R0, R1, R2, arg3, OVERFLOW_FLAG());
+    R0 = result.status;
+    R3 = result.r3;
+    R4 = arg3, R5 = saved5, R6 = saved6, R7 = saved7;
+    SET_FLAGS_CMP(result.cmpA, result.cmpB);
     RETURN_TO_CALLER();
 }
 

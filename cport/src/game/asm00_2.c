@@ -2183,6 +2183,67 @@ Next battle_GetAllianceFactionFromBattleObject_80103A8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_findPlayer ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_unpackVerActorTyAndAIIdx_800F29C_result_battle_findPlayer;
+/* register form: generated wrapper: unpackVerActorTyAndAIIdx_800F29C has no typed C interface yet */
+static inline call_unpackVerActorTyAndAIIdx_800F29C_result_battle_findPlayer call_unpackVerActorTyAndAIIdx_800F29C_battle_findPlayer(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(unpackVerActorTyAndAIIdx_800F29C);
+    return (call_unpackVerActorTyAndAIIdx_800F29C_result_battle_findPlayer){ R0, R1, R2 };
+}
+
+/* battle_findPlayer(alliance, toolkit) -> BattleObject* or NULL.
+ * Scans the first BATTLE_ACTORS_PER_SIDE slots of the side's actor list and returns
+ * the first actor whose unpacked actor type is 2 (player). The original never
+ * advances the slot pointer, so every pass re-tests the same first slot. That
+ * quirk is kept so the unpack routine is called the same way as in the original.
+ *
+ * The flags the original leaves behind depend on the exit path, so the result
+ * also carries the two operands of the compare that reproduces C and V:
+ *   found:     "mov r0, r5" is the flag-setting ADDS r0, r5, #0 -> C=0, V=0 (compare 0, 1)
+ *   not found: the final "cmp r4, #N" with r4 == N           -> C=1, V=0 (compare N, N) */
+typedef struct {
+    u32 actor;
+    u32 flags_lhs;
+    u32 flags_rhs;
+} FindPlayerResult;
+
+static FindPlayerResult find_player_actor(u32 alliance, u32 toolkit) {
+    FindPlayerResult res;
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 slot = battle_state + alliance * 0x10 + oBattleState_BattleActors;
+    u32 pass;
+
+    for (pass = 0; pass < BATTLE_ACTORS_PER_SIDE; pass++) {
+        u32 actor = LD32(slot);
+        if (actor != 0) {
+            u32 actor_kind = call_unpackVerActorTyAndAIIdx_800F29C_battle_findPlayer(
+                LD16(actor + oBattleObject_NameID)).r0;
+            if (actor_kind == 2) {
+                res.actor = actor;
+                res.flags_lhs = 0;
+                res.flags_rhs = 1;
+                return res;
+            }
+        }
+    }
+
+    res.actor = 0;
+    res.flags_lhs = BATTLE_ACTORS_PER_SIDE;
+    res.flags_rhs = BATTLE_ACTORS_PER_SIDE;
+    return res;
+}
+
+/* battle_findPlayer(r0 = alliance, r10 = toolkit) -> r0 = actor or NULL.
+ * Sets C and V as the original does on each exit path. */
+Next battle_findPlayer(void) {
+    FindPlayerResult found = find_player_actor(R0, R10);
+    R0 = found.actor;
+    SET_FLAGS_CMP(found.flags_lhs, found.flags_rhs);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_preUpdateAndGetPlayerObject_80103EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battle_getStateByte0d_800A7E2 has no typed C interface yet */

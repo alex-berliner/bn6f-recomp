@@ -2775,6 +2775,20 @@ Next battleObject_copyPositionToStruct(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_emptyReturnZero_80A6E4A ── */
+/* Does nothing and returns 0. The original sets r0 = 0 (which also sets Z and clears N)
+ * and returns to its caller. */
+static u32 empty_return_zero(void) {
+    return 0;
+}
+
+/* battle_emptyReturnZero_80A6E4A(lr) -> nz (r0 = 0) */
+Next battle_emptyReturnZero_80A6E4A(void) {
+    R0 = empty_return_zero();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── addToWordAt_80A6E70 ── */
 /* Read the 32-bit word at [r5 + r6], add r0 to it, and store the sum back.
  * Returns the old value (the original leaves it in r1); the C and V flags

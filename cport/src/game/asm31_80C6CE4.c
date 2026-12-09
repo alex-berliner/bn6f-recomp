@@ -291,6 +291,55 @@ Next battle_dimmingColumnAttack(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_findForwardBlockX ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_findForwardBlockX;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_battle_findForwardBlockX call_object_getFrontDirection_battle_findForwardBlockX(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_battle_findForwardBlockX){ R0 };
+}
+
+typedef struct { u32 r0, r2, r3; } call_object_getPanelParameters_result_battle_findForwardBlockX;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result_battle_findForwardBlockX call_object_getPanelParameters_battle_findForwardBlockX(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result_battle_findForwardBlockX){ R0, R2, R3 };
+}
+
+/* Walk up to five panels ahead of the object along its front direction. Return the first
+ * panel X that the alliance's block mask does not cover, that differs from excludeX, and that
+ * lies strictly between 1 and 6. If none qualifies, return the X examined last. */
+static u32 find_forward_block_x(u32 excludeX, u32 object) {
+    u32 blockMask = LD32(A_byte_80C6F48 + ((u32)LD8(object + oBattleObject_Alliance) << 2));
+    u32 panelX = 0;
+
+    for (u32 step = 1; step <= 5; step++) {
+        u32 frontDir = call_object_getFrontDirection_battle_findForwardBlockX(object).r0;
+        panelX = frontDir * step + LD8(object + oBattleObject_PanelX);
+        u32 panelY = LD8(object + oBattleObject_PanelY);
+
+        u32 panelParams = call_object_getPanelParameters_battle_findForwardBlockX(panelX, panelY).r0;
+        if (panelParams & blockMask)
+            break;
+        if (panelX == excludeX)
+            break;
+        if ((s32)panelX <= 1 || (s32)panelX >= 6)
+            break;
+    }
+    return panelX;
+}
+
+/* battle_findForwardBlockX(r0 = excluded X, r5 = object) -> r0
+ * r2 is left by the last object_getPanelParameters call, so the adapter does not write it. */
+Next battle_findForwardBlockX(void) {
+    R0 = find_forward_block_x(R0, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnDimmingCollisionPath ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_isValidPanel_result_battle_spawnDimmingCollisionPath;
@@ -7307,6 +7356,84 @@ Next t3_0x3d_80CB900(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_effectPlaySoundThenDestroy ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result_battle_effectPlaySoundThenDestroy;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_effectPlaySoundThenDestroy call_PlaySoundEffect_battle_effectPlaySoundThenDestroy(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_effectPlaySoundThenDestroy){ R1, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_battle_effectPlaySoundThenDestroy;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_battle_effectPlaySoundThenDestroy call_sprite_getFrameParameters_battle_effectPlaySoundThenDestroy(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_battle_effectPlaySoundThenDestroy){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: sub_80E5BA2 has no typed C interface yet */
+static inline void call_sub_80E5BA2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_80E5BA2);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result_battle_effectPlaySoundThenDestroy;
+/* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
+static inline call_object_genericDestroy_result_battle_effectPlaySoundThenDestroy call_object_genericDestroy_battle_effectPlaySoundThenDestroy(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_genericDestroy);
+    return (call_object_genericDestroy_result_battle_effectPlaySoundThenDestroy){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_effectPlaySoundThenDestroy (080CB924): a battle effect object plays its
+ * sound once, then waits for an animation flag, then destroys itself.
+ * CurAction: 0 = start (play sound), 1 = wait for the frame flag, 2 = destroy now. */
+#define SOUND_ID_BATTLE_EFFECT (0x25 + 0xFF)  /* 0x124 */
+#define FRAME_FLAG_READY       0x80
+
+/* Decrement the counter at ExtraVars+8, clear the flag at ExtraVars+0xC,
+ * run the cleanup callback at ExtraVars+0x10, then remove the object. */
+static void destroy_after_effect(u32 obj) {
+    u32 counter_ptr = LD32(obj + (oBattleObject_ExtraVars + 8));
+    ST32(counter_ptr, LD32(counter_ptr) - 1);
+
+    u32 flag_ptr = LD32(obj + (oBattleObject_ExtraVars + 0xC));
+    ST32(flag_ptr, 0);
+
+    u32 cleanup_arg = LD32(obj + (oBattleObject_ExtraVars + 0x10));
+    call_sub_80E5BA2(cleanup_arg, obj);
+    call_object_genericDestroy_battle_effectPlaySoundThenDestroy(obj);
+}
+
+static void play_sound_then_destroy(u32 sound_arg, u32 obj) {
+    u8 action = LD8(obj + oBattleObject_CurAction);
+
+    if (action == 1) {
+        /* Wait until the current frame reports the ready bit; then destroy. */
+        if ((call_sprite_getFrameParameters_battle_effectPlaySoundThenDestroy(obj).r0 & FRAME_FLAG_READY) == 0)
+            return;
+        destroy_after_effect(obj);
+    } else if (action == 2) {
+        destroy_after_effect(obj);
+    } else {
+        /* First call: enter the wait state and play the sound. */
+        ST8(obj + oBattleObject_CurAction, 1);
+        ST8(obj + oBattleObject_CurAnim, 1);
+        call_PlaySoundEffect_battle_effectPlaySoundThenDestroy(SOUND_ID_BATTLE_EFFECT, sound_arg);
+    }
+}
+
+/* sub at 080CB924: r2 = sound argument, r5 = battle object */
+Next battle_effectPlaySoundThenDestroy(void) {
+    play_sound_then_destroy(R2, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_handleCollisionFrame_80CB9E2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result_battleObject_handleCollisionFrame_80CB9E2;
@@ -12130,6 +12257,65 @@ static void sub_80D1DEE_dispatch(u32 obj, u32 context) {
 /* battle_dispatchObjectPhaseHandler_80D1DEE(r5 = battle object, r10 = battle context) */
 Next battle_dispatchObjectPhaseHandler_80D1DEE(void) {
     sub_80D1DEE_dispatch(R5, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_draggedObjectCheckTargetPanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r6; } call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result;
+/* register form: generated wrapper: ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486 has no typed C interface yet */
+static inline call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486);
+    return (call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result){ R0, R2, R3, R4, R6 };
+}
+
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_battle_draggedObjectCheckTargetPanel;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_battle_draggedObjectCheckTargetPanel call_object_clearCollisionRegion_battle_draggedObjectCheckTargetPanel(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_battle_draggedObjectCheckTargetPanel){ R1 };
+}
+
+typedef struct { u32 r1; } call_battle_objectDraggedPhaseHandler_result;
+/* register form: generated wrapper: battle_objectDraggedPhaseHandler has no typed C interface yet */
+static inline call_battle_objectDraggedPhaseHandler_result call_battle_objectDraggedPhaseHandler(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_objectDraggedPhaseHandler);
+    return (call_battle_objectDraggedPhaseHandler_result){ R1 };
+}
+
+/* battle_draggedObjectCheckTargetPanel (080D1E08): look up the actor on the dragged
+ * object's target panel. If one is found, start the dragged phase handler; otherwise
+ * clear the object's collision region and mark it for destruction.
+ * Returns the r1 value of whichever callee ran last. */
+static u32 dragged_object_check_target_panel(u32 obj) {
+    u32 panel_x = LD8(obj + oBattleObject_PanelX);
+    u32 panel_y = LD8(obj + oBattleObject_PanelY);
+    u32 alliance = LD8(obj + oBattleObject_Alliance);
+
+    u32 found_actor = call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(
+                          panel_x, panel_y, alliance).r0;
+    ST32(obj + (oBattleObject_ExtraVars + 0x14), found_actor);
+
+    if (found_actor != 0) {
+        /* Target panel is occupied: continue into the dragged phase. */
+        ST16(obj + oBattleObject_Timer2, 5);
+        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 4);
+        return call_battle_objectDraggedPhaseHandler(obj).r1;
+    }
+
+    /* Nothing on the panel: drop the collision region and destroy the object. */
+    u32 result = call_object_clearCollisionRegion_battle_draggedObjectCheckTargetPanel(obj).r1;
+    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    return result;
+}
+
+Next battle_draggedObjectCheckTargetPanel(void) {
+    R1 = dragged_object_check_target_panel(R5);
     RETURN_TO_CALLER();
 }
 

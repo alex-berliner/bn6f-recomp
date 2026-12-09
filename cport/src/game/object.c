@@ -660,6 +660,62 @@ Next battle_buildPlayerPanelGrid_800C4BC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_encodePanelRuns ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r4, r6; } call_countMatchingRun_800C84A_result;
+/* register form: generated wrapper: countMatchingRun_800C84A has no typed C interface yet */
+static inline call_countMatchingRun_800C84A_result call_countMatchingRun_800C84A(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(countMatchingRun_800C84A);
+    return (call_countMatchingRun_800C84A_result){ R0, R1, R4, R6 };
+}
+
+/* Layout of one entry in battlePanelRuns */
+#define PANEL_RUN_FAR_END    0   /* last column covered by the run */
+#define PANEL_RUN_BACK_STEP  1   /* step from the far end back toward the start */
+#define PANEL_RUN_LENGTH     2
+#define PANEL_RUN_VALUE      3   /* second result of countMatchingRun */
+#define PANEL_RUN_SIZE       4
+#define PANEL_RUN_LIST_END   0xFF
+
+#define FIRST_PANEL_COLUMN   1
+#define LAST_PANEL_COLUMN    6
+
+/* Split the panel columns into runs of matching panels, taking one run at a
+ * time alternately from the left and right edges until the edges meet. */
+static void encode_panel_runs(void) {
+    u32 entry = A_battlePanelRuns;
+    s32 left = FIRST_PANEL_COLUMN;
+    s32 right = LAST_PANEL_COLUMN;
+    s32 step = 1;   /* +1: scanning from the left, -1: from the right */
+
+    while (left < right) {
+        s32 *edge = (step == 1) ? &left : &right;
+        s32 start = *edge;
+        call_countMatchingRun_800C84A_result run =
+            call_countMatchingRun_800C84A((u32)start, (u32)step);
+        u32 length = run.r0;
+
+        ST8(entry + PANEL_RUN_LENGTH, length);
+        ST8(entry + PANEL_RUN_VALUE, run.r1);
+        ST8(entry + PANEL_RUN_FAR_END, (length - 1) * (u32)step + (u32)start);
+        ST8(entry + PANEL_RUN_BACK_STEP, (u32)-step);
+
+        /* move this edge past the run, then switch sides */
+        *edge = (s32)((u32)*edge + length * (u32)step);
+        step = -step;
+        entry += PANEL_RUN_SIZE;
+    }
+
+    ST8(entry, PANEL_RUN_LIST_END);
+}
+
+Next battle_encodePanelRuns(void) {
+    encode_panel_runs();
+    RETURN_TO_CALLER();
+}
+
 /* ── getTable12Record_800D730_800C6D6 ── */
 /* getTable12Record_800D730_800C6D6(r0 = table index):
  * Returns the address of entry r0 in a table of 12-byte records at byte_800D730.
@@ -1642,6 +1698,65 @@ Next battle_scanPanelsInFront_800D58C(void) {
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_findPanelXAwayFromEnemies ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getFrontDirection_result;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result call_object_getFrontDirection(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result){ R0 };
+}
+
+typedef struct { bool z, n; } call_object_isValidPanel_result_battle_findPanelXAwayFromEnemies;
+/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
+static inline call_object_isValidPanel_result_battle_findPanelXAwayFromEnemies call_object_isValidPanel_battle_findPanelXAwayFromEnemies(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_isValidPanel);
+    return (call_object_isValidPanel_result_battle_findPanelXAwayFromEnemies){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_result;
+/* register form: generated wrapper: battle_countAdjacentPanelsOfOtherAlliance_800D5F0 has no typed C interface yet */
+static inline call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_result call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_countAdjacentPanelsOfOtherAlliance_800D5F0);
+    return (call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_result){ R0, R2, R3, R4, R5, R6, R7 };
+}
+
+/* Scan from the object's panel column in its facing direction, stepping away from
+ * enemies, and return the first column where the next panel is valid and has no
+ * adjacent panels of another alliance. If the scan leaves the valid grid, reset to the
+ * object's own column and search the opposite way. */
+static u32 find_panel_x_away_from_enemies(u32 battle_object) {
+    u32 panel_x = LD8(battle_object + oBattleObject_PanelX);
+    u32 alliance = LD8(battle_object + oBattleObject_Alliance);
+    u32 step = 0u - call_object_getFrontDirection(battle_object).r0;
+
+    for (;;) {
+        if (call_object_isValidPanel_battle_findPanelXAwayFromEnemies(panel_x, 1).z) {
+            /* Invalid panel: restart from the object's column, searching the other way. */
+            panel_x = LD8(battle_object + oBattleObject_PanelX);
+            step = call_object_getFrontDirection(battle_object).r0;
+            continue;
+        }
+
+        /* A panel with no adjacent panels of another alliance is the answer. */
+        if (call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0(panel_x, alliance).r0 == 0)
+            return panel_x;
+
+        panel_x += step;
+    }
+}
+
+/* battle_findPanelXAwayFromEnemies(r5 = battle object) -> r0 = panel X */
+Next battle_findPanelXAwayFromEnemies(void) {
+    R0 = find_panel_x_away_from_enemies(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2722,6 +2837,67 @@ Next battle_applyFlattenHitStatus_800EB26(void) {
         R0 = 6;
         GUEST_CALL(object_clearFlag2);
     }
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_findPlayerByAlliance_800EB6C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_battle_networkInvert_result;
+/* register form: generated wrapper: battle_networkInvert has no typed C interface yet */
+static inline call_battle_networkInvert_result call_battle_networkInvert(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_networkInvert);
+    return (call_battle_networkInvert_result){ R0, R1, R2 };
+}
+
+typedef struct { u32 r0, r1, r2, r4, r6; } call_battle_findPlayer_result;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result call_battle_findPlayer(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result){ R0, R1, R2, R4, R6 };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_battle_findPlayerByAlliance_800EB6C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+/* Object flag bit that rejects a player object (dword_800ECE4 = 0x2000). */
+#define OBJ_FLAG_REJECT 0x2000u
+
+/* Returns 0 if the player object for this alliance is found and does not have
+ * OBJ_FLAG_REJECT set. Returns 1 otherwise, including when the alliance has no
+ * player object. battle_networkInvert decides whether the lookup flips the
+ * alliance first. The original's load of oToolkit_BattleStatePtr into r4 is
+ * dead (battle_findPlayer takes only r0), so it is omitted. */
+static u32 find_player_by_alliance(u32 alliance) {
+    u32 invert = call_battle_networkInvert(alliance).r0;
+    if (invert == 0)
+        return 1;
+
+    u32 player = call_battle_findPlayer(alliance ^ 1).r0;
+    if (player == 0)
+        return 1;
+
+    u32 flags = call_object_getFlag_battle_findPlayerByAlliance_800EB6C(player);
+    if (flags & OBJ_FLAG_REJECT)
+        return 0;
+    return 1;
+}
+
+/* battle_findPlayerByAlliance_800EB6C(r0 = alliance) -> r0
+ * The original pops r4 and r5 on exit, so their entry values are restored here
+ * after the callee wrappers have overwritten them. C and V are left by the
+ * callee wrappers, and nz is clobbered, so no flags are set here. */
+Next battle_findPlayerByAlliance_800EB6C(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    R0 = find_player_by_alliance(R0);
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

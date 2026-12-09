@@ -5507,6 +5507,188 @@ Next battle_teardownObject_80165F8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_fadeOutAndDespawnSelfActor_801664E ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isTimeStop_result_battle_fadeOutAndDespawnSelfActor_801664E;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_battle_fadeOutAndDespawnSelfActor_801664E call_battle_isTimeStop_battle_fadeOutAndDespawnSelfActor_801664E(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battle_fadeOutAndDespawnSelfActor_801664E){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1; } call_battle_bumpTimerAndReloadSubcount_800AE44_result;
+/* register form: generated wrapper: battle_bumpTimerAndReloadSubcount_800AE44 has no typed C interface yet */
+static inline call_battle_bumpTimerAndReloadSubcount_800AE44_result call_battle_bumpTimerAndReloadSubcount_800AE44(void) {
+    GUEST_CALL(battle_bumpTimerAndReloadSubcount_800AE44);
+    return (call_battle_bumpTimerAndReloadSubcount_800AE44_result){ R1 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6; } call_battle_spawnLinkedObject_80E1A6A_result_battle_fadeOutAndDespawnSelfActor_801664E;
+/* register form: generated wrapper: battle_spawnLinkedObject_80E1A6A has no typed C interface yet */
+static inline call_battle_spawnLinkedObject_80E1A6A_result_battle_fadeOutAndDespawnSelfActor_801664E call_battle_spawnLinkedObject_80E1A6A_battle_fadeOutAndDespawnSelfActor_801664E(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battle_spawnLinkedObject_80E1A6A);
+    return (call_battle_spawnLinkedObject_80E1A6A_result_battle_fadeOutAndDespawnSelfActor_801664E){ R1, R2, R3, R5, R6 };
+}
+
+/* register form: generated wrapper: battle_ClearAllianceTargetSlotIfSelf_802CDD0 has no typed C interface yet */
+static inline void call_battle_ClearAllianceTargetSlotIfSelf_802CDD0_battle_fadeOutAndDespawnSelfActor_801664E(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_ClearAllianceTargetSlotIfSelf_802CDD0);
+}
+
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline void call_object_removePanelReserve(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+}
+
+typedef struct { u32 r2, r3; } call_RemoveGivenAliveBattleActorFromList_result_battle_fadeOutAndDespawnSelfActor_801664E;
+/* register form: generated wrapper: RemoveGivenAliveBattleActorFromList has no typed C interface yet */
+static inline call_RemoveGivenAliveBattleActorFromList_result_battle_fadeOutAndDespawnSelfActor_801664E call_RemoveGivenAliveBattleActorFromList_battle_fadeOutAndDespawnSelfActor_801664E(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(RemoveGivenAliveBattleActorFromList);
+    return (call_RemoveGivenAliveBattleActorFromList_result_battle_fadeOutAndDespawnSelfActor_801664E){ R2, R3 };
+}
+
+typedef struct { u32 r2, r3, r5, r6, r8, r9, r10, r11, r12; bool c, v; } call_battle_getObjectNameID_8011020_result_battle_fadeOutAndDespawnSelfActor_801664E;
+/* register form: generated wrapper: battle_getObjectNameID_8011020 has no typed C interface yet */
+static inline call_battle_getObjectNameID_8011020_result_battle_fadeOutAndDespawnSelfActor_801664E call_battle_getObjectNameID_8011020_battle_fadeOutAndDespawnSelfActor_801664E(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_getObjectNameID_8011020);
+    return (call_battle_getObjectNameID_8011020_result_battle_fadeOutAndDespawnSelfActor_801664E){ R2, R3, R5, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_forceWhitePalette_result_battle_fadeOutAndDespawnSelfActor_801664E;
+/* register form: generated wrapper: sprite_forceWhitePalette has no typed C interface yet */
+static inline call_sprite_forceWhitePalette_result_battle_fadeOutAndDespawnSelfActor_801664E call_sprite_forceWhitePalette_battle_fadeOutAndDespawnSelfActor_801664E(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_forceWhitePalette);
+    return (call_sprite_forceWhitePalette_result_battle_fadeOutAndDespawnSelfActor_801664E){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Results of one fade-out step: the values for r0, r1, r4 and r7, and the
+ * operands the adapter uses to set the condition flags. */
+typedef struct {
+    u32 r0, r1;
+    u32 r4, r7;             /* restored to their entry values */
+    u32 flag_value;         /* N and Z come from this value */
+    u32 add_lhs, add_rhs;   /* ADDS operands that give C and V */
+} FadeOutResult;
+
+/* Choose ADDS operands whose carry and overflow match the requested values. */
+static void set_carry_overflow(FadeOutResult *out, bool carry, bool overflow) {
+    if (carry) {
+        out->add_lhs = overflow ? 0x80000000u : 0xFFFFFFFFu;
+        out->add_rhs = overflow ? 0x80000000u : 1u;
+    } else {
+        out->add_lhs = overflow ? 0x40000000u : 0u;
+        out->add_rhs = overflow ? 0x40000000u : 0u;
+    }
+}
+
+/* Pick a value whose sign and zero-ness match the requested N and Z. */
+static u32 value_with_flags(bool negative, bool zero) {
+    if (zero)
+        return 0;
+    return negative ? 0x80000000u : 1u;
+}
+
+static void set_flags(FadeOutResult *out, u32 flag_value, bool carry, bool overflow) {
+    out->flag_value = flag_value;
+    set_carry_overflow(out, carry, overflow);
+}
+
+/* One frame of the fade-out and despawn of a self-despawning actor.
+ * r1 is the entry value unless the spawn below replaces it.
+ * Caveat: on the time-stop early exit the original keeps the caller's C and V.
+ * They cannot be read here, so this port sets them to 0 on that path. */
+static FadeOutResult fade_out_and_despawn(u32 r1_in, u32 r2_in, u32 r3_in,
+                                          u32 r4_in, u32 actor, u32 r7_in) {
+    FadeOutResult out = {0};
+    out.r1 = r1_in;
+    out.r4 = r4_in;
+    out.r7 = r7_in;
+
+    if (LD8(actor + oBattleObject_PhaseInitialized) == 0) {
+        /* First frame of the fade: wait out time stop, then start the timer. */
+        call_battle_isTimeStop_result_battle_fadeOutAndDespawnSelfActor_801664E stop = call_battle_isTimeStop_battle_fadeOutAndDespawnSelfActor_801664E();
+        if (!stop.z) {
+            out.r0 = stop.r0;
+            out.r1 = stop.r1;
+            set_flags(&out, value_with_flags(stop.n, stop.z), false, false);
+            return out;
+        }
+
+        call_battle_bumpTimerAndReloadSubcount_800AE44_result bump =
+            call_battle_bumpTimerAndReloadSubcount_800AE44();
+        u32 aiData = LD32(actor + oBattleObject_AIDataPtr);
+        call_battle_spawnLinkedObject_80E1A6A_result_battle_fadeOutAndDespawnSelfActor_801664E spawned =
+            call_battle_spawnLinkedObject_80E1A6A_battle_fadeOutAndDespawnSelfActor_801664E(bump.r1, r2_in, r3_in, 0, actor, aiData + 0x74);
+        out.r1 = spawned.r1;
+        actor = spawned.r5;
+
+        ST16(actor + oBattleObject_Timer, 0x20);        /* fade lasts 32 frames */
+        ST8(actor + oBattleObject_PhaseInitialized, 4);
+    }
+
+    /* Count the fade timer down. Zero before this step means the fade is over. */
+    u32 timer_before = LD16(actor + oBattleObject_Timer);
+    u32 timer = timer_before - 1;
+    ST16(actor + oBattleObject_Timer, timer);
+
+    if (timer_before != 0) {
+        /* Still fading. Flash white on frames where bit 1 of the timer is set. */
+        if ((timer & 2) == 0) {
+            u32 shifted = timer >> 2;
+            out.r0 = shifted;
+            set_flags(&out, shifted, false, false);
+            return out;
+        }
+        call_sprite_forceWhitePalette_result_battle_fadeOutAndDespawnSelfActor_801664E flash = call_sprite_forceWhitePalette_battle_fadeOutAndDespawnSelfActor_801664E(actor);
+        out.r0 = flash.r0;
+        out.r1 = flash.r1;
+        set_flags(&out, value_with_flags(flash.n, flash.z), flash.c, flash.v);
+        return out;
+    }
+
+    /* Fade is over: leave the battle and mark the actor for destruction. */
+    call_battle_ClearAllianceTargetSlotIfSelf_802CDD0_battle_fadeOutAndDespawnSelfActor_801664E(actor);
+    call_object_removePanelReserve(LD8(actor + oBattleObject_FuturePanelX),
+                                   LD8(actor + oBattleObject_FuturePanelY),
+                                   actor);
+    call_RemoveGivenAliveBattleActorFromList_battle_fadeOutAndDespawnSelfActor_801664E(actor);
+    ST32(LD32(actor + oBattleObject_AIDataPtr) + oAIData_SpawnedSourceObjectPtr, 0);
+
+    call_battle_getObjectNameID_8011020_result_battle_fadeOutAndDespawnSelfActor_801664E name = call_battle_getObjectNameID_8011020_battle_fadeOutAndDespawnSelfActor_801664E(actor);
+    actor = name.r5;
+    ST8(actor + oObjectHeader_Flags, (u8)(LD8(actor + oObjectHeader_Flags) & ~2u));
+    ST32(actor + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+
+    out.r0 = CUR_STATE_DESTROY;
+    out.r1 = 2;
+    set_flags(&out, CUR_STATE_DESTROY, name.c, name.v);
+    return out;
+}
+
+Next battle_fadeOutAndDespawnSelfActor_801664E(void) {
+    FadeOutResult out = fade_out_and_despawn(R1, R2, R3, R4, R5, R7);
+    R0 = out.r0;
+    R1 = out.r1;
+    R4 = out.r4;
+    R7 = out.r7;
+    SET_FLAGS_ADD(out.add_lhs, out.add_rhs);
+    SET_FLAGS_NZ(out.flag_value);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_dispatchAIDispatchByType_80166B6 ── */
 /* battle_dispatchAIDispatchByType_80166B6: 080166B6-080166D0 THUMB, bn6f asm00_2.s:17955
  *

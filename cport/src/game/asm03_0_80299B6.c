@@ -562,6 +562,60 @@ Next customScreen_redrawChipSlot_8029CD4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_endingBgUpdate_8029D34 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; } call_battle_IsBattleEnding_800A97A_result;
+/* register form: generated wrapper: battle_IsBattleEnding_800A97A has no typed C interface yet */
+static inline call_battle_IsBattleEnding_800A97A_result call_battle_IsBattleEnding_800A97A(void) {
+    GUEST_CALL(battle_IsBattleEnding_800A97A);
+    return (call_battle_IsBattleEnding_800A97A_result){ R0, R1, R3 };
+}
+
+typedef struct { u32 r2, r3, r6, r7; } call_sub_8029D80_result;
+/* register form: generated wrapper: sub_8029D80 has no typed C interface yet */
+static inline call_sub_8029D80_result call_sub_8029D80(void) {
+    GUEST_CALL(sub_8029D80);
+    return (call_sub_8029D80_result){ R2, R3, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r6, r7; } call_CopyBackgroundTiles_result_battle_endingBgUpdate_8029D34;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_battle_endingBgUpdate_8029D34 call_CopyBackgroundTiles_battle_endingBgUpdate_8029D34(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_battle_endingBgUpdate_8029D34){ R1, R2, R3, R6, R7 };
+}
+
+/* battle_endingBgUpdate_8029D34: once the battle is ending, redraw the ending
+ * background tiles, choosing the path from the frame counter at object+0x40. */
+static void update_ending_background(u32 object) {
+    if (call_battle_IsBattleEnding_800A97A().r0 == 0)
+        return;
+
+    u32 frame = LD32(object + 0x40) & 0x1F;
+    if (frame < 0x1C) {
+        call_CopyBackgroundTiles_battle_endingBgUpdate_8029D34(0xF, 4, 3, A_byte_8029D64, 7, 2);
+    } else {
+        call_sub_8029D80();
+    }
+}
+
+Next battle_endingBgUpdate_8029D34(void) {
+    /* The original pops r4, r5 and lr back off the stack. The wrapper calls
+     * overwrite them, so save them here and restore them before returning. */
+    u32 entry_r4 = R4, entry_r5 = R5, entry_lr = LR;
+    update_ending_background(entry_r5);
+    R4 = entry_r4;
+    R5 = entry_r5;
+    LR = entry_lr;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8029D80 ── */
 /* sub_8029D80 (asm03_0.s:7860): fixed-argument wrapper around call_sub_3005EBA.
  * It loads the constant argument set (0xF, 4, 3, 0, 7, 2) into r0-r5, makes the
@@ -3078,6 +3132,43 @@ static void draw_value_as_tiles(u32 value, u32 entry_r4) {
  * blit helper leaves it. */
 Next sub_802C6EC(void) {
     draw_value_as_tiles(R0, R4);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_drawChipSelectRowTilemapBlock_802C810 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r6, r7; } call_blitTileBlockToRowBuffer_802C4B6_result_battle_drawChipSelectRowTilemapBlock_802C810;
+/* register form: generated wrapper: blitTileBlockToRowBuffer_802C4B6 has no typed C interface yet */
+static inline call_blitTileBlockToRowBuffer_802C4B6_result_battle_drawChipSelectRowTilemapBlock_802C810 call_blitTileBlockToRowBuffer_802C4B6_battle_drawChipSelectRowTilemapBlock_802C810(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(blitTileBlockToRowBuffer_802C4B6);
+    return (call_blitTileBlockToRowBuffer_802C4B6_result_battle_drawChipSelectRowTilemapBlock_802C810){ R2, R6, R7 };
+}
+
+/* Each row index selects one of two 10-byte tile strips (A_off_802C82C table). */
+#define CHIP_SELECT_BLIT_ORIGIN_X  2
+#define CHIP_SELECT_BLIT_ORIGIN_Y  0xE
+#define CHIP_SELECT_BLIT_WIDTH     0xA
+#define CHIP_SELECT_BLIT_MODE      1
+
+/* Draw the tile block for one chip-select row into the row buffer. */
+static void battle_drawChipSelectRowTilemapBlock(u32 row) {
+    u32 tile_strip = LD32(A_off_802C82C + (row << 2));
+    call_blitTileBlockToRowBuffer_802C4B6_battle_drawChipSelectRowTilemapBlock_802C810(CHIP_SELECT_BLIT_ORIGIN_X,
+                                          CHIP_SELECT_BLIT_ORIGIN_Y,
+                                          tile_strip,
+                                          CHIP_SELECT_BLIT_WIDTH,
+                                          CHIP_SELECT_BLIT_MODE);
+}
+
+/* battle_drawChipSelectRowTilemapBlock_802C810(r0 = row) -> r5 r6 r7 preserved;
+ * r6/r7 are left by the blit call and are not rewritten here. */
+Next battle_drawChipSelectRowTilemapBlock_802C810(void) {
+    battle_drawChipSelectRowTilemapBlock(R0);
     RETURN_TO_CALLER();
 }
 

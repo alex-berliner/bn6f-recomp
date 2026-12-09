@@ -2750,6 +2750,189 @@ Next battle_main_8007800(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_finishBattle_8007850 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: eStruct203F7D8_getUnk01 has no typed C interface yet */
+static inline u32 call_eStruct203F7D8_getUnk01(void) {
+    GUEST_CALL(eStruct203F7D8_getUnk01);
+    return R0;
+}
+
+typedef struct { u32 r0, r1; } call_eStruct200BC30_getJumpOffset00_result_battle_finishBattle_8007850;
+/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
+static inline call_eStruct200BC30_getJumpOffset00_result_battle_finishBattle_8007850 call_eStruct200BC30_getJumpOffset00_battle_finishBattle_8007850(void) {
+    GUEST_CALL(eStruct200BC30_getJumpOffset00);
+    return (call_eStruct200BC30_getJumpOffset00_result_battle_finishBattle_8007850){ R0, R1 };
+}
+
+typedef struct { u32 r2, r3, r4, r5; bool c, v; } call_link_resetHardwareAndClearLinkBuffers_81440D8_result_battle_finishBattle_8007850;
+/* register form: generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 has no typed C interface yet */
+static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result_battle_finishBattle_8007850 call_link_resetHardwareAndClearLinkBuffers_81440D8_battle_finishBattle_8007850(void) {
+    GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
+    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result_battle_finishBattle_8007850){ R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: sub_801FE64 has no typed C interface yet */
+static inline void call_sub_801FE64_battle_finishBattle_8007850(void) {
+    GUEST_CALL(sub_801FE64);
+}
+
+/* register form: generated wrapper: eStruct200BC30_getRef has no typed C interface yet */
+static inline u32 call_eStruct200BC30_getRef(void) {
+    GUEST_CALL(eStruct200BC30_getRef);
+    return R0;
+}
+
+/* register form: generated wrapper: eStruct200FE00_setUnk04To15h has no typed C interface yet */
+static inline void call_eStruct200FE00_setUnk04To15h(void) {
+    GUEST_CALL(eStruct200FE00_setUnk04To15h);
+}
+
+typedef struct { u32 r1; } call_setTwoStructs_800A840_result;
+/* register form: generated wrapper: setTwoStructs_800A840 has no typed C interface yet */
+static inline call_setTwoStructs_800A840_result call_setTwoStructs_800A840(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(setTwoStructs_800A840);
+    return (call_setTwoStructs_800A840_result){ R1 };
+}
+
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_finishBattle_8007850(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: eStruct2038160_getBattleTerminate01 has no typed C interface yet */
+static inline u32 call_eStruct2038160_getBattleTerminate01(void) {
+    GUEST_CALL(eStruct2038160_getBattleTerminate01);
+    return R0;
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_eStruct200BC30_dispatchStateHandler_801FEEE_result;
+/* register form: generated wrapper: eStruct200BC30_dispatchStateHandler_801FEEE has no typed C interface yet */
+static inline call_eStruct200BC30_dispatchStateHandler_801FEEE_result call_eStruct200BC30_dispatchStateHandler_801FEEE(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct200BC30_dispatchStateHandler_801FEEE);
+    return (call_eStruct200BC30_dispatchStateHandler_801FEEE_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* battle_finishBattle_8007850: 08007850-0800794C THUMB, bn6f asm00_1.s:10032 */
+
+/* Calls the battle phase handler at off_8007940[Index_01]. The original enters it with
+ * R0 = index, R1 = handler, R4 = 0, and restores the entry R4 on return (pop {r4,pc}). */
+static void call_phase_handler_battle_finishBattle_8007850(u32 handler, u32 index) {
+    u32 saved_r4 = R4;  /* register form: the handler runs with R4 = 0, then R4 is restored */
+    R0 = index;
+    R1 = handler;
+    R4 = 0;
+    GUEST_CALL_ADDR(handler);
+    R4 = saved_r4;
+}
+
+/* Runs the handler selected by BattleState.Index_01. */
+static void run_selected_phase(u32 battle_state) {
+    u32 index = LD8(battle_state + oBattleState_Index_01);
+    u32 handler = LD32(A_off_8007940 + index);
+    call_phase_handler_battle_finishBattle_8007850(handler, index);
+}
+
+/* Sets the next battle state and clears the phase/init flag. */
+static void begin_finish_transition(u32 battle_state, u32 set_two_structs_arg) {
+    call_setTwoStructs_800A840(set_two_structs_arg);
+    ST8(battle_state + oBattleState_Index_00, 8);
+    ST8(battle_state + oBattleState_Index_01, 4);
+    ST16(battle_state + oBattleState_StatePhaseAndInitFlag, 0);
+}
+
+/* Original loc_8007862: reset the link if needed, pick the transition target,
+ * then set the event flags unless the battle effects bit 3 is set. */
+static void finish_battle_sequence(u32 battle_state) {
+    u32 jump_offset = call_eStruct200BC30_getJumpOffset00_battle_finishBattle_8007850().r0;
+    if (jump_offset != 4 && jump_offset != 8)
+        call_link_resetHardwareAndClearLinkBuffers_81440D8_battle_finishBattle_8007850();
+
+    call_sub_801FE64_battle_finishBattle_8007850();
+
+    u32 next = 5;
+    jump_offset = call_eStruct200BC30_getJumpOffset00_battle_finishBattle_8007850().r0;
+    if (jump_offset == 4 || jump_offset == 8) {
+        u32 ref = call_eStruct200BC30_getRef();
+        u32 mode = LD8(ref + 0xE);
+        if (mode == 8 || mode == 2) {
+            call_eStruct200FE00_setUnk04To15h();
+            next = 9;
+        }
+    }
+
+    begin_finish_transition(battle_state, next);
+
+    if (call_GetBattleEffects_battle_finishBattle_8007850() & 8)
+        return;
+
+    call_SetEventFlagFromImmediate(0x17, 0x33);  /* EVENT_1733 */
+    call_SetEventFlagFromImmediate(0x17, 0x35);  /* EVENT_1735 */
+}
+
+/* Original loc_8007918: count the low-HP alert timer; after 0xB4 ticks, end the battle with result 0xEE. */
+static void low_hp_alert_tick(u32 battle_state) {
+    u32 jump_offset = call_eStruct200BC30_getJumpOffset00_battle_finishBattle_8007850().r0;
+    if (jump_offset == 4 || jump_offset == 8)
+        return;
+
+    u32 timer = LD16(battle_state + oBattleState_LowHPAlertTimers) + 1;
+    ST16(battle_state + oBattleState_LowHPAlertTimers, timer);
+    if (timer < 0xB4)
+        return;
+
+    ST32(A_eBattleResult, 0xEE);
+    finish_battle_sequence(battle_state);
+}
+
+/* Original loc_80078D6: check the terminate status. If the battle is not terminating,
+ * dispatch the state handler and run the phase; otherwise start the matching transition. */
+static void battle_terminate_path(u32 battle_state, u32 unk) {
+    u32 terminate = call_eStruct2038160_getBattleTerminate01();
+    if (terminate == 0) {
+        call_eStruct200BC30_dispatchStateHandler_801FEEE(unk);
+        if ((unk & 8) != 0)
+            return;
+        run_selected_phase(battle_state);
+        return;
+    }
+
+    u32 next = (terminate == 1) ? 9 : 10;
+    begin_finish_transition(battle_state, next);
+}
+
+/* Battle finish entry: result 0xFF when unk == 4, otherwise the terminate or alert paths. */
+static void battle_finish(u32 battle_state) {
+    u32 unk = call_eStruct203F7D8_getUnk01();
+    if (unk == 4) {
+        ST32(A_eBattleResult, 0xFF);
+        finish_battle_sequence(battle_state);
+        return;
+    }
+
+    if (unk == 2 || (call_eStruct200BC30_getJumpOffset00_battle_finishBattle_8007850().r0 & 0xC) != 0)
+        battle_terminate_path(battle_state, unk);
+    else
+        low_hp_alert_tick(battle_state);
+}
+
+Next battle_finishBattle_8007850(void) {
+    battle_finish(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_dispatchPhase_8007978 ── */
 /* Battle phase dispatch. The table at off_800798C holds one thumb handler
  * address per phase, indexed by the StatePhase byte (0x00, 0x04, 0x08, 0x0C). */

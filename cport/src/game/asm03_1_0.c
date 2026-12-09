@@ -746,6 +746,62 @@ Next RenderMapName_8033EE8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_drawBattleStartOverlay_8033F80 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_notZero_eByte200AD04_result_battle_drawBattleStartOverlay_8033F80;
+/* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
+static inline call_notZero_eByte200AD04_result_battle_drawBattleStartOverlay_8033F80 call_notZero_eByte200AD04_battle_drawBattleStartOverlay_8033F80(void) {
+    GUEST_CALL(notZero_eByte200AD04);
+    return (call_notZero_eByte200AD04_result_battle_drawBattleStartOverlay_8033F80){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_battle_drawBattleStartOverlay_8033F80;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_battle_drawBattleStartOverlay_8033F80 call_QueueEightWordAlignedGFXTransfer_battle_drawBattleStartOverlay_8033F80(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_battle_drawBattleStartOverlay_8033F80){ R4, R5, R6, R7 };
+}
+
+typedef struct { bool c, v; } call_sprite_queueOamEntryThunk_802FE28_result;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Draw the battle-start overlay. Skipped when the check routine sets Z.
+ * Otherwise queue the 0x80-byte tile transfer, then queue one OAM entry whose
+ * attribute comes from a table indexed by the entry r0 value. The original
+ * copies r0 into r4 before the calls and reads the table with r4 afterwards,
+ * so the index is the argument, not the r4 the wrapper returns (that r4 is
+ * the caller's). */
+static void draw_battle_start_overlay(u32 table_index) {
+    if (call_notZero_eByte200AD04_battle_drawBattleStartOverlay_8033F80().z)      /* beq: skip when Z is set */
+        return;
+
+    call_QueueEightWordAlignedGFXTransfer_battle_drawBattleStartOverlay_8033F80(
+        A_byte_86C1AA0,                     /* source tile data */
+        0x6017580,                          /* VRAM destination */
+        0x80);                              /* transfer size in bytes */
+
+    u32 oam_attr = LD32(A_byte_8033FB4 + (table_index << 2));
+
+    call_sprite_queueOamEntryThunk_802FE28(oam_attr, 0xC7AC, 1, 0);
+}
+
+/* battle_drawBattleStartOverlay_8033F80: adapter. r0 = table index; no results. */
+Next battle_drawBattleStartOverlay_8033F80(void) {
+    draw_battle_start_overlay(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── doPETEffect_8033fc0 ── */
 /* doPETEffect_8033fc0(r0 = PET effect index):
  * Records the requested PET effect in the eS2011E30 state block and

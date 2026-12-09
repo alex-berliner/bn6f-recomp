@@ -365,6 +365,39 @@ Next battleObject_tickBeastOutActionCooldown_8141A70(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getAIDataForEnemyIndex_8142050 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4; } call_battle_getEnemyIndexFromMapGroup_8142080_result;
+/* register form: generated wrapper: battle_getEnemyIndexFromMapGroup_8142080 has no typed C interface yet */
+static inline call_battle_getEnemyIndexFromMapGroup_8142080_result call_battle_getEnemyIndexFromMapGroup_8142080(void) {
+    GUEST_CALL(battle_getEnemyIndexFromMapGroup_8142080);
+    return (call_battle_getEnemyIndexFromMapGroup_8142080_result){ R0, R4 };
+}
+
+/* battle_getAIDataForEnemyIndex_8142050: 08142050-08142068 THUMB, bn6f asm37_1.s:684 */
+
+/* Returns the AI data pointer for an enemy index. The map group comes from
+ * battle_getEnemyIndexFromMapGroup, and the per-index offset is index * 4.
+ * The original keeps r4 (the index * 4 offset) live across the call, so the
+ * offset is computed here and the callee's returned r4 is not used. */
+static u32 battle_ai_data_for_enemy_index(u32 enemy_index) {
+    u32 index_offset = enemy_index << 2;
+    u32 map_group = call_battle_getEnemyIndexFromMapGroup_8142080().r0;
+
+    /* Table of per-group pointers, then the per-enemy-index entry. */
+    u32 group_table = LD32(A_off_8141B18 + (map_group << 2));
+    return LD32(group_table + index_offset);
+}
+
+/* Thin adapter: r0 = enemy index -> r7 = AI data pointer.
+ * r4 is restored to its entry value, as the original's pop does. */
+Next battle_getAIDataForEnemyIndex_8142050(void) {
+    u32 entry_r4 = R4;
+    R7 = battle_ai_data_for_enemy_index(R0);
+    R4 = entry_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getShiftedEnemyTableByte_81420B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_sub_8142080_result;

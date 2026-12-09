@@ -316,6 +316,90 @@ Next sub_810DA4C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_enemyAI_preCheckChipUsage_810DAF0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; } call_battle_getSelectedChipForUse_800ED90_result_battle_enemyAI_preCheckChipUsage_810DAF0;
+/* register form: generated wrapper: battle_getSelectedChipForUse_800ED90 has no typed C interface yet */
+static inline call_battle_getSelectedChipForUse_800ED90_result_battle_enemyAI_preCheckChipUsage_810DAF0 call_battle_getSelectedChipForUse_800ED90_battle_enemyAI_preCheckChipUsage_810DAF0(u32 r0, u32 r4, u32 r6) {
+    R0 = r0;
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(battle_getSelectedChipForUse_800ED90);
+    return (call_battle_getSelectedChipForUse_800ED90_result_battle_enemyAI_preCheckChipUsage_810DAF0){ R0, R1, R2, R3, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+static inline u32 call_battle_getStateUnk40_800A704_battle_enemyAI_preCheckChipUsage_810DAF0(void) {
+    GUEST_CALL(battle_getStateUnk40_800A704);
+    return R0;
+}
+
+typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_somethingWriteChipParams_80126E4_result_battle_enemyAI_preCheckChipUsage_810DAF0;
+/* register form: generated wrapper: somethingWriteChipParams_80126E4 has no typed C interface yet */
+static inline call_somethingWriteChipParams_80126E4_result_battle_enemyAI_preCheckChipUsage_810DAF0 call_somethingWriteChipParams_80126E4_battle_enemyAI_preCheckChipUsage_810DAF0(u32 r0, u32 r5, u32 r7) {
+    R0 = r0;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(somethingWriteChipParams_80126E4);
+    return (call_somethingWriteChipParams_80126E4_result_battle_enemyAI_preCheckChipUsage_810DAF0){ R0, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2; } call_object_setAttack0_result_battle_enemyAI_preCheckChipUsage_810DAF0;
+/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
+static inline call_object_setAttack0_result_battle_enemyAI_preCheckChipUsage_810DAF0 call_object_setAttack0_battle_enemyAI_preCheckChipUsage_810DAF0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAttack0);
+    return (call_object_setAttack0_result_battle_enemyAI_preCheckChipUsage_810DAF0){ R1, R2 };
+}
+
+/* register form: generated wrapper: battleObject_decrementChipHeldAndClearChip_800F322 has no typed C interface yet */
+static inline void call_battleObject_decrementChipHeldAndClearChip_800F322_battle_enemyAI_preCheckChipUsage_810DAF0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_decrementChipHeldAndClearChip_800F322);
+}
+
+/* Chip id is the low 9 bits of the selected-chip value (lsl #23 then lsr #23). */
+#define CHIP_ID_MASK_battle_enemyAI_preCheckChipUsage_810DAF0 0x1FFu
+
+/* Enemy AI may use a chip only when battle_getStateUnk40 reports at least this value. */
+#define CHIP_USE_MIN_STATE_battle_enemyAI_preCheckChipUsage_810DAF0 0x12C
+
+/* Returns 1 if the enemy used a chip, else 0. */
+static u32 enemy_ai_precheck_chip_usage(u32 entry_r4, u32 r5, u32 r7) {
+    /* The selection routine runs with r6 = 0 and r0 = r5. */
+    call_battle_getSelectedChipForUse_800ED90_result_battle_enemyAI_preCheckChipUsage_810DAF0 sel =
+        call_battle_getSelectedChipForUse_800ED90_battle_enemyAI_preCheckChipUsage_810DAF0(r5, entry_r4, 0);
+
+    /* No chip selected. */
+    if (sel.r3 == 0)
+        return 0;
+
+    u32 chip_id = sel.r0 & CHIP_ID_MASK_battle_enemyAI_preCheckChipUsage_810DAF0;
+
+    /* Only proceed once the enemy state has reached the threshold (signed compare). */
+    if ((s32)call_battle_getStateUnk40_800A704_battle_enemyAI_preCheckChipUsage_810DAF0() < CHIP_USE_MIN_STATE_battle_enemyAI_preCheckChipUsage_810DAF0)
+        return 0;
+
+    call_somethingWriteChipParams_80126E4_result_battle_enemyAI_preCheckChipUsage_810DAF0 write =
+        call_somethingWriteChipParams_80126E4_battle_enemyAI_preCheckChipUsage_810DAF0(chip_id, sel.r5, sel.r7);
+
+    call_object_setAttack0_battle_enemyAI_preCheckChipUsage_810DAF0(write.r0, write.r5);
+    call_battleObject_decrementChipHeldAndClearChip_800F322_battle_enemyAI_preCheckChipUsage_810DAF0(write.r5);
+    return 1;
+}
+
+/* battle_enemyAI_preCheckChipUsage_810DAF0 (0x0810DAF0): r4 r5 r7 r10 in, r0 out (0 or 1). */
+Next battle_enemyAI_preCheckChipUsage_810DAF0(void) {
+    u32 entry_r4 = R4;
+    u32 entry_r6 = R6;
+    R0 = enemy_ai_precheck_chip_usage(R4, R5, R7);
+    /* The original pops r4 and r6 back to their entry values, so restore them. */
+    R4 = entry_r4;
+    R6 = entry_r6;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_810DB20 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result;

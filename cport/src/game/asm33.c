@@ -5044,3 +5044,135 @@ Next buildComChipFilter_8125C08(void) {
     R3 = res.r3;
     RETURN_TO_CALLER();
 }
+
+/* ── battle_drawCustFolderSlots_8125D10 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r7; } call_sub_81261FC_result;
+/* register form: generated wrapper: sub_81261FC has no typed C interface yet */
+static inline call_sub_81261FC_result call_sub_81261FC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_81261FC);
+    return (call_sub_81261FC_result){ R7 };
+}
+
+typedef struct { u32 r7; } call_bg_drawTileStrip3Wide_result;
+/* register form: generated wrapper: bg_drawTileStrip3Wide has no typed C interface yet */
+static inline call_bg_drawTileStrip3Wide_result call_bg_drawTileStrip3Wide(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(bg_drawTileStrip3Wide);
+    return (call_bg_drawTileStrip3Wide_result){ R7 };
+}
+
+typedef struct { u32 r7, r8, r9; } call_submenu_drawChipNameTiles_result;
+/* register form: generated wrapper: submenu_drawChipNameTiles has no typed C interface yet */
+static inline call_submenu_drawChipNameTiles_result call_submenu_drawChipNameTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(submenu_drawChipNameTiles);
+    return (call_submenu_drawChipNameTiles_result){ R7, R8, R9 };
+}
+
+typedef struct { u32 r7; } call_bg_drawTileStripTileBlock2_8126404_result;
+/* register form: generated wrapper: bg_drawTileStripTileBlock2_8126404 has no typed C interface yet */
+static inline call_bg_drawTileStripTileBlock2_8126404_result call_bg_drawTileStripTileBlock2_8126404(u32 r0, u32 r1, u32 r2, u32 r3, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R7 = r7;
+    GUEST_CALL(bg_drawTileStripTileBlock2_8126404);
+    return (call_bg_drawTileStripTileBlock2_8126404_result){ R7 };
+}
+
+typedef struct { u32 r7; } call_battle_loadChipIconSprites_8126430_result;
+/* register form: generated wrapper: battle_loadChipIconSprites_8126430 has no typed C interface yet */
+static inline call_battle_loadChipIconSprites_8126430_result call_battle_loadChipIconSprites_8126430(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battle_loadChipIconSprites_8126430);
+    return (call_battle_loadChipIconSprites_8126430_result){ R7 };
+}
+
+typedef struct { u32 r7; } call_bg_drawTileRegion2x14_8126484_result;
+/* register form: generated wrapper: bg_drawTileRegion2x14_8126484 has no typed C interface yet */
+static inline call_bg_drawTileRegion2x14_8126484_result call_bg_drawTileRegion2x14_8126484(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(bg_drawTileRegion2x14_8126484);
+    return (call_bg_drawTileRegion2x14_8126484_result){ R7 };
+}
+
+typedef struct { u32 r7; } call_packSelectionSlots_8126494_result;
+/* register form: generated wrapper: packSelectionSlots_8126494 has no typed C interface yet */
+static inline call_packSelectionSlots_8126494_result call_packSelectionSlots_8126494(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(packSelectionSlots_8126494);
+    return (call_packSelectionSlots_8126494_result){ R7 };
+}
+
+typedef struct { u32 r3; } call_bg_copyTilePatchBlock2_81264E4_result;
+/* register form: generated wrapper: bg_copyTilePatchBlock2_81264E4 has no typed C interface yet */
+static inline call_bg_copyTilePatchBlock2_81264E4_result call_bg_copyTilePatchBlock2_81264E4(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(bg_copyTilePatchBlock2_81264E4);
+    return (call_bg_copyTilePatchBlock2_81264E4_result){ R3 };
+}
+
+/* battle_drawCustFolderSlots_8125D10: 08125D10-08125D94 THUMB, bn6f asm33.s:5749.
+ * Draws the custom folder slot panel for the folder object passed in r5.
+ * Each drawing helper returns the object pointer in r7, which the next step reads. */
+static void draw_cust_folder_slots(u32 folder) {
+    u32 base = folder;
+
+    base = call_sub_81261FC(LD16(base + 0x18), A_byte_2017A00).r7;
+
+    base = call_bg_drawTileStrip3Wide(LD32(base + 0x74) - 0xA0 + 0xC, 4, A_byte_2017A00, 7).r7;
+
+    base = call_submenu_drawChipNameTiles(LD16(base + 0x18), A_unk_201DC20, A_byte_2017A00,
+                                          0xA, 0xB, 0x70).r7;
+
+    base = call_bg_drawTileStripTileBlock2_8126404(LD32(base + 0x74) - 0xA0 + 0x11, 4,
+                                                   A_byte_2017A00, 0xE, base).r7;
+
+    base = call_battle_loadChipIconSprites_8126430(LD16(base + 0x18), A_unk_201DC20,
+                                                   A_byte_2017A00, A_byte_81249A4, 0x6006C00).r7;
+
+    base = call_bg_drawTileRegion2x14_8126484(LD32(base + 0x74) - 0xA0 + 0xF, 4,
+                                              A_byte_2017A00).r7;
+
+    base = call_packSelectionSlots_8126494(LD16(base + 0x18), A_unk_201DC20,
+                                           A_byte_2017A00).r7;
+
+    /* Last call: its r3 result is left in the guest register by the wrapper. */
+    call_bg_copyTilePatchBlock2_81264E4(LD32(base + 0x74) - 0xA0 + 0x19, 4, A_byte_2017A00);
+}
+
+/* 08125D10: push {r4-r7,lr} ... pop {r4-r7,pc} */
+Next battle_drawCustFolderSlots_8125D10(void) {
+    /* register form: the original's pop restores r4-r7 and lr saved on entry */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_lr = LR;
+
+    /* register form: `mov r7, r5` puts the folder in the guest r7, which the first helper reads */
+    R7 = saved_r5;
+    draw_cust_folder_slots(saved_r5);
+
+    /* register form: restore the entry values the original pops; r8, r9 and r3 keep the callees' results */
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, LR = saved_lr;
+    RETURN_TO_CALLER();
+}

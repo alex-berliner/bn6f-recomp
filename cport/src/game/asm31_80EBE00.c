@@ -15249,6 +15249,103 @@ Next npc_aiAdvanceSubstate_810A204(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_findApproachPanelTowardEnemy ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r5, r7; } call_battleObject_findClosestEnemyBattleObject_80103F8_result;
+/* register form: generated wrapper: battleObject_findClosestEnemyBattleObject_80103F8 has no typed C interface yet */
+static inline call_battleObject_findClosestEnemyBattleObject_80103F8_result call_battleObject_findClosestEnemyBattleObject_80103F8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battleObject_findClosestEnemyBattleObject_80103F8);
+    return (call_battleObject_findClosestEnemyBattleObject_80103F8_result){ R0, R2, R3, R5, R7 };
+}
+
+typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_findApproachPanelTowardEnemy;
+/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_findApproachPanelTowardEnemy call_GetAllianceDependentPanelParamArgs_battle_findApproachPanelTowardEnemy(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(GetAllianceDependentPanelParamArgs);
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_findApproachPanelTowardEnemy){ R2, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_object_checkPanelParameters_result_battle_findApproachPanelTowardEnemy;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_battle_findApproachPanelTowardEnemy call_object_checkPanelParameters_battle_findApproachPanelTowardEnemy(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_battle_findApproachPanelTowardEnemy){ R0, R1, R2, R3, R4, R5 };
+}
+
+/* battle_findApproachPanelTowardEnemy: 0810A21A-0810A254 THUMB, bn6f asm31.s:183329
+ *
+ * Finds the panel one row up or down from the object, toward the row of its closest
+ * enemy (same column). Returns {x, y} of that panel, or {0, y} if the enemy is on the
+ * same row or the candidate panel fails checkPanelParameters.
+ */
+typedef struct {
+    u32 x;
+    u32 y;
+} ApproachPanel;
+
+static ApproachPanel find_approach_panel_toward_enemy(u32 object) {
+    ApproachPanel result;
+
+    /* Closest enemy belongs to the opposite alliance. The callee may change r5,
+     * so later reads use the r5 it returns. */
+    u32 enemy_alliance_flag = LD8(object + oBattleObject_Alliance) ^ 1;
+    call_battleObject_findClosestEnemyBattleObject_80103F8_result enemy =
+        call_battleObject_findClosestEnemyBattleObject_80103F8(enemy_alliance_flag, object);
+    u32 enemy_row = LD8(enemy.r0 + 0x13);
+    u32 obj = enemy.r5;
+    u32 own_row = LD8(obj + oBattleObject_PanelY);
+
+    /* Enemy on our row: nothing to approach. */
+    if (enemy_row == own_row) {
+        result.x = 0;
+        result.y = own_row;
+        return result;
+    }
+
+    /* Step one row toward the enemy (signed compare, as in the original blt). */
+    u32 new_row;
+    if ((s32)enemy_row < (s32)own_row)
+        new_row = own_row - 1;
+    else
+        new_row = own_row + 1;
+
+    u32 panel_x = LD8(obj + oBattleObject_PanelX);
+
+    /* Panel parameters depend on alliance; check that the candidate panel is usable. */
+    call_GetAllianceDependentPanelParamArgs_result_battle_findApproachPanelTowardEnemy params =
+        call_GetAllianceDependentPanelParamArgs_battle_findApproachPanelTowardEnemy(A_byte_810A290, obj);
+    call_object_checkPanelParameters_result_battle_findApproachPanelTowardEnemy check =
+        call_object_checkPanelParameters_battle_findApproachPanelTowardEnemy(panel_x, new_row, params.r2, params.r3);
+
+    if (check.r0 == 0) {
+        /* Invalid panel: return the checker's r0 and r1 unchanged. */
+        result.x = check.r0;
+        result.y = check.r1;
+        return result;
+    }
+
+    result.x = panel_x;
+    result.y = new_row;
+    return result;
+}
+
+/* The original's push/pop of r4/r6/lr is not reproduced; those registers are left as the
+ * callees leave them, matching the register contract. */
+Next battle_findApproachPanelTowardEnemy(void) {
+    ApproachPanel panel = find_approach_panel_toward_enemy(R5);
+    R0 = panel.x;
+    R1 = panel.y;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_aiAttackVars_dispatch_810A3AC ── */
 /* Call one attack-step handler from the jump table.
  * r0 holds the table offset and r1 the handler address, as in the original,
