@@ -46,6 +46,7 @@ LOGFILE = STATE_DIR / "batch.log"
 CONV_LOG = ROOT / "docs" / "reviews" / "2026-12-conversion-log.md"
 SPARE = os.environ.get("CLAUDE_BATCH_SPARE", "alex@10.67.1.167")
 GAME = "cport/src/game"
+GAME_DIR = ROOT / GAME
 LIMIT = int(os.environ.get("LIMIT", "80"))
 ATTRIBUTION = ("Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"
                "Claude-Session: https://claude.ai/code/session_019re4QNxn4vzb3ZkL7vj4gs")
@@ -266,6 +267,22 @@ def reinstall(names: list[str], blocked: str) -> None:
 GATE_FAIL = re.compile(r"FAIL (?:symbols/db/(\w+)\.yaml:|\S+?:\d+ (\w+)[: ])")
 
 
+def reached(name: str, depth: int) -> set[str]:
+    """The functions NAME's readable C calls by GUEST_CALL, and theirs, DEPTH calls deep."""
+    bodies: dict[str, str] = {}
+    for f in GAME_DIR.glob("*.c"):
+        text = f.read_text()
+        for m in re.finditer(r"^/\* ── (\w+) ── \*/$", text, re.M):
+            end = text.find("/* ── ", m.end())
+            bodies[m[1]] = text[m.end(): end if end > 0 else len(text)]
+    seen: set[str] = set()
+    frontier = {name}
+    for _ in range(depth):
+        frontier = {c for n in frontier for c in re.findall(r"GUEST_CALL\((\w+)\)", bodies.get(n, ""))} - seen
+        seen |= frontier
+    return seen
+
+
 def gate_fix(batch: list[str], blocked: str) -> None:
     """tools/gate.py --all; the batch's functions it names are taken out (up to 6 rounds)."""
     for _ in range(6):
@@ -274,6 +291,10 @@ def gate_fix(batch: list[str], blocked: str) -> None:
             return
         names = {a or b for a, b in GATE_FAIL.findall(g)}
         bad = names & set(batch)
+        if not bad:
+            # A preserves failure in a function outside the batch: a batch function it calls (directly or a
+            # few calls down) changed what that call may change; take those out.
+            bad = {n for f in names - set(batch) for n in reached(f, 4)} & {n for n in batch if res(n)["installed"]}
         say("gate failed; taking out", sorted(bad), "\n".join(l[:200] for l in g.splitlines() if "FAIL" in l)[:800])
         if not bad:
             raise Stop("the gate fails on something that is not a batch function:\n" + g[-1500:])
