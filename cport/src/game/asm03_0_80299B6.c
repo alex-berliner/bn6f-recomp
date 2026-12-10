@@ -1913,6 +1913,118 @@ Next expireBattleFlag_802A646(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_runNextPhase ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_CopyWords_result;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result){ R1, R2, R3 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DA48_result;
+/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
+static inline call_dispatch_801DA48_result call_dispatch_801DA48(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DA48);
+    return (call_dispatch_801DA48_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result;
+/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
+static inline call_eStruct2035280_SetRequestBits_801BECC_result call_eStruct2035280_SetRequestBits_801BECC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
+    return (call_eStruct2035280_SetRequestBits_801BECC_result){ R1, R2 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result call_dispatch_801DACC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define BATTLE_ACTOR_LIST_OFFSET      0x80      /* BattleState: list of alive actors */
+#define BATTLE_ACTOR_LIST_COPY_OFFSET 0xD0      /* BattleState: copy of that list */
+#define PHASE_HUD_FLAGS               0x820080
+#define PHASE_HIDE_FLAGS              0x4
+#define PHASE_STEP_OFFSET             4         /* in the caller's state struct (r5) */
+
+typedef struct {
+    u32 r0, r1, r2;
+    u32 flag_a, flag_b;   /* operands of an addition that yields the final C and V flags */
+} NextPhaseResult;
+
+/* Choose addition operands that produce the given carry and overflow flags. */
+static void operands_for_carry_overflow_battle_runNextPhase(bool carry, bool overflow, u32 *a, u32 *b) {
+    if (carry && overflow) {
+        *a = 0x80000000;
+        *b = 0x80000000;
+    } else if (carry) {
+        *a = 0xFFFFFFFF;
+        *b = 1;
+    } else if (overflow) {
+        *a = 0x7FFFFFFF;
+        *b = 1;
+    } else {
+        *a = 0;
+        *b = 0;
+    }
+}
+
+/* Start the next battle phase: snapshot the alive actor list and, if it is not empty,
+ * update the HUD and reset BG2's horizontal scroll. Then advance the caller's step. */
+static NextPhaseResult run_next_phase(u32 phase_state, u32 toolkit) {
+    NextPhaseResult result;
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 actor_count = LD8(battle_state + oBattleState_AliveActorTurnIndex);
+    u32 list_copy = battle_state + BATTLE_ACTOR_LIST_COPY_OFFSET;
+    u32 list_size = actor_count * 4;
+
+    ST8(battle_state + oBattleState_AliveAllianceCount, actor_count);
+
+    if (list_size != 0) {
+        call_CopyWords(battle_state + BATTLE_ACTOR_LIST_OFFSET, list_copy, list_size);
+        call_dispatch_801DA48(PHASE_HUD_FLAGS);
+        call_eStruct2035280_SetRequestBits_801BECC(PHASE_HUD_FLAGS);
+        call_dispatch_801DACC_result hide = call_dispatch_801DACC(PHASE_HIDE_FLAGS);
+
+        u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+        ST16(render_info + oRenderInfo_BG2ScrollX, 0);
+
+        result.r1 = render_info;
+        result.r2 = hide.r2;
+        /* C and V are whatever the last call left */
+        operands_for_carry_overflow_battle_runNextPhase(hide.c, hide.v, &result.flag_a, &result.flag_b);
+    } else {
+        result.r1 = list_copy;
+        result.r2 = 0;
+        /* C is clear and V comes from computing the list copy's address */
+        result.flag_a = battle_state;
+        result.flag_b = BATTLE_ACTOR_LIST_COPY_OFFSET;
+    }
+
+    ST8(phase_state + PHASE_STEP_OFFSET, 1);
+    result.r0 = 1;
+    return result;
+}
+
+/* battle_runNextPhase(r5 = phase state, r10 = toolkit) */
+Next battle_runNextPhase(void) {
+    NextPhaseResult result = run_next_phase(R5, R10);
+    R0 = result.r0;
+    R1 = result.r1;
+    R2 = result.r2;
+    SET_FLAGS_ADD(result.flag_a, result.flag_b);
+    SET_FLAGS_NZ(result.r0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battlePickTwoGridItems ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r5; } call_battleObject_queueFourOamFromFixedTable_result;
@@ -2481,6 +2593,92 @@ Next battleObject_queueFourOamFromFixedTable(void) {
     u32 saved_r4 = R4;  /* the calls pass their table-row argument in r4 */
     queue_four_fixed_oam(R5);
     R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_renderChipSelectNames ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_battle_renderChipSelectNames;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_battle_renderChipSelectNames call_renderTextGfx_8045F8C_battle_renderChipSelectNames(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_battle_renderChipSelectNames){ R3, R8, R9, R10, R11, R12 };
+}
+
+#define CHIP_NAME_ROWS       5
+#define CHIP_NAME_GFX_SIZE   0x280      /* bytes of tile graphics per name */
+#define CHIP_NAME_VRAM       0x6008E00
+#define CHIP_NAME_NONE       0xFFFF     /* empty slot in the chip list */
+#define NO_MARKED_ROW        0xFF
+#define NAME_COLOR_NORMAL    0x8
+#define NAME_COLOR_MARKED    0xC
+
+/* Caller's registers that the text renderer's arguments overwrite. */
+typedef struct {
+    u32 r4, r5, r6, r7;
+} ChipNamesSavedRegs;
+
+/* Draw the names of the five chips visible in the chip list.
+ * chip_ids: u16 chip list; gfx_buffer: RAM buffer for the rendered names;
+ * menu: list state (+0x24 scroll position, +0x10/+0x11 marked entries,
+ * +0x12 amount added to each chip's value before the limit check). */
+static void render_chip_select_names(u32 chip_ids, u32 gfx_buffer, u32 menu) {
+    for (u32 row = 0; row < CHIP_NAME_ROWS; row++) {
+        u32 color = NAME_COLOR_NORMAL;
+        u32 list_index = row + LD16(menu + 0x24);
+
+        /* The second marked entry only counts if the first one is set. */
+        u32 marked = LD8(menu + 0x10);
+        if (marked != NO_MARKED_ROW) {
+            if (list_index == marked) {
+                color = NAME_COLOR_MARKED;
+            } else {
+                marked = LD8(menu + 0x11);
+                if (marked != NO_MARKED_ROW && list_index == marked)
+                    color = NAME_COLOR_MARKED;
+            }
+        }
+
+        u32 chip = LD16(chip_ids + list_index * 2);
+        u32 text_script;
+        u32 text_index;
+        if (chip == CHIP_NAME_NONE) {
+            text_script = A_TextScript8736D74;
+            text_index = 0x29;
+            color = NAME_COLOR_MARKED;
+        } else {
+            /* chips whose total goes over 50 get the marked color too */
+            u32 total = LD16(A_byte_802B5FC + chip * 8 + 4) + LD8(menu + 0x12);
+            if ((s32)total > 0x32)
+                color = NAME_COLOR_MARKED;
+            text_index = LD16(A_byte_802B3F8 + chip * 2);
+            text_script = A_TextScriptVirusChipNames;
+        }
+
+        u32 gfx_offset = row * CHIP_NAME_GFX_SIZE;
+        call_renderTextGfx_8045F8C_battle_renderChipSelectNames(text_script, text_index,
+                                   gfx_buffer + gfx_offset,
+                                   CHIP_NAME_VRAM + gfx_offset,
+                                   0xA, 1, A_dword_86B7AE0, color);
+    }
+}
+
+/* battle_renderChipSelectNames(r0 = chip list, r1 = gfx buffer, r5 = menu state) */
+Next battle_renderChipSelectNames(void) {
+    ChipNamesSavedRegs saved = { R4, R5, R6, R7 };
+    render_chip_select_names(R0, R1, R5);
+    R4 = saved.r4;
+    R5 = saved.r5;
+    R6 = saved.r6;
+    R7 = saved.r7;
     RETURN_TO_CALLER();
 }
 
@@ -5493,6 +5691,222 @@ Next ai_pickTargetPanelAndStartAttack(void) {
     R0 = 3;
     SET_FLAGS_ADD(previous_step, 1);   /* C and V come from the step increment */
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_pickRandomTargetPanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_object_reservePanel_result;
+/* register form: generated wrapper: object_reservePanel has no typed C interface yet */
+static inline call_object_reservePanel_result call_object_reservePanel(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_reservePanel);
+    return (call_object_reservePanel_result){ R1 };
+}
+
+typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_battle_pickRandomRowObjectFields_810971A_result_battle_pickRandomTargetPanel;
+/* register form: generated wrapper: battle_pickRandomRowObjectFields_810971A has no typed C interface yet */
+static inline call_battle_pickRandomRowObjectFields_810971A_result_battle_pickRandomTargetPanel call_battle_pickRandomRowObjectFields_810971A_battle_pickRandomTargetPanel(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_pickRandomRowObjectFields_810971A);
+    return (call_battle_pickRandomRowObjectFields_810971A_result_battle_pickRandomTargetPanel){ R0, R1, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r5, r7; } call_battle_pickRandomPanelAlongRow_result;
+/* register form: generated wrapper: battle_pickRandomPanelAlongRow has no typed C interface yet */
+static inline call_battle_pickRandomPanelAlongRow_result call_battle_pickRandomPanelAlongRow(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_pickRandomPanelAlongRow);
+    return (call_battle_pickRandomPanelAlongRow_result){ R0, R1, R5, R7 };
+}
+
+typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_object_getPanelsInRowFiltered_result;
+/* register form: generated wrapper: object_getPanelsInRowFiltered has no typed C interface yet */
+static inline call_object_getPanelsInRowFiltered_result call_object_getPanelsInRowFiltered(u32 r0, u32 r2, u32 r3, u32 r7) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R7 = r7;
+    GUEST_CALL(object_getPanelsInRowFiltered);
+    return (call_object_getPanelsInRowFiltered_result){ R0, R1, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_battle_pickRandomTargetPanel;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result_battle_pickRandomTargetPanel call_GetPositiveSignedRNG_battle_pickRandomTargetPanel(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result_battle_pickRandomTargetPanel){ R0, R2, R3, R7 };
+}
+
+typedef struct { u32 r3; } call_object_removePanelReserve_result;
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline call_object_removePanelReserve_result call_object_removePanelReserve(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+    return (call_object_removePanelReserve_result){ R3 };
+}
+
+#define ROW_FIRST 1
+#define ROW_LAST 3
+#define FRAME_SIZE 0x30       /* same stack depth as the original */
+#define CANDIDATES_OFFSET 8   /* candidate list within the frame */
+
+typedef struct {
+    u32 x;
+    u32 y;
+} TargetPanel;
+
+/* BIOS Div (svc 6): remainder of a signed division. */
+static u32 bios_remainder(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R1;
+}
+
+/* Pick a random target panel in rows 1-3. Candidates are packed one per byte as x | y << 4.
+ * Falls back to the object's own panel if no row offers a candidate. */
+static TargetPanel pick_random_target_panel(u32 object, u32 requiredFlags, u32 forbiddenFlags) {
+    TargetPanel target;
+    u32 candidates, next, count, row;
+
+    /* register form: the candidate list lives on the guest stack, and its address is passed
+     * to object_getPanelsInRowFiltered */
+    SP -= FRAME_SIZE;
+    candidates = SP + CANDIDATES_OFFSET;
+
+    /* Hold the object's own panel while searching. */
+    call_object_reservePanel(LD8(object + oBattleObject_PanelX),
+                             LD8(object + oBattleObject_PanelY), object);
+
+    /* First choice: one random panel along each row that has something to target. */
+    next = candidates;
+    count = 0;
+    for (row = ROW_FIRST; row <= ROW_LAST; row++) {
+        call_battle_pickRandomRowObjectFields_810971A_result_battle_pickRandomTargetPanel found =
+            call_battle_pickRandomRowObjectFields_810971A_battle_pickRandomTargetPanel(row, object);
+        if (found.r0 != 0) {
+            call_battle_pickRandomPanelAlongRow_result panel =
+                call_battle_pickRandomPanelAlongRow(found.r0, found.r1, requiredFlags,
+                                                    forbiddenFlags, 0, object);
+            u32 packed = panel.r0 | (panel.r1 << 4);
+            ST8(next, packed);
+            if (packed != 0)
+                count++;
+            next++;
+        }
+    }
+
+    /* Second choice: every panel passing the filter in those rows. */
+    if (count == 0) {
+        next = candidates;
+        for (row = ROW_FIRST; row <= ROW_LAST; row++) {
+            if (call_battle_pickRandomRowObjectFields_810971A_battle_pickRandomTargetPanel(row, object).r0 != 0) {
+                u32 added = call_object_getPanelsInRowFiltered(row, requiredFlags,
+                                                               forbiddenFlags, next).r0;
+                count += added;
+                next += added;
+            }
+        }
+    }
+
+    if (count == 0) {
+        target.x = LD8(object + oBattleObject_PanelX);
+        target.y = LD8(object + oBattleObject_PanelY);
+    } else {
+        u32 index = bios_remainder(call_GetPositiveSignedRNG_battle_pickRandomTargetPanel().r0, count);
+        u32 packed = LD8(candidates + index);
+        target.x = packed & 7;
+        target.y = packed >> 4;
+    }
+
+    call_object_removePanelReserve(LD8(object + oBattleObject_PanelX),
+                                   LD8(object + oBattleObject_PanelY), object);
+
+    SP += FRAME_SIZE;
+    return target;
+}
+
+/* battle_pickRandomTargetPanel(r2 = required panel flags, r3 = forbidden panel flags,
+ *                              r5 = battle object) -> r0 = panel X, r1 = panel Y */
+Next battle_pickRandomTargetPanel(void) {
+    u32 savedR4 = R4, savedR7 = R7;
+    TargetPanel target = pick_random_target_panel(R5, R2, R3);
+    R0 = target.x;
+    R1 = target.y;
+    R4 = savedR4;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_pickRandomEntryByStatTier ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_GetBattleNaviStatsHword_AllianceFromBattleObject_result;
+/* register form: generated wrapper: GetBattleNaviStatsHword_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsHword_AllianceFromBattleObject_result call_GetBattleNaviStatsHword_AllianceFromBattleObject(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsHword_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsHword_AllianceFromBattleObject_result){ R0 };
+}
+
+typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result){ R0, R2, R3, R7 };
+}
+
+/* Navi stat whose value, in hundreds, selects the tier. */
+#define TIER_STAT_ID 0x3E
+#define STAT_PER_TIER 100
+
+/* byte_802D5E4 holds halfword entries, three per tier. The top tier draws from
+ * six, so it takes in the three entries that follow its own row. */
+#define ENTRIES_PER_TIER 3
+#define ENTRIES_TOP_TIER 6
+#define TOP_TIER 9
+
+/* Pick a random table entry for the tier given by the navi's stat:
+ * below 200 is tier 0, then one tier per further 100, capped at 9.
+ * *rollQuotient receives the quotient of the random roll, which the original leaves in r3. */
+static u32 pick_random_entry_by_stat_tier(u32 battleObject, u32 *rollQuotient) {
+    s32 stat = (s32)call_GetBattleNaviStatsHword_AllianceFromBattleObject(TIER_STAT_ID, battleObject).r0;
+    s32 hundreds = stat / STAT_PER_TIER;
+
+    s32 tier = 0;
+    if (hundreds > 1) {
+        tier = hundreds - 1;
+        if (tier > TOP_TIER)
+            tier = TOP_TIER;
+    }
+
+    u32 row = A_byte_802D5E4 + (u32)tier * (ENTRIES_PER_TIER * 2);
+
+    s32 roll = (s32)call_GetPositiveSignedRNG().r0;
+    s32 choices = (tier == TOP_TIER) ? ENTRIES_TOP_TIER : ENTRIES_PER_TIER;
+    s32 quotient = roll / choices;
+    s32 index = roll % choices;
+
+    *rollQuotient = (u32)(quotient < 0 ? -quotient : quotient);
+    return LD16(row + (u32)index * 2);
+}
+
+/* battle_pickRandomEntryByStatTier(r5 = battle object) -> r0 = entry, r3 = roll quotient */
+Next battle_pickRandomEntryByStatTier(void) {
+    u32 rollQuotient;
+    R0 = pick_random_entry_by_stat_tier(R5, &rollQuotient);
+    R3 = rollQuotient;
     RETURN_TO_CALLER();
 }
 

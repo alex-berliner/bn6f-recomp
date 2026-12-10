@@ -2061,6 +2061,105 @@ Next battleObjectStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_runFirstTutorialChatboxStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result_battle_runFirstTutorialChatboxStep;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_battle_runFirstTutorialChatboxStep call_IsScreenFadeActive_battle_runFirstTutorialChatboxStep(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_battle_runFirstTutorialChatboxStep){ R0, R1, R3 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_battle_runFirstTutorialChatboxStep;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_battle_runFirstTutorialChatboxStep call_chatbox_runScript_battle_runFirstTutorialChatboxStep(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_battle_runFirstTutorialChatboxStep){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fields of the battle step state that r5 points to */
+#define TUTORIAL_STATE_PHASE        0x1   /* u8: current battle phase */
+#define TUTORIAL_STATE_PHASE_STEP   0x2   /* u16: progress within that phase */
+#define TUTORIAL_STATE_TUTORIAL_ID  0xC   /* u8: which first-battle tutorial this is */
+#define TUTORIAL_STATE_CHAT_STATE   0xD   /* u8 */
+
+#define TUTORIAL_ID_WITH_CHAT   3
+#define TUTORIAL_SCRIPT_INDEX   0xA
+
+/* What the step leaves in r0, r2 and the flags */
+typedef struct {
+    u32 r0;
+    u32 r2;
+    u32 signZeroValue;       /* value the N and Z flags describe */
+    u32 cmpLhs, cmpRhs;      /* a comparison that yields the final C and V flags */
+} TutorialStepResult;
+
+/* Pick comparison operands that produce the given carry and overflow flags,
+ * so that the flags left by the chatbox script can be handed back to the caller. */
+static void operands_for_carry_overflow(bool carry, bool overflow, u32 *lhs, u32 *rhs) {
+    if (overflow) {
+        *lhs = carry ? 0x80000000u : 0x7FFFFFFFu;
+        *rhs = carry ? 1u : 0xFFFFFFFFu;
+    } else {
+        *lhs = 0;
+        *rhs = carry ? 0 : 1;
+    }
+}
+
+/* Once the screen fade is over, move on to the next phase. For the tutorial that
+ * has a chat, also start its text script and go to the chatbox phase instead. */
+static TutorialStepResult run_first_tutorial_chatbox_step(u32 state, u32 entryR2) {
+    TutorialStepResult result;
+
+    u32 fadeActive = call_IsScreenFadeActive_battle_runFirstTutorialChatboxStep().r0;
+    if (fadeActive != 0) {
+        result.r0 = fadeActive;
+        result.r2 = entryR2;
+        result.cmpLhs = fadeActive;
+        result.cmpRhs = 0;
+        result.signZeroValue = fadeActive;
+        return result;
+    }
+
+    ST8(state + TUTORIAL_STATE_PHASE, 4);
+    ST16(state + TUTORIAL_STATE_PHASE_STEP, 0);
+
+    u32 tutorialId = LD8(state + TUTORIAL_STATE_TUTORIAL_ID);
+    if (tutorialId != TUTORIAL_ID_WITH_CHAT) {
+        result.r0 = 0;
+        result.r2 = tutorialId;
+        result.cmpLhs = tutorialId;
+        result.cmpRhs = TUTORIAL_ID_WITH_CHAT;
+        result.signZeroValue = tutorialId - TUTORIAL_ID_WITH_CHAT;
+        return result;
+    }
+
+    u32 archive = LD32(A_TextScriptFirstBattleTutorials + tutorialId * 4);
+    call_chatbox_runScript_result_battle_runFirstTutorialChatboxStep script = call_chatbox_runScript_battle_runFirstTutorialChatboxStep(archive, TUTORIAL_SCRIPT_INDEX);
+
+    ST8(state + TUTORIAL_STATE_CHAT_STATE, 4);
+    ST8(state + TUTORIAL_STATE_PHASE, 0x34);
+    ST16(state + TUTORIAL_STATE_PHASE_STEP, 0);
+
+    result.r0 = 0;
+    result.r2 = script.r2;
+    result.signZeroValue = 0;
+    operands_for_carry_overflow(script.c, script.v, &result.cmpLhs, &result.cmpRhs);
+    return result;
+}
+
+/* battle_runFirstTutorialChatboxStep(r5 = battle step state) */
+Next battle_runFirstTutorialChatboxStep(void) {
+    TutorialStepResult result = run_first_tutorial_chatbox_step(R5, R2);
+    R0 = result.r0;
+    R2 = result.r2;
+    SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
+    SET_FLAGS_NZ(result.signZeroValue);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_chipSelectAnimTick_802770C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battleObject_chipSelectAnimTick_8029C08_result;
@@ -4390,6 +4489,40 @@ Next battle_loadGfxChunkBySelector_8028320(void) {
         SET_FLAGS_ADD(R1, 0xC0);      /* flags of ADDS r1, r1, #0xC0 */
         R1 = bumped;
     }
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_queueIndexedGfxChunk ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_battle_queueIndexedGfxChunk;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_battle_queueIndexedGfxChunk call_QueueEightWordAlignedGFXTransfer_battle_queueIndexedGfxChunk(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_battle_queueIndexedGfxChunk){ R3, R4, R5, R6, R7 };
+}
+
+/* Each indexed battle graphics chunk is 0x180 bytes of tile data. */
+#define INDEXED_GFX_CHUNK_SIZE 0x180
+/* Offset of the chunk index byte in the record passed in r4. */
+#define GFX_RECORD_CHUNK_INDEX 7
+
+/* Queue the record's graphics chunk for transfer to `dest`.
+ * Returns the destination just past the chunk, ready for the next one. */
+static u32 queue_indexed_gfx_chunk(u32 record, u32 dest) {
+    u32 chunkIndex = LD8(record + GFX_RECORD_CHUNK_INDEX);
+    u32 src = A_dword_86E4D9C + chunkIndex * INDEXED_GFX_CHUNK_SIZE;
+
+    call_QueueEightWordAlignedGFXTransfer_battle_queueIndexedGfxChunk(src, dest, INDEXED_GFX_CHUNK_SIZE);
+    return dest + INDEXED_GFX_CHUNK_SIZE;
+}
+
+/* battle_queueIndexedGfxChunk(r1 = dest, r4 = record) -> r1 = next dest
+ * (r3, r4 and r7 are left as the transfer-queueing call leaves them) */
+Next battle_queueIndexedGfxChunk(void) {
+    R1 = queue_indexed_gfx_chunk(R4, R1);
     RETURN_TO_CALLER();
 }
 
@@ -6813,6 +6946,40 @@ Next battle_compactFolderChipList_802945A(void) {
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_refillFolderFromDiscardPile ── */
+#define FOLDER_SLOTS          30
+#define EMPTY_FOLDER_SLOT     (-1)
+#define DISCARD_COUNT_OFFSET  0x5F   /* u8: number of cards in the discard pile */
+#define DISCARD_PILE_OFFSET   0x60   /* u16[]: the discarded cards */
+
+/* Move cards from the discard pile back into the empty slots of the battle folder,
+ * newest discard first. The pile and its count are left as they are.
+ * The first pass runs even when the count is 0 (it then reads the halfword just
+ * before the pile), as in the original. */
+static void refill_folder_from_discard_pile(u32 owner) {
+    s32 remaining = LD8(owner + DISCARD_COUNT_OFFSET);
+
+    do {
+        /* put this discarded card in the first empty folder slot, if there is one */
+        for (s32 slot = 0; slot < FOLDER_SLOTS; slot++) {
+            u32 slot_addr = A_eBattleFolder + slot * 2;
+
+            if (LDS16(slot_addr) == EMPTY_FOLDER_SLOT) {
+                u32 card_addr = owner + DISCARD_PILE_OFFSET + (u32)(remaining - 1) * 2;
+                ST16(slot_addr, LD16(card_addr));
+                break;
+            }
+        }
+        remaining--;
+    } while (remaining > 0);
+}
+
+/* battle_refillFolderFromDiscardPile(r5 = struct holding the discard pile) */
+Next battle_refillFolderFromDiscardPile(void) {
+    refill_folder_from_discard_pile(R5);
     RETURN_TO_CALLER();
 }
 

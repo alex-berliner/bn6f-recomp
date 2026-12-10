@@ -9032,6 +9032,122 @@ Next sub_8015C94(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_pickRandomPanelAlongRow ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getAllianceDirection_result_battle_pickRandomPanelAlongRow;
+/* register form: generated wrapper: object_getAllianceDirection has no typed C interface yet */
+static inline call_object_getAllianceDirection_result_battle_pickRandomPanelAlongRow call_object_getAllianceDirection_battle_pickRandomPanelAlongRow(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(object_getAllianceDirection);
+    return (call_object_getAllianceDirection_result_battle_pickRandomPanelAlongRow){ R0 };
+}
+
+typedef struct { u32 r0, r2, r3; } call_object_getPanelParameters_result;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result call_object_getPanelParameters(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result){ R0, R2, R3 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5; } call_object_checkPanelParameters_result_battle_pickRandomPanelAlongRow;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_battle_pickRandomPanelAlongRow call_object_checkPanelParameters_battle_pickRandomPanelAlongRow(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_battle_pickRandomPanelAlongRow){ R0, R2, R3, R4, R5 };
+}
+
+typedef struct { u32 r0, r1; } call_object_isValidPanel_result;
+/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
+static inline call_object_isValidPanel_result call_object_isValidPanel(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_isValidPanel);
+    return (call_object_isValidPanel_result){ R0, R1 };
+}
+
+typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_battle_pickRandomPanelAlongRow;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result_battle_pickRandomPanelAlongRow call_GetPositiveSignedRNG_battle_pickRandomPanelAlongRow(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result_battle_pickRandomPanelAlongRow){ R0, R2, R3, R7 };
+}
+
+typedef struct {
+    u32 x; /* r0: chosen panel X, or 0 if no panel qualified */
+    u32 y; /* r1: chosen panel Y (leftover scan value if no panel qualified) */
+} PickedPanel;
+
+#define ROW_CANDIDATE_MAX 8
+
+/* Scan panel row y, starting one step from startX and moving against the object's
+ * facing direction. Panels owned by the side selected through byte_8015D78 are
+ * counted. While exactly `ownedToSkip` of them have been passed, every panel that
+ * satisfies the parameter filter is a candidate; the scan stops at the next owned
+ * panel or at the edge of the field. One candidate is then picked at random. */
+static PickedPanel pick_random_panel_along_row(u32 startX, u32 y, u32 requiredFlags,
+                                               u32 forbiddenFlags, s32 ownedToSkip, u32 obj) {
+    u8 candidates[ROW_CANDIDATE_MAX]; /* packed as x | (y << 4) */
+    u32 candidateCount = 0;
+    s32 ownedCount = 0;
+    PickedPanel result;
+
+    u32 step = 0 - call_object_getAllianceDirection_battle_pickRandomPanelAlongRow(LD8(obj + oBattleObject_Alliance)).r0;
+    u32 x = startX + step;
+    u32 ownerMask = LD32(A_byte_8015D78 + (LD8(obj + oBattleObject_Alliance) << 2));
+
+    for (;;) {
+        call_object_getPanelParameters_result panelInfo = call_object_getPanelParameters(x, y);
+        if (panelInfo.r0 & ownerMask) {
+            ownedCount++;
+            if (ownedCount > ownedToSkip) {
+                result.y = (u32)ownedToSkip;
+                break;
+            }
+        }
+
+        if (ownedCount == ownedToSkip) {
+            call_object_checkPanelParameters_result_battle_pickRandomPanelAlongRow match;
+            match = call_object_checkPanelParameters_battle_pickRandomPanelAlongRow(x, y, requiredFlags, forbiddenFlags);
+            if (match.r0 != 0) {
+                candidates[candidateCount] = (u8)(x | (y << 4));
+                candidateCount++;
+            }
+        }
+
+        x += step;
+        call_object_isValidPanel_result valid = call_object_isValidPanel(x, y);
+        if (valid.r0 == 0) {
+            result.y = valid.r1;
+            break;
+        }
+    }
+
+    result.x = candidateCount;
+    if (candidateCount != 0) {
+        call_GetPositiveSignedRNG_result_battle_pickRandomPanelAlongRow rng = call_GetPositiveSignedRNG_battle_pickRandomPanelAlongRow();
+        u32 panel = candidates[(s32)rng.r0 % (s32)candidateCount];
+        result.x = panel & 7;
+        result.y = panel >> 4;
+    }
+    return result;
+}
+
+/* battle_pickRandomPanelAlongRow(r0 = X, r1 = Y, r2 = required panel flags,
+ * r3 = forbidden panel flags, r4 = owned panels to skip, r5 = battle object)
+ * -> r0 = X, r1 = Y */
+Next battle_pickRandomPanelAlongRow(void) {
+    PickedPanel picked = pick_random_panel_along_row(R0, R1, R2, R3, (s32)R4, R5);
+    R0 = picked.x;
+    R1 = picked.y;
+    RETURN_TO_CALLER();
+}
+
 /* ── panelFlagCheck_8015D80 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_getEnemyDirection_result;

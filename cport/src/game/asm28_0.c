@@ -627,6 +627,79 @@ Next camera_followOverworldPlayer(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_scriptStepSlideSpriteTriple ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_sprite_setPositionForIdRange3_8119854_result_battle_scriptStepSlideSpriteTriple;
+/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
+static inline call_sprite_setPositionForIdRange3_8119854_result_battle_scriptStepSlideSpriteTriple call_sprite_setPositionForIdRange3_8119854_battle_scriptStepSlideSpriteTriple(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
+    return (call_sprite_setPositionForIdRange3_8119854_result_battle_scriptStepSlideSpriteTriple){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_battle_scriptStepSlideSpriteTriple;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_battle_scriptStepSlideSpriteTriple call_entity_runAllUpdateHandlers_80465BC_battle_scriptStepSlideSpriteTriple(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_battle_scriptStepSlideSpriteTriple){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_battle_scriptStepSlideSpriteTriple;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_battle_scriptStepSlideSpriteTriple call_battle_updateEStructSprites_80465F8_battle_scriptStepSlideSpriteTriple(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_battle_scriptStepSlideSpriteTriple){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_battle_scriptStepSlideSpriteTriple;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_battle_scriptStepSlideSpriteTriple call_TestEventFlagFromImmediate_battle_scriptStepSlideSpriteTriple(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_battle_scriptStepSlideSpriteTriple){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    SLIDE_STEP = 0x10,          /* progress added per call */
+    SLIDE_END = 0x60,           /* progress at which the slide stops */
+    SLIDE_X_ORIGIN = 0x30,      /* sprite X is progress minus this */
+    SLIDE_SPRITE_Y = 0x58,
+};
+
+/* Slide three sprites one step further in from the left, then update entities and sprites.
+ * `step` is the script step's state: +4 slide progress, +5 and +6 values taken from the
+ * chatbox on a step that would overshoot the end.
+ * Returns 1 once event flag 0xF5 is set, else 0. */
+static u32 step_slide_sprite_triple(u32 step, u32 toolkit) {
+    s32 progress = LD8(step + 4) + SLIDE_STEP;
+
+    if (progress > SLIDE_END) {
+        u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
+        ST16(step + 6, LD32(chatbox + 0x4C));
+        ST8(step + 5, LD32(chatbox + 0x50));
+        progress = SLIDE_END;
+    }
+    ST8(step + 4, progress);
+
+    call_sprite_setPositionForIdRange3_8119854_battle_scriptStepSlideSpriteTriple(progress - SLIDE_X_ORIGIN, SLIDE_SPRITE_Y, 0);
+    call_entity_runAllUpdateHandlers_80465BC_battle_scriptStepSlideSpriteTriple();
+    call_battle_updateEStructSprites_80465F8_battle_scriptStepSlideSpriteTriple();
+
+    /* TestEventFlagFromImmediate: Z clear when the flag is set */
+    return call_TestEventFlagFromImmediate_battle_scriptStepSlideSpriteTriple(0, 0xF5).z ? 0 : 1;
+}
+
+/* battle_scriptStepSlideSpriteTriple(r5 = script step state, r10 = toolkit)
+ * -> nz (Z clear when flag 0xF5 is set) */
+Next battle_scriptStepSlideSpriteTriple(void) {
+    R0 = step_slide_sprite_triple(R5, R10);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── pet_endState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_doPETEffect_8033fc0_result_pet_endState;

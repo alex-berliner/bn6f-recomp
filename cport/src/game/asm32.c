@@ -806,6 +806,46 @@ Next ai_dispatchSweepState(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_regenSpawnEffectObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_battle_spawnOwnedObject54_result_battle_regenSpawnEffectObject;
+/* register form: generated wrapper: battle_spawnOwnedObject54 has no typed C interface yet */
+static inline call_battle_spawnOwnedObject54_result_battle_regenSpawnEffectObject call_battle_spawnOwnedObject54_battle_regenSpawnEffectObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_spawnOwnedObject54);
+    return (call_battle_spawnOwnedObject54_result_battle_regenSpawnEffectObject){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define REGEN_EFFECT_PARAMS 0x10D04
+
+/* Spawn the "regen" effect object for a battle object, once: its handle is kept
+ * in ExtraVars+4, and nothing happens while that slot is occupied. */
+static void spawn_regen_effect(u32 object) {
+    if (LD32(object + (oBattleObject_ExtraVars + 4)) != 0)
+        return;
+
+    call_battle_spawnOwnedObject54_result_battle_regenSpawnEffectObject effect =
+        call_battle_spawnOwnedObject54_battle_regenSpawnEffectObject(0, 0, 7, 0, REGEN_EFFECT_PARAMS, object);
+
+    /* The original stores through r5 as the spawn routine leaves it. */
+    ST32(effect.r5 + (oBattleObject_ExtraVars + 4), effect.r0);
+}
+
+/* battle_regenSpawnEffectObject(r5 = battle object); r1/r3 are left as the spawn leaves them */
+Next battle_regenSpawnEffectObject(void) {
+    u32 saved_r4 = R4;
+    u32 object = R5;
+    spawn_regen_effect(object);
+    R4 = saved_r4;      /* the original's pop restores r4 and r5 */
+    R5 = object;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getObjPanelXy ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5; } call_sub_810EB86_result;
@@ -1987,6 +2027,47 @@ static void pick_panel_by_alliance(u32 object) {
 /* battle_pickPanelByAllianceEffect(r5 = battle object) -> r0, r1 (from sub_8015C94) */
 Next battle_pickPanelByAllianceEffect(void) {
     pick_panel_by_alliance(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_pickRandomPanelFromOffsetListByIndex ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_battle_pickRandomPanelFromOffsetList_result;
+/* register form: generated wrapper: battle_pickRandomPanelFromOffsetList has no typed C interface yet */
+static inline call_battle_pickRandomPanelFromOffsetList_result call_battle_pickRandomPanelFromOffsetList(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_pickRandomPanelFromOffsetList);
+    return (call_battle_pickRandomPanelFromOffsetList_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Pick a random battle panel using offset list number `listIndex` from
+ * PanelOffsetListsPointerTable. The other arguments go straight through to
+ * battle_pickRandomPanelFromOffsetList, whose results and flags are this
+ * function's results. */
+static void pick_random_panel_from_offset_list_by_index(u32 r0, u32 r1, u32 r2, u32 r3,
+                                                        u32 listIndex, u32 r5, u32 r6) {
+    u32 offsetList = LD32(A_PanelOffsetListsPointerTable + listIndex * 4);
+
+    /* The callee also receives the table's address in r7. */
+    call_battle_pickRandomPanelFromOffsetList(r0, r1, r2, r3, offsetList, r5, r6,
+                                              A_PanelOffsetListsPointerTable);
+}
+
+/* battle_pickRandomPanelFromOffsetListByIndex(r0-r3, r5, r6 = callee arguments,
+ * r4 = list index) -> r0-r3 and flags from the callee; r4 and r7 are preserved */
+Next battle_pickRandomPanelFromOffsetListByIndex(void) {
+    u32 listIndex = R4;
+    u32 savedR7 = R7;
+    pick_random_panel_from_offset_list_by_index(R0, R1, R2, R3, listIndex, R5, R6);
+    R4 = listIndex;
+    R7 = savedR7;
     RETURN_TO_CALLER();
 }
 

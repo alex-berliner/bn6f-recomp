@@ -6408,6 +6408,27 @@ Next ai_beastSpAtkInit(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_resetAIAttackVars ── */
+/* Reset an AI object's per-attack variables to their defaults before a new attack.
+ * Always returns 0x42. */
+static u32 reset_ai_attack_vars(u32 attack_vars) {
+    ST8(attack_vars + oAIAttackVars_ChargeReadyFlag, 0);
+    ST16(attack_vars + oAIAttackVars_AttackBoost, 0);
+    ST8(attack_vars + oAIAttackVars_ChipUseDelay, 20);
+    ST16(attack_vars + oAIAttackVars_ExtraDamage, 20);
+    ST8(attack_vars + oAIAttackVars_InitFlag, 3);
+    ST16(attack_vars + oAIAttackVars_Damage, 100);
+    ST32(attack_vars + oAIAttackVars_AttackBoost2, 0x3C1000);
+    return 0x42;
+}
+
+/* battle_resetAIAttackVars(r7 = AI attack vars) -> r0, nz */
+Next battle_resetAIAttackVars(void) {
+    R0 = reset_ai_attack_vars(R7);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_initBeastPowerAtkVars ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_initBeastPowerAtkVars;

@@ -2887,6 +2887,68 @@ Next object_getFirstPanelInDirectionFiltered(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_scanPanelColumnForMatch ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5; } call_object_checkPanelParameters_result_battle_scanPanelColumnForMatch;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_battle_scanPanelColumnForMatch call_object_checkPanelParameters_battle_scanPanelColumnForMatch(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_battle_scanPanelColumnForMatch){ R0, R4, R5 };
+}
+
+typedef struct { u32 r0; } call_object_isValidPanel_result_battle_scanPanelColumnForMatch;
+/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
+static inline call_object_isValidPanel_result_battle_scanPanelColumnForMatch call_object_isValidPanel_battle_scanPanelColumnForMatch(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_isValidPanel);
+    return (call_object_isValidPanel_result_battle_scanPanelColumnForMatch){ R0 };
+}
+
+/* Result of a column scan: the last matching row, and the column (0 if that row is the start row). */
+typedef struct {
+    u32 column;
+    u32 row;
+} ColumnScanResult;
+
+/* Walk down a panel column from (panelX, startY), moving by the row step in r4, until leaving
+ * the field. Remember the last panel that passes the parameter check. If that is still the
+ * starting row (nothing further matched), the returned column is 0. */
+static ColumnScanResult scan_panel_column_battle_scanPanelColumnForMatch(u32 panelX, u32 startY, u32 requiredFlags, u32 forbiddenFlags) {
+    ColumnScanResult result;
+    u32 panelY = startY;
+    u32 matchY = startY;
+
+    do {
+        call_object_checkPanelParameters_result_battle_scanPanelColumnForMatch check =
+            call_object_checkPanelParameters_battle_scanPanelColumnForMatch(panelX, panelY, requiredFlags, forbiddenFlags);
+        if (check.r0 != 0)
+            matchY = panelY;
+        panelY += check.r4;    /* r4: row step, as left by the check */
+    } while (call_object_isValidPanel_battle_scanPanelColumnForMatch(panelX, panelY).r0 != 0);
+
+    result.column = (matchY == startY) ? 0 : panelX;
+    result.row = matchY;
+    return result;
+}
+
+/* battle_scanPanelColumnForMatch(r0 = panel X, r1 = panel Y, r2, r3 = panel check masks,
+ * r4 = row step) -> r0 = panel X or 0, r1 = last matching row; r2-r7 unchanged */
+Next battle_scanPanelColumnForMatch(void) {
+    u32 requiredFlags = R2;
+    u32 forbiddenFlags = R3;
+    ColumnScanResult result = scan_panel_column_battle_scanPanelColumnForMatch(R0, R1, requiredFlags, forbiddenFlags);
+    R0 = result.column;
+    R1 = result.row;
+    R2 = requiredFlags;
+    R3 = forbiddenFlags;
+    RETURN_TO_CALLER();
+}
+
 /* ── object_getPanelRegion ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_getAllianceDirection_result_object_getPanelRegion;

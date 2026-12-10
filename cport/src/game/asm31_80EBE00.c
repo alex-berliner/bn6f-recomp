@@ -20217,6 +20217,60 @@ Next battle_initCombatStateWrapper(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_resetObjectOnBattleEnd ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r6, r7; bool c, v; } call_battle_initObjectCombatState_result_battle_resetObjectOnBattleEnd;
+/* register form: generated wrapper: battle_initObjectCombatState has no typed C interface yet */
+static inline call_battle_initObjectCombatState_result_battle_resetObjectOnBattleEnd call_battle_initObjectCombatState_battle_resetObjectOnBattleEnd(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_initObjectCombatState);
+    return (call_battle_initObjectCombatState_result_battle_resetObjectOnBattleEnd){ R1, R2, R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_battle_EndObjectCurrentAnim_80C44D2_result_battle_resetObjectOnBattleEnd;
+/* register form: generated wrapper: battle_EndObjectCurrentAnim_80C44D2 has no typed C interface yet */
+static inline call_battle_EndObjectCurrentAnim_80C44D2_result_battle_resetObjectOnBattleEnd call_battle_EndObjectCurrentAnim_80C44D2_battle_resetObjectOnBattleEnd(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_EndObjectCurrentAnim_80C44D2);
+    return (call_battle_EndObjectCurrentAnim_80C44D2_result_battle_resetObjectOnBattleEnd){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct {
+    u32 r0;       /* 0 if there is no related object, else what ending its animation returned */
+    u32 nz_value; /* a value whose N/Z flags match the ones the original leaves */
+} BattleEndResetResult;
+
+/* Reset a battle object's combat state when the battle ends, and stop the
+ * current animation of its second related object, if it has one.
+ * C and V (and the other scratch registers) are left as the last callee set them. */
+static BattleEndResetResult reset_object_on_battle_end(u32 object) {
+    BattleEndResetResult result;
+    u32 related_object;
+
+    call_battle_initObjectCombatState_battle_resetObjectOnBattleEnd(object);
+
+    related_object = LD32(object + oBattleObject_RelatedObject2Ptr);
+    if (related_object == 0) {
+        result.r0 = 0;
+        result.nz_value = 0;
+    } else {
+        call_battle_EndObjectCurrentAnim_80C44D2_result_battle_resetObjectOnBattleEnd anim =
+            call_battle_EndObjectCurrentAnim_80C44D2_battle_resetObjectOnBattleEnd(related_object);
+
+        result.r0 = anim.r0;
+        result.nz_value = anim.z ? 0 : (anim.n ? 0x80000000u : 1);
+    }
+    return result;
+}
+
+/* battle_resetObjectOnBattleEnd(r5 = battle object) */
+Next battle_resetObjectOnBattleEnd(void) {
+    BattleEndResetResult result = reset_object_on_battle_end(R5);
+    R0 = result.r0;
+    SET_FLAGS_NZ(result.nz_value);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_colonelPanelAttackSetTimers ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_ai_colonelPanelAttackSetTimers;
@@ -24438,6 +24492,56 @@ Next battle_getRandomPanelNearEnemySafe(void) {
     R2 = panel.r2;
     R3 = panel.r3;
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;   /* the "Safe" part */
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_pickRandomPanelFromEffectParam ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelFromEffectParam;
+/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelFromEffectParam call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelFromEffectParam(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(GetAllianceDependentPanelParamArgs);
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelFromEffectParam){ R2, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_GetRandomRelativePanelFiltered_result_battle_pickRandomPanelFromEffectParam;
+/* register form: generated wrapper: GetRandomRelativePanelFiltered has no typed C interface yet */
+static inline call_GetRandomRelativePanelFiltered_result_battle_pickRandomPanelFromEffectParam call_GetRandomRelativePanelFiltered_battle_pickRandomPanelFromEffectParam(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(GetRandomRelativePanelFiltered);
+    return (call_GetRandomRelativePanelFiltered_result_battle_pickRandomPanelFromEffectParam){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Pick a random panel using the effect object's parameters.
+ * The effect object holds the picker's first two arguments (panel X at +0x12, Y at +0x13)
+ * and, at +0x16, the value handed to the panel filter in r6. The filter parameters depend
+ * on its alliance. The results are left in r0-r3 as the picker returns them. */
+static void pick_random_panel_from_effect_param(u32 effect) {
+    u32 panelX = LD8(effect + 0x12);
+    u32 panelY = LD8(effect + 0x13);
+
+    call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelFromEffectParam params =
+        call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelFromEffectParam(A_byte_810AE08, effect);
+
+    u32 filterArg = LD8(effect + 0x16);
+    call_GetRandomRelativePanelFiltered_battle_pickRandomPanelFromEffectParam(panelX, panelY, params.r2, params.r3, 0x2C, filterArg);
+}
+
+/* battle_pickRandomPanelFromEffectParam(r5 = effect object) -> r0-r3 from the panel picker */
+Next battle_pickRandomPanelFromEffectParam(void) {
+    /* the picker takes arguments in r4 and r6, which this function must hand back unchanged */
+    u32 savedR4 = R4;
+    u32 savedR6 = R6;
+    pick_random_panel_from_effect_param(R5);
+    R4 = savedR4;
+    R6 = savedR6;
     RETURN_TO_CALLER();
 }
 

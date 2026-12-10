@@ -6169,6 +6169,52 @@ Next battle_spawnAndInitObject2F_80C9CDA(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_queuePartyObjectSprites ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battle_queueObjectSprite_result;
+/* register form: generated wrapper: battle_queueObjectSprite has no typed C interface yet */
+static inline call_battle_queueObjectSprite_result call_battle_queueObjectSprite(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_queueObjectSprite);
+    return (call_battle_queueObjectSprite_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+#define PARTY_OBJECT_SLOTS 8
+
+/* Queue the sprite of each of the 8 entries in the battle object list.
+ * Returns the address just past the last list entry. */
+static u32 queue_party_object_sprites(u32 toolkit, u32 sprite_arg, u32 r4, u32 r5, u32 r6) {
+    u32 entry = LD32(toolkit + oToolkit_BattleStatePtr) + oBattleState_BattleObjectList;
+    u32 r7 = sprite_arg;
+
+    /* battle_queueObjectSprite keeps the original's loop counter (r3) intact,
+     * so the count can live in an ordinary local. */
+    for (u32 slot = 0; slot < PARTY_OBJECT_SLOTS; slot++) {
+        call_battle_queueObjectSprite_result queued =
+            call_battle_queueObjectSprite(entry, r4, r5, r6, r7);
+        entry = queued.r0 + 4;
+        r4 = queued.r4;
+        r5 = queued.r5;
+        r6 = queued.r6;
+        r7 = queued.r7;
+    }
+    return entry;
+}
+
+/* battle_queuePartyObjectSprites(r2 = sprite argument, r4-r6 = passed through, r10 = toolkit) */
+Next battle_queuePartyObjectSprites(void) {
+    u32 saved_r7 = R7;
+    R0 = queue_party_object_sprites(R10, R2, R4, R5, R6);
+    R3 = 0;                 /* the loop counter has run out */
+    R7 = saved_r7;
+    SET_FLAGS_CMP(1, 1);    /* flags of the final countdown step, 1 - 1 */
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_0x32_80CA2A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result_t3_0x32_80CA2A8;
@@ -11671,6 +11717,45 @@ static void update_falling_object(u32 object) {
 /* battle_fallingObjectUpdate(r5 = battle object) */
 Next battle_fallingObjectUpdate(void) {
     update_falling_object(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_selfDestructAfterDelay ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_battle_selfDestructAfterDelay;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_battle_selfDestructAfterDelay call_object_clearCollisionRegion_battle_selfDestructAfterDelay(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_battle_selfDestructAfterDelay){ R1 };
+}
+
+/* Phase 0 starts the fuse; phase 4 counts it down. */
+#define SELF_DESTRUCT_PHASE_COUNTDOWN 4
+#define SELF_DESTRUCT_DELAY_FRAMES 0x1E
+
+/* Wait a short delay, then remove the object's collision and destroy it.
+ * Returns the value left in r1: the new phase when the delay starts, whatever
+ * object_clearCollisionRegion leaves when it expires, else r1 unchanged. */
+static u32 self_destruct_after_delay(u32 obj, u32 r1) {
+    if (LD8(obj + oBattleObject_CurPhase) == 0) {
+        ST8(obj + oBattleObject_CurPhase, SELF_DESTRUCT_PHASE_COUNTDOWN);
+        ST16(obj + oBattleObject_Timer, SELF_DESTRUCT_DELAY_FRAMES);
+        return SELF_DESTRUCT_PHASE_COUNTDOWN;
+    }
+
+    s32 timer = (s32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, timer);
+    if (timer < 0) {
+        r1 = call_object_clearCollisionRegion_battle_selfDestructAfterDelay(obj).r1;
+        ST8(obj + oBattleObject_CurState, CUR_STATE_DESTROY);
+    }
+    return r1;
+}
+
+/* battle_selfDestructAfterDelay(r5 = battle object) -> r1 */
+Next battle_selfDestructAfterDelay(void) {
+    R1 = self_destruct_after_delay(R5, R1);
     RETURN_TO_CALLER();
 }
 
