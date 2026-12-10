@@ -24,10 +24,10 @@ Next zeroFill_e2004348(void) {
 }
 
 /* ── mysteryData_processMapGroups_809F9DC ── */
-/* register form: calls sub_809FD70 outside this file, which has no typed C interface yet */
+/* register form: calls mysteryData_rollGoldMysteryData_809FD70 outside this file, which has no typed C interface yet */
 static void call_sub_809FD70(u32 r12_val) {
     R4 = r12_val;
-    GUEST_CALL(sub_809FD70);
+    GUEST_CALL(mysteryData_rollGoldMysteryData_809FD70);
 }
 
 /* register form: calls ByteFill outside this file, which has no typed C interface yet */
@@ -46,13 +46,13 @@ static u32 call_resolve_map_group(u32 entry_type, u32 param) {
     return R0;
 }
 
-/* register form: calls sub_809FA68 outside this file, which has no typed C interface yet */
+/* register form: calls mysteryData_rollPlacementAndContents_809FA68 outside this file, which has no typed C interface yet */
 static void call_sub_809FA68(u32 entry_off4, u32 resolved, u32 buf_addr,
                              u32 *out_r0, u32 *out_r1) {
     R0 = entry_off4;
     R1 = resolved;
     R2 = buf_addr;
-    GUEST_CALL(sub_809FA68);
+    GUEST_CALL(mysteryData_rollPlacementAndContents_809FA68);
     *out_r0 = R0;
     *out_r1 = R1;
 }
@@ -106,7 +106,7 @@ static void call_sub_809FDE0(u32 r4_in, u32 r6_in, u32 r7_in, u32 r12_in,
 static void process_mystery_data_map_groups(void) {
     u32 orig_r4 = R4, orig_r5 = R5, orig_r6 = R6, orig_r7 = R7, orig_r12 = R12;
 
-    /* sub_809FD70 is called with the caller's r12 in r4 (original: mov r4,r12; push r4; bl) */
+    /* mysteryData_rollGoldMysteryData_809FD70 is called with the caller's r12 in r4 (original: mov r4,r12; push r4; bl) */
     call_sub_809FD70(orig_r12);
 
     u32 group_ptr = A_InternetMysteryDataMapGroupEntries;
@@ -193,7 +193,7 @@ Next mysteryData_processMapGroups_809F9DC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809FA68 ── */
+/* ── mysteryData_rollPlacementAndContents_809FA68 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r5, r6, r7; } call_pickWeightedIndex_8000E3A_result;
 /* register form: generated wrapper: pickWeightedIndex_8000E3A has no typed C interface yet */
@@ -264,8 +264,8 @@ static WeightedPickPair pick_two_weighted(u32 firstTable, u32 secondTable, u32 e
     return result;
 }
 
-/* sub_809FA68(r0 = first table, r1 = second table, r2 = exclusion list) -> r0, r1 */
-Next sub_809FA68(void) {
+/* mysteryData_rollPlacementAndContents_809FA68(r0 = first table, r1 = second table, r2 = exclusion list) -> r0, r1 */
+Next mysteryData_rollPlacementAndContents_809FA68(void) {
     WeightedPickPair res = pick_two_weighted(R0, R1, R2);
     R0 = res.first;
     R1 = res.second;
@@ -810,7 +810,7 @@ Next mysteryData_lookupForNavi_809FC96(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809FD70 ── */
+/* ── mysteryData_rollGoldMysteryData_809FD70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3, r5, r6, r7; } call_pickWeightedIndex_8000E3A_result_sub_809FD70;
 /* register form: generated wrapper: pickWeightedIndex_8000E3A has no typed C interface yet */
@@ -830,12 +830,12 @@ static inline void call_ByteFill(u32 r0, u32 r1, u32 r2) {
 }
 
 typedef struct { u32 r1, r6; } call_sub_809FA68_result;
-/* register form: generated wrapper: sub_809FA68 has no typed C interface yet */
+/* register form: generated wrapper: mysteryData_rollPlacementAndContents_809FA68 has no typed C interface yet */
 static inline call_sub_809FA68_result call_sub_809FA68_sub_809FD70(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
-    GUEST_CALL(sub_809FA68);
+    GUEST_CALL(mysteryData_rollPlacementAndContents_809FA68);
     return (call_sub_809FA68_result){ R1, R6 };
 }
 
@@ -889,8 +889,8 @@ static void pick_gold_mystery_data(void) {
     SP += MYSTERY_WEIGHT_BUF_SIZE;
 }
 
-/* sub_809FD70: no register arguments (r10 untouched) */
-Next sub_809FD70(void) {
+/* mysteryData_rollGoldMysteryData_809FD70: no register arguments (r10 untouched) */
+Next mysteryData_rollGoldMysteryData_809FD70(void) {
     pick_gold_mystery_data();
     RETURN_TO_CALLER();
 }
