@@ -593,19 +593,25 @@ def commit_new_entries() -> None:
     say("names: committed", len(paths), "new entries")
 
 
+def rewrite_results(new: dict[str, str]) -> None:
+    """Every stored result names the new symbols: its C (the attempt files install reads) and result.json, with the
+    A_OLD/L_OLD constants, the call_OLD wrappers and their call_OLD_result types included."""
+    word = re.compile(r"\b(call_|[AL]_)?(" + "|".join(re.escape(o) for o in sorted(new, key=len, reverse=True))
+                      + r")(_result)?\b")
+    for f in [*OUT.glob("*/result.json"), *OUT.glob("*/*.attempt*.c")]:
+        text = f.read_text()
+        changed = word.sub(lambda m: (m[1] or "") + new[m[2]] + (m[3] or ""), text)
+        if changed != text:
+            f.write_text(changed)
+
+
 def after_renames(applied: list[tuple[str, str]]) -> None:
     """What renames in bn6f leave to do here: results follow the names; golden and the symbol export re-recorded."""
     for o, n in applied:   # a function's results follow its name (install looks results up by name)
         if (OUT / o).is_dir() and not (OUT / n).exists():
             (OUT / o).rename(OUT / n)
-    if applied:            # and every result's C names the new labels (A_OLD and L_OLD forms included)
-        new = dict(applied)
-        word = re.compile(r"\b([AL]_)?(" + "|".join(re.escape(o) for o in new) + r")\b")
-        for rj in OUT.glob("*/result.json"):
-            text = rj.read_text()
-            changed = word.sub(lambda m: (m[1] or "") + new[m[2]], text)
-            if changed != text:
-                rj.write_text(changed)
+    if applied:
+        rewrite_results(dict(applied))
     if not applied:
         return
     # the suite stage sends only cport/src/game; the renames also changed bn6f and the other paths rename_symbol.py
