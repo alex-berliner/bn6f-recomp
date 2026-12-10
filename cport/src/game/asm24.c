@@ -1838,9 +1838,10 @@ Next sub_808D11C(void) {
 /* ── sub_808D25C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r12; bool c, v; } call_sub_8048F88_result;
-/* register form: generated wrapper: shop_addStockEntry_kind4_8048F88 has no typed C interface yet */
+void add_stock_entry_kind4(void);
+/* register form: generated wrapper: shop_addStockEntry_kind4_8048F88 runs its typed function add_stock_entry_kind4 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8048F88_result call_sub_8048F88(void) {
-    GUEST_CALL(shop_addStockEntry_kind4_8048F88);
+    add_stock_entry_kind4();
     return (call_sub_8048F88_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 

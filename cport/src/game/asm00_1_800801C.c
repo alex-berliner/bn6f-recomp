@@ -4970,35 +4970,35 @@ Next battle_countOpponentActorsWithNameIdInRange_800A7A6(void) {
 }
 
 /* ── IsCurSubsystemInUse ── */
-/* Results of IsCurSubsystemInUse: r0 = TRUE/FALSE, r1 = the flags word read from
- * flags32_20093A4, r2 = the CUR_SUBSYSTEM_IN_USE mask. */
+/* Result of check_cur_subsystem_in_use: whether the current subsystem is marked in use,
+ * the flags word it was read from, and the in-use bit that was tested. */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
+    u32 is_in_use;
+    u32 flags_word;
+    u32 in_use_bit;
 } CurSubsystemResult;
 
 /* Reports whether the current subsystem is marked in use. */
 static CurSubsystemResult check_cur_subsystem_in_use(void) {
-    CurSubsystemResult res;
+    CurSubsystemResult check;
     u32 flags = LD32(A_flags32_20093A4);
     u32 in_use_mask = FLAGS_20093A4_CUR_SUBSYSTEM_IN_USE;
 
-    res.r0 = FALSE;
+    check.is_in_use = FALSE;
     if ((flags & in_use_mask) != 0)
-        res.r0 = TRUE;
-    res.r1 = flags;
-    res.r2 = in_use_mask;
-    return res;
+        check.is_in_use = TRUE;
+    check.flags_word = flags;
+    check.in_use_bit = in_use_mask;
+    return check;
 }
 
 /* IsCurSubsystemInUse: 0800A7D0-0800A7E2 THUMB, bn6f asm00_1.s:17244
  * inputs: lr; outputs: nz r0 r1 r2 */
 Next IsCurSubsystemInUse(void) {
-    CurSubsystemResult res = check_cur_subsystem_in_use();
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
+    CurSubsystemResult check = check_cur_subsystem_in_use();
+    R0 = check.is_in_use;
+    R1 = check.flags_word;
+    R2 = check.in_use_bit;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

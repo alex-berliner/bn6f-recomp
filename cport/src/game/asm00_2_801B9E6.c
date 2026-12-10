@@ -1335,7 +1335,7 @@ static void zero_fill_by_word_sub_801BE70(u32 addr, u32 num_bytes) {
 }
 
 /* Zero a battery of battle-related RAM blocks and initialise their first fields. */
-static void reset_battle_buffers(void) {
+void reset_battle_buffers(void) {
     /* Zero the main 0x60-byte battle state struct. */
     zero_fill_by_word_sub_801BE70(A_eStruct2035280, 0x60);
 
@@ -1430,7 +1430,7 @@ static void call_update_handler(u32 handler) { /* register form: calls through a
 /* Run the handler in off_801BF04 for every set bit of the update mask, lowest bit first. */
 /* register form: the handlers are entered with r5 = eStruct2035280, and r5-r7 stay live from one
  * handler to the next (r6 = current table entry, r7 = remaining mask bits). */
-static void dispatch_flagged_updates(void) {
+void dispatch_flagged_updates(void) {
     u32 saved_r5 = R5;
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;

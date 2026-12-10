@@ -184,7 +184,7 @@ Next spriteLoadMugshot_800275A(void) {
 /* ── sprite_setRenderFlushState_80027B4 ── */
 /* sprite_setRenderFlushState_80027B4: 080027B4-080027C4 THUMB, bn6f sprite.s:222
  * Sets the render flush flag at A_dword_200F350 to 1. Clobbers r0, r1 only. */
-static void sprite_set_render_flush_state(void) {
+void sprite_set_render_flush_state(void) {
     ST32(A_dword_200F350, 1);
 }
 
@@ -197,7 +197,7 @@ Next sprite_setRenderFlushState_80027B4(void) {
 /* ── sprite_initBattleFadeGfxState_80027C4 ── */
 /* Reset the battle fade graphics state block: clear the index byte, set the
  * byte at +0 to 0x0C, and set the timer halfword to 0x032F. */
-static void init_battle_fade_gfx_state(void) {
+void init_battle_fade_gfx_state(void) {
     u32 state = A_byte_20098A8;
     ST8(state + oGFXAnimState_Index, 0);
     ST8(state, 0xC);
@@ -228,7 +228,7 @@ Next palette_InitTransferState_80027D4(void) {
 
 /* ── sprite_resetPaletteCount_800286C ── */
 /* Zero the sprite palette counter in IWRAM (dword_200F340). */
-static void sprite_resetPaletteCount(void) {
+void sprite_resetPaletteCount(void) {
     ST32(A_dword_200F340, 0);
 }
 
@@ -330,7 +330,7 @@ static inline void call_ByteFill(u32 r0, u32 r1, u32 r2) {
  * slot_value at its 0x4c word, fills the halfword table at +4 (0x18 entries)
  * with 0x7FFF, and fills the byte table at +0x1C (0x30 bytes) with 0xFF.
  * The original restores r5 from the stack, so the caller's r5 is unchanged. */
-static void init_uncomp_sprite_state(u32 slot_value) {
+void init_uncomp_sprite_state(u32 slot_value) {
     u32 state = A_byte_200DCA0;
 
     call_ZeroFillByWord(state, 0x50);
@@ -665,19 +665,19 @@ Next sprite_setScaleParameters(void) {
 
 /* ── sprite_setObjWindowMode ── */
 /* Set the object-window mode bits (bits 2-3) on an object's sprite block.
- * Returns r0 = 8 (the value the original leaves in r0), r1 = the new sprite
- * flags, and r3 = the address of the sprite block. */
+ * Returns the fixed value 8, the new sprite flags, and the address of the
+ * sprite block. */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r3;
+    u32 return_value;
+    u32 sprite_flags;
+    u32 sprite_addr;
 } ObjWindowModeResult;
 
 static ObjWindowModeResult set_obj_window_mode(u32 object) {
     ObjWindowModeResult result;
 
     /* The sprite block sits at the object address plus the high nibble of the
-     * header's type/sprite-offset byte, scaled by 16 (the lsr/lsl pair). */
+     * header's type/sprite-offset byte, scaled by 16. */
     u32 sprite = (LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0u) + object;
 
     /* Clear bits 2-3, then set bit 3 (object-window mode). */
@@ -685,17 +685,17 @@ static ObjWindowModeResult set_obj_window_mode(u32 object) {
     flags = (flags & ~0xCu) | 0x8u;
     ST8(sprite + oObjectSprite_SpriteFlags, flags);
 
-    result.r0 = 0x8u;
-    result.r1 = flags;
-    result.r3 = sprite;
+    result.return_value = 0x8u;
+    result.sprite_flags = flags;
+    result.sprite_addr = sprite;
     return result;
 }
 
 Next sprite_setObjWindowMode(void) {
     ObjWindowModeResult result = set_obj_window_mode(R5);
-    R0 = result.r0;
-    R1 = result.r1;
-    R3 = result.r3;
+    R0 = result.return_value;
+    R1 = result.sprite_flags;
+    R3 = result.sprite_addr;
     RETURN_TO_CALLER();
 }
 
@@ -852,24 +852,28 @@ Next sprite_disableAlpha(void) {
 }
 
 /* ── sprite_getMosaicScalingParameters ── */
-/* Mosaic scaling data for an object: r0 = byte at the scaling table's +2,
- * r2 = the sprite's flag bits 2-3 (mask 0xC). */
+/* Mosaic scaling data for an object's sprite. scalingParam is the toolkit's global
+ * scaling byte (scaling table offset 2); spriteFlags is the sprite's flag bits 2-3 (mask 0xC). */
 typedef struct {
-    u32 r0;
-    u32 r2;
+    u32 scalingParam;
+    u32 spriteFlags;
 } MosaicScalingResult;
 
-/* object: sprite object address (r0). toolkit: toolkit base address (r10). */
-static MosaicScalingResult get_mosaic_scaling_params(u32 object, u32 toolkit) {
+/* object: sprite object address. Reads the sprite flags first, then the global
+ * scaling parameter from the toolkit. */
+static MosaicScalingResult get_mosaic_scaling_params(u32 object) {
     MosaicScalingResult result;
 
     /* Sprite data sits at the object plus its type nibble rounded down to 16 bytes. */
     u32 spriteData = object + (LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0);
-    result.r2 = LD8(spriteData + oObjectSprite_SpriteFlags) & 0xC;
+    result.spriteFlags = LD8(spriteData + oObjectSprite_SpriteFlags) & 0xC;
 
-    /* Scaling table pointer lives in the toolkit; its byte at offset 2 is the result. */
-    u32 scalingTable = LD32(toolkit + oToolkit_Unk2009740_Ptr);
-    result.r0 = LD8(scalingTable + 2);
+    /* The scaling table pointer lives in the toolkit. The scaling parameter is the byte
+     * at offset 2 of that table. The table's struct has no named fields here, so the
+     * offset stays a number and the address is named for what it points to. */
+    u32 scalingTable = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
+    u32 scalingParamByte = scalingTable + 2;
+    result.scalingParam = LD8(scalingParamByte);
 
     return result;
 }
@@ -877,9 +881,9 @@ static MosaicScalingResult get_mosaic_scaling_params(u32 object, u32 toolkit) {
 /* sprite_getMosaicScalingParameters: 08002CE0-08002CF6 THUMB
  * inputs: r0 r10 lr; outputs: r0 r2 */
 Next sprite_getMosaicScalingParameters(void) {
-    MosaicScalingResult result = get_mosaic_scaling_params(R0, R10);
-    R0 = result.r0;
-    R2 = result.r2;
+    MosaicScalingResult result = get_mosaic_scaling_params(R0);
+    R0 = result.scalingParam;
+    R2 = result.spriteFlags;
     RETURN_TO_CALLER();
 }
 

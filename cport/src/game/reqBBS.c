@@ -3528,7 +3528,7 @@ static inline call_SetEventFlagFromImmediate_result_reqBBS_setFlag_e17b0f7_8140A
 
 /* Set event flag 0x17/0 (entry 17, byte 0, flag 7) via SetEventFlagFromImmediate.
  * The callee's result registers and flags are left as the wrapper call leaves them. */
-static void set_event_flag_e17_b0_f7(void) {
+void set_event_flag_e17_b0_f7(void) {
     call_SetEventFlagFromImmediate(0x17, 0);
 }
 

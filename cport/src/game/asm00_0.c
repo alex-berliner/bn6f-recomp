@@ -2981,7 +2981,7 @@ Next GetRenderInfoLCDControl(void) {
 /* renderInfo_8001788: zero the render-entry counts and BG scroll registers
  * in the RenderInfo block pointed to by the toolkit (r10).
  * Leaves no results; r0 and r1 are scratch. */
-static void clear_render_info(u32 toolkit) {
+void clear_render_info(u32 toolkit) {
     u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
 
     ST16(render_info + oRenderInfo_RenderEntryCountA, 0);
@@ -3003,7 +3003,7 @@ Next renderInfo_8001788(void) {
 /* ── renderInfo_80017A0 ── */
 /* Clear the mosaic size in the render info block that the toolkit points to.
  * Leaves the rest of the render info untouched. */
-static void clear_render_mosaic_size(u32 toolkit) {
+void clear_render_mosaic_size(u32 toolkit) {
     u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
     ST16(render_info + oRenderInfo_MosaicSize, 0);
 }
@@ -3061,7 +3061,7 @@ static inline call_ZeroFillByHalfword_result call_ZeroFillByHalfword(u32 r0, u32
 }
 
 /* Zero the 2-unit palette_3001960 buffer by calling ZeroFillByHalfword with count 2. */
-static void zero_fill_palette_3001960(void) {
+void zero_fill_palette_3001960(void) {
     call_ZeroFillByHalfword(A_palette_3001960, 2);
 }
 
@@ -3135,7 +3135,7 @@ static inline call_ZeroFillByWord_result_zeroFill_e2009740 call_ZeroFillByWord_z
 /* zeroFill_e2009740: clears the 8-byte buffer at toolkit->Unk2009740_Ptr.
  * Calls ZeroFillByWord(buffer, 8 bytes). The original leaves r2 holding the
  * toolkit pointer it copied from r10, so the adapter restores that value after the call. */
-static u32 zero_fill_toolkit_buffer(u32 toolkit) {
+u32 zero_fill_toolkit_buffer(u32 toolkit) {
     u32 buffer = LD32(toolkit + oToolkit_Unk2009740_Ptr);
     call_ZeroFillByWord_zeroFill_e2009740(buffer, 8);
     return toolkit;
@@ -3160,7 +3160,7 @@ static inline call_ZeroFillByWord_result_zeroFill_e200F3A0 call_ZeroFillByWord_z
 
 /* Zero the 12-byte block whose pointer is stored in the toolkit's
  * Unk200f3a0 slot. The caller passes the toolkit pointer in r10. */
-static void zero_fill_unk200f3a0_block(u32 toolkit) {
+void zero_fill_unk200f3a0_block(u32 toolkit) {
     u32 block = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
     call_ZeroFillByWord_zeroFill_e200F3A0(block, 0xC);
 }
@@ -3184,7 +3184,7 @@ static inline call_ZeroFillByEightWords_result_ZeroFillGFX30025c0 call_ZeroFillB
 
 /* Clear the BG tile ID block table of the toolkit with 0x2000 words of zeros.
  * Takes the toolkit pointer (the original's r10). */
-static void zero_fill_bg_tile_id_blocks(u32 toolkit) {
+void zero_fill_bg_tile_id_blocks(u32 toolkit) {
     u32 blocks = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr);
     call_ZeroFillByEightWords_ZeroFillGFX30025c0(blocks, 0x2000);
 }
@@ -3211,7 +3211,7 @@ static inline call_CopyByEightWords_result_copyMemory_8001850 call_CopyByEightWo
 /* copyMemory_8001850: copies two data blocks during init.
  * First, a large block from ROM (dword_86A5520) into VRAM at 0x0600D400.
  * Second, a small block from ROM (chatboxPalette_86BEC80) into IWRAM buffer unk_3001B40. */
-static void copy_init_data_blocks(void) {
+void copy_init_data_blocks(void) {
     call_CopyByEightWords_copyMemory_8001850(A_dword_86A5520, 0x0600D400, 0x800);
     call_CopyByEightWords_copyMemory_8001850(A_chatboxPalette_86BEC80, A_unk_3001B40, 0x20);
 }
@@ -3828,7 +3828,7 @@ static inline call_ZeroFillByWord_result_zeroFill_e20094C0 call_ZeroFillByWord_z
 }
 
 /* Clear the eGFX animation state table (0x1B0 bytes) by zero-filling it word by word. */
-static void clear_egfx_anim_states(void) {
+void clear_egfx_anim_states(void) {
     call_ZeroFillByWord_zeroFill_e20094C0(A_eGFXAnimStates, 0x1B0);
 }
 
@@ -4356,7 +4356,7 @@ static inline call_ZeroFillByWord_result_zeroFill_e20097A0 call_ZeroFillByWord_z
 #define PALETTE_BUFFER_BYTES 0x108
 
 /* Clear the ePalette20097a0 buffer to zero, one word at a time. */
-static void zero_fill_palette_buffer(void) {
+void zero_fill_palette_buffer(void) {
     call_ZeroFillByWord_zeroFill_e20097A0(A_ePalette20097a0, PALETTE_BUFFER_BYTES);
 }
 
@@ -4438,7 +4438,7 @@ static inline call_ZeroFillByWord_result_palette_clearEPalette20097a0_80023A8 ca
  * the number of bytes to ZeroFillByWord. */
 #define EPALETTE20097A0_SIZE 0xD8
 
-static void clear_ePalette20097a0(void) {
+void clear_ePalette20097a0(void) {
     call_ZeroFillByWord_palette_clearEPalette20097a0_80023A8(A_ePalette20097a0, EPALETTE20097A0_SIZE);
 }
 
@@ -4630,7 +4630,7 @@ static inline call_ZeroFillByWord_result_zeroFill_80024A2 call_ZeroFillByWord_ze
  * registers the wrapper leaves behind, which the adapter does not touch. */
 #define ZERO_FILL_BLOCK_BYTES 0x50
 
-static void zero_fill_struct200a6a0(void) {
+void zero_fill_struct200a6a0(void) {
     call_ZeroFillByWord_zeroFill_80024A2(A_eStruct200a6a0, ZERO_FILL_BLOCK_BYTES);
 }
 

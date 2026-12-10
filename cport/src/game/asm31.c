@@ -2436,36 +2436,35 @@ Next spawn_t1_0x5_tempAttackObject_80B8E30(void) {
 /* Clear a battle object's state-action phase counter, marking the current
  * phase as not yet initialized. Does nothing if the object pointer is NULL.
  *
- * Register behaviour of the original:
- *   - object == NULL: only "tst r0, r0" runs, so r1 is left unchanged and the
- *     flags come from r0 (which is 0 here, since the branch was taken).
- *   - object != NULL: r1 = 8, the value is stored, and the flags come from
- *     "mov r1, #8" (i.e. from the value 8).
- * The flag-source value is returned alongside r1 so the adapter can set the
+ * Results:
+ *   - NULL object: the passed-in value is returned unchanged, and the
+ *     flags are computed from 0.
+ *   - Valid object: the phase is set to 8, and the flags are computed from 8.
+ * The flag source is returned alongside the value so the adapter can set the
  * flags without branching. */
 typedef struct {
-    u32 r1;        /* value the original leaves in r1 */
-    u32 flag_val;  /* value whose N/Z the original's last flag-setting op produced */
+    u32 value_out;   /* value handed back as the adapter's second output */
+    u32 flag_source; /* value whose N/Z flags the last flag-setting op produced */
 } PhaseResetResult;
 
-static PhaseResetResult reset_battle_object_phase_sub_80B8E58(u32 obj, u32 r1_in) {
+static PhaseResetResult reset_battle_object_phase(u32 battle_object, u32 passthrough_value) {
     PhaseResetResult result;
-    if (obj == 0) {
-        result.r1 = r1_in;   /* r1 untouched on the skip path */
-        result.flag_val = 0; /* tst r0, r0 with r0 == 0 */
+    if (battle_object == 0) {
+        result.value_out = passthrough_value; /* value is left unchanged on the skip path */
+        result.flag_source = 0;               /* flags come from a zero value */
     } else {
-        ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, 8);
-        result.r1 = 8;
-        result.flag_val = 8; /* mov r1, #8 */
+        ST32(battle_object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, 8);
+        result.value_out = 8;
+        result.flag_source = 8;               /* flags come from the stored phase value */
     }
     return result;
 }
 
 /* battle_resetObjectPhaseCounter_80B8E58(r0 = battle object) -> nz, r1 */
 Next battle_resetObjectPhaseCounter_80B8E58(void) {
-    PhaseResetResult result = reset_battle_object_phase_sub_80B8E58(R0, R1);
-    R1 = result.r1;
-    SET_FLAGS_NZ(result.flag_val);
+    PhaseResetResult result = reset_battle_object_phase(R0, R1);
+    R1 = result.value_out;
+    SET_FLAGS_NZ(result.flag_source);
     RETURN_TO_CALLER();
 }
 
@@ -16373,37 +16372,42 @@ enum {
 };
 
 typedef struct {
-    u32 r0;    /* value left in r0 */
-    u32 timer; /* timer value before this frame's decrement (for C/V) */
+    u32 value;        /* new timer value, or NEXT_PHASE once the timer has expired */
+    u32 timer_before; /* timer value before this frame's decrement (for C/V) */
 } PhaseTimerResult;
 
 /* Wait 30 frames in the current phase of a battle object, then advance to the next phase.
  * The timer is started on the first call of the phase. */
 static PhaseTimerResult advance_phase_after_timer30(u32 obj) {
     PhaseTimerResult result;
+    u32 timer_before;
+    u32 timer_left;
 
     if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
         ST16(obj + oBattleObject_Timer, PHASE_TIMER_FRAMES);
         ST8(obj + oBattleObject_PhaseInitialized, PHASE_INITIALIZED);
     }
 
-    result.timer = LD16(obj + oBattleObject_Timer);
-    result.r0 = result.timer - 1;
-    ST16(obj + oBattleObject_Timer, result.r0);
+    timer_before = LD16(obj + oBattleObject_Timer);
+    timer_left = timer_before - 1;
+    ST16(obj + oBattleObject_Timer, timer_left);
 
-    if ((s32)result.r0 <= 0) {
-        result.r0 = NEXT_PHASE;
-        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, result.r0);
+    if ((s32)timer_left <= 0) {
+        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, NEXT_PHASE);
+        result.value = NEXT_PHASE;
+    } else {
+        result.value = timer_left;
     }
+    result.timer_before = timer_before;
     return result;
 }
 
 /* battleObject_advancePhaseAfterTimer30(r5 = battle object) -> r0, nz, c, v */
 Next battleObject_advancePhaseAfterTimer30(void) {
     PhaseTimerResult result = advance_phase_after_timer30(R5);
-    R0 = result.r0;
-    SET_FLAGS_CMP(result.timer, 1); /* C and V come from the timer decrement */
-    SET_FLAGS_NZ(result.r0);        /* N and Z follow the final r0 */
+    R0 = result.value;
+    SET_FLAGS_CMP(result.timer_before, 1); /* C and V come from the timer decrement */
+    SET_FLAGS_NZ(result.value);            /* N and Z follow the final value */
     RETURN_TO_CALLER();
 }
 
@@ -20030,8 +20034,8 @@ Next battle_wait30FramesThenSetAction8(void) {
 
 /* ── objectWait30FramesThenDestroy ── */
 typedef struct {
-    u32 r0;           /* remaining frames, or CUR_STATE_DESTROY once time is up */
-    u32 timer_before; /* timer value before this frame's tick (determines C and V) */
+    u32 remaining_frames;  /* frames left, or CUR_STATE_DESTROY once time is up */
+    u32 timer_before;      /* timer value before this frame's tick (determines C and V) */
 } WaitTickResult;
 
 /* Keep the object around for 30 frames, then move it to the destroy state. */
@@ -20045,13 +20049,13 @@ static WaitTickResult wait_30_frames_then_destroy(u32 object) {
     }
 
     result.timer_before = LD16(object + oBattleObject_Timer);
-    result.r0 = result.timer_before - 1;
-    ST16(object + oBattleObject_Timer, result.r0);
+    result.remaining_frames = result.timer_before - 1;
+    ST16(object + oBattleObject_Timer, result.remaining_frames);
 
-    if ((s32)result.r0 <= 0) {
+    if ((s32)result.remaining_frames <= 0) {
         /* Overwrites state, action, phase and the initialized flag at once. */
-        result.r0 = CUR_STATE_DESTROY;
-        ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, result.r0);
+        result.remaining_frames = CUR_STATE_DESTROY;
+        ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, result.remaining_frames);
     }
     return result;
 }
@@ -20059,9 +20063,9 @@ static WaitTickResult wait_30_frames_then_destroy(u32 object) {
 /* objectWait30FramesThenDestroy(r5 = battle object) -> r0, flags */
 Next objectWait30FramesThenDestroy(void) {
     WaitTickResult tick = wait_30_frames_then_destroy(R5);
-    R0 = tick.r0;
-    SET_FLAGS_CMP(tick.timer_before, 1); /* C and V from the timer decrement */
-    SET_FLAGS_NZ(tick.r0);               /* N and Z from the value left in r0 */
+    R0 = tick.remaining_frames;
+    SET_FLAGS_CMP(tick.timer_before, 1);              /* C and V from the timer decrement */
+    SET_FLAGS_NZ(tick.remaining_frames);              /* N and Z from the value left in the result */
     RETURN_TO_CALLER();
 }
 
@@ -28159,7 +28163,7 @@ Next battle_objectInitStateLoadAndSpawn(void) {
 
 typedef struct {
     u32 timerBefore; /* timer value before this step, for the C/V flags */
-    u32 r0;          /* decremented timer, or 0 once it has run out */
+    u32 timerAfter;  /* decremented timer, or 0 once it has run out */
 } TimerWaitStep;
 
 /* Count down the battle object's timer by one frame. When it runs past zero,
@@ -28168,23 +28172,23 @@ static TimerWaitStep step_wait_timer(u32 object) {
     TimerWaitStep step;
 
     step.timerBefore = LD16(object + oBattleObject_Timer);
-    step.r0 = step.timerBefore - 1;
-    ST16(object + oBattleObject_Timer, step.r0);
+    step.timerAfter = step.timerBefore - 1;
+    ST16(object + oBattleObject_Timer, step.timerAfter);
 
-    if ((s32)step.r0 < 0) {
+    if ((s32)step.timerAfter < 0) {
         ST8(object + oBattleObject_CurAction, TIMER_EXPIRED_ACTION);
-        step.r0 = 0;
-        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, step.r0);
+        step.timerAfter = 0;
+        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
     }
     return step;
 }
 
-/* battle_timerWaitStep(r5 = battle object) -> r0, flags */
+/* battle_timerWaitStep(battle object) -> timer value, flags */
 Next battle_timerWaitStep(void) {
     TimerWaitStep step = step_wait_timer(R5);
-    R0 = step.r0;
+    R0 = step.timerAfter;
     SET_FLAGS_CMP(step.timerBefore, 1); /* C and V come from the timer decrement */
-    SET_FLAGS_NZ(step.r0);              /* N and Z always match the final r0 */
+    SET_FLAGS_NZ(step.timerAfter);      /* N and Z always match the final timer value */
     RETURN_TO_CALLER();
 }
 
@@ -32567,6 +32571,89 @@ Next battleObject_tossUpdate_80C56B4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_bombFuseUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_object_bombFuseUpdate;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_object_bombFuseUpdate call_PlaySoundEffect_object_bombFuseUpdate(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_object_bombFuseUpdate){ R1, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_object_bombFuseUpdate;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result_object_bombFuseUpdate call_spawn_t1_0x0_EffectObject_object_bombFuseUpdate(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result_object_bombFuseUpdate){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_object_bombFuseUpdate;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_object_bombFuseUpdate call_object_clearCollisionRegion_object_bombFuseUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_object_bombFuseUpdate){ R1 };
+}
+
+/* Effect spawned periodically on the bomb while its fuse burns. */
+#define BOMB_FUSE_EFFECT 0x23
+
+enum {
+    BOMB_SOUND_PERIOD = 8,      /* Timer2 reload: frames between fuse sounds */
+    BOMB_EFFECT_PERIOD = 0x1A   /* Timer reload: frames between fuse effects */
+};
+
+/* Count down a halfword timer of the object. Returns true when it ran past zero. */
+static bool tick_fuse_timer(u32 timer_addr) {
+    s32 timer = (s32)LD16(timer_addr) - 1;
+
+    ST16(timer_addr, timer);
+    return timer < 0;
+}
+
+/* Per-frame update of a lit bomb: replay the fuse sound and the fuse effect on
+ * their own timers, and destroy the bomb once its fuse length (Param1) runs out.
+ * sound_r2 is the caller's r2, which PlaySoundEffect also takes. */
+static void update_bomb_fuse(u32 bomb, u32 sound_r2) {
+    s32 fuse_left;
+
+    if (tick_fuse_timer(bomb + oBattleObject_Timer2)) {
+        call_PlaySoundEffect_object_bombFuseUpdate(SOUND_HIT_BOMB_1, sound_r2);
+        ST16(bomb + oBattleObject_Timer2, BOMB_SOUND_PERIOD);
+    }
+
+    if (tick_fuse_timer(bomb + oBattleObject_Timer)) {
+        u32 x = LD32(bomb + oBattleObject_X);
+        u32 y = LD32(bomb + oBattleObject_Y);
+        u32 z = LD32(bomb + oBattleObject_Z);
+
+        call_spawn_t1_0x0_EffectObject_object_bombFuseUpdate(x, y, z, BOMB_FUSE_EFFECT);
+        ST16(bomb + oBattleObject_Timer, BOMB_EFFECT_PERIOD);
+    }
+
+    fuse_left = (s32)LD8(bomb + oBattleObject_Param1) - 1;
+    ST8(bomb + oBattleObject_Param1, fuse_left);
+    if (fuse_left == 0) {
+        call_object_clearCollisionRegion_object_bombFuseUpdate(bomb);
+        ST32(bomb + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    }
+}
+
+/* object_bombFuseUpdate(r5 = bomb object, r2 = passed to PlaySoundEffect) */
+Next object_bombFuseUpdate(void) {
+    u32 saved_r4 = R4;   /* spawning the fuse effect uses r4; the caller keeps its value */
+
+    update_bomb_fuse(R5, R2);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnType5ObjectFromSource_80C579E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5, r6, r7; } call_object_spawnType3_result_sub_80C579E;
@@ -35422,6 +35509,97 @@ Next battle_bombBreakPanelPhase(void) {
     R0 = bomb_break_panel_phase(R5, R7);
     R4 = saved_r4;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_bombBlastTick ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_object_bombBlastTick;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_object_bombBlastTick call_PlaySoundEffect_object_bombBlastTick(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_object_bombBlastTick){ R1, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_applyQueuedDamageEntries_result;
+/* register form: generated wrapper: battle_applyQueuedDamageEntries has no typed C interface yet */
+static inline call_battle_applyQueuedDamageEntries_result call_battle_applyQueuedDamageEntries(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_applyQueuedDamageEntries);
+    return (call_battle_applyQueuedDamageEntries_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_object_bombBlastTick;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_object_bombBlastTick call_object_clearCollisionRegion_object_bombBlastTick(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_object_bombBlastTick){ R1 };
+}
+
+/* Final r0/r1, plus the operands of the comparison that leaves the same N/Z/C/V
+ * flags as the original does on the path taken. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 flags_lhs;
+    u32 flags_rhs;
+} BombBlastResult;
+
+/* One frame of a bomb's blast. A hit sound plays every 8 frames, and the queued
+ * damage is applied when Timer2 runs out. When Timer runs out, the blast either
+ * restarts its phase (Param2 counts the repeats left) or is destroyed. */
+static BombBlastResult bomb_blast_tick(u32 r2, u32 obj) {
+    BombBlastResult result;
+    u32 r1 = 7;    /* the sound interval mask is left in r1; the sound call keeps it */
+
+    u32 frame = LD32(obj + (oBattleObject_ExtraVars + 8));
+    ST32(obj + (oBattleObject_ExtraVars + 8), frame + 1);
+    if ((frame & 7) == 0)
+        call_PlaySoundEffect_object_bombBlastTick(SOUND_HIT_BOMB_1, r2);
+
+    u32 damage_delay = LD16(obj + oBattleObject_Timer2) - 1;
+    ST16(obj + oBattleObject_Timer2, damage_delay);
+    if (damage_delay == 0)
+        r1 = call_battle_applyQueuedDamageEntries(obj).r1;
+
+    u32 timer = LD16(obj + oBattleObject_Timer);
+    ST16(obj + oBattleObject_Timer, timer - 1);
+    if (timer >= 1) {
+        /* blast still running */
+        result.r0 = timer - 1;
+        result.flags_lhs = timer;
+        result.flags_rhs = 1;
+    } else {
+        u32 repeats = LD8(obj + oBattleObject_Param2) - 1;
+        ST8(obj + oBattleObject_Param2, repeats);
+        if (repeats != 0) {
+            /* start the blast phase over */
+            ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+            result.r0 = 0;
+            result.flags_lhs = 0;
+            result.flags_rhs = 0;
+        } else {
+            r1 = call_object_clearCollisionRegion_object_bombBlastTick(obj).r1;
+            ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+            result.r0 = CUR_STATE_DESTROY;
+            result.flags_lhs = CUR_STATE_DESTROY;
+            result.flags_rhs = 0;
+        }
+    }
+
+    result.r1 = r1;
+    return result;
+}
+
+/* object_bombBlastTick(r2, r5 = battle object) -> r0, r1, flags */
+Next object_bombBlastTick(void) {
+    BombBlastResult result = bomb_blast_tick(R2, R5);
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_CMP(result.flags_lhs, result.flags_rhs);
     RETURN_TO_CALLER();
 }
 

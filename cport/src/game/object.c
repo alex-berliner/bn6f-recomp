@@ -2032,11 +2032,12 @@ Next battle_getPanelEntry_800C8C2(void) {
 /* ── sub_800C8F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r6, r7; } call_sub_800C918_result;
-/* register form: generated wrapper: battle_updateAllPanelParams_800C918 has no typed C interface yet */
+void update_all_panel_parameters_via_address(void);
+/* register form: generated wrapper: battle_updateAllPanelParams_800C918 runs its typed function update_all_panel_parameters_via_address directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_800C918_result call_sub_800C918(u32 r6, u32 r7) {
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(battle_updateAllPanelParams_800C918);
+    update_all_panel_parameters_via_address();
     return (call_sub_800C918_result){ R5, R6, R7 };
 }
 
@@ -2108,7 +2109,7 @@ Next object_getPanelDataOffset(void) {
  * Calls object_updateAllPanelParameters through a code-address literal
  * (Thumb entry, so +1), then returns to the caller.
  * Only lr and r0 are touched, and both are clobbers, so no state is passed in or out. */
-static void update_all_panel_parameters_via_address(void) { /* register form: calls through a guest code address (noted by the tool) */
+void update_all_panel_parameters_via_address(void) { /* register form: calls through a guest code address (noted by the tool) */
     /* Loads the Thumb entry point of object_updateAllPanelParameters and calls it
      * through a register (mov lr, pc; bx r0). */
     GUEST_CALL_ADDR(A_object_updateAllPanelParameters + 1);

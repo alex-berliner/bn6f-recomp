@@ -26,7 +26,7 @@ static inline call_sub_803B522_result_sub_803A740 call_sub_803B522_sub_803A740(u
  * original only works because the callee leaves r4 as the loop counter, and
  * the counter is what the next call's r0 must be. The callee's r1-r3 results
  * feed the next call's arguments, as in the original. */
-static void call_entries_4_to_9(u32 arg1, u32 arg2, u32 arg3) {
+void call_entries_4_to_9(u32 arg1, u32 arg2, u32 arg3) {
     s32 entry;
     for (entry = 4; entry <= 9; entry++) {
         call_sub_803B522_result_sub_803A740 res = call_sub_803B522_sub_803A740((u32)entry, arg1, arg2, arg3);
@@ -375,7 +375,7 @@ static inline call_sub_803A8E2_result call_sub_803A8E2(u32 r5) {
 /* battle_moduleInit_803A820: sets up the battle module. Takes the module state
  * in r5 and returns r0 from the final sub_803A8E2 call. The last callees leave
  * r1-r3, r8-r12 and the condition flags in place, so the adapter doesn't copy them. */
-static u32 battle_module_init(u32 module_state) {
+u32 battle_module_init(u32 module_state) {
     call_sub_803BA64_result s1 = call_sub_803BA64(module_state);
     call_sub_803BA74_result s2 = call_sub_803BA74(s1.r5);
 
@@ -1774,7 +1774,7 @@ Next battle_runSpriteAnimsAndQueueGfx_803BE30(void) {
  * output pointer (word 0) and a script index (word 1). The script's byte
  * codes are expanded into 8-byte output slots until an 0xE6 end marker. A
  * zero output pointer ends the table. */
-static void build_text_records(void) {
+void build_text_records(void) {
     u32 record = A_off_803BF18;
 
     while (LD32(record) != 0) {
@@ -2805,7 +2805,7 @@ static bool encrypted_zenny_check_failed(u32 zenny, u32 arg1, u32 toolkit) {
 /* Return the protected zenny (via toolkit → game state) when the encryption
  * check passes, or 0 when it fails.  Overwrites R1 with the game-state pointer
  * on the success path, matching the original's MOV/LDR sequence. */
-static u32 protected_zenny_or_zero(u32 zenny, u32 arg1, u32 toolkit) {
+u32 protected_zenny_or_zero(u32 zenny, u32 arg1, u32 toolkit) {
     if (encrypted_zenny_check_failed(zenny, arg1, toolkit))
         return 0;
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);

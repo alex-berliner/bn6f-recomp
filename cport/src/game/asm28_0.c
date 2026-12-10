@@ -3787,7 +3787,7 @@ static u32 second_contact(u32 toolkit, u32 r2) {
 }
 
 /* toolkit = r10 on entry; r2 is passed in and returned as the original leaves it. */
-static u32 overworld_coord_interaction_update(u32 toolkit, u32 r2) {
+u32 overworld_coord_interaction_update(u32 toolkit, u32 r2) {
     if (!can_advance_forward() ||
         !immediate_flag_set(COORD_FLAG_224_R0, COORD_FLAG_224_R1)) {
         clear_interaction_flags();

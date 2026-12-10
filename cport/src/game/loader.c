@@ -1546,18 +1546,20 @@ Next RobotControlComp_SpawnMapObjectsForMap(void) {
 /* ── AquariumComp_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_AquariumComp_LoadBGAnim_result;
-/* register form: generated wrapper: AquariumComp_LoadBGAnim has no typed C interface yet */
+void aquarium_comp_load_bg_anim(u32 toolkit);
+/* register form: generated wrapper: AquariumComp_LoadBGAnim runs its typed function aquarium_comp_load_bg_anim directly (the adapter's statements, no GUEST_CALL) */
 static inline call_AquariumComp_LoadBGAnim_result call_AquariumComp_LoadBGAnim(void) {
-    GUEST_CALL(AquariumComp_LoadBGAnim);
+    aquarium_comp_load_bg_anim(R10);
     return (call_AquariumComp_LoadBGAnim_result){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_AquariumComp_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_AquariumComp_EnterMapGroup call_initMapTilesState_803037c_AquariumComp_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_AquariumComp_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -1583,17 +1585,19 @@ static inline call_camera_init_802FF4C_result_AquariumComp_EnterMapGroup call_ca
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_AquariumComp_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_AquariumComp_EnterMapGroup call_decompAndCopyMapTiles_8030472_AquariumComp_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_AquariumComp_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_AquariumComp_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_AquariumComp_EnterMapGroup call_initUncompSpriteState_80028d4_AquariumComp_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_AquariumComp_EnterMapGroup){ R5 };
 }
 
@@ -1613,16 +1617,18 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_AquariumComp_Ent
 }
 
 typedef struct { u32 r8, r9, r10, r11, r12; } call_AquariumComp_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: AquariumComp_SpawnMapObjectsForMap has no typed C interface yet */
+void spawn_aquarium_comp_objects(u32 toolkit, u32 r5);
+/* register form: generated wrapper: AquariumComp_SpawnMapObjectsForMap runs its typed function spawn_aquarium_comp_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_AquariumComp_SpawnMapObjectsForMap_result call_AquariumComp_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(AquariumComp_SpawnMapObjectsForMap);
+    spawn_aquarium_comp_objects(R10, R5);
     return (call_AquariumComp_SpawnMapObjectsForMap_result){ R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit);
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 runs its typed function try_start_cutscene_on_map_enter_after_jack_in directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(void) {
-    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+    try_start_cutscene_on_map_enter_after_jack_in(R10);
 }
 
 /* Run all the setup needed when entering an Aquarium Comp map: warp data, BG
@@ -1743,7 +1749,7 @@ static inline call_LoadBGAnimData_result call_LoadBGAnimData(u32 r0) {
 
 /* Install the current map's BG scroll callbacks, enable its extra LCD control
  * bits, then load the map's BG animation data. */
-static void aquarium_comp_load_bg_anim(u32 toolkit) {
+void aquarium_comp_load_bg_anim(u32 toolkit) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
     u32 scroll_entry = A_off_8067CC0 + map_number * AQUARIUM_SCROLL_ENTRY_SIZE;
@@ -1835,7 +1841,7 @@ static inline call_SpawnObjectsFromList_result_AquariumComp_SpawnMapObjectsForMa
 
 /* Spawn the map objects of the current Aquarium Comp map, picked by map number
  * from the table of spawn lists. */
-static void spawn_aquarium_comp_objects(u32 toolkit, u32 r5) {
+void spawn_aquarium_comp_objects(u32 toolkit, u32 r5) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
     u32 spawn_list = LD32(A_pt_8067D60 + map_number * 4);
@@ -1852,18 +1858,20 @@ Next AquariumComp_SpawnMapObjectsForMap(void) {
 /* ── JudgeTreeComp_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_JudgeTreeComp_LoadBGAnim_result;
-/* register form: generated wrapper: JudgeTreeComp_LoadBGAnim has no typed C interface yet */
+void judge_tree_comp_load_bg_anim(u32 toolkit);
+/* register form: generated wrapper: JudgeTreeComp_LoadBGAnim runs its typed function judge_tree_comp_load_bg_anim directly (the adapter's statements, no GUEST_CALL) */
 static inline call_JudgeTreeComp_LoadBGAnim_result call_JudgeTreeComp_LoadBGAnim(void) {
-    GUEST_CALL(JudgeTreeComp_LoadBGAnim);
+    judge_tree_comp_load_bg_anim(R10);
     return (call_JudgeTreeComp_LoadBGAnim_result){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_JudgeTreeComp_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_JudgeTreeComp_EnterMapGroup call_initMapTilesState_803037c_JudgeTreeComp_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_JudgeTreeComp_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -1889,17 +1897,19 @@ static inline call_camera_init_802FF4C_result_JudgeTreeComp_EnterMapGroup call_c
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_JudgeTreeComp_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_JudgeTreeComp_EnterMapGroup call_decompAndCopyMapTiles_8030472_JudgeTreeComp_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_JudgeTreeComp_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_JudgeTreeComp_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_JudgeTreeComp_EnterMapGroup call_initUncompSpriteState_80028d4_JudgeTreeComp_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_JudgeTreeComp_EnterMapGroup){ R5 };
 }
 
@@ -1919,16 +1929,18 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_JudgeTreeComp_En
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_JudgeTreeComp_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: JudgeTreeComp_SpawnMapObjectsForMap has no typed C interface yet */
+void spawn_judge_tree_map_objects(u32 toolkit, u32 r5);
+/* register form: generated wrapper: JudgeTreeComp_SpawnMapObjectsForMap runs its typed function spawn_judge_tree_map_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_JudgeTreeComp_SpawnMapObjectsForMap_result call_JudgeTreeComp_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(JudgeTreeComp_SpawnMapObjectsForMap);
+    spawn_judge_tree_map_objects(R10, R5);
     return (call_JudgeTreeComp_SpawnMapObjectsForMap_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit);
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 runs its typed function try_start_cutscene_on_map_enter_after_jack_in directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_JudgeTreeComp_EnterMapGroup(void) {
-    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+    try_start_cutscene_on_map_enter_after_jack_in(R10);
 }
 
 /* Enter a map of the Judge Tree Comp map group.
@@ -2044,7 +2056,7 @@ static inline call_LoadBGAnimData_result_JudgeTreeComp_LoadBGAnim call_LoadBGAni
 /* Set up the Judge Tree computer area's background for the current map:
  * install that map's BG scroll callbacks, OR its extra bits into the LCD
  * control value, then load its BG animation data. */
-static void judge_tree_comp_load_bg_anim(u32 toolkit) {
+void judge_tree_comp_load_bg_anim(u32 toolkit) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
 
@@ -2150,7 +2162,7 @@ static inline call_SpawnObjectsFromList_result_JudgeTreeComp_SpawnMapObjectsForM
 /* Spawn the map objects listed for the current map number
  * (off_8069218 holds one spawn-list pointer per map). r5 is handed through
  * to the spawner unchanged. */
-static void spawn_judge_tree_map_objects(u32 toolkit, u32 r5) {
+void spawn_judge_tree_map_objects(u32 toolkit, u32 r5) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
     u32 spawn_list = LD32(A_off_8069218 + map_number * 4);
@@ -2167,18 +2179,20 @@ Next JudgeTreeComp_SpawnMapObjectsForMap(void) {
 /* ── MrWeatherComp_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5; } call_MrWeatherComp_LoadBGAnim_result;
-/* register form: generated wrapper: MrWeatherComp_LoadBGAnim has no typed C interface yet */
+void mr_weather_comp_load_bg_anim(u32 toolkit);
+/* register form: generated wrapper: MrWeatherComp_LoadBGAnim runs its typed function mr_weather_comp_load_bg_anim directly (the adapter's statements, no GUEST_CALL) */
 static inline call_MrWeatherComp_LoadBGAnim_result call_MrWeatherComp_LoadBGAnim(void) {
-    GUEST_CALL(MrWeatherComp_LoadBGAnim);
+    mr_weather_comp_load_bg_anim(R10);
     return (call_MrWeatherComp_LoadBGAnim_result){ R5 };
 }
 
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_MrWeatherComp_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_MrWeatherComp_EnterMapGroup call_initMapTilesState_803037c_MrWeatherComp_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_MrWeatherComp_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -2204,17 +2218,19 @@ static inline call_camera_init_802FF4C_result_MrWeatherComp_EnterMapGroup call_c
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_MrWeatherComp_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_MrWeatherComp_EnterMapGroup call_decompAndCopyMapTiles_8030472_MrWeatherComp_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_MrWeatherComp_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_MrWeatherComp_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_MrWeatherComp_EnterMapGroup call_initUncompSpriteState_80028d4_MrWeatherComp_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_MrWeatherComp_EnterMapGroup){ R5 };
 }
 
@@ -2234,16 +2250,18 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_MrWeatherComp_En
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_MrWeatherComp_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: MrWeatherComp_SpawnMapObjectsForMap has no typed C interface yet */
+void spawn_weather_comp_map_objects(u32 toolkit, u32 r5);
+/* register form: generated wrapper: MrWeatherComp_SpawnMapObjectsForMap runs its typed function spawn_weather_comp_map_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_MrWeatherComp_SpawnMapObjectsForMap_result call_MrWeatherComp_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(MrWeatherComp_SpawnMapObjectsForMap);
+    spawn_weather_comp_map_objects(R10, R5);
     return (call_MrWeatherComp_SpawnMapObjectsForMap_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit);
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 runs its typed function try_start_cutscene_on_map_enter_after_jack_in directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_MrWeatherComp_EnterMapGroup(void) {
-    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+    try_start_cutscene_on_map_enter_after_jack_in(R10);
 }
 
 /* Per-map warp data table and per-map sprite load data table for this map group. */
@@ -2372,7 +2390,7 @@ static inline call_LoadBGAnimData_result_MrWeatherComp_LoadBGAnim call_LoadBGAni
 #define BG_SETUP_SCROLL_ARG2     0x8
 #define BG_SETUP_LCDCONTROL_BITS 0xC
 
-static void mr_weather_comp_load_bg_anim(u32 toolkit) {
+void mr_weather_comp_load_bg_anim(u32 toolkit) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
     u32 setup = A_off_806A158 + map_number * BG_SETUP_ENTRY_SIZE;
@@ -2478,7 +2496,7 @@ static inline call_SpawnObjectsFromList_result_MrWeatherComp_SpawnMapObjectsForM
 /* Spawn the map objects of the current map, using the per-map spawn list table
  * (indexed by map number). Registers and flags are left as SpawnObjectsFromList
  * leaves them. */
-static void spawn_weather_comp_map_objects(u32 toolkit, u32 r5) {
+void spawn_weather_comp_map_objects(u32 toolkit, u32 r5) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
     u32 spawn_list = LD32(A_off_806A1F8 + map_number * 4);
@@ -2780,18 +2798,20 @@ Next PavilionComp_SpawnMapObjectsForMap(void) {
 /* ── HomePages_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_HomePages_LoadBGAnim_result;
-/* register form: generated wrapper: HomePages_LoadBGAnim has no typed C interface yet */
+void homepages_load_bg_anim(u32 toolkit);
+/* register form: generated wrapper: HomePages_LoadBGAnim runs its typed function homepages_load_bg_anim directly (the adapter's statements, no GUEST_CALL) */
 static inline call_HomePages_LoadBGAnim_result call_HomePages_LoadBGAnim(void) {
-    GUEST_CALL(HomePages_LoadBGAnim);
+    homepages_load_bg_anim(R10);
     return (call_HomePages_LoadBGAnim_result){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_HomePages_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_HomePages_EnterMapGroup call_initMapTilesState_803037c_HomePages_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_HomePages_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -2817,17 +2837,19 @@ static inline call_camera_init_802FF4C_result_HomePages_EnterMapGroup call_camer
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_HomePages_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_HomePages_EnterMapGroup call_decompAndCopyMapTiles_8030472_HomePages_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_HomePages_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_HomePages_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_HomePages_EnterMapGroup call_initUncompSpriteState_80028d4_HomePages_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_HomePages_EnterMapGroup){ R5 };
 }
 
@@ -2847,16 +2869,18 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_HomePages_EnterM
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_HomePages_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: HomePages_SpawnMapObjectsForMap has no typed C interface yet */
+void spawn_home_page_map_objects(u32 toolkit, u32 object_context);
+/* register form: generated wrapper: HomePages_SpawnMapObjectsForMap runs its typed function spawn_home_page_map_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_HomePages_SpawnMapObjectsForMap_result call_HomePages_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(HomePages_SpawnMapObjectsForMap);
+    spawn_home_page_map_objects(R10, R5);
     return (call_HomePages_SpawnMapObjectsForMap_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit);
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 runs its typed function try_start_cutscene_on_map_enter_after_jack_in directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_HomePages_EnterMapGroup(void) {
-    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+    try_start_cutscene_on_map_enter_after_jack_in(R10);
 }
 
 /* Per-map tables of the HomePages map group, indexed by map number. */
@@ -2988,7 +3012,7 @@ static inline call_LoadBGAnimData_result_HomePages_LoadBGAnim call_LoadBGAnimDat
 /* Set up the animated background of the current home page map: install its
  * BG scroll callbacks, enable the BG layers it uses in the LCD control
  * register, and start its BG animation data. */
-static void homepages_load_bg_anim(u32 toolkit) {
+void homepages_load_bg_anim(u32 toolkit) {
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     u32 mapNumber = LD8(gameState + oGameState_MapNumber);
     u32 entry = A_JumpTable806C394 + mapNumber * HOMEPAGE_BG_ENTRY_SIZE;
@@ -3243,7 +3267,7 @@ static inline call_SpawnObjectsFromList_result_HomePages_SpawnMapObjectsForMap c
  * spawn list in pt_806C5B4 (indexed by map number) and hand it to
  * SpawnObjectsFromList. Some maps have a NULL entry; it is passed on as is.
  * All output registers and flags are whatever SpawnObjectsFromList leaves. */
-static void spawn_home_page_map_objects(u32 toolkit, u32 object_context) {
+void spawn_home_page_map_objects(u32 toolkit, u32 object_context) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
     u32 spawn_list = LD32(A_pt_806C5B4 + map_number * 4);
@@ -3260,18 +3284,20 @@ Next HomePages_SpawnMapObjectsForMap(void) {
 /* ── Comps1_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_Comps1_LoadBGAnim_result;
-/* register form: generated wrapper: Comps1_LoadBGAnim has no typed C interface yet */
+void load_comps1_bg_anim(u32 toolkit);
+/* register form: generated wrapper: Comps1_LoadBGAnim runs its typed function load_comps1_bg_anim directly (the adapter's statements, no GUEST_CALL) */
 static inline call_Comps1_LoadBGAnim_result call_Comps1_LoadBGAnim(void) {
-    GUEST_CALL(Comps1_LoadBGAnim);
+    load_comps1_bg_anim(R10);
     return (call_Comps1_LoadBGAnim_result){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_Comps1_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_Comps1_EnterMapGroup call_initMapTilesState_803037c_Comps1_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_Comps1_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -3297,17 +3323,19 @@ static inline call_camera_init_802FF4C_result_Comps1_EnterMapGroup call_camera_i
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_Comps1_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_Comps1_EnterMapGroup call_decompAndCopyMapTiles_8030472_Comps1_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_Comps1_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_Comps1_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_Comps1_EnterMapGroup call_initUncompSpriteState_80028d4_Comps1_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_Comps1_EnterMapGroup){ R5 };
 }
 
@@ -3327,16 +3355,18 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_Comps1_EnterMapG
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_Comps1_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: Comps1_SpawnMapObjectsForMap has no typed C interface yet */
+void comps1_spawn_map_objects_for_map(u32 toolkit, u32 object);
+/* register form: generated wrapper: Comps1_SpawnMapObjectsForMap runs its typed function comps1_spawn_map_objects_for_map directly (the adapter's statements, no GUEST_CALL) */
 static inline call_Comps1_SpawnMapObjectsForMap_result call_Comps1_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(Comps1_SpawnMapObjectsForMap);
+    comps1_spawn_map_objects_for_map(R10, R5);
     return (call_Comps1_SpawnMapObjectsForMap_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit);
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 runs its typed function try_start_cutscene_on_map_enter_after_jack_in directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Comps1_EnterMapGroup(void) {
-    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+    try_start_cutscene_on_map_enter_after_jack_in(R10);
 }
 
 /* Set up everything needed on entering a map: warp data, BG animation, map tiles,
@@ -3457,7 +3487,7 @@ enum {
 };
 
 /* Set up the background scrolling and animation for the current Comps1 map. */
-static void load_comps1_bg_anim(u32 toolkit) {
+void load_comps1_bg_anim(u32 toolkit) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
     u32 scroll_entry = A_off_806DA90 + map_number * SCROLL_ENTRY_SIZE;
@@ -3640,7 +3670,7 @@ static inline call_SpawnObjectsFromList_result_Comps1_SpawnMapObjectsForMap call
  * Looks up the spawn list for GameState.MapNumber and hands it to
  * SpawnObjectsFromList. All registers and flags after the call are
  * whatever SpawnObjectsFromList leaves behind. */
-static void comps1_spawn_map_objects_for_map(u32 toolkit, u32 object) {
+void comps1_spawn_map_objects_for_map(u32 toolkit, u32 object) {
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     u8  mapNumber = LD8(gameState + oGameState_MapNumber);
     u32 spawnList = LD32(COMPS1_SPAWN_LIST_TABLE + (u32)mapNumber * 4);
@@ -3657,18 +3687,20 @@ Next Comps1_SpawnMapObjectsForMap(void) {
 /* ── Comps2_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_Comps2_LoadBGAnim_result;
-/* register form: generated wrapper: Comps2_LoadBGAnim has no typed C interface yet */
+void load_comps2_bg_anim(u32 toolkit);
+/* register form: generated wrapper: Comps2_LoadBGAnim runs its typed function load_comps2_bg_anim directly (the adapter's statements, no GUEST_CALL) */
 static inline call_Comps2_LoadBGAnim_result call_Comps2_LoadBGAnim(void) {
-    GUEST_CALL(Comps2_LoadBGAnim);
+    load_comps2_bg_anim(R10);
     return (call_Comps2_LoadBGAnim_result){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_Comps2_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_Comps2_EnterMapGroup call_initMapTilesState_803037c_Comps2_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_Comps2_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -3694,17 +3726,19 @@ static inline call_camera_init_802FF4C_result_Comps2_EnterMapGroup call_camera_i
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_Comps2_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_Comps2_EnterMapGroup call_decompAndCopyMapTiles_8030472_Comps2_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_Comps2_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_Comps2_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_Comps2_EnterMapGroup call_initUncompSpriteState_80028d4_Comps2_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_Comps2_EnterMapGroup){ R5 };
 }
 
@@ -3724,16 +3758,18 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_Comps2_EnterMapG
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_Comps2_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: Comps2_SpawnMapObjectsForMap has no typed C interface yet */
+void spawn_map_objects_for_map_Comps2_SpawnMapObjectsForMap(u32 toolkit, u32 r5);
+/* register form: generated wrapper: Comps2_SpawnMapObjectsForMap runs its typed function spawn_map_objects_for_map_Comps2_SpawnMapObjectsForMap directly (the adapter's statements, no GUEST_CALL) */
 static inline call_Comps2_SpawnMapObjectsForMap_result call_Comps2_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(Comps2_SpawnMapObjectsForMap);
+    spawn_map_objects_for_map_Comps2_SpawnMapObjectsForMap(R10, R5);
     return (call_Comps2_SpawnMapObjectsForMap_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit);
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 runs its typed function try_start_cutscene_on_map_enter_after_jack_in directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Comps2_EnterMapGroup(void) {
-    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+    try_start_cutscene_on_map_enter_after_jack_in(R10);
 }
 
 /* Load everything for the map named in the game state: warp data, BG animation, tiles,
@@ -3853,7 +3889,7 @@ static inline call_LoadBGAnimData_result_Comps2_LoadBGAnim call_LoadBGAnimData_C
 
 /* Set up the current Comps2 (computer area) map's background: install its BG
  * scroll callbacks, enable its extra LCD control bits and load its BG animation. */
-static void load_comps2_bg_anim(u32 toolkit) {
+void load_comps2_bg_anim(u32 toolkit) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 scroll_entry = A_off_806FD8C
                      + LD8(game_state + oGameState_MapNumber) * SCROLL_ENTRY_SIZE_Comps2_LoadBGAnim;
@@ -3988,7 +4024,7 @@ static inline call_SpawnObjectsFromList_result_Comps2_SpawnMapObjectsForMap call
 
 /* Spawn the map objects listed for the current map number.
  * The table is indexed by map number only, not by map group. */
-static void spawn_map_objects_for_map_Comps2_SpawnMapObjectsForMap(u32 toolkit, u32 r5) {
+void spawn_map_objects_for_map_Comps2_SpawnMapObjectsForMap(u32 toolkit, u32 r5) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
     u32 spawn_list = LD32(A_pt_806FFF4 + map_number * 4);
@@ -4006,18 +4042,20 @@ Next Comps2_SpawnMapObjectsForMap(void) {
 /* ── CentralArea_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_CentralArea_LoadBGAnim_result;
-/* register form: generated wrapper: CentralArea_LoadBGAnim has no typed C interface yet */
+void central_area_load_bg_anim(u32 toolkit);
+/* register form: generated wrapper: CentralArea_LoadBGAnim runs its typed function central_area_load_bg_anim directly (the adapter's statements, no GUEST_CALL) */
 static inline call_CentralArea_LoadBGAnim_result call_CentralArea_LoadBGAnim(void) {
-    GUEST_CALL(CentralArea_LoadBGAnim);
+    central_area_load_bg_anim(R10);
     return (call_CentralArea_LoadBGAnim_result){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_CentralArea_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_CentralArea_EnterMapGroup call_initMapTilesState_803037c_CentralArea_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_CentralArea_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -4043,17 +4081,19 @@ static inline call_camera_init_802FF4C_result_CentralArea_EnterMapGroup call_cam
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_CentralArea_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_CentralArea_EnterMapGroup call_decompAndCopyMapTiles_8030472_CentralArea_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_CentralArea_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_CentralArea_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_CentralArea_EnterMapGroup call_initUncompSpriteState_80028d4_CentralArea_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_CentralArea_EnterMapGroup){ R5 };
 }
 
@@ -4073,16 +4113,18 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_CentralArea_Ente
 }
 
 typedef struct { u32 r8, r9, r10, r11, r12; } call_CentralArea_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: CentralArea_SpawnMapObjectsForMap has no typed C interface yet */
+void spawn_central_area_map_objects(u32 toolkit, u32 r5);
+/* register form: generated wrapper: CentralArea_SpawnMapObjectsForMap runs its typed function spawn_central_area_map_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_CentralArea_SpawnMapObjectsForMap_result call_CentralArea_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(CentralArea_SpawnMapObjectsForMap);
+    spawn_central_area_map_objects(R10, R5);
     return (call_CentralArea_SpawnMapObjectsForMap_result){ R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit);
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 runs its typed function try_start_cutscene_on_map_enter_after_jack_in directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_CentralArea_EnterMapGroup(void) {
-    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+    try_start_cutscene_on_map_enter_after_jack_in(R10);
 }
 
 /* Enter one of the Central Area maps: point the warp data at this map's entry,
@@ -4214,7 +4256,7 @@ static inline call_LoadBGAnimData_result_CentralArea_LoadBGAnim call_LoadBGAnimD
 /* Install the current Central Area map's background scroll callbacks,
  * enable its extra LCD control bits and start its animated-background data.
  * The final LoadBGAnimData call leaves r0-r3 and the flags as the original returns them. */
-static void central_area_load_bg_anim(u32 toolkit) {
+void central_area_load_bg_anim(u32 toolkit) {
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     u32 mapNumber = LD8(gameState + oGameState_MapNumber);
 
@@ -4305,7 +4347,7 @@ static inline call_SpawnObjectsFromList_result_CentralArea_SpawnMapObjectsForMap
 
 /* Spawn the map objects belonging to the current Central Area map.
  * off_8071D08 holds one MapObjectSpawnData list pointer per map number. */
-static void spawn_central_area_map_objects(u32 toolkit, u32 r5) {
+void spawn_central_area_map_objects(u32 toolkit, u32 r5) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u8 map_number = LD8(game_state + oGameState_MapNumber);
     u32 spawn_list = LD32(A_off_8071D08 + map_number * 4);
@@ -4322,18 +4364,20 @@ Next CentralArea_SpawnMapObjectsForMap(void) {
 /* ── SeasideArea_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_SeasideArea_LoadBGAnim_result;
-/* register form: generated wrapper: SeasideArea_LoadBGAnim has no typed C interface yet */
+void load_seaside_area_bg_anim(u32 toolkit);
+/* register form: generated wrapper: SeasideArea_LoadBGAnim runs its typed function load_seaside_area_bg_anim directly (the adapter's statements, no GUEST_CALL) */
 static inline call_SeasideArea_LoadBGAnim_result call_SeasideArea_LoadBGAnim(void) {
-    GUEST_CALL(SeasideArea_LoadBGAnim);
+    load_seaside_area_bg_anim(R10);
     return (call_SeasideArea_LoadBGAnim_result){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_SeasideArea_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_SeasideArea_EnterMapGroup call_initMapTilesState_803037c_SeasideArea_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_SeasideArea_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -4359,17 +4403,19 @@ static inline call_camera_init_802FF4C_result_SeasideArea_EnterMapGroup call_cam
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_SeasideArea_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_SeasideArea_EnterMapGroup call_decompAndCopyMapTiles_8030472_SeasideArea_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_SeasideArea_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_SeasideArea_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_SeasideArea_EnterMapGroup call_initUncompSpriteState_80028d4_SeasideArea_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_SeasideArea_EnterMapGroup){ R5 };
 }
 
@@ -4389,16 +4435,18 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_SeasideArea_Ente
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_SeasideArea_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: SeasideArea_SpawnMapObjectsForMap has no typed C interface yet */
+void seaside_area_spawn_map_objects(u32 toolkit, u32 r5);
+/* register form: generated wrapper: SeasideArea_SpawnMapObjectsForMap runs its typed function seaside_area_spawn_map_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_SeasideArea_SpawnMapObjectsForMap_result call_SeasideArea_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(SeasideArea_SpawnMapObjectsForMap);
+    seaside_area_spawn_map_objects(R10, R5);
     return (call_SeasideArea_SpawnMapObjectsForMap_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit);
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 runs its typed function try_start_cutscene_on_map_enter_after_jack_in directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_SeasideArea_EnterMapGroup(void) {
-    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+    try_start_cutscene_on_map_enter_after_jack_in(R10);
 }
 
 /* Load everything for the Seaside Area map the player is entering: warp data,
@@ -4515,7 +4563,7 @@ enum {
 
 /* Set up the background of the current Seaside Area map: install its scroll callbacks,
  * enable its LCD control bits and load its BG tile animation. */
-static void load_seaside_area_bg_anim(u32 toolkit) {
+void load_seaside_area_bg_anim(u32 toolkit) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 setup = A_off_8075568 + LD8(game_state + oGameState_MapNumber) * BG_SETUP_SIZE;
 
@@ -4609,7 +4657,7 @@ static inline call_SpawnObjectsFromList_result_SeasideArea_SpawnMapObjectsForMap
 /* Spawn the map objects for the current Seaside map. The pointer table is read with
  * the raw map number, as the original does (no bounds check). All register and flag
  * outputs are those SpawnObjectsFromList leaves behind. */
-static void seaside_area_spawn_map_objects(u32 toolkit, u32 r5) {
+void seaside_area_spawn_map_objects(u32 toolkit, u32 r5) {
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     u8 mapNumber = LD8(gameState + oGameState_MapNumber);
     u32 spawnList = LD32(SEASIDE_AREA_MAP_SPAWN_LISTS + (u32)mapNumber * 4);
@@ -4625,18 +4673,20 @@ Next SeasideArea_SpawnMapObjectsForMap(void) {
 /* ── GreenArea_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_GreenArea_LoadBGAnim_result;
-/* register form: generated wrapper: GreenArea_LoadBGAnim has no typed C interface yet */
+void green_area_load_bg_anim(u32 toolkit);
+/* register form: generated wrapper: GreenArea_LoadBGAnim runs its typed function green_area_load_bg_anim directly (the adapter's statements, no GUEST_CALL) */
 static inline call_GreenArea_LoadBGAnim_result call_GreenArea_LoadBGAnim(void) {
-    GUEST_CALL(GreenArea_LoadBGAnim);
+    green_area_load_bg_anim(R10);
     return (call_GreenArea_LoadBGAnim_result){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_GreenArea_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_GreenArea_EnterMapGroup call_initMapTilesState_803037c_GreenArea_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_GreenArea_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -4662,17 +4712,19 @@ static inline call_camera_init_802FF4C_result_GreenArea_EnterMapGroup call_camer
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_GreenArea_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_GreenArea_EnterMapGroup call_decompAndCopyMapTiles_8030472_GreenArea_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_GreenArea_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_GreenArea_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_GreenArea_EnterMapGroup call_initUncompSpriteState_80028d4_GreenArea_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_GreenArea_EnterMapGroup){ R5 };
 }
 
@@ -4692,16 +4744,18 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_GreenArea_EnterM
 }
 
 typedef struct { u32 r8, r9, r10, r11, r12; } call_GreenArea_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: GreenArea_SpawnMapObjectsForMap has no typed C interface yet */
+void spawn_green_area_map_objects(u32 toolkit, u32 r5);
+/* register form: generated wrapper: GreenArea_SpawnMapObjectsForMap runs its typed function spawn_green_area_map_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_GreenArea_SpawnMapObjectsForMap_result call_GreenArea_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(GreenArea_SpawnMapObjectsForMap);
+    spawn_green_area_map_objects(R10, R5);
     return (call_GreenArea_SpawnMapObjectsForMap_result){ R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit);
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 runs its typed function try_start_cutscene_on_map_enter_after_jack_in directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_GreenArea_EnterMapGroup(void) {
-    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+    try_start_cutscene_on_map_enter_after_jack_in(R10);
 }
 
 /* Set up a Green Area map on entry: remember its warp data, load its graphics,
@@ -4823,7 +4877,7 @@ static inline call_LoadBGAnimData_result_GreenArea_LoadBGAnim call_LoadBGAnimDat
 
 /* Set up a Green Area map's background: install its BG scroll callbacks,
  * turn on its extra LCD control bits and start its background tile animation. */
-static void green_area_load_bg_anim(u32 toolkit) {
+void green_area_load_bg_anim(u32 toolkit) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 scroll_setup = A_off_8077E18 +
         LD8(game_state + oGameState_MapNumber) * GREEN_AREA_SCROLL_ENTRY_SIZE;
@@ -4910,7 +4964,7 @@ static inline call_SpawnObjectsFromList_result_GreenArea_SpawnMapObjectsForMap c
 
 /* Spawn the map objects of the current Green Area map, using the spawn list
  * that pt_8077E9C holds for this map number. r5 is handed on to the spawner. */
-static void spawn_green_area_map_objects(u32 toolkit, u32 r5) {
+void spawn_green_area_map_objects(u32 toolkit, u32 r5) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
     u32 spawn_list = LD32(A_pt_8077E9C + map_number * 4);
@@ -5225,18 +5279,20 @@ Next Underground_SpawnMapObjectsForMap(void) {
 /* ── SkyACDCArea_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_SkyACDCArea_LoadBGAnim_result;
-/* register form: generated wrapper: SkyACDCArea_LoadBGAnim has no typed C interface yet */
+void skyacdc_area_load_bg_anim(u32 toolkit);
+/* register form: generated wrapper: SkyACDCArea_LoadBGAnim runs its typed function skyacdc_area_load_bg_anim directly (the adapter's statements, no GUEST_CALL) */
 static inline call_SkyACDCArea_LoadBGAnim_result call_SkyACDCArea_LoadBGAnim(void) {
-    GUEST_CALL(SkyACDCArea_LoadBGAnim);
+    skyacdc_area_load_bg_anim(R10);
     return (call_SkyACDCArea_LoadBGAnim_result){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_SkyACDCArea_EnterMapGroup;
-/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+void init_map_tiles_state(u32 map_group, u32 map_number);
+/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_SkyACDCArea_EnterMapGroup call_initMapTilesState_803037c_SkyACDCArea_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(initMapTilesState_803037c);
+    init_map_tiles_state(R0, R1);
     return (call_initMapTilesState_803037c_result_SkyACDCArea_EnterMapGroup){ R5, R8, R9, R12 };
 }
 
@@ -5262,17 +5318,19 @@ static inline call_camera_init_802FF4C_result_SkyACDCArea_EnterMapGroup call_cam
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_SkyACDCArea_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+void decomp_and_copy_map_tiles(void);
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_SkyACDCArea_EnterMapGroup call_decompAndCopyMapTiles_8030472_SkyACDCArea_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    decomp_and_copy_map_tiles();
     return (call_decompAndCopyMapTiles_8030472_result_SkyACDCArea_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_SkyACDCArea_EnterMapGroup;
-/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+void init_uncomp_sprite_state(u32 slot_value);
+/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_SkyACDCArea_EnterMapGroup call_initUncompSpriteState_80028d4_SkyACDCArea_EnterMapGroup(u32 r0) {
     R0 = r0;
-    GUEST_CALL(initUncompSpriteState_80028d4);
+    init_uncomp_sprite_state(R0);
     return (call_initUncompSpriteState_80028d4_result_SkyACDCArea_EnterMapGroup){ R5 };
 }
 
@@ -5292,16 +5350,18 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_SkyACDCArea_Ente
 }
 
 typedef struct { u32 r8, r9, r10, r11, r12; } call_SkyACDCArea_SpawnMapObjectsForMap_result;
-/* register form: generated wrapper: SkyACDCArea_SpawnMapObjectsForMap has no typed C interface yet */
+void sky_acdc_spawn_map_objects(u32 toolkit, u32 r5);
+/* register form: generated wrapper: SkyACDCArea_SpawnMapObjectsForMap runs its typed function sky_acdc_spawn_map_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_SkyACDCArea_SpawnMapObjectsForMap_result call_SkyACDCArea_SpawnMapObjectsForMap(u32 r5) {
     R5 = r5;
-    GUEST_CALL(SkyACDCArea_SpawnMapObjectsForMap);
+    sky_acdc_spawn_map_objects(R10, R5);
     return (call_SkyACDCArea_SpawnMapObjectsForMap_result){ R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit);
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 runs its typed function try_start_cutscene_on_map_enter_after_jack_in directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_SkyACDCArea_EnterMapGroup(void) {
-    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+    try_start_cutscene_on_map_enter_after_jack_in(R10);
 }
 
 /* Enter a map of the Sky / ACDC area group: set the warp table, load the BG
@@ -5419,7 +5479,7 @@ static inline call_LoadBGAnimData_result_SkyACDCArea_LoadBGAnim call_LoadBGAnimD
 
 /* Set up the BG scroll callbacks and LCD control bits for the current map,
  * then load its BG animation data. */
-static void skyacdc_area_load_bg_anim(u32 toolkit) {
+void skyacdc_area_load_bg_anim(u32 toolkit) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
 
@@ -5522,7 +5582,7 @@ static inline call_SpawnObjectsFromList_result_SkyACDCArea_SpawnMapObjectsForMap
 
 /* Spawn the map objects of the current Sky/ACDC area map.
  * Picks this map's spawn list from the table and hands it to SpawnObjectsFromList. */
-static void sky_acdc_spawn_map_objects(u32 toolkit, u32 r5) {
+void sky_acdc_spawn_map_objects(u32 toolkit, u32 r5) {
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     u32 mapNumber = LD8(gameState + oGameState_MapNumber);
     u32 spawnList = LD32(SKY_ACDC_SPAWN_LISTS + mapNumber * 4);

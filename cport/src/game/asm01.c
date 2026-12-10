@@ -235,7 +235,7 @@ Next battle_updateCustomGauge_801FE6C(void) {
 /* ── eStruct203F7D8_getUnk01 ── */
 /* eStruct203F7D8_getUnk01: returns the byte at offset 1 of the eStruct203F7D8 block.
  * Returns the byte zero-extended in r0. */
-static u32 get_eStruct203F7D8_unk01(void) {
+u32 get_eStruct203F7D8_unk01(void) {
     return (u32)LD8(A_eStruct203F7D8 + 1);
 }
 

@@ -741,57 +741,66 @@ static inline call_zeroFillVRAM_result call_zeroFillVRAM(void) {
     return (call_zeroFillVRAM_result){ R2, R3 };
 }
 
-/* register form: generated wrapper: ZeroFill_byte_3001960 has no typed C interface yet */
+void zero_fill_palette_3001960(void);
+/* register form: generated wrapper: ZeroFill_byte_3001960 runs its typed function zero_fill_palette_3001960 directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_ZeroFill_byte_3001960(void) {
-    GUEST_CALL(ZeroFill_byte_3001960);
+    zero_fill_palette_3001960();
 }
 
 typedef struct { u32 r2, r3, r4; } call_SetDummyBGScrollCallbacks_result;
-/* register form: generated wrapper: SetDummyBGScrollCallbacks has no typed C interface yet */
+u32 install_dummy_bg_scroll_callbacks(void);
+/* register form: generated wrapper: SetDummyBGScrollCallbacks runs its typed function install_dummy_bg_scroll_callbacks directly (the adapter's statements, no GUEST_CALL) */
 static inline call_SetDummyBGScrollCallbacks_result call_SetDummyBGScrollCallbacks(void) {
-    GUEST_CALL(SetDummyBGScrollCallbacks);
+    R1 = install_dummy_bg_scroll_callbacks();
     return (call_SetDummyBGScrollCallbacks_result){ R2, R3, R4 };
 }
 
-/* register form: generated wrapper: zeroFill_e20094C0 has no typed C interface yet */
+void clear_egfx_anim_states(void);
+/* register form: generated wrapper: zeroFill_e20094C0 runs its typed function clear_egfx_anim_states directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_zeroFill_e20094C0(void) {
-    GUEST_CALL(zeroFill_e20094C0);
+    clear_egfx_anim_states();
 }
 
-/* register form: generated wrapper: palette_clearEPalette20097a0_80023A8 has no typed C interface yet */
+void clear_ePalette20097a0(void);
+/* register form: generated wrapper: palette_clearEPalette20097a0_80023A8 runs its typed function clear_ePalette20097a0 directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_palette_clearEPalette20097a0_80023A8(void) {
-    GUEST_CALL(palette_clearEPalette20097a0_80023A8);
+    clear_ePalette20097a0();
 }
 
 typedef struct { u32 r3; } call_zeroFill_e2009740_result;
-/* register form: generated wrapper: zeroFill_e2009740 has no typed C interface yet */
+u32 zero_fill_toolkit_buffer(u32 toolkit);
+/* register form: generated wrapper: zeroFill_e2009740 runs its typed function zero_fill_toolkit_buffer directly (the adapter's statements, no GUEST_CALL) */
 static inline call_zeroFill_e2009740_result call_zeroFill_e2009740(void) {
-    GUEST_CALL(zeroFill_e2009740);
+    R2 = zero_fill_toolkit_buffer(R10);
     return (call_zeroFill_e2009740_result){ R3 };
 }
 
 typedef struct { u32 r2; } call_zeroFill_e200F3A0_result;
-/* register form: generated wrapper: zeroFill_e200F3A0 has no typed C interface yet */
+void zero_fill_unk200f3a0_block(u32 toolkit);
+/* register form: generated wrapper: zeroFill_e200F3A0 runs its typed function zero_fill_unk200f3a0_block directly (the adapter's statements, no GUEST_CALL) */
 static inline call_zeroFill_e200F3A0_result call_zeroFill_e200F3A0(void) {
-    GUEST_CALL(zeroFill_e200F3A0);
+    zero_fill_unk200f3a0_block(R10);
     return (call_zeroFill_e200F3A0_result){ R2 };
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7; } call_zeroFill_80024A2_result;
-/* register form: generated wrapper: zeroFill_80024A2 has no typed C interface yet */
+void zero_fill_struct200a6a0(void);
+/* register form: generated wrapper: zeroFill_80024A2 runs its typed function zero_fill_struct200a6a0 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_zeroFill_80024A2_result call_zeroFill_80024A2(void) {
-    GUEST_CALL(zeroFill_80024A2);
+    zero_fill_struct200a6a0();
     return (call_zeroFill_80024A2_result){ R2, R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: renderInfo_8001788 has no typed C interface yet */
+void clear_render_info(u32 toolkit);
+/* register form: generated wrapper: renderInfo_8001788 runs its typed function clear_render_info directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_renderInfo_8001788(void) {
-    GUEST_CALL(renderInfo_8001788);
+    clear_render_info(R10);
 }
 
-/* register form: generated wrapper: renderInfo_80017A0 has no typed C interface yet */
+void clear_render_mosaic_size(u32 toolkit);
+/* register form: generated wrapper: renderInfo_80017A0 runs its typed function clear_render_mosaic_size directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_renderInfo_80017A0(void) {
-    GUEST_CALL(renderInfo_80017A0);
+    clear_render_mosaic_size(R10);
 }
 
 /* Registers r4-r7 are saved on entry and restored on return, so the
@@ -848,7 +857,7 @@ static inline call_cleareMemory_802FF2C_result call_cleareMemory_802FF2C(void) {
 /* runSetupStepAndClearWorkArea_8005F6C: 08005F6C-08005F78 THUMB, bn6f asm00_1.s:6459
  * Runs the setup step, then clears the work area. Callers rely on the registers
  * the two callees leave behind; r4-r7 are restored to their entry values. */
-static void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void) {
+void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void) {
     call_sub_802FDB0();
     call_cleareMemory_802FF2C();
 }
@@ -2053,34 +2062,34 @@ Next encryption_copyByteXor6fToToolkitBuffer_8006e3c(void) {
 /* ── encryption_navicustMaybe_8006e50 ── */
 /* encryption_navicustMaybe_8006e50: compares a navicust table byte (XORed with 0x6F)
  * with the toolkit table byte at the same index.
- * Match: r0 is unchanged and the flags come from an equal compare (Z set, N clear).
- * Mismatch: r0 = 1, and the flags are those of the original's MOVS r0, #1
+ * Match: the index is returned unchanged and the flags come from an equal compare (Z set, N clear).
+ * Mismatch: 1 is returned, and the flags are those of a MOVS of 1
  * (N clear, Z clear), which overwrites the compare flags. */
 typedef struct {
-    u32 r0;           /* value for r0 */
+    u32 value;        /* returned value: the index on match, 1 on mismatch */
     u32 flag_result;  /* value whose N/Z the adapter sets: 0 on match, 1 on mismatch */
 } NavicustByteCheck;
 
-static NavicustByteCheck navicust_check_byte(u32 index, u32 toolkit_base) {
+static NavicustByteCheck navicust_check_byte(u32 index) {
     NavicustByteCheck check;
     u32 navicust_byte = (u32)LD8(A_byte_20004E0 + index) ^ 0x6F;
-    u32 toolkit_table = LD32(toolkit_base + oToolkit_Unk2004a8c_Ptr);
+    u32 toolkit_table = LD32(A_eToolkit + oToolkit_Unk2004a8c_Ptr);
     u32 toolkit_byte = (u32)LD8(toolkit_table + index);
 
     if (navicust_byte == toolkit_byte) {
-        check.r0 = index;
+        check.value = index;
         check.flag_result = 0;   /* equal bytes: difference is 0, so N clear and Z set */
     } else {
-        check.r0 = 1;
+        check.value = 1;
         check.flag_result = 1;   /* result 1: N clear and Z clear */
     }
     return check;
 }
 
-/* encryption_navicustMaybe_8006e50(r0 = index, r10 = toolkit base) -> r0, N/Z from flag_result */
+/* encryption_navicustMaybe_8006e50(index) -> index or 1, N/Z from flag_result */
 Next encryption_navicustMaybe_8006e50(void) {
-    NavicustByteCheck check = navicust_check_byte(R0, R10);
-    R0 = check.r0;
+    NavicustByteCheck check = navicust_check_byte(R0);
+    R0 = check.value;
     SET_FLAGS_NZ(check.flag_result);
     RETURN_TO_CALLER();
 }
@@ -2459,7 +2468,7 @@ Next set_flags32_20093A4(void) {
 /* ── clear_flags32_20093A4 ── */
 /* Clear the bits set in mask from the global flags32 word.
  * Equivalent to: flags32 &= ~mask; */
-static void clear_flags32(u32 mask) {
+void clear_flags32(u32 mask) {
     u32 flags = LD32(A_flags32_20093A4);
     ST32(A_flags32_20093A4, flags & ~mask);
 }
@@ -2512,7 +2521,7 @@ static inline call_camera_writeUnk03_14_80301b2_result call_camera_writeUnk03_14
 
 /* camera_resetToOrigin_8007338: reset the map tile dimensions, then reset the
  * camera to the origin. The second camera call takes the r1 value left by the first. */
-static void camera_reset_to_origin(void) {
+void camera_reset_to_origin(void) {
     call_mapTiles_ResetDimensionsToDefault_80303E8();
 
     /* camera_init(player_x = 0, player_y = 0, player_z = 0, map_group = 0xF0, map_number = 0) */
@@ -3539,41 +3548,47 @@ Next battle_finishBattle_8007850(void) {
 
 /* ── battle_initForMatchStart_0800794C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: clearBattleObjectLinkedLists_800318C has no typed C interface yet */
+void clear_battle_object_linked_lists(void);
+/* register form: generated wrapper: clearBattleObjectLinkedLists_800318C runs its typed function clear_battle_object_linked_lists directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_clearBattleObjectLinkedLists_800318C(void) {
-    GUEST_CALL(clearBattleObjectLinkedLists_800318C);
+    clear_battle_object_linked_lists();
 }
 
 typedef struct { u32 r7; } call_InitializeT1BattleObjectStructs_result;
-/* register form: generated wrapper: InitializeT1BattleObjectStructs has no typed C interface yet */
+void initialize_t1_battle_objects(void);
+/* register form: generated wrapper: InitializeT1BattleObjectStructs runs its typed function initialize_t1_battle_objects directly (the adapter's statements, no GUEST_CALL) */
 static inline call_InitializeT1BattleObjectStructs_result call_InitializeT1BattleObjectStructs(void) {
-    GUEST_CALL(InitializeT1BattleObjectStructs);
+    initialize_t1_battle_objects();
     return (call_InitializeT1BattleObjectStructs_result){ R7 };
 }
 
 typedef struct { u32 r7; } call_InitializeT3BattleObjectStructs_result;
-/* register form: generated wrapper: InitializeT3BattleObjectStructs has no typed C interface yet */
+void init_t3_battle_object_structs(void);
+/* register form: generated wrapper: InitializeT3BattleObjectStructs runs its typed function init_t3_battle_object_structs directly (the adapter's statements, no GUEST_CALL) */
 static inline call_InitializeT3BattleObjectStructs_result call_InitializeT3BattleObjectStructs(void) {
-    GUEST_CALL(InitializeT3BattleObjectStructs);
+    init_t3_battle_object_structs();
     return (call_InitializeT3BattleObjectStructs_result){ R7 };
 }
 
 typedef struct { u32 r7; } call_InitializeT4BattleObjectStructs_result;
-/* register form: generated wrapper: InitializeT4BattleObjectStructs has no typed C interface yet */
+void init_t4_battle_object_structs(void);
+/* register form: generated wrapper: InitializeT4BattleObjectStructs runs its typed function init_t4_battle_object_structs directly (the adapter's statements, no GUEST_CALL) */
 static inline call_InitializeT4BattleObjectStructs_result call_InitializeT4BattleObjectStructs(void) {
-    GUEST_CALL(InitializeT4BattleObjectStructs);
+    init_t4_battle_object_structs();
     return (call_InitializeT4BattleObjectStructs_result){ R7 };
 }
 
-/* register form: generated wrapper: battle_setBeastLinkFlag_0802E112 has no typed C interface yet */
+void maybe_set_battle_flag_0x40(void);
+/* register form: generated wrapper: battle_setBeastLinkFlag_0802E112 runs its typed function maybe_set_battle_flag_0x40 directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_battle_setBeastLinkFlag_0802E112(void) {
-    GUEST_CALL(battle_setBeastLinkFlag_0802E112);
+    maybe_set_battle_flag_0x40();
 }
 
 typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_resetToOrigin_8007338_result;
-/* register form: generated wrapper: camera_resetToOrigin_8007338 has no typed C interface yet */
+void camera_reset_to_origin(void);
+/* register form: generated wrapper: camera_resetToOrigin_8007338 runs its typed function camera_reset_to_origin directly (the adapter's statements, no GUEST_CALL) */
 static inline call_camera_resetToOrigin_8007338_result call_camera_resetToOrigin_8007338(void) {
-    GUEST_CALL(camera_resetToOrigin_8007338);
+    camera_reset_to_origin();
     return (call_camera_resetToOrigin_8007338_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -3582,9 +3597,10 @@ static inline void call_clearBattleCounters_800A0C6(void) {
     GUEST_CALL(clearBattleCounters_800A0C6);
 }
 
-/* register form: generated wrapper: resetBattleBuffers_801BE70 has no typed C interface yet */
+void reset_battle_buffers(void);
+/* register form: generated wrapper: resetBattleBuffers_801BE70 runs its typed function reset_battle_buffers directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_resetBattleBuffers_801BE70(void) {
-    GUEST_CALL(resetBattleBuffers_801BE70);
+    reset_battle_buffers();
 }
 
 typedef struct { u32 r2; } call_copy_8002668_result;
@@ -3921,9 +3937,10 @@ Next battle_initEntry_8007A0C(void) {
 
 /* ── battle_update_8007A44 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: eStruct203F7D8_getUnk01 has no typed C interface yet */
+u32 get_eStruct203F7D8_unk01(void);
+/* register form: generated wrapper: eStruct203F7D8_getUnk01 runs its typed function get_eStruct203F7D8_unk01 directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_eStruct203F7D8_getUnk01_battle_update_8007A44(void) {
-    GUEST_CALL(eStruct203F7D8_getUnk01);
+    R0 = get_eStruct203F7D8_unk01();
     return R0;
 }
 
@@ -3970,7 +3987,8 @@ static inline u32 call_GetBattleMode(void) {
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_RunBattleObjectLogic_result_battle_update_8007A44;
-/* register form: generated wrapper: RunBattleObjectLogic has no typed C interface yet */
+void run_battle_object_logic(u32 toolkit);
+/* register form: generated wrapper: RunBattleObjectLogic runs its typed function run_battle_object_logic directly (the adapter's statements, no GUEST_CALL) */
 static inline call_RunBattleObjectLogic_result_battle_update_8007A44 call_RunBattleObjectLogic_battle_update_8007A44(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
@@ -3978,7 +3996,7 @@ static inline call_RunBattleObjectLogic_result_battle_update_8007A44 call_RunBat
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(RunBattleObjectLogic);
+    run_battle_object_logic(R10);
     return (call_RunBattleObjectLogic_result_battle_update_8007A44){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -4005,10 +4023,11 @@ static inline call_setChipsForPlayerObjects_800FDC0_result call_setChipsForPlaye
 }
 
 typedef struct { u32 r5, r6, r8, r9, r10, r11, r12; } call_battle_dispatchFlaggedUpdates_801BEE0_result;
-/* register form: generated wrapper: battle_dispatchFlaggedUpdates_801BEE0 has no typed C interface yet */
+void dispatch_flagged_updates(void);
+/* register form: generated wrapper: battle_dispatchFlaggedUpdates_801BEE0 runs its typed function dispatch_flagged_updates directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_dispatchFlaggedUpdates_801BEE0_result call_battle_dispatchFlaggedUpdates_801BEE0(u32 r4) {
     R4 = r4;
-    GUEST_CALL(battle_dispatchFlaggedUpdates_801BEE0);
+    dispatch_flagged_updates();
     return (call_battle_dispatchFlaggedUpdates_801BEE0_result){ R5, R6, R8, R9, R10, R11, R12 };
 }
 
@@ -4052,34 +4071,39 @@ static inline u32 call_GetBattleEffects_battle_update_8007A44(void) {
     return R0;
 }
 
-/* register form: generated wrapper: sprite_setRenderFlushState_80027B4 has no typed C interface yet */
+void sprite_set_render_flush_state(void);
+/* register form: generated wrapper: sprite_setRenderFlushState_80027B4 runs its typed function sprite_set_render_flush_state directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_sprite_setRenderFlushState_80027B4_battle_update_8007A44(void) {
-    GUEST_CALL(sprite_setRenderFlushState_80027B4);
+    sprite_set_render_flush_state();
 }
 
-/* register form: generated wrapper: sprite_resetPaletteCount_800286C has no typed C interface yet */
+void sprite_resetPaletteCount(void);
+/* register form: generated wrapper: sprite_resetPaletteCount_800286C runs its typed function sprite_resetPaletteCount directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_sprite_resetPaletteCount_800286C_battle_update_8007A44(void) {
-    GUEST_CALL(sprite_resetPaletteCount_800286C);
+    sprite_resetPaletteCount();
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_projectAndQueueSprites_8003E18_result;
-/* register form: generated wrapper: battleObject_projectAndQueueSprites_8003E18 has no typed C interface yet */
+void update_sprites(void);
+/* register form: generated wrapper: battleObject_projectAndQueueSprites_8003E18 runs its typed function update_sprites directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battleObject_projectAndQueueSprites_8003E18_result call_battleObject_projectAndQueueSprites_8003E18(void) {
-    GUEST_CALL(battleObject_projectAndQueueSprites_8003E18);
+    update_sprites();
     return (call_battleObject_projectAndQueueSprites_8003E18_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_renderObjectSprites_8004218_result;
-/* register form: generated wrapper: battle_renderObjectSprites_8004218 has no typed C interface yet */
+u32 render_object_sprites(u32 r3);
+/* register form: generated wrapper: battle_renderObjectSprites_8004218 runs its typed function render_object_sprites directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_renderObjectSprites_8004218_result call_battle_renderObjectSprites_8004218(void) {
-    GUEST_CALL(battle_renderObjectSprites_8004218);
+    R3 = render_object_sprites(R3);
     return (call_battle_renderObjectSprites_8004218_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateSprites_8004510_result;
-/* register form: generated wrapper: battle_updateSprites_8004510 has no typed C interface yet */
+void update_battle_sprites(void);
+/* register form: generated wrapper: battle_updateSprites_8004510 runs its typed function update_battle_sprites directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_updateSprites_8004510_result call_battle_updateSprites_8004510(void) {
-    GUEST_CALL(battle_updateSprites_8004510);
+    update_battle_sprites();
     return (call_battle_updateSprites_8004510_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -4099,26 +4123,30 @@ static inline call_runFlaggedCallbacks_801BF64_result call_runFlaggedCallbacks_8
 }
 
 typedef struct { u32 r4; bool c, v; } call_battle_updateCustGaugeFromAI_802E156_result;
-/* register form: generated wrapper: battle_updateCustGaugeFromAI_802E156 has no typed C interface yet */
+void update_cust_gauge_from_ai(u32 toolkit);
+/* register form: generated wrapper: battle_updateCustGaugeFromAI_802E156 runs its typed function update_cust_gauge_from_ai directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_updateCustGaugeFromAI_802E156_result call_battle_updateCustGaugeFromAI_802E156(void) {
-    GUEST_CALL(battle_updateCustGaugeFromAI_802E156);
+    update_cust_gauge_from_ai(R10);
     return (call_battle_updateCustGaugeFromAI_802E156_result){ R4, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: battle_resetSpritePaletteCount_8003C70 has no typed C interface yet */
+void reset_sprite_palette_count(void);
+/* register form: generated wrapper: battle_resetSpritePaletteCount_8003C70 runs its typed function reset_sprite_palette_count directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_battle_resetSpritePaletteCount_8003C70(void) {
-    GUEST_CALL(battle_resetSpritePaletteCount_8003C70);
+    reset_sprite_palette_count();
 }
 
-/* register form: generated wrapper: gameMode_switchToMode2_80046F8 has no typed C interface yet */
+void switch_to_mode2(void);
+/* register form: generated wrapper: gameMode_switchToMode2_80046F8 runs its typed function switch_to_mode2 directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_gameMode_switchToMode2_80046F8(void) {
-    GUEST_CALL(gameMode_switchToMode2_80046F8);
+    switch_to_mode2();
 }
 
 typedef struct { u32 r2; } call_battleObject_finishQueuedSpriteGroup_80049B0_result;
-/* register form: generated wrapper: battleObject_finishQueuedSpriteGroup_80049B0 has no typed C interface yet */
+void finish_queued_sprite_group(void);
+/* register form: generated wrapper: battleObject_finishQueuedSpriteGroup_80049B0 runs its typed function finish_queued_sprite_group directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battleObject_finishQueuedSpriteGroup_80049B0_result call_battleObject_finishQueuedSpriteGroup_80049B0(void) {
-    GUEST_CALL(battleObject_finishQueuedSpriteGroup_80049B0);
+    finish_queued_sprite_group();
     return (call_battleObject_finishQueuedSpriteGroup_80049B0_result){ R2 };
 }
 
@@ -4634,20 +4662,23 @@ static inline call_battle_comparePhaseToCustCharge_result call_battle_comparePha
 }
 
 typedef struct { u32 r2, r3, r4; } call_SetDummyBGScrollCallbacks_result_battle_state_tick_8007CA0;
-/* register form: generated wrapper: SetDummyBGScrollCallbacks has no typed C interface yet */
+u32 install_dummy_bg_scroll_callbacks(void);
+/* register form: generated wrapper: SetDummyBGScrollCallbacks runs its typed function install_dummy_bg_scroll_callbacks directly (the adapter's statements, no GUEST_CALL) */
 static inline call_SetDummyBGScrollCallbacks_result_battle_state_tick_8007CA0 call_SetDummyBGScrollCallbacks_battle_state_tick_8007CA0(void) {
-    GUEST_CALL(SetDummyBGScrollCallbacks);
+    R1 = install_dummy_bg_scroll_callbacks();
     return (call_SetDummyBGScrollCallbacks_result_battle_state_tick_8007CA0){ R2, R3, R4 };
 }
 
-/* register form: generated wrapper: zeroFill_e20094C0 has no typed C interface yet */
+void clear_egfx_anim_states(void);
+/* register form: generated wrapper: zeroFill_e20094C0 runs its typed function clear_egfx_anim_states directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_zeroFill_e20094C0_battle_state_tick_8007CA0(void) {
-    GUEST_CALL(zeroFill_e20094C0);
+    clear_egfx_anim_states();
 }
 
-/* register form: generated wrapper: palette_clearEPalette20097a0_80023A8 has no typed C interface yet */
+void clear_ePalette20097a0(void);
+/* register form: generated wrapper: palette_clearEPalette20097a0_80023A8 runs its typed function clear_ePalette20097a0 directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_palette_clearEPalette20097a0_80023A8_battle_state_tick_8007CA0(void) {
-    GUEST_CALL(palette_clearEPalette20097a0_80023A8);
+    clear_ePalette20097a0();
 }
 
 /* register form: generated wrapper: battleSettings_802D2B2 has no typed C interface yet */
@@ -4709,10 +4740,11 @@ static inline call_SetCurPETNaviStatsHword_result call_SetCurPETNaviStatsHword(u
 }
 
 typedef struct { u32 r1, r2, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result;
-/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
+void forward_battle_emotion(u32 alliance);
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 runs its typed function forward_battle_emotion directly (the adapter's statements, no GUEST_CALL) */
 static inline call_callPossiblyGetBattleEmotion_8015B54_result call_callPossiblyGetBattleEmotion_8015B54(u32 r0) {
     R0 = r0;
-    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+    forward_battle_emotion(R0);
     return (call_callPossiblyGetBattleEmotion_8015B54_result){ R1, R2, R4, R5, R6 };
 }
 
@@ -4727,11 +4759,12 @@ static inline call_SetCurPETNaviStatsByte_result call_SetCurPETNaviStatsByte(u32
 }
 
 typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_result;
-/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
+u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset);
+/* register form: generated wrapper: GetBattleNaviStatsByte runs its typed function get_navi_stats_byte_GetBattleNaviStatsByte directly (the adapter's statements, no GUEST_CALL) */
 static inline call_GetBattleNaviStatsByte_result call_GetBattleNaviStatsByte(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(GetBattleNaviStatsByte);
+    R0 = get_navi_stats_byte_GetBattleNaviStatsByte(R0, R1);
     return (call_GetBattleNaviStatsByte_result){ R0, R6 };
 }
 
@@ -4766,9 +4799,10 @@ static inline call_eStruct200A008_redrawOnDirtyFlags_802CA82_result call_eStruct
     return (call_eStruct200A008_redrawOnDirtyFlags_802CA82_result){ R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: zeroFill_e20097A0 has no typed C interface yet */
+void zero_fill_palette_buffer(void);
+/* register form: generated wrapper: zeroFill_e20097A0 runs its typed function zero_fill_palette_buffer directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_zeroFill_e20097A0(void) {
-    GUEST_CALL(zeroFill_e20097A0);
+    zero_fill_palette_buffer();
 }
 
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
@@ -4790,10 +4824,11 @@ static inline call_battle_tickCustomScreenEffect_800A892_result call_battle_tick
     return (call_battle_tickCustomScreenEffect_800A892_result){ R5, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: clear_flags32_20093A4 has no typed C interface yet */
+void clear_flags32(u32 mask);
+/* register form: generated wrapper: clear_flags32_20093A4 runs its typed function clear_flags32 directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_clear_flags32_20093A4(u32 r0) {
     R0 = r0;
-    GUEST_CALL(clear_flags32_20093A4);
+    clear_flags32(R0);
 }
 
 typedef struct { u32 r3; bool v; } call_ClearEventFlagFromImmediate_result;

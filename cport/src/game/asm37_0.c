@@ -1213,7 +1213,7 @@ static inline call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result call
  * toolkit: the r10 base pointer
  * Returns the buffer address used by the last cell (the original leaves it in r2).
  * The original pops r4-r7 on exit, so the caller sees them unchanged. */
-static u32 draw_board_tilemap(u32 arg, u32 toolkit) {
+u32 draw_board_tilemap(u32 arg, u32 toolkit) {
     u32 tile_table = A_byte_813C2EC + arg * BOARD_ROW_STRIDE;
     u32 alt_table = A_byte_813C308 + arg * BOARD_ROW_STRIDE;
     u32 owner_table = LD32(toolkit + oToolkit_Unk200414c_Ptr);

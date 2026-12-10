@@ -365,11 +365,12 @@ Next battle_initObjectSpriteAndStartAnimation_811CC0C(void) {
 
 /* ── sub_811CC26 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: counter_addU32_r5Plus0C_811CC60 has no typed C interface yet */
+void add_to_counter_at_0C(u32 amount, u32 object);
+/* register form: generated wrapper: counter_addU32_r5Plus0C_811CC60 runs its typed function add_to_counter_at_0C directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_counter_addU32_r5Plus0C_811CC60_sub_811CC26(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(counter_addU32_r5Plus0C_811CC60);
+    add_to_counter_at_0C(R0, R5);
 }
 
 /* Sets bit 1 of the byte at r5, then calls the counter helper with r0 = 2 and r5 unchanged.
@@ -389,11 +390,12 @@ Next sub_811CC26(void) {
 
 /* ── sub_811CC3A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: counter_addU32_r5Plus0C_811CC60 has no typed C interface yet */
+void add_to_counter_at_0C(u32 amount, u32 object);
+/* register form: generated wrapper: counter_addU32_r5Plus0C_811CC60 runs its typed function add_to_counter_at_0C directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_counter_addU32_r5Plus0C_811CC60_sub_811CC3A(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(counter_addU32_r5Plus0C_811CC60);
+    add_to_counter_at_0C(R0, R5);
 }
 
 /* sub_811CC3A: clears bit 1 of the byte at addr, then calls the counter routine
@@ -434,7 +436,7 @@ Next object_SetStateHandler_811CC4E(void) {
 /* Adds amount to the 32-bit counter stored at offset 0x0C of an object.
  * The original also leaves the sum in r0 and the old counter in r1, but
  * the callers treat both as clobbered, so no result is returned. */
-static void add_to_counter_at_0C(u32 amount, u32 object) {
+void add_to_counter_at_0C(u32 amount, u32 object) {
     u32 counter = LD32(object + 0xC);
     ST32(object + 0xC, counter + amount);
 }
@@ -2138,7 +2140,7 @@ static inline call_drawCurrentMapName_811F08C_result call_drawCurrentMapName_811
 /* Map-name screen per-frame update: queue the map-name GFX transfers, then run
  * the HUD, display, screen, and current-name draw steps in order. Each step
  * leaves its registers as they are for the next, so nothing is passed along. */
-static void run_map_name_sequence(void) {
+void run_map_name_sequence(void) {
     call_queueGFXTransfersFromTable_811EC68();
     call_ow_renderMapNameHudGfx();
     call_updateMapNameDisplay_811F014();
@@ -3733,7 +3735,7 @@ static inline call_ZeroFillByWord_result_pet_prepareMenuOnReturn_811F6C0 call_Ze
 /* Clear the submenu buffer, store the menu state (shifted left 2) in its first byte,
  * and copy the map group into the game state's last-map-group field.
  * The original saves and restores r4 and r5 with push/pop, so they are not written here. */
-static void prepare_menu_on_return(u32 toolkit) {
+void prepare_menu_on_return(u32 toolkit) {
     u32 submenu = LD32(toolkit + oToolkit_SubmenuPtr);
     call_ZeroFillByWord_pet_prepareMenuOnReturn_811F6C0(submenu, 0x80);
 
@@ -3768,7 +3770,7 @@ static inline call_ZeroFillByWord_result_sub_811F6E0 call_ZeroFillByWord_sub_811
  * toolkit: the battle toolkit pointer (r10).
  * The original saves r4/r5 on entry and restores them before returning, so they are
  * left unchanged; the adapter therefore does not write R4 or R5. */
-static void init_pet_menu(u32 toolkit) {
+void init_pet_menu(u32 toolkit) {
     u32 submenu = LD32(toolkit + oToolkit_SubmenuPtr);
     call_ZeroFillByWord_sub_811F6E0(submenu, 0x80);
 
@@ -3853,7 +3855,7 @@ static inline call_chatbox_clear_eFlags2009F38_result call_chatbox_clear_eFlags2
 
 /* Leave the current map and return to the overworld: request the map-enter
  * game state, reset the render mode, and clear the overlay and chatbox state. */
-static void exit_to_map(u32 toolkit) {
+void exit_to_map(u32 toolkit) {
     /* Main loop jumps to the game-state handler (index 4). */
     u32 mainJumpIndex = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
     ST8(mainJumpIndex, 4);
@@ -3906,7 +3908,7 @@ static inline call_battle_initScene_8129248_result call_battle_initScene_8129248
 /* Reset the game state, then point the submenu state byte at 0x18 and run the scene init.
  * The original's push/pop of lr is handled by RETURN_TO_CALLER(). The results of
  * battle_initScene (r0, r1, nz, c, v) are left in place by its wrapper call. */
-static void reset_and_init_scene(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+void reset_and_init_scene(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
     /* mainState_resetGameAndGoto28_8005524 may change r10 (the toolkit pointer) and r5. */
     call_mainState_resetGameAndGoto28_8005524_result after_reset =
         call_mainState_resetGameAndGoto28_8005524(r4, r5, r6, r7, r9, r11, r12);
@@ -6069,7 +6071,7 @@ static void copy_bg_tiles_sub_8120900(u32 j, u32 i, u32 tile_map, u32 shadow_map
  * Digit tile = base_id + digit*2 + 2  (even id = foreground, odd = shadow)
  * Blank tile = base_id + 0x18
  */
-static void build_bcd_tilemap(u32 tile_map, u32 val1, u32 val2,
+void build_bcd_tilemap(u32 tile_map, u32 val1, u32 val2,
                               u32 base_id, u32 bg_j, u32 bg_i) {
     u32 shadow_map = tile_map + 22;
 

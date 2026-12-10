@@ -902,7 +902,7 @@ Next battleScenarioEffect_isActive_814216E(void) {
  * Increments the counter by one and stores it back; the byte store wraps
  * naturally at 8 bits. r4-r7 are untouched (the original only pushes/pops
  * them), and r0/flags are clobbered. */
-static void scenario_effect_advance_step(void) {
+void scenario_effect_advance_step(void) {
     u32 counter = LD8(A_byte_200078E);
 
     ST8(A_byte_200078E, counter + 1);
@@ -1212,9 +1212,10 @@ static inline call_SetEventFlagRangeFromImmediate_result call_SetEventFlagRangeF
 }
 
 typedef struct { u32 r0, r4, r5, r7; } call_battle_getSoulWeaponBase_81427CE_result_soulWeapons_apply_8142510;
-/* register form: generated wrapper: battle_getSoulWeaponBase_81427CE has no typed C interface yet */
+u32 soul_weapon_base_value(void);
+/* register form: generated wrapper: battle_getSoulWeaponBase_81427CE runs its typed function soul_weapon_base_value directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_getSoulWeaponBase_81427CE_result_soulWeapons_apply_8142510 call_battle_getSoulWeaponBase_81427CE_soulWeapons_apply_8142510(void) {
-    GUEST_CALL(battle_getSoulWeaponBase_81427CE);
+    R0 = soul_weapon_base_value();
     return (call_battle_getSoulWeaponBase_81427CE_result_soulWeapons_apply_8142510){ R0, R4, R5, R7 };
 }
 
@@ -1227,9 +1228,10 @@ static inline call_TestEventFlag_result_soulWeapons_apply_8142510 call_TestEvent
 }
 
 typedef struct { u32 r7; } call_getSoulWeaponsMapParam_result_soulWeapons_apply_8142510;
-/* register form: generated wrapper: getSoulWeaponsMapParam has no typed C interface yet */
+u32 soul_weapons_map_param(void);
+/* register form: generated wrapper: getSoulWeaponsMapParam runs its typed function soul_weapons_map_param directly (the adapter's statements, no GUEST_CALL) */
 static inline call_getSoulWeaponsMapParam_result_soulWeapons_apply_8142510 call_getSoulWeaponsMapParam_soulWeapons_apply_8142510(void) {
-    GUEST_CALL(getSoulWeaponsMapParam);
+    R0 = soul_weapons_map_param();
     return (call_getSoulWeaponsMapParam_result_soulWeapons_apply_8142510){ R7 };
 }
 
@@ -1243,9 +1245,10 @@ static inline call_TestEventFlagFromImmediate_result_soulWeapons_apply_8142510 c
 }
 
 typedef struct { u32 r2, r6; } call_clearSoulWeaponsMapState_result;
-/* register form: generated wrapper: clearSoulWeaponsMapState has no typed C interface yet */
+void clear_soul_weapons_map_state(void);
+/* register form: generated wrapper: clearSoulWeaponsMapState runs its typed function clear_soul_weapons_map_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_clearSoulWeaponsMapState_result call_clearSoulWeaponsMapState(void) {
-    GUEST_CALL(clearSoulWeaponsMapState);
+    clear_soul_weapons_map_state();
     return (call_clearSoulWeaponsMapState_result){ R2, R6 };
 }
 
@@ -1258,17 +1261,19 @@ static inline call_scenario_setEffectState0E_result call_scenario_setEffectState
 }
 
 typedef struct { u32 r0, r4, r5, r6; } call_GetSoulWeaponsMapIndex_result_soulWeapons_apply_8142510;
-/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
+u32 get_soul_weapons_map_index(u32 toolkit);
+/* register form: generated wrapper: GetSoulWeaponsMapIndex runs its typed function get_soul_weapons_map_index directly (the adapter's statements, no GUEST_CALL) */
 static inline call_GetSoulWeaponsMapIndex_result_soulWeapons_apply_8142510 call_GetSoulWeaponsMapIndex_soulWeapons_apply_8142510(void) {
-    GUEST_CALL(GetSoulWeaponsMapIndex);
+    R0 = get_soul_weapons_map_index(R10);
     return (call_GetSoulWeaponsMapIndex_result_soulWeapons_apply_8142510){ R0, R4, R5, R6 };
 }
 
 typedef struct { u32 r0, r4, r5, r6, r7; } call_soulWeapons_getFormDataOffset_result;
-/* register form: generated wrapper: soulWeapons_getFormDataOffset has no typed C interface yet */
+u32 soulWeapons_formDataOffset(u32 base);
+/* register form: generated wrapper: soulWeapons_getFormDataOffset runs its typed function soulWeapons_formDataOffset directly (the adapter's statements, no GUEST_CALL) */
 static inline call_soulWeapons_getFormDataOffset_result call_soulWeapons_getFormDataOffset(u32 r0) {
     R0 = r0;
-    GUEST_CALL(soulWeapons_getFormDataOffset);
+    R0 = soulWeapons_formDataOffset(R0);
     return (call_soulWeapons_getFormDataOffset_result){ R0, R4, R5, R6, R7 };
 }
 
@@ -1285,9 +1290,10 @@ static inline call_SpawnOverworldMapObject_result_soulWeapons_apply_8142510 call
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_scenarioEffectAdvanceStep_8142178_result;
-/* register form: generated wrapper: scenarioEffectAdvanceStep_8142178 has no typed C interface yet */
+void scenario_effect_advance_step(void);
+/* register form: generated wrapper: scenarioEffectAdvanceStep_8142178 runs its typed function scenario_effect_advance_step directly (the adapter's statements, no GUEST_CALL) */
 static inline call_scenarioEffectAdvanceStep_8142178_result call_scenarioEffectAdvanceStep_8142178(void) {
-    GUEST_CALL(scenarioEffectAdvanceStep_8142178);
+    scenario_effect_advance_step();
     return (call_scenarioEffectAdvanceStep_8142178_result){ R4, R5, R6, R7 };
 }
 
@@ -1299,9 +1305,10 @@ static inline call_ClearEventFlag_result_soulWeapons_apply_8142510 call_ClearEve
     return (call_ClearEventFlag_result_soulWeapons_apply_8142510){ R1, R3 };
 }
 
-/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 has no typed C interface yet */
+void set_event_flag_e17_b0_f7(void);
+/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 runs its typed function set_event_flag_e17_b0_f7 directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_reqBBS_setFlag_e17b0f7_8140A00_soulWeapons_apply_8142510(void) {
-    GUEST_CALL(reqBBS_setFlag_e17b0f7_8140A00);
+    set_event_flag_e17_b0_f7();
 }
 
 /* register form: generated wrapper: ow_setMapMusic has no typed C interface yet */
@@ -1712,7 +1719,7 @@ static inline void call_sub_814227A(void) {
 /* Clears the event flags of the current soul weapon's map entries (one per
  * entry, counted down from the last), wipes the 0xA0-byte block at 0x02006670,
  * then re-runs the soul weapon's event handler only if its flag is still set. */
-static void clear_soul_weapons_map_state(void) {
+void clear_soul_weapons_map_state(void) {
     call_GetSoulWeaponsMapIndex_result_clearSoulWeaponsMapState map_index = call_GetSoulWeaponsMapIndex_clearSoulWeaponsMapState();
     u32 index = map_index.r0;
 
@@ -1755,7 +1762,7 @@ static inline call_GetSoulWeaponsMapIndex_result_getSoulWeaponsMapParam call_Get
  * Returns the byte from the table at byte_814279C, indexed by the map index.
  * The original restores r7 from the stack on exit (pop {r4-r7,pc}), so r7 leaves
  * as it entered and the adapter does not write it. */
-static u32 soul_weapons_map_param(void) {
+u32 soul_weapons_map_param(void) {
     u32 map_index = call_GetSoulWeaponsMapIndex_getSoulWeaponsMapParam().r0;
     return LD8(A_byte_814279C + map_index);
 }
@@ -1778,7 +1785,7 @@ static inline call_GetSoulWeaponsMapIndex_result_soulWeapons_getFormDataOffset c
 /* Returns the byte offset of this soul weapon's form data: a per-map table entry
  * (indexed by the soul weapons map index) plus the caller's base value.
  * The original adds the base it saved on entry, not the callee's r4. */
-static u32 soulWeapons_formDataOffset(u32 base) {
+u32 soulWeapons_formDataOffset(u32 base) {
     call_GetSoulWeaponsMapIndex_result_soulWeapons_getFormDataOffset map = call_GetSoulWeaponsMapIndex_soulWeapons_getFormDataOffset();
     u32 index = map.r0;
     u16 tableEntry = LD16(A_byte_81427BC + (index << 1));
@@ -1803,7 +1810,7 @@ static inline call_GetSoulWeaponsMapIndex_result_battle_getSoulWeaponBase_81427C
 /* Look up the 16-bit soul weapon base value (0x07F0..0x07F7) for the
  * soul weapon map index returned by GetSoulWeaponsMapIndex. The table has
  * one halfword per index. */
-static u32 soul_weapon_base_value(void) {
+u32 soul_weapon_base_value(void) {
     u32 map_index = call_GetSoulWeaponsMapIndex_battle_getSoulWeaponBase_81427CE().r0;
     u32 entry_addr = A_byte_81427E0 + (map_index << 1);
     return (u32)LD16(entry_addr);

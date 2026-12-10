@@ -948,7 +948,7 @@ Next nullsub_60(void) {
  * group) and its three per-map callbacks, then record the tilemap's width and
  * height, the palette and tileset pointers, and the address of the buffer the
  * tilemap will be decompressed into. */
-static void init_map_tiles_state(u32 map_group, u32 map_number) {
+void init_map_tiles_state(u32 map_group, u32 map_number) {
     u32 state = A_eMapTilesState200be70;
     u32 descriptor_table;
     u32 callback_table;
@@ -1083,7 +1083,7 @@ static void run_map_load_callback(u32 callback, u32 state, u32 tileset_base,
     R12 = saved_r12;
 }
 
-static void decomp_and_copy_map_tiles(void)
+void decomp_and_copy_map_tiles(void)
 {
     u32 state = A_eMapTilesState200be70;
 

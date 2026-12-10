@@ -2585,26 +2585,25 @@ Next GetAIData_Unk_44_Flag(void) {
 /* ── getBattleHandAddr_8010018 ── */
 /* getBattleHandAddr_8010018: 08010018-08010022 THUMB, bn6f asm00_2.s:2937
  * Each battle hand entry is 0x50 bytes; the table starts at byte_20349C0.
- * Returns the address of entry `slot`, and the table base in r1 (the original
- * loads it into r1 as a literal). */
+ * Returns the address of entry `slot` and the table base. */
 struct BattleHandAddr {
-    u32 r0;   /* entry address */
-    u32 r1;   /* table base */
+    u32 entry_address;   /* address of the battle hand entry */
+    u32 table_base;      /* start of the battle hand table */
 };
 
 static struct BattleHandAddr get_battle_hand_addr(u32 slot) {
     struct BattleHandAddr result;
     u32 table_base = A_byte_20349C0;
-    result.r0 = slot * 0x50 + table_base;
-    result.r1 = table_base;
+    result.entry_address = slot * 0x50 + table_base;   /* 0x50-byte battle hand entries */
+    result.table_base = table_base;
     return result;
 }
 
-/* getBattleHandAddr_8010018(r0 = slot) -> r0 = entry address, r1 = table base */
+/* Slot in, entry address and table base out. */
 Next getBattleHandAddr_8010018(void) {
     struct BattleHandAddr result = get_battle_hand_addr(R0);
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.entry_address;
+    R1 = result.table_base;
     RETURN_TO_CALLER();
 }
 
@@ -2880,7 +2879,7 @@ Next battle_tickCollisionTimer_8010162(void) {
 /* Clears a pending hit countdown on a battle object's collision data, but only
  * once the collision has actually been processed (non-zero flags).
  * Returns the collision data pointer, which the original leaves in r3. */
-static u32 battle_object_clear_pending_hit_if_collision_processed(u32 battle_object) {
+u32 battle_object_clear_pending_hit_if_collision_processed(u32 battle_object) {
     u32 collision = LD32(battle_object + oBattleObject_CollisionDataPtr);
     u16 hit_countdown = LD16(collision + oCollisionData_HitCountdown);
 
@@ -3007,7 +3006,7 @@ static inline call_object_subtractHP_result call_object_subtractHP(u32 r0, u32 r
  * and once HP is 1 or less. Each alliance has a threshold (0 = no self-drain). The
  * counter ticks up each frame. Once it reaches the threshold, the object takes 1 damage
  * and the counter resets. Otherwise the counter is cleared. */
-static void battle_tickAiSelfDrain(u32 battleObject) {
+void battle_tickAiSelfDrain(u32 battleObject) {
     if (!call_battle_isTimeStop().z)
         return;
     if (!call_battle_isPaused().z)
@@ -3282,7 +3281,7 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
  * using two alliance lookups on the battle object. If the first lookup is 0,
  * return 4. The original leaves r6 to the callee and restores r4, so nothing
  * extra is needed for either. */
-static u32 cross_navi_table_byte(u32 object) {
+u32 cross_navi_table_byte(u32 object) {
     if (call_GetBattleMode() == 9)
         return 1;
 
@@ -3316,7 +3315,7 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
 #define NAVI_STAT_ALLIANCE_BYTE 0x31
 
 /* Maps a battle object's alliance byte to a faction: 0 if the byte is zero, 3 otherwise. */
-static u32 alliance_faction_from_battle_object(u32 battleObject) {
+u32 alliance_faction_from_battle_object(u32 battleObject) {
     u32 allianceByte = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_GetAllianceFactionFromBattleObject_80103A8(NAVI_STAT_ALLIANCE_BYTE, battleObject).r0;
     if (allianceByte == 0)
         return 0;
@@ -6054,7 +6053,7 @@ static void call_navi_bonus_handler(u32 handler, u32 tableOffset, u32 aiData, u3
 
 /* Run the battle object's Navi bonus handler, chosen by the bonus index in its AI data.
  * Whatever the handler leaves in the result registers is passed on to the caller. */
-static void dispatch_navi_bonus(u32 battleObject) {
+void dispatch_navi_bonus(u32 battleObject) {
     u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
     u32 attackVars = aiData + oAIData_AttackVars;
     u32 tableOffset = (u32)LD8(aiData + oAIData_NaviBonusIndex) * 4;
@@ -6087,7 +6086,7 @@ static void call_b_left_ability_handler(u32 tableOffset, u32 handler, u32 attack
 
 /* Run the handler for the AI's B+Left ability, picked by ability id from the jump table.
  * Whatever the handler leaves in the result registers is passed on to the caller. */
-static void dispatch_b_left_ability(u32 aiData) {
+void dispatch_b_left_ability(u32 aiData) {
     u32 tableOffset = LD8(aiData + oAIData_BLeftAbility) * 4;
     u32 handler = LD32(A_off_80117D4 + tableOffset);
 

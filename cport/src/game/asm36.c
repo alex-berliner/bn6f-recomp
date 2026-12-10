@@ -5669,11 +5669,12 @@ static inline call_PlaySoundEffect_result_folder_moveChipEntry call_PlaySoundEff
 }
 
 typedef struct { u32 r0, r4, r5, r6, r7; } call_sub_8134F40_result;
-/* register form: generated wrapper: battle_incHitCounter_8134F40 has no typed C interface yet */
+u32 bump_matching_slots(u32 key, u32 owner);
+/* register form: generated wrapper: battle_incHitCounter_8134F40 runs its typed function bump_matching_slots directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8134F40_result call_sub_8134F40(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(battle_incHitCounter_8134F40);
+    R0 = bump_matching_slots(R0, R5);
     return (call_sub_8134F40_result){ R0, R4, R5, R6, R7 };
 }
 
@@ -5704,19 +5705,21 @@ static inline call_e_recountChipCopies_result call_e_recountChipCopies(u32 r0) {
     return (call_e_recountChipCopies_result){ R0, R2, R5, R7 };
 }
 
-/* register form: generated wrapper: battleObject_releaseIfIdMatches_8134F88 has no typed C interface yet */
+void release_object_if_id_matches(u32 id, u32 obj);
+/* register form: generated wrapper: battleObject_releaseIfIdMatches_8134F88 runs its typed function release_object_if_id_matches directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_sub_8134F88(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(battleObject_releaseIfIdMatches_8134F88);
+    release_object_if_id_matches(R0, R5);
 }
 
 typedef struct { u32 r2, r5, r6, r7; } call_sub_8134FB0_result;
-/* register form: generated wrapper: sub_8134FB0 has no typed C interface yet */
+u32 update_status_bits(u32 key, u32 obj);
+/* register form: generated wrapper: sub_8134FB0 runs its typed function update_status_bits directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8134FB0_result call_sub_8134FB0(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_8134FB0);
+    R2 = update_status_bits(R0, R5);
     return (call_sub_8134FB0_result){ R2, R5, R6, R7 };
 }
 
@@ -5750,20 +5753,22 @@ static inline call_folder_chipMoveError_result call_folder_chipMoveError(u32 r0,
 }
 
 typedef struct { u32 r0, r1, r2; } call_sub_8135244_result;
-/* register form: generated wrapper: tickDualTimer_8135244 has no typed C interface yet */
+void tick_countdowns(u32 obj);
+/* register form: generated wrapper: tickDualTimer_8135244 runs its typed function tick_countdowns directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8135244_result call_sub_8135244(u32 r5) {
     R5 = r5;
-    GUEST_CALL(tickDualTimer_8135244);
+    tick_countdowns(R5);
     return (call_sub_8135244_result){ R0, R1, R2 };
 }
 
 typedef struct { u32 r2, r5; } call_battle_copyStateSlotsAndZeroNext_813527C_result;
-/* register form: generated wrapper: battle_copyStateSlotsAndZeroNext_813527C has no typed C interface yet */
+void copy_then_zero_fill(u32 src, u32 dst, u32 count);
+/* register form: generated wrapper: battle_copyStateSlotsAndZeroNext_813527C runs its typed function copy_then_zero_fill directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_copyStateSlotsAndZeroNext_813527C_result call_battle_copyStateSlotsAndZeroNext_813527C(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
-    GUEST_CALL(battle_copyStateSlotsAndZeroNext_813527C);
+    copy_then_zero_fill(R0, R1, R2);
     return (call_battle_copyStateSlotsAndZeroNext_813527C_result){ R2, R5 };
 }
 
@@ -5774,23 +5779,25 @@ static inline void call_chatbox_clampScrollToTextEnd_813525C(u32 r5) {
 }
 
 typedef struct { u32 r4; } call_folder_retargetIndex_result;
-/* register form: generated wrapper: folder_retargetIndex has no typed C interface yet */
+void folder_retarget_index(u32 obj, u32 new_index, u32 alt_index);
+/* register form: generated wrapper: folder_retargetIndex runs its typed function folder_retarget_index directly (the adapter's statements, no GUEST_CALL) */
 static inline call_folder_retargetIndex_result call_folder_retargetIndex(u32 r2, u32 r3, u32 r5) {
     R2 = r2;
     R3 = r3;
     R5 = r5;
-    GUEST_CALL(folder_retargetIndex);
+    folder_retarget_index(R5, R2, R3);
     return (call_folder_retargetIndex_result){ R4 };
 }
 
 typedef struct { u32 r4, r6; } call_folder_swapCursorIndex_result;
-/* register form: generated wrapper: folder_swapCursorIndex has no typed C interface yet */
+void folder_swap_cursor_value(u32 base, u32 selector, u32 valueA, u32 valueB);
+/* register form: generated wrapper: folder_swapCursorIndex runs its typed function folder_swap_cursor_value directly (the adapter's statements, no GUEST_CALL) */
 static inline call_folder_swapCursorIndex_result call_folder_swapCursorIndex(u32 r0, u32 r2, u32 r3, u32 r5) {
     R0 = r0;
     R2 = r2;
     R3 = r3;
     R5 = r5;
-    GUEST_CALL(folder_swapCursorIndex);
+    folder_swap_cursor_value(R5, R0, R2, R3);
     return (call_folder_swapCursorIndex_result){ R4, R6 };
 }
 
@@ -6095,7 +6102,7 @@ Next e_recountChipCopies(void) {
 /* Walks the slot table up to the owner's slot count, stopping at the first
  * unused slot. Each slot whose key matches has its hit counter incremented.
  * Returns 1 if any slot matched, else 0. */
-static u32 bump_matching_slots(u32 key, u32 owner) {
+u32 bump_matching_slots(u32 key, u32 owner) {
     u32 matched = 0;
     u32 slot_count = LD16(owner + OWNER_SLOT_COUNT_OFF);
     if (slot_count == 0)
@@ -6160,7 +6167,7 @@ static inline call_getStructFrom2008450_result call_getStructFrom2008450(u32 r0)
 /* Release a battle object if its id matches: take a pool slot, mark it,
  * clear the object's active flag and mark the object as released.
  * Does nothing if the id differs or no pool slot is available. */
-static void release_object_if_id_matches(u32 id, u32 obj) {
+void release_object_if_id_matches(u32 id, u32 obj) {
     if (id != LD16(obj + BATTLE_OBJ_ID))
         return;
 
@@ -6195,7 +6202,7 @@ static inline call_sub_8134FE0_result_sub_8134FB0 call_sub_8134FE0_sub_8134FB0(u
  * r0 for the mask, so the mask becomes the key for the next slot.
  * Then, unless the status word masked with 0x60 already equals 0x60, call
  * battleObject_resetSlotFieldsAndFlags_8134FE0. Returns r2: the last table offset, or the callee's r2 if called. */
-static u32 update_status_bits(u32 key, u32 obj) {
+u32 update_status_bits(u32 key, u32 obj) {
     u32 last_offset = 0;
 
     for (u32 slot = 0; slot < 2; slot++) {
@@ -6278,7 +6285,7 @@ Next battleObject_resetSlotFieldsAndFlags_8134FE0(void) {
  */
 #define FOLDER_INDEX_OFFSET 0x1C   /* obj+0x1C: current folder index (u16) */
 
-static void folder_retarget_index(u32 obj, u32 new_index, u32 alt_index) {
+void folder_retarget_index(u32 obj, u32 new_index, u32 alt_index) {
     u32 current = LD16(obj + FOLDER_INDEX_OFFSET);
 
     if (current == new_index) {
@@ -6300,7 +6307,7 @@ Next folder_retargetIndex(void) {
  * table indexed by selector. If the current value equals valueA it becomes
  * valueB, and if it equals valueB it becomes valueA. Otherwise nothing is
  * written. */
-static void folder_swap_cursor_value(u32 base, u32 selector, u32 valueA, u32 valueB) {
+void folder_swap_cursor_value(u32 base, u32 selector, u32 valueA, u32 valueB) {
     u32 field = LD32(A_off_8135078 + selector);
     u32 current = LD32(base + field);
 
@@ -6591,7 +6598,7 @@ Next folder_chipMoveError(void) {
 /* Counts down the 16-bit timer at +0x2A. Once it has reached zero, counts down
  * the timer at +0x2E instead, stopping at zero. Leaves the object's other
  * fields and the caller's r0-r2 untouched. */
-static void tick_countdowns(u32 obj) {
+void tick_countdowns(u32 obj) {
     u16 primary = LD16(obj + 0x2A);
     if (primary != 0) {
         ST16(obj + 0x2A, primary - 1);
@@ -6661,7 +6668,7 @@ static void zero_fill_by_eight_words(u32 addr, u32 size) {
 /* Copy 'count' slots of SLOT_SIZE bytes from src to dst, then zero-fill the
  * next slot at dst + count*SLOT_SIZE.  If count is zero, only the zero-fill
  * happens at dst (and r2/r3 are not written before the fill call). */
-static void copy_then_zero_fill(u32 src, u32 dst, u32 count) {
+void copy_then_zero_fill(u32 src, u32 dst, u32 count) {
     if (count != 0) {
         u32 total_bytes = count * SLOT_SIZE;
         copy_by_eight_words(src, dst, total_bytes);
@@ -6986,14 +6993,16 @@ static inline call_zeroFillVRAM_result call_zeroFillVRAM(void) {
     return (call_zeroFillVRAM_result){ R2, R3 };
 }
 
-/* register form: generated wrapper: ZeroFill_byte_3001960 has no typed C interface yet */
+void zero_fill_palette_3001960(void);
+/* register form: generated wrapper: ZeroFill_byte_3001960 runs its typed function zero_fill_palette_3001960 directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_ZeroFill_byte_3001960(void) {
-    GUEST_CALL(ZeroFill_byte_3001960);
+    zero_fill_palette_3001960();
 }
 
-/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
+void zero_fill_bg_tile_id_blocks(u32 toolkit);
+/* register form: generated wrapper: ZeroFillGFX30025c0 runs its typed function zero_fill_bg_tile_id_blocks directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_ZeroFillGFX30025c0(void) {
-    GUEST_CALL(ZeroFillGFX30025c0);
+    zero_fill_bg_tile_id_blocks(R10);
 }
 
 typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result;
@@ -7005,9 +7014,10 @@ static inline call_toolkit_applyOverlayPalette_80015FC_result call_toolkit_apply
 }
 
 typedef struct { u32 r2; } call_zeroFill_e2009740_result;
-/* register form: generated wrapper: zeroFill_e2009740 has no typed C interface yet */
+u32 zero_fill_toolkit_buffer(u32 toolkit);
+/* register form: generated wrapper: zeroFill_e2009740 runs its typed function zero_fill_toolkit_buffer directly (the adapter's statements, no GUEST_CALL) */
 static inline call_zeroFill_e2009740_result call_zeroFill_e2009740(void) {
-    GUEST_CALL(zeroFill_e2009740);
+    R2 = zero_fill_toolkit_buffer(R10);
     return (call_zeroFill_e2009740_result){ R2 };
 }
 
@@ -7061,9 +7071,10 @@ static inline void call_sub_813BAA8(void) {
     GUEST_CALL(sub_813BAA8);
 }
 
-/* register form: generated wrapper: battle_copyWorkBlockToBattleWork_813676C has no typed C interface yet */
+void copy_work_block(void);
+/* register form: generated wrapper: battle_copyWorkBlockToBattleWork_813676C runs its typed function copy_work_block directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_sub_813676C(void) {
-    GUEST_CALL(battle_copyWorkBlockToBattleWork_813676C);
+    copy_work_block();
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_813660C_result_battle_initNaviCustomizerScene_81356F4;
@@ -7075,17 +7086,19 @@ static inline call_sub_813660C_result_battle_initNaviCustomizerScene_81356F4 cal
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7; } call_navicust_drawBoardTilemap_result_battle_initNaviCustomizerScene_81356F4;
-/* register form: generated wrapper: navicust_drawBoardTilemap has no typed C interface yet */
+u32 draw_board_tilemap(u32 arg, u32 toolkit);
+/* register form: generated wrapper: navicust_drawBoardTilemap runs its typed function draw_board_tilemap directly (the adapter's statements, no GUEST_CALL) */
 static inline call_navicust_drawBoardTilemap_result_battle_initNaviCustomizerScene_81356F4 call_navicust_drawBoardTilemap_battle_initNaviCustomizerScene_81356F4(u32 r0) {
     R0 = r0;
-    GUEST_CALL(navicust_drawBoardTilemap);
+    R2 = draw_board_tilemap(R0, R10);
     return (call_navicust_drawBoardTilemap_result_battle_initNaviCustomizerScene_81356F4){ R2, R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: navicust_setObjPoseFromTable_81362F8 has no typed C interface yet */
+void set_pose_from_table(u32 obj);
+/* register form: generated wrapper: navicust_setObjPoseFromTable_81362F8 runs its typed function set_pose_from_table directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_sub_81362F8_battle_initNaviCustomizerScene_81356F4(u32 r5) {
     R5 = r5;
-    GUEST_CALL(navicust_setObjPoseFromTable_81362F8);
+    set_pose_from_table(R5);
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_navicust_giveKeyItem14C_result;
@@ -8791,7 +8804,7 @@ Next navicust_hasBoardJackInKeyItem(void) {
 /* ── navicust_setObjPoseFromTable_81362F8 ── */
 /* Look up a 2-byte entry in byte_8136310 using the byte at obj+0xF as the index,
  * and store its two bytes as halfwords at obj+0x28 and obj+0x2C. */
-static void set_pose_from_table(u32 obj) {
+void set_pose_from_table(u32 obj) {
     u32 table_index = LD8(obj + 0xF);
     u32 entry = A_byte_8136310 + table_index * 2;
     ST16(obj + 0x28, LD8(entry));
@@ -9412,7 +9425,7 @@ static inline call_CopyBytes_result_sub_813676C call_CopyBytes_sub_813676C(u32 r
 
 /* Copy 8 bytes from the save/work buffer at 0x2000090 into the battle
  * work area at 0x2022B70 (probably refreshing a small mirrored block). */
-static void copy_work_block(void) {
+void copy_work_block(void) {
     call_CopyBytes_sub_813676C(A_unk_2000090, A_eBattleState_TrackedObjectTags, 8);
 }
 

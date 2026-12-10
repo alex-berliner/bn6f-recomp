@@ -1716,26 +1716,30 @@ Next endSlipRunState_809DE30(void) {
 
 /* ── ow_initSlipRunDirs ── */
 /* Load the slip-run vectors for the player's facing direction into the player object.
- * Map groups from 0x80 upward use the table selected by the byte at eStruct2000aa0+3;
- * other groups use table 0. Each table entry is 12 bytes: facing*12 selects the entry,
+ * Map groups from 0x80 upward take the table-list offset from a byte of eStruct2000aa0;
+ * other groups use the first table. Each table entry is 12 bytes: facing*12 selects the entry,
  * and its second and third words are the two run vectors. */
-static void init_slip_run_dirs(u32 player, u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 table_index = 0;
-    if (LD8(game_state + oGameState_MapGroup) >= 0x80)
-        table_index = LD8(A_eStruct2000aa0 + 3);
+static void init_slip_run_dirs(u32 player) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 table_offset = 0;
+    if (LD8(game_state + oGameState_MapGroup) >= 0x80) {
+        u32 table_selector = A_eStruct2000aa0 + 3; /* byte 3: which slip-run table to use */
+        table_offset = LD8(table_selector);
+    }
 
     u32 facing = LD8(player + oOWPlayerObject_FacingDirection);
-    u32 table = LD32(A_off_809DE90 + table_index);
+    u32 table = LD32(A_off_809DE90 + table_offset);
     u32 entry = table + facing * 12;
 
-    ST32(player + oOWPlayerObject_Unk_38, LD32(entry + 4));
-    ST32(player + oOWPlayerObject_Unk_3c, LD32(entry + 8));
+    u32 first_vector = entry + 4;  /* second word of the entry */
+    u32 second_vector = entry + 8; /* third word of the entry */
+    ST32(player + oOWPlayerObject_Unk_38, LD32(first_vector));
+    ST32(player + oOWPlayerObject_Unk_3c, LD32(second_vector));
 }
 
 /* ow_initSlipRunDirs: inputs r5 (player object), r10 (toolkit); no outputs. */
 Next ow_initSlipRunDirs(void) {
-    init_slip_run_dirs(R5, R10);
+    init_slip_run_dirs(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2452,7 +2456,7 @@ Next owPlayer_clearInteractionLocked_809e23c(void) {
 /* ── owPlayer_enableWallCollision_809e248 ── */
 /* Mark the overworld player as wall-collidable.
  * toolkit is the game toolkit pointer; returns the player object pointer. */
-static u32 enable_player_wall_collision(u32 toolkit) {
+u32 enable_player_wall_collision(u32 toolkit) {
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
     ST8(playerObject + oOWPlayerObject_wallCollision_0c, TRUE);
@@ -2468,7 +2472,7 @@ Next owPlayer_enableWallCollision_809e248(void) {
 /* ── owPlayer_disableWallCollision_809e254 ── */
 /* Clear the wall-collision flag on the overworld player object.
  * Reached from the toolkit pointer; returns the player object pointer (left in r3). */
-static u32 owPlayer_clearWallCollision(u32 toolkit) {
+u32 owPlayer_clearWallCollision(u32 toolkit) {
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
     ST8(playerObject + oOWPlayerObject_wallCollision_0c, FALSE);
@@ -2601,7 +2605,7 @@ Next SetOWPlayerNaviColorShader(void) {
 /* ── ZeroOWPlayerNaviPaletteIndex ── */
 /* Store 0 as the overworld player's navi palette index (byte_2000AA5 in the engine struct).
  * Returns the engine struct address, which the original leaves in r3. */
-static u32 zero_ow_player_navi_palette_index(void) {
+u32 zero_ow_player_navi_palette_index(void) {
     u32 engine = A_eStruct2000aa0;
     ST8(engine + oS2000aa0_OWPlayerNaviPaletteIndex, 0);
     return engine;
@@ -2895,7 +2899,7 @@ Next sub_809E3AA(void) {
 /* Clears the eStruct2000aa0 state fields: one byte at +0xB and four halfwords at
  * +0xC, +0x10, +0x14 and +0x18. The original reloads r4-r7 from the stack on
  * return, so the registers are unchanged and nothing is returned. */
-static void reset_struct2000aa0_state(void) {
+void reset_struct2000aa0_state(void) {
     u32 state = A_eStruct2000aa0;
 
     ST8(state + 0xB, 0);

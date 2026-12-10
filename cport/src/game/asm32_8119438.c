@@ -1421,7 +1421,7 @@ static inline call_getStructFrom2008450_result_registry_setEntryStatusByKey_8119
 /* Store a status byte into the registry entry found by key. If the lookup
  * finds nothing (Z set), nothing is written. Otherwise the status is 1 when
  * the flag is zero and 0x23 when it is nonzero. */
-static void registry_set_entry_status(u32 key, u32 flag) {
+void registry_set_entry_status(u32 key, u32 flag) {
     call_getStructFrom2008450_result_registry_setEntryStatusByKey_8119C74 entry = call_getStructFrom2008450_registry_setEntryStatusByKey_8119C74(key);
     if (entry.z)
         return;
@@ -3947,7 +3947,7 @@ static inline call_getStructFrom2008450_result_sub_811B48C call_getStructFrom200
 
 /* Store a status byte at the struct address returned by getStructFrom2008450:
  * 0x23 if flag is nonzero, else 1. Does nothing when the lookup sets Z. */
-static void store_status_byte(u32 flag, u32 target) {
+void store_status_byte(u32 flag, u32 target) {
     call_getStructFrom2008450_result_sub_811B48C found = call_getStructFrom2008450_sub_811B48C(target);
     if (found.z)
         return;
@@ -4169,7 +4169,7 @@ static inline call_sprite_setCoordinates_result_sprite_setPositionByStructIndex_
  * arg0, arg1: the two coordinate values, passed through to sprite_setCoordinates.
  * structIndex: index looked up by getStructFrom2008450.
  * r5_entry: the caller's r5. The original's pop restores r5 on every path, so it is returned unchanged. */
-static u32 set_position_by_struct_index(u32 arg0, u32 arg1, u32 structIndex, u32 r5_entry) {
+u32 set_position_by_struct_index(u32 arg0, u32 arg1, u32 structIndex, u32 r5_entry) {
     call_getStructFrom2008450_result_sprite_setPositionByStructIndex_811BDFC found = call_getStructFrom2008450_sprite_setPositionByStructIndex_811BDFC(structIndex);
     if (found.z)
         return r5_entry;                 /* no struct at that index: nothing to do */
@@ -4443,7 +4443,7 @@ static inline call_getStructFrom2008450_result_sub_811BED4 call_getStructFrom200
 /* Mark the object's state byte (offset 0) from a lookup table keyed by its byte at offset 0xC.
  * Does nothing if getStructFrom2008450 finds no object (Z set).
  * enable_flag == 0 stores 1 unconditionally; otherwise stores 0x23 when the table entry is non-zero. */
-static void set_object_state_byte(u32 enable_flag, u32 object_id) {
+void set_object_state_byte(u32 enable_flag, u32 object_id) {
     call_getStructFrom2008450_result_sub_811BED4 found = call_getStructFrom2008450_sub_811BED4(object_id);
     if (found.z)
         return;

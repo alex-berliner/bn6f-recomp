@@ -1545,19 +1545,21 @@ Next ShopControl(void) {
 /* ── shop_initScreen_8046D4C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5; } call_packShopChipLists_8048DF8_result;
-/* register form: generated wrapper: packShopChipLists_8048DF8 has no typed C interface yet */
+void pack_shop_chip_lists(u32 shop_index, u32 dest1, u32 dest2, u32 toolkit);
+/* register form: generated wrapper: packShopChipLists_8048DF8 runs its typed function pack_shop_chip_lists directly (the adapter's statements, no GUEST_CALL) */
 static inline call_packShopChipLists_8048DF8_result call_packShopChipLists_8048DF8(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
-    GUEST_CALL(packShopChipLists_8048DF8);
+    pack_shop_chip_lists(R0, R1, R2, R10);
     return (call_packShopChipLists_8048DF8_result){ R5 };
 }
 
 typedef struct { u32 r5; } call_copyData_804747C_result;
-/* register form: generated wrapper: copyData_804747C has no typed C interface yet */
+void load_game_data(void);
+/* register form: generated wrapper: copyData_804747C runs its typed function load_game_data directly (the adapter's statements, no GUEST_CALL) */
 static inline call_copyData_804747C_result call_copyData_804747C(void) {
-    GUEST_CALL(copyData_804747C);
+    load_game_data();
     return (call_copyData_804747C_result){ R5 };
 }
 
@@ -1570,11 +1572,12 @@ static inline call_text_decompressMessageAssets_80471F8_result call_text_decompr
 }
 
 typedef struct { u32 r0, r5; } call_sub_8047B88_result_shop_initScreen_8046D4C;
-/* register form: generated wrapper: shop_buildFilteredList_8047B88 has no typed C interface yet */
+u32 build_shop_list(u32 target, u32 state_ptr, u32 toolkit_ptr);
+/* register form: generated wrapper: shop_buildFilteredList_8047B88 runs its typed function build_shop_list directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8047B88_result_shop_initScreen_8046D4C call_sub_8047B88_shop_initScreen_8046D4C(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(shop_buildFilteredList_8047B88);
+    R0 = build_shop_list(R0, R5, R10);
     return (call_sub_8047B88_result_shop_initScreen_8046D4C){ R0, R5 };
 }
 
@@ -1640,14 +1643,16 @@ static inline void call_SetRenderInfoLCDControl_shop_initScreen_8046D4C(u32 r0) 
     GUEST_CALL(SetRenderInfoLCDControl);
 }
 
-/* register form: generated wrapper: renderInfo_8001788 has no typed C interface yet */
+void clear_render_info(u32 toolkit);
+/* register form: generated wrapper: renderInfo_8001788 runs its typed function clear_render_info directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_renderInfo_8001788_shop_initScreen_8046D4C(void) {
-    GUEST_CALL(renderInfo_8001788);
+    clear_render_info(R10);
 }
 
-/* register form: generated wrapper: renderInfo_80017A0 has no typed C interface yet */
+void clear_render_mosaic_size(u32 toolkit);
+/* register form: generated wrapper: renderInfo_80017A0 runs its typed function clear_render_mosaic_size directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_renderInfo_80017A0_shop_initScreen_8046D4C(void) {
-    GUEST_CALL(renderInfo_80017A0);
+    clear_render_mosaic_size(R10);
 }
 
 /* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
@@ -1673,9 +1678,10 @@ static inline call_gameState_getProtectedBugfrags_803D0F4_result call_gameState_
 }
 
 typedef struct { u32 r0, r4, r5, r6, r7; } call_protectedZennyOrZero_803D06C_result;
-/* register form: generated wrapper: protectedZennyOrZero_803D06C has no typed C interface yet */
+u32 protected_zenny_or_zero(u32 zenny, u32 arg1, u32 toolkit);
+/* register form: generated wrapper: protectedZennyOrZero_803D06C runs its typed function protected_zenny_or_zero directly (the adapter's statements, no GUEST_CALL) */
 static inline call_protectedZennyOrZero_803D06C_result call_protectedZennyOrZero_803D06C(void) {
-    GUEST_CALL(protectedZennyOrZero_803D06C);
+    R0 = protected_zenny_or_zero(R0, R1, R10);
     return (call_protectedZennyOrZero_803D06C_result){ R0, R4, R5, R6, R7 };
 }
 
@@ -2946,7 +2952,7 @@ static void call_decomp_and_copy_data(u32 table_addr) {
  * run the per-object init pass, then walk the ROM data table at
  * off_8047494 to decompress and copy all static graphics and data.
  * All output registers and flags are set by the final callee. */
-static void load_game_data(void) {
+void load_game_data(void) {
     call_zero_fill_gfx();
     call_init_sub_8046664();
     call_decomp_and_copy_data(A_off_8047494);
@@ -3899,7 +3905,7 @@ static struct ShopBuildResult build_pet_navi_list(u32 mode_data, u32 target) {
 }
 
 /* Master entry: build a filtered shop item list into byte_2019A00. */
-static u32 build_shop_list(u32 target, u32 state_ptr, u32 toolkit_ptr) {
+u32 build_shop_list(u32 target, u32 state_ptr, u32 toolkit_ptr) {
     call_ZeroFillByWord_sub_8047B88(BYTE_2019A00, 0x80);
 
     u32 mode_data = LD32(state_ptr + 0x1C);
@@ -4478,7 +4484,7 @@ static void compact_chip_list(u32 list, u32 list_end) {
     }
 }
 
-static void pack_shop_chip_lists(u32 shop_index, u32 dest1, u32 dest2, u32 toolkit) {
+void pack_shop_chip_lists(u32 shop_index, u32 dest1, u32 dest2, u32 toolkit) {
     u32 entry_ptr = SHOP_TABLE_BASE + shop_index * SHOP_ENTRY_SIZE_packShopChipLists_8048DF8;
 
     u32 shop_type      = LD32(entry_ptr);
@@ -4571,7 +4577,7 @@ static inline call_shop_addItemStockEntry_result call_shop_addItemStockEntry(u32
  * left in it (the original's pop {pc} does not touch lr), so it must NOT be
  * overwritten with this function's own bl return address. r4-r7 are pushed
  * and popped untouched by the original and are preserved the same way. */
-static void add_stock_entry_kind4(void) {
+void add_stock_entry_kind4(void) {
     call_shop_addItemStockEntry(4u /* entry kind */, A_byte_8048BE4 /* item table */);
 }
 
@@ -4830,14 +4836,16 @@ static inline void call_SetRenderInfoLCDControl_sub_8049770(u32 r0) {
     GUEST_CALL(SetRenderInfoLCDControl);
 }
 
-/* register form: generated wrapper: renderInfo_8001788 has no typed C interface yet */
+void clear_render_info(u32 toolkit);
+/* register form: generated wrapper: renderInfo_8001788 runs its typed function clear_render_info directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_renderInfo_8001788(void) {
-    GUEST_CALL(renderInfo_8001788);
+    clear_render_info(R10);
 }
 
-/* register form: generated wrapper: renderInfo_80017A0 has no typed C interface yet */
+void clear_render_mosaic_size(u32 toolkit);
+/* register form: generated wrapper: renderInfo_80017A0 runs its typed function clear_render_mosaic_size directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_renderInfo_80017A0(void) {
-    GUEST_CALL(renderInfo_80017A0);
+    clear_render_mosaic_size(R10);
 }
 
 typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result;
@@ -4856,9 +4864,10 @@ static inline call_battle_resetEStructRecords_8046664_result call_battle_resetES
 }
 
 typedef struct { u32 r5; } call_copyData_8049A18_result;
-/* register form: generated wrapper: copyData_8049A18 has no typed C interface yet */
+u32 copy_init_data(u32 toolkit, u32 saved_r5);
+/* register form: generated wrapper: copyData_8049A18 runs its typed function copy_init_data directly (the adapter's statements, no GUEST_CALL) */
 static inline call_copyData_8049A18_result call_copyData_8049A18(void) {
-    GUEST_CALL(copyData_8049A18);
+    R5 = copy_init_data(R10, R5);
     return (call_copyData_8049A18_result){ R5 };
 }
 
@@ -4872,27 +4881,30 @@ static inline call_SetScreenFade_result_sub_8049770 call_SetScreenFade_sub_80497
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_803BEC0_result;
-/* register form: generated wrapper: chatbox_buildTextRecordTable_803BEC0 has no typed C interface yet */
+void build_text_records(void);
+/* register form: generated wrapper: chatbox_buildTextRecordTable_803BEC0 runs its typed function build_text_records directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_803BEC0_result call_sub_803BEC0(void) {
-    GUEST_CALL(chatbox_buildTextRecordTable_803BEC0);
+    build_text_records();
     return (call_sub_803BEC0_result){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r1, r2, r3, r5; } call_sub_8049CBC_result;
-/* register form: generated wrapper: sub_8049CBC has no typed C interface yet */
+void fill_block_status(u32 block);
+/* register form: generated wrapper: sub_8049CBC runs its typed function fill_block_status directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8049CBC_result call_sub_8049CBC(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8049CBC);
+    fill_block_status(R5);
     return (call_sub_8049CBC_result){ R1, R2, R3, R5 };
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_803A740_result;
-/* register form: generated wrapper: sub_803A740 has no typed C interface yet */
+void call_entries_4_to_9(u32 arg1, u32 arg2, u32 arg3);
+/* register form: generated wrapper: sub_803A740 runs its typed function call_entries_4_to_9 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_803A740_result call_sub_803A740(u32 r1, u32 r2, u32 r3) {
     R1 = r1;
     R2 = r2;
     R3 = r3;
-    GUEST_CALL(sub_803A740);
+    call_entries_4_to_9(R1, R2, R3);
     return (call_sub_803A740_result){ R5, R8, R9, R10, R11, R12 };
 }
 
@@ -5410,30 +5422,35 @@ static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
 }
 
 typedef struct { bool z, n; } call_sub_8049D42_result;
-/* register form: generated wrapper: sub_8049D42 has no typed C interface yet */
+u32 load_status_byte(void);
+/* register form: generated wrapper: sub_8049D42 runs its typed function load_status_byte directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8049D42_result call_sub_8049D42(void) {
-    GUEST_CALL(sub_8049D42);
+    R0 = load_status_byte();
+    SET_FLAGS_NZ(R0);
     return (call_sub_8049D42_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_8049D70_result;
-/* register form: generated wrapper: storeNextRngSeed_8049D70 has no typed C interface yet */
+void store_random_seed(void);
+/* register form: generated wrapper: storeNextRngSeed_8049D70 runs its typed function store_random_seed directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8049D70_result call_sub_8049D70(void) {
-    GUEST_CALL(storeNextRngSeed_8049D70);
+    store_random_seed();
     return (call_sub_8049D70_result){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_8049D4A_result;
-/* register form: generated wrapper: sub_8049D4A has no typed C interface yet */
+void copy_palette_slices_to_buffer(void);
+/* register form: generated wrapper: sub_8049D4A runs its typed function copy_palette_slices_to_buffer directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8049D4A_result call_sub_8049D4A(void) {
-    GUEST_CALL(sub_8049D4A);
+    copy_palette_slices_to_buffer();
     return (call_sub_8049D4A_result){ R2, R3, R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r1; } call_sub_8049D3A_result;
-/* register form: generated wrapper: sub_8049D3A has no typed C interface yet */
+u32 set_flag_byte_2001802(void);
+/* register form: generated wrapper: sub_8049D3A runs its typed function set_flag_byte_2001802 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8049D3A_result call_sub_8049D3A(void) {
-    GUEST_CALL(sub_8049D3A);
+    R1 = set_flag_byte_2001802();
     return (call_sub_8049D3A_result){ R1 };
 }
 
@@ -5463,16 +5480,18 @@ static inline call_zeroFillVRAM_result_chatbox_closeFadeHandler_80499CE call_zer
 }
 
 typedef struct { u32 r3; } call_ZeroFillGFX30025c0_result_chatbox_closeFadeHandler_80499CE;
-/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
+void zero_fill_bg_tile_id_blocks(u32 toolkit);
+/* register form: generated wrapper: ZeroFillGFX30025c0 runs its typed function zero_fill_bg_tile_id_blocks directly (the adapter's statements, no GUEST_CALL) */
 static inline call_ZeroFillGFX30025c0_result_chatbox_closeFadeHandler_80499CE call_ZeroFillGFX30025c0_chatbox_closeFadeHandler_80499CE(void) {
-    GUEST_CALL(ZeroFillGFX30025c0);
+    zero_fill_bg_tile_id_blocks(R10);
     return (call_ZeroFillGFX30025c0_result_chatbox_closeFadeHandler_80499CE){ R3 };
 }
 
 typedef struct { u32 r2, r3; } call_copyMemory_8001850_result_chatbox_closeFadeHandler_80499CE;
-/* register form: generated wrapper: copyMemory_8001850 has no typed C interface yet */
+void copy_init_data_blocks(void);
+/* register form: generated wrapper: copyMemory_8001850 runs its typed function copy_init_data_blocks directly (the adapter's statements, no GUEST_CALL) */
 static inline call_copyMemory_8001850_result_chatbox_closeFadeHandler_80499CE call_copyMemory_8001850_chatbox_closeFadeHandler_80499CE(void) {
-    GUEST_CALL(copyMemory_8001850);
+    copy_init_data_blocks();
     return (call_copyMemory_8001850_result_chatbox_closeFadeHandler_80499CE){ R2, R3 };
 }
 
@@ -5492,7 +5511,8 @@ static inline call_chatbox_8040818_result call_chatbox_8040818(void) {
 }
 
 typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_resetAndInitScene_result;
-/* register form: generated wrapper: battle_resetAndInitScene has no typed C interface yet */
+void reset_and_init_scene(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12);
+/* register form: generated wrapper: battle_resetAndInitScene runs its typed function reset_and_init_scene directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_resetAndInitScene_result call_battle_resetAndInitScene(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
     R5 = r5;
@@ -5501,15 +5521,16 @@ static inline call_battle_resetAndInitScene_result call_battle_resetAndInitScene
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(battle_resetAndInitScene);
+    reset_and_init_scene(R4, R5, R6, R7, R9, R11, R12);
     return (call_battle_resetAndInitScene_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_moduleInit_803A820_result_chatbox_closeFadeHandler_80499CE;
-/* register form: generated wrapper: battle_moduleInit_803A820 has no typed C interface yet */
+u32 battle_module_init(u32 module_state);
+/* register form: generated wrapper: battle_moduleInit_803A820 runs its typed function battle_module_init directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_moduleInit_803A820_result_chatbox_closeFadeHandler_80499CE call_battle_moduleInit_803A820_chatbox_closeFadeHandler_80499CE(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battle_moduleInit_803A820);
+    R0 = battle_module_init(R5);
     return (call_battle_moduleInit_803A820_result_chatbox_closeFadeHandler_80499CE){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -5619,7 +5640,7 @@ static void shrink_render_info(u32 render_info) {
 }
 
 /* Returns saved_r5 unchanged (the original restores it with pop). */
-static u32 copy_init_data(u32 toolkit, u32 saved_r5) {
+u32 copy_init_data(u32 toolkit, u32 saved_r5) {
     call_zeroFillVRAM();
     call_ZeroFillGFX30025c0();
     call_copyMemory_8001850();
@@ -5667,7 +5688,7 @@ static inline call_sub_803C132_result call_sub_803C132(u32 r0, u32 r1, u32 r5) {
  * (at +0x10 and +0x11). Each status comes from list_countEntriesToEndMarker_803C132.
  * The second status call takes the block pointer that the first call
  * left in r5, and each store uses the r5 that its own call returned. */
-static void fill_block_status(u32 block) {
+void fill_block_status(u32 block) {
     u32 shared_buf = A_word_2001800;
 
     call_CopyBytes_sub_8049CBC(shared_buf + 0x08, block + 0x30, 0x20);
@@ -5749,7 +5770,7 @@ Next chatbox_initTextLineBuffer_8049CF8(void) {
 /* ── sub_8049D3A ── */
 /* Set the byte at byte_2001802 to 1 (the game's flag byte, two bytes past word_2001800).
  * Returns the value written, which the caller reads back in r1. */
-static u32 set_flag_byte_2001802(void) {
+u32 set_flag_byte_2001802(void) {
     ST8(A_byte_2001802, 1);
     return 1;
 }
@@ -5762,7 +5783,7 @@ Next sub_8049D3A(void) {
 
 /* ── sub_8049D42 ── */
 /* Reads the byte at 0x2001802 (the byte at offset 2 of word_2001800). */
-static u32 load_status_byte(void) {
+u32 load_status_byte(void) {
     return LD8(A_byte_2001802);
 }
 
@@ -5787,7 +5808,7 @@ static inline call_CopyBytes_result_sub_8049D4A call_CopyBytes_sub_8049D4A(u32 r
 
 /* Copy two 32-byte palette slices from the source table into the staging buffer:
  * source +0x70 -> buffer +0x08, then source +0xD0 -> buffer +0x28. */
-static void copy_palette_slices_to_buffer(void) {
+void copy_palette_slices_to_buffer(void) {
     call_CopyBytes_sub_8049D4A(A_eS200A290 + 0x70, A_word_2001800 + 0x08, 0x20);
     call_CopyBytes_sub_8049D4A(A_eS200A290 + 0xD0, A_word_2001800 + 0x28, 0x20);
 }
@@ -5809,7 +5830,7 @@ static inline call_GetRNG_result_sub_8049D70 call_GetRNG_sub_8049D70(void) {
 
 /* Store the low 16 bits of a fresh RNG value to word_2001800.
  * The original leaves r4-r7 untouched, so nothing else is returned. */
-static void store_random_seed(void) {
+void store_random_seed(void) {
     u32 random_value = call_GetRNG_sub_8049D70().r0;   /* GetRNG: () -> r0 */
     ST16(A_word_2001800, (u16)random_value);
 }
@@ -6702,10 +6723,11 @@ static inline call_sub_804A9A0_result call_sub_804A9A0(u32 r5) {
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7; } call_menu_queueScrollKnob_804AA58_result_e_giveChipStep;
-/* register form: generated wrapper: menu_queueScrollKnob_804AA58 has no typed C interface yet */
+void queue_scroll_knob(u32 context);
+/* register form: generated wrapper: menu_queueScrollKnob_804AA58 runs its typed function queue_scroll_knob directly (the adapter's statements, no GUEST_CALL) */
 static inline call_menu_queueScrollKnob_804AA58_result_e_giveChipStep call_menu_queueScrollKnob_804AA58_e_giveChipStep(u32 r5) {
     R5 = r5;
-    GUEST_CALL(menu_queueScrollKnob_804AA58);
+    queue_scroll_knob(R5);
     return (call_menu_queueScrollKnob_804AA58_result_e_giveChipStep){ R2, R4, R5, R6, R7 };
 }
 
@@ -6729,9 +6751,10 @@ static inline void call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
 }
 
 typedef struct { u32 r3, r5; } call_next_exitToMap_811F728_result;
-/* register form: generated wrapper: next_exitToMap_811F728 has no typed C interface yet */
+void exit_to_map(u32 toolkit);
+/* register form: generated wrapper: next_exitToMap_811F728 runs its typed function exit_to_map directly (the adapter's statements, no GUEST_CALL) */
 static inline call_next_exitToMap_811F728_result call_next_exitToMap_811F728(void) {
-    GUEST_CALL(next_exitToMap_811F728);
+    exit_to_map(R10);
     return (call_next_exitToMap_811F728_result){ R3, R5 };
 }
 
@@ -6743,28 +6766,32 @@ static inline call_pack_addAllFolderChipsToPack_result call_pack_addAllFolderChi
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result;
-/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
+void init_effect_state(void);
+/* register form: generated wrapper: scenario_initEffectState_8003962 runs its typed function init_effect_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_scenario_initEffectState_8003962_result call_scenario_initEffectState_8003962(void) {
-    GUEST_CALL(scenario_initEffectState_8003962);
+    init_effect_state();
     return (call_scenario_initEffectState_8003962_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_zeroFill_8003AB2_result;
-/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
+void init_struct_2001010(void);
+/* register form: generated wrapper: zeroFill_8003AB2 runs its typed function init_struct_2001010 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2(void) {
-    GUEST_CALL(zeroFill_8003AB2);
+    init_struct_2001010();
     return (call_zeroFill_8003AB2_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: scenario_ClearEffectActiveFlag_800399A has no typed C interface yet */
+void clear_effect_active_flag(void);
+/* register form: generated wrapper: scenario_ClearEffectActiveFlag_800399A runs its typed function clear_effect_active_flag directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_scenario_ClearEffectActiveFlag_800399A(void) {
-    GUEST_CALL(scenario_ClearEffectActiveFlag_800399A);
+    clear_effect_active_flag();
 }
 
 typedef struct { u32 r1; } call_event_ackNewFlagByte_8003AEA_result;
-/* register form: generated wrapper: event_ackNewFlagByte_8003AEA has no typed C interface yet */
+u32 ack_new_flag_byte(void);
+/* register form: generated wrapper: event_ackNewFlagByte_8003AEA runs its typed function ack_new_flag_byte directly (the adapter's statements, no GUEST_CALL) */
 static inline call_event_ackNewFlagByte_8003AEA_result call_event_ackNewFlagByte_8003AEA(void) {
-    GUEST_CALL(event_ackNewFlagByte_8003AEA);
+    R1 = ack_new_flag_byte();
     return (call_event_ackNewFlagByte_8003AEA_result){ R1 };
 }
 
@@ -7220,7 +7247,7 @@ static inline call_object_queueOamEntryPacked_result call_object_queueOamEntryPa
 
 /* Queue the sprite for the menu's scroll bar knob. `context` is the caller's r5,
  * which the OAM queue routine reads. */
-static void queue_scroll_knob(u32 context) {
+void queue_scroll_knob(u32 context) {
     call_object_queueOamEntryPacked(SCROLL_KNOB_OAM_ARG0, SCROLL_KNOB_OAM_ARG1,
                                     SCROLL_KNOB_OAM_ARG2, SCROLL_KNOB_OAM_ARG3,
                                     context);

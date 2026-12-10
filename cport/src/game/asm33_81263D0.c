@@ -1399,12 +1399,13 @@ static inline call_object_setSpritePosition_8119BE8_result call_object_setSprite
 }
 
 typedef struct { u32 r5; } call_sprite_setPositionByStructIndex_811BDFC_result;
-/* register form: generated wrapper: sprite_setPositionByStructIndex_811BDFC has no typed C interface yet */
+u32 set_position_by_struct_index(u32 arg0, u32 arg1, u32 structIndex, u32 r5_entry);
+/* register form: generated wrapper: sprite_setPositionByStructIndex_811BDFC runs its typed function set_position_by_struct_index directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sprite_setPositionByStructIndex_811BDFC_result call_sprite_setPositionByStructIndex_811BDFC(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
-    GUEST_CALL(sprite_setPositionByStructIndex_811BDFC);
+    R5 = set_position_by_struct_index(R0, R1, R2, R5);
     return (call_sprite_setPositionByStructIndex_811BDFC_result){ R5 };
 }
 
@@ -1435,36 +1436,40 @@ static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32
 }
 
 typedef struct { u32 r0, r4; } call_sub_8123360_result;
-/* register form: generated wrapper: isPetNaviPresent_8123360 has no typed C interface yet */
+bool pet_navi_active(u32 toolkit);
+/* register form: generated wrapper: isPetNaviPresent_8123360 runs its typed function pet_navi_active directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8123360_result call_sub_8123360(void) {
-    GUEST_CALL(isPetNaviPresent_8123360);
+    R0 = pet_navi_active(R10);
     return (call_sub_8123360_result){ R0, R4 };
 }
 
 typedef struct { u32 r4, r5, r7; } call_registry_setEntryStatusByKey_8119C74_result;
-/* register form: generated wrapper: registry_setEntryStatusByKey_8119C74 has no typed C interface yet */
+void registry_set_entry_status(u32 key, u32 flag);
+/* register form: generated wrapper: registry_setEntryStatusByKey_8119C74 runs its typed function registry_set_entry_status directly (the adapter's statements, no GUEST_CALL) */
 static inline call_registry_setEntryStatusByKey_8119C74_result call_registry_setEntryStatusByKey_8119C74(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(registry_setEntryStatusByKey_8119C74);
+    registry_set_entry_status(R1, R0);
     return (call_registry_setEntryStatusByKey_8119C74_result){ R4, R5, R7 };
 }
 
 typedef struct { u32 r5, r7; } call_sub_811BED4_result;
-/* register form: generated wrapper: struct_setRecordStatusByKind_811BED4 has no typed C interface yet */
+void set_object_state_byte(u32 enable_flag, u32 object_id);
+/* register form: generated wrapper: struct_setRecordStatusByKind_811BED4 runs its typed function set_object_state_byte directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_811BED4_result call_sub_811BED4(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(struct_setRecordStatusByKind_811BED4);
+    set_object_state_byte(R0, R1);
     return (call_sub_811BED4_result){ R5, R7 };
 }
 
 typedef struct { u32 r5, r7; } call_sub_811B48C_result;
-/* register form: generated wrapper: sub_811B48C has no typed C interface yet */
+void store_status_byte(u32 flag, u32 target);
+/* register form: generated wrapper: sub_811B48C runs its typed function store_status_byte directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_811B48C_result call_sub_811B48C(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_811B48C);
+    store_status_byte(R0, R1);
     return (call_sub_811B48C_result){ R5, R7 };
 }
 
@@ -1476,7 +1481,8 @@ static inline call_battle_updateEStructSprites_80465F8_result_battle_petNaviDisp
 }
 
 typedef struct { u32 r5, r7; } call_scoreboard_buildScoreBcdTilemap_8120900_result;
-/* register form: generated wrapper: scoreboard_buildScoreBcdTilemap_8120900 has no typed C interface yet */
+void build_bcd_tilemap(u32 tile_map, u32 val1, u32 val2, u32 base_id, u32 bg_j, u32 bg_i);
+/* register form: generated wrapper: scoreboard_buildScoreBcdTilemap_8120900 runs its typed function build_bcd_tilemap directly (the adapter's statements, no GUEST_CALL) */
 static inline call_scoreboard_buildScoreBcdTilemap_8120900_result call_scoreboard_buildScoreBcdTilemap_8120900(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
     R0 = r0;
     R1 = r1;
@@ -1484,7 +1490,7 @@ static inline call_scoreboard_buildScoreBcdTilemap_8120900_result call_scoreboar
     R3 = r3;
     R4 = r4;
     R6 = r6;
-    GUEST_CALL(scoreboard_buildScoreBcdTilemap_8120900);
+    build_bcd_tilemap(R0, R1, R2, R3, R4, R6);
     return (call_scoreboard_buildScoreBcdTilemap_8120900_result){ R5, R7 };
 }
 
@@ -7629,7 +7635,7 @@ static inline call_battleObject_advanceChipAnimFrames_812B318_result_sub_81298F8
 /* Advance the object's chip animation by 3 frames. While that is still
  * running (non-zero result), leave the object alone. Once it finishes,
  * reset the object's animation and state fields. */
-static void finish_chip_anim_and_reset_state(u32 battleObject) {
+void finish_chip_anim_and_reset_state(u32 battleObject) {
     if (call_battleObject_advanceChipAnimFrames_812B318_sub_81298F8(3, battleObject).r0 != 0)
         return;
 
@@ -7991,10 +7997,11 @@ Next battleObject_handleSubMenuInput_81299B0(void) {
 /* ── sub_8129A20 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6; } call_sub_81298F8_result;
-/* register form: generated wrapper: sub_81298F8 has no typed C interface yet */
+void finish_chip_anim_and_reset_state(u32 battleObject);
+/* register form: generated wrapper: sub_81298F8 runs its typed function finish_chip_anim_and_reset_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_81298F8_result call_sub_81298F8(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_81298F8);
+    finish_chip_anim_and_reset_state(R5);
     return (call_sub_81298F8_result){ R4, R5, R6 };
 }
 

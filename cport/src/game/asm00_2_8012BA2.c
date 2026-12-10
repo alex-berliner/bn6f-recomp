@@ -1628,7 +1628,7 @@ static inline call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsByte call_Get
 
 /* Returns one byte of a Navi's stats block: the byte at `offset` within the
  * stats struct for `alliance`. */
-static u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset) {
+u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset) {
     u32 stats_addr = call_GetBattleNaviStatsAddr_GetBattleNaviStatsByte(alliance).r0;
     return LD8(stats_addr + offset);
 }
@@ -2422,7 +2422,7 @@ static inline call_SetBattleNaviStatsByte_AllianceFromBattleObject_result call_S
 
 /* Adds the collision amount to the battle object's alliance, capped at ALLIANCE_MAX.
  * Only alliance-chip effects (kind 0x18 or 0x19) apply. */
-static void apply_chip_alliance_effect(u32 battle_object) {
+void apply_chip_alliance_effect(u32 battle_object) {
     u32 collision = LD32(battle_object + oBattleObject_CollisionDataPtr);
     u32 effect_kind = LD8(collision + COLLISION_EFFECT_KIND);
 
@@ -2898,7 +2898,7 @@ static void dispatch_damage_handler(u32 handler_index) {
 
 /* If this navi dealt panel damage this hit, run its per-team damage handler
  * (and stamp the AI "did damage" latch). Called once per successful hit. */
-static void handle_panel_damage(u32 obj) {
+void handle_panel_damage(u32 obj) {
     /* Bit 0x104 in object_getFlag2 marks "this object can be damaged". */
     if (!(object_getFlag2_g(obj) & 0x104))
         return;
@@ -3605,7 +3605,7 @@ static inline call_object_setFlag2_result call_object_setFlag2(u32 r0, u32 r5) {
 
 /* Returns the r2 to output: object_setFlag2's result if the flag was set,
  * otherwise r2_in unchanged. */
-static u32 check_anger_trigger(u32 battle_object, u32 r2_in) {
+u32 check_anger_trigger(u32 battle_object, u32 r2_in) {
     if (call_GetBattleMode_battleObject_checkAngerTrigger_80142DC() == ANGER_SKIP_BATTLE_MODE)
         return r2_in;
 
@@ -3930,7 +3930,7 @@ static inline void call_battle_clearAIDataField4c_8014424(u32 r5) {
  * or clears the AI data field if they don't. */
 #define AI_FLAG_MASK 0xC00
 
-static void run_object_ai(u32 object) {
+void run_object_ai(u32 object) {
     /* Z clear means time is stopped (same convention as TestEventFlag). */
     if (!call_battle_isTimeStop_battle_runObjectAI_80143FC().z)
         return;
@@ -8592,7 +8592,7 @@ static inline call_possiblyGetBattleEmotion_8015B64_result call_possiblyGetBattl
 
 /* Forwards the alliance flag to possiblyGetBattleEmotion_8015B64. That callee
  * leaves its results (r0-r6) in the guest registers, so nothing is computed here. */
-static void forward_battle_emotion(u32 alliance) {
+void forward_battle_emotion(u32 alliance) {
     call_possiblyGetBattleEmotion_8015B64(alliance);
 }
 

@@ -2155,34 +2155,39 @@ static inline call_IsCutsceneScriptNonNull_result_cutscene_8034BB8 call_IsCutsce
 }
 
 typedef struct { u32 r2, r8, r9, r10, r11; } call_RunContinuousMapScript_result;
-/* register form: generated wrapper: RunContinuousMapScript has no typed C interface yet */
+void run_continuous_script_loop(void);
+/* register form: generated wrapper: RunContinuousMapScript runs its typed function run_continuous_script_loop directly (the adapter's statements, no GUEST_CALL) */
 static inline call_RunContinuousMapScript_result call_RunContinuousMapScript(u32 r2, u32 r8, u32 r9, u32 r11) {
     R2 = r2;
     R8 = r8;
     R9 = r9;
     R11 = r11;
-    GUEST_CALL(RunContinuousMapScript);
+    run_continuous_script_loop();
     return (call_RunContinuousMapScript_result){ R2, R8, R9, R10, R11 };
 }
 
 typedef struct { u32 r2, r10; } call_overworldCoordInteractionUpdate_809C968_result;
-/* register form: generated wrapper: overworldCoordInteractionUpdate_809C968 has no typed C interface yet */
+u32 overworld_coord_interaction_update(u32 toolkit, u32 r2);
+/* register form: generated wrapper: overworldCoordInteractionUpdate_809C968 runs its typed function overworld_coord_interaction_update directly (the adapter's statements, no GUEST_CALL) */
 static inline call_overworldCoordInteractionUpdate_809C968_result call_overworldCoordInteractionUpdate_809C968(void) {
-    GUEST_CALL(overworldCoordInteractionUpdate_809C968);
+    R2 = overworld_coord_interaction_update(R10, R2);
     return (call_overworldCoordInteractionUpdate_809C968_result){ R2, R10 };
 }
 
 typedef struct { u32 r1, r3; bool z, n; } call_playerAdvanceForwardCheck_8034C6E_result;
-/* register form: generated wrapper: playerAdvanceForwardCheck_8034C6E has no typed C interface yet */
+u32 can_player_advance_forward(void);
+/* register form: generated wrapper: playerAdvanceForwardCheck_8034C6E runs its typed function can_player_advance_forward directly (the adapter's statements, no GUEST_CALL) */
 static inline call_playerAdvanceForwardCheck_8034C6E_result call_playerAdvanceForwardCheck_8034C6E(void) {
-    GUEST_CALL(playerAdvanceForwardCheck_8034C6E);
+    R0 = can_player_advance_forward();
+    SET_FLAGS_NZ(R0);
     return (call_playerAdvanceForwardCheck_8034C6E_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 typedef struct { u32 r2; } call_HandleCoordinateInteractionCutscene_result;
-/* register form: generated wrapper: HandleCoordinateInteractionCutscene has no typed C interface yet */
+void handle_coordinate_interaction_cutscene(u32 toolkit);
+/* register form: generated wrapper: HandleCoordinateInteractionCutscene runs its typed function handle_coordinate_interaction_cutscene directly (the adapter's statements, no GUEST_CALL) */
 static inline call_HandleCoordinateInteractionCutscene_result call_HandleCoordinateInteractionCutscene(void) {
-    GUEST_CALL(HandleCoordinateInteractionCutscene);
+    handle_coordinate_interaction_cutscene(R10);
     return (call_HandleCoordinateInteractionCutscene_result){ R2 };
 }
 
@@ -2194,9 +2199,10 @@ static inline call_maybeStartEntranceCutscene_8034F68_result call_maybeStartEntr
 }
 
 typedef struct { u32 r2; } call_npc_80350BC_result;
-/* register form: generated wrapper: npc_80350BC has no typed C interface yet */
+void npc_trigger_cutscenes(u32 toolkit);
+/* register form: generated wrapper: npc_80350BC runs its typed function npc_trigger_cutscenes directly (the adapter's statements, no GUEST_CALL) */
 static inline call_npc_80350BC_result call_npc_80350BC(void) {
-    GUEST_CALL(npc_80350BC);
+    npc_trigger_cutscenes(R10);
     return (call_npc_80350BC_result){ R2 };
 }
 
@@ -2215,16 +2221,18 @@ static inline call_cutscene_tryJackInOrJackOut_8034CB6_result call_cutscene_tryJ
 }
 
 typedef struct { u32 r2; } call_cutscene_tryStartLMessageCutscene_8034D7C_result;
-/* register form: generated wrapper: cutscene_tryStartLMessageCutscene_8034D7C has no typed C interface yet */
+u32 try_start_l_message_cutscene(u32 toolkit);
+/* register form: generated wrapper: cutscene_tryStartLMessageCutscene_8034D7C runs its typed function try_start_l_message_cutscene directly (the adapter's statements, no GUEST_CALL) */
 static inline call_cutscene_tryStartLMessageCutscene_8034D7C_result call_cutscene_tryStartLMessageCutscene_8034D7C(void) {
-    GUEST_CALL(cutscene_tryStartLMessageCutscene_8034D7C);
+    R2 = try_start_l_message_cutscene(R10);
     return (call_cutscene_tryStartLMessageCutscene_8034D7C_result){ R2 };
 }
 
 typedef struct { u32 r2, r8, r9, r10, r11; } call_ghostNaviCheck_8035274_result;
-/* register form: generated wrapper: ghostNaviCheck_8035274 has no typed C interface yet */
+void ghost_navi_check(u32 toolkit);
+/* register form: generated wrapper: ghostNaviCheck_8035274 runs its typed function ghost_navi_check directly (the adapter's statements, no GUEST_CALL) */
 static inline call_ghostNaviCheck_8035274_result call_ghostNaviCheck_8035274(void) {
-    GUEST_CALL(ghostNaviCheck_8035274);
+    ghost_navi_check(R10);
     return (call_ghostNaviCheck_8035274_result){ R2, R8, R9, R10, R11 };
 }
 
@@ -2250,13 +2258,14 @@ static inline call_tryStartBbsGuiCutscene_809CF2C_result call_tryStartBbsGuiCuts
 }
 
 typedef struct { u32 r1, r2, r3, r9, r10, r11; } call_RunSecondaryContinuousMapScript_result;
-/* register form: generated wrapper: RunSecondaryContinuousMapScript has no typed C interface yet */
+void run_secondary_continuous_map_script_body(void);
+/* register form: generated wrapper: RunSecondaryContinuousMapScript runs its typed function run_secondary_continuous_map_script_body directly (the adapter's statements, no GUEST_CALL) */
 static inline call_RunSecondaryContinuousMapScript_result call_RunSecondaryContinuousMapScript(u32 r2, u32 r8, u32 r9, u32 r11) {
     R2 = r2;
     R8 = r8;
     R9 = r9;
     R11 = r11;
-    GUEST_CALL(RunSecondaryContinuousMapScript);
+    run_secondary_continuous_map_script_body();
     return (call_RunSecondaryContinuousMapScript_result){ R1, R2, R3, R9, R10, R11 };
 }
 
@@ -2458,7 +2467,7 @@ static bool cutscene_script_present(void) {
 
 /* Return 1 if all conditions for player forward-advance are met:
  * screen fade active, advance flag clear, no blocking state. */
-static u32 can_player_advance_forward(void) {
+u32 can_player_advance_forward(void) {
     if (!screen_fade_active_sub_8034C6E())
         return 0;
     /* EVENT_1717_PLAYER_ADVANCE_FORWARD: page 0x17, bit 0x17 */
@@ -2721,7 +2730,7 @@ static inline call_StartCutscene_result_cutscene_tryStartLMessageCutscene_8034D7
  * set), the original leaves r2 as that callee wrote it. The generated wrappers do not
  * return r2, so those paths return 0 here. Verify them against the original on real states.
  */
-static u32 try_start_l_message_cutscene(u32 toolkit) {
+u32 try_start_l_message_cutscene(u32 toolkit) {
     /* beq: IsNotSlip reported slipping or in a cutscene */
     if (call_IsNotSlipRunningAndNotInCutscene_cutscene_tryStartLMessageCutscene_8034D7C().z)
         return 0;
@@ -2875,7 +2884,7 @@ static void start_cutscene_HandleCoordinateInteractionCutscene(u32 script, u32 p
  * standing on.  Interaction value 0 means "none"; 0xF0-0xFF are the sixteen ordinary
  * slots of the current map (each guarded by a one-shot event flag), and Graveyard 2
  * additionally has sixteen extra slots at 0x60-0x6F. */
-static void handle_coordinate_interaction_cutscene(u32 toolkit) {
+void handle_coordinate_interaction_cutscene(u32 toolkit) {
     if (!not_slipping_and_not_in_cutscene())
         return;
 
@@ -3044,7 +3053,7 @@ static bool map_changed_since_last(u32 game_state) {
 
 /* Starts the on-map-enter cutscene after a jack-in, if conditions allow.
  * The three jack-in flags are cleared on every path. */
-static void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit) {
+void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
 
     /* Start only if the map changed, EVENT_1703 is clear and no cutscene is running.
@@ -3276,7 +3285,7 @@ static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImm
 /* Starts a cutscene for the NPC on the current map, based on event flags 170A and 170B.
  * Only runs on map groups >= 0x80, and only when the slip/cutscene check passes.
  * Returns nothing: the original's r0 result is clobbered and not part of the contract. */
-static void npc_trigger_cutscenes(u32 toolkit) {
+void npc_trigger_cutscenes(u32 toolkit) {
     u8 map_group = LD8(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_MapGroup);
     if (map_group < 0x80)
         return;
@@ -3619,7 +3628,7 @@ static void start_cutscene(u32 script, u32 param) {
 /* If the player stands on a ghost Navi coordinate trigger in a high map
  * group (>= 0x80), that ghost's encounter flag is set and its "already
  * beaten" flag is clear, start the ghost Navi cutscene for that map. */
-static void ghost_navi_check(u32 toolkit) {
+void ghost_navi_check(u32 toolkit) {
     /* Only act while the player has normal overworld control. */
     if (!no_slip_or_cutscene_running())
         return;
@@ -3688,72 +3697,42 @@ Next initGameProgressBuffer_803532c(void) {
 }
 
 /* ── loadGameProgressFromGameProgressBuffer_8035354 ── */
-/* Load one byte of game-progress data from the save buffer into the live game state.
- * r0 selects the byte within gameProgressBuffer, r10 holds the toolkit pointer.
- * The original saves/restores r4-r7, so they are passed through unchanged. */
-typedef struct { u32 r4, r5, r6, r7; } PreservedRegs;
-
-static PreservedRegs copy_game_progress_byte(u32 slot, u32 toolkit,
-                                             u32 r4, u32 r5, u32 r6, u32 r7) {
-    u32 src = A_gameProgressBuffer_20010f0 + slot;
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+/* Copy one byte of game-progress data from the save buffer into the live GameState.
+ * save_offset selects the byte within gameProgressBuffer. */
+static void copy_game_progress_byte(u32 save_offset) {
+    u32 src = A_gameProgressBuffer_20010f0 + save_offset;
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
 
     ST8(gameState + oGameState_GameProgress, LD8(src));
-
-    PreservedRegs out = { r4, r5, r6, r7 };
-    return out;
 }
 
-/* sub_8035354(r0 = buffer slot, r10 = toolkit, lr = return address)
- * -> r4-r7 unchanged */
+/* Load one byte of game-progress data from the save buffer into the live game state.
+ * The callee-saved registers are never written, so they pass through unchanged. */
 Next loadGameProgressFromGameProgressBuffer_8035354(void) {
-    PreservedRegs out = copy_game_progress_byte(R0, R10, R4, R5, R6, R7);
-    R4 = out.r4;
-    R5 = out.r5;
-    R6 = out.r6;
-    R7 = out.r7;
+    copy_game_progress_byte(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── storeGameProgressToGameProgressBuffer_8035364 ── */
-/* Saved-register pass-through: the original pushes r4-r7 and pops them back,
- * so every one of them leaves the function exactly as it entered. */
-typedef struct {
-    u32 r4, r5, r6, r7;
-} SavedRegs_storeGameProgressToGameProgressBuffer_8035364;
-
 /* Copy the game's current progress byte into gameProgressBuffer[slot] and
  * then reset the live progress value to 0xFF ("nothing to save").
- *   slot     - r0: byte offset selecting the entry in the progress buffer
- *   toolkit  - r10: global toolkit pointer (holds the game-state pointer) */
-static SavedRegs_storeGameProgressToGameProgressBuffer_8035364 store_game_progress(u32 slot, u32 toolkit, u32 r4, u32 r5, u32 r6, u32 r7) {
-    SavedRegs_storeGameProgressToGameProgressBuffer_8035364 out;
-    out.r4 = r4;
-    out.r5 = r5;
-    out.r6 = r6;
-    out.r7 = r7;
-
+ *   slot - byte offset selecting the entry in the progress buffer */
+static void store_game_progress(u32 slot) {
     u32 bufferEntry = A_gameProgressBuffer_20010f0 + slot;
-    u32 gameState   = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 gameState   = LD32(A_eToolkit + oToolkit_GameStatePtr);
 
     /* Archive the current progress byte ... */
     ST8(bufferEntry, LD8(gameState + oGameState_GameProgress));
     /* ... and clear the live value so it is not archived twice. */
     ST8(gameState + oGameState_GameProgress, 0xFF);
-
-    return out;
 }
 
 /* storeGameProgressToGameProgressBuffer_8035364
- *   inputs:  r0 = buffer slot, r10 = toolkit pointer
- *   outputs: r4-r7 unchanged (the original saves/restores them)
- *   clobbers (unused by callers): nz c v r0 */
+ *   inputs:  slot in R0
+ *   outputs: none; the saved-register pass-through is automatic, so the
+ *            adapter does not need to restore the other registers */
 Next storeGameProgressToGameProgressBuffer_8035364(void) {
-    SavedRegs_storeGameProgressToGameProgressBuffer_8035364 out = store_game_progress(R0, R10, R4, R5, R6, R7);
-    R4 = out.r4;
-    R5 = out.r5;
-    R6 = out.r6;
-    R7 = out.r7;
+    store_game_progress(R0);
     RETURN_TO_CALLER();
 }
 

@@ -18,25 +18,29 @@ static inline void call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_808FA7C_result;
-/* register form: generated wrapper: thunk_tailLoc808FA90_r0eq0_808FA7C has no typed C interface yet */
+void tail_call_loc_808FA90(void);
+/* register form: generated wrapper: thunk_tailLoc808FA90_r0eq0_808FA7C runs its typed function tail_call_loc_808FA90 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_808FA7C_result call_sub_808FA7C(u32 r4, u32 r5, u32 r6, u32 r7) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(thunk_tailLoc808FA90_r0eq0_808FA7C);
+    tail_call_loc_808FA90();
     return (call_sub_808FA7C_result){ R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: owPlayer_disableWallCollision_809e254 has no typed C interface yet */
+u32 owPlayer_clearWallCollision(u32 toolkit);
+/* register form: generated wrapper: owPlayer_disableWallCollision_809e254 runs its typed function owPlayer_clearWallCollision directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_owPlayer_disableWallCollision_809e254(void) {
-    GUEST_CALL(owPlayer_disableWallCollision_809e254);
+    R3 = owPlayer_clearWallCollision(R10);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool z, n; } call_owPlayer_stepTowardTarget_result;
-/* register form: generated wrapper: owPlayer_stepTowardTarget has no typed C interface yet */
+u32 ow_player_step_toward_target(void);
+/* register form: generated wrapper: owPlayer_stepTowardTarget runs its typed function ow_player_step_toward_target directly (the adapter's statements, no GUEST_CALL) */
 static inline call_owPlayer_stepTowardTarget_result call_owPlayer_stepTowardTarget(void) {
-    GUEST_CALL(owPlayer_stepTowardTarget);
+    R0 = ow_player_step_toward_target();
+    SET_FLAGS_NZ(R0);
     return (call_owPlayer_stepTowardTarget_result){ R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
@@ -51,9 +55,10 @@ static inline call_sub_808FA84_result call_sub_808FA84(u32 r4, u32 r5, u32 r6, u
     return (call_sub_808FA84_result){ R4, R5 };
 }
 
-/* register form: generated wrapper: ZeroOWPlayerNaviPaletteIndex has no typed C interface yet */
+u32 zero_ow_player_navi_palette_index(void);
+/* register form: generated wrapper: ZeroOWPlayerNaviPaletteIndex runs its typed function zero_ow_player_navi_palette_index directly (the adapter's statements, no GUEST_CALL) */
 static inline void call_ZeroOWPlayerNaviPaletteIndex(void) {
-    GUEST_CALL(ZeroOWPlayerNaviPaletteIndex);
+    R3 = zero_ow_player_navi_palette_index();
 }
 
 typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_ow_spawnMapObject1b_result;
@@ -72,16 +77,18 @@ static inline call_ow_seatPlayerForBusRide_result call_ow_seatPlayerForBusRide(v
 }
 
 typedef struct { u32 r3; } call_owPlayer_enableWallCollision_809e248_result;
-/* register form: generated wrapper: owPlayer_enableWallCollision_809e248 has no typed C interface yet */
+u32 enable_player_wall_collision(u32 toolkit);
+/* register form: generated wrapper: owPlayer_enableWallCollision_809e248 runs its typed function enable_player_wall_collision directly (the adapter's statements, no GUEST_CALL) */
 static inline call_owPlayer_enableWallCollision_809e248_result call_owPlayer_enableWallCollision_809e248(void) {
-    GUEST_CALL(owPlayer_enableWallCollision_809e248);
+    R3 = enable_player_wall_collision(R10);
     return (call_owPlayer_enableWallCollision_809e248_result){ R3 };
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_resetStruct2000aa0State_809E3B2_result;
-/* register form: generated wrapper: resetStruct2000aa0State_809E3B2 has no typed C interface yet */
+void reset_struct2000aa0_state(void);
+/* register form: generated wrapper: resetStruct2000aa0State_809E3B2 runs its typed function reset_struct2000aa0_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_resetStruct2000aa0State_809E3B2_result call_resetStruct2000aa0State_809E3B2(void) {
-    GUEST_CALL(resetStruct2000aa0State_809E3B2);
+    reset_struct2000aa0_state();
     return (call_resetStruct2000aa0State_809E3B2_result){ R4, R5, R6, R7 };
 }
 
@@ -409,7 +416,7 @@ static u32 step_axis_toward(u32 pos, u32 target, bool *stepped) {
 
 /* Steps the player's coordinates toward the target record at A_owPlayerStatePtr_808F5D4, then
  * writes them back. Returns 1 if either axis moved, else 0. */
-static u32 ow_player_step_toward_target(void) {
+u32 ow_player_step_toward_target(void) {
     /* The turn routine's r4/r5 results are not used: the original keeps its own
      * moved flag (starting at 0) and the object pointer loaded before the call. */
     u32 obj = LD32(A_owPlayerStatePtr_808F5D4);
@@ -532,7 +539,7 @@ Next owPlayer_turnTowardTarget_808FA38(void) {
  * guest stack because the tail callee pops it with pop {r4-r7,pc}, and the
  * transfer happens through the guest code address 0x0808FA90, for which no
  * wrapper is generated. */
-static void tail_call_loc_808FA90(void) {
+void tail_call_loc_808FA90(void) {
     /* push {r4-r7,lr} */
     SP -= 20;
     ST32(SP, R4);

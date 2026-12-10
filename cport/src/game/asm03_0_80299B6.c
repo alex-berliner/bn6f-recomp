@@ -6022,7 +6022,7 @@ static void clear_collision_damage(u32 c) {
          LD32(c + oCollisionData_ObjectFlags2) & ~MASK_OBJ_FLAGS2_CLR);
 }
 
-static void hive_block(u32 object) {
+void hive_block(u32 object) {
     u32 c = LD32(object + oBattleObject_CollisionDataPtr);
 
     /* --- Hive-up path: riskyhoney panel -- */
@@ -6142,7 +6142,7 @@ static void play_sound_effect(u32 effect_id) {
 /* Handle the "impact" reaction for a battle object: if the impact flag in its
  * collision data is set, look up its alliance in the table; if an entry is
  * found, apply the impact effect and play the impact sound. */
-static void handle_battle_object_impact(u32 battle_object) {
+void handle_battle_object_impact(u32 battle_object) {
     if (!has_impact_flag(battle_object))
         return;
 
@@ -6328,7 +6328,7 @@ static void call_custom_step(u32 handler, u32 step, u32 state, u32 work) {
 
 /* Run one tick of the player AI's custom state: set it up on first use,
  * then run the handler for the current step. */
-static void tick_player_custom_state(u32 object) {
+void tick_player_custom_state(u32 object) {
     u32 state = LD32(object + oBattleObject_AIDataPtr) + AI_CUSTOM_STATE_OFFSET;
     u32 work = LD32(object + oBattleObject_AIDataPtr) + AI_CUSTOM_WORK_OFFSET;
 
@@ -7164,7 +7164,7 @@ static void call_battle_setFlags(u32 flags) {
     GUEST_CALL(battle_setFlags);
 }
 
-static void maybe_set_battle_flag_0x40(void) {
+void maybe_set_battle_flag_0x40(void) {
     /* Skip when the current mode disallows it. */
     u32 mode = call_GetBattleMode();
     if (mode == 1 || mode == 7 || mode == 9 || mode == 6)
@@ -7229,7 +7229,7 @@ static inline call_SetCustGauge_result call_SetCustGauge(u32 r0) {
  * The flags from SetCustGauge (and from the flag test on the early path) reach the
  * caller through the wrapper calls, so the adapter does not set them. */
 
-static void update_cust_gauge_from_ai(u32 toolkit) {
+void update_cust_gauge_from_ai(u32 toolkit) {
     if (call_TestBattleFlag_0x40_battle_updateCustGaugeFromAI_802E156().z)   /* beq: Z set means the flag is clear */
         return;
 
@@ -7402,7 +7402,7 @@ static void post_invulnerability_update(void) {
  *                       halfword timer with 0x1E0 (480), make the object
  *                       invulnerable indefinitely, then the follow-up update.
  * Both bits are checked even if the first one already fired. */
-static void handle_ai_data_flag_triggers(u32 object) {
+void handle_ai_data_flag_triggers(u32 object) {
     u32 entry = alliance_entry_ptr(LD8(object + oBattleObject_Alliance));
 
     if (ai_data_flags() & AIDATA_FLAG_TIMER) {

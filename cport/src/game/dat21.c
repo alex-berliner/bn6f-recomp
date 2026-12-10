@@ -313,16 +313,20 @@ Next clear_8083D7C(void) {
 /* ── cutscene_runIntroStateMachine_8083DF0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result;
-/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F40 has no typed C interface yet */
+u32 cutscene_isAtOriginalScriptPos(u32 toolkit);
+/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F40 runs its typed function cutscene_isAtOriginalScriptPos directly (the adapter's statements, no GUEST_CALL) */
 static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result call_cutscene_checkOriginalCutsceneScriptPos_8036F40(void) {
-    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F40);
+    R2 = cutscene_isAtOriginalScriptPos(R10);
+    SET_FLAGS_NZ(R2);
     return (call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result;
-/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 has no typed C interface yet */
+u32 cutscene_checkOriginalCutsceneScriptPos(u32 toolkit);
+/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 runs its typed function cutscene_checkOriginalCutsceneScriptPos directly (the adapter's statements, no GUEST_CALL) */
 static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result call_cutscene_checkOriginalCutsceneScriptPos_8036F58(void) {
-    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F58);
+    R2 = cutscene_checkOriginalCutsceneScriptPos(R10);
+    SET_FLAGS_NZ(R2);
     return (call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
@@ -334,10 +338,11 @@ static inline call_owPlayer_isBusyOrCutsceneActive_809E462_result call_owPlayer_
 }
 
 typedef struct { u32 r1; } call_struct_copy_80840C4_result;
-/* register form: generated wrapper: struct_copy_80840C4 has no typed C interface yet */
+u32 copy_record_to_staging(u32 src);
+/* register form: generated wrapper: struct_copy_80840C4 runs its typed function copy_record_to_staging directly (the adapter's statements, no GUEST_CALL) */
 static inline call_struct_copy_80840C4_result call_struct_copy_80840C4(u32 r5) {
     R5 = r5;
-    GUEST_CALL(struct_copy_80840C4);
+    R1 = copy_record_to_staging(R5);
     return (call_struct_copy_80840C4_result){ R1 };
 }
 
@@ -367,25 +372,28 @@ static inline call_TestEventFlagFromImmediate_result_cutscene_runIntroStateMachi
 }
 
 typedef struct { u32 r4, r5, r7; } call_sub_80842D8_result;
-/* register form: generated wrapper: sub_80842D8 has no typed C interface yet */
+void load_object_table_values(u32 object, u32 toolkit);
+/* register form: generated wrapper: sub_80842D8 runs its typed function load_object_table_values directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_80842D8_result call_sub_80842D8(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_80842D8);
+    load_object_table_values(R5, R10);
     return (call_sub_80842D8_result){ R4, R5, R7 };
 }
 
 typedef struct { u32 r2, r4, r7; } call_sub_8084180_result;
-/* register form: generated wrapper: sub_8084180 has no typed C interface yet */
+void pick_bbs_choice(u32 state);
+/* register form: generated wrapper: sub_8084180 runs its typed function pick_bbs_choice directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8084180_result call_sub_8084180(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8084180);
+    pick_bbs_choice(R5);
     return (call_sub_8084180_result){ R2, R4, R7 };
 }
 
 typedef struct { u32 r1, r3; } call_reqBBS_setFlag_e17b0f7_8140A00_result;
-/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 has no typed C interface yet */
+void set_event_flag_e17_b0_f7(void);
+/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 runs its typed function set_event_flag_e17_b0_f7 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_reqBBS_setFlag_e17b0f7_8140A00_result call_reqBBS_setFlag_e17b0f7_8140A00(void) {
-    GUEST_CALL(reqBBS_setFlag_e17b0f7_8140A00);
+    set_event_flag_e17_b0_f7();
     return (call_reqBBS_setFlag_e17b0f7_8140A00_result){ R1, R3 };
 }
 
@@ -400,18 +408,20 @@ static inline call_sub_8083F80_result call_sub_8083F80(u32 r0, u32 r5, u32 r7) {
 }
 
 typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_load_gfx_anim_8083FC0_result;
-/* register form: generated wrapper: load_gfx_anim_8083FC0 has no typed C interface yet */
+void step_staged_gfx_anim(u32 obj);
+/* register form: generated wrapper: load_gfx_anim_8083FC0 runs its typed function step_staged_gfx_anim directly (the adapter's statements, no GUEST_CALL) */
 static inline call_load_gfx_anim_8083FC0_result call_load_gfx_anim_8083FC0(u32 r5) {
     R5 = r5;
-    GUEST_CALL(load_gfx_anim_8083FC0);
+    step_staged_gfx_anim(R5);
     return (call_load_gfx_anim_8083FC0_result){ R2, R3, R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r2, r3, r4, r5; } call_sub_8084214_result;
-/* register form: generated wrapper: ow_placeObjectNextToPlayer_8084214 has no typed C interface yet */
+u32 place_object_next_to_player(u32 object);
+/* register form: generated wrapper: ow_placeObjectNextToPlayer_8084214 runs its typed function place_object_next_to_player directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8084214_result call_sub_8084214(u32 r5) {
     R5 = r5;
-    GUEST_CALL(ow_placeObjectNextToPlayer_8084214);
+    R3 = place_object_next_to_player(R5);
     return (call_sub_8084214_result){ R2, R3, R4, R5 };
 }
 
@@ -432,9 +442,10 @@ static inline call_load_gfx_anim_8083FFC_result call_load_gfx_anim_8083FFC(u32 r
 }
 
 typedef struct { u32 r2, r5, r8, r9, r10, r11, r12; } call_load_gfx_anim_8084068_result;
-/* register form: generated wrapper: load_gfx_anim_8084068 has no typed C interface yet */
+void load_two_gfx_anims(void);
+/* register form: generated wrapper: load_gfx_anim_8084068 runs its typed function load_two_gfx_anims directly (the adapter's statements, no GUEST_CALL) */
 static inline call_load_gfx_anim_8084068_result call_load_gfx_anim_8084068(void) {
-    GUEST_CALL(load_gfx_anim_8084068);
+    load_two_gfx_anims();
     return (call_load_gfx_anim_8084068_result){ R2, R5, R8, R9, R10, R11, R12 };
 }
 
@@ -817,7 +828,7 @@ static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
  * On the first call (init flag clear) it runs the one-time setup in uses_svc_8084308.
  * Each frame it counts the timer down. When the timer reaches zero it loads the current
  * stage's two GFX animations, clears the init flag, and advances the stage up to 5. */
-static void step_staged_gfx_anim(u32 obj) {
+void step_staged_gfx_anim(u32 obj) {
     u8 initDone = LD8(obj + ANIM_INIT_DONE);
     if (initDone == 0) {
         call_uses_svc_8084308(obj);
@@ -905,7 +916,7 @@ static inline call_LoadGFXAnim_result_load_gfx_anim_8084068 call_LoadGFXAnim_loa
 /* Load the two animated graphics sets used here: byte_8140BAC, then byte_8140BF0.
  * r2 and r8..r12 come back as the second LoadGFXAnim call leaves them;
  * r4..r7 come back as they were on entry (the original's push/pop). */
-static void load_two_gfx_anims(void) {
+void load_two_gfx_anims(void) {
     call_LoadGFXAnim_load_gfx_anim_8084068(A_byte_8140BAC);
     call_LoadGFXAnim_load_gfx_anim_8084068(A_byte_8140BF0);
 }
@@ -989,7 +1000,7 @@ Next sub_8084080(void) {
  * bytes 0x0F/0x10 go to 0x1E/0x1F; halfwords 0x12/0x14/0x16 go to 0x20/0x22/0x24;
  * words 0x18/0x1C go to 0x28/0x2C.
  * Returns the last word copied (the original leaves it in r1). */
-static u32 copy_record_to_staging(u32 src) {
+u32 copy_record_to_staging(u32 src) {
     const u32 dst = A_unk_2000AC0;
     u32 offset;
 
@@ -1053,7 +1064,7 @@ static inline call_TestEventFlagFromImmediate_result_sub_8084180 call_TestEventF
  * It takes the value from reqBBS, but if that matches what sub_80841B0 returns,
  * it steps to the next one (wrapping) so the same choice is not repeated.
  * Event flag 0x4DF forces choice 1. */
-static void pick_bbs_choice(u32 state) {
+void pick_bbs_choice(u32 state) {
     u32 previous = call_sub_80841B0(state);
     u32 choice = call_reqBBS_81409D0(BBS_REQUEST_CHOICE).r0;
 
@@ -1168,7 +1179,7 @@ static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords
  * 0 = -X, 1 = -Y, 2 = +X, anything else = +Y.
  * Stores the result in the object's X (+0x18) and Y (+0x1C).
  * Returns the offset, which the original leaves in r3. */
-static u32 place_object_next_to_player(u32 object) {
+u32 place_object_next_to_player(u32 object) {
     call_ReadOWPlayerObjectCoords_result player = call_ReadOWPlayerObjectCoords();
     u32 x = player.r0;
     u32 y = player.r1;
@@ -1301,7 +1312,7 @@ Next battle_drainPetNaviHp_808429C(void) {
 
 /* Load the object's two per-kind values from byte_8140A74 / byte_8140A8C.
  * The state's variant byte shifts the row: 0 -> +0, 1 -> +6, anything else -> +15. */
-static void load_object_table_values(u32 object, u32 toolkit) {
+void load_object_table_values(u32 object, u32 toolkit) {
     u32 row = LD8(object + OBJECT_KIND);
     u32 variant = LD8(LD32(toolkit + TOOLKIT_STATE_PTR_sub_80842D8) + STATE_VARIANT);
 

@@ -1838,7 +1838,7 @@ Next MapScriptCmd_run_or_end_secondary_continuous_map_script(void) {
  * r2 and r8-r11. GUEST_CALL_ADDR returns only R0 and flags, so the loop must run on the
  * guest registers directly to carry those changes forward. The registers the original
  * pushes and pops (r4-r7, r12) and the return address are saved here and restored at the end. */
-static void run_continuous_script_loop(void) {
+void run_continuous_script_loop(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r12 = R12;
     u32 caller_lr = LR;
 
@@ -1874,7 +1874,7 @@ Next RunContinuousMapScript(void) {
  * script cursor (r7) through the register file, and loop termination is determined
  * by the handler's Z flag. None of these can be expressed through a typed C return
  * value. The caller's r4-r7 and r12 are saved and restored in place of push/pop. */
-static void run_secondary_continuous_map_script_body(void) {
+void run_secondary_continuous_map_script_body(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r12 = R12;
 
     R5 = A_eMapScriptState;
@@ -2217,7 +2217,7 @@ Next IsCutsceneScriptNonNull(void) {
 /* ── cutscene_checkOriginalCutsceneScriptPos_8036F40 ── */
 /* Returns TRUE when the cutscene's saved original script position is the
  * L-message cutscene script, else FALSE. toolkit is the toolkit pointer (r10). */
-static u32 cutscene_isAtOriginalScriptPos(u32 toolkit) {
+u32 cutscene_isAtOriginalScriptPos(u32 toolkit) {
     u32 cutsceneState = LD32(toolkit + oToolkit_CutsceneStatePtr);
     u32 originalScriptPos = LD32(cutsceneState + oCutsceneState_originalCutsceneScriptPos_40);
 
@@ -2237,7 +2237,7 @@ Next cutscene_checkOriginalCutsceneScriptPos_8036F40(void) {
 /* Returns TRUE if the toolkit's cutscene is still at the AskJackOut script
  * position (the original script position matches CutsceneScriptAskJackOut),
  * else FALSE. */
-static u32 cutscene_checkOriginalCutsceneScriptPos(u32 toolkit) {
+u32 cutscene_checkOriginalCutsceneScriptPos(u32 toolkit) {
     u32 cutsceneState = LD32(toolkit + oToolkit_CutsceneStatePtr);
     u32 originalScriptPos = LD32(cutsceneState + oCutsceneState_originalCutsceneScriptPos_40);
 

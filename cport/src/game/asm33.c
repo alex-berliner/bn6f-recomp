@@ -154,7 +154,7 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
  * EVENT_172A set (with no current PET navi) suppresses it.
  * Map groups 0x80 and up always count as active.
  * Otherwise it depends on EVENT_PET_NAVI_ACTIVE. */
-static bool pet_navi_active(u32 toolkit) {
+bool pet_navi_active(u32 toolkit) {
     if (call_GetCurPETNavi_sub_8123360().r0 == 0) {
         if (!call_TestEventFlagFromImmediate(EVENT_172A_GROUP, EVENT_172A_INDEX).z)
             return false;

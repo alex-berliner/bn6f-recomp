@@ -5711,7 +5711,8 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result call_G
 }
 
 typedef struct { u32 r0, r1, r3, r5, r6, r8, r9, r10, r11, r12; } call_ai_tickPlayerCustomState_result;
-/* register form: generated wrapper: ai_tickPlayerCustomState has no typed C interface yet */
+void tick_player_custom_state(u32 object);
+/* register form: generated wrapper: ai_tickPlayerCustomState runs its typed function tick_player_custom_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_ai_tickPlayerCustomState_result call_ai_tickPlayerCustomState(u32 r2, u32 r3, u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
@@ -5721,7 +5722,7 @@ static inline call_ai_tickPlayerCustomState_result call_ai_tickPlayerCustomState
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(ai_tickPlayerCustomState);
+    tick_player_custom_state(R5);
     return (call_ai_tickPlayerCustomState_result){ R0, R1, R3, R5, R6, R8, R9, R10, R11, R12 };
 }
 
@@ -5734,10 +5735,11 @@ static inline call_getCurChipInBattleHand_8010004_result call_getCurChipInBattle
 }
 
 typedef struct { u32 r2, r3; } call_battleObject_tickAITimerFlags_802E4E4_result;
-/* register form: generated wrapper: battleObject_tickAITimerFlags_802E4E4 has no typed C interface yet */
+void handle_ai_data_flag_triggers(u32 object);
+/* register form: generated wrapper: battleObject_tickAITimerFlags_802E4E4 runs its typed function handle_ai_data_flag_triggers directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battleObject_tickAITimerFlags_802E4E4_result call_battleObject_tickAITimerFlags_802E4E4(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battleObject_tickAITimerFlags_802E4E4);
+    handle_ai_data_flag_triggers(R5);
     return (call_battleObject_tickAITimerFlags_802E4E4_result){ R2, R3 };
 }
 
@@ -5857,7 +5859,8 @@ static inline call_object_setAttack2_result call_object_setAttack2(u32 r0, u32 r
 }
 
 typedef struct { u32 r0, r3, r5, r8, r9, r10, r11, r12; } call_ai_dispatchBLeftAbility_result;
-/* register form: generated wrapper: ai_dispatchBLeftAbility has no typed C interface yet */
+void dispatch_b_left_ability(u32 aiData);
+/* register form: generated wrapper: ai_dispatchBLeftAbility runs its typed function dispatch_b_left_ability directly (the adapter's statements, no GUEST_CALL) */
 static inline call_ai_dispatchBLeftAbility_result call_ai_dispatchBLeftAbility(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
@@ -5868,7 +5871,7 @@ static inline call_ai_dispatchBLeftAbility_result call_ai_dispatchBLeftAbility(u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(ai_dispatchBLeftAbility);
+    dispatch_b_left_ability(R6);
     return (call_ai_dispatchBLeftAbility_result){ R0, R3, R5, R8, R9, R10, R11, R12 };
 }
 
@@ -5882,10 +5885,11 @@ static inline call_object_setAttack3_result call_object_setAttack3(u32 r0, u32 r
 }
 
 typedef struct { u32 r0, r3, r5, r8, r9, r10, r11, r12; } call_battle_dispatchNaviBonusHandler_result;
-/* register form: generated wrapper: battle_dispatchNaviBonusHandler has no typed C interface yet */
+void dispatch_navi_bonus(u32 battleObject);
+/* register form: generated wrapper: battle_dispatchNaviBonusHandler runs its typed function dispatch_navi_bonus directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_dispatchNaviBonusHandler_result call_battle_dispatchNaviBonusHandler(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battle_dispatchNaviBonusHandler);
+    dispatch_navi_bonus(R5);
     return (call_battle_dispatchNaviBonusHandler_result){ R0, R3, R5, R8, R9, R10, R11, R12 };
 }
 
@@ -5910,18 +5914,20 @@ static inline call_playerObject_checkDirectionButtons_800FA54_result call_player
 }
 
 typedef struct { u32 r0, r4, r6; } call_battle_getCrossNaviTableByte_8010332_result;
-/* register form: generated wrapper: battle_getCrossNaviTableByte_8010332 has no typed C interface yet */
+u32 cross_navi_table_byte(u32 object);
+/* register form: generated wrapper: battle_getCrossNaviTableByte_8010332 runs its typed function cross_navi_table_byte directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_getCrossNaviTableByte_8010332_result call_battle_getCrossNaviTableByte_8010332(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battle_getCrossNaviTableByte_8010332);
+    R0 = cross_navi_table_byte(R5);
     return (call_battle_getCrossNaviTableByte_8010332_result){ R0, R4, R6 };
 }
 
 typedef struct { u32 r0, r6; } call_battle_GetAllianceFactionFromBattleObject_80103A8_result;
-/* register form: generated wrapper: battle_GetAllianceFactionFromBattleObject_80103A8 has no typed C interface yet */
+u32 alliance_faction_from_battle_object(u32 battleObject);
+/* register form: generated wrapper: battle_GetAllianceFactionFromBattleObject_80103A8 runs its typed function alliance_faction_from_battle_object directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_GetAllianceFactionFromBattleObject_80103A8_result call_battle_GetAllianceFactionFromBattleObject_80103A8(u32 r5) {
     R5 = r5;
-    GUEST_CALL(battle_GetAllianceFactionFromBattleObject_80103A8);
+    R0 = alliance_faction_from_battle_object(R5);
     return (call_battle_GetAllianceFactionFromBattleObject_80103A8_result){ R0, R6 };
 }
 
@@ -13107,14 +13113,14 @@ Next battle_spawnTempAttackB11(void) {
 }
 
 /* ── clearWordIfNonNull ── */
-/* Zero the word at `word` unless the pointer is null.
- * Returns the value left in r1: 0 if the word was cleared, else r1 unchanged. */
-static u32 clear_word_if_non_null(u32 word, u32 r1) {
-    if (word != 0) {
-        r1 = 0;
-        ST32(word, r1);
+/* Zero the word at `word_address` unless the pointer is null.
+ * Returns 0 if the word was cleared, else `current_value` unchanged. */
+static u32 clear_word_if_non_null(u32 word_address, u32 current_value) {
+    if (word_address != 0) {
+        ST32(word_address, 0);
+        return 0;
     }
-    return r1;
+    return current_value;
 }
 
 /* clearWordIfNonNull(r0 = word address or null) -> r1 */

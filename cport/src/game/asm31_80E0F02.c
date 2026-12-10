@@ -7731,7 +7731,7 @@ Next ai_setAttackParamCooldown(void) {
 /* ── battle_waitTimerThenSetPhase4 ── */
 typedef struct {
     u32 timerBefore; /* timer value before this tick (drives C and V) */
-    u32 r0;          /* decremented timer, or the new phase value 4 */
+    u32 timerAfter;  /* decremented timer, or the new phase value 4 */
 } WaitTimerResult_battle_waitTimerThenSetPhase4;
 
 /* Count down the battle object's timer by one frame. Once it drops below zero,
@@ -7740,22 +7740,22 @@ static WaitTimerResult_battle_waitTimerThenSetPhase4 wait_timer_then_set_phase4(
     WaitTimerResult_battle_waitTimerThenSetPhase4 result;
 
     result.timerBefore = LD16(obj + oBattleObject_Timer);
-    result.r0 = result.timerBefore - 1;
-    ST16(obj + oBattleObject_Timer, result.r0);
+    result.timerAfter = result.timerBefore - 1;
+    ST16(obj + oBattleObject_Timer, result.timerAfter);
 
-    if ((s32)result.r0 < 0) {
-        result.r0 = 4;
-        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, result.r0);
+    if ((s32)result.timerAfter < 0) {
+        result.timerAfter = 4;
+        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, result.timerAfter);
     }
     return result;
 }
 
-/* battle_waitTimerThenSetPhase4(r5 = battle object) -> r0, flags */
+/* battle_waitTimerThenSetPhase4(battle object) -> timer result, flags */
 Next battle_waitTimerThenSetPhase4(void) {
     WaitTimerResult_battle_waitTimerThenSetPhase4 result = wait_timer_then_set_phase4(R5);
-    R0 = result.r0;
+    R0 = result.timerAfter;
     SET_FLAGS_CMP(result.timerBefore, 1); /* C and V come from the timer decrement */
-    SET_FLAGS_NZ(R0);                     /* N and Z follow the value left in r0 */
+    SET_FLAGS_NZ(R0);                     /* N and Z follow the value left in the result */
     RETURN_TO_CALLER();
 }
 
