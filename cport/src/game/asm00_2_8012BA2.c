@@ -11502,3 +11502,37 @@ Next battleObject_runWindRecoveryState_8017122(void) {
     R7 = res.r7;
     RETURN_TO_CALLER();
 }
+
+/* ── battle_destroyAndMuteMusic ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r5; } call_battleObject_destroy_80170E4_result;
+/* register form: generated wrapper: battleObject_destroy_80170E4 has no typed C interface yet */
+static inline call_battleObject_destroy_80170E4_result call_battleObject_destroy_80170E4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_destroy_80170E4);
+    return (call_battleObject_destroy_80170E4_result){ R0, R2, R5 };
+}
+
+typedef struct { u32 r0, r1, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_musicGameState_8000784_result;
+/* register form: generated wrapper: musicGameState_8000784 has no typed C interface yet */
+static inline call_musicGameState_8000784_result call_musicGameState_8000784(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(musicGameState_8000784);
+    return (call_musicGameState_8000784_result){ R0, R1, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Tear down the battle objects, then call the music routine that silences the battle track.
+ * musicGameState_8000784 takes whatever the destroy routine leaves in r0 and r2.
+ * The output registers are all left behind by the two callees. */
+static void destroy_battle_and_mute_music(u32 r5) {
+    call_battleObject_destroy_80170E4_result destroyed = call_battleObject_destroy_80170E4(r5);
+
+    call_musicGameState_8000784(destroyed.r0, destroyed.r2);
+}
+
+/* battle_destroyAndMuteMusic(r5, r10) */
+Next battle_destroyAndMuteMusic(void) {
+    destroy_battle_and_mute_music(R5);
+    RETURN_TO_CALLER();
+}

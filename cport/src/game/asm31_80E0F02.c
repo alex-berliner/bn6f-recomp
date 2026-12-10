@@ -5830,6 +5830,33 @@ Next ai_clearRelatedFlagAndEndAction(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_dispatchPhaseUpdate ── */
+/* Call a phase handler through its code address. The object stays in r5;
+ * r0 and r1 hold the table offset and handler address, as in the original. */
+static void call_phase_handler_battle_dispatchPhaseUpdate(u32 phaseOffset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = phaseOffset;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run this frame's update for the object's current phase:
+ *   0: spawn the attack and wait
+ *   4: set up the targeted attack
+ *   8: timed self-destruct
+ * CurPhase is stored as a byte offset into the handler table. */
+static void dispatch_phase_update(u32 object) {
+    u32 phaseOffset = LD8(object + oBattleObject_CurPhase);
+    u32 handler = LD32(A_off_80EA050 + phaseOffset);
+
+    call_phase_handler_battle_dispatchPhaseUpdate(phaseOffset, handler);
+}
+
+/* battle_dispatchPhaseUpdate(r5 = battle object) */
+Next battle_dispatchPhaseUpdate(void) {
+    dispatch_phase_update(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── playerObject_main_80EA460 ── */
 /* Dispatch the player battle-object state machine.
  * Reads CurState byte, calls the matching handler, then the shared

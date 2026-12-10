@@ -2131,6 +2131,31 @@ Next GetRelatedObject1HP(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_dispatchCurPhase ── */
+/* Call a battle phase handler through its code address. The handler receives
+ * the phase offset in r0 and its own address in r1, as the original leaves them. */
+static u32 call_phase_handler_battle_dispatchCurPhase(u32 phaseOffset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = phaseOffset;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+    return R0;
+}
+
+/* Run the handler for the battle object's current phase.
+ * CurPhase is a byte offset into the handler table (0 or 4). */
+static void dispatch_battle_phase(u32 battleObject) {
+    u32 phaseOffset = LD8(battleObject + oBattleObject_CurPhase);
+    u32 handler = LD32(A_off_80BD82C + phaseOffset);
+
+    call_phase_handler_battle_dispatchCurPhase(phaseOffset, handler);
+}
+
+/* battle_dispatchCurPhase(r5 = battle object) -> whatever the phase handler leaves */
+Next battle_dispatchCurPhase(void) {
+    dispatch_battle_phase(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_advancePhaseAfterTimer30 ── */
 enum {
     PHASE_TIMER_FRAMES = 30,
@@ -2170,6 +2195,30 @@ Next battleObject_advancePhaseAfterTimer30(void) {
     R0 = result.r0;
     SET_FLAGS_CMP(result.timer, 1); /* C and V come from the timer decrement */
     SET_FLAGS_NZ(result.r0);        /* N and Z follow the final r0 */
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_dimmingRegionAttackPhaseDispatch ── */
+/* Call a phase handler through its code address. The handler works on the battle object
+ * still held in r5, and whatever it leaves in the registers and flags goes back to our caller. */
+static void call_phase_handler_battle_dimmingRegionAttackPhaseDispatch(u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = phase;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the current phase of a dimming region attack object:
+ * phase 0 is battle_dimmingRegionAttackUpdate, phase 4 is sub_80BEDCC. */
+static void dispatch_dimming_region_attack_phase(u32 object) {
+    u32 phase = LD8(object + oBattleObject_CurPhase);   /* byte offset into the handler table */
+    u32 handler = LD32(A_off_80BED04 + phase);
+
+    call_phase_handler_battle_dimmingRegionAttackPhaseDispatch(phase, handler);
+}
+
+/* battle_dimmingRegionAttackPhaseDispatch(r5 = battle object) */
+Next battle_dimmingRegionAttackPhaseDispatch(void) {
+    dispatch_dimming_region_attack_phase(R5);
     RETURN_TO_CALLER();
 }
 
@@ -4075,6 +4124,45 @@ static void run_cur_phase_handler(u32 object) {
 /* battleObject_runPhaseHandlerByCurPhase(r5 = battle object) -> whatever the handler leaves */
 Next battleObject_runPhaseHandlerByCurPhase(void) {
     run_cur_phase_handler(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_delayThenSetAction20 ── */
+#define DELAY_FRAMES      0x1E
+#define DELAY_PHASE_READY 4
+#define ACTION_AFTER_DELAY 0x20
+
+/* register form: callers read N/Z/C/V, and the first-call path must leave C and V as they were
+ * on entry while the countdown paths replace them, so the flags are written conditionally here. */
+/* Wait DELAY_FRAMES frames, then move the battle object to action 0x20.
+ * Returns the value the original leaves in r0. */
+static u32 delay_then_set_action_20(u32 object) {
+    /* First call: start the timer. */
+    if (LD8(object + oBattleObject_PhaseInitialized) == 0) {
+        ST8(object + oBattleObject_PhaseInitialized, DELAY_PHASE_READY);
+        ST16(object + oBattleObject_Timer, DELAY_FRAMES);
+        SET_FLAGS_NZ(DELAY_FRAMES);
+        return DELAY_FRAMES;
+    }
+
+    /* Later calls: tick the timer down. */
+    u32 timer = LD16(object + oBattleObject_Timer);
+    u32 remaining = timer - 1;
+    ST16(object + oBattleObject_Timer, remaining);
+    SET_FLAGS_CMP(timer, 1);
+    if ((s32)remaining > 0)
+        return remaining;
+
+    /* Delay over: change action and reset the phase state. */
+    ST8(object + oBattleObject_CurAction, ACTION_AFTER_DELAY);
+    ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    SET_FLAGS_NZ(0);
+    return 0;
+}
+
+/* battle_delayThenSetAction20(r5 = battle object) -> r0, flags */
+Next battle_delayThenSetAction20(void) {
+    R0 = delay_then_set_action_20(R5);
     RETURN_TO_CALLER();
 }
 

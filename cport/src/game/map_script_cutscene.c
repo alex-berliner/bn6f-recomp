@@ -432,6 +432,104 @@ Next MapScriptCutsceneCmd_jump_if_flag_range_clear(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── MapScriptCutsceneCmd_jump_if_mem_equals ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r6, r7; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_mem_equals;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_mem_equals call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_mem_equals(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_mem_equals){ R4, R6, R7 };
+}
+
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_mem_equals;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_mem_equals call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_mem_equals(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_mem_equals){ R4, R7 };
+}
+
+typedef struct { u32 r4, r6, r7; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_mem_equals;
+/* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
+static inline call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_mem_equals call_ReadMapScriptHalfword_MapScriptCutsceneCmd_jump_if_mem_equals(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptHalfword);
+    return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_mem_equals){ R4, R6, R7 };
+}
+
+/* Value type byte of the command: how wide the compared memory value is. */
+enum {
+    MEM_COMPARE_HALFWORD = 1,
+    MEM_COMPARE_WORD = 2
+    /* any other value compares a byte */
+};
+
+typedef struct {
+    u32 destination; /* script pointer to jump to on a match */
+    u32 last_value;  /* expected value on a match, otherwise the command size */
+    u32 script;      /* next script command */
+} JumpIfMemEqualsResult;
+
+/* Cutscene command: jump if the value in memory equals the expected value.
+ * Layout: +2 memory address (word), +6 jump destination (word), +1 value type (byte),
+ * +10 expected value (byte, halfword or word). */
+static JumpIfMemEqualsResult jump_if_mem_equals(u32 script) {
+    JumpIfMemEqualsResult result;
+
+    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_mem_equals address = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_mem_equals(2, script);
+    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_mem_equals destination = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_mem_equals(6, address.r7);
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_mem_equals type = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_mem_equals(1, destination.r7);
+
+    u32 expected;
+    u32 actual;
+    u32 command_size;
+
+    if (type.r4 == MEM_COMPARE_HALFWORD) {
+        call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_jump_if_mem_equals operand = call_ReadMapScriptHalfword_MapScriptCutsceneCmd_jump_if_mem_equals(10, type.r7);
+        expected = operand.r4;
+        script = operand.r7;
+        actual = LD16(address.r4);
+        command_size = 12;
+    } else if (type.r4 == MEM_COMPARE_WORD) {
+        call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_mem_equals operand = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_mem_equals(10, type.r7);
+        expected = operand.r4;
+        script = operand.r7;
+        actual = LD32(address.r4);
+        command_size = 14;
+    } else {
+        call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_mem_equals operand = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_mem_equals(10, type.r7);
+        expected = operand.r4;
+        script = operand.r7;
+        actual = LD8(address.r4);
+        command_size = 11;
+    }
+
+    result.destination = destination.r4;
+    if (actual == expected) {
+        result.last_value = expected;
+        result.script = destination.r4;
+    } else {
+        result.last_value = command_size;
+        result.script = script + command_size;
+    }
+    return result;
+}
+
+/* MapScriptCutsceneCmd_jump_if_mem_equals(r7 = script pointer) -> r1, r4, r7, nz */
+Next MapScriptCutsceneCmd_jump_if_mem_equals(void) {
+    JumpIfMemEqualsResult result = jump_if_mem_equals(R7);
+    R0 = 1; /* continue running the script */
+    R1 = result.destination;
+    R4 = result.last_value;
+    R7 = result.script;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── MapScriptCutsceneCmd_coordinate_trigger_equals_cmd_8035afa ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r7; } call_ReadMapScriptSignedByte_result;
@@ -6227,6 +6325,79 @@ Next MapScriptCutsceneCmd_cmd_8038346(void) {
     MapScriptCutsceneResult res = map_script_cutscene_cmd(R7);
     R1 = res.r1; R3 = res.r3; R4 = res.r4; R5 = res.r5; R7 = res.r7;
     SET_FLAGS_NZ(res.status);
+    RETURN_TO_CALLER();
+}
+
+/* ── CutsceneCmd_give_or_take_chips ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_chips;
+/* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
+static inline call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_chips call_ReadMapScriptHalfword_CutsceneCmd_give_or_take_chips(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptHalfword);
+    return (call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_chips){ R4, R7 };
+}
+
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_chips;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_chips call_ReadMapScriptByte_CutsceneCmd_give_or_take_chips(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_chips){ R4, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_GiveChips_result;
+/* register form: generated wrapper: GiveChips has no typed C interface yet */
+static inline call_GiveChips_result call_GiveChips(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(GiveChips);
+    return (call_GiveChips_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r7; } call_TakeChips_result;
+/* register form: generated wrapper: TakeChips has no typed C interface yet */
+static inline call_TakeChips_result call_TakeChips(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(TakeChips);
+    return (call_TakeChips_result){ R1, R2, R3, R4, R7 };
+}
+
+/* Script command: give chips to the player or take them away.
+ * Command layout (6 bytes):
+ *   +1 u8  mode (1 = take, otherwise give)
+ *   +2 u16 chip ID
+ *   +4 u8  chip code
+ *   +5 u8  number of chips
+ * Returns the script pointer advanced past the command. */
+static u32 give_or_take_chips(u32 script) {
+    call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_chips chip = call_ReadMapScriptHalfword_CutsceneCmd_give_or_take_chips(2, script);
+    call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_chips code = call_ReadMapScriptByte_CutsceneCmd_give_or_take_chips(4, chip.r7);
+    call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_chips count = call_ReadMapScriptByte_CutsceneCmd_give_or_take_chips(5, code.r7);
+    call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_chips mode = call_ReadMapScriptByte_CutsceneCmd_give_or_take_chips(1, count.r7);
+
+    if (mode.r4 == 1) {
+        call_TakeChips_result taken = call_TakeChips(chip.r4, code.r4, count.r4);
+        script = taken.r7;
+    } else {
+        call_GiveChips_result given = call_GiveChips(chip.r4, code.r4, count.r4);
+        script = given.r7;
+    }
+
+    return script + 6;
+}
+
+/* CutsceneCmd_give_or_take_chips(r7 = script pointer) -> r7 = next command.
+ * r1-r5 are left as GiveChips/TakeChips set them. */
+Next CutsceneCmd_give_or_take_chips(void) {
+    R7 = give_or_take_chips(R7);
+    R0 = 1; /* continue running the script */
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

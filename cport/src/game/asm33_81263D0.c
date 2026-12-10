@@ -6537,6 +6537,66 @@ Next menu_yesNoPromptUpdate(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_endBattleSave ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_battle_endBattleSave;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_battle_endBattleSave call_entity_runAllUpdateHandlers_80465BC_battle_endBattleSave(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_battle_endBattleSave){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_battle_endBattleSave;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_battle_endBattleSave call_battle_updateEStructSprites_80465F8_battle_endBattleSave(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_battle_endBattleSave){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_endBattleSave;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_battle_endBattleSave call_IsScreenFadeActive_battle_endBattleSave(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_battle_endBattleSave){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r5; } call_chatbox_8040818_result_battle_endBattleSave;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result_battle_endBattleSave call_chatbox_8040818_battle_endBattleSave(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result_battle_endBattleSave){ R2, R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_initSaveStateBlock_8048F9C_result_battle_endBattleSave;
+/* register form: generated wrapper: initSaveStateBlock_8048F9C has no typed C interface yet */
+static inline call_initSaveStateBlock_8048F9C_result_battle_endBattleSave call_initSaveStateBlock_8048F9C_battle_endBattleSave(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(initSaveStateBlock_8048F9C);
+    return (call_initSaveStateBlock_8048F9C_result_battle_endBattleSave){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run one more frame of battle entity and sprite updates at the end of a battle.
+ * While IsScreenFadeActive reports a non-zero result (Z clear), also run the
+ * chatbox, set byte 2 of the state block at r5 to 8 and initialise save state
+ * block 1. */
+static void end_battle_save(void) {
+    call_entity_runAllUpdateHandlers_80465BC_battle_endBattleSave();
+    call_battle_updateEStructSprites_80465F8_battle_endBattleSave();
+
+    if (call_IsScreenFadeActive_battle_endBattleSave().z)
+        return;
+
+    u32 state = call_chatbox_8040818_battle_endBattleSave().r5;
+    ST8(state + 2, 8);
+    call_initSaveStateBlock_8048F9C_battle_endBattleSave(1);
+}
+
+/* battle_endBattleSave(r5 = state block, r10 = toolkit) */
+Next battle_endBattleSave(void) {
+    end_battle_save();
+    RETURN_TO_CALLER();
+}
+
 /* ── menu_screens3Dispatch ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_drawIfFlagSet_812B504_result_menu_screens3Dispatch;

@@ -6353,6 +6353,175 @@ Next chatbox_getTextScriptPointerByIndex_804A24C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ChipTraderControl ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_ChipTraderControl;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_ChipTraderControl call_entity_runAllUpdateHandlers_80465BC_ChipTraderControl(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_ChipTraderControl){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_ChipTraderControl;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_ChipTraderControl call_battle_updateEStructSprites_80465F8_ChipTraderControl(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_ChipTraderControl){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5; } call_submenu_initChipTraderFolderNameBackground_result;
+/* register form: generated wrapper: submenu_initChipTraderFolderNameBackground has no typed C interface yet */
+static inline call_submenu_initChipTraderFolderNameBackground_result call_submenu_initChipTraderFolderNameBackground(void) {
+    GUEST_CALL(submenu_initChipTraderFolderNameBackground);
+    return (call_submenu_initChipTraderFolderNameBackground_result){ R5 };
+}
+
+/* register form: generated wrapper: sub_804AFE4 has no typed C interface yet */
+static inline void call_sub_804AFE4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_804AFE4);
+}
+
+typedef struct { u32 r3; bool c, v; } call_GetRNG_result_ChipTraderControl;
+/* register form: generated wrapper: GetRNG has no typed C interface yet */
+static inline call_GetRNG_result_ChipTraderControl call_GetRNG_ChipTraderControl(void) {
+    GUEST_CALL(GetRNG);
+    return (call_GetRNG_result_ChipTraderControl){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the handler for the current Chip Trader state.
+ * The state byte at sSubmenu is already a byte offset into the handler table.
+ * Handlers get r5 = sSubmenu, their submenu work area. */
+static void run_chip_trader_state(u32 handler, u32 state, u32 r12_copy) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = state;
+    R2 = r12_copy;
+    R5 = A_sSubmenu;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* One frame of the Chip Trader: state logic, then entities, sprites,
+ * the folder name background, and one RNG step. */
+static void update_chip_trader(u32 r12_on_entry) {
+    u32 state = LD8(A_sSubmenu);
+    u32 handler = LD32(A_off_804A33C + state);
+
+    run_chip_trader_state(handler, state, r12_on_entry);
+
+    call_entity_runAllUpdateHandlers_80465BC_ChipTraderControl();
+    call_battle_updateEStructSprites_80465F8_ChipTraderControl();
+
+    u32 background_r5 = call_submenu_initChipTraderFolderNameBackground().r5;
+    call_sub_804AFE4(background_r5);
+
+    call_GetRNG_ChipTraderControl(); /* result unused: just advances the RNG every frame */
+}
+
+/* register form: the state handler and update routines overwrite r4-r9 and r12,
+ * which this function must hand back to its caller unchanged. */
+static void update_chip_trader_preserving_regs(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r8 = R8, saved_r9 = R9, saved_r12 = R12, saved_lr = LR;
+
+    update_chip_trader(saved_r12);
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    R8 = saved_r8;
+    R9 = saved_r9;
+    R12 = saved_r12;
+    LR = saved_lr;
+}
+
+Next ChipTraderControl(void) {
+    update_chip_trader_preserving_regs();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_drawChipSelectNameAndIconRows ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r7; } call_battle_drawChipSelectFighterNames_81200EC_result;
+/* register form: generated wrapper: battle_drawChipSelectFighterNames_81200EC has no typed C interface yet */
+static inline call_battle_drawChipSelectFighterNames_81200EC_result call_battle_drawChipSelectFighterNames_81200EC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battle_drawChipSelectFighterNames_81200EC);
+    return (call_battle_drawChipSelectFighterNames_81200EC_result){ R7 };
+}
+
+typedef struct { u32 r6, r7; } call_CopyBackgroundTiles_result_battle_drawChipSelectNameAndIconRows;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_battle_drawChipSelectNameAndIconRows call_CopyBackgroundTiles_battle_drawChipSelectNameAndIconRows(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_battle_drawChipSelectNameAndIconRows){ R6, R7 };
+}
+
+typedef struct { u32 r7; } call_battle_loadChipIconSlots_8120458_result;
+/* register form: generated wrapper: battle_loadChipIconSlots_8120458 has no typed C interface yet */
+static inline call_battle_loadChipIconSlots_8120458_result call_battle_loadChipIconSlots_8120458(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battle_loadChipIconSlots_8120458);
+    return (call_battle_loadChipIconSlots_8120458_result){ R7 };
+}
+
+#define CHIP_SELECT_MAX_NAME_ROWS 7
+
+/* Number of fighter name rows to show on the chip select screen, capped at 7. */
+static s32 chip_select_name_row_count(void) {
+    s32 count = (s32)LD32(A_dword_200ACB0);
+    if (count > CHIP_SELECT_MAX_NAME_ROWS)
+        count = CHIP_SELECT_MAX_NAME_ROWS;
+    return count;
+}
+
+/* Render the chip select screen's fighter names and chip icon column, then
+ * place both tile maps on the background. `state` is the caller's r5 struct;
+ * its halfword at +0x24 is handed to both renderers. */
+static void draw_chip_select_name_and_icon_rows(u32 state) {
+    /* Draw the name graphics, one row per fighter. */
+    call_battle_drawChipSelectFighterNames_81200EC(
+        LD16(state + 0x24), A_word_202A020, A_unk_2034458, 0xB,
+        (u32)chip_select_name_row_count());
+
+    /* Name rows: 8 tiles wide, 2 tiles high per fighter, at (20, 4). */
+    call_CopyBackgroundTiles_battle_drawChipSelectNameAndIconRows(20, 4, 2, A_unk_2034458,
+                             8, (u32)chip_select_name_row_count() << 1);
+
+    /* Load the chip icons. */
+    call_battle_loadChipIconSlots_8120458(
+        LD16(state + 0x24), A_word_202A020, A_unk_20345A8, (0xB << 12) | 0x216,
+        7);
+
+    /* Icon column: 1 tile wide, 14 tiles high, at (28, 4). */
+    call_CopyBackgroundTiles_battle_drawChipSelectNameAndIconRows(28, 4, 2, A_unk_20345A8, 1, 14);
+}
+
+/* battle_drawChipSelectNameAndIconRows(r5 = state); r4-r7 are left as on entry */
+Next battle_drawChipSelectNameAndIconRows(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    draw_chip_select_name_and_icon_rows(saved_r5);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_dispatchTable_804C058 ── */
 /* Call the guest routine at a Thumb code address (mov lr, pc; bx rN through the
  * dispatch table). Arguments are already in the guest registers, so nothing is

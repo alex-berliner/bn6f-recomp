@@ -4343,6 +4343,98 @@ Next battle_runUpdatesAndCheckFade_81250E0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_drawIntroScene ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_battle_queueIntroRevealOamEntries_812674C_result;
+/* register form: generated wrapper: battle_queueIntroRevealOamEntries_812674C has no typed C interface yet */
+static inline call_battle_queueIntroRevealOamEntries_812674C_result call_battle_queueIntroRevealOamEntries_812674C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_queueIntroRevealOamEntries_812674C);
+    return (call_battle_queueIntroRevealOamEntries_812674C_result){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_sprite_queueBattleOamEntry_result_battle_drawIntroScene;
+/* register form: generated wrapper: sprite_queueBattleOamEntry has no typed C interface yet */
+static inline call_sprite_queueBattleOamEntry_result_battle_drawIntroScene call_sprite_queueBattleOamEntry_battle_drawIntroScene(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_queueBattleOamEntry);
+    return (call_sprite_queueBattleOamEntry_result_battle_drawIntroScene){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_runTransition_8125444_result_battle_drawIntroScene;
+/* register form: generated wrapper: battle_runTransition_8125444 has no typed C interface yet */
+static inline call_battle_runTransition_8125444_result_battle_drawIntroScene call_battle_runTransition_8125444_battle_drawIntroScene(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_runTransition_8125444);
+    return (call_battle_runTransition_8125444_result_battle_drawIntroScene){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_bg_drawArenaTiles_8125E78_result_battle_drawIntroScene;
+/* register form: generated wrapper: bg_drawArenaTiles_8125E78 has no typed C interface yet */
+static inline call_bg_drawArenaTiles_8125E78_result_battle_drawIntroScene call_bg_drawArenaTiles_8125E78_battle_drawIntroScene(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(bg_drawArenaTiles_8125E78);
+    return (call_bg_drawArenaTiles_8125E78_result_battle_drawIntroScene){ R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_sub_8126524_result_battle_drawIntroScene;
+/* register form: generated wrapper: sub_8126524 has no typed C interface yet */
+static inline call_sub_8126524_result_battle_drawIntroScene call_sub_8126524_battle_drawIntroScene(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8126524);
+    return (call_sub_8126524_result_battle_drawIntroScene){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_drawIntroScene;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_battle_drawIntroScene call_IsScreenFadeActive_battle_drawIntroScene(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_battle_drawIntroScene){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Byte of the intro controller (r5) that selects its current step. */
+#define INTRO_STEP_OFFSET 1
+/* Step the intro moves to while a screen fade is running. */
+#define INTRO_STEP_FADING 8
+
+typedef struct {
+    u32 r0;       /* value left in r0 */
+    u32 nzValue;  /* value that the final N/Z flags describe */
+} IntroDrawResult;
+
+/* Draw one frame of the battle intro: queue the reveal and battle sprites, run
+ * the transition effect and draw the arena. If a screen fade is active, advance
+ * the intro to its fading step. */
+static IntroDrawResult draw_battle_intro_scene(u32 controller) {
+    call_battle_queueIntroRevealOamEntries_812674C(controller);
+    call_sprite_queueBattleOamEntry_battle_drawIntroScene(controller);
+    call_battle_runTransition_8125444_battle_drawIntroScene(controller);
+    call_bg_drawArenaTiles_8125E78_battle_drawIntroScene(controller);
+    call_sub_8126524_battle_drawIntroScene(controller);
+
+    call_IsScreenFadeActive_result_battle_drawIntroScene fade = call_IsScreenFadeActive_battle_drawIntroScene();
+
+    IntroDrawResult result;
+    if (fade.z) {
+        /* No branch taken to the store: r0 and N/Z stay as the fade check left them. */
+        result.r0 = fade.r0;
+        result.nzValue = 0;
+    } else {
+        ST8(controller + INTRO_STEP_OFFSET, INTRO_STEP_FADING);
+        result.r0 = INTRO_STEP_FADING;
+        result.nzValue = INTRO_STEP_FADING;
+    }
+    return result;
+}
+
+/* battle_drawIntroScene(r5 = intro controller); C and V are left by IsScreenFadeActive */
+Next battle_drawIntroScene(void) {
+    IntroDrawResult result = draw_battle_intro_scene(R5);
+    R0 = result.r0;
+    SET_FLAGS_NZ(result.nzValue);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_transitionTick_8125170 ── */
 /* register form: calls battle_queueIntroRevealOamEntries_812674C outside this file, which has no typed C interface yet */
 static void call_812674C(void) {

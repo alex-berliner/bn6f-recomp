@@ -787,6 +787,34 @@ Next battle_aiHookForcedActionOnHitElement(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_destroyUnlinkRelated2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result_battle_destroyUnlinkRelated2;
+/* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
+static inline call_object_genericDestroy_result_battle_destroyUnlinkRelated2 call_object_genericDestroy_battle_destroyUnlinkRelated2(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_genericDestroy);
+    return (call_object_genericDestroy_result_battle_destroyUnlinkRelated2){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Destroy a battle object. If its second related object still has a link back to this one
+ * in its header word, clear that link first so it isn't left pointing at a freed object. */
+static void destroy_and_unlink_related2(u32 object) {
+    u32 related = LD32(object + oBattleObject_RelatedObject2Ptr);
+
+    if (LD32(related + oBattleObject_ObjectHeader) == object)
+        ST32(related + oBattleObject_ObjectHeader, 0);
+
+    /* The result registers and flags are the ones the generic destroy leaves behind. */
+    call_object_genericDestroy_battle_destroyUnlinkRelated2(object);
+}
+
+/* battle_destroyUnlinkRelated2(r5 = battle object) */
+Next battle_destroyUnlinkRelated2(void) {
+    destroy_and_unlink_related2(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_0x1c_80C7C18 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_t3_0x1c_80C7C18;
@@ -11495,6 +11523,41 @@ Next battleObject_spawnLinkedEffect_80CC9FC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_fallingObjectUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result_battle_fallingObjectUpdate;
+/* register form: generated wrapper: object_updateSprite has no typed C interface yet */
+static inline call_object_updateSprite_result_battle_fallingObjectUpdate call_object_updateSprite_battle_fallingObjectUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSprite);
+    return (call_object_updateSprite_result_battle_fallingObjectUpdate){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run one action handler through its code address.
+ * The handler receives the action's table offset in r0 and its own address in r1. */
+static void call_falling_object_action(u32 action, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = action;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of a falling battle object: run the handler for its current
+ * action (land / spawn region, set animation, ...), then advance its sprite. */
+static void update_falling_object(u32 object) {
+    /* CurAction is already a byte offset into the table of handler pointers */
+    u32 action = LD8(object + oBattleObject_CurAction);
+    u32 handler = LD32(A_off_80CCCD4 + action);
+
+    call_falling_object_action(action, handler);
+    call_object_updateSprite_battle_fallingObjectUpdate(object);
+}
+
+/* battle_fallingObjectUpdate(r5 = battle object) */
+Next battle_fallingObjectUpdate(void) {
+    update_falling_object(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_0x49_80CD2EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result_t3_0x49_80CD2EC;
@@ -18028,6 +18091,30 @@ Next battle_syncToPanelInFrontOfRelated(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_dispatchCurPhaseHandler ── */
+/* Call a phase handler through its code address. The handler also receives the
+ * phase offset in r0 and its own address in r1, as the original leaves them. */
+static void call_phase_handler_battle_dispatchCurPhaseHandler(u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = phase;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the handler for the battle's current phase. CurPhase is a byte offset
+ * into the handler table, so it is not scaled. */
+static void dispatch_cur_phase_handler(u32 battle_object) {
+    u32 phase = LD8(battle_object + oBattleObject_CurPhase);
+    u32 handler = LD32(A_off_80D2C3C + phase);
+
+    call_phase_handler_battle_dispatchCurPhaseHandler(phase, handler);
+}
+
+/* battle_dispatchCurPhaseHandler(r5 = battle object); results are the handler's */
+Next battle_dispatchCurPhaseHandler(void) {
+    dispatch_cur_phase_handler(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_0x79_80D4440 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_t3_0x79_80D4440;
@@ -22054,6 +22141,34 @@ Next rng_pickRandomHalfwordFromTableEntry_80DA9FE(void) {
     GUEST_CALL(GetPositiveSignedRNG);
 
     R0 = LD16(entry + (R0 & 0xE));
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_destroyObjectClearExtraFlag ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result_battle_destroyObjectClearExtraFlag;
+/* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
+static inline call_object_genericDestroy_result_battle_destroyObjectClearExtraFlag call_object_genericDestroy_battle_destroyObjectClearExtraFlag(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_genericDestroy);
+    return (call_object_genericDestroy_result_battle_destroyObjectClearExtraFlag){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Destroy a battle object. If ExtraVars+4 holds a pointer to a flag byte owned by
+ * someone else, clear that byte first so the owner sees this object is gone.
+ * The registers and flags left behind are those of object_genericDestroy. */
+static void destroy_object_clear_extra_flag(u32 object) {
+    u32 extra_flag_addr = LD32(object + (oBattleObject_ExtraVars + 4));
+
+    if (extra_flag_addr != 0)
+        ST8(extra_flag_addr, 0);
+
+    call_object_genericDestroy_battle_destroyObjectClearExtraFlag(object);
+}
+
+/* battle_destroyObjectClearExtraFlag(r5 = battle object) */
+Next battle_destroyObjectClearExtraFlag(void) {
+    destroy_object_clear_extra_flag(R5);
     RETURN_TO_CALLER();
 }
 

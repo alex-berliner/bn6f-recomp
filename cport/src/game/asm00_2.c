@@ -1078,6 +1078,73 @@ Next dirOffsetFromAlliance_800F9DE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_findPanelInAllianceDir ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r4; } call_dirOffsetFromAlliance_800F9DE_result_battle_findPanelInAllianceDir;
+/* register form: generated wrapper: dirOffsetFromAlliance_800F9DE has no typed C interface yet */
+static inline call_dirOffsetFromAlliance_800F9DE_result_battle_findPanelInAllianceDir call_dirOffsetFromAlliance_800F9DE_battle_findPanelInAllianceDir(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(dirOffsetFromAlliance_800F9DE);
+    return (call_dirOffsetFromAlliance_800F9DE_result_battle_findPanelInAllianceDir){ R0, R1, R4 };
+}
+
+typedef struct { u32 r2, r3; } call_sub_8010368_result;
+/* register form: generated wrapper: sub_8010368 has no typed C interface yet */
+static inline call_sub_8010368_result call_sub_8010368(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8010368);
+    return (call_sub_8010368_result){ R2, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_sub_800D120_result;
+/* register form: generated wrapper: sub_800D120 has no typed C interface yet */
+static inline call_sub_800D120_result call_sub_800D120(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(sub_800D120);
+    return (call_sub_800D120_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battle_scanPanelColumnForMatch_result;
+/* register form: generated wrapper: battle_scanPanelColumnForMatch has no typed C interface yet */
+static inline call_battle_scanPanelColumnForMatch_result call_battle_scanPanelColumnForMatch(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battle_scanPanelColumnForMatch);
+    return (call_battle_scanPanelColumnForMatch_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* Search for a matching panel from the object's own panel, in a direction taken relative to its
+ * alliance. sub_8010368 supplies the match parameters for the object. A direction with no second
+ * step component is searched with sub_800D120; otherwise the column scan is used.
+ * Every result register is left as the search routine set it. */
+static void find_panel_in_alliance_dir(u32 direction, u32 object) {
+    u32 alliance = LD8(object + oBattleObject_Alliance);
+    call_dirOffsetFromAlliance_800F9DE_result_battle_findPanelInAllianceDir step =
+        call_dirOffsetFromAlliance_800F9DE_battle_findPanelInAllianceDir(direction, alliance);
+    call_sub_8010368_result match = call_sub_8010368(object);
+    u32 panelX = LD8(object + oBattleObject_PanelX);
+    u32 panelY = LD8(object + oBattleObject_PanelY);
+
+    if (step.r1 == 0)
+        call_sub_800D120(panelX, panelY, match.r2, match.r3, step.r0);
+    else
+        call_battle_scanPanelColumnForMatch(panelX, panelY, match.r2, match.r3, step.r1);
+}
+
+/* battle_findPanelInAllianceDir(r0 = direction, r5 = battle object) -> r0-r7 from the search */
+Next battle_findPanelInAllianceDir(void) {
+    find_panel_in_alliance_dir(R0, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── playerObject_checkDirectionButtons_800FA54 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_getFlag has no typed C interface yet */
@@ -4610,6 +4677,34 @@ Next battle_releaseRelatedObject2_8011200(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_deleteRelatedObject2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_battle_objectSetStateActionPhase8_result_battle_deleteRelatedObject2;
+/* register form: generated wrapper: battle_objectSetStateActionPhase8 has no typed C interface yet */
+static inline call_battle_objectSetStateActionPhase8_result_battle_deleteRelatedObject2 call_battle_objectSetStateActionPhase8_battle_deleteRelatedObject2(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_objectSetStateActionPhase8);
+    return (call_battle_objectSetStateActionPhase8_result_battle_deleteRelatedObject2){ R1 };
+}
+
+/* Retire the object's second related object (if it has one) by moving it to
+ * action phase 8, then drop the link to it. */
+static void delete_related_object2(u32 object) {
+    u32 related = LD32(object + oBattleObject_RelatedObject2Ptr);
+
+    if (related == 0)
+        return;
+
+    call_battle_objectSetStateActionPhase8_battle_deleteRelatedObject2(related);
+    ST32(object + oBattleObject_RelatedObject2Ptr, 0);
+}
+
+/* battle_deleteRelatedObject2(r5 = battle object); r1 and lr are left as the callee leaves them */
+Next battle_deleteRelatedObject2(void) {
+    delete_related_object2(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_freeRelatedObjectAndExtraVars ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_battle_objectSetStateActionPhase8_result;
@@ -5271,6 +5366,40 @@ Next calledOnBAtkProbInit_8011764(void) {
     R0 = dispatch_b_button_attack(R5, R10);
     R6 = saved_r6;                      /* register form: original's pop {r6,r7,pc} */
     R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_dispatchNaviBonusHandler ── */
+/* register form: the bonus handlers take the AIData pointer in r6 and its attack
+ * variables in r7 (with r0 = table offset, r1 = handler address, as at the original
+ * call), and this function must give its caller's r6/r7 back afterwards. */
+static void call_navi_bonus_handler(u32 handler, u32 tableOffset, u32 aiData, u32 attackVars) {
+    u32 savedR6 = R6;
+    u32 savedR7 = R7;
+
+    R0 = tableOffset;
+    R1 = handler;
+    R6 = aiData;
+    R7 = attackVars;
+    GUEST_CALL_ADDR(handler);
+    R6 = savedR6;
+    R7 = savedR7;
+}
+
+/* Run the battle object's Navi bonus handler, chosen by the bonus index in its AI data.
+ * Whatever the handler leaves in the result registers is passed on to the caller. */
+static void dispatch_navi_bonus(u32 battleObject) {
+    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
+    u32 attackVars = aiData + oAIData_AttackVars;
+    u32 tableOffset = (u32)LD8(aiData + oAIData_NaviBonusIndex) * 4;
+    u32 handler = LD32(A_off_80117D4 + tableOffset);
+
+    call_navi_bonus_handler(handler, tableOffset, aiData, attackVars);
+}
+
+/* battle_dispatchNaviBonusHandler(r5 = battle object) -> whatever the handler returns */
+Next battle_dispatchNaviBonusHandler(void) {
+    dispatch_navi_bonus(R5);
     RETURN_TO_CALLER();
 }
 

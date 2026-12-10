@@ -1233,6 +1233,52 @@ Next panel_800BFC4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_erasePanelRow ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_CopyBackgroundTiles_result;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result){ R1, R2, R3 };
+}
+
+#define PANEL_COLUMNS_PER_SIDE 8   /* entries per player side in byte_800C182 */
+#define PANEL_ROW_TILE_HEIGHT  3   /* tile rows per battle panel */
+#define PANEL_FIELD_TOP_TILE   6   /* tile row of panel row 0 */
+#define PANEL_STRIP_WIDTH      5   /* tiles wide */
+#define PANEL_STRIP_HEIGHT     1   /* tiles tall */
+#define PANEL_TILE_BLOCK       2   /* 32x32 tile block holding the panels */
+
+/* Blank the 5x1 tile strip of the panel at (panel_x, panel_y) on the battle background.
+ * The tile column is looked up per player side, so the field is mirrored for side 1. */
+static void erase_panel_row(u32 panel_x, u32 panel_y, u32 toolkit) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 player_side = LD8(battle_state + oBattleState_PlayerSide);
+
+    u32 tile_x = LD8(A_byte_800C182 + player_side * PANEL_COLUMNS_PER_SIDE + panel_x);
+    u32 tile_y = panel_y * PANEL_ROW_TILE_HEIGHT + PANEL_FIELD_TOP_TILE;
+
+    /* byte_800C178 is all zeroes: blank tile ids */
+    call_CopyBackgroundTiles(tile_x, tile_y, PANEL_TILE_BLOCK, A_byte_800C178,
+                             PANEL_STRIP_WIDTH, PANEL_STRIP_HEIGHT);
+}
+
+/* battle_erasePanelRow(r0 = panel x, r1 = panel y); r3 is left as CopyBackgroundTiles leaves it */
+Next battle_erasePanelRow(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    erase_panel_row(R0, R1, R10);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── panelObject_update_800C380 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; } call_battle_panelGridFinalizeOrPickDimension_800C488_result;
@@ -2973,6 +3019,103 @@ static s32 battle_collectAdjacentPanelsByFlags_impl(u32 requiredFlags,
  *   preserves r2 r3 r4 r6 r7 */
 Next battle_collectAdjacentPanelsByFlags(void) {
     R0 = (u32)battle_collectAdjacentPanelsByFlags_impl(R2, R3, R5, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_findAllianceEdgeColumn ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getFlipDirection_result_battle_findAllianceEdgeColumn;
+/* register form: generated wrapper: object_getFlipDirection has no typed C interface yet */
+static inline call_object_getFlipDirection_result_battle_findAllianceEdgeColumn call_object_getFlipDirection_battle_findAllianceEdgeColumn(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getFlipDirection);
+    return (call_object_getFlipDirection_result_battle_findAllianceEdgeColumn){ R0 };
+}
+
+typedef struct { u32 r1; bool z, n, c, v; } call_object_isValidPanel_result_battle_findAllianceEdgeColumn;
+/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
+static inline call_object_isValidPanel_result_battle_findAllianceEdgeColumn call_object_isValidPanel_battle_findAllianceEdgeColumn(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_isValidPanel);
+    return (call_object_isValidPanel_result_battle_findAllianceEdgeColumn){ R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3; } call_object_getPanelDataOffset_result_battle_findAllianceEdgeColumn;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_battle_findAllianceEdgeColumn call_object_getPanelDataOffset_battle_findAllianceEdgeColumn(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result_battle_findAllianceEdgeColumn){ R0, R2, R3 };
+}
+
+/* What the scan leaves behind: the column, the final r1/r2, and a pair of
+ * operands whose CMP gives the final C and V flags. */
+typedef struct {
+    u32 column;
+    u32 r1;
+    u32 r2;
+    u32 cmpLeft;
+    u32 cmpRight;
+} AllianceEdge;
+
+/* Choose CMP operands that produce the given carry and overflow flags. */
+static void operands_for_carry_overflow(bool carry, bool overflow, u32 *left, u32 *right) {
+    if (overflow) {
+        *left = carry ? 0x80000000u : 0x7FFFFFFFu;
+        *right = carry ? 1u : 0xFFFFFFFFu;
+    } else {
+        *left = 0;
+        *right = carry ? 0u : 1u;
+    }
+}
+
+/* Starting at an alliance's back column in the given row, step toward the other
+ * side while the panels still belong to that alliance. The result column is the
+ * first panel owned by someone else, or 0 if the scan runs off the field. */
+static AllianceEdge find_alliance_edge_column(u32 row, u32 alliance, u32 flip) {
+    AllianceEdge edge;
+
+    /* back column: 6 or 1, depending on alliance and field flip */
+    u32 column = 6 - (flip ^ alliance) * 5;
+    edge.r2 = column;
+
+    u32 step = 0 - call_object_getFlipDirection_battle_findAllianceEdgeColumn(alliance, flip).r0;
+
+    for (;;) {
+        call_object_isValidPanel_result_battle_findAllianceEdgeColumn valid = call_object_isValidPanel_battle_findAllianceEdgeColumn(column, row);
+        if (valid.z) {
+            edge.column = 0;
+            edge.r1 = valid.r1;
+            operands_for_carry_overflow(valid.c, valid.v, &edge.cmpLeft, &edge.cmpRight);
+            return edge;
+        }
+
+        call_object_getPanelDataOffset_result_battle_findAllianceEdgeColumn panel = call_object_getPanelDataOffset_battle_findAllianceEdgeColumn(column, row);
+        u32 owner = LD8(panel.r0 + oPanelData_Alliance);
+        edge.r2 = panel.r2;
+
+        if (owner != alliance) {
+            edge.column = column;
+            edge.r1 = alliance;
+            edge.cmpLeft = owner;
+            edge.cmpRight = alliance;
+            return edge;
+        }
+
+        column += step;
+    }
+}
+
+/* battle_findAllianceEdgeColumn(r0 = row, r1 = alliance, r2 = flip) -> r0 = column */
+Next battle_findAllianceEdgeColumn(void) {
+    AllianceEdge edge = find_alliance_edge_column(R0, R1, R2);
+    R0 = edge.column;
+    R1 = edge.r1;
+    R2 = edge.r2;
+    SET_FLAGS_CMP(edge.cmpLeft, edge.cmpRight);
     RETURN_TO_CALLER();
 }
 

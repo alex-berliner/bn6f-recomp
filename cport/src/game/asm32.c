@@ -10027,6 +10027,39 @@ Next battle_animEvent(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_destroyActor ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: relatedToIsBattleOver_800A11C has no typed C interface yet */
+static inline void call_relatedToIsBattleOver_800A11C_battle_destroyActor(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(relatedToIsBattleOver_800A11C);
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_RemoveGivenAliveBattleActorFromList_result_battle_destroyActor;
+/* register form: generated wrapper: RemoveGivenAliveBattleActorFromList has no typed C interface yet */
+static inline call_RemoveGivenAliveBattleActorFromList_result_battle_destroyActor call_RemoveGivenAliveBattleActorFromList_battle_destroyActor(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(RemoveGivenAliveBattleActorFromList);
+    return (call_RemoveGivenAliveBattleActorFromList_result_battle_destroyActor){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Take a defeated actor out of the battle: run the battle-over bookkeeping, drop it
+ * from the list of living actors and switch the object to its destroy state. */
+static void destroy_battle_actor(u32 actor) {
+    call_relatedToIsBattleOver_800A11C_battle_destroyActor(actor);
+    call_RemoveGivenAliveBattleActorFromList_battle_destroyActor(actor);
+
+    /* One word write: sets the state to "destroy" and resets action, phase and
+     * phase-initialized to 0. */
+    ST32(actor + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+}
+
+/* battle_destroyActor(r5 = battle object); r1 and r3 are left as the list removal sets them */
+Next battle_destroyActor(void) {
+    destroy_battle_actor(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_clearFlagAndSetCurAction ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battle_getStateUnk5c_800139A has no typed C interface yet */

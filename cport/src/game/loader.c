@@ -2471,6 +2471,291 @@ Next MrWeatherComp_SpawnMapObjectsForMap(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── PavilionComp_EnterMapGroup ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_PavilionComp_LoadBGAnim_result;
+/* register form: generated wrapper: PavilionComp_LoadBGAnim has no typed C interface yet */
+static inline call_PavilionComp_LoadBGAnim_result call_PavilionComp_LoadBGAnim(void) {
+    GUEST_CALL(PavilionComp_LoadBGAnim);
+    return (call_PavilionComp_LoadBGAnim_result){ R5 };
+}
+
+typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_PavilionComp_EnterMapGroup;
+/* register form: generated wrapper: initMapTilesState_803037c has no typed C interface yet */
+static inline call_initMapTilesState_803037c_result_PavilionComp_EnterMapGroup call_initMapTilesState_803037c_PavilionComp_EnterMapGroup(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(initMapTilesState_803037c);
+    return (call_initMapTilesState_803037c_result_PavilionComp_EnterMapGroup){ R5, R8, R9, R12 };
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_PavilionComp_EnterMapGroup;
+/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
+static inline call_decompressCoordEventData_8030aa4_result_PavilionComp_EnterMapGroup call_decompressCoordEventData_8030aa4_PavilionComp_EnterMapGroup(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(decompressCoordEventData_8030aa4);
+    return (call_decompressCoordEventData_8030aa4_result_PavilionComp_EnterMapGroup){ R5, R6, R7, R8, R9, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_init_802FF4C_result_PavilionComp_EnterMapGroup;
+/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
+static inline call_camera_init_802FF4C_result_PavilionComp_EnterMapGroup call_camera_init_802FF4C_PavilionComp_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(camera_init_802FF4C);
+    return (call_camera_init_802FF4C_result_PavilionComp_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_PavilionComp_EnterMapGroup;
+/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
+static inline call_decompAndCopyMapTiles_8030472_result_PavilionComp_EnterMapGroup call_decompAndCopyMapTiles_8030472_PavilionComp_EnterMapGroup(void) {
+    GUEST_CALL(decompAndCopyMapTiles_8030472);
+    return (call_decompAndCopyMapTiles_8030472_result_PavilionComp_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_PavilionComp_EnterMapGroup;
+/* register form: generated wrapper: initUncompSpriteState_80028d4 has no typed C interface yet */
+static inline call_initUncompSpriteState_80028d4_result_PavilionComp_EnterMapGroup call_initUncompSpriteState_80028d4_PavilionComp_EnterMapGroup(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(initUncompSpriteState_80028d4);
+    return (call_initUncompSpriteState_80028d4_result_PavilionComp_EnterMapGroup){ R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_uncompSprite_8002906_result_PavilionComp_EnterMapGroup;
+/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
+static inline call_uncompSprite_8002906_result_PavilionComp_EnterMapGroup call_uncompSprite_8002906_PavilionComp_EnterMapGroup(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(uncompSprite_8002906);
+    return (call_uncompSprite_8002906_result_PavilionComp_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_PavilionComp_EnterMapGroup;
+/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
+static inline call_chatbox_uncompMapTextArchives_803FD08_result_PavilionComp_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_PavilionComp_EnterMapGroup(void) {
+    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
+    return (call_chatbox_uncompMapTextArchives_803FD08_result_PavilionComp_EnterMapGroup){ R5 };
+}
+
+typedef struct { u32 r8, r9, r10, r11, r12; } call_PavilionComp_SpawnMapObjectsForMap_result;
+/* register form: generated wrapper: PavilionComp_SpawnMapObjectsForMap has no typed C interface yet */
+static inline call_PavilionComp_SpawnMapObjectsForMap_result call_PavilionComp_SpawnMapObjectsForMap(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(PavilionComp_SpawnMapObjectsForMap);
+    return (call_PavilionComp_SpawnMapObjectsForMap_result){ R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 has no typed C interface yet */
+static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_PavilionComp_EnterMapGroup(void) {
+    GUEST_CALL(cutscene_TryStartOnMapEnterAfterJackIn_8034FB8);
+}
+
+/* Load everything for the current map in the Pavilion/computer map groups: warp data,
+ * BG animation, tile and event data, camera, sprites, text archives and map objects,
+ * then start any cutscene that triggers on entering the map after jacking in. */
+static void pavilion_comp_enter_map_group(u32 game_state, u32 toolkit) {
+    u32 warp = LD32(toolkit + oToolkit_Warp2011bb0_Ptr);
+    u32 map_number = LD8(game_state + oGameState_MapNumber);
+
+    /* Point the warp state at this map's warp table. */
+    ST32(warp + oWarp2011bb0_WarpDataPtr, LD32(A_off_806A7AC + map_number * 4));
+
+    call_PavilionComp_LoadBGAnim();
+
+    {
+        u32 group = LD8(game_state + oGameState_MapGroup);
+        u32 number = LD8(game_state + oGameState_MapNumber);
+        call_initMapTilesState_803037c_PavilionComp_EnterMapGroup(group, number);
+    }
+    {
+        u32 group = LD8(game_state + oGameState_MapGroup);
+        u32 number = LD8(game_state + oGameState_MapNumber);
+        call_decompressCoordEventData_8030aa4_PavilionComp_EnterMapGroup(group, number);
+    }
+
+    /* Centre the camera on the player, then draw the map. */
+    {
+        u32 x = LD32(game_state + oGameState_PlayerX);
+        u32 y = LD32(game_state + oGameState_PlayerY);
+        u32 z = LD32(game_state + oGameState_PlayerZ);
+        u32 group = LD8(game_state + oGameState_MapGroup);
+        u32 number = LD8(game_state + oGameState_MapNumber);
+        call_camera_init_802FF4C_PavilionComp_EnterMapGroup(x, y, z, group, number);
+    }
+    call_decompAndCopyMapTiles_8030472_PavilionComp_EnterMapGroup();
+
+    /* Decompress the sprites this map needs. */
+    call_initUncompSpriteState_80028d4_PavilionComp_EnterMapGroup(A_eT4BattleObject20_LinkedList_Prev);
+    {
+        u32 number = LD8(game_state + oGameState_MapNumber);
+        call_uncompSprite_8002906_PavilionComp_EnterMapGroup(LD32(A_off_806AA64 + number * 4));
+    }
+
+    call_chatbox_uncompMapTextArchives_803FD08_PavilionComp_EnterMapGroup();
+    call_PavilionComp_SpawnMapObjectsForMap(game_state);
+    call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_PavilionComp_EnterMapGroup();
+}
+
+/* PavilionComp_EnterMapGroup(r5 = game state, r10 = toolkit) */
+Next PavilionComp_EnterMapGroup(void) {
+    /* r4 is preserved for the caller, but is also an argument of camera_init. */
+    u32 caller_r4 = R4;
+    pavilion_comp_enter_map_group(R5, R10);
+    R4 = caller_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── PavilionComp_LoadGFXAnims ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_PavilionComp_LoadGFXAnims;
+/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
+static inline call_LoadGFXAnims_result_PavilionComp_LoadGFXAnims call_LoadGFXAnims_PavilionComp_LoadGFXAnims(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadGFXAnims);
+    return (call_LoadGFXAnims_result_PavilionComp_LoadGFXAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Load the GFX animation scripts for one Pavilion Comp area.
+ * The table at off_806AABC holds one pointer per area to a 0xFFFFFFFF-terminated
+ * script list; table_offset is the area's byte offset into that table. */
+static void load_pavilion_comp_gfx_anims(u32 table_offset) {
+    u32 anim_script_list = LD32(A_off_806AABC + table_offset);
+    call_LoadGFXAnims_PavilionComp_LoadGFXAnims(anim_script_list);
+}
+
+/* PavilionComp_LoadGFXAnims(r1 = area index) */
+Next PavilionComp_LoadGFXAnims(void) {
+    /* r1 is an output: it holds the table offset unless LoadGFXAnims changes it,
+     * so it must be set before the call. */
+    R1 = R1 << 2;
+    load_pavilion_comp_gfx_anims(R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── PavilionComp_LoadBGAnim ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_PavilionComp_LoadBGAnim;
+/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
+static inline call_SetBGScrollCallbacks_result_PavilionComp_LoadBGAnim call_SetBGScrollCallbacks_PavilionComp_LoadBGAnim(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetBGScrollCallbacks);
+    return (call_SetBGScrollCallbacks_result_PavilionComp_LoadBGAnim){ R2, R3, R4 };
+}
+
+/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+static inline u32 call_GetRenderInfoLCDControl_PavilionComp_LoadBGAnim(void) {
+    GUEST_CALL(GetRenderInfoLCDControl);
+    return R0;
+}
+
+/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
+static inline void call_SetRenderInfoLCDControl_PavilionComp_LoadBGAnim(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetRenderInfoLCDControl);
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result_PavilionComp_LoadBGAnim;
+/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
+static inline call_LoadBGAnimData_result_PavilionComp_LoadBGAnim call_LoadBGAnimData_PavilionComp_LoadBGAnim(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadBGAnimData);
+    return (call_LoadBGAnimData_result_PavilionComp_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Per-map entry of the scroll table: three scroll callbacks and the LCD control bits to turn on */
+#define SCROLL_ENTRY_SIZE_PavilionComp_LoadBGAnim      0x10
+#define SCROLL_ENTRY_CALLBACK0_PavilionComp_LoadBGAnim 0x0
+#define SCROLL_ENTRY_CALLBACK1_PavilionComp_LoadBGAnim 0x4
+#define SCROLL_ENTRY_CALLBACK2_PavilionComp_LoadBGAnim 0x8
+#define SCROLL_ENTRY_LCD_BITS_PavilionComp_LoadBGAnim  0xC
+
+/* Set up the animated, scrolling background for the current Pavilion comp map:
+ * install its BG scroll callbacks, enable its LCD control bits and load its BG animation. */
+static void load_pavilion_comp_bg_anim(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 scroll_entry = A_off_806ABCC + LD8(game_state + oGameState_MapNumber) * SCROLL_ENTRY_SIZE_PavilionComp_LoadBGAnim;
+
+    call_SetBGScrollCallbacks_PavilionComp_LoadBGAnim(LD32(scroll_entry + SCROLL_ENTRY_CALLBACK0_PavilionComp_LoadBGAnim),
+                              LD32(scroll_entry + SCROLL_ENTRY_CALLBACK1_PavilionComp_LoadBGAnim),
+                              LD32(scroll_entry + SCROLL_ENTRY_CALLBACK2_PavilionComp_LoadBGAnim));
+
+    u32 lcd_control = call_GetRenderInfoLCDControl_PavilionComp_LoadBGAnim();
+    call_SetRenderInfoLCDControl_PavilionComp_LoadBGAnim(lcd_control | LD32(scroll_entry + SCROLL_ENTRY_LCD_BITS_PavilionComp_LoadBGAnim));
+
+    /* The map number is read again for the BG animation table */
+    u32 map_number = LD8(game_state + oGameState_MapNumber);
+    call_LoadBGAnimData_PavilionComp_LoadBGAnim(LD32(A_off_806AC20 + map_number * 4));
+}
+
+/* PavilionComp_LoadBGAnim(r10 = toolkit); r1-r3 are left as LoadBGAnimData leaves them */
+Next PavilionComp_LoadBGAnim(void) {
+    u32 saved_r4 = R4; /* SetBGScrollCallbacks changes r4, which this function preserves */
+    load_pavilion_comp_bg_anim(R10);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── PavilionComp_UnkFunction_806acc0 ── */
+/* Call a per-map handler through its code address. */
+static void call_pavilion_comp_map_handler(u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the Pavilion Comp handler for the current map number (one table entry per map).
+ * Whatever the handler leaves in r1-r3 and r8-r11 is passed on to the caller. */
+static void run_pavilion_comp_map_handler(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 map_number = LD8(game_state + oGameState_MapNumber);
+    u32 handler = LD32(A_off_806ACD8 + map_number * 4);
+
+    call_pavilion_comp_map_handler(handler);
+}
+
+/* PavilionComp_UnkFunction_806acc0(r10 = toolkit) */
+Next PavilionComp_UnkFunction_806acc0(void) {
+    /* r4-r7 survive this function even if the map handler changes them. */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    run_pavilion_comp_map_handler(R10);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── PavilionComp_SpawnMapObjectsForMap ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_SpawnObjectsFromList_result_PavilionComp_SpawnMapObjectsForMap;
+/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
+static inline call_SpawnObjectsFromList_result_PavilionComp_SpawnMapObjectsForMap call_SpawnObjectsFromList_PavilionComp_SpawnMapObjectsForMap(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(SpawnObjectsFromList);
+    return (call_SpawnObjectsFromList_result_PavilionComp_SpawnMapObjectsForMap){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Spawn the map objects of the current Pavilion comp map: the map number picks
+ * one of the object spawn lists in the table. */
+static void spawn_pavilion_comp_map_objects(u32 toolkit, u32 r5) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 map_number = LD8(game_state + oGameState_MapNumber);
+    u32 spawn_list = LD32(A_off_806AD18 + map_number * 4);
+
+    /* r5 is only handed through to the spawner; its other results stay in the registers */
+    call_SpawnObjectsFromList_PavilionComp_SpawnMapObjectsForMap(spawn_list, r5);
+}
+
+/* PavilionComp_SpawnMapObjectsForMap(r5, r10 = toolkit) */
+Next PavilionComp_SpawnMapObjectsForMap(void) {
+    spawn_pavilion_comp_map_objects(R10, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── HomePages_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_HomePages_LoadBGAnim_result;

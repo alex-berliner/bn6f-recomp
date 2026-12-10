@@ -5352,6 +5352,57 @@ Next battleObject_incrementCollisionRegion_802D644(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_clearObjectIndexedByte ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_battle_clearObjectIndexedByte;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_battle_clearObjectIndexedByte call_TestEventFlagFromImmediate_battle_clearObjectIndexedByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_battle_clearObjectIndexedByte){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_battle_clearObjectIndexedByte;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_battle_clearObjectIndexedByte call_TestEventFlag_battle_clearObjectIndexedByte(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_battle_clearObjectIndexedByte){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3; } call_setIndexedTableByte_result;
+/* register form: generated wrapper: setIndexedTableByte has no typed C interface yet */
+static inline call_setIndexedTableByte_result call_setIndexedTableByte(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(setIndexedTableByte);
+    return (call_setIndexedTableByte_result){ R3 };
+}
+
+/* Event flags 0x196 + index each protect one object index from being cleared. */
+#define OBJECT_KEEP_FLAG_BASE 0x196
+
+/* While event 0x1D8 is set, set byte 0xA of the indexed table entry for this object to 0,
+ * unless the object's own keep flag is set or the index is 0xA or 0xD. */
+static void clear_object_indexed_byte(u32 index) {
+    /* The flag number 0x1D8 is passed as its high and low bytes. */
+    if (call_TestEventFlagFromImmediate_battle_clearObjectIndexedByte(1, 0xD8).z)
+        return;
+    if (!call_TestEventFlag_battle_clearObjectIndexedByte(OBJECT_KEEP_FLAG_BASE + index).z)
+        return;
+    if (index == 0xD || index == 0xA)
+        return;
+    call_setIndexedTableByte(0, 0xA, index);
+}
+
+/* battle_clearObjectIndexedByte(r0 = object index); r2/r3 are left as the callees leave them */
+Next battle_clearObjectIndexedByte(void) {
+    clear_object_indexed_byte(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_initPlayerTracker_802D6A0 ── */
 /* battle_initPlayerTracker_802D6A0: initialise the battle's player-tracking block (dword_203C970)
  * at the start of a battle:
@@ -5848,6 +5899,52 @@ Next battle_DecrementAllianceTimer_802E1D8(void) {
         ST16(R0 + 0x30, timer);
     }
     R1 = timer;
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_clearAllianceState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool c, v; } call_getEntryPtr_2036120_1D0_802E070_result_ai_clearAllianceState;
+/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
+static inline call_getEntryPtr_2036120_1D0_802E070_result_ai_clearAllianceState call_getEntryPtr_2036120_1D0_802E070_ai_clearAllianceState(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
+    return (call_getEntryPtr_2036120_1D0_802E070_result_ai_clearAllianceState){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r3; } call_ClearAIData_Unk_44_Flag_result;
+/* register form: generated wrapper: ClearAIData_Unk_44_Flag has no typed C interface yet */
+static inline call_ClearAIData_Unk_44_Flag_result call_ClearAIData_Unk_44_Flag(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ClearAIData_Unk_44_Flag);
+    return (call_ClearAIData_Unk_44_Flag_result){ R1, R3 };
+}
+
+/* Offsets of the two per-alliance state bytes in the entry that is cleared. */
+#define ALLIANCE_ENTRY_STATE_40 0x40
+#define ALLIANCE_ENTRY_STATE_41 0x41
+
+/* AI data flags (word at +0x44) that are dropped along with the alliance state. */
+#define AI_ALLIANCE_FLAGS 0x1F00000
+
+/* Reset the shared state of the battle object's alliance, then clear the
+ * matching flags in the object's AI data.
+ * Returns the last entry offset used, which the original leaves in r2. */
+static u32 clear_alliance_state(u32 object) {
+    u32 alliance = LD8(object + oBattleObject_Alliance);
+    u32 entry = call_getEntryPtr_2036120_1D0_802E070_ai_clearAllianceState(alliance).r0;
+
+    ST8(entry + ALLIANCE_ENTRY_STATE_40, 0);
+    ST8(entry + ALLIANCE_ENTRY_STATE_41, 0);
+
+    call_ClearAIData_Unk_44_Flag(AI_ALLIANCE_FLAGS, object);
+    return ALLIANCE_ENTRY_STATE_41;
+}
+
+/* ai_clearAllianceState(r5 = battle object) -> r2, r3 (r3 is left by ClearAIData_Unk_44_Flag) */
+Next ai_clearAllianceState(void) {
+    R2 = clear_alliance_state(R5);
     RETURN_TO_CALLER();
 }
 
