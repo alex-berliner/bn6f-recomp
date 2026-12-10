@@ -178,6 +178,49 @@ Next battleObject_chargeShotChargeObject_playChargeSounds_80E0F5E(void)
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnVelocityParticle ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3, r4, r5, r6, r7; } call_object_spawnType4_result_battle_spawnVelocityParticle;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_battle_spawnVelocityParticle call_object_spawnType4_battle_spawnVelocityParticle(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_battle_spawnVelocityParticle){ R1, R3, R4, R5, R6, R7 };
+}
+
+/* Object type 4 index of the particle spawned here */
+#define VELOCITY_PARTICLE_INDEX 9
+
+/* Spawn a battle particle at (x, y, z) that flies off with the given velocity.
+ * It has no Y velocity. Returns the new object, or 0 if none could be spawned. */
+static u32 spawn_velocity_particle(u32 angle, u32 x, u32 y, u32 z, u32 params,
+                                   u32 xVelocity, u32 zVelocity) {
+    call_object_spawnType4_result_battle_spawnVelocityParticle spawned =
+        call_object_spawnType4_battle_spawnVelocityParticle(VELOCITY_PARTICLE_INDEX, x, y, z, params);
+    u32 particle = spawned.r5;
+
+    if (particle != 0) {
+        ST8(particle + oBattleObject_DirectionAngle, angle);
+        ST32(particle + oBattleObject_XVelocity, xVelocity);
+        ST32(particle + oBattleObject_YVelocity, 0);
+        ST32(particle + oBattleObject_ZVelocity, zVelocity);
+    }
+    return particle;
+}
+
+/* battle_spawnVelocityParticle(r0 = angle, r1 = x, r2 = y, r3 = z, r4 = spawn params,
+ *                              r6 = X velocity, r7 = Z velocity) -> r2 = particle, r5 kept */
+Next battle_spawnVelocityParticle(void) {
+    u32 callerObject = R5;   /* the spawn call leaves the new object in r5 */
+    R2 = spawn_velocity_particle(R0, R1, R2, R3, R4, R6, R7);
+    R5 = callerObject;
+    RETURN_TO_CALLER();
+}
+
 /* ── t4_0xa_80E10A4 ── */
 /* t4_0xa_80E10A4 — flash update dispatcher for a battle object.
  *
@@ -3458,6 +3501,29 @@ static void object_anim_swap(u32 obj) {
 
 Next object_animSwap(void) {
     object_anim_swap(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_statePlayAnim3ThenDestroy ── */
+/* battle_statePlayAnim3ThenDestroy: battle-object state step.
+ * If the object's phase-init byte is 2, switch it to the destroy state.
+ * If it is 1, start animation 3 (action 0x10) and reset the phase counter.
+ * Otherwise do nothing. */
+static void play_anim3_then_destroy(u32 obj) {
+    u8 phaseInit = LD8(obj + oBattleObject_PhaseInitialized);
+
+    if (phaseInit == 2) {
+        ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    } else if (phaseInit == 1) {
+        ST8(obj + oBattleObject_CurAnim, 3);
+        ST8(obj + oBattleObject_CurAction, 0x10);
+        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    }
+}
+
+/* battle_statePlayAnim3ThenDestroy: r5 = battle object. Clobbers r0 and flags only. */
+Next battle_statePlayAnim3ThenDestroy(void) {
+    play_anim3_then_destroy(R5);
     RETURN_TO_CALLER();
 }
 
@@ -7000,6 +7066,70 @@ Next ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnType4Init ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType4_result_battle_spawnType4Init;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_battle_spawnType4Init call_object_spawnType4_battle_spawnType4Init(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_battle_spawnType4Init){ R4, R5, R6, R7 };
+}
+
+#define TYPE4_BATTLE_OBJECT_ID 0x69
+
+/* What battle_spawnType4Init leaves in registers. */
+typedef struct {
+    u32 object;  /* the new type 4 object, or 0 if none could be spawned */
+    u32 r1;      /* panelX on failure, else the parent's alliance/direction halfword */
+    u32 panelY;
+    u32 element;
+    u32 parent;
+} Type4Spawn;
+
+/* Spawn type 4 battle object 0x69 on a panel and, if a slot was free, link it
+ * to its parent, inheriting the parent's alliance and facing direction.
+ * arg3 and arg4 are only passed through to object_spawnType4. */
+static Type4Spawn spawn_type4_for_parent(u32 panelX, u32 panelY, u32 element,
+                                         u32 arg3, u32 arg4, u32 parent) {
+    call_object_spawnType4_result_battle_spawnType4Init spawned =
+        call_object_spawnType4_battle_spawnType4Init(TYPE4_BATTLE_OBJECT_ID, panelY, element, arg3, arg4);
+    u32 object = spawned.r5;
+    Type4Spawn result = { object, panelX, panelY, element, parent };
+
+    if (object != 0) {
+        ST8(object + oBattleObject_PanelX, panelX);
+        ST8(object + oBattleObject_PanelY, panelY);
+        ST8(object + oBattleObject_Element, element);
+        ST32(object + oBattleObject_RelatedObject1Ptr, parent);
+
+        result.r1 = LD16(parent + oBattleObject_AllianceAndDirectionFlip);
+        ST16(object + oBattleObject_AllianceAndDirectionFlip, result.r1);
+
+        /* damage word and chip ID come from the caller's r6 and r7 */
+        ST32(object + oBattleObject_DamageAndStaminaDamageCounterDisabler, spawned.r6);
+        ST32(object + oBattleObject_ChipID, spawned.r7);
+    }
+    return result;
+}
+
+/* battle_spawnType4Init(r0 = panel X, r1 = panel Y, r2 = element, r5 = parent object,
+ *                       r6 = damage word, r7 = chip ID) -> r0 = new object (Z set if none) */
+Next battle_spawnType4Init(void) {
+    Type4Spawn spawn = spawn_type4_for_parent(R0, R1, R2, R3, R4, R5);
+    R0 = spawn.object;
+    R1 = spawn.r1;
+    R2 = spawn.panelY;
+    R3 = spawn.element;
+    R5 = spawn.parent;
+    SET_FLAGS_ADD(spawn.object, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── t4_0x6b_80E807C ── */
 /* t4 battle-object state dispatcher (080E807C).
  *
@@ -7162,6 +7292,33 @@ Next battle_spawnObject6B_linkRelated_80E8124(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_stateInitPeriodicElementDamage ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_battle_statePeriodicElementDamage_result;
+/* register form: generated wrapper: battle_statePeriodicElementDamage has no typed C interface yet */
+static inline call_battle_statePeriodicElementDamage_result call_battle_statePeriodicElementDamage(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_statePeriodicElementDamage);
+    return (call_battle_statePeriodicElementDamage_result){ R0, R1, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Start the periodic element damage state: set its two timers and phase,
+ * then run the state's first frame right away. */
+static void init_periodic_element_damage(u32 object) {
+    ST16(object + oBattleObject_Timer2, 0xB);
+    ST16(object + oBattleObject_Timer, 0x14);
+    ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 4);
+
+    /* The registers and flags this leaves behind are the function's results. */
+    call_battle_statePeriodicElementDamage(object);
+}
+
+/* battle_stateInitPeriodicElementDamage(r5 = battle object) */
+Next battle_stateInitPeriodicElementDamage(void) {
+    init_periodic_element_damage(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleResetObjectActionState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_80E85A8_result;
@@ -7183,6 +7340,73 @@ static void reset_object_action_state(u32 object) {
 /* battleResetObjectActionState(r5 = battle object) */
 Next battleResetObjectActionState(void) {
     reset_object_action_state(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnType1BStrike ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType4_result_battle_spawnType1BStrike;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_battle_spawnType1BStrike call_object_spawnType4_battle_spawnType1BStrike(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_battle_spawnType1BStrike){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1; } call_BasicBattleObjectInitialize_result;
+/* register form: generated wrapper: BasicBattleObjectInitialize has no typed C interface yet */
+static inline call_BasicBattleObjectInitialize_result call_BasicBattleObjectInitialize(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(BasicBattleObjectInitialize);
+    return (call_BasicBattleObjectInitialize_result){ R1 };
+}
+
+/* Registers the caller sees after spawning the strike */
+typedef struct {
+    u32 object;   /* new type-1 B-strike object, 0 if none could be spawned */
+    u32 r1;       /* panelX if the spawn failed, else what the object initializer left */
+    u32 element;  /* the element argument, handed back in r3 */
+    u32 owner;    /* the caller's r5 object, restored */
+} BStrikeSpawn;
+
+/* Spawn the type-1 object 0x70 for a B-strike, set up its basic battle fields
+ * from the caller's panel/element, and store the caller's r7 value in it. */
+static BStrikeSpawn spawn_type1_b_strike(u32 panelX, u32 panelY, u32 element,
+                                         u32 r3, u32 r4, u32 owner) {
+    BStrikeSpawn result;
+    call_object_spawnType4_result_battle_spawnType1BStrike spawned =
+        call_object_spawnType4_battle_spawnType1BStrike(0x70, panelY, element, r3, r4);
+
+    result.object = spawned.r5;
+    result.r1 = panelX;
+    result.element = element;
+    result.owner = owner;
+
+    if (result.object != 0) {
+        result.r1 = call_BasicBattleObjectInitialize(result.object, panelX, panelY,
+                                                     element, owner, spawned.r6).r1;
+        ST32(result.object + (oBattleObject_ExtraVars + 0xC), spawned.r7);
+    }
+    return result;
+}
+
+/* battle_spawnType1BStrike(r0 = panelX, r1 = panelY, r2 = element, r3, r4, r5 = owner, r6, r7)
+ *   -> r0 = object, r1, r3 = element, r5 = owner */
+Next battle_spawnType1BStrike(void) {
+    BStrikeSpawn spawn = spawn_type1_b_strike(R0, R1, R2, R3, R4, R5);
+    R0 = spawn.object;
+    R1 = spawn.r1;
+    R3 = spawn.element;
+    R5 = spawn.owner;
     RETURN_TO_CALLER();
 }
 

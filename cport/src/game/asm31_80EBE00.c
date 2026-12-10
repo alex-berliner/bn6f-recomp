@@ -13023,6 +13023,45 @@ Next ai_spawnAttackCollision(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnTempAttackB11 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5, r6; } call_spawn_t1_0x5_tempAttackObject_80B8E30_result_battle_spawnTempAttackB11;
+/* register form: generated wrapper: spawn_t1_0x5_tempAttackObject_80B8E30 has no typed C interface yet */
+static inline call_spawn_t1_0x5_tempAttackObject_80B8E30_result_battle_spawnTempAttackB11 call_spawn_t1_0x5_tempAttackObject_80B8E30_battle_spawnTempAttackB11(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(spawn_t1_0x5_tempAttackObject_80B8E30);
+    return (call_spawn_t1_0x5_tempAttackObject_80B8E30_result_battle_spawnTempAttackB11){ R1, R2, R3, R5, R6 };
+}
+
+/* Parameter word (r4) that selects this kind of temporary attack. */
+#define TEMP_ATTACK_B11_PARAMS 0xB11
+
+/* Spawn the 0xB11 temporary attack object for the object `attacker`.
+ * The caller's first argument is handed to the spawn routine in r7;
+ * the other three are passed through in their own registers. */
+static void spawn_temp_attack_b11(u32 spawn_value, u32 arg1, u32 arg2, u32 arg3,
+                                  u32 attacker) {
+    call_spawn_t1_0x5_tempAttackObject_80B8E30_battle_spawnTempAttackB11(
+        spawn_value, arg1, arg2, arg3, TEMP_ATTACK_B11_PARAMS, attacker, spawn_value);
+}
+
+/* battle_spawnTempAttackB11(r0, r1, r2, r3, r5 = attacker)
+ * r2, r3, r5, r6 are left as the spawn routine returns them; r4 and r7 are preserved. */
+Next battle_spawnTempAttackB11(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r7 = R7;
+    spawn_temp_attack_b11(R0, R1, R2, R3, R5);
+    R4 = saved_r4;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80FD240 ── */
 /* sub_80FD240: a bare return stub. The original pushes LR and pops it into PC,
  * so it does nothing except return to its caller. */

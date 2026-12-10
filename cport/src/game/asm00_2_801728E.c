@@ -2993,6 +2993,51 @@ Next sub_801A3DA(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_startPlayerContact ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_battle_startPlayerContact(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r1, r2; } call_object_setFlag2_result_battle_startPlayerContact;
+/* register form: generated wrapper: object_setFlag2 has no typed C interface yet */
+static inline call_object_setFlag2_result_battle_startPlayerContact call_object_setFlag2_battle_startPlayerContact(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag2);
+    return (call_object_setFlag2_result_battle_startPlayerContact){ R1, R2 };
+}
+
+/* Object flags (flags1 bits) that block the start of a contact, and the flags2
+ * bit set when one starts. */
+#define CONTACT_BLOCKING_FLAGS 0x24
+#define CONTACT_START_FLAG2    0x10
+#define CONTACT_STATE_STARTED  3
+
+/* Put the player object into the contact state, unless its collision freeze
+ * timer is still running or one of its flags blocks contact.
+ * r2 is left as the last callee leaves it. */
+static void start_player_contact(u32 object) {
+    u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
+
+    if (LD16(ai_data + oAIData_CollisionFreezeTimer) != 0)
+        return;
+    if (call_object_getFlag_battle_startPlayerContact(object) & CONTACT_BLOCKING_FLAGS)
+        return;
+
+    call_object_setFlag2_battle_startPlayerContact(CONTACT_START_FLAG2, object);
+    ST8(object + oBattleObject_ContactState, CONTACT_STATE_STARTED);
+}
+
+/* battle_startPlayerContact(r5 = battle object) */
+Next battle_startPlayerContact(void) {
+    start_player_contact(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_tickCounterTimer_801A420 ── */
 /* Count the object's counter-hit window down by one frame, stopping at 0.
  * Returns the timer value from before the tick. */

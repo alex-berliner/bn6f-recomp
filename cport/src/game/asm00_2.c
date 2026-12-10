@@ -3558,6 +3558,47 @@ Next get_sqDistToPoint(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_startObjectInvisible ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_object_setFlag1_result_battle_startObjectInvisible;
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline call_object_setFlag1_result_battle_startObjectInvisible call_object_setFlag1_battle_startObjectInvisible(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+    return (call_object_setFlag1_result_battle_startObjectInvisible){ R1, R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result_battle_startObjectInvisible;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_startObjectInvisible call_PlaySoundEffect_battle_startObjectInvisible(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_startObjectInvisible){ R1, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum { SOUND_BATTLE_INVISIBLE = 0x93 };
+
+/* Make a battle object invisible: start its flashing-invisibility timer,
+ * set its invisible flag and play the sound effect. */
+static void start_object_invisible(u32 timer, u32 object) {
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    ST16(collision + oCollisionData_FlashingInvisTimer, timer);
+
+    call_object_setFlag1_result_battle_startObjectInvisible flag = call_object_setFlag1_battle_startObjectInvisible(OBJECT_FLAGS_INVIS, object);
+
+    /* PlaySoundEffect also takes r2, as object_setFlag1 left it */
+    call_PlaySoundEffect_battle_startObjectInvisible(SOUND_BATTLE_INVISIBLE, flag.r2);
+}
+
+/* battle_startObjectInvisible(r4 = invisibility timer, r5 = battle object).
+ * The output registers and flags are the ones PlaySoundEffect leaves behind. */
+Next battle_startObjectInvisible(void) {
+    start_object_invisible(R4, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_aiAddTotalDamageTaken_8010548 ── */
 /* Add damage taken this turn to the AI's running total, capped at 0xFFFF.
  * The stored value is 16 bits, and the total is clamped before the store. */
@@ -4569,6 +4610,46 @@ Next nullsub_42(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnRelatedObject56Variant ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnRelatedObject56Variant;
+/* register form: generated wrapper: battle_spawnObject56LinkedToOwner_80C44A8 has no typed C interface yet */
+static inline call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnRelatedObject56Variant call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnRelatedObject56Variant(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_spawnObject56LinkedToOwner_80C44A8);
+    return (call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnRelatedObject56Variant){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Variant number of object 56 that this entry point spawns (low byte of the spawn parameters). */
+#define OBJECT56_VARIANT 2
+
+/* Spawn variant 2 of battle object 56 linked to `owner`, and remember it as the owner's
+ * second related object. `param` goes into bits 16 and up of the spawn parameters;
+ * the shifted value is also what the spawner receives in r2. */
+static void spawn_related_object56_variant(u32 arg1, u32 param, u32 arg3, u32 owner) {
+    u32 shifted_param = param << 16;
+    u32 spawn_params = OBJECT56_VARIANT + shifted_param;
+
+    call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnRelatedObject56Variant spawned =
+        call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnRelatedObject56Variant(arg1, shifted_param, arg3,
+                                                       spawn_params, owner);
+
+    ST32(spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
+}
+
+/* battle_spawnRelatedObject56Variant(r1, r2 = param, r3, r5 = owner object)
+ * Registers and flags other than r4 are left as the spawner returns them. */
+Next battle_spawnRelatedObject56Variant(void) {
+    u32 saved_r4 = R4; /* r4 carries the spawn parameters into the call, but the caller keeps it */
+    spawn_related_object56_variant(R1, R2, R3, R5);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_spawnLinkedRelatedObject2_8010F7A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3, r5, r6, r7; } call_object_spawnType55Linked_result;
@@ -5257,6 +5338,66 @@ Next battle_spawnObj56StoreRelatedObject2(void) {
     u32 saved_r4 = R4;
     store_related_object2(R0, R1, R2, R3, R5);
     R4 = saved_r4;   /* original pops r4 back to its entry value */
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnRelatedObject2Variant2 ── */
+/* Variant number each entry point passes to the shared spawn routine. */
+enum { RELATED_OBJECT2_VARIANT2 = 2 };
+
+/* register form: the shared spawn body (loc_8011368) has no generated wrapper.
+ * It spawns the type-1 battle object (kind 0x47) and links it to the battle
+ * object in r5 as RelatedObject2Ptr. */
+static void spawn_related_object2_battle_spawnRelatedObject2Variant2(u32 spawn_arg, u32 param, u32 variant) {
+    R1 = spawn_arg;
+    R2 = param;
+    R3 = variant;
+    GUEST_CALL(loc_8011368);
+}
+
+/* battle_spawnRelatedObject2Variant2(r1 = spawner arg, r2 = halfword param, r5 = battle object) */
+Next battle_spawnRelatedObject2Variant2(void) {
+    spawn_related_object2_battle_spawnRelatedObject2Variant2(R1, R2, RELATED_OBJECT2_VARIANT2);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_spawnRelatedObject2Arg4 ── */
+/* Variant set by this entry point (0 would also call object_setFlag after spawning). */
+#define SPAWN_VARIANT 4
+
+/* Constant low halfword of the spawn parameter word; the caller's halfword goes on top. */
+#define SPAWN_PARAM_BASE 0x0A0C
+
+/* register form: the spawner takes its arguments in r4 and r6 as well, which this function
+ * must hand back unchanged; r0 is passed through from our caller untouched. */
+static u32 spawn_t1_object47(u32 spawnArg, u32 packedParam, u32 variant) {
+    u32 savedR4 = R4;
+    u32 savedR6 = R6;
+
+    R1 = spawnArg;
+    R2 = 1;
+    R3 = variant;
+    R4 = packedParam;
+    R6 = variant;
+    GUEST_CALL(spawn_t1_0x47_probablyGeneric_80C468C);
+    R4 = savedR4;
+    R6 = savedR6;
+    return R0;
+}
+
+/* Spawn a type-1 battle object (kind 0x47) and attach it to `parent` as its second
+ * related object. */
+static void spawn_related_object2(u32 spawnArg, u32 param, u32 parent) {
+    u32 packedParam = SPAWN_PARAM_BASE | (param << 16);
+    u32 object = spawn_t1_object47(spawnArg, packedParam, SPAWN_VARIANT);
+
+    ST32(parent + oBattleObject_RelatedObject2Ptr, object);
+}
+
+/* battle_spawnRelatedObject2Arg4(r1 = spawner arg, r2 = halfword param, r5 = battle object) */
+Next battle_spawnRelatedObject2Arg4(void) {
+    spawn_related_object2(R1, R2, R5);
+    SET_FLAGS_CMP(SPAWN_VARIANT, 0);
     RETURN_TO_CALLER();
 }
 
