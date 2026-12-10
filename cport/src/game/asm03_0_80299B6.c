@@ -2207,6 +2207,161 @@ Next battlePickTwoGridItems(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_panelTargetCursorUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_sound_playSfx66_result;
+/* register form: generated wrapper: sound_playSfx66 has no typed C interface yet */
+static inline call_sound_playSfx66_result call_sound_playSfx66(u32 r2) {
+    R2 = r2;
+    GUEST_CALL(sound_playSfx66);
+    return (call_sound_playSfx66_result){ R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r2, r3; } call_object_getPanelParameters_result;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result call_object_getPanelParameters(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result){ R0, R2, R3 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_battle_panelTargetCursorUpdate;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_panelTargetCursorUpdate call_PlaySoundEffect_battle_panelTargetCursorUpdate(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_panelTargetCursorUpdate){ R3, R4, R5, R6, R7, R10 };
+}
+
+/* register form: generated wrapper: battle_getEnemySpriteBySlot has no typed C interface yet */
+static inline u32 call_battle_getEnemySpriteBySlot(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_getEnemySpriteBySlot);
+    return R0;
+}
+
+typedef struct { u32 r1, r2, r5; } call_object_setFlag80000_result;
+/* register form: generated wrapper: object_setFlag80000 has no typed C interface yet */
+static inline call_object_setFlag80000_result call_object_setFlag80000(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(object_setFlag80000);
+    return (call_object_setFlag80000_result){ R1, R2, R5 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_chatbox_runScript_result_battle_panelTargetCursorUpdate;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_battle_panelTargetCursorUpdate call_chatbox_runScript_battle_panelTargetCursorUpdate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_battle_panelTargetCursorUpdate){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r5; bool z, n, c, v; } call_sub_802AF0E_result;
+/* register form: generated wrapper: sub_802AF0E has no typed C interface yet */
+static inline call_sub_802AF0E_result call_sub_802AF0E(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_802AF0E);
+    return (call_sub_802AF0E_result){ R0, R1, R2, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Button bits of Joypad_LowSensitivityHeld */
+#define CURSOR_KEY_A      0x01
+#define CURSOR_KEY_B      0x02
+#define CURSOR_KEY_RIGHT  0x10
+#define CURSOR_KEY_LEFT   0x20
+#define CURSOR_KEY_UP     0x40
+#define CURSOR_KEY_DOWN   0x80
+
+/* Fields of the targeting menu state (r5) */
+#define TARGETING_STATE          0x01   /* u8: current menu state */
+#define TARGETING_STATE_TIMER    0x02   /* u16: reset on every state change */
+#define TARGETING_PICK_COUNT     0x05   /* u8: targets picked so far */
+#define TARGETING_PICKED_VALUE   0x07   /* u8 */
+#define TARGETING_PANEL_X        0x08   /* u8: columns 1..3 */
+#define TARGETING_PANEL_Y        0x09   /* u8: rows 1..3 */
+#define TARGETING_TABLE_INDEX    0x11   /* u8: index into unk_2031000, 0xFF = none */
+
+/* A panel can be targeted if none of the blocking bits are set and the required bit is */
+#define TARGET_PANEL_BLOCKING_FLAGS  0x0F800000
+#define TARGET_PANEL_REQUIRED_FLAG   0x10
+
+static void set_targeting_state(u32 menu, u32 state) {
+    ST8(menu + TARGETING_STATE, state);
+    ST16(menu + TARGETING_STATE_TIMER, 0);
+}
+
+/* One frame of picking a panel with the cursor.
+ * r2 is carried along because the sound routine takes it.
+ * Returns the value left in r3: the joypad pointer, unless a callee replaced it. */
+static u32 update_panel_target_cursor(u32 menu, u32 toolkit, u32 r2) {
+    u32 r3 = LD32(toolkit + oToolkit_JoypadPtr);
+    u32 keys = LD16(r3 + oJoypad_LowSensitivityHeld);
+
+    /* A direction that would leave the 3x3 area falls through to the next key */
+    if ((keys & CURSOR_KEY_UP) && LD8(menu + TARGETING_PANEL_Y) > 1) {
+        ST8(menu + TARGETING_PANEL_Y, LD8(menu + TARGETING_PANEL_Y) - 1);
+        r3 = call_sound_playSfx66(r2).r3;
+    } else if ((keys & CURSOR_KEY_DOWN) && LD8(menu + TARGETING_PANEL_Y) < 3) {
+        ST8(menu + TARGETING_PANEL_Y, LD8(menu + TARGETING_PANEL_Y) + 1);
+        r3 = call_sound_playSfx66(r2).r3;
+    } else if ((keys & CURSOR_KEY_LEFT) && LD8(menu + TARGETING_PANEL_X) > 1) {
+        ST8(menu + TARGETING_PANEL_X, LD8(menu + TARGETING_PANEL_X) - 1);
+        r3 = call_sound_playSfx66(r2).r3;
+    } else if ((keys & CURSOR_KEY_RIGHT) && LD8(menu + TARGETING_PANEL_X) < 3) {
+        ST8(menu + TARGETING_PANEL_X, LD8(menu + TARGETING_PANEL_X) + 1);
+        r3 = call_sound_playSfx66(r2).r3;
+    } else if (keys & CURSOR_KEY_A) {
+        call_object_getPanelParameters_result panel =
+            call_object_getPanelParameters(LD8(menu + TARGETING_PANEL_X),
+                                           LD8(menu + TARGETING_PANEL_Y));
+        r2 = panel.r2;
+        r3 = panel.r3;
+
+        if ((panel.r0 & TARGET_PANEL_BLOCKING_FLAGS) != 0 ||
+            (panel.r0 & TARGET_PANEL_REQUIRED_FLAG) == 0) {
+            r3 = call_PlaySoundEffect_battle_panelTargetCursorUpdate(SOUND_CANT_JACK_IN, r2).r3;
+        } else {
+            u32 enemy = call_battle_getEnemySpriteBySlot(menu);
+            r2 = call_object_setFlag80000(enemy).r2;
+            r3 = call_PlaySoundEffect_battle_panelTargetCursorUpdate(SOUND_SELECT_67, r2).r3;
+
+            u32 picks = LD8(menu + TARGETING_PICK_COUNT) + 1;
+            ST8(menu + TARGETING_PICK_COUNT, picks);
+
+            u32 index = 0xFF;
+            if (picks < 2)
+                index = LD8(menu + TARGETING_TABLE_INDEX);
+
+            if (index == 0xFF) {
+                /* Second pick, or no table entry: show the message */
+                r3 = call_chatbox_runScript_battle_panelTargetCursorUpdate(A_TextScript8736D74, 0x28).r3;
+                set_targeting_state(menu, 0x14);
+            } else {
+                ST8(menu + TARGETING_PICKED_VALUE, LD16(A_unk_2031000 + index * 2));
+                set_targeting_state(menu, 0xC);
+            }
+        }
+    } else if (keys & CURSOR_KEY_B) {
+        r3 = call_PlaySoundEffect_battle_panelTargetCursorUpdate(SOUND_UNSELECT_68, r2).r3;
+        set_targeting_state(menu, 0x10);
+    }
+
+    /* Draw the cursor. (The original also builds a position word from the panel
+     * coordinates in r0, but sub_802AF0E only takes r5.) */
+    call_sub_802AF0E(menu);
+    return r3;
+}
+
+/* battle_panelTargetCursorUpdate(r2, r5 = targeting menu, r10 = toolkit)
+ * r0-r2 and the flags are left as sub_802AF0E returns them. */
+Next battle_panelTargetCursorUpdate(void) {
+    R3 = update_panel_target_cursor(R5, R10, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_advancePhase14Wipe ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_ow_wipeBg2Columns_result;

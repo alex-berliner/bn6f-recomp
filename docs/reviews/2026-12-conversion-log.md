@@ -85,7 +85,8 @@ runs on the spare after each batch.
 | 2026-12-10 | 50 earlier results | 50 | 50 | 42 | 409k | 63% / 31% -> 68% / 31% | cc-70-314: 123 of 123 | f6ac6891 |
 | 2026-12-10 | 50 earlier results | 50 | 50 | 39 | 467k | 68% / 31% -> 73% / 32% | cc-71-315: 123 of 123 | e1ff14a7 |
 | 2026-12-10 | 50 earlier results | 50 | 50 | 37 | 468k | 74% / 32% -> 78% / 32% | cc-72-316: 123 of 123 | e2ef3b51 |
-| 2026-12-10 | 50 earlier results | 50 | 50 | 37 | 525k | 85% / 33% -> 90% / 33% | cc-73-317: 123 of 123 | PENDING-73 |
+| 2026-12-10 | 50 earlier results | 50 | 50 | 37 | 525k | 85% / 33% -> 90% / 33% | cc-73-317: 123 of 123 | 67cd0247 |
+| 2026-12-10 | 50 earlier results | 50 | 50 | 36 | 575k | 1% / 33% -> 5% / 33% | cc-74-318: 123 of 123 | PENDING-74 |
 Notes
 - Quota (5-hour / weekly, `tools/claude_usage.sh`): from retype batch 3 on the meter was read once per batch, at its commit; "before" is the reading at the commit of the batch run just before it (for batch 15, pilot part 2).
 - The ow_player pilot: owMapObject_handlePlayerInteract_809D9E0 passed its 40 captured calls and failed 21 routes; it was taken out.

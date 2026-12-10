@@ -722,6 +722,51 @@ Next battle_highlightCrossPanels(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_phaseBranchToAction ── */
+/* Values of PhaseInitialized that end the current action, and the action each leads to */
+#define BRANCH_PHASE_TO_ACTION_9   3
+#define BRANCH_PHASE_TO_ACTION_10  4
+#define ACTION_AFTER_PHASE_3       9
+#define ACTION_AFTER_PHASE_4       0xA
+
+/* Final r0, plus the operands of the comparison that leaves the same flags as the original */
+struct PhaseBranchResult {
+    u32 r0;
+    u32 cmpLhs;
+    u32 cmpRhs;
+};
+
+/* Switch the object to a new action and restart it from phase 0, not yet initialized. */
+static void start_action(u32 object, u32 action) {
+    ST8(object + oBattleObject_CurAction, action);
+    ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+}
+
+/* If the object's phase byte is 3 or 4, move it on to the matching action. */
+static struct PhaseBranchResult phase_branch_to_action(u32 object) {
+    u32 phase = LD8(object + oBattleObject_PhaseInitialized);
+    struct PhaseBranchResult switched = { 0, 0, 0 };   /* r0 = 0; Z and C set */
+    struct PhaseBranchResult unchanged = { phase, phase, BRANCH_PHASE_TO_ACTION_10 };
+
+    if (phase == BRANCH_PHASE_TO_ACTION_9) {
+        start_action(object, ACTION_AFTER_PHASE_3);
+        return switched;
+    }
+    if (phase == BRANCH_PHASE_TO_ACTION_10) {
+        start_action(object, ACTION_AFTER_PHASE_4);
+        return switched;
+    }
+    return unchanged;
+}
+
+/* battle_phaseBranchToAction(r5 = battle object) -> r0, flags */
+Next battle_phaseBranchToAction(void) {
+    struct PhaseBranchResult result = phase_branch_to_action(R5);
+    R0 = result.r0;
+    SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_countActiveSlots ── */
 #define BATTLE_SLOT_COUNT 3
 #define BATTLE_SLOTS_OFFSET 0x64 /* word array of slots in the caller's r5 struct */
@@ -19665,6 +19710,35 @@ Next battle_calcDistanceToTargetColumn(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_objectWaitTimerThenAct4 ── */
+/* Count down the object's wait timer. Once it runs out (it was already 0),
+ * start animation 1 and move on to action 4, resetting the phase.
+ * *oldTimer receives the timer value from before the countdown (for the flags).
+ * Returns the new timer while still waiting, or 0 when the action changed. */
+static u32 wait_timer_then_act4(u32 obj, u32 *oldTimer) {
+    u32 timer = LD16(obj + oBattleObject_Timer);
+    s32 remaining = (s32)timer - 1;
+
+    *oldTimer = timer;
+    ST16(obj + oBattleObject_Timer, remaining);
+    if (remaining >= 0)
+        return remaining;
+
+    ST8(obj + oBattleObject_CurAnim, 1);
+    ST8(obj + oBattleObject_CurAction, 4);
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    return 0;
+}
+
+/* battle_objectWaitTimerThenAct4(r5 = battle object) -> r0, flags */
+Next battle_objectWaitTimerThenAct4(void) {
+    u32 oldTimer;
+    R0 = wait_timer_then_act4(R5, &oldTimer);
+    SET_FLAGS_CMP(oldTimer, 1);   /* C and V from the countdown */
+    SET_FLAGS_NZ(R0);             /* N and Z always match the result */
+    RETURN_TO_CALLER();
+}
+
 /* ── t3_0x8c_80D6A20 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result_t3_0x8c_80D6A20;
@@ -20219,6 +20293,35 @@ Next battle_objectIsOnStoredPanel(void) {
     R2 = check.stored_panel_x;
     R3 = check.stored_panel_y;
     SET_FLAGS_ADD(check.on_panel, 0); /* the final `mov r0, r4` clears C and V */
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_objectWait5FramesThenAction4 ── */
+/* Hold the object for 5 frames, then switch it to action 4.
+ * Returns 4 on the frame the wait is set up (the original leaves it in r1),
+ * otherwise returns r1 unchanged. */
+static u32 wait_5_frames_then_action_4(u32 obj, u32 r1) {
+    if (LD8(obj + oBattleObject_CurPhase) == 0) {
+        /* first frame: start the timer (any nonzero phase means "waiting") */
+        ST8(obj + oBattleObject_CurPhase, 4);
+        ST16(obj + oBattleObject_Timer, 5);
+        return 4;
+    }
+
+    s32 timeLeft = (s32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, timeLeft);
+
+    if (timeLeft <= 0) {
+        ST8(obj + oBattleObject_CurAction, 4);
+        /* reset phase and its initialized flag together */
+        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    }
+    return r1;
+}
+
+/* battle_objectWait5FramesThenAction4(r5 = battle object) -> r1 */
+Next battle_objectWait5FramesThenAction4(void) {
+    R1 = wait_5_frames_then_action_4(R5, R1);
     RETURN_TO_CALLER();
 }
 
@@ -22435,6 +22538,48 @@ static void destroy_object_clear_extra_flag(u32 object) {
 /* battle_destroyObjectClearExtraFlag(r5 = battle object) */
 Next battle_destroyObjectClearExtraFlag(void) {
     destroy_object_clear_extra_flag(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_panelFlagCheckByAlliance ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result;
+/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
+static inline call_GetAllianceDependentPanelParamArgs_result call_GetAllianceDependentPanelParamArgs(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(GetAllianceDependentPanelParamArgs);
+    return (call_GetAllianceDependentPanelParamArgs_result){ R2, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r7; bool c, v; } call_panelFlagCheck_8015D80_result;
+/* register form: generated wrapper: panelFlagCheck_8015D80 has no typed C interface yet */
+static inline call_panelFlagCheck_8015D80_result call_panelFlagCheck_8015D80(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(panelFlagCheck_8015D80);
+    return (call_panelFlagCheck_8015D80_result){ R0, R1, R2, R3, R4, R5, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the panel check on panel (panelX, panelY), using the flag arguments that match the
+ * alliance of the battle object in r5. The table at off_80DABFC holds one argument pair per
+ * alliance. Returns panelFlagCheck_8015D80's r0; its other registers and the C/V flags are
+ * left as that call set them. */
+static u32 panel_flag_check_by_alliance(u32 panelX, u32 panelY, u32 battleObject) {
+    call_GetAllianceDependentPanelParamArgs_result flagArgs =
+        call_GetAllianceDependentPanelParamArgs(A_off_80DABFC, battleObject);
+
+    return call_panelFlagCheck_8015D80(panelX, panelY, flagArgs.r2, flagArgs.r3,
+                                       A_byte_80DACC0, battleObject).r0;
+}
+
+/* battle_panelFlagCheckByAlliance(r0 = panel X, r1 = panel Y, r5 = battle object) -> r0 */
+Next battle_panelFlagCheckByAlliance(void) {
+    R0 = panel_flag_check_by_alliance(R0, R1, R5);
     RETURN_TO_CALLER();
 }
 

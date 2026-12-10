@@ -2133,6 +2133,72 @@ Next battle_playShukoTutorialThenAdvance_8009594(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_phaseWait10framesThenSetPhase8 ── */
+#define WAIT_FRAMES        10
+#define SUBPHASE_STARTED   4
+#define NEXT_BATTLE_PHASE  8
+
+typedef struct {
+    u32 r0;              /* last value handled; N and Z follow it */
+    u32 flagAddLhs;      /* an addition of these two yields the final C and V */
+    u32 flagAddRhs;
+} PhaseWaitResult;
+
+/* Build the result, encoding the wanted carry/overflow as addition operands. */
+static PhaseWaitResult phase_wait_result(u32 r0, bool carry, bool overflow) {
+    PhaseWaitResult result;
+
+    result.r0 = r0;
+    if (carry && overflow) {
+        result.flagAddLhs = 0x80000000;
+        result.flagAddRhs = 0x80000000;
+    } else if (carry) {
+        result.flagAddLhs = 0xFFFFFFFF;
+        result.flagAddRhs = 1;
+    } else if (overflow) {
+        result.flagAddLhs = 0x7FFFFFFF;
+        result.flagAddRhs = 1;
+    } else {
+        result.flagAddLhs = 0;
+        result.flagAddRhs = 0;
+    }
+    return result;
+}
+
+/* Battle phase: wait 10 frames, then switch to battle phase 8.
+ * carry/overflow are the incoming flags, which the setup frame leaves alone. */
+static PhaseWaitResult wait_then_set_phase8(u32 battleState, bool carry, bool overflow) {
+    u32 timer;
+
+    /* First frame: start the countdown. */
+    if (LD8(battleState + oBattleState_SubPhaseInitFlag) == 0) {
+        ST16(battleState + oBattleState_CountdownTimer, WAIT_FRAMES);
+        ST8(battleState + oBattleState_SubPhaseInitFlag, SUBPHASE_STARTED);
+        return phase_wait_result(SUBPHASE_STARTED, carry, overflow);
+    }
+
+    timer = LD16(battleState + oBattleState_CountdownTimer);
+    ST16(battleState + oBattleState_CountdownTimer, timer - 1);
+
+    /* Still counting down (the decrement did not borrow). */
+    if (timer != 0)
+        return phase_wait_result(timer - 1, true, false);
+
+    /* Time is up: advance the phase and reset its sub-state. */
+    ST8(battleState + oBattleState_Index_01, NEXT_BATTLE_PHASE);
+    ST16(battleState + oBattleState_StatePhaseAndInitFlag, 0);
+    return phase_wait_result(0, false, false);
+}
+
+/* battle_phaseWait10framesThenSetPhase8(r5 = battle state) -> r0, nz, c, v */
+Next battle_phaseWait10framesThenSetPhase8(void) {
+    PhaseWaitResult result = wait_then_set_phase8(R5, CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.r0;
+    SET_FLAGS_ADD(result.flagAddLhs, result.flagAddRhs);
+    SET_FLAGS_NZ(result.r0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_dispatchByIndex_80099A4 ── */
 /* Battle phase dispatch. The battle state's Index_01 field holds the byte
  * offset (already 4 * phase number) of the phase handler's address in the

@@ -2348,6 +2348,79 @@ Next sub_80E1D7A(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_panelEffectTickHandler ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_scanFieldPanelsEffect_result;
+/* register form: generated wrapper: battle_scanFieldPanelsEffect has no typed C interface yet */
+static inline call_battle_scanFieldPanelsEffect_result call_battle_scanFieldPanelsEffect(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_scanFieldPanelsEffect);
+    return (call_battle_scanFieldPanelsEffect_result){ R0, R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define PANEL_EFFECT_PERIOD 0x1E  /* frames between panel scans */
+#define PANEL_EFFECT_END_PHASE 8  /* CurPhaseAndPhaseInitialized value that ends the effect */
+
+/* Final r0 of the tick, plus two addends whose ADDS leaves the original's C and V flags. */
+typedef struct {
+    u32 value;
+    u32 flag_a, flag_b;
+} PanelTickResult;
+
+static PanelTickResult panel_tick_result(u32 value, bool carry, bool overflow) {
+    PanelTickResult result;
+
+    result.value = value;
+    if (overflow) {
+        result.flag_a = carry ? 0x80000000u : 0x7FFFFFFFu;
+        result.flag_b = carry ? 0x80000000u : 1;
+    } else {
+        result.flag_a = carry ? 0xFFFFFFFFu : 0;
+        result.flag_b = carry ? 1 : 0;
+    }
+    return result;
+}
+
+/* Every PANEL_EFFECT_PERIOD frames, scan the field panels for this effect object.
+ * The effect ends when a scan returns 0, or when its count of successful scans
+ * (ExtraVars) runs out. */
+static PanelTickResult tick_panel_effect(u32 object) {
+    u32 timer = LD16(object + oBattleObject_Timer);
+
+    ST16(object + oBattleObject_Timer, timer - 1);
+    if (timer != 0)
+        return panel_tick_result(timer - 1, true, false);
+
+    ST16(object + oBattleObject_Timer, PANEL_EFFECT_PERIOD);
+
+    call_battle_scanFieldPanelsEffect_result scan = call_battle_scanFieldPanelsEffect(object);
+    bool carry = scan.c;
+    bool overflow = scan.v;
+
+    if (scan.r0 != 0) {
+        u32 scans_before = LD32(object + oBattleObject_ExtraVars);
+        u32 scans_left = scans_before - 1;
+
+        ST32(object + oBattleObject_ExtraVars, scans_left);
+        carry = scans_before >= 1;
+        overflow = scans_before == 0x80000000u;
+        if (scans_left != 0)
+            return panel_tick_result(scans_left, carry, overflow);
+    }
+
+    ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, PANEL_EFFECT_END_PHASE);
+    return panel_tick_result(PANEL_EFFECT_END_PHASE, carry, overflow);
+}
+
+/* battle_panelEffectTickHandler(r5 = battle object) -> r0, flags */
+Next battle_panelEffectTickHandler(void) {
+    PanelTickResult result = tick_panel_effect(R5);
+    R0 = result.value;
+    SET_FLAGS_ADD(result.flag_a, result.flag_b);  /* C and V */
+    SET_FLAGS_NZ(result.value);                   /* N and Z */
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_objectPhaseWait60Frames ── */
 enum {
     WAIT_FRAMES_battle_objectPhaseWait60Frames = 60,
@@ -5110,6 +5183,46 @@ Next battle_spawnObject42LinkedToSource(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_offsetPointByAngle ── */
+typedef struct {
+    u32 x;
+    u32 y;
+    u32 yOffset;     /* vertical displacement added to y (needed for the C/V flags) */
+    u32 tableOffset; /* byte offset of the angle's entry in the trig tables */
+} OffsetPoint;
+
+/* Move the point (x, y) by `distance` along `angle`.
+ * The trig table entries are signed halfwords, and the product is shifted up by 8.
+ * Only the horizontal part is scaled by xDirection, which mirrors it for the
+ * side that is facing the other way. */
+static OffsetPoint offset_point_by_angle(u32 distance, u32 angle, u32 x, u32 y, u32 xDirection) {
+    OffsetPoint result;
+    u32 tableOffset = angle * 2;
+    u32 cosine = (u32)LDS16(A_math_cosTable + tableOffset);
+    u32 xOffset = ((cosine * distance) << 8) * xDirection;
+    u32 sine = (u32)LDS16(A_math_sinTable + tableOffset);
+    u32 yOffset = (sine * distance) << 8;
+
+    result.x = x + xOffset;
+    result.y = y + yOffset;
+    result.yOffset = yOffset;
+    result.tableOffset = tableOffset;
+    return result;
+}
+
+/* battle_offsetPointByAngle(r0 = distance, r1 = angle, r2 = x, r3 = y, r4 = x direction)
+ * -> r0 = new x, r1 = new y; r2 and r3 are left holding the sine table address
+ * and the table offset. Flags come from the final y addition. */
+Next battle_offsetPointByAngle(void) {
+    OffsetPoint point = offset_point_by_angle(R0, R1, R2, R3, R4);
+    R0 = point.x;
+    R1 = point.y;
+    R2 = A_math_sinTable;
+    R3 = point.tableOffset;
+    SET_FLAGS_ADD(point.y - point.yOffset, point.yOffset);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnType4Obj71 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_object_spawnType4_result_battle_spawnType4Obj71;
@@ -5272,6 +5385,31 @@ Next battle_releaseParam2SlotForObject_80E5BA2(void) {
     release_param2_slot(R0, R5);
     R4 = entry_r4;
     R6 = entry_r6;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_panelMarkerEffectDispatchPhase ── */
+/* Call one phase handler through its code address, with r0 = phase offset and
+ * r1 = handler address as the original dispatcher leaves them. Whatever the
+ * handler returns in registers and flags passes straight back to the caller. */
+static void call_phase_handler_battle_panelMarkerEffectDispatchPhase(u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = phase;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the panel marker effect's current phase. CurPhase is a byte offset into
+ * the table of handlers (0, 4 or 8). */
+static void dispatch_panel_marker_phase(u32 effect) {
+    u32 phase = LD8(effect + oBattleObject_CurPhase);
+    u32 handler = LD32(A_off_80E60E0 + phase);
+
+    call_phase_handler_battle_panelMarkerEffectDispatchPhase(phase, handler);
+}
+
+/* battle_panelMarkerEffectDispatchPhase(r5 = effect object) */
+Next battle_panelMarkerEffectDispatchPhase(void) {
+    dispatch_panel_marker_phase(R5);
     RETURN_TO_CALLER();
 }
 

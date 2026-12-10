@@ -1953,6 +1953,43 @@ Next ai_actorStateDispatch(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_pickPanelByAllianceEffect ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelByAllianceEffect;
+/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelByAllianceEffect call_GetAllianceDependentPanelParamArgs_battle_pickPanelByAllianceEffect(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(GetAllianceDependentPanelParamArgs);
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelByAllianceEffect){ R2, R3 };
+}
+
+typedef struct { u32 r0, r1; } call_sub_8015C94_result_battle_pickPanelByAllianceEffect;
+/* register form: generated wrapper: sub_8015C94 has no typed C interface yet */
+static inline call_sub_8015C94_result_battle_pickPanelByAllianceEffect call_sub_8015C94_battle_pickPanelByAllianceEffect(u32 r2, u32 r3, u32 r5) {
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(sub_8015C94);
+    return (call_sub_8015C94_result_battle_pickPanelByAllianceEffect){ R0, R1 };
+}
+
+/* Pick a battle panel for the object's side: choose the panel filter parameters
+ * from the table according to its alliance, then run the panel search with them.
+ * The search leaves its result in r0/r1 for the caller. */
+static void pick_panel_by_alliance(u32 object) {
+    call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelByAllianceEffect params =
+        call_GetAllianceDependentPanelParamArgs_battle_pickPanelByAllianceEffect(A_byte_81100A0, object);
+
+    call_sub_8015C94_battle_pickPanelByAllianceEffect(params.r2, params.r3, object);
+}
+
+/* battle_pickPanelByAllianceEffect(r5 = battle object) -> r0, r1 (from sub_8015C94) */
+Next battle_pickPanelByAllianceEffect(void) {
+    pick_panel_by_alliance(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_resetLinkedChildTimersAndUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_battle_ResetObjectTimerTo8_80C4072_result_battle_resetLinkedChildTimersAndUpdate;
@@ -8855,6 +8892,54 @@ Next ai_pickRandomPanelEffectCheck(void) {
     R1 = result.r1;
     R4 = saved_r4;
     R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_pickAllianceParamPanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_pickAllianceParamPanel;
+/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickAllianceParamPanel call_GetAllianceDependentPanelParamArgs_battle_pickAllianceParamPanel(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(GetAllianceDependentPanelParamArgs);
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickAllianceParamPanel){ R2, R3 };
+}
+
+typedef struct { u32 r0, r1; } call_panelFlagCheck_8015D80_result_battle_pickAllianceParamPanel;
+/* register form: generated wrapper: panelFlagCheck_8015D80 has no typed C interface yet */
+static inline call_panelFlagCheck_8015D80_result_battle_pickAllianceParamPanel call_panelFlagCheck_8015D80_battle_pickAllianceParamPanel(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(panelFlagCheck_8015D80);
+    return (call_panelFlagCheck_8015D80_result_battle_pickAllianceParamPanel){ R0, R1 };
+}
+
+/* Pick a panel for the battle object, searching with the panel-flag parameters
+ * that match its alliance. Returns the search's r0/r1 results. */
+static call_panelFlagCheck_8015D80_result_battle_pickAllianceParamPanel pick_alliance_param_panel(u32 object) {
+    u32 panel_x = LD8(object + oBattleObject_PanelX);
+    u32 panel_y = LD8(object + oBattleObject_PanelY);
+
+    /* choose the parameter arguments according to the object's alliance */
+    call_GetAllianceDependentPanelParamArgs_result_battle_pickAllianceParamPanel params =
+        call_GetAllianceDependentPanelParamArgs_battle_pickAllianceParamPanel(A_byte_8114160, object);
+
+    return call_panelFlagCheck_8015D80_battle_pickAllianceParamPanel(panel_x, panel_y, params.r2, params.r3,
+                                       A_byte_8114150, object);
+}
+
+/* battle_pickAllianceParamPanel(r5 = battle object) -> r0, r1 */
+Next battle_pickAllianceParamPanel(void) {
+    u32 saved_r4 = R4;   /* r4 carries a table to the panel search; the caller's value is kept */
+    call_panelFlagCheck_8015D80_result_battle_pickAllianceParamPanel result = pick_alliance_param_panel(R5);
+    R0 = result.r0;
+    R1 = result.r1;
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
