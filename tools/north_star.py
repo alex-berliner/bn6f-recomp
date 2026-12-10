@@ -95,7 +95,7 @@ MEMORY_ACCESS = re.compile(r"\b(?:LD|LDS|ST)(?:8|16|32)\s*\(")
 BARE_OFFSET = re.compile(r"(?<![\w.*<])[+-]\s*(?:\(\w+\)\s*)?(0[xX][0-9A-Fa-f]+|[1-9]\d*)[uUlL]*\b(?!\s*(?:<<|\*))")
 REGISTER_NAME = re.compile(r"\b(?:entry_)?(?:r(?:1[0-2]|\d)|lr|sp|pc)\b")
 CRITERIA = ("guest register or flag", "GUEST_CALL", "bare numeric offset in LD/ST", "goto", "register-named value",
-            "hidden offset in LD/ST")
+            "hidden offset in LD/ST", "toolkit parameter (r10 is the global A_eToolkit)")
 NUM = r"(?:0[xX][0-9A-Fa-f]+|\d+)[uUlL]*"
 # An offset that is a constant in disguise, inside the address of an LD/ST (kinds a, b of hidden_offsets()):
 CONST_SCALED = re.compile(rf"\(\s*\w+\s*\+\s*{NUM}\s*\)\s*(?:\*|<<)\s*\w|(?<![\w.])\(?\s*{NUM}\s*(?:\*|<<)\s*(?:{NUM}|sizeof)\b"
@@ -103,6 +103,21 @@ CONST_SCALED = re.compile(rf"\(\s*\w+\s*\+\s*{NUM}\s*\)\s*(?:\*|<<)\s*\w|(?<![\w
 SIZEOF_OFFSET = re.compile(r"[+-]\s*sizeof\s*\([^()]*(?:\([^()]*\)[^()]*)*\)(?!\s*(?:\*|<<))")
 LOCAL_ARRAY = re.compile(r"^[ \t]*(?!static\b|const\b)(?:[A-Za-z_]\w*\s+)+(\w+)\s*\[[^\]]*\]\s*=\s*\{([^}]*)\}", re.M)
 UNTYPED = "calls an untyped callee"
+# A parameter that carries r10: the toolkit is the global A_eToolkit (r10 is pinned to it), never a parameter.
+TOOLKIT_PARAM = re.compile(r"\b(?:toolkit\w*|tk|r10|R10)\b")
+_SOURCES: dict[str, list[str]] = {}     # file name -> its lines, for signatures (typed_parts, idiomatic_text)
+
+
+def parameters(fn) -> str:
+    """The parameter list of FN's definition, read from its source from fn.line up to the opening brace."""
+    lines = _SOURCES.get(fn.file)
+    if lines is None:
+        path = ROOT / "cport/src/game" / fn.file
+        lines = _SOURCES[fn.file] = path.read_text(errors="replace").splitlines() if path.exists() else []
+    head = " ".join(lines[fn.line - 1:fn.line + 7])
+    head = head.split("{", 1)[0]
+    m = re.search(r"\b" + re.escape(fn.name) + r"\s*\((.*)\)", head)
+    return m[1] if m else ""
 GUEST_CALLS = re.compile(r"\bGUEST_CALL(_ADDR)?\(\s*(\w*)")
 _PARTS: dict[str, list] | None = None
 _TEXTS: dict[str, str] | None = None
@@ -231,6 +246,8 @@ def failures(fn) -> list[str]:
         out.append(CRITERIA[4])
     if hidden_offsets(fn.text):
         out.append(CRITERIA[5])
+    if TOOLKIT_PARAM.search(parameters(fn)):
+        out.append(CRITERIA[6])
     return out
 
 
@@ -256,6 +273,8 @@ def snippets(fn) -> list[str]:
     for criterion in failures(fn):
         if criterion in (CRITERIA[0], CRITERIA[1]):
             out.append(f"{criterion}: in {fn.name}")
+        if criterion == CRITERIA[6]:
+            out.append(f"{criterion}: `{fn.name}({parameters(fn)[:90]})`")
     return out
 
 
@@ -264,6 +283,7 @@ def idiomatic_text(code: str) -> tuple[bool, list[str]]:
     none breaks a criterion, `function: reason` entries for the ones that do)."""
     sys.path.insert(0, str(ROOT / "tools" / "abi"))
     import lint
+    _SOURCES["candidate.c"] = code.splitlines()
     fns = [fn for fn in lint.scan_file("candidate.c", code) if judged(fn)]
     why = [f"{fn.name}: {s}" for fn in fns for s in snippets(fn)]
     if not fns:
