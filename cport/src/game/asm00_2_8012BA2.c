@@ -12476,3 +12476,202 @@ Next battle_destroyAndMuteMusic(void) {
     destroy_battle_and_mute_music(R5);
     RETURN_TO_CALLER();
 }
+
+/* ── battle_whiteFlashVanishHandler ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isTimeStop_result_battle_whiteFlashVanishHandler;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_battle_whiteFlashVanishHandler call_battle_isTimeStop_battle_whiteFlashVanishHandler(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battle_whiteFlashVanishHandler){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6; bool c, v; } call_battle_spawnLinkedObject_80E1A6A_result_battle_whiteFlashVanishHandler;
+/* register form: generated wrapper: battle_spawnLinkedObject_80E1A6A has no typed C interface yet */
+static inline call_battle_spawnLinkedObject_80E1A6A_result_battle_whiteFlashVanishHandler call_battle_spawnLinkedObject_80E1A6A_battle_whiteFlashVanishHandler(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battle_spawnLinkedObject_80E1A6A);
+    return (call_battle_spawnLinkedObject_80E1A6A_result_battle_whiteFlashVanishHandler){ R1, R2, R3, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_battle_whiteFlashVanishHandler;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result_battle_whiteFlashVanishHandler call_spawn_t1_0x0_EffectObject_battle_whiteFlashVanishHandler(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result_battle_whiteFlashVanishHandler){ R0, R2, R3, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: battle_ClearAllianceTargetSlotIfSelf_802CDD0 has no typed C interface yet */
+static inline void call_battle_ClearAllianceTargetSlotIfSelf_802CDD0_battle_whiteFlashVanishHandler(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_ClearAllianceTargetSlotIfSelf_802CDD0);
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_object_removePanelReserve_result_battle_whiteFlashVanishHandler;
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline call_object_removePanelReserve_result_battle_whiteFlashVanishHandler call_object_removePanelReserve_battle_whiteFlashVanishHandler(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+    return (call_object_removePanelReserve_result_battle_whiteFlashVanishHandler){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: sub_80E1A86 has no typed C interface yet */
+static inline void call_sub_80E1A86_battle_whiteFlashVanishHandler(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_80E1A86);
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_getObjectNameID_8011020_result_battle_whiteFlashVanishHandler;
+/* register form: generated wrapper: battle_getObjectNameID_8011020 has no typed C interface yet */
+static inline call_battle_getObjectNameID_8011020_result_battle_whiteFlashVanishHandler call_battle_getObjectNameID_8011020_battle_whiteFlashVanishHandler(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_getObjectNameID_8011020);
+    return (call_battle_getObjectNameID_8011020_result_battle_whiteFlashVanishHandler){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2; } call_RemoveGivenAliveBattleActorFromList_result_battle_whiteFlashVanishHandler;
+/* register form: generated wrapper: RemoveGivenAliveBattleActorFromList has no typed C interface yet */
+static inline call_RemoveGivenAliveBattleActorFromList_result_battle_whiteFlashVanishHandler call_RemoveGivenAliveBattleActorFromList_battle_whiteFlashVanishHandler(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(RemoveGivenAliveBattleActorFromList);
+    return (call_RemoveGivenAliveBattleActorFromList_result_battle_whiteFlashVanishHandler){ R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_SetScreenFade_result;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result){ R1, R2, R3, R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_forceWhitePalette_result_battle_whiteFlashVanishHandler;
+/* register form: generated wrapper: sprite_forceWhitePalette has no typed C interface yet */
+static inline call_sprite_forceWhitePalette_result_battle_whiteFlashVanishHandler call_sprite_forceWhitePalette_battle_whiteFlashVanishHandler(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_forceWhitePalette);
+    return (call_sprite_forceWhitePalette_result_battle_whiteFlashVanishHandler){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Frames between the vanish starting and the object being removed. */
+#define VANISH_FRAMES 0x5A
+
+/* NameIDs in this range keep their current animation while vanishing. */
+#define KEEP_ANIM_NAME_FIRST 0x173
+#define KEEP_ANIM_NAME_LAST  0x17E
+
+/* Whatever ends up in r1 and r3, which callers read back. */
+typedef struct {
+    u32 r1;
+    u32 r3;
+} VanishRegs;
+
+/* Vanish an object behind a white flash.
+ * First frame (once time is not stopped): freeze its pose, spawn the effects and start the timer.
+ * Every frame after: blink the sprite white. When the timer runs out, release the object's
+ * target slot, panel reservation and actor list entry, fade the screen and advance the phase.
+ * self is the battle object; r1 and r3 are the register values on entry. */
+static VanishRegs white_flash_vanish(u32 self, u32 r1, u32 r3) {
+    VanishRegs regs = { r1, r3 };
+
+    if (LD8(self + oBattleObject_PhaseInitialized) == 0) {
+        call_battle_isTimeStop_result_battle_whiteFlashVanishHandler time_stop = call_battle_isTimeStop_battle_whiteFlashVanishHandler();
+        regs.r1 = time_stop.r1;
+        if (!time_stop.z)
+            return regs;
+
+        ST8(self + oBattleObject_PreventAnim, 0);
+        ST32(self + oBattleObject_RelatedObject1Ptr, 0);
+        u32 ai_data = LD32(self + oBattleObject_AIDataPtr);
+        ST32(ai_data + oAIData_TempAttackObjectPtr, 0);
+
+        u32 name_id = LD16(self + oBattleObject_NameID);
+        /* The last bound compared against is still in r1 for the spawn call. */
+        u32 name_bound = KEEP_ANIM_NAME_FIRST;
+        bool keep_anim = false;
+        if (name_id >= KEEP_ANIM_NAME_FIRST) {
+            name_bound = KEEP_ANIM_NAME_LAST;
+            keep_anim = name_id <= KEEP_ANIM_NAME_LAST;
+        }
+        if (!keep_anim)
+            ST8(self + oBattleObject_CurAnim, 2);
+
+        call_battle_spawnLinkedObject_80E1A6A_result_battle_whiteFlashVanishHandler linked =
+            call_battle_spawnLinkedObject_80E1A6A_battle_whiteFlashVanishHandler(name_bound, ai_data, regs.r3, 1, self,
+                                                  LD32(self + oBattleObject_AIDataPtr) + 0x74);
+        self = linked.r5;
+
+        /* Effect at the object's position (three words from +0x34), with the third raised by 0x200000. */
+        u32 position = self + 0x34;
+        u32 x = LD32(position);
+        u32 y = LD32(position + 4);
+        u32 z = LD32(position + 8) + 0x200000;
+        call_spawn_t1_0x0_EffectObject_result_battle_whiteFlashVanishHandler effect = call_spawn_t1_0x0_EffectObject_battle_whiteFlashVanishHandler(x, y, z, 3);
+        self = effect.r5;
+        regs.r1 = VANISH_FRAMES;
+        regs.r3 = effect.r3;
+
+        ST16(effect.r0 + oBattleObject_Timer, VANISH_FRAMES);
+        ST16(self + oBattleObject_Timer, VANISH_FRAMES);
+        ST8(self + oBattleObject_PhaseInitialized, 4);
+    }
+
+    s32 timer = (s32)LD16(self + oBattleObject_Timer) - 1;
+    ST16(self + oBattleObject_Timer, timer);
+
+    if (timer >= 0) {
+        /* White on 2 frames out of every 4. */
+        if (timer & 2) {
+            call_sprite_forceWhitePalette_result_battle_whiteFlashVanishHandler palette = call_sprite_forceWhitePalette_battle_whiteFlashVanishHandler(self);
+            regs.r1 = palette.r1;
+            regs.r3 = palette.r3;
+        }
+        return regs;
+    }
+
+    call_battle_ClearAllianceTargetSlotIfSelf_802CDD0_battle_whiteFlashVanishHandler(self);
+
+    u32 panel_x = LD8(self + oBattleObject_FuturePanelX);
+    u32 panel_y = LD8(self + oBattleObject_FuturePanelY);
+    call_object_removePanelReserve_battle_whiteFlashVanishHandler(panel_x, panel_y, self);
+
+    u32 ai_data = LD32(self + oBattleObject_AIDataPtr);
+    call_sub_80E1A86_battle_whiteFlashVanishHandler(LD32(ai_data + oAIData_SpawnedSourceObjectPtr));
+
+    self = call_battle_getObjectNameID_8011020_battle_whiteFlashVanishHandler(self).r5;
+    call_RemoveGivenAliveBattleActorFromList_battle_whiteFlashVanishHandler(self);
+
+    call_SetScreenFade_result fade = call_SetScreenFade(4, 4);
+
+    call_battle_spawnLinkedObject_80E1A6A_result_battle_whiteFlashVanishHandler linked =
+        call_battle_spawnLinkedObject_80E1A6A_battle_whiteFlashVanishHandler(fade.r1, fade.r2, fade.r3, 1, self,
+                                              LD32(self + oBattleObject_AIDataPtr) + 0x74);
+    regs.r1 = linked.r1;
+    regs.r3 = linked.r3;
+
+    ST16(linked.r5 + oBattleObject_CurPhaseAndPhaseInitialized, 8);
+    return regs;
+}
+
+/* battle_whiteFlashVanishHandler(r5 = battle object, r3) -> r1, r3 */
+Next battle_whiteFlashVanishHandler(void) {
+    u32 saved_r4 = R4, saved_r7 = R7;
+    VanishRegs regs = white_flash_vanish(R5, R1, R3);
+    R1 = regs.r1;
+    R3 = regs.r3;
+    R4 = saved_r4;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}

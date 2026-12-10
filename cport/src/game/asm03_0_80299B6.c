@@ -2874,6 +2874,411 @@ Next battle_subEffectFadeOutDispatch(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── comm_waitCrossNetReady ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result;
+/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
+static inline call_comm_checkCrossNetBattleReady_801E754_result call_comm_checkCrossNetBattleReady_801E754(void) {
+    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
+    return (call_comm_checkCrossNetBattleReady_801E754_result){ R0, R1, R2 };
+}
+
+/* Offsets into the comm state block that r5 points to. */
+#define COMM_STATE            0x01  /* u8: current state */
+#define COMM_SUBSTATE         0x02  /* u8: 0 until the partner is ready (cleared as a u16) */
+#define COMM_FIELD_0C         0x0C  /* u32: reset when leaving this state */
+#define COMM_WAIT_TIMER       0x10  /* u32: frames waited since the partner became ready */
+
+#define CROSS_NET_READY       2     /* result of the readiness check */
+#define CROSS_NET_WAIT_FRAMES 0x14
+#define COMM_NEXT_STATE       8
+
+/* Wait until the cross-net battle is ready, then pause for a short delay
+ * before advancing to the next comm state. */
+static void wait_cross_net_ready(u32 comm) {
+    u32 timer;
+
+    if (LD8(comm + COMM_SUBSTATE) == 0) {
+        if (call_comm_checkCrossNetBattleReady_801E754().r0 != CROSS_NET_READY)
+            return;
+        ST8(comm + COMM_SUBSTATE, 1);
+    }
+
+    timer = LD32(comm + COMM_WAIT_TIMER) + 1;
+    if ((s32)timer >= CROSS_NET_WAIT_FRAMES) {
+        ST8(comm + COMM_STATE, COMM_NEXT_STATE);
+        ST16(comm + COMM_SUBSTATE, 0);
+        ST32(comm + COMM_FIELD_0C, 0);
+        timer = 0;
+    }
+    ST32(comm + COMM_WAIT_TIMER, timer);
+}
+
+/* comm_waitCrossNetReady(r5 = comm state block); r1/r2 are whatever the readiness check left */
+Next comm_waitCrossNetReady(void) {
+    wait_cross_net_ready(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── chipAnimFolderCycle ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6; } call_sub_802B9E4_result;
+/* register form: generated wrapper: sub_802B9E4 has no typed C interface yet */
+static inline call_sub_802B9E4_result call_sub_802B9E4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_802B9E4);
+    return (call_sub_802B9E4_result){ R2, R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r0, r1; } call_chip_SelectNameTextTable_8027D10_result;
+/* register form: generated wrapper: chip_SelectNameTextTable_8027D10 has no typed C interface yet */
+static inline call_chip_SelectNameTextTable_8027D10_result call_chip_SelectNameTextTable_8027D10(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chip_SelectNameTextTable_8027D10);
+    return (call_chip_SelectNameTextTable_8027D10_result){ R0, R1 };
+}
+
+typedef struct { u32 r2, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_chipAnimFolderCycle;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_chipAnimFolderCycle call_renderTextGfx_8045F8C_chipAnimFolderCycle(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_chipAnimFolderCycle){ R2, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_chipAnimFolderCycle;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_chipAnimFolderCycle call_PlaySoundEffect_chipAnimFolderCycle(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_chipAnimFolderCycle){ R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6; } call_sub_802B8B0_result;
+/* register form: generated wrapper: sub_802B8B0 has no typed C interface yet */
+static inline call_sub_802B8B0_result call_sub_802B8B0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_802B8B0);
+    return (call_sub_802B8B0_result){ R2, R3, R4, R5, R6 };
+}
+
+enum {
+    /* fields of the folder-cycle animation state */
+    FOLDER_ANIM_STEP        = 0x01,
+    FOLDER_ANIM_MARK_START  = 0x06,  /* index of the first highlighted chip */
+    FOLDER_ANIM_MARK_COUNT  = 0x07,  /* number of highlighted chips */
+    FOLDER_ANIM_CHIP_COUNT  = 0x08,
+    FOLDER_ANIM_TIMER       = 0x10,
+    FOLDER_ANIM_CHIPS       = 0x14,  /* u16 per chip: ID in bits 0-8, code above */
+
+    FOLDER_ANIM_STEP_DONE   = 0x0C,
+    FRAMES_PER_CHIP         = 8,
+    NAMED_CHIP_LIMIT        = 0x160, /* only IDs below this get the second text drawn */
+    MARKED_CHIP_SOUND       = 0x91
+};
+
+/* register form: the callees leave stack addresses in registers that the caller sees (r3),
+ * so they must run at the same guest stack depth as in the original. */
+/* Every 8 frames, show the next chip of the folder: draw its name (and code),
+ * then add its row to the list, highlighting the chips in the marked range.
+ * Returns what the original leaves in r1. */
+static u32 chip_anim_folder_cycle(u32 entry_r5) {
+    SP -= 4;                                    /* the saved return address */
+
+    u32 anim = call_sub_802B9E4(entry_r5).r5;
+    u32 timer = LD32(anim + FOLDER_ANIM_TIMER);
+    u32 leftInR1 = FRAMES_PER_CHIP - 1;
+
+    ST32(anim + FOLDER_ANIM_TIMER, timer + 1);
+    if ((timer & (FRAMES_PER_CHIP - 1)) == 0) {
+        /* the timer is a multiple of 8 here, so timer >> 2 is the byte offset of this chip */
+        u32 chip = LD16(anim + FOLDER_ANIM_CHIPS + (timer >> 2));
+        u32 tileOffset = 0x48 * timer;
+
+        /* chip name */
+        SP -= 32;
+        call_chip_SelectNameTextTable_8027D10_result name =
+            call_chip_SelectNameTextTable_8027D10(chip);
+        call_renderTextGfx_8045F8C_chipAnimFolderCycle(name.r0, name.r1, A_byte_203C4E0, 0x6009560 + tileOffset,
+                                   9, 1, A_dword_86B7AE0, 0);
+        SP += 32;
+
+        /* chip code; soundR2 is whatever is left in r2 for the sound call below */
+        u32 soundR2 = chip & 0x1FF;
+        SP -= 20;
+        if (soundR2 < NAMED_CHIP_LIMIT) {
+            soundR2 = call_renderTextGfx_8045F8C_chipAnimFolderCycle(A_TextScript86F0300, chip >> 9,
+                                                 A_chipPreviewNameGlyphBuffers,
+                                                 0x6009760 + tileOffset,
+                                                 1, 1, A_dword_86B7AE0, 0).r2;
+        }
+        SP += 20;
+
+        /* pick the row's tile attributes: marked chips get their own look and a sound */
+        u32 tile = 0xD0AB;
+        s32 index = (s32)(LD32(anim + FOLDER_ANIM_TIMER) >> 3);
+        s32 markStart = LD8(anim + FOLDER_ANIM_MARK_START);
+        if (index >= markStart && index - markStart < (s32)LD8(anim + FOLDER_ANIM_MARK_COUNT)) {
+            call_PlaySoundEffect_chipAnimFolderCycle(MARKED_CHIP_SOUND, soundR2);
+            tile = 0xA0AB;
+        }
+
+        call_sub_802B8B0(tile + 0x12 * (timer >> 3), LD32(anim + FOLDER_ANIM_TIMER) >> 3);
+
+        /* after the last chip, move on to the next step of the animation */
+        s32 nextIndex = (s32)((LD32(anim + FOLDER_ANIM_TIMER) >> 3) + 1);
+        u32 chipCount = LD8(anim + FOLDER_ANIM_CHIP_COUNT);
+        if (nextIndex >= (s32)chipCount) {
+            ST8(anim + FOLDER_ANIM_STEP, FOLDER_ANIM_STEP_DONE);
+            ST32(anim + FOLDER_ANIM_TIMER, 0);
+        }
+        leftInR1 = chipCount;
+    }
+
+    SP += 4;
+    return leftInR1;
+}
+
+/* chipAnimFolderCycle(r5 = animation state); r4-r7 come back as they went in */
+Next chipAnimFolderCycle(void) {
+    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
+    R1 = chip_anim_folder_cycle(r5);
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── chip_previewShowSelectedChip ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_sub_802B9E4_result_chip_previewShowSelectedChip;
+/* register form: generated wrapper: sub_802B9E4 has no typed C interface yet */
+static inline call_sub_802B9E4_result_chip_previewShowSelectedChip call_sub_802B9E4_chip_previewShowSelectedChip(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_802B9E4);
+    return (call_sub_802B9E4_result_chip_previewShowSelectedChip){ R1, R2, R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r3, r4, r5, r6; } call_sub_802B8B0_result_chip_previewShowSelectedChip;
+/* register form: generated wrapper: sub_802B8B0 has no typed C interface yet */
+static inline call_sub_802B8B0_result_chip_previewShowSelectedChip call_sub_802B8B0_chip_previewShowSelectedChip(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_802B8B0);
+    return (call_sub_802B8B0_result_chip_previewShowSelectedChip){ R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r0, r1; } call_chip_SelectNameTextTable_8027D10_result_chip_previewShowSelectedChip;
+/* register form: generated wrapper: chip_SelectNameTextTable_8027D10 has no typed C interface yet */
+static inline call_chip_SelectNameTextTable_8027D10_result_chip_previewShowSelectedChip call_chip_SelectNameTextTable_8027D10_chip_previewShowSelectedChip(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chip_SelectNameTextTable_8027D10);
+    return (call_chip_SelectNameTextTable_8027D10_result_chip_previewShowSelectedChip){ R0, R1 };
+}
+
+typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_chip_previewShowSelectedChip;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_chip_previewShowSelectedChip call_renderTextGfx_8045F8C_chip_previewShowSelectedChip(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_chip_previewShowSelectedChip){ R1, R2, R3, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result_chip_previewShowSelectedChip;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_chip_previewShowSelectedChip call_PlaySoundEffect_chip_previewShowSelectedChip(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_chip_previewShowSelectedChip){ R1, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_sub_801E780_result;
+/* register form: generated wrapper: sub_801E780 has no typed C interface yet */
+static inline call_sub_801E780_result call_sub_801E780(void) {
+    GUEST_CALL(sub_801E780);
+    return (call_sub_801E780_result){ R1 };
+}
+
+/* register form: generated wrapper: get_bg2ScrollXTile has no typed C interface yet */
+static inline u32 call_get_bg2ScrollXTile(void) {
+    GUEST_CALL(get_bg2ScrollXTile);
+    return R0;
+}
+
+typedef struct { u32 r1, r2, r4, r6; } call_sound_previewPlayIfReady_result;
+/* register form: generated wrapper: sound_previewPlayIfReady has no typed C interface yet */
+static inline call_sound_previewPlayIfReady_result call_sound_previewPlayIfReady(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(sound_previewPlayIfReady);
+    return (call_sound_previewPlayIfReady_result){ R1, R2, R4, R6 };
+}
+
+/* Chip preview work struct (pointed to by r5). */
+#define PREVIEW_STATE      0x01   /* u8: state of the preview */
+#define PREVIEW_SUBSTATE   0x02   /* u16: cleared on a state change */
+#define PREVIEW_CHIP_ID    0x04   /* u16: chip being shown */
+#define PREVIEW_SLOT       0x06   /* u8: which preview slot it is drawn in */
+#define PREVIEW_TIMER      0x10   /* s32: frames since the preview started */
+
+#define PREVIEW_SHOW_FRAME     0x10   /* frame on which the chip name appears */
+#define PREVIEW_END_FRAME      0x60   /* frame on which the preview is over */
+#define PREVIEW_STATE_DONE     0x14
+#define SOUND_CHIP_SHOWN       0x92
+#define NAME_TILES_VRAM        0x6009560
+#define NAME_TILES_SLOT_SIZE   (0x48 * 8)
+
+/* Registers the function must leave behind where it differs from what the last call left. */
+typedef struct {
+    u32 r4, r6, r7;
+} PreviewRegs;
+
+/* Advance the chip preview by one frame: on frame 0x10 draw the selected chip's name and
+ * play a sound; from frame 0x60 on, finish the preview. r7 is passed in to be preserved. */
+static PreviewRegs show_selected_chip(u32 preview, u32 r7) {
+    call_sub_802B9E4_result_chip_previewShowSelectedChip updated = call_sub_802B9E4_chip_previewShowSelectedChip(preview);
+    PreviewRegs regs = { updated.r4, updated.r6, r7 };
+
+    u32 timer = LD32(preview + PREVIEW_TIMER) + 1;
+    ST32(preview + PREVIEW_TIMER, timer);
+
+    if ((s32)timer >= PREVIEW_END_FRAME) {
+        ST8(preview + PREVIEW_STATE, PREVIEW_STATE_DONE);
+        ST16(preview + PREVIEW_SUBSTATE, 0);
+        call_sub_801E780();
+
+        u32 scrollTile = call_get_bg2ScrollXTile();
+        call_sound_previewPlayIfReady_result played =
+            call_sound_previewPlayIfReady(scrollTile, 5, 3, 0, 9, 0xE);
+        regs.r4 = played.r4;
+        regs.r6 = played.r6;
+    } else if (timer == PREVIEW_SHOW_FRAME) {
+        u32 slot = LD8(preview + PREVIEW_SLOT);
+        call_sub_802B8B0_chip_previewShowSelectedChip(0xA0AB + 0x12 * slot, slot);
+
+        /* Render the chip's name into this slot's tiles. */
+        call_chip_SelectNameTextTable_8027D10_result_chip_previewShowSelectedChip name =
+            call_chip_SelectNameTextTable_8027D10_chip_previewShowSelectedChip(LD16(preview + PREVIEW_CHIP_ID));
+        u32 dest = NAME_TILES_VRAM + NAME_TILES_SLOT_SIZE * LD8(preview + PREVIEW_SLOT);
+        call_renderTextGfx_8045F8C_result_chip_previewShowSelectedChip rendered =
+            call_renderTextGfx_8045F8C_chip_previewShowSelectedChip(name.r0, name.r1, A_byte_203C4E0, dest,
+                                       9, 1, A_dword_86B7AE0, 0);
+
+        call_PlaySoundEffect_chip_previewShowSelectedChip(SOUND_CHIP_SHOWN, rendered.r2);
+    }
+
+    return regs;
+}
+
+/* chip_previewShowSelectedChip(r5 = preview work struct) */
+Next chip_previewShowSelectedChip(void) {
+    PreviewRegs regs = show_selected_chip(R5, R7);
+    R4 = regs.r4;
+    R6 = regs.r6;
+    R7 = regs.r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── comm_waitCrossNetReadyFallback ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_comm_waitCrossNetReadyFallback;
+/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
+static inline call_comm_checkCrossNetBattleReady_801E754_result_comm_waitCrossNetReadyFallback call_comm_checkCrossNetBattleReady_801E754_comm_waitCrossNetReadyFallback(void) {
+    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
+    return (call_comm_checkCrossNetBattleReady_801E754_result_comm_waitCrossNetReadyFallback){ R0, R1, R2 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result_comm_waitCrossNetReadyFallback;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_comm_waitCrossNetReadyFallback call_SetScreenFade_comm_waitCrossNetReadyFallback(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_comm_waitCrossNetReadyFallback){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fields of the state block that r5 points to */
+enum {
+    COMM_STATE_STEP = 1,    /* u8: current step of the comm sequence */
+    COMM_STATE_TIMER = 2    /* u16: cleared when the step changes */
+};
+
+enum {
+    COMM_STEP_AFTER_FALLBACK = 0x18,
+    FALLBACK_FADE_TYPE = 0x10,
+    FALLBACK_FADE_SPEED = 8
+};
+
+/* Check whether the CrossNet battle is ready. When the check returns 0,
+ * advance to step 0x18, reset the timer and start a screen fade. */
+static void wait_crossnet_ready_fallback(u32 state) {
+    if (call_comm_checkCrossNetBattleReady_801E754_comm_waitCrossNetReadyFallback().r0 != 0)
+        return;
+
+    ST8(state + COMM_STATE_STEP, COMM_STEP_AFTER_FALLBACK);
+    ST16(state + COMM_STATE_TIMER, 0);
+    call_SetScreenFade_comm_waitCrossNetReadyFallback(FALLBACK_FADE_TYPE, FALLBACK_FADE_SPEED);
+}
+
+/* comm_waitCrossNetReadyFallback(r5 = comm state block) */
+Next comm_waitCrossNetReadyFallback(void) {
+    wait_crossnet_ready_fallback(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── bg_copyTilesIfRequested ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r7; } call_CopyBackgroundTiles_result_bg_copyTilesIfRequested;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_bg_copyTilesIfRequested call_CopyBackgroundTiles_bg_copyTilesIfRequested(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_bg_copyTilesIfRequested){ R2, R3, R7 };
+}
+
+/* Copy a block of background tiles, but only if the request byte is set.
+ * The arguments are passed unchanged to CopyBackgroundTiles, which also
+ * leaves its own results in r2/r3. */
+static void copy_bg_tiles_if_requested(u32 j, u32 i, u32 tile_block, u32 tile_ids,
+                                       u32 j_size, u32 i_size) {
+    if (LD8(A_byte_2036667) != 0)
+        call_CopyBackgroundTiles_bg_copyTilesIfRequested(j, i, tile_block, tile_ids, j_size, i_size);
+}
+
+/* bg_copyTilesIfRequested(r0 = j, r1 = i, r2 = tile block, r3 = tile ids,
+ *                         r4 = j size, r5 = i size) */
+Next bg_copyTilesIfRequested(void) {
+    copy_bg_tiles_if_requested(R0, R1, R2, R3, R4, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_initChipSelect_802BD60 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_battle_getStateTableEntryPtr_802C8EA_result;

@@ -2827,6 +2827,41 @@ Next GiveBugfrags(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── bugfrags_syncProtectedCounters ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_encryption_bugfrags_8006fd0_result;
+/* register form: generated wrapper: encryption_bugfrags_8006fd0 has no typed C interface yet */
+static inline call_encryption_bugfrags_8006fd0_result call_encryption_bugfrags_8006fd0(void) {
+    GUEST_CALL(encryption_bugfrags_8006fd0);
+    return (call_encryption_bugfrags_8006fd0_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_encryption_bugfrags_8006fac_result;
+/* register form: generated wrapper: encryption_bugfrags_8006fac has no typed C interface yet */
+static inline call_encryption_bugfrags_8006fac_result call_encryption_bugfrags_8006fac(void) {
+    GUEST_CALL(encryption_bugfrags_8006fac);
+    return (call_encryption_bugfrags_8006fac_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* If the protected bugfrag counter passes its check, copy the value it returns
+ * into the game state, then run the counter's follow-up routine (8006fac).
+ * r0, r2, r3, r6 and r7 are left as the last callee set them. */
+static void sync_protected_bugfrags(u32 toolkit) {
+    call_encryption_bugfrags_8006fd0_result counter = call_encryption_bugfrags_8006fd0();
+
+    if (!counter.z)   /* Z clear: the check failed, leave the saved value alone */
+        return;
+
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    ST32(gameState + oGameState_ProtectedBugfrags, counter.r0);
+    call_encryption_bugfrags_8006fac();
+}
+
+Next bugfrags_syncProtectedCounters(void) {
+    sync_protected_bugfrags(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── gameState_getProtectedBugfrags_803D0F4 ── */
 /* register form: calls encryption_bugfrags_8006fd0 outside this file, which has no typed C interface yet */
 static bool encryption_bugfrags_succeeded(u32 arg0, u32 arg1) {

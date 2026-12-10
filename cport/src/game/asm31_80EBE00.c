@@ -13062,6 +13062,23 @@ Next battle_spawnTempAttackB11(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── clearWordIfNonNull ── */
+/* Zero the word at `word` unless the pointer is null.
+ * Returns the value left in r1: 0 if the word was cleared, else r1 unchanged. */
+static u32 clear_word_if_non_null(u32 word, u32 r1) {
+    if (word != 0) {
+        r1 = 0;
+        ST32(word, r1);
+    }
+    return r1;
+}
+
+/* clearWordIfNonNull(r0 = word address or null) -> r1 */
+Next clearWordIfNonNull(void) {
+    R1 = clear_word_if_non_null(R0, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80FD240 ── */
 /* sub_80FD240: a bare return stub. The original pushes LR and pops it into PC,
  * so it does nothing except return to its caller. */

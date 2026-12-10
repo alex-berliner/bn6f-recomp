@@ -12600,3 +12600,35 @@ Next battle_getPlayerCurState_8137884(void) {
     R0 = LD8(A_unk_20018EC + R0);
     RETURN_TO_CALLER();
 }
+
+/* ── cb_81382AC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_8138750 has no typed C interface yet */
+static inline u32 call_sub_8138750(void) {
+    GUEST_CALL(sub_8138750);
+    return R0;
+}
+
+/* register form: the mode handlers are reached through a jump table and take the
+ * scene state pointer in r5, which they (and this function's caller) see afterwards. */
+static void call_credits_mode_handler(u32 handler, u32 mode_offset, u32 scene_state) {
+    R0 = handler;
+    R1 = mode_offset;
+    R5 = scene_state;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run one step of the credits scene according to its current mode. */
+static void run_credits_scene_mode(void) {
+    u32 scene_state = call_sub_8138750();
+    u8 mode_offset = LD8(scene_state);   /* already scaled: 0, 4 or 8 */
+    u32 handler = LD32(A_JumpTable81382C4 + mode_offset);
+
+    call_credits_mode_handler(handler, mode_offset, scene_state);
+}
+
+/* cb_81382AC: credits scene callback */
+Next cb_81382AC(void) {
+    run_credits_scene_mode();
+    RETURN_TO_CALLER();
+}

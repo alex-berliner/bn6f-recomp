@@ -2099,6 +2099,30 @@ Next pet_processPETNaviStatSlots_813CBCC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── clearSelectedPETNaviStats ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_clearSelectedPETNaviStats;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_clearSelectedPETNaviStats call_SetCurPETNaviStatsByte_clearSelectedPETNaviStats(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_clearSelectedPETNaviStats){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Set byte 0x28 of the current PET Navi's stats to 1.
+ * r2 is left as SetCurPETNaviStatsByte returns it. */
+static void clear_selected_pet_navi_stats(void) {
+    call_SetCurPETNaviStatsByte_clearSelectedPETNaviStats(0, 0x28, 1);
+}
+
+/* clearSelectedPETNaviStats() -> r2 (from the callee) */
+Next clearSelectedPETNaviStats(void) {
+    clear_selected_pet_navi_stats();
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_813CDC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_813CDD8_result;
@@ -2139,6 +2163,37 @@ Next sub_813CDC0(void) {
     R2 = out.r2;
     R4 = out.r4;
     R6 = out.r6;
+    RETURN_TO_CALLER();
+}
+
+/* ── clearSelectedPETNaviStat ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_clearSelectedPETNaviStat;
+/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_SetCurPETNaviStatsByte_result_clearSelectedPETNaviStat call_SetCurPETNaviStatsByte_clearSelectedPETNaviStat(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsByte);
+    return (call_SetCurPETNaviStatsByte_result_clearSelectedPETNaviStat){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Arguments of the stat reset. The meanings are inferred from SetCurPETNaviStatsByte's use here. */
+enum {
+    PET_NAVI_STAT_SELECTOR = 0,
+    PET_NAVI_STAT_FIELD = 0x1A,
+    PET_NAVI_STAT_RESET_VALUE = 0xA
+};
+
+/* Reset byte 0x1A of the current PET navi's stats to its cleared value (10, not zero). */
+static void reset_selected_pet_navi_stat(void) {
+    call_SetCurPETNaviStatsByte_clearSelectedPETNaviStat(PET_NAVI_STAT_SELECTOR, PET_NAVI_STAT_FIELD,
+                                PET_NAVI_STAT_RESET_VALUE);
+}
+
+/* clearSelectedPETNaviStat() -> r0-r3 and flags as left by SetCurPETNaviStatsByte */
+Next clearSelectedPETNaviStat(void) {
+    reset_selected_pet_navi_stat();
     RETURN_TO_CALLER();
 }
 

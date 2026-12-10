@@ -317,6 +317,117 @@ Next battle_initFullSetup_8005DBE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── clear_gameStateForNewScene ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result;
+/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
+static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
+    return (call_FreeAllObjectsOfSpecifiedTypes_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_resetAllGraphicsState_8005F40_result;
+/* register form: generated wrapper: resetAllGraphicsState_8005F40 has no typed C interface yet */
+static inline call_resetAllGraphicsState_8005F40_result call_resetAllGraphicsState_8005F40(void) {
+    GUEST_CALL(resetAllGraphicsState_8005F40);
+    return (call_resetAllGraphicsState_8005F40_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_runSetupStepAndClearWorkArea_8005F6C_result;
+/* register form: generated wrapper: runSetupStepAndClearWorkArea_8005F6C has no typed C interface yet */
+static inline call_runSetupStepAndClearWorkArea_8005F6C_result call_runSetupStepAndClearWorkArea_8005F6C(void) {
+    GUEST_CALL(runSetupStepAndClearWorkArea_8005F6C);
+    return (call_runSetupStepAndClearWorkArea_8005F6C_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: sprite_initBattleFadeGfxState_80027C4 has no typed C interface yet */
+static inline void call_sprite_initBattleFadeGfxState_80027C4(void) {
+    GUEST_CALL(sprite_initBattleFadeGfxState_80027C4);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_zeroFill_80024A2_result_clear_gameStateForNewScene;
+/* register form: generated wrapper: zeroFill_80024A2 has no typed C interface yet */
+static inline call_zeroFill_80024A2_result_clear_gameStateForNewScene call_zeroFill_80024A2_clear_gameStateForNewScene(void) {
+    GUEST_CALL(zeroFill_80024A2);
+    return (call_zeroFill_80024A2_result_clear_gameStateForNewScene){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result;
+/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
+static inline call_scenario_initEffectState_8003962_result call_scenario_initEffectState_8003962(void) {
+    GUEST_CALL(scenario_initEffectState_8003962);
+    return (call_scenario_initEffectState_8003962_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_zeroFill_8003AB2_result;
+/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
+static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2(void) {
+    GUEST_CALL(zeroFill_8003AB2);
+    return (call_zeroFill_8003AB2_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2; } call_sub_8138294_result;
+/* register form: generated wrapper: sub_8138294 has no typed C interface yet */
+static inline call_sub_8138294_result call_sub_8138294(void) {
+    GUEST_CALL(sub_8138294);
+    return (call_sub_8138294_result){ R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result;
+/* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
+static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStatBoosts_813c3ac(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
+    return (call_reloadCurNaviStatBoosts_813c3ac_result){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Object types to free on a scene change (bit mask passed to FreeAllObjectsOfSpecifiedTypes). */
+#define NEW_SCENE_FREED_OBJECT_TYPES 0x25
+
+/* Wipe the per-scene state before a new scene starts: free the scene's objects, reset the
+ * graphics, effect and work areas, then reload the current navi's stat boosts.
+ * r4, r6 and r7 are the caller's values, which the object-freeing routine takes as inputs. */
+static void reset_state_for_new_scene(u32 toolkit, u32 r4, u32 r6, u32 r7) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    ST32(game_state + oGameState_Ptr_20, 0);
+
+    call_FreeAllObjectsOfSpecifiedTypes_result freed =
+        call_FreeAllObjectsOfSpecifiedTypes(NEW_SCENE_FREED_OBJECT_TYPES, r4, game_state, r6, r7);
+
+    call_resetAllGraphicsState_8005F40();
+    call_runSetupStepAndClearWorkArea_8005F6C();
+    call_sprite_initBattleFadeGfxState_80027C4();
+    call_zeroFill_80024A2_clear_gameStateForNewScene();
+    call_scenario_initEffectState_8003962();
+    call_zeroFill_8003AB2_result work = call_zeroFill_8003AB2();
+    call_sub_8138294();
+
+    /* r4-r7 are as the last fill left them; r9, r11 and r12 as the object freeing left them. */
+    call_reloadCurNaviStatBoosts_813c3ac(work.r4, work.r5, work.r6, work.r7,
+                                         freed.r9, freed.r11, freed.r12);
+}
+
+Next clear_gameStateForNewScene(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    reset_state_for_new_scene(R10, saved_r4, saved_r6, saved_r7);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── subsystem_launchMail ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_sub_8127990_result;
@@ -1356,6 +1467,72 @@ Next sub_8006910(void) {
     R0 = set_byte_20081B0_flag(&address);
     R1 = address;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_initWindowReqAndEnqueue ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; bool v; } call_win_buildDiagonalEdgeTable_result;
+/* register form: generated wrapper: win_buildDiagonalEdgeTable has no typed C interface yet */
+static inline call_win_buildDiagonalEdgeTable_result call_win_buildDiagonalEdgeTable(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(win_buildDiagonalEdgeTable);
+    return (call_win_buildDiagonalEdgeTable_result){ R5, OVERFLOW_FLAG() };
+}
+
+#define CHATBOX_WINDOW_STATE      A_unk_20096A0
+#define CHATBOX_WINDOW_STATE_SIZE 0x30
+
+/* offsets within the chatbox window state block */
+#define oWinState_Byte3      (A_byte_20096A3 - A_unk_20096A0)
+#define oWinState_Halfword4  (A_dword_20096A4 - A_unk_20096A0)
+#define oWinState_Word8      (A_dword_20096A8 - A_unk_20096A0)
+#define oWinState_WordC      (A_dword_20096AC - A_unk_20096A0)
+#define oWinState_Words10    (A_dword_20096B0 - A_unk_20096A0)
+
+/* ZeroFillByWord, called through its address. */
+static void zero_fill_words(u32 dest, u32 num_bytes) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = dest;
+    R1 = num_bytes;
+    GUEST_CALL_ADDR(A_ZeroFillByWord + 1);
+}
+
+/* req_enqueueTask, called through its address. */
+static void enqueue_task(u32 src, u32 dest, u32 count, u32 control) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = src;
+    R1 = dest;
+    R2 = count;
+    R3 = control;
+    GUEST_CALL_ADDR(A_req_enqueueTask + 1);
+}
+
+/* Set up the chatbox window from a 10-word request, build its diagonal edge
+ * table and queue the transfer of that table to the Window 0 horizontal bounds. */
+static void init_chatbox_window(u32 request) {
+    u32 state = CHATBOX_WINDOW_STATE;
+
+    zero_fill_words(state, CHATBOX_WINDOW_STATE_SIZE);
+    ST16(state + oWinState_Halfword4, 0);
+    ST32(state + oWinState_WordC, 2 << 16);
+
+    /* request word 0 goes to +0x8, words 1..8 to +0x10..+0x2C */
+    ST32(state + oWinState_Word8, LD32(request));
+    for (u32 i = 0; i < 8; i++)
+        ST32(state + oWinState_Words10 + i * 4, LD32(request + 4 + i * 4));
+    /* the low byte of word 9 goes to +0x3 */
+    ST8(state + oWinState_Byte3, LD32(request + 0x24));
+
+    call_win_buildDiagonalEdgeTable(A_chatboxDiagonalEdgeTable, 0xA0 << 3, 0xA0);
+    enqueue_task(A_chatboxDiagonalEdgeTable, A_Window0HorizontalDimensions, 4, 0xA2600000);
+}
+
+/* chatbox_initWindowReqAndEnqueue(r0 = window request) */
+Next chatbox_initWindowReqAndEnqueue(void) {
+    u32 saved_r5 = R5;      /* the edge table builder changes r5 */
+    init_chatbox_window(R0);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

@@ -579,6 +579,135 @@ Next sub_808FA84(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── camera_snapToIndexedTarget ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
+static inline void call_camera_writeUnk03_14_80301b2(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(camera_writeUnk03_14_80301b2);
+}
+
+typedef struct { u32 r3; } call_SetCameraXYZ_result;
+/* register form: generated wrapper: SetCameraXYZ has no typed C interface yet */
+static inline call_SetCameraXYZ_result call_SetCameraXYZ(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCameraXYZ);
+    return (call_SetCameraXYZ_result){ R3 };
+}
+
+/* Player-state fields: a table of stored camera targets, picked by an index byte.
+ * Each coordinate list holds one s16 per target. */
+#define PLAYER_STATE_TARGET_INDEX 0x0C
+#define PLAYER_STATE_TARGET_X     0x40
+#define PLAYER_STATE_TARGET_Y     0x46
+
+#define CAMERA_SNAP_Z (0x40 << 16)  /* fixed camera height, 16.16 */
+
+typedef struct {
+    u32 y;  /* 16.16 */
+    u32 z;  /* 16.16 */
+} CameraSnapPos;
+
+/* Move the camera straight to the stored target selected in the overworld player state.
+ * unk is passed through unchanged to camera_writeUnk03_14_80301b2 as its second argument. */
+static CameraSnapPos snap_camera_to_indexed_target(u32 unk) {
+    u32 state = LD32(A_owPlayerStatePtr_808F5D4);
+
+    call_camera_writeUnk03_14_80301b2(0, unk);
+
+    u32 entry = LD8(state + PLAYER_STATE_TARGET_INDEX) * 2;
+    u32 x = (u32)LDS16(state + PLAYER_STATE_TARGET_X + entry) << 16;
+    u32 y = (u32)LDS16(state + PLAYER_STATE_TARGET_Y + entry) << 16;
+    CameraSnapPos pos = { y, CAMERA_SNAP_Z };
+
+    call_SetCameraXYZ(x, pos.y, pos.z);
+    return pos;
+}
+
+/* camera_snapToIndexedTarget(r1) -> r1 = camera Y, r2 = camera Z, r3 from SetCameraXYZ; Z set */
+Next camera_snapToIndexedTarget(void) {
+    CameraSnapPos pos = snap_camera_to_indexed_target(R1);
+    R1 = pos.y;
+    R2 = pos.z;
+    R0 = 0;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── clearActiveEventFlag ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlag_result;
+/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
+static inline call_ClearEventFlag_result call_ClearEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ClearEventFlag);
+    return (call_ClearEventFlag_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Offset in the overworld player state of the index of the active event flag. */
+#define PLAYER_STATE_ACTIVE_FLAG_INDEX 0xC
+
+/* Clear the event flag selected by the overworld player's current index
+ * (looked up in a table of halfword flag IDs). Always returns 0. */
+static u32 clear_active_event_flag(void) {
+    u32 player_state = LD32(A_owPlayerStatePtr_808F5D4);
+    u32 flag_index = LD8(player_state + PLAYER_STATE_ACTIVE_FLAG_INDEX);
+    u32 flag_id = LD16(A_byte_808FC74 + flag_index * 2);
+
+    call_ClearEventFlag(flag_id);
+    return 0;
+}
+
+/* clearActiveEventFlag(r10) -> nz; r1 and r3 are left as ClearEventFlag set them */
+Next clearActiveEventFlag(void) {
+    u32 result = clear_active_event_flag();
+    SET_FLAGS_NZ(result);
+    RETURN_TO_CALLER();
+}
+
+/* ── clearScenarioEventFlag ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlag_result_clearScenarioEventFlag;
+/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
+static inline call_ClearEventFlag_result_clearScenarioEventFlag call_ClearEventFlag_clearScenarioEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ClearEventFlag);
+    return (call_ClearEventFlag_result_clearScenarioEventFlag){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    TOOLKIT_GAME_STATE_PTR = 0x3C,  /* toolkit (r10) field: pointer to the game state */
+    GAME_STATE_MAP_GROUP   = 0x04,
+    GAME_STATE_MAP_NUMBER  = 0x05,
+
+    SPECIAL_MAP_GROUP_clearScenarioEventFlag      = 0x85,  /* this group ignores the map number */
+    SPECIAL_MAP_GROUP_SLOT = 3      /* and always uses this table entry */
+};
+
+/* Clear the scenario event flag belonging to the current map.
+ * The flag id comes from a halfword table, normally indexed by map number. */
+static void clear_scenario_event_flag(u32 toolkit) {
+    u32 game_state = LD32(toolkit + TOOLKIT_GAME_STATE_PTR);
+    u32 slot;
+
+    if (LD8(game_state + GAME_STATE_MAP_GROUP) == SPECIAL_MAP_GROUP_clearScenarioEventFlag)
+        slot = SPECIAL_MAP_GROUP_SLOT;
+    else
+        slot = LD8(game_state + GAME_STATE_MAP_NUMBER);
+
+    call_ClearEventFlag_clearScenarioEventFlag(LD16(A_byte_808FCA8 + slot * 2));
+}
+
+/* clearScenarioEventFlag(r10 = toolkit) -> Z set; r1/r3 are left by ClearEventFlag */
+Next clearScenarioEventFlag(void) {
+    clear_scenario_event_flag(R10);
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_startBeastOutHit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */

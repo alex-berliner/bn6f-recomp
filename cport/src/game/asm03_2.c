@@ -6457,6 +6457,85 @@ Next ChipTraderControl(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_startFadeOnIdle ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_chatbox_startFadeOnIdle;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_chatbox_startFadeOnIdle call_chatbox_mask_eFlags2009F38_chatbox_startFadeOnIdle(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_chatbox_startFadeOnIdle){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result_chatbox_startFadeOnIdle;
+/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
+static inline call_chatbox_GetState_8045F4C_result_chatbox_startFadeOnIdle call_chatbox_GetState_8045F4C_chatbox_startFadeOnIdle(void) {
+    GUEST_CALL(chatbox_GetState_8045F4C);
+    return (call_chatbox_GetState_8045F4C_result_chatbox_startFadeOnIdle){ R0 };
+}
+
+typedef struct { u32 r5, r10; } call_pet_menuSpinCursorStep_result;
+/* register form: generated wrapper: pet_menuSpinCursorStep has no typed C interface yet */
+static inline call_pet_menuSpinCursorStep_result call_pet_menuSpinCursorStep(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(pet_menuSpinCursorStep);
+    return (call_pet_menuSpinCursorStep_result){ R5, R10 };
+}
+
+typedef struct { u32 r5; } call_SetScreenFade_result_chatbox_startFadeOnIdle;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_chatbox_startFadeOnIdle call_SetScreenFade_chatbox_startFadeOnIdle(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_chatbox_startFadeOnIdle){ R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_menu_queueScrollKnob_804AA58_result;
+/* register form: generated wrapper: menu_queueScrollKnob_804AA58 has no typed C interface yet */
+static inline call_menu_queueScrollKnob_804AA58_result call_menu_queueScrollKnob_804AA58(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(menu_queueScrollKnob_804AA58);
+    return (call_menu_queueScrollKnob_804AA58_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fields of the menu control block in r5 */
+enum {
+    MENU_STATE  = 0x00,   /* u8: current menu state */
+    MENU_STEP   = 0x03,   /* u8: step within the state */
+    MENU_CURSOR = 0x1E    /* u16: cursor value handed to the cursor spin step */
+};
+
+enum {
+    MENU_STATE_SPIN_CURSOR = 0x04,
+    MENU_STATE_FADE        = 0x10
+};
+
+/* Once the chatbox is idle (both flags set), leave the current menu state:
+ * either go back to the cursor-spin state or start a screen fade.
+ * The scroll knob is queued for drawing either way. */
+static void chatbox_start_fade_on_idle(u32 menu) {
+    if (!call_chatbox_mask_eFlags2009F38_chatbox_startFadeOnIdle(0x80).z && !call_chatbox_mask_eFlags2009F38_chatbox_startFadeOnIdle(0x20).z) {
+        if (call_chatbox_GetState_8045F4C_chatbox_startFadeOnIdle().r0 != 0) {
+            ST8(menu + MENU_STATE, MENU_STATE_SPIN_CURSOR);
+            ST8(menu + MENU_STEP, 0);
+            menu = call_pet_menuSpinCursorStep(LD16(menu + MENU_CURSOR), menu).r5;
+        } else {
+            ST8(menu + MENU_STATE, MENU_STATE_FADE);
+            menu = call_SetScreenFade_chatbox_startFadeOnIdle(0xC, 0x10).r5;
+        }
+    }
+
+    call_menu_queueScrollKnob_804AA58(menu);
+}
+
+/* chatbox_startFadeOnIdle(r5 = menu control block) */
+Next chatbox_startFadeOnIdle(void) {
+    chatbox_start_fade_on_idle(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_drawChipSelectNameAndIconRows ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r7; } call_battle_drawChipSelectFighterNames_81200EC_result;
@@ -6536,6 +6615,509 @@ Next battle_drawChipSelectNameAndIconRows(void) {
     R5 = saved_r5;
     R6 = saved_r6;
     R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── chipTraderRollReward ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_selectChipTraderRewardList_804BFF0_result;
+/* register form: generated wrapper: selectChipTraderRewardList_804BFF0 has no typed C interface yet */
+static inline call_selectChipTraderRewardList_804BFF0_result call_selectChipTraderRewardList_804BFF0(void) {
+    GUEST_CALL(selectChipTraderRewardList_804BFF0);
+    return (call_selectChipTraderRewardList_804BFF0_result){ R0, R1 };
+}
+
+typedef struct { u32 r0, r3, r5; } call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRollReward;
+/* register form: generated wrapper: chipTraderWeightedRandomMaybe_804BD7C has no typed C interface yet */
+static inline call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRollReward call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRollReward(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chipTraderWeightedRandomMaybe_804BD7C);
+    return (call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRollReward){ R0, R3, R5 };
+}
+
+typedef struct { u32 r0, r3, r5, r8, r9; } call_sub_804BDB4_result;
+/* register form: generated wrapper: sub_804BDB4 has no typed C interface yet */
+static inline call_sub_804BDB4_result call_sub_804BDB4(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sub_804BDB4);
+    return (call_sub_804BDB4_result){ R0, R3, R5, R8, R9 };
+}
+
+typedef struct { u32 r0, r5, r8, r9; } call_chipTraderGatherUnownedChips_result;
+/* register form: generated wrapper: chipTraderGatherUnownedChips has no typed C interface yet */
+static inline call_chipTraderGatherUnownedChips_result call_chipTraderGatherUnownedChips(u32 r0, u32 r1, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(chipTraderGatherUnownedChips);
+    return (call_chipTraderGatherUnownedChips_result){ R0, R5, R8, R9 };
+}
+
+typedef struct { u32 r0, r1, r5, r8; } call_sub_804BE88_result;
+/* register form: generated wrapper: sub_804BE88 has no typed C interface yet */
+static inline call_sub_804BE88_result call_sub_804BE88(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sub_804BE88);
+    return (call_sub_804BE88_result){ R0, R1, R5, R8 };
+}
+
+typedef struct { u32 r0; } call_getChip8021DA8_result_chipTraderRollReward;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_chipTraderRollReward call_getChip8021DA8_chipTraderRollReward(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_chipTraderRollReward){ R0 };
+}
+
+typedef struct { u32 r5; bool z, n; } call_chipTraderRedrawChance_804BEEC_result;
+/* register form: generated wrapper: chipTraderRedrawChance_804BEEC has no typed C interface yet */
+static inline call_chipTraderRedrawChance_804BEEC_result call_chipTraderRedrawChance_804BEEC(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(chipTraderRedrawChance_804BEEC);
+    return (call_chipTraderRedrawChance_804BEEC_result){ R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1; } call_chipTraderPickCode_result;
+/* register form: generated wrapper: chipTraderPickCode has no typed C interface yet */
+static inline call_chipTraderPickCode_result call_chipTraderPickCode(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(chipTraderPickCode);
+    return (call_chipTraderPickCode_result){ R0, R1 };
+}
+
+typedef struct { u32 r0, r1, r8; } call_chipTraderGetRewardFromRedraw_804BF94_result;
+/* register form: generated wrapper: chipTraderGetRewardFromRedraw_804BF94 has no typed C interface yet */
+static inline call_chipTraderGetRewardFromRedraw_804BF94_result call_chipTraderGetRewardFromRedraw_804BF94(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(chipTraderGetRewardFromRedraw_804BF94);
+    return (call_chipTraderGetRewardFromRedraw_804BF94_result){ R0, R1, R8 };
+}
+
+/* Chip trader work area (eS200AC80) */
+#define CHIP_TRADER_STATE   A_eS200AC80
+#define CHIP_TRADER_BUFFER  (A_eS200AC80 + 0x34) /* scratch list of candidate chips */
+#define CHIP_DATA_RARITY    5                    /* rarity byte in ChipData */
+
+typedef struct {
+    u32 r0, r1; /* the reward, as left by the final reward routine */
+} ChipTraderReward;
+
+/* Pick the chip the chip trader hands out. */
+static ChipTraderReward roll_chip_trader_reward(void) {
+    ChipTraderReward reward;
+
+    /* Reward chip list and rarity weighting for this trader */
+    call_selectChipTraderRewardList_804BFF0_result lists = call_selectChipTraderRewardList_804BFF0();
+    ST32(A_dword_200ACCC, lists.r0);
+    ST32(A_dword_200ACD0, lists.r1);
+
+    /* Roll between drawing from the whole list and favouring unowned chips */
+    call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRollReward mode =
+        call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRollReward(A_dword_804B008, 2);
+    bool gather_unowned = mode.r0 != 0;
+    u32 scratch_r3 = mode.r3; /* left by the last draw; the gather routine takes it in */
+
+    /* Alternate between the two methods until one yields candidates */
+    for (;;) {
+        if (!gather_unowned) {
+            call_sub_804BDB4_result draw =
+                call_sub_804BDB4(LD32(A_dword_200ACCC), CHIP_TRADER_BUFFER, CHIP_TRADER_STATE);
+            if (draw.r0 != 0)
+                break;
+            scratch_r3 = draw.r3;
+        }
+        if (call_chipTraderGatherUnownedChips(LD32(A_dword_200ACCC), CHIP_TRADER_BUFFER,
+                                              scratch_r3, CHIP_TRADER_STATE).r0 != 0)
+            break;
+        gather_unowned = false;
+    }
+
+    /* Roll a rarity tier, then choose a chip for it from the candidates */
+    u32 tier = call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRollReward(LD32(A_dword_200ACD0), 5).r0;
+    call_sub_804BE88_result chosen =
+        call_sub_804BE88(LD32(A_off_804B018 + tier * 4), CHIP_TRADER_BUFFER, CHIP_TRADER_STATE);
+
+    u32 rarity = LD8(call_getChip8021DA8_chipTraderRollReward(chosen.r0).r0 + CHIP_DATA_RARITY);
+
+    if (!call_chipTraderRedrawChance_804BEEC(chosen.r0, rarity).z) {
+        /* Keep the chosen chip and give it a code */
+        call_chipTraderPickCode_result coded =
+            call_chipTraderPickCode(chosen.r0, LD32(A_dword_200ACCC), CHIP_TRADER_STATE);
+        reward.r0 = coded.r0;
+        reward.r1 = coded.r1;
+    } else {
+        /* Redraw the reward instead */
+        call_chipTraderGetRewardFromRedraw_804BF94_result redrawn =
+            call_chipTraderGetRewardFromRedraw_804BF94(LD32(A_dword_200ACCC), CHIP_TRADER_STATE);
+        reward.r0 = redrawn.r0;
+        reward.r1 = redrawn.r1;
+    }
+    return reward;
+}
+
+/* chipTraderRollReward() -> r0, r1 = reward */
+/* register form: r4-r7 are used by the callees and must be handed back as on entry */
+Next chipTraderRollReward(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    ChipTraderReward reward = roll_chip_trader_reward();
+    R0 = reward.r0;
+    R1 = reward.r1;
+    R4 = saved_r4, R5 = saved_r5;
+    R6 = saved_r6, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── chipTraderWeightedRandomMaybe_804BD7C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_GetRNG_result_chipTraderWeightedRandomMaybe_804BD7C;
+/* register form: generated wrapper: GetRNG has no typed C interface yet */
+static inline call_GetRNG_result_chipTraderWeightedRandomMaybe_804BD7C call_GetRNG_chipTraderWeightedRandomMaybe_804BD7C(void) {
+    GUEST_CALL(GetRNG);
+    return (call_GetRNG_result_chipTraderWeightedRandomMaybe_804BD7C){ R0, R2 };
+}
+
+typedef struct {
+    u32 index;   /* chosen entry of the weight table */
+    u32 weight;  /* that entry's weight */
+} WeightedPick;
+
+/* BIOS Div (svc 6): returns the remainder of numerator / denominator. */
+static u32 bios_mod_chipTraderWeightedRandomMaybe_804BD7C(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R1;
+}
+
+/* Chip Trader: pick a random index from a table of `count` byte weights,
+ * each entry being chosen in proportion to its weight. */
+static WeightedPick pick_weighted_random(u32 weights, u32 count) {
+    u32 random = call_GetRNG_chipTraderWeightedRandomMaybe_804BD7C().r0 & 0x3FF;
+
+    /* Add up all the weights, from the last entry down to the first. */
+    u32 total = 0;
+    s32 i = (s32)(count - 1);
+    do {
+        total += LD8(weights + i);
+        i--;
+    } while (i >= 0);
+
+    u32 roll = bios_mod_chipTraderWeightedRandomMaybe_804BD7C(random, total);
+
+    /* Take the first entry at which the running sum reaches the roll. */
+    WeightedPick pick;
+    u32 running = 0;
+    pick.index = 0;
+    for (;;) {
+        pick.weight = LD8(weights + pick.index);
+        running += pick.weight;
+        if ((s32)running >= (s32)roll)
+            break;
+        pick.index++;
+    }
+    return pick;
+}
+
+/* chipTraderWeightedRandomMaybe_804BD7C(r0 = weight table, r1 = entry count)
+ * -> r0 = chosen index, r3 = its weight */
+Next chipTraderWeightedRandomMaybe_804BD7C(void) {
+    WeightedPick pick = pick_weighted_random(R0, R1);
+    R0 = pick.index;
+    R3 = pick.weight;
+    RETURN_TO_CALLER();
+}
+
+/* ── chipTraderGatherUnownedChips ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_chipTraderGatherUnownedChips;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_chipTraderGatherUnownedChips call_ZeroFillByWord_chipTraderGatherUnownedChips(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_chipTraderGatherUnownedChips){ R2, R3 };
+}
+
+typedef struct { u32 r1; bool z, n; } call_TestEventFlag_result_chipTraderGatherUnownedChips;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_chipTraderGatherUnownedChips call_TestEventFlag_chipTraderGatherUnownedChips(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_chipTraderGatherUnownedChips){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0; } call_getChip8021DA8_result_chipTraderGatherUnownedChips;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_chipTraderGatherUnownedChips call_getChip8021DA8_chipTraderGatherUnownedChips(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_chipTraderGatherUnownedChips){ R0 };
+}
+
+#define UNOWNED_CHIP_LIST_SIZE  0x1000
+#define TRADER_ENTRY_SIZE       6       /* stride of the source chip list */
+#define UNOWNED_ENTRY_SIZE      4       /* u16 chip, u8 source index, u8 group */
+#define CHIP_OWNED_FLAGS        0x1E20  /* event flag of chip 0 */
+#define CHIP_DATA_GROUP         5       /* ChipData byte used to group the chips */
+#define TRADER_UNOWNED_COUNT    0x48
+
+/* Chip Trader: from a zero-terminated list of chips, collect those whose event flag is
+ * not set into dword_2035800, and count them per group.
+ * Each collected entry records the chip, its position in the source list and its group.
+ * Stores the number collected in the trader's state and returns it. */
+static u32 gather_unowned_chips(u32 chip_list, u32 group_counts, u32 trader) {
+    ST32(group_counts, 0);
+    ST32(group_counts + 4, 0);
+
+    /* the position counter starts from r3 as the fill leaves it */
+    u32 index = call_ZeroFillByWord_chipTraderGatherUnownedChips(A_dword_2035800, UNOWNED_CHIP_LIST_SIZE).r3;
+
+    u32 source = chip_list;
+    u32 dest = A_dword_2035800;
+    u32 chip;
+    while ((chip = LD16(source)) != 0) {
+        if (call_TestEventFlag_chipTraderGatherUnownedChips(chip + CHIP_OWNED_FLAGS).z) {   /* flag clear: not owned */
+            ST16(dest, chip);
+            ST8(dest + 2, index);
+
+            u32 chip_data = call_getChip8021DA8_chipTraderGatherUnownedChips(chip).r0;
+            u32 group = LD8(chip_data + CHIP_DATA_GROUP);
+            ST8(group_counts + group, LD8(group_counts + group) + 1);
+
+            ST8(dest + 3, group);
+            dest += UNOWNED_ENTRY_SIZE;
+        }
+        index++;
+        source += TRADER_ENTRY_SIZE;
+    }
+
+    u32 count = (dest - A_dword_2035800) / UNOWNED_ENTRY_SIZE;
+    ST32(trader + TRADER_UNOWNED_COUNT, count);
+    return count;
+}
+
+/* chipTraderGatherUnownedChips(r0 = chip list, r1 = per-group counts (8 bytes),
+ *                              r3 = first list position, r5 = trader state) -> r0 = count */
+Next chipTraderGatherUnownedChips(void) {
+    R0 = gather_unowned_chips(R0, R1, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── chipTraderRedrawChance_804BEEC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5, r6; } call_GetTotalChipCount_result;
+/* register form: generated wrapper: GetTotalChipCount has no typed C interface yet */
+static inline call_GetTotalChipCount_result call_GetTotalChipCount(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetTotalChipCount);
+    return (call_GetTotalChipCount_result){ R0, R5, R6 };
+}
+
+typedef struct { u32 r0, r3; } call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRedrawChance_804BEEC;
+/* register form: generated wrapper: chipTraderWeightedRandomMaybe_804BD7C has no typed C interface yet */
+static inline call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRedrawChance_804BEEC call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRedrawChance_804BEEC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chipTraderWeightedRandomMaybe_804BD7C);
+    return (call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRedrawChance_804BEEC){ R0, R3 };
+}
+
+#define REDRAW_MIN_TRADER_ARG 3  /* below this, no roll is made */
+#define REDRAW_MAX_CHIP_TIER  4  /* highest entry used in the odds table */
+
+/* Decide the chip trader's redraw chance. Returns 1 without rolling if traderArg
+ * is below 3. Otherwise it rolls on the odds table picked by the total chip
+ * count (capped at 4) and returns 1 for a nonzero roll, 0 for a zero roll. */
+static u32 chip_trader_redraw_chance(u32 chipCountArg, s32 traderArg) {
+    if (traderArg < REDRAW_MIN_TRADER_ARG)
+        return 1;
+
+    s32 tier = (s32)call_GetTotalChipCount(chipCountArg).r0;
+    if (tier >= REDRAW_MAX_CHIP_TIER)
+        tier = REDRAW_MAX_CHIP_TIER;
+
+    u32 oddsTable = LD32(A_off_804B048 + (u32)tier * 4);
+    if (call_chipTraderWeightedRandomMaybe_804BD7C_chipTraderRedrawChance_804BEEC(oddsTable, 2).r0 != 0)
+        return 1;
+    return 0;
+}
+
+/* chipTraderRedrawChance_804BEEC(r0 = chip count argument, r2 = trader argument) -> Z flag */
+Next chipTraderRedrawChance_804BEEC(void) {
+    u32 callerR5 = R5;  /* GetTotalChipCount overwrites r5; the caller expects it back */
+    R0 = chip_trader_redraw_chance(R0, (s32)R2);
+    R5 = callerR5;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── chipTraderPickCode ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_GetChipCountOfCode_result;
+/* register form: generated wrapper: GetChipCountOfCode has no typed C interface yet */
+static inline call_GetChipCountOfCode_result call_GetChipCountOfCode(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetChipCountOfCode);
+    return (call_GetChipCountOfCode_result){ R0, R5 };
+}
+
+typedef struct { u32 r0, r3, r5; } call_chipTraderWeightedRandomMaybe_804BD7C_result;
+/* register form: generated wrapper: chipTraderWeightedRandomMaybe_804BD7C has no typed C interface yet */
+static inline call_chipTraderWeightedRandomMaybe_804BD7C_result call_chipTraderWeightedRandomMaybe_804BD7C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chipTraderWeightedRandomMaybe_804BD7C);
+    return (call_chipTraderWeightedRandomMaybe_804BD7C_result){ R0, R3, R5 };
+}
+
+enum {
+    TRADER_ENTRY_SIZE_chipTraderPickCode = 6,       /* u16 chip id, then up to 4 code bytes */
+    TRADER_ENTRY_FIRST_CODE = 2,
+    TRADER_ENTRY_LAST_CODE = 5,
+    TRADER_CODE_LIST_END = 0xFF,
+
+    /* offsets of the two candidate lists in the work buffer */
+    TRADER_OWNED_CODES = 0x38,
+    TRADER_NEW_CODES = 0x40
+};
+
+/* Choose the code of a chip handed out by the chip trader.
+ * The chip's possible codes are split into those the player already has and
+ * those they don't; a new code is preferred 75% of the time, an owned one 25%.
+ * If the preferred list is empty, the other one is used. */
+static u32 pick_trader_chip_code(u32 chipId, u32 table, u32 work) {
+    u32 entry = table;
+    u32 ownedCount = 0;
+    u32 newCount = 0;
+
+    while (LD16(entry) != chipId)
+        entry += TRADER_ENTRY_SIZE_chipTraderPickCode;
+
+    for (u32 i = TRADER_ENTRY_FIRST_CODE; i <= TRADER_ENTRY_LAST_CODE; i++) {
+        u32 code = LD8(entry + i);
+        if (code == TRADER_CODE_LIST_END)
+            break;
+
+        if (call_GetChipCountOfCode(chipId, code).r0 != 0) {
+            ST8(work + TRADER_OWNED_CODES + ownedCount, code);
+            ownedCount++;
+        } else {
+            ST8(work + TRADER_NEW_CODES + newCount, code);
+            newCount++;
+        }
+    }
+
+    /* nonzero roll = prefer an owned code */
+    bool preferOwned = call_chipTraderWeightedRandomMaybe_804BD7C(A_byte_804B068, 2).r0 != 0;
+    bool useOwned = preferOwned ? (ownedCount != 0) : (newCount == 0);
+
+    u32 list = useOwned ? TRADER_OWNED_CODES : TRADER_NEW_CODES;
+    u32 count = useOwned ? ownedCount : newCount;
+    u32 index = call_chipTraderWeightedRandomMaybe_804BD7C(A_byte_804B06A, count).r0;
+
+    return LD8(work + list + index);
+}
+
+/* chipTraderPickCode(r0 = chip id, r2 = code table, r5 = work buffer) -> r0 = chip id, r1 = code */
+Next chipTraderPickCode(void) {
+    u32 chipId = R0;
+    R1 = pick_trader_chip_code(chipId, R2, R5);
+    R0 = chipId;
+    RETURN_TO_CALLER();
+}
+
+/* ── chipTraderGetRewardFromRedraw_804BF94 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline void call_ZeroFillByWord_chipTraderGetRewardFromRedraw_804BF94(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+}
+
+typedef struct { u32 r0, r2, r3; } call_GetRNG_result_chipTraderGetRewardFromRedraw_804BF94;
+/* register form: generated wrapper: GetRNG has no typed C interface yet */
+static inline call_GetRNG_result_chipTraderGetRewardFromRedraw_804BF94 call_GetRNG_chipTraderGetRewardFromRedraw_804BF94(void) {
+    GUEST_CALL(GetRNG);
+    return (call_GetRNG_result_chipTraderGetRewardFromRedraw_804BF94){ R0, R2, R3 };
+}
+
+/* The redraw list is made of 6-byte records: a u16 chip ID followed by up to four
+ * code bytes (0xFF ends the codes early). A chip ID of 0 ends the list. */
+#define REDRAW_RECORD_SIZE      6
+#define REDRAW_RECORD_CODES     2
+#define REDRAW_CODE_END         0xFF
+
+/* The reward pool has one 4-byte entry per chip/code pair: u16 ID, u8 code. */
+#define REWARD_POOL             A_dword_2035800
+#define REWARD_POOL_BYTES       0x1000
+#define REWARD_ENTRY_SIZE       4
+#define REWARD_ENTRY_CODE       2
+
+/* Field of the caller's object (r5) that receives the number of pool entries. */
+#define TRADER_POOL_COUNT       0x48
+
+typedef struct {
+    u32 chip_id;
+    u32 code;
+} TraderReward;
+
+/* BIOS Div (svc 6): returns the remainder. */
+static u32 bios_mod(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R1;
+}
+
+/* Expand the redraw list into the reward pool, then draw one entry at random. */
+static TraderReward draw_redraw_reward(u32 redraw_list, u32 trader) {
+    call_ZeroFillByWord_chipTraderGetRewardFromRedraw_804BF94(REWARD_POOL, REWARD_POOL_BYTES);
+
+    u32 record = redraw_list;
+    u32 entry = REWARD_POOL;
+    u32 chip_id;
+    while ((chip_id = LD16(record)) != 0) {
+        for (u32 i = REDRAW_RECORD_CODES; i < REDRAW_RECORD_SIZE; i++) {
+            u32 code = LD8(record + i);
+            if (code == REDRAW_CODE_END)
+                break;
+            ST16(entry, chip_id);
+            ST8(entry + REWARD_ENTRY_CODE, code);
+            entry += REWARD_ENTRY_SIZE;
+        }
+        record += REDRAW_RECORD_SIZE;
+    }
+
+    ST32(trader + TRADER_POOL_COUNT, (entry - REWARD_POOL) / REWARD_ENTRY_SIZE);
+
+    u32 roll = call_GetRNG_chipTraderGetRewardFromRedraw_804BF94().r0 & 0x3FF;
+    u32 index = bios_mod(roll, LD32(trader + TRADER_POOL_COUNT));
+    u32 picked = REWARD_POOL + index * REWARD_ENTRY_SIZE;
+
+    TraderReward reward;
+    reward.chip_id = LD16(picked);
+    reward.code = LD8(picked + REWARD_ENTRY_CODE);
+    return reward;
+}
+
+/* chipTraderGetRewardFromRedraw_804BF94(r0 = redraw list, r5 = trader object)
+ * -> r0 = chip ID, r1 = chip code (r8 is left as it was) */
+Next chipTraderGetRewardFromRedraw_804BF94(void) {
+    TraderReward reward = draw_redraw_reward(R0, R5);
+    R0 = reward.chip_id;
+    R1 = reward.code;
     RETURN_TO_CALLER();
 }
 

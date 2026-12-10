@@ -627,6 +627,38 @@ Next camera_followOverworldPlayer(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── byte_8099E2C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */
+static inline u32 call_GetOWPlayerFacingDirection_byte_8099E2C(void) {
+    GUEST_CALL(GetOWPlayerFacingDirection);
+    return R0;
+}
+
+typedef struct { u32 r1, r3; bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_byte_8099E2C;
+/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
+static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_byte_8099E2C call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_byte_8099E2C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
+    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_byte_8099E2C){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fix the overworld player's animation to the direction they are currently facing.
+ * Always returns 0. */
+static u32 fix_ow_player_animation_to_facing(void) {
+    u32 facing = call_GetOWPlayerFacingDirection_byte_8099E2C();
+
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_byte_8099E2C(facing);
+    return 0;
+}
+
+/* byte_8099E2C() -> r0 = 0; N/Z from r0, other outputs as the animation setter leaves them */
+Next byte_8099E2C(void) {
+    R0 = fix_ow_player_animation_to_facing();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_scriptStepSlideSpriteTriple ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_sprite_setPositionForIdRange3_8119854_result_battle_scriptStepSlideSpriteTriple;

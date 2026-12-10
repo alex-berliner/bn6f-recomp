@@ -760,6 +760,34 @@ Next sub_8083F80(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_startDispatchEntry ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_Initialize_eStruct200a6a0_result_chatbox_startDispatchEntry;
+/* register form: generated wrapper: Initialize_eStruct200a6a0 has no typed C interface yet */
+static inline call_Initialize_eStruct200a6a0_result_chatbox_startDispatchEntry call_Initialize_eStruct200a6a0_chatbox_startDispatchEntry(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(Initialize_eStruct200a6a0);
+    return (call_Initialize_eStruct200a6a0_result_chatbox_startDispatchEntry){ R1, R2, R3 };
+}
+
+/* Set up the eStruct200a6a0 state that starts the chatbox, using the chatbox
+ * dispatch table and its companion routine. The third argument is 0.
+ * The r1-r3 results that callers read are the ones the initializer leaves behind. */
+static void start_chatbox_dispatch_entry(void) {
+    /* both literals carry the +1 (Thumb bit), as in the original's literal pool */
+    call_Initialize_eStruct200a6a0_chatbox_startDispatchEntry(A_chatbox_dispatchTable_804C058 + 1,
+                                   A_chatbox_clearEventAndRenderFlag_804C074 + 1,
+                                   0);
+}
+
+/* chatbox_startDispatchEntry() -> r1, r2, r3 (as left by Initialize_eStruct200a6a0) */
+Next chatbox_startDispatchEntry(void) {
+    start_chatbox_dispatch_entry();
+    RETURN_TO_CALLER();
+}
+
 /* ── load_gfx_anim_8083FC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_uses_svc_8084308_result;

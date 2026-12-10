@@ -1523,6 +1523,43 @@ Next runBattleDialog_8026EC8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chip_advanceStateIfChatFlagClear ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_chatbox_mask_eFlags2009F38_result_chip_advanceStateIfChatFlagClear;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_chip_advanceStateIfChatFlagClear call_chatbox_mask_eFlags2009F38_chip_advanceStateIfChatFlagClear(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_chip_advanceStateIfChatFlagClear){ R0, R1 };
+}
+
+/* Fields of the chip state block that r5 points to */
+#define CHIP_STATE_STEP    1   /* u8: current step of the state machine */
+#define CHIP_STATE_COUNTER 2   /* u16: per-step counter, reset on a step change */
+
+#define CHATBOX_FLAG_WAIT 0x80 /* chatbox flag bit that holds the chip back */
+#define CHIP_STEP_NEXT    4
+
+/* Move the chip on to step 4 once the chatbox flag 0x80 is clear.
+ * Returns the masked chatbox flag (0 if the step was advanced). */
+static u32 advance_chip_state_if_chat_flag_clear(u32 state) {
+    u32 chat_flag = call_chatbox_mask_eFlags2009F38_chip_advanceStateIfChatFlagClear(CHATBOX_FLAG_WAIT).r0;
+
+    if (chat_flag == 0) {
+        ST8(state + CHIP_STATE_STEP, CHIP_STEP_NEXT);
+        ST16(state + CHIP_STATE_COUNTER, 0);
+    }
+    return chat_flag;
+}
+
+/* chip_advanceStateIfChatFlagClear(r5 = chip state) -> r0, flags */
+Next chip_advanceStateIfChatFlagClear(void) {
+    R0 = advance_chip_state_if_chat_flag_clear(R5);
+    /* Both paths leave the flags of comparing the chat flag with 0 */
+    SET_FLAGS_CMP(R0, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_runTutorialDialog_8026FC0 ── */
 /* Struct offsets for the battle-run tutorial state object (S20364C0). */
 #define oBattleRunSelf_Timer  1
@@ -5177,6 +5214,108 @@ static void beastout_loadSelectionScreenChipUseGfx_typed(void) {
 /* beastout_loadSelectionScreenChipUseGfx: - -> r2 r3 r4 r5 r6 r7 */
 Next beastout_loadSelectionScreenChipUseGfx(void) {
     beastout_loadSelectionScreenChipUseGfx_typed();
+    RETURN_TO_CALLER();
+}
+
+/* ── beastout_loadChipUseGfx ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_loadOneSpriteTileRow_80287D2_result_beastout_loadChipUseGfx;
+/* register form: generated wrapper: loadOneSpriteTileRow_80287D2 has no typed C interface yet */
+static inline call_loadOneSpriteTileRow_80287D2_result_beastout_loadChipUseGfx call_loadOneSpriteTileRow_80287D2_beastout_loadChipUseGfx(void) {
+    GUEST_CALL(loadOneSpriteTileRow_80287D2);
+    return (call_loadOneSpriteTileRow_80287D2_result_beastout_loadChipUseGfx){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_beastout_loadChipUseGfx;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_beastout_loadChipUseGfx call_QueueEightWordAlignedGFXTransfer_beastout_loadChipUseGfx(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_beastout_loadChipUseGfx){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_beastout_LoadSelectionScreenSpriteSheets_802869E_result_beastout_loadChipUseGfx;
+/* register form: generated wrapper: beastout_LoadSelectionScreenSpriteSheets_802869E has no typed C interface yet */
+static inline call_beastout_LoadSelectionScreenSpriteSheets_802869E_result_beastout_loadChipUseGfx call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastout_loadChipUseGfx(void) {
+    GUEST_CALL(beastout_LoadSelectionScreenSpriteSheets_802869E);
+    return (call_beastout_LoadSelectionScreenSpriteSheets_802869E_result_beastout_loadChipUseGfx){ R2, R3, R4, R5, R6, R7 };
+}
+
+#define CHIP_PREVIEW_VRAM       0x6009560  /* object VRAM slot for the chip preview tiles */
+#define CHIP_PREVIEW_TILES_SIZE 0x540
+#define CHIP_PREVIEW_PAL_SIZE   0x20       /* one 16-colour palette */
+
+/* Load the graphics used while the Beast Out chip selection is in use:
+ * a sprite tile row, the chip preview tiles and palette, and the
+ * selection screen sprite sheets. */
+static void load_chip_use_gfx(void) {
+    call_loadOneSpriteTileRow_80287D2_beastout_loadChipUseGfx();
+    call_QueueEightWordAlignedGFXTransfer_beastout_loadChipUseGfx(A_chipPreviewTilesBase_8733E74,
+                                          CHIP_PREVIEW_VRAM,
+                                          CHIP_PREVIEW_TILES_SIZE);
+    call_QueueEightWordAlignedGFXTransfer_beastout_loadChipUseGfx(A_dword_87343D4,
+                                          A_unk_3001AA0,
+                                          CHIP_PREVIEW_PAL_SIZE);
+    call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastout_loadChipUseGfx();
+}
+
+/* beastout_loadChipUseGfx() -> r2..r7 as left by the sprite sheet loader */
+Next beastout_loadChipUseGfx(void) {
+    load_chip_use_gfx();
+    RETURN_TO_CALLER();
+}
+
+/* ── beastout_loadSelectionScreenGfx ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_loadOneSpriteTileRow_80287D2_result_beastout_loadSelectionScreenGfx;
+/* register form: generated wrapper: loadOneSpriteTileRow_80287D2 has no typed C interface yet */
+static inline call_loadOneSpriteTileRow_80287D2_result_beastout_loadSelectionScreenGfx call_loadOneSpriteTileRow_80287D2_beastout_loadSelectionScreenGfx(void) {
+    GUEST_CALL(loadOneSpriteTileRow_80287D2);
+    return (call_loadOneSpriteTileRow_80287D2_result_beastout_loadSelectionScreenGfx){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_beastout_loadSelectionScreenGfx;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_beastout_loadSelectionScreenGfx call_QueueEightWordAlignedGFXTransfer_beastout_loadSelectionScreenGfx(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_beastout_loadSelectionScreenGfx){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_beastout_LoadSelectionScreenSpriteSheets_802869E_result_beastout_loadSelectionScreenGfx;
+/* register form: generated wrapper: beastout_LoadSelectionScreenSpriteSheets_802869E has no typed C interface yet */
+static inline call_beastout_LoadSelectionScreenSpriteSheets_802869E_result_beastout_loadSelectionScreenGfx call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastout_loadSelectionScreenGfx(void) {
+    GUEST_CALL(beastout_LoadSelectionScreenSpriteSheets_802869E);
+    return (call_beastout_LoadSelectionScreenSpriteSheets_802869E_result_beastout_loadSelectionScreenGfx){ R2, R3, R4, R5, R6, R7 };
+}
+
+#define BEASTOUT_TILES_VRAM      0x6009560
+#define BEASTOUT_TILES_SIZE      0x540
+#define BEASTOUT_PALETTE_SIZE    0x20
+
+/* Load the graphics for the Beast Out selection screen: one sprite tile row,
+ * the selection tiles (to VRAM), their 0x20-byte palette block (to its RAM
+ * buffer), then the sprite sheets.
+ * The original also fetches a byte from the caller's struct, but only parks it
+ * on the stack and discards it, so nothing here depends on it. */
+static void load_beastout_selection_screen_gfx(void) {
+    call_loadOneSpriteTileRow_80287D2_beastout_loadSelectionScreenGfx();
+    call_QueueEightWordAlignedGFXTransfer_beastout_loadSelectionScreenGfx(A_beastoutSelectionScreenTileGfxA,
+                                          BEASTOUT_TILES_VRAM,
+                                          BEASTOUT_TILES_SIZE);
+    call_QueueEightWordAlignedGFXTransfer_beastout_loadSelectionScreenGfx(A_dword_8725854,
+                                          A_unk_3001AA0,
+                                          BEASTOUT_PALETTE_SIZE);
+    /* leaves r2-r7 as this function's outputs */
+    call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastout_loadSelectionScreenGfx();
+}
+
+Next beastout_loadSelectionScreenGfx(void) {
+    load_beastout_selection_screen_gfx();
     RETURN_TO_CALLER();
 }
 
