@@ -94,7 +94,14 @@ PART_HEADER = re.compile(r"^/\* ── (\w+) ── \*/", re.M)
 MEMORY_ACCESS = re.compile(r"\b(?:LD|LDS|ST)(?:8|16|32)\s*\(")
 BARE_OFFSET = re.compile(r"(?<![\w.*<])[+-]\s*(?:\(\w+\)\s*)?(0[xX][0-9A-Fa-f]+|[1-9]\d*)[uUlL]*\b(?!\s*(?:<<|\*))")
 REGISTER_NAME = re.compile(r"\b(?:entry_)?(?:r(?:1[0-2]|\d)|lr|sp|pc)\b")
-CRITERIA = ("guest register or flag", "GUEST_CALL", "bare numeric offset in LD/ST", "goto", "register-named value")
+CRITERIA = ("guest register or flag", "GUEST_CALL", "bare numeric offset in LD/ST", "goto", "register-named value",
+            "hidden offset in LD/ST")
+NUM = r"(?:0[xX][0-9A-Fa-f]+|\d+)[uUlL]*"
+# An offset that is a constant in disguise, inside the address of an LD/ST (kinds a, b of hidden_offsets()):
+CONST_SCALED = re.compile(rf"\(\s*\w+\s*\+\s*{NUM}\s*\)\s*(?:\*|<<)\s*\w|(?<![\w.])\(?\s*{NUM}\s*(?:\*|<<)\s*(?:{NUM}|sizeof)\b"
+                          rf"|\bsizeof\s*\([^)]*\)\s*(?:\*|<<)\s*{NUM}")
+SIZEOF_OFFSET = re.compile(r"[+-]\s*sizeof\s*\([^()]*(?:\([^()]*\)[^()]*)*\)(?!\s*(?:\*|<<))")
+LOCAL_ARRAY = re.compile(r"^[ \t]*(?!static\b|const\b)(?:[A-Za-z_]\w*\s+)+(\w+)\s*\[[^\]]*\]\s*=\s*\{([^}]*)\}", re.M)
 UNTYPED = "calls an untyped callee"
 GUEST_CALLS = re.compile(r"\bGUEST_CALL(_ADDR)?\(\s*(\w*)")
 _PARTS: dict[str, list] | None = None
@@ -115,6 +122,35 @@ def first_argument(text: str, start: int) -> str:
         elif c == "," and depth == 0:
             break
     return text[start:j]
+
+
+def hidden_offsets(text: str) -> list[tuple[str, int]]:
+    """Offsets that are constants in disguise in the typed code TEXT: (kind, offset in TEXT) for
+      scaled   `(slot + 2) * 4`, `2 * 4` (a `(n - 1) * size` 1-based index passes): a constant sum or product inside the address of an LD/ST, or in the
+               expression assigned to a variable that is used in one;
+      sizeof   `p + sizeof(u8)`: sizeof as an offset (`i * sizeof(T)` over a table is fine);
+      array    a local array built from scalars (`u32 w[4] = {a, b, c, d};`, not static, not const) that is
+               indexed inside a `for` loop with LD/ST in it: fixed stores written as a loop.
+    A plain `p + i * 4` or `p + (i << 2)` with a variable i passes, and so does a static const lookup table."""
+    out = []
+    for m in MEMORY_ACCESS.finditer(text):
+        arg = first_argument(text, m.end())
+        for kind, rx in (("scaled", CONST_SCALED), ("sizeof", SIZEOF_OFFSET)):
+            if rx.search(arg):
+                out.append((kind, m.start()))
+    addr_vars = {v for m in MEMORY_ACCESS.finditer(text) for v in re.findall(r"[A-Za-z_]\w*", first_argument(text, m.end()))}
+    for m in re.finditer(r"\b(\w+)\s*=(?!=)\s*([^;]*);", text):
+        if m[1] in addr_vars and (CONST_SCALED.search(m[2]) or SIZEOF_OFFSET.search(m[2])):
+            out.append(("scaled" if CONST_SCALED.search(m[2]) else "sizeof", m.start(2)))
+    for m in LOCAL_ARRAY.finditer(text):
+        init = re.sub(r"0[xX][0-9A-Fa-f]+|\b\d+[uUlL]*\b", "", m[2])
+        if not re.search(r"[A-Za-z_]", init):
+            continue
+        uses = re.findall(rf"\b{m[1]}\s*\[", text[m.end():])
+        loop = re.search(r"\bfor\s*\(", text[m.end():])
+        if uses and loop and MEMORY_ACCESS.search(text[m.end() + loop.start():]):
+            out.append(("array", m.start(1)))
+    return out
 
 
 def judged(fn) -> bool:
@@ -193,6 +229,8 @@ def failures(fn) -> list[str]:
         out.append(CRITERIA[3])
     if REGISTER_NAME.search(fn.text):
         out.append(CRITERIA[4])
+    if hidden_offsets(fn.text):
+        out.append(CRITERIA[5])
     return out
 
 
@@ -212,7 +250,8 @@ def snippets(fn) -> list[str]:
             (CRITERIA[2], [at(m.start()) for m in MEMORY_ACCESS.finditer(fn.text)
                            if BARE_OFFSET.search(first_argument(fn.text, m.end()))]),
             (CRITERIA[3], [at(m.start()) for m in re.finditer(r"\bgoto\b", fn.text)]),
-            (CRITERIA[4], sorted({at(m.start()) for m in REGISTER_NAME.finditer(fn.text)}))):
+            (CRITERIA[4], sorted({at(m.start()) for m in REGISTER_NAME.finditer(fn.text)})),
+            (CRITERIA[5], [at(o) for _, o in hidden_offsets(fn.text)])):
         out += [f"{criterion}: `{shown(n)}` (line {n})" for n in dict.fromkeys(hit)][:4]
     for criterion in failures(fn):
         if criterion in (CRITERIA[0], CRITERIA[1]):
@@ -296,10 +335,74 @@ def pct(c: Counter) -> float:
     return 100 * sum(lv * n for lv, n in c.items()) / 3 / sum(c.values())
 
 
+UNNAMED = ROOT / "build" / "unnamed-offsets.tsv"
+MEMORY_ACCESS_NAMED = re.compile(r"\b(LDS?|ST)(8|16|32)\s*\(")
+
+
+def base_of(fn_text: str, arg: str, at: int) -> str:
+    """What the base pointer of a bare offset is: the A_ label in the address, else a field name already added (`oStruct_Field +`: an offset inside that field), else the struct field the pointer
+    variable was loaded from (`via oStruct_Field`), else `?` (an unknown local or parameter)."""
+    head = arg[:at]
+    label = re.findall(r"\bA_\w+", head)
+    if label:
+        return label[-1]
+    field = re.findall(r"\bo[A-Z]\w*_\w+", head)
+    if field:
+        return field[-1] + " +"
+    names = re.findall(r"[A-Za-z_]\w*", head)
+    for var in reversed(names):
+        for m in re.finditer(rf"\b{var}\s*=(?!=)\s*([^;]*);", fn_text):
+            src = re.findall(r"\b(?:A_\w+|o[A-Z]\w*_\w+)", m[1])
+            if src:
+                return "via " + src[-1]
+        return "? " + var
+    return "?"
+
+
+def unnamed_offsets() -> list[tuple[str, int, int, str]]:
+    """(base, offset, access size in bits, part) for each bare nonzero offset in an LD/ST of the judged typed
+    functions of the parts, in no particular order (see base_of() for the base)."""
+    out = []
+    for name, fns in typed_parts().items():
+        for fn in fns:
+            for m in MEMORY_ACCESS_NAMED.finditer(fn.text):
+                arg = first_argument(fn.text, m.end())
+                for b in BARE_OFFSET.finditer(arg):
+                    out.append((base_of(fn.text, arg, b.start()), int(b[1], 0), int(m[2]), name))
+    return out
+
+
+def write_unnamed_offsets() -> None:
+    """build/unnamed-offsets.tsv: the struct-definition backlog, one row per (base, offset, size) with the number
+    of uses and the parts, most used base first."""
+    rows = unnamed_offsets()
+    groups: dict[str, Counter] = {}
+    parts: dict[tuple[str, int, int], set] = {}
+    for base, off, size, part in rows:
+        groups.setdefault(base, Counter())[(off, size)] += 1
+        parts.setdefault((base, off, size), set()).add(part)
+    os.makedirs(UNNAMED.parent, exist_ok=True)
+    with UNNAMED.open("w") as f:
+        f.write("# base\toffset\tbits\tuses\tparts\tbase_total\n")
+        for base in sorted(groups, key=lambda b: (-sum(groups[b].values()), b)):
+            for (off, size), n in sorted(groups[base].items(), key=lambda kv: (kv[0][0], kv[0][1])):
+                ps = sorted(parts[(base, off, size)])
+                f.write(f"{base}\t{off:#x}\t{size}\t{n}\t{','.join(ps[:6])}{'...' if len(ps) > 6 else ''}\t"
+                        f"{sum(groups[base].values())}\n")
+    print(f"{len(rows)} bare offsets in {len({r[3] for r in rows})} parts, {len(groups)} bases: {UNNAMED.relative_to(ROOT)}")
+    for base in sorted(groups, key=lambda b: -sum(groups[b].values()))[:10]:
+        print(f"  {sum(groups[base].values()):5d}  {base}  ({len(groups[base])} distinct offsets)")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--unnamed-offsets", action="store_true",
+                    help="write build/unnamed-offsets.tsv (bare offsets of typed parts by base) and print the top 10")
     ap.add_argument("--dry", action="store_true", help="print only, record nothing")
     opt = ap.parse_args()
+    if opt.unnamed_offsets:
+        write_unnamed_offsets()
+        return
     sym, before_sym = symbols()
     all_sym = sum(sym.values(), Counter())
     symbols_pct = pct(all_sym)

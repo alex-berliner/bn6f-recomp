@@ -350,8 +350,12 @@ Rules:
    when two structs have a field at that offset, pick the one the pointer is. Never invent a constant and never
    define one with #define. A local `#define X_OFFSET n` (any #define of a field offset) already in the part is a
    duplicate of a bn6f name when bn6f has the field: delete the define and use the o<Struct>_<Field> name (its
-   value is listed below as well). Keep a define only when no named field has that offset, with a short comment. Do not hide a number behind sizeof() or other arithmetic. A scaled index (`i * 4`,
-   `i << 2`) and an offset of 0 are fine as they are.
+   value is listed below as well). Keep a define only when no named field has that offset, with a short comment. A scaled index
+   over a real table walk (`i * 4`, `i << 2`, `i * sizeof(T)` with a variable i) and an offset of 0 are fine as they are.
+   When no bn6f name has an offset, KEEP THE PLAIN NUMBER and add a short comment saying what it is (`p + 0x15; /* y
+   coordinate */`). Never hide it: no `(slot + 2) * 4` or `2 * 4`, no `+ sizeof(u8)`, no local array of the values
+   with a loop of stores over it (`u32 w[4] = {a, b, c, d}; for (...) ST32(p + i * 4, w[i])`): write the stores out one
+   by one. The check rejects those, and a part that keeps an unnamed number may stay at level 2.
 4. The generated wrappers at the top: a `call_X_result` struct names its fields r0, r1, ...; reading `.r0` is a
    register name. Rename the fields in the typedef to meaningful names (the typedef only: its wrapper builds the
    struct in order, so the function body stays as it is, and so does its `/* register form: ... */` note) and use
@@ -360,10 +364,10 @@ Rules:
    one call and writes the result back. Its own code is not judged; the typed functions are.
 6. No goto, no GUEST_CALL, no register macros (R0..R12, SP, LR, flag macros) in the typed functions, as before.
 7. Where a typed function has a `/* register form: why */` note, leave that function as it is.
-{offsets}
-Reply with one ```c code block holding the complete rewritten part: every wrapper, helper, typed function and the
 8. r10 is the toolkit and is always A_eToolkit (the test pins it). A typed function takes no toolkit or r10
    parameter: read its fields as `A_eToolkit + oToolkit_Field`, and the adapter stops passing R10 on.
+{offsets}
+Reply with one ```c code block holding the complete rewritten part: every wrapper, helper, typed function and the
 adapter, in the order of the current part. No #include lines, nothing outside the block.
 """
 
@@ -438,17 +442,17 @@ def idiomatic_prompt(name: str) -> str:
     reasons = [f"{fn.name}: {s}" for fn in fns for s in north_star.snippets(fn)]
     contract = "\n".join(f"  {k}: {' '.join(v) or '-'}" for k, v in farm.contract_of(lifted).items())
     about, offsets = idiomatic_hints(name, lifted, body, fns)
+    import unwrap
+    kept = unwrap.exports_of(name)
+    if kept:
+        offsets += ("Other files call these functions of the part directly: each keeps its name, return and parameter "
+                    "types, and is not static:\n" + "\n".join(f"- {p}" for p in kept.values()) + "\n")
     return farm.CONVENTIONS + IDIOMATIC_TASK.format(
         name=name, addr=address, contract=contract, callees=farm.callees_section(name, lifted), part=body,
         about=about, reasons="\n".join(f"- {r}" for r in reasons[:30]), offsets=offsets)
 
 
 def first_prompt(name: str) -> str:
-    import unwrap
-    kept = unwrap.exports_of(name)
-    if kept:
-        offsets += ("Other files call these functions of the part directly: each keeps its name, return and parameter "
-                    "types, and is not static:\n" + "\n".join(f"- {p}" for p in kept.values()) + "\n")
     if IDIOMATIC:
         return idiomatic_prompt(name)
     text = _first_prompt(name)
@@ -458,16 +462,16 @@ def first_prompt(name: str) -> str:
     return text
 
 
-def _first_prompt(name: str) -> str:
-    lifted, address = farm.find_lifted(name)
-    asm = farm.find_asm(name)
-    if lifted is None or asm is None:
 TOOLKIT_NOTE = """
 r10 is the toolkit and is always A_eToolkit (the test pins it): a typed function takes no toolkit or r10 parameter.
 Read the toolkit's fields as `A_eToolkit + oToolkit_Field`; the adapter does not pass R10 on.
 """
 
 
+def _first_prompt(name: str) -> str:
+    lifted, address = farm.find_lifted(name)
+    asm = farm.find_asm(name)
+    if lifted is None or asm is None:
         raise LookupError(f"{name}: no lifted C or assembly")
     contract = farm.contract_of(lifted)
     text = "\n".join(f"  {k}: {' '.join(v) or '-'}" for k, v in contract.items())
@@ -484,29 +488,32 @@ def check(name: str, code: str) -> tuple[bool, str]:
     with tempfile.TemporaryDirectory() as workdir:
         lifted, _ = farm.find_lifted(name)
         ok, report = farm.test(name, code, str(SNAPSHOTS), farm.contract_of(lifted), workdir, leftovers=True)
+    if ok and (IDIOMATIC or RETYPE):
+        import unwrap
+        lost = unwrap.keeps_exports(code, unwrap.exports_of(name))
+        if lost:
+            return False, "other parts call functions of this part directly; keep them as they are:\n" + "\n".join(f"- {x}" for x in lost)
     if ok and IDIOMATIC:
         import north_star
         idiom, why = north_star.idiomatic_text(farm.finished(name, code))
         if not idiom:
-            return False, NOT_IDIOMATIC + "\n".join(f"- {w}" for w in why[:12])
-    return ok, report
-
-
-NOT_IDIOMATIC = ("the code behaves as the original but is not idiomatic yet (tools/north_star.py idiomatic(); the "
-                 "adapter and the generated call_ wrappers are not judged; every one of these places must go):\n")
+            note = ("\nA hidden offset (arithmetic, sizeof or a loop standing in for a number) is worse than the number: if no "
+                    "bn6f o<Struct>_<Field> name has it, write the plain number with a short comment and accept that "
+                    "the part stays at level 2.\n") if any("hidden offset" in w for w in why) else ""
+            return False, NOT_IDIOMATIC + "\n".join(f"- {w}" for w in why[:12]) + note
         dup = [f"`#define {m[1]} {m[2]}`: bn6f names it {', '.join(offset_names()[int(m[2], 0)][:4])}"
                for m in re.finditer(r"^#define\s+(\w*(?:OFFSET|_OFF)\w*)\s+(0[xX][0-9A-Fa-f]+|\d+)[uU]?\s*(?:/[/*].*)?$", code, re.M)
                if int(m[2], 0) in offset_names()]
         if dup:
             return False, ("a local offset #define duplicates a bn6f struct field name; delete it and use the "
                            "o<Struct>_<Field> name:\n" + "\n".join(f"- {d}" for d in dup[:12]))
+    return ok, report
 
 
-    if ok and (IDIOMATIC or RETYPE):
-        import unwrap
-        lost = unwrap.keeps_exports(code, unwrap.exports_of(name))
-        if lost:
-            return False, "other parts call functions of this part directly; keep them as they are:\n" + "\n".join(f"- {x}" for x in lost)
+NOT_IDIOMATIC = ("the code behaves as the original but is not idiomatic yet (tools/north_star.py idiomatic(); the "
+                 "adapter and the generated call_ wrappers are not judged; every one of these places must go):\n")
+
+
 def failure_kind(report: str) -> str:
     """The first failing check of a report, as a word; 'nothing compared' when every captured call was out of domain."""
     if report.startswith(NOT_IDIOMATIC[:40]):
@@ -818,6 +825,10 @@ def cmd_run(args: argparse.Namespace) -> None:
 def cmd_install(args: argparse.Namespace) -> None:
     global IDIOMATIC
     IDIOMATIC = args.idiomatic
+    if args.unwrap:
+        import unwrap
+        print("installed:", " ".join(unwrap.apply(args.names)))
+        return
     index_sources()
     farm._units()
     names = args.names or [p.parent.name for p in (OUT / "_idiomatic" if IDIOMATIC else OUT).glob("*/result.json")]
@@ -836,10 +847,6 @@ def cmd_finish(args: argparse.Namespace) -> None:
     lines = path.read_text().splitlines()
     kept = [l for l in lines if l.startswith("#") or l.split("\t")[0] not in done]
     path.write_text("\n".join(kept) + "\n")
-    if args.unwrap:
-        import unwrap
-        print("installed:", " ".join(unwrap.apply(args.names)))
-        return
     print(f"{len(lines) - len(kept)} rows out of the retype queue")
     baseline = ROOT / "tools" / "abi" / "lint_baseline.json"
     run = subprocess.run([sys.executable, str(ROOT / "tools" / "abi" / "lint.py"), "--write-baseline", str(baseline)],
@@ -849,6 +856,10 @@ def cmd_finish(args: argparse.Namespace) -> None:
 
 def cmd_uninstall(args: argparse.Namespace) -> None:
     global IDIOMATIC
+    if args.unwrap:
+        import unwrap
+        print("taken out:", " ".join(unwrap.restore(args.names)))
+        return
     IDIOMATIC = args.idiomatic
     print("taken out:", " ".join(uninstall(args.names)))
 
@@ -867,10 +878,6 @@ def cmd_report(args: argparse.Namespace) -> None:
               f"(in {sum(a['input'] + a['cache_write'] for a in calls)}, out {sum(a['output'] for a in calls)}, "
               f"cache reads {sum(a['cache_read'] for a in calls)}), passed {sum(a['passed'] for a in calls)}, "
               f"${sum(a['cost_usd'] or 0 for a in calls):.2f} at list price")
-    if args.unwrap:
-        import unwrap
-        print("taken out:", " ".join(unwrap.restore(args.names)))
-        return
     print("by size band (all calls of a function): functions, passed, mean tokens")
     for lo, hi, label in BANDS:
         group = [r for r in rows if lo <= size.get(r["name"], -1) <= hi]
@@ -968,12 +975,14 @@ def main() -> None:
     p = sub.add_parser("install")
     p.add_argument("names", nargs="*")
     p.add_argument("--idiomatic", action="store_true", help="the idiomatic rewrites (build-claude-convert/_idiomatic)")
+    p.add_argument("--unwrap", action="store_true", help="the parts whose wrappers become direct calls (tools/unwrap.py)")
     p.set_defaults(fn=cmd_install)
     p = sub.add_parser("finish")
     p.set_defaults(fn=cmd_finish)
     p = sub.add_parser("uninstall")
     p.add_argument("names", nargs="+")
     p.add_argument("--idiomatic", action="store_true", help="the idiomatic rewrites (build-claude-convert/_idiomatic)")
+    p.add_argument("--unwrap", action="store_true", help="the unwrapped parts (build-claude-convert/_unwrap)")
     p.set_defaults(fn=cmd_uninstall)
     p = sub.add_parser("report")
     p.set_defaults(fn=cmd_report)
@@ -981,23 +990,21 @@ def main() -> None:
     p.add_argument("--retype", type=int, default=0, help="convert this many executed register-form bodies")
     p.add_argument("--idiomatic", type=int, default=0, help="rewrite this many executed typed parts that fail idiomatic()")
     p.add_argument("--new", type=int, default=0, help="convert this many executed lifted-only functions")
+    p.add_argument("--unwrap", type=int, default=0, help="make this many parts call their typed callees directly (tools/unwrap.py; no model)")
     p.add_argument("--source", default="auto", help="for --new: a bn6f .s file, a comma list, or auto (most candidates first)")
     p.add_argument("--stock", type=int, default=0, help="install up to this many results that passed earlier and were never installed")
     p.add_argument("--names", nargs="*", default=[], help="named functions (a passing result is reused, a taken-out one put back)")
     p.add_argument("--names-file", help="the same, one name per line")
     p.add_argument("--max-bytes", type=int, default=400)
-    p.add_argument("--unwrap", action="store_true", help="the parts whose wrappers become direct calls (tools/unwrap.py)")
     p.add_argument("--order", choices=("unlock", "address"), default="unlock", help="see pick --order")
     p.add_argument("-j", "--jobs", type=int, default=8)
     p.add_argument("--models", default=",".join(DEFAULT_MODELS))
     p.add_argument("--batches", type=int, default=1, help="batches to run one after the other")
     p.add_argument("--blocked", default="", help="laid-out files nothing is installed into (taken from HEAD for the suite)")
     p.set_defaults(fn=cmd_batch)
-    p.add_argument("--unwrap", action="store_true", help="the unwrapped parts (build-claude-convert/_unwrap)")
     args = ap.parse_args()
     args.fn(args)
 
 
 if __name__ == "__main__":
     main()
-    p.add_argument("--unwrap", type=int, default=0, help="make this many parts call their typed callees directly (tools/unwrap.py; no model)")

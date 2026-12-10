@@ -950,11 +950,22 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
   - C conversion (lifted functions): 0 lifted only; 1/3 register form; 2/3 typed C (a thin adapter over a typed
     function); 1 idiomatic, decided by `idiomatic()` = `rewritten()` and no GUEST_CALL in the part. `rewritten()`:
     the part has a typed function, and no typed function in it uses guest registers or flags, GUEST_CALL, goto, a
-    bare numeric offset in an LD/ST address, or a value named like a register (r0..r12, entry_rN, lr, sp, pc);
+    bare numeric offset in an LD/ST address, a hidden offset (below), or a value named like a register (r0..r12,
+    entry_rN, lr, sp, pc);
     the adapter, call_ wrappers and functions with a `register form: why` comment are not judged. Strict part
     (2026-12-10): the part may not call through a generated wrapper either (`untyped_callees()`; `reasons()` adds
     "calls an untyped callee: X, Y"), so every callee is a direct typed call (Unwrap). The strict rule moved the
     recorded row from 35.3% (idiomatic 1,356) to 34.2% (idiomatic 438; 10:48).
+  Hidden offsets (2026-12-10; `north_star.hidden_offsets()`): an offset that is a constant in disguise fails like
+  a bare one: `(slot + 2) * 4` or `7 * 2` in an LD/ST address (or in the expression of a variable used there),
+  `+ sizeof(u8)`, and a local non-static array built from scalars that a `for` loop with LD/ST indexes
+  (`u32 w[4] = {a, b, c, d}; for (...) ST32(p + i * 4, w[i])`). `p + i * 4` over a real table, `i * sizeof(T)` and
+  `(n - 1) * size` pass. When bn6f has no `o<Struct>_<Field>` name, keep the plain number with a comment (the part
+  then stays at level 2); the prompt says so and `check()` refuses the hiding. Rewrites that fail it: list in
+  `build-claude-convert/_idiomatic/revert-offset-hiding.names`. Backlog for symbol work:
+  `python3 tools/north_star.py --unnamed-offsets` writes `build/unnamed-offsets.tsv` (base, offset, size, uses,
+  parts; bases are an `A_` label, `oStruct_Field +`, `via oStruct_Field` for a pointer loaded from a field, or
+  `? var` for an unknown local).
   The earlier measure (binary: named with an entry, typed) is printed as "before levels". First rows: 33.0%
   with levels before `idiomatic()` existed (2026-12-10 10:01; symbols 40.9%, C 25.1%), 35.1% with it (10:14;
   symbols 41.7%, C 28.4%: 1,340 of 4,642 typed functions idiomatic).
