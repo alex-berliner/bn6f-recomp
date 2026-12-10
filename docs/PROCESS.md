@@ -908,7 +908,20 @@ Numbers: `tools/project_stats.py --suite-spare TAG` (lifted, readable, names, co
 `python3 tools/north_star.py --dry` (the north star); `python3 tools/sig/rank_meaning.py` (the meaning score);
 the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
 
-- **North star** (`tools/north_star.py`, the mean of symbols documented and C conversion; history in
+- **North star levels** (user, 2026-12-10; `python3 tools/north_star.py`, history in
+  build/north-star-levels.tsv). Each item is worth 0, 1/3, 2/3 or 1; each half is the mean over its items:
+  - symbols (functions, struct fields, data labels): 0 a placeholder with no symbols/db entry; 1/3 a hypothesis
+    entry, or a real name with no entry (nobody recorded evidence); 2/3 probable; 1 confirmed (runtime evidence,
+    §6). The entry is symbols/db/NAME.yaml; its status decides the level.
+  - C conversion (lifted functions): 0 lifted only; 1/3 register form; 2/3 typed C (a thin adapter over a typed
+    function); 1 idiomatic, decided by `idiomatic()`: the part has a typed function, and no typed function in it
+    uses guest registers or flags, GUEST_CALL, goto, a bare numeric offset in an LD/ST address, or a value
+    named like a register (r0..r12, entry_rN, lr, sp, pc). The adapter, call_ wrappers and functions with a
+    `register form: why` comment are not judged.
+  The earlier measure (binary: named with an entry, typed) is printed as "before levels". First rows: 33.0%
+  with levels before `idiomatic()` existed (2026-12-10 10:01; symbols 40.9%, C 25.1%), 35.1% with it (10:14;
+  symbols 41.7%, C 28.4%: 1,340 of 4,642 typed functions idiomatic).
+- **North star, before levels** (the mean of symbols documented and C conversion; history in
   build/north-star.tsv): 35.8% on 2026-12-09 18:28 (symbols 45.1%, C 26.5%) -> 40.1% on 2026-12-09 23:48
   (symbols 52.2%, C 27.9%). Symbols: functions with a real name and an entry 66.4% at 23:21, struct fields 83.7%,
   data labels the weakest part.
