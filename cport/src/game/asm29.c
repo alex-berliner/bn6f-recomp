@@ -12582,6 +12582,70 @@ Next sub_80AA3C2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80AA402 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r5, r10, r11; } call_sub_80AA3C2_result_sub_80AA402;
+/* register form: generated wrapper: sub_80AA3C2 has no typed C interface yet */
+static inline call_sub_80AA3C2_result_sub_80AA402 call_sub_80AA3C2_sub_80AA402(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_80AA3C2);
+    return (call_sub_80AA3C2_result_sub_80AA402){ R1, R2, R5, R10, R11 };
+}
+
+typedef struct { u32 r1, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_sub_80AA402;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_sub_80AA402 call_PlaySoundEffect_sub_80AA402(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_sub_80AA402){ R1, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_sub_80AA402;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sub_80AA402 call_sprite_update_sub_80AA402(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sub_80AA402){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fields of the object in r5 that drive this timed sequence. */
+#define SEQ_TIMER 0x24      /* frames left before the next step */
+#define SEQ_STEP  0x28      /* index of the next step */
+#define SEQ_END   0xFF      /* step value that marks the end of the sequence */
+
+#define SEQ_STEP_SOUND (0xCF + 0xFF)  /* sound effect played on each new step */
+
+/* Count down the current step's timer. When it runs out, look up the next step:
+ * unless the sequence has ended, play a sound and advance the step index.
+ * The sprite is updated every frame. */
+static void update_timed_sequence(u32 object) {
+    s32 timer = (s32)LD32(object + SEQ_TIMER);
+
+    ST32(object + SEQ_TIMER, (u32)timer - 1);
+    if (timer < 1) {
+        /* r1 = the step's duration, or SEQ_END */
+        call_sub_80AA3C2_result_sub_80AA402 next = call_sub_80AA3C2_sub_80AA402(LD32(object + SEQ_STEP), object);
+
+        if (next.r1 != SEQ_END) {
+            call_PlaySoundEffect_sub_80AA402(SEQ_STEP_SOUND, next.r2);
+            ST32(object + SEQ_STEP, LD32(object + SEQ_STEP) + 1);
+        }
+        ST32(object + SEQ_TIMER, next.r1);
+    }
+
+    call_sprite_update_sub_80AA402(object);
+}
+
+/* sub_80AA402(r5 = object); r2, r10 and r11 are left as the callees set them */
+Next sub_80AA402(void) {
+    u32 saved_r4 = R4;   /* the sound call can change r4; the caller expects it kept */
+    update_timed_sequence(R5);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_tryEncounter_80AA4C0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;

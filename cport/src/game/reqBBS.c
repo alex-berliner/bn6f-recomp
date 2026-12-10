@@ -2077,6 +2077,71 @@ Next reqBBS_anim_814004C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── reqBBS_renderRequestStatus ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_TestEventFlag_result_reqBBS_renderRequestStatus;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_reqBBS_renderRequestStatus call_TestEventFlag_reqBBS_renderRequestStatus(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_reqBBS_renderRequestStatus){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline void call_CopyBackgroundTiles_reqBBS_renderRequestStatus(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+}
+
+#define REQUEST_ROWS 8
+
+enum {
+    oReqBBSGui_TextualPointers = 0x28,
+    /* Event-flag base numbers in the board's pointer table; a request's ID is added to them. */
+    oReqBBSPointers_SecondStatusFlags = 0x10,
+    oReqBBSPointers_FirstStatusFlags = 0x14
+};
+
+/* True if the status flag for the request listed at `entry` is set, using the
+ * flag base found at `flagBaseOffset` in the board's pointer table. */
+static bool request_status_flag_set(u32 gui, u32 entry, u32 flagBaseOffset) {
+    u32 flagBase = LD32(LD32(gui + oReqBBSGui_TextualPointers) + flagBaseOffset);
+    u32 requestId = LD8(A_reqBBS_eRequestEntriesIDs + entry);
+
+    return !call_TestEventFlag_reqBBS_renderRequestStatus(requestId + flagBase).z;
+}
+
+/* Draw the 2x2-tile status mark next to each of the eight visible requests.
+ * The first status takes priority over the second; rows with neither are left alone.
+ * Returns the GUI pointer, which stays in r5. */
+static u32 render_request_status(u32 gui) {
+    u32 pagePos = LD16(gui + oReqBBSGui_PagePos);
+
+    for (u32 row = 0; row < REQUEST_ROWS; row++) {
+        u32 entry = pagePos + row;
+        u32 tileY = row * 2 + 3;
+
+        if (request_status_flag_set(gui, entry, oReqBBSPointers_FirstStatusFlags))
+            call_CopyBackgroundTiles_reqBBS_renderRequestStatus(2, tileY, 2, A_byte_8140238, 2, 2);
+        else if (request_status_flag_set(gui, entry, oReqBBSPointers_SecondStatusFlags))
+            call_CopyBackgroundTiles_reqBBS_renderRequestStatus(2, tileY, 2, A_byte_8140244, 2, 2);
+    }
+    return gui;
+}
+
+/* reqBBS_renderRequestStatus(r5 = request board GUI) -> r5 unchanged */
+Next reqBBS_renderRequestStatus(void) {
+    u32 savedR4 = R4; /* r4 carries a tile-copy size argument, but the caller's value is kept */
+    R5 = render_request_status(R5);
+    R4 = savedR4;
+    RETURN_TO_CALLER();
+}
+
 /* ── reqBBS_renderRankStars ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_TestEventFlag_result_reqBBS_renderRankStars;

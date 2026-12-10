@@ -1938,6 +1938,32 @@ Next battle_confirmSpawnPanelWrap(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_81335D8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_81335D8;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_sub_81335D8 call_chatbox_mask_eFlags2009F38_sub_81335D8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_sub_81335D8){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* sub_81335D8: if chatbox_mask_eFlags2009F38(0x80) reports the flag clear
+ * (Z clear), do nothing. Otherwise set the byte at obj+2 to 4 and copy the
+ * byte at obj+0xD into obj+3. */
+static void update_chatbox_state_fields(u32 obj) {
+    if (!call_chatbox_mask_eFlags2009F38_sub_81335D8(0x80).z)
+        return;
+    ST8(obj + 2, 4);
+    ST8(obj + 3, LD8(obj + 0xD));
+}
+
+/* sub_81335D8(r5 = object) */
+Next sub_81335D8(void) {
+    update_chatbox_state_fields(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_beastOutMenuStateUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result;
@@ -5359,6 +5385,277 @@ Next folderEdit_AConfirmPress_8134A3C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8134ABC ── */
+/* sub_8134ABC(r0 = state, r4 = slot offset, r5 = object base) -> r2 = 2
+ * Saves the state and a pair of timing values in the object. The pair is the
+ * default one, or the alternate one when state == 1. Their sum goes into the
+ * slot at slot_offset + 2. Returns 2, which the original leaves in r2. */
+static u32 record_timing_pair(u32 state, u32 slot_offset, u32 base) {
+    u32 first = LD16(base + 0x2A);
+    u32 second = LD16(base + 0x2E);
+    if (state == 1) {
+        first = LD16(base + 0x20);
+        second = LD16(base + 0x24);
+    }
+    ST32(base + 0x40, state);
+    ST16(base + 0x3C, first);
+    ST16(base + 0x3E, second);
+    ST16(base + slot_offset + 2, first + second);
+    return 2;
+}
+
+/* sub_8134ABC: 08134ABC-08134ADC THUMB, bn6f asm36.s:9928 */
+/*   inputs:  r0 r4 r5 lr
+ *   outputs: r2
+ *   clobbers: nz c v r1
+ *   preserved: r4 */
+Next sub_8134ABC(void) {
+    R2 = record_timing_pair(R0, R4, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8134ADC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_sub_8135080_result_sub_8134ADC;
+/* register form: generated wrapper: sub_8135080 has no typed C interface yet */
+static inline call_sub_8135080_result_sub_8134ADC call_sub_8135080_sub_8134ADC(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sub_8135080);
+    return (call_sub_8135080_result_sub_8134ADC){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r5, r10; } call_folder_chipMoveError_result_sub_8134ADC;
+/* register form: generated wrapper: folder_chipMoveError has no typed C interface yet */
+static inline call_folder_chipMoveError_result_sub_8134ADC call_folder_chipMoveError_sub_8134ADC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(folder_chipMoveError);
+    return (call_folder_chipMoveError_result_sub_8134ADC){ R2, R5, R10 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_sub_8134ADC;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_sub_8134ADC call_PlaySoundEffect_sub_8134ADC(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_sub_8134ADC){ R3, R4, R5, R6, R7, R10 };
+}
+
+/* register form: generated wrapper: sub_8134F88 has no typed C interface yet */
+static inline void call_sub_8134F88_sub_8134ADC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_8134F88);
+}
+
+typedef struct { u32 r2, r5, r6, r7; } call_sub_8134FB0_result_sub_8134ADC;
+/* register form: generated wrapper: sub_8134FB0 has no typed C interface yet */
+static inline call_sub_8134FB0_result_sub_8134ADC call_sub_8134FB0_sub_8134ADC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_8134FB0);
+    return (call_sub_8134FB0_result_sub_8134ADC){ R2, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: sub_8134F78 has no typed C interface yet */
+static inline void call_sub_8134F78_sub_8134ADC(void) {
+    GUEST_CALL(sub_8134F78);
+}
+
+typedef struct { u32 r2, r3; } call_CopyByEightWords_result_sub_8134ADC;
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline call_CopyByEightWords_result_sub_8134ADC call_CopyByEightWords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyByEightWords);
+    return (call_CopyByEightWords_result_sub_8134ADC){ R2, R3 };
+}
+
+typedef struct { u32 r0, r1; } call_sub_8135244_result_sub_8134ADC;
+/* register form: generated wrapper: sub_8135244 has no typed C interface yet */
+static inline call_sub_8135244_result_sub_8134ADC call_sub_8135244_sub_8134ADC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8135244);
+    return (call_sub_8135244_result_sub_8134ADC){ R0, R1 };
+}
+
+typedef struct { u32 r2, r5; } call_battle_copyStateSlotsAndZeroNext_813527C_result_sub_8134ADC;
+/* register form: generated wrapper: battle_copyStateSlotsAndZeroNext_813527C has no typed C interface yet */
+static inline call_battle_copyStateSlotsAndZeroNext_813527C_result_sub_8134ADC call_battle_copyStateSlotsAndZeroNext_813527C_sub_8134ADC(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battle_copyStateSlotsAndZeroNext_813527C);
+    return (call_battle_copyStateSlotsAndZeroNext_813527C_result_sub_8134ADC){ R2, R5 };
+}
+
+/* register form: generated wrapper: chatbox_clampScrollToTextEnd_813525C has no typed C interface yet */
+static inline void call_chatbox_clampScrollToTextEnd_813525C_sub_8134ADC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(chatbox_clampScrollToTextEnd_813525C);
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_sub_8134F40_result_sub_8134ADC;
+/* register form: generated wrapper: sub_8134F40 has no typed C interface yet */
+static inline call_sub_8134F40_result_sub_8134ADC call_sub_8134F40_sub_8134ADC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_8134F40);
+    return (call_sub_8134F40_result_sub_8134ADC){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r2, r5; } call_e_recountChipCopies_result_sub_8134ADC;
+/* register form: generated wrapper: e_recountChipCopies has no typed C interface yet */
+static inline call_e_recountChipCopies_result_sub_8134ADC call_e_recountChipCopies_sub_8134ADC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(e_recountChipCopies);
+    return (call_e_recountChipCopies_result_sub_8134ADC){ R0, R2, R5 };
+}
+
+/* One side of the folder edit: which chip list (looked up through the
+ * pointer table at dword_8134E94), which entry in it, and whether this
+ * side is the one being moved into. */
+typedef struct {
+    u32 listBase;   /* address of the 0x20-byte chip entries */
+    u32 index;      /* entry index within that list */
+    u32 isTarget;   /* 1 = destination side */
+} ChipSelection;
+
+#define CHIP_ENTRY_SIZE_sub_8134ADC 0x20
+
+static ChipSelection read_selection(u32 menu, u32 offset) {
+    ChipSelection sel;
+    sel.listBase = LD32(A_dword_8134E94 + LD8(menu + offset) * 4);
+    sel.index    = LD16(menu + offset + 2);
+    sel.isTarget = LD8(menu + offset + 1);
+    return sel;
+}
+
+/* Replace the copy count kept in the upper half-word of entry +0x14. */
+static void set_copy_count(u32 chip, u32 count) {
+    ST32(chip + 0x14, (count << 16) | (LD32(chip + 0x14) & 0xFFFF));
+}
+
+/* The last copy of the source entry left its list: shrink the list by one,
+ * close the gap and keep the scroll position valid. */
+static void remove_source_entry(u32 menu, u32 srcChip, u32 srcIndex) {
+    u32 hiddenRows = LD16(menu + 0x2A) + LD16(menu + 0x2E);
+    u32 oldCount = LD16(menu + 0x28);
+    ST16(menu + 0x28, oldCount - 1);
+    if (oldCount - 1 - hiddenRows == 0)
+        call_sub_8135244_sub_8134ADC(menu);
+    call_battle_copyStateSlotsAndZeroNext_813527C_sub_8134ADC(srcChip + CHIP_ENTRY_SIZE_sub_8134ADC, srcChip,
+                                                  oldCount - 1 - srcIndex);
+    call_chatbox_clampScrollToTextEnd_813525C_sub_8134ADC(menu);
+}
+
+/* Move one copy of the selected chip from the source list into the
+ * destination slot (swapping or appending the displaced chip), or report
+ * why it cannot be moved. Then clears both selections. */
+static void move_selected_chip(u32 menu) {
+    ChipSelection sel[2];
+    sel[0] = read_selection(menu, 0x44);
+    sel[1] = read_selection(menu, 0x48);
+
+    const ChipSelection *dst, *src;
+    if (sel[0].isTarget == 1) {
+        src = &sel[0];
+        dst = &sel[1];
+    } else {
+        src = &sel[1];
+        dst = &sel[0];
+    }
+
+    u32 srcChip = src->listBase + src->index * CHIP_ENTRY_SIZE_sub_8134ADC;
+    u32 dstChip = dst->listBase + dst->index * CHIP_ENTRY_SIZE_sub_8134ADC;
+    u32 srcId = LD16(srcChip);
+    u32 soundArg = LD16(dstChip);   /* r2 handed on to PlaySoundEffect */
+
+    if (srcId != soundArg) {
+        call_sub_8135080_result_sub_8134ADC check = call_sub_8135080_sub_8134ADC(
+            srcId, LD16(srcChip + 0x1C) >> 7, LD16(dstChip + 0x1C) >> 7, menu);
+        if (!check.z) {
+            u32 error = (check.r0 == 2) ? 2 : 0;
+            call_folder_chipMoveError_result_sub_8134ADC err = call_folder_chipMoveError_sub_8134ADC(
+                error, check.r1, check.r2, check.r3, check.r4, menu);
+            menu = err.r5;
+            goto clear_selection;
+        }
+        soundArg = check.r2;
+    }
+
+    call_PlaySoundEffect_sub_8134ADC(SOUND_MENU_SELECT, soundArg);
+    call_sub_8134F88_sub_8134ADC(dst->index, menu);
+    call_sub_8134FB0_sub_8134ADC(dst->index, menu);
+    call_sub_8134F78_sub_8134ADC();
+
+    u32 srcIndex = src->index;
+    srcChip = src->listBase + srcIndex * CHIP_ENTRY_SIZE_sub_8134ADC;
+    dstChip = dst->listBase + dst->index * CHIP_ENTRY_SIZE_sub_8134ADC;
+
+    if (LD16(dstChip + 0x14) == 0) {
+        /* Destination slot is empty */
+        u32 remaining = (LD32(srcChip + 0x14) >> 16) - 1;
+        if (remaining == 0) {
+            call_CopyByEightWords(srcChip, dstChip, CHIP_ENTRY_SIZE_sub_8134ADC);
+            remove_source_entry(menu, srcChip, srcIndex);
+        } else {
+            set_copy_count(srcChip, remaining);
+            call_CopyByEightWords(srcChip, dstChip, 0x14);
+        }
+    } else if (call_sub_8134F40_sub_8134ADC(LD16(dstChip + 0x1C), menu).r0 != 0) {
+        /* Destination chip can be overwritten directly */
+        call_CopyByEightWords(srcChip, dstChip, CHIP_ENTRY_SIZE_sub_8134ADC);
+        u32 remaining = (LD32(srcChip + 0x14) >> 16) - 1;
+        if (remaining != 0)
+            set_copy_count(srcChip, remaining);
+        else
+            remove_source_entry(menu, srcChip, srcIndex);
+    } else {
+        /* Destination chip is displaced back into the source side */
+        u32 remaining = (LD32(srcChip + 0x14) >> 16) - 1;
+        if (remaining == 0) {
+            /* Last copy: plain swap through the temp buffer */
+            call_CopyByEightWords(dstChip, A_unk_2035C6C, CHIP_ENTRY_SIZE_sub_8134ADC);
+            call_CopyByEightWords(srcChip, dstChip, CHIP_ENTRY_SIZE_sub_8134ADC);
+            call_CopyByEightWords(A_unk_2035C6C, srcChip, CHIP_ENTRY_SIZE_sub_8134ADC);
+            set_copy_count(srcChip, 1);
+        } else {
+            /* Keep the source entry, append the displaced chip to the pack */
+            set_copy_count(srcChip, remaining);
+            call_CopyByEightWords(dstChip, A_unk_2035C6C, CHIP_ENTRY_SIZE_sub_8134ADC);
+            call_CopyByEightWords(srcChip, dstChip, CHIP_ENTRY_SIZE_sub_8134ADC);
+            u32 newCount = LD16(menu + 0x28) + 1;
+            ST16(menu + 0x28, newCount);
+            u32 appended = A_unk_202A3E0 + (newCount - 1) * CHIP_ENTRY_SIZE_sub_8134ADC;
+            call_CopyByEightWords(A_unk_2035C6C, appended, CHIP_ENTRY_SIZE_sub_8134ADC);
+            set_copy_count(appended, 1);
+        }
+    }
+
+    ST8(menu + 0x17, call_e_recountChipCopies_sub_8134ADC(LD16(menu + 0x1E)).r0);
+
+clear_selection:
+    ST32(menu + 0x3C, 0x7FFF);
+    ST32(menu + 0x44, 0);
+    ST32(menu + 0x48, 0);
+}
+
+/* sub_8134ADC(r5 = folder edit menu) */
+Next sub_8134ADC(void) {
+    move_selected_chip(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── folder_moveChipEntry ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_folder_moveChipEntry;
@@ -5924,6 +6221,49 @@ Next sub_8134FB0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8134FE0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_getStructFrom2008450_result_sub_8134FE0;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_sub_8134FE0 call_getStructFrom2008450_sub_8134FE0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_sub_8134FE0){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* sub_8134FE0(r5 = battle object) -> r2
+ * Two rounds over offsets {0, 4}: look up the struct for the id in the byte table
+ * (5, then 6). If it is found, set its byte at +8 to 8. Then set the object's field
+ * at the offset from the word table (0x5C, then 0x60) to 0xFFFF. After the loop,
+ * clear bits 0x60 of the word at +0x4C and zero the word at +0x64.
+ * Returns the last field offset used (r2 = 0x60). r4 is saved and restored by the
+ * original, so it is not written here. */
+static u32 reset_battle_object_slots(u32 obj) {
+    u32 last_field_offset = 0;
+
+    for (u32 off = 0; off <= 4; off += 4) {
+        u32 struct_id = LD32(A_byte_8135024 + off);
+        call_getStructFrom2008450_result_sub_8134FE0 found = call_getStructFrom2008450_sub_8134FE0(struct_id);
+        if (!found.z)
+            ST8(found.r1 + 8, 8);
+
+        last_field_offset = LD32(A_off_8135018 + off);
+        ST32(obj + last_field_offset, 0xFFFF);
+    }
+
+    /* Clear bits 0x60 of the flags word at +0x4C, then zero the word at +0x64. */
+    u32 flags = LD32(obj + 0x4C);
+    ST32(obj + 0x4C, flags & ~0x60u);
+    ST32(obj + 0x64, 0);
+
+    return last_field_offset;
+}
+
+Next sub_8134FE0(void) {
+    R2 = reset_battle_object_slots(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── folder_retargetIndex ── */
 /* folder_retargetIndex: 08135038-08135054 THUMB, bn6f asm36.s:10675
  *
@@ -5973,6 +6313,162 @@ static void folder_swap_cursor_value(u32 base, u32 selector, u32 valueA, u32 val
  * r4 and r6 are restored by the original's pop, so they are left untouched. */
 Next folder_swapCursorIndex(void) {
     folder_swap_cursor_value(R5, R0, R2, R3);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8135080 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_getChip8021DA8_result_sub_8135080;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_sub_8135080 call_getChip8021DA8_sub_8135080(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_sub_8135080){ R0, R1, R2 };
+}
+
+typedef struct { u32 r0, r2, r5, r7; } call_getFolderMegaChipCount_result;
+/* register form: generated wrapper: getFolderMegaChipCount has no typed C interface yet */
+static inline call_getFolderMegaChipCount_result call_getFolderMegaChipCount(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(getFolderMegaChipCount);
+    return (call_getFolderMegaChipCount_result){ R0, R2, R5, R7 };
+}
+
+typedef struct { u32 r0, r2, r5, r7; } call_sub_8135184_result;
+/* register form: generated wrapper: sub_8135184 has no typed C interface yet */
+static inline call_sub_8135184_result call_sub_8135184(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_8135184);
+    return (call_sub_8135184_result){ R0, R2, R5, R7 };
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_sub_8135080;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_sub_8135080 call_GetCurPETNavi_sub_8135080(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_sub_8135080){ R0, R3 };
+}
+
+typedef struct { u32 r0; } call_GetCurPETNaviStatsByte_result_sub_8135080;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_sub_8135080 call_GetCurPETNaviStatsByte_sub_8135080(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_sub_8135080){ R0 };
+}
+
+typedef struct { u32 r0, r1, r2, r7; } call_battle_CheckSpawnLimit_8135500_result;
+/* register form: generated wrapper: battle_CheckSpawnLimit_8135500 has no typed C interface yet */
+static inline call_battle_CheckSpawnLimit_8135500_result call_battle_CheckSpawnLimit_8135500(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_CheckSpawnLimit_8135500);
+    return (call_battle_CheckSpawnLimit_8135500_result){ R0, R1, R2, R7 };
+}
+
+/* sub_8135080: may chip_id be placed right now? Applies the per-type navi limits, the
+ * mega-chip limit and the spawn-limit check. Returns the original's r0..r3; the adapter
+ * sets N/Z from r0.
+ *
+ * The original also scans a table counting entries whose chip id matches. That count
+ * never reaches a call or a result, so it is dropped. */
+
+#define CHIP_OFF_TYPE       7      /* byte: chip type */
+#define CHIP_OFF_FLAGS      9      /* byte: chip flags */
+#define CHIP_FLAG_MEGA      0x20   /* mega-chip bit in CHIP_OFF_FLAGS */
+#define PET_STAT_LIMIT_1    0x0B   /* navi stat that limits type-1 chips */
+#define PET_STAT_LIMIT_2    0x0C   /* navi stat that limits other chip types */
+#define MEGA_LIMIT          3      /* mega chips allowed in the folder */
+#define MEGA_LIMIT_CODE     5      /* value reported in r2 when the mega limit is hit */
+
+typedef struct {
+    u32 r0, r1, r2, r3;
+} ChipCheckResult;
+
+/* Spawn-limit check, used when no per-type limit applies. The callee's r7 is the
+ * result code when the check passes; otherwise the code is 0. */
+static ChipCheckResult check_spawn_limit(u32 chip_id) {
+    call_getChip8021DA8_result_sub_8135080 chip = call_getChip8021DA8_sub_8135080(chip_id);
+    call_battle_CheckSpawnLimit_8135500_result spawn =
+        call_battle_CheckSpawnLimit_8135500(chip.r0, chip_id);
+    u32 code = (spawn.r0 != 0) ? spawn.r7 : 0;
+    return (ChipCheckResult){code, spawn.r1, spawn.r0, spawn.r2};
+}
+
+/* Mega chip: count mega chips in the folder, minus the other slot's mega chip if
+ * it has one, and compare with the limit. */
+static ChipCheckResult check_mega_limit(u32 chip_id, u32 other_id, u32 battle) {
+    call_getFolderMegaChipCount_result folder = call_getFolderMegaChipCount(battle);
+    s32 mega_count = (s32)folder.r0;
+    u32 r2_last = folder.r2;
+
+    if (other_id != 0) {
+        call_getChip8021DA8_result_sub_8135080 other = call_getChip8021DA8_sub_8135080(other_id);
+        r2_last = other.r2;
+        if (LD8(other.r0 + CHIP_OFF_FLAGS) & CHIP_FLAG_MEGA)
+            mega_count--;
+    }
+
+    if (mega_count >= MEGA_LIMIT)
+        return (ChipCheckResult){folder.r7, MEGA_LIMIT, MEGA_LIMIT_CODE, r2_last};
+    return check_spawn_limit(chip_id);
+}
+
+/* Non-mega chip with a type: count chips of the same kind in use (via the battle
+ * object) and compare with the navi's stat for that kind. */
+static ChipCheckResult check_type_limit(u32 type, u32 chip_id, u32 other_id, u32 battle) {
+    u32 kind = (type == 1) ? 1 : 2;
+    u32 stat_index = (kind == 1) ? PET_STAT_LIMIT_1 : PET_STAT_LIMIT_2;
+
+    call_sub_8135184_result used = call_sub_8135184(kind, battle);
+    s32 count = (s32)used.r0;
+    u32 r2_last = used.r2;
+
+    if (other_id != 0) {
+        call_getChip8021DA8_result_sub_8135080 other = call_getChip8021DA8_sub_8135080(other_id);
+        r2_last = other.r2;
+        if (LD8(other.r0 + CHIP_OFF_TYPE) == kind)
+            count--;
+    }
+
+    u32 navi = call_GetCurPETNavi_sub_8135080().r0;
+    u32 limit = call_GetCurPETNaviStatsByte_sub_8135080(navi, stat_index).r0;
+
+    if (count >= (s32)limit)
+        return (ChipCheckResult){used.r7, limit, type, r2_last};
+    return check_spawn_limit(chip_id);
+}
+
+static ChipCheckResult check_chip_limits(u32 r0_in, u32 chip_id, u32 other_id, u32 battle) {
+    call_getChip8021DA8_result_sub_8135080 chip;
+    u32 type;
+
+    /* Same chip in both slots, or no chip: reject. r0_in is passed back in r2. */
+    if (chip_id == other_id)
+        return (ChipCheckResult){0, chip_id, r0_in, other_id};
+    if (chip_id == 0)
+        return (ChipCheckResult){0, chip_id, chip_id, other_id};
+
+    chip = call_getChip8021DA8_sub_8135080(chip_id);
+    if (LD8(chip.r0 + CHIP_OFF_FLAGS) & CHIP_FLAG_MEGA)
+        return check_mega_limit(chip_id, other_id, battle);
+
+    type = LD8(chip.r0 + CHIP_OFF_TYPE);
+    if (type == 0)
+        return check_spawn_limit(chip_id);
+    return check_type_limit(type, chip_id, other_id, battle);
+}
+
+/* sub_8135080(r0 = r0_in, r1 = chip_id, r2 = other_id, r5 = battle object) -> r0..r3 */
+Next sub_8135080(void) {
+    ChipCheckResult res = check_chip_limits(R0, R1, R2, R5);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -6787,6 +7283,40 @@ Next beastsp_dispatchHandler_81357C4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_813581C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_813581C;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_sub_813581C call_IsScreenFadeActive_sub_813581C(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_sub_813581C){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_navicust_getCellProgramId_result;
+/* register form: generated wrapper: navicust_getCellProgramId has no typed C interface yet */
+static inline call_navicust_getCellProgramId_result call_navicust_getCellProgramId(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(navicust_getCellProgramId);
+    return (call_navicust_getCellProgramId_result){ R4, R5, R8, R9, R10, R11, R12 };
+}
+
+/* Mark the navicust cell at r5 with program value 4, unless a screen fade is running.
+ * navicust_getCellProgramId returns the cell pointer in its r5, which the store uses. */
+static void mark_cell_after_fade(u32 cell_ptr) {
+    /* IsScreenFadeActive: Z set when no fade is active */
+    if (call_IsScreenFadeActive_sub_813581C().z)
+        return;
+
+    call_navicust_getCellProgramId_result cell = call_navicust_getCellProgramId(cell_ptr);
+    ST8(cell.r5 + 2, 4);
+}
+
+/* sub_813581C(r5 = cell pointer, r10 preserved) */
+Next sub_813581C(void) {
+    mark_cell_after_fade(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── navicust_handleBoardInput ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_IsButtonPressed_result_navicust_handleBoardInput;
@@ -6997,6 +7527,21 @@ Next navicust_handleBoardInput(void) {
     u32 saved_r4 = R4;
     navicust_board_handle_input(R5, R10, R2);
     R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8135938 ── */
+/* Clear the per-object state byte at +0x13. If the byte at +0x0D is set,
+ * first store 0x14 to the byte at +0x02. Callers do not read r0 or the flags. */
+static void clear_object_state(u32 obj) {
+    if (LD8(obj + 0xD) != 0)
+        ST8(obj + 0x2, 0x14);
+    ST8(obj + 0x13, 0);
+}
+
+/* sub_8135938(r5 = object) -> nothing; clobbers nz, r0 */
+Next sub_8135938(void) {
+    clear_object_state(R5);
     RETURN_TO_CALLER();
 }
 
@@ -7496,6 +8041,39 @@ Next navicust_giveKeyItem14C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8135DF8 ── */
+/* sub_8135DF8: 08135DF8-08135E18 THUMB, bn6f asm36.s:12529
+ * Looks up the caller's id (r0) in the 4-byte-stride table at word_201DA80.
+ * Compares the 16-bit key at each entry against id + 0x90 and returns the
+ * index of the first match (0..0xBC), or 0 if no entry matches.
+ *   inputs:  r0 lr
+ *   outputs: r0
+ *   clobbers (unused by callers): nz c v r1 r2 r4 r6
+ *   preserved: - */
+
+#define SLOT_KEY_OFFSET       0x90
+#define SLOT_TABLE_STRIDE     4
+#define SLOT_TABLE_LAST_INDEX 0xBC
+
+/* Scan entries 0..SLOT_TABLE_LAST_INDEX for a key match. */
+static u32 find_slot_index(u32 id) {
+    u32 key = id + SLOT_KEY_OFFSET;
+    u32 entry = A_word_201DA80;
+    u32 index;
+
+    for (index = 0; index <= SLOT_TABLE_LAST_INDEX; index++) {
+        if (key == LD16(entry))
+            return index;
+        entry += SLOT_TABLE_STRIDE;
+    }
+    return 0;
+}
+
+Next sub_8135DF8(void) {
+    R0 = find_slot_index(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_collectKeyItemCounts ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; } call_CheckKeyItem_result_battle_collectKeyItemCounts;
@@ -7702,6 +8280,59 @@ Next navicust_getCellProgramId(void) {
     R10 = res.r10;
     R11 = res.r11;
     R12 = res.r12;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8135F34 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_sub_8135F34;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_sub_8135F34 call_renderTextGfx_8045F8C_sub_8135F34(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_sub_8135F34){ R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result_sub_8135F34;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_sub_8135F34 call_CopyBackgroundTiles_sub_8135F34(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_sub_8135F34){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Renders the Navi Customizer text string `text_id` into the GFX buffer, then
+ * copies its 32x32 tile block onto the background map. */
+static void draw_navi_customizer_text(u32 text_id) {
+    call_renderTextGfx_8045F8C_sub_8135F34(A_eNaviCustomizerGfxBuffer, text_id, A_byte_201B200,
+                               0x600B800, 10, 3, A_dword_86A5D60, 0);
+    call_CopyBackgroundTiles_sub_8135F34(0x12, 0xD, 3, A_byte_813565C, 10, 6);
+}
+
+/* sub_8135F34(r0 = text_id) -> (nothing; r2 r5 r8-r12 are left by the callees) */
+Next sub_8135F34(void) {
+    /* register form: the original pushes r4-r7 on entry and pops them back before
+     * returning, but the callee wrappers leave their own values in these registers.
+     * C has no way to restore a register the callee clobbered, so save the entry
+     * values here and write them back. */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    draw_navi_customizer_text(R0);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -8050,6 +8681,120 @@ Next navicust_hasBoardJackInKeyItem(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_81362F8 ── */
+/* Look up a 2-byte entry in byte_8136310 using the byte at obj+0xF as the index,
+ * and store its two bytes as halfwords at obj+0x28 and obj+0x2C. */
+static void set_pose_from_table(u32 obj) {
+    u32 table_index = LD8(obj + 0xF);
+    u32 entry = A_byte_8136310 + table_index * 2;
+    ST16(obj + 0x28, LD8(entry));
+    ST16(obj + 0x2C, LD8(entry + 1));
+}
+
+/* sub_81362F8(r5 = obj) -> nothing (r0/r1 are scratch and are clobbered) */
+Next sub_81362F8(void) {
+    set_pose_from_table(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8136318 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: beastsp_getCodeEntry has no typed C interface yet */
+static inline u32 call_beastsp_getCodeEntry_sub_8136318(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(beastsp_getCodeEntry);
+    return R0;
+}
+
+typedef struct { u32 r0, r1, r3, r4, r8, r9, r10, r11, r12; } call_ai_getGridMargins_result;
+/* register form: generated wrapper: ai_getGridMargins has no typed C interface yet */
+static inline call_ai_getGridMargins_result call_ai_getGridMargins(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ai_getGridMargins);
+    return (call_ai_getGridMargins_result){ R0, R1, R3, R4, R8, R9, R10, R11, R12 };
+}
+
+/* Grid-margin lookup result: r0 and r1 are the returned values. r4 is the caller's
+ * own r4, passed through because the original restores it with pop. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r4;
+} GridMarginPos;
+
+/* Looks up the object's code entry and computes its grid position from the margins.
+ * entry_r0 is the r0 value on entry; the original keeps (entry_r0 - 6) for its
+ * final r1 adjustment. */
+static GridMarginPos grid_margin_position(u32 obj, u32 entry_r0, u32 saved_r4) {
+    u32 lookup_key = (u32)LD16(obj + 0x3A) + (u32)LD16(obj + 0x38);
+    u32 code_entry = call_beastsp_getCodeEntry_sub_8136318(lookup_key);
+    u32 margin_key = (u32)LD16(code_entry) - 0x90u;
+    call_ai_getGridMargins_result margins = call_ai_getGridMargins(margin_key);
+
+    u32 row_offset = entry_r0 - 6u;
+
+    GridMarginPos pos;
+    pos.r0 = 3u - margins.r0;
+    pos.r1 = margins.r1 + 3u + row_offset;
+    pos.r4 = saved_r4;
+    return pos;
+}
+
+/* sub_8136318(r0 = entry value, r4 = caller's r4, r5 = object) -> r0, r1; r4 is restored. */
+Next sub_8136318(void) {
+    GridMarginPos pos = grid_margin_position(R5, R0, R4);
+    R0 = pos.r0;
+    R1 = pos.r1;
+    R4 = pos.r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_813633C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: beastsp_getCodeEntry has no typed C interface yet */
+static inline u32 call_beastsp_getCodeEntry_sub_813633C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(beastsp_getCodeEntry);
+    return R0;
+}
+
+typedef struct { u32 r2, r3, r4, r8, r9, r10, r11, r12; } call_ai_getGridMargins_result_sub_813633C;
+/* register form: generated wrapper: ai_getGridMargins has no typed C interface yet */
+static inline call_ai_getGridMargins_result_sub_813633C call_ai_getGridMargins_sub_813633C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ai_getGridMargins);
+    return (call_ai_getGridMargins_result_sub_813633C){ R2, R3, R4, R8, R9, R10, R11, R12 };
+}
+
+/* Bounds computed from the grid margins of the current Beast SP code entry. */
+typedef struct {
+    u32 first;   /* returned in r0 */
+    u32 second;  /* returned in r1 */
+} GridBounds;
+
+/* Look up the code entry selected by the object's two halfword indices (+0x38, +0x3A),
+ * fetch the grid margins for it, and turn them into a pair of bounds around `position`. */
+static GridBounds get_code_grid_bounds(u32 position, u32 object) {
+    u32 code_index = LD16(object + 0x3A) + LD16(object + 0x38);
+    u32 code_entry = call_beastsp_getCodeEntry_sub_813633C(code_index);
+
+    /* the entry's first halfword, rebased by 0x90, selects the margins */
+    call_ai_getGridMargins_result_sub_813633C margins = call_ai_getGridMargins_sub_813633C(LD16(code_entry) - 0x90);
+
+    GridBounds bounds;
+    bounds.first = 3 - margins.r2;
+    bounds.second = margins.r3 + 3 + (position - 6);
+    return bounds;
+}
+
+/* sub_813633C(r0 = position, r5 = object) -> r0, r1 = bounds */
+Next sub_813633C(void) {
+    GridBounds bounds = get_code_grid_bounds(R0, R5);
+    R0 = bounds.first;
+    R1 = bounds.second;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_hasKeyItem ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: beastsp_getCodeEntry has no typed C interface yet */
@@ -8386,6 +9131,53 @@ Next navicust_installSelectedPart(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_813660C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_CopyWords_result;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result){ R3 };
+}
+
+typedef struct { u32 r5, r6, r7; } call_sprite_writeBeastOutOamAttr0_result;
+/* register form: generated wrapper: sprite_writeBeastOutOamAttr0 has no typed C interface yet */
+static inline call_sprite_writeBeastOutOamAttr0_result call_sprite_writeBeastOutOamAttr0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sprite_writeBeastOutOamAttr0);
+    return (call_sprite_writeBeastOutOamAttr0_result){ R5, R6, R7 };
+}
+
+/* Copy 0x100 words of beast sprite data from unk_201CF80 into unk_30019E0,
+ * then write the beast OAM attributes. A nonzero select reads the buffer from
+ * its start, and zero reads it from 0x100 bytes in. The writer gets 1 or 0
+ * to match. Returns the registers the writer leaves (r5, r6, r7). */
+static call_sprite_writeBeastOutOamAttr0_result upload_beast_sprites(u32 select) {
+    u32 src = A_unk_201CF80;
+    u32 writer_arg;
+
+    if (select != 0) {
+        call_CopyWords(src, A_unk_30019E0, 0x100);
+        writer_arg = 1;
+    } else {
+        call_CopyWords(src + 0x100, A_unk_30019E0, 0x100);
+        writer_arg = 0;
+    }
+    return call_sprite_writeBeastOutOamAttr0(writer_arg);
+}
+
+/* sub_813660C(r0 = select) -> r5 r6 r7 */
+Next sub_813660C(void) {
+    call_sprite_writeBeastOutOamAttr0_result w = upload_beast_sprites(R0);
+    R5 = w.r5;
+    R6 = w.r6;
+    R7 = w.r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_writeBeastOutOamAttr0 ── */
 /* Write six u16 OAM attribute values for a Beast Out sprite.
  * For each entry i (0..5), read the index byte from eBattleState_TrackedObjectTags[i],
@@ -8457,6 +9249,45 @@ static void track_object_in_list(u32 object) {
 /* battle_trackObjectIdInList(r5 = object) -> no outputs */
 Next battle_trackObjectIdInList(void) {
     track_object_in_list(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81366F4 ── */
+/* sub_81366F4: push {r4-r7,lr}; sub sp, #4; str r1, [sp]; b loc_8136712.
+ *
+ * The push and the sub build a 24-byte frame below the caller's SP. With F the
+ * new SP: [F+0] = r1 (the argument), [F+4] = r4, [F+8] = r5, [F+12] = r6,
+ * [F+16] = r7, [F+20] = lr. The original then branches to loc_8136712 without
+ * returning here. loc_8136712 is not in this context, so the branch is
+ * approximated by a call through its address, and it is assumed to pop the
+ * frame and return to the original caller. That assumption must be checked
+ * against loc_8136712 before the port is trusted.
+ */
+
+/* Writes the saved-register frame at F (the new SP, after sub sp, #4). */
+static void save_frame_regs(u32 frame, u32 arg, u32 r4, u32 r5, u32 r6, u32 r7, u32 lr) {
+    ST32(frame, arg);
+    ST32(frame + 4, r4);
+    ST32(frame + 8, r5);
+    ST32(frame + 12, r6);
+    ST32(frame + 16, r7);
+    ST32(frame + 20, lr);
+}
+
+/* register form: loc_8136712 is reached by a branch in the original, so it is
+ * called through its code address here. The label has no A_ macro, so the
+ * literal address is used. The callee works on the guest registers directly. */
+static void branch_to_loc_8136712(void) {
+    GUEST_CALL_ADDR(0x08136712);
+}
+
+/* Thin adapter. */
+Next sub_81366F4(void) {
+    /* register form: SP is moved down by the push (20) and the sub (4), as in the
+     * original. The 24 bytes are not restored here, since loc_8136712 pops them. */
+    SP -= 24;
+    save_frame_regs(SP, R1, R4, R5, R6, R7, LR);
+    branch_to_loc_8136712();
     RETURN_TO_CALLER();
 }
 
@@ -9274,6 +10105,47 @@ Next e_waitChatboxThenFadeOut(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8136AE8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_camera_subScrollOffset_result;
+/* register form: generated wrapper: camera_subScrollOffset has no typed C interface yet */
+static inline call_camera_subScrollOffset_result call_camera_subScrollOffset(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(camera_subScrollOffset);
+    return (call_camera_subScrollOffset_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_sub_8136BE8_result;
+/* register form: generated wrapper: sub_8136BE8 has no typed C interface yet */
+static inline call_sub_8136BE8_result call_sub_8136BE8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8136BE8);
+    return (call_sub_8136BE8_result){ R5 };
+}
+
+/* Per-frame camera update for the battle screen. If either low button bit (mask 3)
+ * is held in the low-sensitivity state, set two camera fields to fixed values.
+ * Always clear the byte at +0x13, then refresh the camera and return its r5 result. */
+static u32 camera_update_for_input(u32 toolkit, u32 camera) {
+    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+    u16 held = LD16(joypad + oJoypad_LowSensitivityHeld);
+
+    if ((held & 3) != 0) {
+        ST8(camera + 3, 0x24);
+        ST8(camera + 0x12, 0x30);
+    }
+    ST8(camera + 0x13, 0);
+
+    camera = call_camera_subScrollOffset(1).r5;
+    return call_sub_8136BE8(camera).r5;
+}
+
+/* sub_8136AE8(r5 = camera, r10 = toolkit) -> r5 */
+Next sub_8136AE8(void) {
+    R5 = camera_update_for_input(R10, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── camera_subScrollOffset ── */
 /* camera_subScrollOffset helper: subtract an offset from the 16-bit value at
  * render-info +0x18 (the original's ldrh/sub/strh sequence). */
@@ -9327,6 +10199,41 @@ Next copy_loadBackgroundChunk(void) {
     u32 entry_r4 = R4;
     R5 = load_background_chunk(R0, R5);
     R4 = entry_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8136B74 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_call_sub_3005EBA_result_sub_8136B74;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_sub_8136B74 call_call_sub_3005EBA_sub_8136B74(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_sub_8136B74){ R2 };
+}
+
+/* Look up a byte in the table at dword_8136B9C, indexed by the object's byte at +0xF,
+ * then call sub_3005EBA with fixed arguments. The original ignores the callee's result. */
+static void call_table_handler(u32 object) {
+    u32 index = LD8(object + 0xF);
+    u32 table_value = LD8(A_dword_8136B9C + index);
+    call_call_sub_3005EBA_sub_8136B74(0, table_value, 3, 0, 0x20, 3);
+}
+
+/* sub_8136B74(r5 = object) -> r5 is left as the callee leaves it.
+ * The original's pop restores r4-r7 to their entry values, so the adapter
+ * saves r4 and r5 before the call and restores them afterwards. */
+Next sub_8136B74(void) {
+    u32 object = R5;
+    u32 saved_r4 = R4;
+    call_table_handler(object);
+    R4 = saved_r4;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -9390,6 +10297,49 @@ Next renderTextBoxToBg3(void) {
     R5 = entry_r5;
     R6 = entry_r6;
     R7 = entry_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8136BE8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3, r5, r6, r7; bool c, v; } call_battleObject_queueOamFromTableRow_811FAF4_result_sub_8136BE8;
+/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
+static inline call_battleObject_queueOamFromTableRow_811FAF4_result_sub_8136BE8 call_battleObject_queueOamFromTableRow_811FAF4_sub_8136BE8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
+    return (call_battleObject_queueOamFromTableRow_811FAF4_result_sub_8136BE8){ R0, R1, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Re-queues one battle object's OAM entry from the shared table. Object kind 0x28 is
+ * skipped while the shared OAM budget byte is at or above 0x84. The OAM slot returned
+ * by the queue call is stored back into the object at +0x15. Returns the object pointer
+ * unchanged (the original never modifies r5). */
+static u32 requeue_battle_object_oam(u32 object) {
+    u32 kind = LD8(object);
+    if (kind == 0x28 && LD8(A_byte_2009390) >= 0x84)
+        return object;
+
+    {
+        /* attr0/attr1 word = 0x00D80090, attr2 = 0x00010102, flags = 0x40000000 */
+        u32 attr01 = (0xD8u << 16) | 0x90u;
+        u32 attr2 = 0x10102u;
+        u32 layer = LD8(object + 0x15);
+        u32 table = A_byte_8136844;
+        u32 flags = 0x40000000u;
+
+        ST8(object + 0x15,
+            call_battleObject_queueOamFromTableRow_811FAF4_sub_8136BE8(attr01, attr2, layer, table, flags).r0);
+    }
+    return object;
+}
+
+/* sub_8136BE8(r5 = battle object) -> r5 (unchanged) */
+Next sub_8136BE8(void) {
+    R5 = requeue_battle_object_oam(R5);
     RETURN_TO_CALLER();
 }
 
@@ -9845,6 +10795,84 @@ Next navicust_advanceBeastEventDialog(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8136F40 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_8136F40;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_sub_8136F40 call_TestEventFlagFromImmediate_sub_8136F40(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_sub_8136F40){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_sub_81375F4_result_sub_8136F40;
+/* register form: generated wrapper: sub_81375F4 has no typed C interface yet */
+static inline call_sub_81375F4_result_sub_8136F40 call_sub_81375F4_sub_8136F40(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sub_81375F4);
+    return (call_sub_81375F4_result_sub_8136F40){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_navicust_countBeastOutUses_result_sub_8136F40;
+/* register form: generated wrapper: navicust_countBeastOutUses has no typed C interface yet */
+static inline call_navicust_countBeastOutUses_result_sub_8136F40 call_navicust_countBeastOutUses_sub_8136F40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(navicust_countBeastOutUses);
+    return (call_navicust_countBeastOutUses_result_sub_8136F40){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_8136F40;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_sub_8136F40 call_chatbox_mask_eFlags2009F38_sub_8136F40(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_sub_8136F40){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: clearBeastSpState has no typed C interface yet */
+static inline void call_clearBeastSpState_sub_8136F40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(clearBeastSpState);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_RunTextScriptNaviCustDialog_result_sub_8136F40;
+/* register form: generated wrapper: RunTextScriptNaviCustDialog has no typed C interface yet */
+static inline call_RunTextScriptNaviCustDialog_result_sub_8136F40 call_RunTextScriptNaviCustDialog_sub_8136F40(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(RunTextScriptNaviCustDialog);
+    return (call_RunTextScriptNaviCustDialog_result_sub_8136F40){ R2, R4, R5, R6, R7 };
+}
+
+/* sub_8136F40: Beast Out dialog trigger. Runs only when event flag EVENT_EE (0xEE)
+ * is set. If chatbox mask bit 8 is also set, it clears the Beast SP state, shows
+ * NaviCust dialog 2, and writes 0x10 to the status byte at status_addr. */
+static void trigger_beast_out_dialog(u32 status_addr) {
+    /* TestEventFlagFromImmediate: Z is set when the flag is clear */
+    if (call_TestEventFlagFromImmediate_sub_8136F40(0, 0xEE).z)
+        return;
+
+    /* Count Beast Out uses and refresh the related state (args: 0x7A, 0x30, 1) */
+    call_sub_81375F4_sub_8136F40(0x7A, 0x30, 1);
+    call_navicust_countBeastOutUses_sub_8136F40(status_addr);
+
+    /* chatbox_mask_eFlags2009F38: Z is set when mask bit 8 is clear */
+    if (call_chatbox_mask_eFlags2009F38_sub_8136F40(8).z)
+        return;
+
+    call_clearBeastSpState_sub_8136F40(status_addr);
+    call_RunTextScriptNaviCustDialog_sub_8136F40(2);
+    ST8(status_addr, 0x10);
+}
+
+/* sub_8136F40(r5 = status address) */
+Next sub_8136F40(void) {
+    trigger_beast_out_dialog(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── navicust_runOnceDialog ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_navicust_runOnceDialog;
@@ -10050,6 +11078,125 @@ static void navicust_object_dialog_step(u32 state_ptr, u32 object) {
 /* navicust_runObjectDialogScript: 08136FB8-08137018 THUMB */
 Next navicust_runObjectDialogScript(void) {
     navicust_object_dialog_step(R5, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8137028 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_sub_8137670_result_sub_8137028;
+/* register form: generated wrapper: sub_8137670 has no typed C interface yet */
+static inline call_sub_8137670_result_sub_8137028 call_sub_8137670_sub_8137028(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_8137670);
+    return (call_sub_8137670_result_sub_8137028){ R2 };
+}
+
+typedef struct { u32 r2; bool z, n; } call_navicust_testFlag_result_sub_8137028;
+/* register form: generated wrapper: navicust_testFlag has no typed C interface yet */
+static inline call_navicust_testFlag_result_sub_8137028 call_navicust_testFlag_sub_8137028(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(navicust_testFlag);
+    return (call_navicust_testFlag_result_sub_8137028){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_navicust_checkPieceFitsInBoard_result_sub_8137028;
+/* register form: generated wrapper: navicust_checkPieceFitsInBoard has no typed C interface yet */
+static inline call_navicust_checkPieceFitsInBoard_result_sub_8137028 call_navicust_checkPieceFitsInBoard_sub_8137028(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(navicust_checkPieceFitsInBoard);
+    return (call_navicust_checkPieceFitsInBoard_result_sub_8137028){ R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_RunTextScriptNaviCustDialog_result_sub_8137028;
+/* register form: generated wrapper: RunTextScriptNaviCustDialog has no typed C interface yet */
+static inline call_RunTextScriptNaviCustDialog_result_sub_8137028 call_RunTextScriptNaviCustDialog_sub_8137028(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(RunTextScriptNaviCustDialog);
+    return (call_RunTextScriptNaviCustDialog_result_sub_8137028){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_navicust_checkRowOccupied_result_sub_8137028;
+/* register form: generated wrapper: navicust_checkRowOccupied has no typed C interface yet */
+static inline call_navicust_checkRowOccupied_result_sub_8137028 call_navicust_checkRowOccupied_sub_8137028(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(navicust_checkRowOccupied);
+    return (call_navicust_checkRowOccupied_result_sub_8137028){ R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Constants from the disassembly, named by role. */
+#define NAVICUST_SRC_STATE       0x14  /* byte at src+2 that must match */
+#define NAVICUST_BOARD_ID        0x34  /* board argument to the board checks */
+#define NAVICUST_PIECE_X_OFF     0x28  /* halfword at src+0x28 */
+#define NAVICUST_PIECE_Y_OFF     0x2C  /* halfword at src+0x2C */
+#define NAVICUST_STATUS_REJECTED 0x24  /* status byte written on failure */
+#define NAVICUST_STATUS_PLACED   0x28  /* status byte written on success */
+
+/* Writes the rejected status and clears the pending piece (sub_8137670 with 0). */
+static void reject_navicust_placement(u32 dst) {
+    call_sub_8137670_sub_8137028(0, dst);
+    ST8(dst, NAVICUST_STATUS_REJECTED);
+}
+
+/* Records the placed piece's position and marks the placement as done. */
+static void accept_navicust_placement(u32 dst, u32 src) {
+    ST8(dst + 5, (u8)LD16(src + NAVICUST_PIECE_X_OFF));
+    ST8(dst + 6, (u8)LD16(src + NAVICUST_PIECE_Y_OFF));
+    call_sub_8137670_sub_8137028(1, dst);
+    ST16(dst + 0xE, 0);
+    ST8(dst, NAVICUST_STATUS_PLACED);
+}
+
+/* Checks whether the piece at src can go on the NaviCust board, and either
+ * records the placement at dst or shows the matching rejection dialog.
+ * Each callee may return a new r5, so dst is updated from every call result. */
+static void confirm_navicust_piece_placement(u32 dst, u32 src) {
+    call_navicust_checkPieceFitsInBoard_result_sub_8137028 fit;
+    call_navicust_checkRowOccupied_result_sub_8137028 row;
+    call_RunTextScriptNaviCustDialog_result_sub_8137028 dialog;
+
+    call_sub_8137670_sub_8137028(0x3F8, dst);
+
+    if (LD8(src + 2) != NAVICUST_SRC_STATE)
+        return;
+    if (LD8(src + 0xD) != 0)
+        return;
+    if (call_navicust_testFlag_sub_8137028(0, 0xA, dst).z)
+        return;
+
+    fit = call_navicust_checkPieceFitsInBoard_sub_8137028(NAVICUST_BOARD_ID,
+                                              LD16(src + NAVICUST_PIECE_X_OFF),
+                                              LD16(src + NAVICUST_PIECE_Y_OFF));
+    dst = fit.r5;
+    if (!fit.z) {
+        /* Piece does not fit on the board. */
+        dialog = call_RunTextScriptNaviCustDialog_sub_8137028(0xD);
+        reject_navicust_placement(dialog.r5);
+        return;
+    }
+
+    row = call_navicust_checkRowOccupied_sub_8137028(NAVICUST_BOARD_ID,
+                                         LD16(src + NAVICUST_PIECE_X_OFF),
+                                         LD16(src + NAVICUST_PIECE_Y_OFF));
+    dst = row.r5;
+    if (row.z) {
+        /* Target row is already occupied. */
+        dialog = call_RunTextScriptNaviCustDialog_sub_8137028(0xC);
+        reject_navicust_placement(dialog.r5);
+        return;
+    }
+
+    accept_navicust_placement(dst, src);
+}
+
+Next sub_8137028(void) {
+    confirm_navicust_piece_placement(R5, R7);
     RETURN_TO_CALLER();
 }
 

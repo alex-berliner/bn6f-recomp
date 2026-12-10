@@ -4645,6 +4645,100 @@ Next infoText_IsTimestampUnchanged_803F8F4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_803FA42 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_814D8F0_result;
+/* register form: generated wrapper: sub_814D8F0 has no typed C interface yet */
+static inline call_sub_814D8F0_result call_sub_814D8F0(u32 r0, u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_814D8F0);
+    return (call_sub_814D8F0_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { bool c, v; } call_SetEventFlagFromImmediate_result_sub_803FA42;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_sub_803FA42 call_SetEventFlagFromImmediate_sub_803FA42(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_sub_803FA42){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; } call_ClearEventFlagFromImmediate_result_sub_803FA42;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result_sub_803FA42 call_ClearEventFlagFromImmediate_sub_803FA42(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result_sub_803FA42){ R3 };
+}
+
+/* register form: generated wrapper: initStateBlock_803C352 has no typed C interface yet */
+static inline void call_initStateBlock_803C352(void) {
+    GUEST_CALL(initStateBlock_803C352);
+}
+
+#define SRAM_SAVE_INFO      0x0E007E80  /* SRAM source of the save info block */
+#define SAVE_INFO_SIZE      0x78
+#define SAVE_INFO_CHECKSUM  A_dword_2006744  /* checksum word inside the RAM copy */
+#define SAVE_INFO_TIMESTAMP A_byte_2006750   /* timestamp inside the RAM copy */
+#define TIMESTAMP_LENGTH    0x14
+
+/* True if the loaded block carries this game's InfoText timestamp. */
+static bool save_info_timestamp_matches(void) {
+    for (u32 i = 0; i < TIMESTAMP_LENGTH; i++) {
+        if (LD8(A_EXE6_InfoText_timestamp + i) != LD8(SAVE_INFO_TIMESTAMP + i))
+            return false;
+    }
+    return true;
+}
+
+/* True if the byte sum of the loaded block equals its stored checksum.
+ * The checksum word is zeroed first (and left zeroed), so it is not part of the sum. */
+static bool save_info_checksum_matches(void) {
+    u32 expected = LD32(SAVE_INFO_CHECKSUM);
+    ST32(SAVE_INFO_CHECKSUM, 0);
+
+    u32 sum = 0;
+    for (s32 i = SAVE_INFO_SIZE - 1; i >= 0; i--)
+        sum += LD8(A_dword_2006740 + i);
+    return sum == expected;
+}
+
+/* Read the save info block from SRAM and validate it, recording the result in
+ * event flag 0x1737. Returns 0 if valid; otherwise resets the state block and returns 1.
+ * r7-r12 are only handed through to the SRAM read. */
+static u32 load_and_check_save_info(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_sub_814D8F0(SRAM_SAVE_INFO, A_dword_2006740, SAVE_INFO_SIZE, r7, r8, r9, r11, r12);
+
+    if (save_info_timestamp_matches() && save_info_checksum_matches()) {
+        call_SetEventFlagFromImmediate_sub_803FA42(0x17, 0x37);   /* EVENT_1737 */
+        return 0;
+    }
+
+    call_ClearEventFlagFromImmediate_sub_803FA42(0x17, 0x37);     /* EVENT_1737 */
+    call_initStateBlock_803C352();
+    return 1;
+}
+
+/* sub_803FA42() -> r0 = 0 if the save info is valid, 1 if not; r1-r7 are preserved */
+Next sub_803FA42(void) {
+    u32 saved_r1 = R1, saved_r2 = R2, saved_r3 = R3, saved_r7 = R7;
+    R0 = load_and_check_save_info(R7, R8, R9, R11, R12);
+    R1 = saved_r1;
+    R2 = saved_r2;
+    R3 = saved_r3;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── save_BackupToGamePakWithRetry_803FAB4 ── */
 /* save_BackupToGamePakWithRetry_803FAB4: back up the current save block to the game pak, retrying up
  * to three times.  Each attempt refills the RNG seed buffer, copies the

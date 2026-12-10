@@ -1126,6 +1126,138 @@ Next battleObject_animationAndSpriteUpdate_801BCF4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_801BD3C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getAllianceDirection_result;
+/* register form: generated wrapper: object_getAllianceDirection has no typed C interface yet */
+static inline call_object_getAllianceDirection_result call_object_getAllianceDirection(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(object_getAllianceDirection);
+    return (call_object_getAllianceDirection_result){ R0 };
+}
+
+typedef struct { u32 r0; } call_object_isValidPanel_result;
+/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
+static inline call_object_isValidPanel_result call_object_isValidPanel(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_isValidPanel);
+    return (call_object_isValidPanel_result){ R0 };
+}
+
+typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result;
+/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
+static inline call_object_getCoordinatesForPanels_result call_object_getCoordinatesForPanels(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getCoordinatesForPanels);
+    return (call_object_getCoordinatesForPanels_result){ R0, R1 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObject(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r4, r5; } call_object_checkPanelParameters_result;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result call_object_checkPanelParameters(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result){ R0, R4, R5 };
+}
+
+#define PANEL_LIST_END        0x7F  /* terminator of a panel offset list */
+#define PANEL_SPEC_ALL_PANELS 0x80  /* spec bit 7: scan the whole field by panel flags */
+#define PANEL_SPEC_INDEX      0x7F  /* spec bits 0-6: offset list or flag filter index */
+#define FIELD_COLUMNS         6
+#define FIELD_ROWS            3
+
+/* Values the original leaves in r1, r2 and r3. */
+typedef struct {
+    u32 panelY;
+    u32 effectOrRequired;
+    u32 specOrForbidden;
+} PanelEffectsResult;
+
+/* Spawn an effect object at the screen position of a panel. */
+static void spawn_effect_on_panel(u32 panelX, u32 panelY, u32 spawnArg, u32 effect) {
+    call_object_getCoordinatesForPanels_result pos = call_object_getCoordinatesForPanels(panelX, panelY);
+    call_spawn_t1_0x0_EffectObject(pos.r0, pos.r1, spawnArg, effect);
+}
+
+/* Spawn `effect` on a set of panels chosen by `spec`:
+ *  - bit 7 clear, index 0: nothing;
+ *  - bit 7 clear: each valid panel of an offset list around (panelX, panelY),
+ *    with X offsets mirrored to the object's alliance;
+ *  - bit 7 set: every panel of the field that passes a panel flag filter. */
+static void spawn_panel_effects(u32 panelX, u32 panelY, u32 effect, u32 spec, u32 object,
+                                u32 listSpawnArg, PanelEffectsResult *result) {
+    u32 direction = call_object_getAllianceDirection(object).r0;
+    u32 index = spec & PANEL_SPEC_INDEX;
+
+    result->panelY = panelY;
+    result->effectOrRequired = effect;
+
+    if (!(spec & PANEL_SPEC_ALL_PANELS)) {
+        u32 offset = 0;
+
+        if (index != 0) {
+            /* list of signed (dx, dy) pairs */
+            u32 list = LD32(A_PanelOffsetListsPointerTable + index * 4);
+            s32 dx;
+
+            while ((dx = LDS8(list + offset)) != PANEL_LIST_END) {
+                u32 x = panelX + (u32)dx * direction;
+                u32 y = panelY + (u32)LDS8(list + offset + 1);
+                offset += 2;
+
+                if (call_object_isValidPanel(x, y).r0 != 0)
+                    spawn_effect_on_panel(x, y, listSpawnArg, effect);
+            }
+        }
+        result->specOrForbidden = offset;
+    } else {
+        /* 8-byte filter entry: required and forbidden panel flags */
+        u32 filter = A_byte_8019C34 + index * 8;
+        u32 required = LD32(filter);
+        u32 forbidden = LD32(filter + 4);
+        u32 x, y;
+
+        for (y = FIELD_ROWS; y != 0; y--) {
+            for (x = FIELD_COLUMNS; x != 0; x--) {
+                if (call_object_checkPanelParameters(x, y, required, forbidden).r0 != 0)
+                    spawn_effect_on_panel(x, y, 0, effect);
+            }
+        }
+        result->panelY = 0;
+        result->effectOrRequired = required;
+        result->specOrForbidden = forbidden;
+    }
+}
+
+/* sub_801BD3C(r0 = panel X, r1 = panel Y, r2 = effect, r3 = panel spec,
+ *             r4 = object, r7 = spawn argument for list effects) */
+Next sub_801BD3C(void) {
+    u32 object = R4;    /* spawning overwrites r4; the caller gets it back */
+    PanelEffectsResult result;
+    spawn_panel_effects(R0, R1, R2, R3, object, R7, &result);
+    R1 = result.panelY;
+    R2 = result.effectOrRequired;
+    R3 = result.specOrForbidden;
+    R4 = object;
+    RETURN_TO_CALLER();
+}
+
 /* ── AddRandomVarianceToTwoCoords ── */
 /* AddRandomVarianceToTwoCoords(r0 = variance mask, r1 = coord A, r3 = coord B):
  * Jitter two coordinates by a centered random offset applied in the

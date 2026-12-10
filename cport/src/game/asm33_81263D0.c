@@ -4502,6 +4502,76 @@ Next battleObject_tickOamSubFlagAnimSlot_81282C0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8128318 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r7; } call_chatbox_runScript_803FE10_result;
+/* register form: generated wrapper: chatbox_runScript_803FE10 has no typed C interface yet */
+static inline call_chatbox_runScript_803FE10_result call_chatbox_runScript_803FE10(u32 r0, u32 r1, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FE10);
+    return (call_chatbox_runScript_803FE10_result){ R5, R6, R7 };
+}
+
+typedef struct { u32 r5, r6, r7; } call_chatbox_runScript_803FE08_result;
+/* register form: generated wrapper: chatbox_runScript_803FE08 has no typed C interface yet */
+static inline call_chatbox_runScript_803FE08_result call_chatbox_runScript_803FE08(u32 r0, u32 r1, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FE08);
+    return (call_chatbox_runScript_803FE08_result){ R5, R6, R7 };
+}
+
+/* Typed helper for sub_8128318. The actor's two 16-bit fields pick a 0x20-byte entry in
+ * dword_2027590. That entry's word holds the script index (low half) and a second value (high
+ * half). Bit 0 of actor byte 0xD selects which chatbox runner plays the script. The runner
+ * returns r5..r7; the actor's byte 2 is then set to 8. r4 is passed in and returned unchanged. */
+typedef struct {
+    u32 r4, r5, r6, r7;
+} ActorScriptResult;
+
+static ActorScriptResult run_actor_text_script(u32 entry_r4, u32 actor) {
+    ActorScriptResult run;
+    u32 slot = ((u32)LD16(actor + 0x20) + (u32)LD16(actor + 0x24)) * 0x20;
+    u32 entry_word = LD32(A_dword_2027590 + slot + 0x18);
+    u32 archive = A_eTextScript201C700;
+    u32 script_index = entry_word & 0xFFFF;
+    u32 high_half = entry_word >> 16;
+
+    if (LD8(actor + 0xD) & 1) {
+        call_chatbox_runScript_803FE10_result res =
+            call_chatbox_runScript_803FE10(archive, script_index, high_half, actor);
+        run.r5 = res.r5;
+        run.r6 = res.r6;
+        run.r7 = res.r7;
+    } else {
+        call_chatbox_runScript_803FE08_result res =
+            call_chatbox_runScript_803FE08(archive, script_index, high_half, actor);
+        run.r5 = res.r5;
+        run.r6 = res.r6;
+        run.r7 = res.r7;
+    }
+
+    /* Mark the actor's byte 2 as 8 (the runner's returned r5 is the actor base here). */
+    ST8(run.r5 + 2, 8);
+    run.r4 = entry_r4;
+    return run;
+}
+
+/* sub_8128318: inputs r4 (preserved), r5 (actor); outputs r4 r5 r6 r7 */
+Next sub_8128318(void) {
+    ActorScriptResult run = run_actor_text_script(R4, R5);
+    R4 = run.r4;
+    R5 = run.r5;
+    R6 = run.r6;
+    R7 = run.r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_81283A0 ── */
 /* sub_81283A0: Builds the battle-arena object array for the current encounter.
  * Reads the participant list, looks up each member's 4-byte descriptor in a
@@ -8420,6 +8490,65 @@ Next sub_8129C74(void) {
     chip_anim_result out = update_chip_animation(R5);
     R5 = out.r5;
     R6 = out.r6;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8129CB4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5; bool c, v; } call_sub_812B3E4_result_sub_8129CB4;
+/* register form: generated wrapper: sub_812B3E4 has no typed C interface yet */
+static inline call_sub_812B3E4_result_sub_8129CB4 call_sub_812B3E4_sub_8129CB4(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(sub_812B3E4);
+    return (call_sub_812B3E4_result_sub_8129CB4){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Release the slot table of one object. Each 4-byte table entry is a pointer whose
+ * top bit is a tag. If any slot's target record has a non-zero byte at +7, the object
+ * is busy and nothing changes. Otherwise the tags are cleared, the object's state is
+ * set to 8, the follow-up routine runs, and bit 0 of the object's flag byte at +0x1B
+ * is cleared. The caller's r4, r5 and r6 are restored on every path. */
+
+typedef struct { u32 r4, r5, r6; } SlotTableRegs;
+
+static SlotTableRegs release_object_slots(u32 saved_r4, u32 obj, u32 saved_r6) {
+    u32 limit = (u32)LD8(obj + 0x20) << 2;   /* slot count * 4 bytes */
+    u32 table = A_unk_20251A0;
+    u32 offset = 0;
+
+    /* Bail out if any slot's record is busy. The body runs at least once. */
+    do {
+        u32 record = LD32(table + offset) & 0x7FFFFFFF;
+        if (LD8(record + 7) != 0)
+            return (SlotTableRegs){ saved_r4, obj, saved_r6 };
+        offset += 4;
+    } while ((s32)offset < (s32)limit);
+
+    /* Clear the tag bit on every slot pointer. */
+    offset = 0;
+    do {
+        ST32(table + offset, LD32(table + offset) & 0x7FFFFFFF);
+        offset += 4;
+    } while ((s32)offset < (s32)limit);
+
+    ST8(obj + 3, 8);
+
+    {
+        call_sub_812B3E4_result_sub_8129CB4 res = call_sub_812B3E4_sub_8129CB4(table, obj);
+        /* Clear the busy bit of the object as returned by the callee. */
+        ST8(res.r5 + 0x1B, (u8)(LD8(res.r5 + 0x1B) & ~1u));
+    }
+
+    return (SlotTableRegs){ saved_r4, obj, saved_r6 };
+}
+
+/* sub_8129CB4(r4, r5, r6 as saved by the caller) -> r4 r5 r6 (unchanged) */
+Next sub_8129CB4(void) {
+    SlotTableRegs regs = release_object_slots(R4, R5, R6);
+    R4 = regs.r4;
+    R5 = regs.r5;
+    R6 = regs.r6;
     RETURN_TO_CALLER();
 }
 

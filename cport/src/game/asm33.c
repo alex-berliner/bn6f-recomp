@@ -1856,6 +1856,55 @@ Next sub_8123D54(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8123D70 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_sub_8123E08_result_sub_8123D70;
+/* register form: generated wrapper: sub_8123E08 has no typed C interface yet */
+static inline call_sub_8123E08_result_sub_8123D70 call_sub_8123E08_sub_8123D70(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8123E08);
+    return (call_sub_8123E08_result_sub_8123D70){ R0 };
+}
+
+/* register form: generated wrapper: sub_8123D98 has no typed C interface yet */
+static inline void call_sub_8123D98(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(sub_8123D98);
+}
+
+/* Table of two words at byte_8123D90, indexed by the result of sub_8123E08. */
+static u32 lookup_variant_word(u32 index) {
+    return LD32(A_byte_8123D90 + index * 4);
+}
+
+/* Calls sub_8123D98 with the looked-up word as r1. Returns r5 unchanged.
+ * r4 and r6 are set for the callee; the caller restores them (see sub_8123D70). */
+static u32 run_sub_8123D70(u32 r5) {
+    u32 index = call_sub_8123E08_sub_8123D70(r5).r0;
+    u32 word = lookup_variant_word(index);
+    call_sub_8123D98(0, word, 0x20, 0x12, A_byte_81233CC, r5, 0x40000000);
+    return r5;
+}
+
+/* sub_8123D70: r5 in, r5 out. Returns through lr.
+ * register form: the original's pop {r4-r7,pc} restores the r4 and r6 values it had on entry,
+ * which the sub_8123D98 call overwrote. r4 and r6 are preserved registers, not outputs, so the
+ * adapter saves them on entry and writes them back before returning. */
+Next sub_8123D70(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    R5 = run_sub_8123D70(R5);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8123D98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5, r6, r7; } call_sub_811FAF4_result;
@@ -5022,6 +5071,125 @@ Next menu_tickInput_81255F8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_stage2SubmenuHandleInput ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r10; } call_menu_confirmExitAndFade_812580C_result_sprite_stage2SubmenuHandleInput;
+/* register form: generated wrapper: menu_confirmExitAndFade_812580C has no typed C interface yet */
+static inline call_menu_confirmExitAndFade_812580C_result_sprite_stage2SubmenuHandleInput call_menu_confirmExitAndFade_812580C_sprite_stage2SubmenuHandleInput(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(menu_confirmExitAndFade_812580C);
+    return (call_menu_confirmExitAndFade_812580C_result_sprite_stage2SubmenuHandleInput){ R10 };
+}
+
+typedef struct { u32 r10; } call_playSoundEffect_7A_81258E8_result_sprite_stage2SubmenuHandleInput;
+/* register form: generated wrapper: playSoundEffect_7A_81258E8 has no typed C interface yet */
+static inline call_playSoundEffect_7A_81258E8_result_sprite_stage2SubmenuHandleInput call_playSoundEffect_7A_81258E8_sprite_stage2SubmenuHandleInput(u32 r2) {
+    R2 = r2;
+    GUEST_CALL(playSoundEffect_7A_81258E8);
+    return (call_playSoundEffect_7A_81258E8_result_sprite_stage2SubmenuHandleInput){ R10 };
+}
+
+typedef struct { u32 r5, r7, r9, r10, r12; } call_submenu_moveListCursor_result_sprite_stage2SubmenuHandleInput;
+/* register form: generated wrapper: submenu_moveListCursor has no typed C interface yet */
+static inline call_submenu_moveListCursor_result_sprite_stage2SubmenuHandleInput call_submenu_moveListCursor_sprite_stage2SubmenuHandleInput(u32 r0, u32 r1, u32 r2, u32 r5, u32 r8) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(submenu_moveListCursor);
+    return (call_submenu_moveListCursor_result_sprite_stage2SubmenuHandleInput){ R5, R7, R9, R10, R12 };
+}
+
+/* Joypad bits tested here */
+enum {
+    KEY_DPAD_RIGHT   = 0x10,
+    KEY_DPAD_LEFT    = 0x20,
+    KEY_DPAD_UP_DOWN = 0xC0,
+    KEY_SHOULDERS    = 0x300,   /* L and R */
+};
+
+/* Joypad struct halfwords: held keys at +0, and a third key set at +4 that drives menu navigation */
+#define JOYPAD_HELD_OFFSET 0
+#define JOYPAD_NAV_OFFSET  4
+
+/* Fields of this submenu's state */
+#define SUBMENU_STATE        0x02
+#define SUBMENU_SCROLL       0x26   /* scroll position used by the list cursor code */
+#define SUBMENU_LIST_SCROLL  0x60   /* scroll position of this list; 0 = nothing to move through */
+#define SUBMENU_RIGHT_CHOICE 0x64
+#define SUBMENU_CURSOR_MOVED 0x70
+
+/* Move the list cursor for the given keys and record the result.
+ * Returns the submenu state pointer as the cursor code leaves it. */
+static u32 move_list_cursor(u32 keys, u32 param, u32 menu) {
+    call_submenu_moveListCursor_result_sprite_stage2SubmenuHandleInput moved = call_submenu_moveListCursor_sprite_stage2SubmenuHandleInput(keys, 7, 0, menu, param);
+    ST32(moved.r5 + SUBMENU_CURSOR_MOVED, moved.r7);
+    return moved.r5;
+}
+
+/* Handle one frame of joypad input for the submenu:
+ * Start/B leaves, Right/Left switch state, L/R or Up/Down move through the list. */
+static void handle_submenu_input(u32 param, u32 r2, u32 menu, u32 toolkit) {
+    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+
+    if (LD16(joypad + oJoypad_Pressed) & (JOYPAD_START | JOYPAD_B)) {
+        call_menu_confirmExitAndFade_812580C_sprite_stage2SubmenuHandleInput(0x3C, r2, menu);
+        return;
+    }
+
+    u32 keys = LD16(joypad + JOYPAD_NAV_OFFSET);
+
+    if (keys & KEY_DPAD_RIGHT) {
+        if (LD32(menu + SUBMENU_RIGHT_CHOICE) == 0)
+            ST8(menu + SUBMENU_STATE, 0x48);
+        else
+            ST8(menu + SUBMENU_STATE, 0x1C);
+        call_playSoundEffect_7A_81258E8_sprite_stage2SubmenuHandleInput(r2);
+        return;
+    }
+
+    if (keys & KEY_DPAD_LEFT) {
+        ST8(menu + SUBMENU_STATE, 0x14);
+        call_playSoundEffect_7A_81258E8_sprite_stage2SubmenuHandleInput(r2);
+        return;
+    }
+
+    u32 list_scroll = LD32(menu + SUBMENU_LIST_SCROLL);
+    if (list_scroll == 0)
+        return;
+
+    /* Swap this list's scroll position into the field the cursor code works on */
+    u16 saved_scroll = LD16(menu + SUBMENU_SCROLL);
+    ST16(menu + SUBMENU_SCROLL, list_scroll);
+
+    keys = LD16(joypad + JOYPAD_NAV_OFFSET);
+    u32 held = LD16(joypad + JOYPAD_HELD_OFFSET);
+    if (keys & KEY_SHOULDERS) {
+        /* L/R take priority: drop Up/Down */
+        menu = move_list_cursor(keys & ~(u32)KEY_DPAD_UP_DOWN, param, menu);
+    } else if (!(held & KEY_SHOULDERS) && (keys & KEY_DPAD_UP_DOWN)) {
+        menu = move_list_cursor(keys, param, menu);
+    }
+
+    ST16(menu + SUBMENU_SCROLL, saved_scroll);
+}
+
+/* sprite_stage2SubmenuHandleInput(r0 = param, r2, r5 = submenu state, r10 = toolkit) -> r8 = param
+ * r4-r7 are preserved: the cursor code may change them, so they are restored here. */
+Next sprite_stage2SubmenuHandleInput(void) {
+    u32 param = R0, menu = R5, saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    handle_submenu_input(param, R2, menu, R10);
+    R8 = param;
+    R4 = saved_r4;
+    R5 = menu;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_input_tick_8125784 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r10; } call_menu_confirmExitAndFade_812580C_result;
@@ -5968,6 +6136,68 @@ Next battle_drawCustFolderSlots_8125D10(void) {
 
     /* register form: restore the entry values the original pops; r8, r9 and r3 keep the callees' results */
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, LR = saved_lr;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81261FC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_CopyHalfwords_result_sub_81261FC;
+/* register form: generated wrapper: CopyHalfwords has no typed C interface yet */
+static inline call_CopyHalfwords_result_sub_81261FC call_CopyHalfwords_sub_81261FC(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyHalfwords);
+    return (call_CopyHalfwords_result_sub_81261FC){ R2, R3 };
+}
+
+typedef struct { u32 r0, r4, r7; } call_memory_bcdConvert_result;
+/* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
+static inline call_memory_bcdConvert_result call_memory_bcdConvert(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(memory_bcdConvert);
+    return (call_memory_bcdConvert_result){ R0, R4, R7 };
+}
+
+/* sub_81261FC: 081261FC-0812625C THUMB, bn6f asm33.s:6357 */
+
+/* Copies the 0x54-halfword tile table to dest, then draws seven rows. Row i shows
+ * the BCD form of start_value + i + 1 as three digits, with leading zeros blanked.
+ * Each digit writes a tile at dest and the next tile 6 bytes further on, then dest
+ * advances 2 bytes per digit. A row ends 6 bytes past its last digit, so rows are
+ * 12 bytes apart. memory_bcdConvert returns r4 and r7 unchanged, so tile_base and
+ * dest stay in locals. The original pops the caller's r7 back on return, so this
+ * function hands saved_r7 back unchanged. */
+static u32 draw_bcd_rows(u32 start_value, u32 dest, u32 saved_r7) {
+    const u32 tile_base = 0xA202;
+
+    call_CopyHalfwords_sub_81261FC(A_byte_8124950, dest, 0x54);
+
+    for (u32 row = 0; row < 7; row++) {
+        call_memory_bcdConvert_result bcd = call_memory_bcdConvert(start_value + row + 1);
+        bool started = 0;   /* set once the first nonzero digit is seen */
+
+        /* Digits from high to low: bits 8-11, 4-7, 0-3. */
+        for (s32 shift = 8; shift >= 0; shift -= 4) {
+            u32 digit = (bcd.r0 >> shift) & 0xF;
+
+            /* Blank leading zeros; the last digit of an all-zero row is blank too. */
+            if (started || digit != 0) {
+                started = 1;
+                ST16(dest, tile_base + digit * 2);
+                ST16(dest + 6, tile_base + digit * 2 + 1);
+            }
+            dest += 2;
+        }
+        dest += 6;
+    }
+
+    return saved_r7;
+}
+
+/* sub_81261FC(r0 = start value, r1 = destination) -> r7 (unchanged) */
+Next sub_81261FC(void) {
+    R7 = draw_bcd_rows(R0, R1, R7);
     RETURN_TO_CALLER();
 }
 

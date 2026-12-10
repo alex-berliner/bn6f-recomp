@@ -3746,6 +3746,130 @@ Next chatbox_F5_mugshot(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_8041DF4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_chatbox_8041DF4;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_chatbox_8041DF4 call_PlaySoundEffect_chatbox_8041DF4(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_chatbox_8041DF4){ R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_sub_811FFC0_result;
+/* register form: generated wrapper: sub_811FFC0 has no typed C interface yet */
+static inline call_sub_811FFC0_result call_sub_811FFC0(void) {
+    GUEST_CALL(sub_811FFC0);
+    return (call_sub_811FFC0_result){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r6, r7; } call_GiveChips_result;
+/* register form: generated wrapper: GiveChips has no typed C interface yet */
+static inline call_GiveChips_result call_GiveChips(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(GiveChips);
+    return (call_GiveChips_result){ R1, R2, R3, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r7; } call_TakeChips_result;
+/* register form: generated wrapper: TakeChips has no typed C interface yet */
+static inline call_TakeChips_result call_TakeChips(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(TakeChips);
+    return (call_TakeChips_result){ R1, R2, R3, R7 };
+}
+
+typedef struct { u32 r2, r6, r7; } call_pack_setChipQuantity_result;
+/* register form: generated wrapper: pack_setChipQuantity has no typed C interface yet */
+static inline call_pack_setChipQuantity_result call_pack_setChipQuantity(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(pack_setChipQuantity);
+    return (call_pack_setChipQuantity_result){ R2, R6, R7 };
+}
+
+/* Chatbox script command: sub-commands 0x10..0x12 change the player's chips.
+ * Command layout: [0] opcode, [1] sub-command, [2..3] chip id (little endian),
+ * [4] chip code, [5] quantity. */
+enum {
+    CHIP_CMD_GIVE = 0x10,
+    CHIP_CMD_TAKE = 0x11,
+    CHIP_CMD_SET_QUANTITY = 0x12,
+};
+
+/* Script values meaning "use the chatbox's parameter instead". */
+#define CHIP_ID_FROM_PARAM   0xFFFF
+#define CHIP_CODE_FROM_PARAM 0xFF
+
+/* Read the unaligned 16-bit chip id stored in the command. */
+static u32 read_script_chip_id(u32 script) {
+    u32 low = LD8(script + 2);
+    u32 high = LD8(script + 3);
+    return low | (high << 8);
+}
+
+/* Run one chip command and return the script pointer just past it.
+ * sound_r2 is handed through to PlaySoundEffect. */
+static u32 run_chip_command(u32 command, u32 sound_r2, u32 script, u32 chatbox) {
+    switch (command) {
+    case CHIP_CMD_GIVE: {
+        call_PlaySoundEffect_result_chatbox_8041DF4 sound = call_PlaySoundEffect_chatbox_8041DF4(SOUND_UNK_73, sound_r2);
+
+        u32 chip_id = read_script_chip_id(sound.r4);
+        if (chip_id == CHIP_ID_FROM_PARAM)
+            chip_id = LD32(sound.r5 + oChatbox_ParamC);
+
+        u32 code = LD8(sound.r4 + 4);
+        if (code == CHIP_CODE_FROM_PARAM)
+            code = LD32(sound.r5 + oChatbox_TextParam4);
+
+        u32 quantity = LD8(sound.r4 + 5);
+        call_GiveChips(chip_id, code, quantity);
+        return script + 6;
+    }
+    case CHIP_CMD_TAKE: {
+        u32 chip_id = read_script_chip_id(script);
+        u32 code = LD8(script + 4);
+        u32 quantity = LD8(script + 5);
+        call_TakeChips(chip_id, code, quantity);
+        return script + 6;
+    }
+    case CHIP_CMD_SET_QUANTITY: {
+        call_PlaySoundEffect_result_chatbox_8041DF4 sound = call_PlaySoundEffect_chatbox_8041DF4(SOUND_UNK_73, sound_r2);
+
+        u32 chip_id = read_script_chip_id(sound.r4);
+        u32 code = LD8(sound.r4 + 4);
+        u32 quantity = LD8(sound.r4 + 5);
+        call_pack_setChipQuantity(chip_id, code, quantity);
+        return script + 6;
+    }
+    default: {
+        /* Any other sub-command is only two bytes long. */
+        call_PlaySoundEffect_chatbox_8041DF4(SOUND_UNK_73, sound_r2);
+        call_sub_811FFC0_result after = call_sub_811FFC0();
+        return after.r4 + 2;
+    }
+    }
+}
+
+/* chatbox_8041DF4(r0 = sub-command, r2, r4 = script pointer, r5 = chatbox)
+ * -> r0 = 1, r4 = next script command */
+/* register form: the return address is not in LR on entry. The script dispatcher
+ * pushed it on the stack, and this handler must pop it (SP + 4) and return there. */
+Next chatbox_8041DF4(void) {
+    R4 = run_chip_command(R0, R2, R4, R5);
+    R0 = 1;
+    LR = LD32(SP);
+    SP += 4;
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_F8_playeranimation ── */
 /* chatbox_F8_playeranimation (08041E80-08041EB0, THUMB, bn6f chatbox.s:4939)
  *

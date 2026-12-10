@@ -2234,6 +2234,96 @@ Next init_8013B4E(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8013D5E ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8013D5E;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8013D5E call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8013D5E(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8013D5E){ R0, R6 };
+}
+
+typedef struct { u32 r0, r2, r3, r7; } call_GetRNG_result_sub_8013D5E;
+/* register form: generated wrapper: GetRNG has no typed C interface yet */
+static inline call_GetRNG_result_sub_8013D5E call_GetRNG_sub_8013D5E(void) {
+    GUEST_CALL(GetRNG);
+    return (call_GetRNG_result_sub_8013D5E){ R0, R2, R3, R7 };
+}
+
+#define PICK_TABLE_SIZE 16
+#define SAVED_REGS_SIZE 20   /* r4-r7 and lr */
+
+/* Navi stat indices that set how many table slots each result gets */
+enum {
+    NAVI_STAT_PICK_1_SLOTS = 0x14,
+    NAVI_STAT_PICK_2_SLOTS = 0x15
+};
+
+/* Roll 0, 1 or 2 for a battle object's navi. Each point of the first stat gives
+ * result 1 one chance in 16, each point of the second does the same for result 2,
+ * and the remaining slots give 0.
+ *
+ * register form: the table is a stack buffer with no bounds check. Stats adding up
+ * to more than 16 overwrite the saved r4-r7 and return address just above it, and
+ * those overwritten values are what get restored. */
+static u32 roll_navi_stat_pick(u32 battle_object) {
+    u32 table;
+    u32 filled = 0;
+    s32 slots;
+    u32 pick;
+    u32 offset;
+
+    SP -= SAVED_REGS_SIZE;
+    ST32(SP, R4);
+    ST32(SP + 4, R5);
+    ST32(SP + 8, R6);
+    ST32(SP + 12, R7);
+    ST32(SP + 16, LR);
+
+    SP -= PICK_TABLE_SIZE;
+    table = SP;
+    for (offset = 0; offset < PICK_TABLE_SIZE; offset += 4)
+        ST32(table + offset, 0);
+
+    R4 = filled;
+    R7 = table;
+    slots = (s32)call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8013D5E(
+        NAVI_STAT_PICK_1_SLOTS, battle_object).r0;
+    for (; slots > 0; slots--) {
+        ST8(table + filled, 1);
+        filled++;
+    }
+
+    R4 = filled;
+    slots = (s32)call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8013D5E(
+        NAVI_STAT_PICK_2_SLOTS, battle_object).r0;
+    for (; slots > 0; slots--) {
+        ST8(table + filled, 2);
+        filled++;
+    }
+
+    R4 = filled;
+    pick = LD8(table + (call_GetRNG_sub_8013D5E().r0 & (PICK_TABLE_SIZE - 1)));
+
+    SP += PICK_TABLE_SIZE;
+    R4 = LD32(SP);
+    R5 = LD32(SP + 4);
+    R6 = LD32(SP + 8);
+    R7 = LD32(SP + 12);
+    LR = LD32(SP + 16);
+    SP += SAVED_REGS_SIZE;
+
+    return pick;
+}
+
+/* sub_8013D5E(r5 = battle object) -> r0 = 0, 1 or 2 */
+Next sub_8013D5E(void) {
+    R0 = roll_navi_stat_pick(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_naviAI_tick_8013DA0 ── */
 /* register form: calls battle_isPaused outside this file, which has no typed C interface yet */
 static bool is_battle_paused(void) {
