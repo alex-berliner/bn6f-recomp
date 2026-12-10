@@ -1932,9 +1932,6 @@ Next t4_0x11_80E19BC(void) {
  * state to CUR_STATE_UPDATE (4) so the state machine continues next frame.
  * Outputs: r0 = CUR_STATE_UPDATE (nz set by the mov), r1 = timer value,
  * r7 = timer table address. */
-#define oBattleObject_Param1 4
-#define oBattleObject_CurStateActionPhaseAndPhaseInitialized 8
-#define CUR_STATE_UPDATE 4
 
 Next battle_objectSetTimerFromParam1Table_80E19DC(void) {
     /* Lookup table of timer values indexed by Param1 (literal pool pointer). */
@@ -1950,10 +1947,6 @@ Next battle_objectSetTimerFromParam1Table_80E19DC(void) {
 
     RETURN_TO_CALLER();
 }
-
-#undef oBattleObject_Param1
-#undef oBattleObject_CurStateActionPhaseAndPhaseInitialized
-#undef CUR_STATE_UPDATE
 
 /* ── battleObject_runActionDispatcher_80E19F4 ── */
 /* Register form: calls a handler through its code address. The handler reads the
