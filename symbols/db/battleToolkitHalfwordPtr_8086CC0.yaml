@@ -1,0 +1,63 @@
+name: battleToolkitHalfwordPtr_8086CC0
+address: '0x08086CC0'
+kind: data
+status: probable
+summary: 'Proposed name: battleToolkitHalfwordPtr_8086CC0. Pointer to a table of 16-bit halfword entries.
+  The entry is picked by the byte at +0xC of the caller''s object, shifted left by 1, and the halfword
+  value is used by the flag routine.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dead_8086C18 loads a byte at offset 0xC of the toolkit object, doubles it, and uses it as an
+    index into the table loaded from off_8086CC0, reading a halfword.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8086CC0|battleToolkitHalfwordPtr_8086CC0'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from dead_8086C18; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The label is a single word pointing to byte_8086CC8, the table being indexed.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(off_8086CC0|battleToolkitHalfwordPtr_8086CC0)::' bn6f/data/dat21.s
+  result: 'definition and first lines: off_8086CC0:: / .word byte_8086CC8 / off_8086CC4:: / .word unk_2011A90
+    / byte_8086CC8::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dead_8086C18 loads a byte from offset 0xC, shifts it left by 1 (a stride of 2), then loads a
+    halfword from the table base plus that offset with ldrh, so each entry is 16 bits.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8086CC0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The loaded halfword is passed on as r2 and then added to r0 in the flag routine, which matches
+    the function summary of setting one story flag chosen by the byte.
+  refs:
+  - bn6f/data/dat21.s
+open_questions:
+- The meaning of the indexed halfword values is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename off_8086CC0 -> battleToolkitHalfwordPtr_8086CC0
+  where: bn6f ee0d79fa
+  tool: tools/rename_symbol.py
+previous_names:
+- off_8086CC0

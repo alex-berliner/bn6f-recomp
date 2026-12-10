@@ -2,17 +2,16 @@ name: chipIconGfx_872B314
 address: '0x0872B314'
 kind: data
 status: probable
-summary: 'Proposed name: chipIconGfx_872B314. Icon tile graphic for another chip record. Its bytes match
-  byte_872B294, so it is a duplicate icon copy at a separate address.'
+summary: 'Proposed name: chipIconGfx_872B314. Icon tile graphic for another chip record. Its bytes match byte_872B294,
+  so it is a duplicate icon copy at a separate address.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr in a chip record, so it is that chip's
-    menu icon.
+  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr in a chip record, so it is that chip's menu icon.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872B314|chipIconGfx_872B314' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872B314|chipIconGfx_872B314' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
@@ -21,12 +20,10 @@ evidence:
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(dword_872B314|chipIconGfx_872B314)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: dword_872B314:: / .word 0x99999999, 0x55555559, 0x44888859, 0x12448859,
-    0x1113 / .word 0x11114859, 0x41262459, 0x66621459, 0x99999999, 0x9555 / .word 0x95888844, 0x95884421
-    / .word 0x95843111'
+  result: 'definition and first lines: dword_872B314:: / .word 0x99999999, 0x55555559, 0x44888859, 0x12448859, 0x1113
+    / .word 0x11114859, 0x41262459, 0x66621459, 0x99999999, 0x9555 / .word 0x95888844, 0x95884421 / .word 0x95843111'
 open_questions:
-- Whether this copy is intentionally duplicated for a different chip or is only the same icon reused is
-  not shown.
+- Whether this copy is intentionally duplicated for a different chip or is only the same icon reused is not shown.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
 changes:
@@ -38,5 +35,9 @@ changes:
   what: rename dword_872B314 -> chipIconGfx_872B314
   where: bn6f 848b657f
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf433f3
+  tool: tools/symdoc.py
 previous_names:
 - dword_872B314

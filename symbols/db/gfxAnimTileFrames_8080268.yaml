@@ -1,0 +1,65 @@
+name: gfxAnimTileFrames_8080268
+address: '0x08080268'
+kind: data
+status: probable
+summary: 'Proposed name: gfxAnimTileFrames_8080268. Frame tile map of tile indices, used as the third
+  frame (delay 0x04) of battleBgGfxAnimScriptThree_8080178.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_8080178 uses this label as the frame list for gfx_anim_data_ptr entries, each paired with
+    a frame delay, which is the pattern of a tile animation frame sequence.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080268|gfxAnimTileFrames_8080268' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat20.s; referenced from off_8080178; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 64 bytes are 32 little-endian halfword values in a small range (0x00 to 0x2E), consistent
+    with tile index frames.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^(byte_8080268|gfxAnimTileFrames_8080268)::' bn6f/data/dat20.s
+  result: 'definition and first lines: byte_8080268:: / .byte 0x0, 0x0, 0x8, 0x0, 0x27, 0x0, 0x28, 0x0,
+    0x4, 0x0, 0x / .byte 0x0, 0x2B, 0x0, 0x4, 0x0, 0x8, 0x0, 0x2C, 0x0, 0x2D, 0 / .byte 0xC, 0x0, 0xD,
+    0x0, 0xD, 0x0, 0x27, 0x0, 0x28, 0x0, 0x / .byte 0x0, 0x2A, 0x0, 0x2B, 0x0, 0x2E, 0x0, 0x11, 0x0, 0x2C,'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleBgGfxAnimScriptThree_8080178 passes this label as a gfx_anim_data_ptr with delay 0x04,
+    after battleBgAnimFrameMapB_80801E8 and battleBgAnimFrameMapC_8080228. This matches a frame list driving
+    a background graphics animation.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080268' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat20.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: No loop bound or index scaling in the using function shows the 16-bit entry width. That width
+    comes from the definition only.
+  refs:
+  - bn6f/data/dat20.s
+open_questions:
+- Which battle background uses this set and which tiles the frames map to.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8080268 -> gfxAnimTileFrames_8080268
+  where: bn6f ee0d79fa
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8080268

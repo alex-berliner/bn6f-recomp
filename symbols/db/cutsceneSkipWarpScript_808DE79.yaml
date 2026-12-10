@@ -1,0 +1,60 @@
+name: cutsceneSkipWarpScript_808DE79
+address: '0x0808DE78'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneSkipWarpScript_808DE79. Cutscene body that the skip redirect script jumps
+  into when the player skips a cutscene. It fades the screen, sets EVENT_A15, warps to unk_808DED4 and
+  returns control to the player.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutsceneSkipRedirectScript_808DEAC sets the chatbox flags and then jumps to byte_808DE79, so
+    this is the script a skipped cutscene continues into.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808DE79|cutsceneSkipWarpScript_808DE79'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat24.s; referenced from cutsceneSkipRedirectScript_808DEAC;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body disables skip, fades the screen, sets EVENT_A15, issues a warp command and re-enables
+    player movement, which fits a scene that ends by moving the player.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^(byte_808DE79|cutsceneSkipWarpScript_808DE79)::' bn6f/data/dat24.s
+  result: 'definition and first lines: byte_808DE79:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_run_eStruct200a6a0_callback'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: cutsceneSkipRedirectScript_808DEAC sets the chatbox flags and then runs cs_jump with destination1=byte_808DE79.
+    This is the only use, and it is a jump into the script, which matches the proposed role. The fade,
+    flag, warp and control steps come from the label's definition, not from the use.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808DE79' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat24.s'
+open_questions:
+- The exact scene it ends is not shown, and the warp target unk_808DED4 is unnamed.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_808DE79 -> cutsceneSkipWarpScript_808DE79
+  where: bn6f ee0d79fa
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_808DE79

@@ -1,0 +1,65 @@
+name: musicSongTrackData_81BACBC
+address: '0x081BACBC'
+kind: data
+status: probable
+summary: 'Proposed name: musicSongTrackData_81BACBC. Command stream for the second track of a background
+  music song, referenced as the second track pointer in the song header at dword_81BACE0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BACE0 is a song header with a track count of 2 and lists this label as one of its track
+    pointers. That makes this label track data of a two-track song.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BACBC|musicSongTrackData_81BACBC' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BACE0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes use the same 0xB0 to 0xBF command bytes as byte_81BACA0 and end with 0xB1. The format
+    is consistent with a sound driver track stream.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81BACBC|musicSongTrackData_81BACBC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BACBC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x70, 0xBF, 0x / .byte 0xD3, 0x3C, 0x7F, 0x84, 0xBD, 0x1, 0xD3, 0x48, 0x84, 0 / .byte 0x4, 0x84, 0xB1
+    / byte_81BACD3::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BACE0 lists byte_81BACBC as the second of three track data pointers after the 0x800002
+    word, which matches the stated role.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BACBC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The 23 bytes are driver-style commands (0xBC, 0xBB, 0xBD, 0xBE, 0xBF, 0xD3, 0x7F, 0x84) ending
+    in 0xB1. The final 0xB1 has no operand byte here, unlike the 0xB1 0x00 ending in byte_81BACA0, so
+    the listing may be cut short or the terminator may differ.
+  refs:
+  - bn6f/data/dat37.s
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114225)
+  tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b10f9fca
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_81BACBC -> musicSongTrackData_81BACBC
+  where: bn6f ee0d79fa
+  tool: tools/rename_symbol.py
+open_questions:
+- Which instrument or track role this stream plays is unknown, and the opcode names are not verified.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_81BACBC

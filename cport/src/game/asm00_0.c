@@ -3214,10 +3214,10 @@ static inline call_CopyByEightWords_result_copyMemory_8001850 call_CopyByEightWo
 }
 
 /* copyMemory_8001850: copies two data blocks during init.
- * First, a large block from ROM (dword_86A5520) into VRAM at 0x0600D400.
+ * First, a large block from ROM (initCommonBgTileGfx_86A5520) into VRAM at 0x0600D400.
  * Second, a small block from ROM (chatboxPalette_86BEC80) into IWRAM buffer unk_3001B40. */
 void copy_init_data_blocks(void) {
-    call_CopyByEightWords_copyMemory_8001850(A_dword_86A5520, 0x0600D400, 0x800);
+    call_CopyByEightWords_copyMemory_8001850(A_initCommonBgTileGfx_86A5520, 0x0600D400, 0x800);
     call_CopyByEightWords_copyMemory_8001850(A_chatboxPalette_86BEC80, A_unk_3001B40, 0x20);
 }
 

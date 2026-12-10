@@ -1,0 +1,71 @@
+name: battleBgTileGfx_8617488
+address: '0x08617488'
+kind: data
+status: probable
+summary: 'Proposed name: battleBgTileGfx_8617488. A 4bpp battle background tile graphics block. The GFX
+  animation scripts copy 36 tiles from its index 0 into VRAM.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_8617488 sits at 0x08617488 in bn6f/data/dat38_60.s, 4416 bytes up to byte_86185C8; 206
+    x .word, 36 x .byte. Neighbours: byte_86172E4 (Proposed name: bgAnimSetCentralArea_86172E4. Per-background
+    data block) before, byte_86185C8 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^dword_8617488::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_8617488:: / .word 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
+    0xFFFF / .word 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFF / .word 0xFFFFFFFF, 0x6EFFFFFF,
+    0x456EFFFF, 0x4445DFFF, 0xF544 / .word 0x5FF5445F, 0x55FFFFFF, 0x125FF44F, 0x1125F44F, 0x1114'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 10 reference lines name it, from battleBgGfxAnimScript_807FB98, battleBgGfxAnimScriptTwo_807FE88,
+    battleBackgroundGfxAnimScript_80802A8, battleBgGfxAnimSet0_80805C0, battleBgGfxAnimSet1_8080AA0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8617488' bn6f | grep -v '// symdb:'
+  result: '12 lines in 7 files: bn6f/data/dat20.s, bn6f/data/dat38_60.s, bn6f/include/bytecode/gfx_anim_script.inc,
+    bn6f/maps/CentralArea/warps_gfx_anims.s, and 3 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Each script calls gfx_anim_4bit_tile_copy with gfx_src=dword_8617488, index 0 and num_tiles
+    0x24 (36 tiles), so the block is a 4bpp tile source.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8617488' bn6f | grep -v '// symdb:'
+  result: '12 lines in 7 files: bn6f/data/dat20.s, bn6f/data/dat38_60.s, bn6f/include/bytecode/gfx_anim_script.inc,
+    bn6f/maps/CentralArea/warps_gfx_anims.s, and 3 more'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The copy destination differs by use (unk_6000040 in the battle background scripts and unk_6008040
+    in the map warp scripts), but the source is the same block in every case.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: After the tile copy, each script reads separate frame map or tile sequence lists by pointer,
+    so those lists are not part of this block.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- What battleBgGfxAnimScript_807FB98, battleBgGfxAnimScriptTwo_807FE88, battleBackgroundGfxAnimScript_80802A8
+  do with it (element size and count, what each field means); reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_8617488 -> battleBgTileGfx_8617488
+  where: bn6f ee0d79fa
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_8617488

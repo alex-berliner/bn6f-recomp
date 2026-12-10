@@ -1,0 +1,71 @@
+name: musicSoundDataRecord_8156E50
+address: '0x08156E50'
+kind: data
+status: probable
+summary: 'Proposed name: musicSoundDataRecord_8156E50. A small 12-byte sound data record that a background
+  music song header points to as its sound data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81B85F8 is a music table song header that stores byte_8156E50 as its sound data pointer,
+    with byte_81B85E0 as the track stream.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156E50|musicSoundDataRecord_8156E50'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B85F8; line 1
+    is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D includes byte_8156E50 in its run of similar 12-byte records, next to its neighbours
+    byte_8156E44 and byte_8156E5C.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record is 0x01, 0x3C, 0x00, 0x00, 0x01, then zeros and 0x0F at offset 10. It differs from
+    byte_8156E44 only in the fifth byte, which suggests a per-track or per-variant index.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8156E50|musicSoundDataRecord_8156E50)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8156E50:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8156E5C:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8156E68::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: musicSongHeader_81B85F8 stores byte_8156E50 as its second word, the slot for sound data, which
+    matches the proposed meaning.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156E50' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: This record has the same shape as byte_8156E44 but its fifth byte is 0x01 instead of 0x02. No
+    loop or copy in the context gives an element size or count.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- It is unknown what the fifth byte selects, and whether the run in byte_8155E8D is a glyph table or a
+  sound table.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8156E50 -> musicSoundDataRecord_8156E50
+  where: bn6f ee0d79fa
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8156E50

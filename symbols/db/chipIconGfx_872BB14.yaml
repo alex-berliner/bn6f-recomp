@@ -2,17 +2,17 @@ name: chipIconGfx_872BB14
 address: '0x0872BB14'
 kind: data
 status: probable
-summary: 'Proposed name: chipIconGfx_872BB14. Small packed icon graphic for a chip, read as the chip_icon_ptr
-  of its ChipDataArr entry. Its bytes match byte_872BA14, so the same icon is likely reused.'
+summary: 'Proposed name: chipIconGfx_872BB14. Small packed icon graphic for a chip, read as the chip_icon_ptr of
+  its ChipDataArr entry. Its bytes match byte_872BA14, so the same icon is likely reused.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 stores this label as chip_icon_ptr, with chip_image_ptr byte_87197F4 and
-    chip_palette_ptr byte_8724DB4.
+  detail: ChipDataArr_8021DA8 stores this label as chip_icon_ptr, with chip_image_ptr byte_87197F4 and chip_palette_ptr
+    byte_8724DB4.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872BB14|chipIconGfx_872BB14' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872BB14|chipIconGfx_872BB14' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
@@ -21,9 +21,9 @@ evidence:
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_872BB14|chipIconGfx_872BB14)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_872BB14:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
-    0x55, 0x59 / .byte 0x22, 0x22, 0x22, 0x59, 0x22, 0x22, 0x62, 0x59, 0x22 / .byte 0x22, 0x62, 0x59,
-    0x22, 0x22, 0x62, 0x59, 0x22, 0x22 / .byte 0x62, 0x59, 0x22, 0x22, 0x62, 0x99, 0x99, 0x99, 0x99'
+  result: 'definition and first lines: byte_872BB14:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
+    / .byte 0x22, 0x22, 0x22, 0x59, 0x22, 0x22, 0x62, 0x59, 0x22 / .byte 0x22, 0x62, 0x59, 0x22, 0x22, 0x62, 0x59,
+    0x22, 0x22 / .byte 0x62, 0x59, 0x22, 0x22, 0x62, 0x99, 0x99, 0x99, 0x99'
 open_questions:
 - The exact icon size and bit depth are not confirmed.
 sources:
@@ -37,5 +37,9 @@ changes:
   what: rename byte_872BB14 -> chipIconGfx_872BB14
   where: bn6f 848b657f
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf433f3
+  tool: tools/symdoc.py
 previous_names:
 - byte_872BB14

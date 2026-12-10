@@ -1,0 +1,75 @@
+name: musicVoiceBlockD7_815733C
+address: '0x0815733C'
+kind: data
+status: probable
+summary: 'Proposed name: musicVoiceBlockD7_815733C. A 12-byte voice or instrument block that song header
+  0xD7 uses as its voice pointer, and that is also one entry of the indexed table at byte_8155E8D.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_815733C sits at 0x0815733C in bn6f/data/dat37.s, 12 bytes up to dword_8157348; 1 x .byte.
+    Neighbours: dword_8157330 before, dword_8157348 (Proposed name: libInfoGlyphRecord_8157348. One 12-byte
+    indexed record ) after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_815733C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815733C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / // symdb: Proposed name: libInfoGlyphRecord_8157348. One 12- / // symdb: hypothesis;
+    evidence and how to reproduce it: reco / dword_8157348::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from byte_8155E8D, dword_81B951C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815733C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_8155E8D lists this label between dword_8157330 and dword_8157348 as one of its consecutive
+    entries. dword_81B951C uses it as the second word of a 0x800001-tagged record.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes 0xC, 0x3C, zeros, and 0xF match the shape of the surrounding 12-byte records.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81B951C stores byte_815733C as the word after the 0x800001 marker, the slot the song header
+    uses for the voice or instrument block. So the record is read as the voice block for track 0xD7.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815733C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_8155E8D lists byte_815733C as one .word entry in its run of record addresses. The context
+    does not show a loop or index scaling that would give an element size.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The inline symdb note proposes the name libInfoGlyphRecord_8157348, but that name belongs to the neighbouring
+  label dword_8157348. This label's own role is not confirmed, and the note is not evidence for it.
+- What byte_8155E8D, dword_81B951C do with it (element size and count, what each field means); reading
+  their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_815733C -> musicVoiceBlockD7_815733C
+  where: bn6f ee0d79fa
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_815733C

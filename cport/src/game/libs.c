@@ -4231,7 +4231,7 @@ Next m4a_plyNote_applyPitchAndVolume_814F2F0(void) {
 /* battle_calcPanelScreenCoord_814F3A4 – packed-table interpolation lookup.
  *
  * mode (r0 byte) selects the table.
- *  Mode 4: clamp index to byte_81C0640 (simple 1-byte LUT).
+ *  Mode 4: clamp index to mplayNoteSimpleVolumeTable_81C0640 (simple 1-byte LUT).
  *  Other:  clamp index to 0x82, then interpolate between two adjacent
  *          entries of the packed table byte_81C05A4, whose low nibble
  *          indexes an s16 pool (mplayNotePitchBendPool_81C0628) and high nibble is an
@@ -4240,7 +4240,7 @@ Next m4a_plyNote_applyPitchAndVolume_814F2F0(void) {
 
 #define MODE_SIMPLE   4
 
-#define TABLE_SIMPLE  A_byte_81C0640   /* direct byte lookup   */
+#define TABLE_SIMPLE  A_mplayNoteSimpleVolumeTable_81C0640   /* direct byte lookup   */
 #define TABLE_PACKED  A_byte_81C05A4   /* packed entry table   */
 #define TABLE_S16     A_mplayNotePitchBendPool_81C0628   /* s16 value pool       */
 
