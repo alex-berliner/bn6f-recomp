@@ -492,8 +492,8 @@ def _record(pairs: list[tuple[str, str]]) -> tuple[bool, str]:
         args += ["--rename", o, n]
     r = sh(args, 7200)
     out = r.stdout
-    try:
-        report = json.loads(out[out.index("{"):])
+    try:   # "RUN finished:" then {"report": {"verdict": ..., "commit": ...}, ...}
+        report = json.loads(out[out.index("{"):]).get("report") or {}
     except ValueError:
         return False, f"no report (exit {r.returncode}): {(r.stderr or out)[-300:]}"
     if report.get("verdict") == "recorded and committed" and report.get("commit"):
@@ -536,6 +536,12 @@ def apply_renames() -> None:
         f.writelines(f"{o}\t{n}\n" for o, n in applied)
     with (NAMES_DIR / "failed.tsv").open("a") as f:
         f.writelines(f"{o}\t{n}\t{why}\n" for o, n, why in failed)
+    after_renames(applied)
+    say("names:", len(applied), "renamed,", len(failed), "failed")
+
+
+def after_renames(applied: list[tuple[str, str]]) -> None:
+    """What renames in bn6f leave to do here: results follow the names; golden and the symbol export re-recorded."""
     for o, n in applied:   # a function's results follow its name (install looks results up by name)
         if (OUT / o).is_dir() and not (OUT / n).exists():
             (OUT / o).rename(OUT / n)
@@ -562,7 +568,6 @@ def apply_renames() -> None:
         r = sh(["git", "commit", "-q", "-F", str(mf), "--"] + paths, 3600)
         if r.returncode:
             raise Stop("the golden/export commit failed:\n" + (r.stdout + r.stderr)[-1500:])
-    say("names:", len(applied), "renamed,", len(failed), "failed")
 
 
 def st_last_record() -> str:
