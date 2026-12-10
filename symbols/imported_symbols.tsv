@@ -177,7 +177,7 @@
 0x080010BE	thumb	SetCurPETNavi
 0x080010C6	thumb	writeCurPETNaviToS2001c04_Unk07_80010c6
 0x080010D4	thumb	GetMaxAndCurHPForCurPETNavi_80010D4
-0x080010EC	thumb	sub_80010EC
+0x080010EC	thumb	pet_clampNaviStatToCap_80010EC
 0x0800110A	thumb	sub_800110A
 0x08001154	thumb	sub_8001154
 0x08001158	thumb	scriptListRun_8001158
@@ -256,7 +256,7 @@
 0x08001C52	thumb	sub_8001C52
 0x08001C94	thumb	gfx_renderAnimTileSheet_8001C94
 0x08001CFC	thumb	buildGFXAnimFrame_8001CFC
-0x08001D64	thumb	sub_8001D64
+0x08001D64	thumb	gfx_copy32ByteBlock_8001D64
 0x08001D86	thumb	sub_8001D86
 0x08001EAE	thumb	sub_8001EAE
 0x08001ED0	thumb	sub_8001ED0
@@ -269,7 +269,7 @@
 0x08002338	thumb	sprite_setOrClearEventFlag
 0x08002354	thumb	LoadGFXAnims
 0x08002368	thumb	zeroFill_e20097A0
-0x08002378	thumb	sub_8002378
+0x08002378	thumb	palette_fillSoftwareSlot_8002378
 0x0800239A	thumb	Terminate_ePalette20097a0_Transform
 0x080023A8	thumb	palette_clearEPalette20097a0_80023A8
 0x080023B8	thumb	sprite_isPaletteActive
@@ -374,7 +374,7 @@
 0x08003320	thumb	object_spawnType1
 0x0800333C	thumb	sub_800333C
 0x08003358	thumb	object_spawnType3
-0x08003374	thumb	sub_8003374
+0x08003374	thumb	battleObject_spawnType3AndLink_8003374
 0x08003390	thumb	spawnBattleObjectType3
 0x080033AC	thumb	object_spawnType4
 0x080033C8	thumb	spawnBattleObject4
@@ -405,7 +405,7 @@
 0x08003940	thumb	endScenarioEffectMaybe_8003940
 0x08003962	thumb	scenario_initEffectState_8003962
 0x0800397A	thumb	sub_800397A
-0x08003984	thumb	sub_8003984
+0x08003984	thumb	pet_setEffectStateFlagIfActive_8003984
 0x0800399A	thumb	scenario_ClearEffectActiveFlag_800399A
 0x080039AA	thumb	scenario_runEffectStateJumptable_80039AA
 0x080039CC	thumb	Is_eScenarioEffectState2000780_Initialized
@@ -527,11 +527,11 @@
 0x0800630A	thumb	subsystem_triggerTransition_800630A
 0x08006330	thumb	screenFade_StopAndFreePalettes_8006330
 0x0800634C	thumb	screenFade_InitFadeBlock_800634C
-0x08006366	thumb	sub_8006366
+0x08006366	thumb	screenFade_advanceAndRepaint_8006366
 0x080063C0	thumb	sub_80063C0
 0x08006414	thumb	sprite_loadPalettes
 0x08006444	thumb	sub_8006444
-0x0800647C	thumb	sub_800647C
+0x0800647C	thumb	screenFade_stepGrayTwoSlots_800647C
 0x080064BE	thumb	fade_tick_80064BE
 0x08006518	thumb	e_stepColorCycle
 0x08006580	thumb	sub_8006580
@@ -613,7 +613,7 @@
 0x080079F0	thumb	battle_RevealFieldColumnsStep_80079F0
 0x08007A0C	thumb	battle_initEntry_8007A0C
 0x08007A44	thumb	battle_update_8007A44
-0x08007B80	thumb	sub_8007B80
+0x08007B80	thumb	battle_dispatchStateHandler_8007B80
 0x08007B9C	thumb	battle_runFrame_8007B9C
 0x08007BD0	thumb	battle_stateCountdownTick_8007BD0
 0x08007BF0	thumb	eStruct200BC30_dispatchJumpOffset00_8007BF0
@@ -638,7 +638,7 @@
 0x08008364	thumb	object_wait60FramesThenDispatchEvent
 0x0800838A	thumb	battle_showDamageTotalsPrompt
 0x080083E4	thumb	sub_80083E4
-0x0800840C	thumb	sub_800840C
+0x0800840C	thumb	battle_introControllerTick_800840C
 0x08008452	thumb	battle_stepIntroPhase
 0x08008492	thumb	battle_objAdvanceStateTimer_8008492
 0x080084C0	thumb	clearDword_203CA70Record_80084C0
@@ -702,7 +702,7 @@
 0x080092C0	thumb	battle_runState4CountdownOrAdvance_80092C0
 0x080092F0	thumb	battle_stateIntroEffectWait
 0x08009314	thumb	battle_phaseDelayToState8
-0x08009338	thumb	sub_8009338
+0x08009338	thumb	battle_endSequenceTickAndAdvance_8009338
 0x0800938A	thumb	battle_stepRunAndDecideResult_800938A
 0x0800945C	thumb	battle_DispatchStatePhase_800945C
 0x08009478	thumb	battle_waitLinkSync_8009478
@@ -710,7 +710,7 @@
 0x080094DA	thumb	battle_initFadeToBattleResult_80094DA
 0x0800951E	thumb	battle_tutFullSynchroTextStep
 0x08009552	thumb	battle_dadCybeastTutStep_8009552
-0x08009594	thumb	sub_8009594
+0x08009594	thumb	battle_playShukoTutorialThenAdvance_8009594
 0x080095C8	thumb	battle_stateNaviCommErrorMsg
 0x0800961C	thumb	sub_800961C
 0x08009658	thumb	battle_startBattleIntro
@@ -846,10 +846,10 @@
 0x0800AB70	thumb	zeroFill_800AB70
 0x0800AB7C	thumb	sub_800AB7C
 0x0800ABC6	thumb	sub_800ABC6
-0x0800AC20	thumb	sub_800AC20
+0x0800AC20	thumb	battle_computeBustingLevelScore_800AC20
 0x0800AE0C	thumb	battle_updatePhaseState_800AE0C
 0x0800AE44	thumb	battle_bumpTimerAndReloadSubcount_800AE44
-0x0800AE54	thumb	sub_800AE54
+0x0800AE54	thumb	battle_findStateEntryByTagBytes_800AE54
 0x0800AE90	thumb	sprite_queueHpGaugeEntry
 0x0800AEE8	thumb	handleVariableDamageChip_800AEE8
 0x0800AF34	thumb	battle_fillCustGauge
@@ -864,7 +864,7 @@
 0x0800B3A2	thumb	battle_backupStateForRestart_800B3A2
 0x0800B3D8	thumb	transferBattleHandNaviStats_800B3D8
 0x0800B428	thumb	sub_800B428
-0x0800B444	thumb	sub_800B444
+0x0800B444	thumb	battle_restoreLinkResultRecords_800B444
 0x0800B460	thumb	battle_resetLinkSyncFlags_800B460
 0x0800B46C	thumb	battle_doBothTrackedIdsMatch_800B46C
 0x0800B484	thumb	battle_sendLinkPacketF1RequestMode10
