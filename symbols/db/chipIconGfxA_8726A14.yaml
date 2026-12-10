@@ -1,0 +1,41 @@
+name: chipIconGfxA_8726A14
+address: '0x08726A14'
+kind: data
+status: probable
+summary: 'Proposed name: chipIconGfxA_8726A14. Packed 4bpp icon pixel data for one chip in the chip data
+  table. Its pointer is stored as the chip icon in the chip entry.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 stores this address in the chip_icon_ptr field of one chip entry, next to
+    the chip image and palette pointers for that chip.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8726A14|chipIconGfxA_8726A14' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 56 bytes are 32-bit words of nibble-packed pixel rows made of repeated 8, 9, 5 and 1 nibbles,
+    which fits small 4bpp icon art.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(dword_8726A14|chipIconGfxA_8726A14)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: dword_8726A14:: / .word 0x99999999 / .word 0x55555559 / .word 0x88888859,
+    0x88888859, 0x88868859, 0x88866859, 0x8886 / .word 0x68866659, 0x99999999, 0x95555555'
+open_questions:
+- Exact icon size and whether the icon is drawn with a separate palette is not confirmed from the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename dword_8726A14 -> chipIconGfxA_8726A14
+  where: bn6f 848b657f
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_8726A14

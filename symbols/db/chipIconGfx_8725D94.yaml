@@ -1,0 +1,41 @@
+name: chipIconGfx_8725D94
+address: '0x08725D94'
+kind: data
+status: probable
+summary: 'Proposed name: chipIconGfx_8725D94. Small 20-byte icon bitmap used as the chip icon for one
+  ChipDataArr entry.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr in the entry at ChipDataArr.s:340, with
+    battleChipImageGfx_86F70B4 as its image pointer.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725D94|chipIconGfx_8725D94' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Same 20-byte row and filler layout as the neighbouring chip icon blocks.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8725D94|chipIconGfx_8725D94)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8725D94:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x38, 0x88, 0x88, 0x59, 0x83, 0x88, 0x88, 0x59, 0x68 / .byte 0x86, 0x68, 0x59,
+    0x68, 0x86, 0x68, 0x59, 0x88, 0x88 / .byte 0x88, 0x59, 0x68, 0x86, 0x48, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- Exact pixel layout and the chip it belongs to.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8725D94 -> chipIconGfx_8725D94
+  where: bn6f 848b657f
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8725D94

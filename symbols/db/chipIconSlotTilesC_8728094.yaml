@@ -1,0 +1,43 @@
+name: chipIconSlotTilesC_8728094
+address: '0x08728094'
+kind: data
+status: probable
+summary: 'Proposed name: chipIconSlotTilesC_8728094. Small 4bpp icon tile graphic for one chip, used as
+  its chip icon image; a third variant in the same icon set as the neighbouring chip icons.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 stores this label as chip_icon_ptr for a chip entry alongside chip_image_ptr
+    and chip_palette_ptr, so it holds the icon for that chip.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8728094|chipIconSlotTilesC_8728094' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 20 bytes repeat the same framing as the other two icon blocks, with a distinct central pattern,
+    so it is a variant in one icon series.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8728094|chipIconSlotTilesC_8728094)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8728094:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x33, 0x33, 0x43, 0x59, 0x33 / .byte 0x33, 0x14, 0x59,
+    0x88, 0x48, 0x11, 0x59, 0x33, 0x24 / .byte 0x11, 0x59, 0x88, 0x14, 0x11, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- The meaning of the varying central rows and the exact tile dimensions are not established from this
+  context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename byte_8728094 -> chipIconSlotTilesC_8728094
+  where: bn6f 848b657f
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8728094
