@@ -19855,6 +19855,74 @@ Next battle_spawnObject7BAndInit_80D4B44(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_spawnAnimFrameEffect ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_battle_spawnAnimFrameEffect;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_battle_spawnAnimFrameEffect call_sprite_getFrameParameters_battle_spawnAnimFrameEffect(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_battle_spawnAnimFrameEffect){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_spawn_t1_0x0_EffectObject_result_battle_spawnAnimFrameEffect;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result_battle_spawnAnimFrameEffect call_spawn_t1_0x0_EffectObject_battle_spawnAnimFrameEffect(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result_battle_spawnAnimFrameEffect){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    FRAME_FLAG_SPAWN_EFFECT = 0x80,   /* bit of the frame parameters that triggers the effect */
+    FRAME_EFFECT_HEIGHT = 0x100000,   /* 16 pixels above the object (16.16 fixed point) */
+    FRAME_EFFECT_PARAM = 0x14,        /* r4 argument of the spawned effect */
+    PHASE_AFTER_EFFECT = 0xC,
+};
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 flag_value;   /* value the N/Z flags reflect on return */
+} FrameEffectResult;
+
+/* When the object's current animation frame has bit 7 set, spawn an effect
+ * object above it and advance the object to its next phase. */
+static FrameEffectResult spawn_anim_frame_effect(u32 obj) {
+    FrameEffectResult result;
+    u32 frame_params = call_sprite_getFrameParameters_battle_spawnAnimFrameEffect(obj).r0;
+
+    result.flag_value = frame_params & FRAME_FLAG_SPAWN_EFFECT;
+    if (result.flag_value == 0) {
+        result.r0 = frame_params;
+        result.r1 = FRAME_FLAG_SPAWN_EFFECT;
+        return result;
+    }
+
+    u32 x = LD32(obj + oBattleObject_X);
+    u32 y = LD32(obj + oBattleObject_Y);
+    u32 z = LD32(obj + oBattleObject_Z);
+    result.r1 = call_spawn_t1_0x0_EffectObject_battle_spawnAnimFrameEffect(x, y, z + FRAME_EFFECT_HEIGHT,
+                                               FRAME_EFFECT_PARAM).r1;
+
+    ST8(obj + oBattleObject_CurPhase, PHASE_AFTER_EFFECT);
+    result.r0 = PHASE_AFTER_EFFECT;
+    result.flag_value = PHASE_AFTER_EFFECT;
+    return result;
+}
+
+/* battle_spawnAnimFrameEffect(r5 = battle object); r2-r7, C and V are as the last callee left them */
+Next battle_spawnAnimFrameEffect(void) {
+    FrameEffectResult result = spawn_anim_frame_effect(R5);
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_NZ(result.flag_value);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_clearExtraSelfRef ── */
 /* Clear the reference to this object held in the word its ExtraVars field points to.
  * The word is left alone if it refers to something else. */
@@ -22278,6 +22346,36 @@ Next ai_handleHitInterrupt(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_setVictoryAction ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_battle_setVictoryAction;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_battle_setVictoryAction call_battle_isBattleOver_battle_setVictoryAction(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_battle_setVictoryAction){ R0, R1, R3 };
+}
+
+/* CurAction value a battle object switches to when the battle has been won */
+#define BATTLE_OBJECT_ACTION_VICTORY 2
+
+/* Once the battle is over, move the object to its victory action and restart
+ * that action's phase. Always returns 0, which is what the original leaves in r0. */
+static u32 set_victory_action_if_battle_over(u32 object) {
+    if (call_battle_isBattleOver_battle_setVictoryAction().r0 != 0) {
+        ST8(object + oBattleObject_CurAction, BATTLE_OBJECT_ACTION_VICTORY);
+        /* clears both CurPhase and PhaseInitialized */
+        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    }
+    return 0;
+}
+
+/* battle_setVictoryAction(r5 = battle object) -> r0 = 0, Z set */
+Next battle_setVictoryAction(void) {
+    R0 = set_victory_action_if_battle_over(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_initObject_80DA834 ── */
 struct U32Pair { u32 first, second; };
 
@@ -22829,6 +22927,22 @@ static u32 panel_flag_check_by_alliance(u32 panelX, u32 panelY, u32 battleObject
 /* battle_panelFlagCheckByAlliance(r0 = panel X, r1 = panel Y, r5 = battle object) -> r0 */
 Next battle_panelFlagCheckByAlliance(void) {
     R0 = panel_flag_check_by_alliance(R0, R1, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_sinkObjectByParam2 ── */
+/* Sink a battle object by (Param2 + 1) units per call: both its Z and Y
+ * positions (high halfwords) are lowered by that amount, wrapping at 16 bits. */
+static void sink_object_by_param2(u32 object) {
+    u32 amount = LD8(object + oBattleObject_Param2) + 1;
+
+    ST16(object + oBattleObject_Z16, LD16(object + oBattleObject_Z16) - amount);
+    ST16(object + oBattleObject_Y16, LD16(object + oBattleObject_Y16) - amount);
+}
+
+/* battle_sinkObjectByParam2(r5 = battle object) */
+Next battle_sinkObjectByParam2(void) {
+    sink_object_by_param2(R5);
     RETURN_TO_CALLER();
 }
 

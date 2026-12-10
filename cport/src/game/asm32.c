@@ -9024,6 +9024,26 @@ Next battle_pickAllianceParamPanel(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_setStaminaDamageDisablerFromAiVersion ── */
+/* Look up the stamina damage counter disabler for the object's AI version and
+ * store it on the battle object. Returns the stored value. */
+static u32 set_stamina_damage_disabler(u32 object) {
+    u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
+    u32 version = LD8(ai_data + oAIData_Version_16);
+    u32 disabler = LD8(A_byte_8114758 + version);
+
+    ST16(object + oBattleObject_StaminaDamageCounterDisabler, disabler);
+    return disabler;
+}
+
+/* battle_setStaminaDamageDisablerFromAiVersion(r5 = battle object)
+ *   -> r0 = disabler value, r1 = address of the per-version table */
+Next battle_setStaminaDamageDisablerFromAiVersion(void) {
+    R0 = set_stamina_damage_disabler(R5);
+    R1 = A_byte_8114758;
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_attackStepDispatch_81151A0 ── */
 /* AI attack step dispatcher.
  *

@@ -1415,6 +1415,85 @@ Next hideSummonsWhenBlind_80181F6(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_shakeRenderCoords ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6; bool v; } call_hideSummonsWhenBlind_80181F6_result_battle_shakeRenderCoords;
+/* register form: generated wrapper: hideSummonsWhenBlind_80181F6 has no typed C interface yet */
+static inline call_hideSummonsWhenBlind_80181F6_result_battle_shakeRenderCoords call_hideSummonsWhenBlind_80181F6_battle_shakeRenderCoords(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(hideSummonsWhenBlind_80181F6);
+    return (call_hideSummonsWhenBlind_80181F6_result_battle_shakeRenderCoords){ R2, R4, R5, R6, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4; } call_AddRandomVarianceToTwoCoords_result;
+/* register form: generated wrapper: AddRandomVarianceToTwoCoords has no typed C interface yet */
+static inline call_AddRandomVarianceToTwoCoords_result call_AddRandomVarianceToTwoCoords(u32 r0, u32 r1, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R3 = r3;
+    GUEST_CALL(AddRandomVarianceToTwoCoords);
+    return (call_AddRandomVarianceToTwoCoords_result){ R1, R2, R3, R4 };
+}
+
+/* Halfword in the collision data that, while nonzero, keeps restarting the shake. */
+#define COLLISION_SHAKE_TRIGGER 0x80
+
+enum {
+    SHAKE_DURATION = 30,        /* frames the shake lasts after the last trigger */
+    SHAKE_VARIANCE = 3,         /* strength of the random offset */
+    SHAKE_PREVENT_ANIM = 4      /* PreventAnim value set when the position is saved */
+};
+
+/* Shake a battle object's render position for a short time after it is triggered.
+ * The object's resting X/Z are saved first (X in the ChipID field), jittered
+ * while the timer runs, and restored once it reaches zero.
+ * Returns what the original leaves in r1: the jittered X coordinate while
+ * shaking, otherwise the collision data's trigger value. */
+static u32 shake_render_coords(u32 obj) {
+    call_hideSummonsWhenBlind_80181F6_battle_shakeRenderCoords(obj);
+
+    if (LD8(obj + oBattleObject_PreventAnim) == 0) {
+        /* remember the resting position */
+        ST16(obj + oBattleObject_ChipID, LD16(obj + oBattleObject_X16));
+        ST16(obj + oBattleObject_Z16Save, LD16(obj + oBattleObject_Z16));
+        ST8(obj + oBattleObject_WobbleOrEffectTimer, 0);
+        ST8(obj + oBattleObject_PreventAnim, SHAKE_PREVENT_ANIM);
+    }
+
+    u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
+    u32 trigger = LD16(collision + COLLISION_SHAKE_TRIGGER);
+    if (trigger != 0)
+        ST8(obj + oBattleObject_WobbleOrEffectTimer, SHAKE_DURATION);
+
+    u32 timer = LD8(obj + oBattleObject_WobbleOrEffectTimer);
+    if (timer == 0) {
+        /* done: put the object back where it was */
+        ST16(obj + oBattleObject_X16, LD16(obj + oBattleObject_ChipID));
+        ST16(obj + oBattleObject_Z16, LD16(obj + oBattleObject_Z16Save));
+        return trigger;
+    }
+
+    ST8(obj + oBattleObject_WobbleOrEffectTimer, timer - 1);
+
+    /* jitter around the saved X/Z (16.16 fixed point); Y is left as it is */
+    u32 saved_x = (u32)LD16(obj + oBattleObject_ChipID) << 16;
+    u32 y = LD32(obj + oBattleObject_Y);
+    u32 saved_z = (u32)LD16(obj + oBattleObject_Z16Save) << 16;
+    call_AddRandomVarianceToTwoCoords_result jittered =
+        call_AddRandomVarianceToTwoCoords(SHAKE_VARIANCE, saved_x, saved_z);
+
+    ST32(obj + oBattleObject_X, jittered.r1);
+    ST32(obj + oBattleObject_Y, y);
+    ST32(obj + oBattleObject_Z, jittered.r3);
+    return jittered.r1;
+}
+
+/* battle_shakeRenderCoords(r5 = battle object) -> r1 (r4, r5 as left by the callees) */
+Next battle_shakeRenderCoords(void) {
+    R1 = shake_render_coords(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── GetVerActorTyAndAIIdx_80182B4 ── */
 /* GetVerActorTyAndAIIdx_80182B4:
  *   input:  r0 = enemy index (u16)

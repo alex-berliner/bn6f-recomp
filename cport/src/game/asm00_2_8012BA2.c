@@ -249,6 +249,62 @@ Next battle_beastPwrAtkHitEnemies(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_sortPanelCoords ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_sortThreeEntries_result;
+/* register form: generated wrapper: sortThreeEntries has no typed C interface yet */
+static inline call_sortThreeEntries_result call_sortThreeEntries(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(sortThreeEntries);
+    return (call_sortThreeEntries_result){ R3 };
+}
+
+/* Pack the panel position of each of `count` battle objects into a byte list
+ * (Y in the high nibble, X in the low one), pad the list to three entries and
+ * sort it. `objects` points to an array of battle object pointers. */
+static void sort_panel_coords(u32 coords, u32 count, u32 r5, u32 objects) {
+    u32 out = coords;
+    u32 remaining = count;
+
+    ST32(coords, 0);
+    do {
+        u32 object = LD32(objects);
+        u32 panelX = LD8(object + oBattleObject_PanelX);
+        u32 panelY = LD8(object + oBattleObject_PanelY);
+        ST8(out, panelX | (panelY << 4));
+        out++;
+        objects += 4;
+        remaining--;
+    } while (remaining != 0);
+
+    /* Step back to the start of the list, repeating the last entry into any unused slots */
+    if (count == 3) {
+        out -= 3;
+    } else if (count == 2) {
+        out -= 2;
+        u32 last = LD8(out + 1);
+        ST8(out + 2, last);
+    } else {
+        out -= 1;
+        u32 last = LD8(out);
+        ST8(out + 1, last);
+        ST8(out + 2, last);
+    }
+
+    call_sortThreeEntries(r5, out);
+}
+
+/* battle_sortPanelCoords(r0 = coord buffer, r4 = object count, r5, r6 = object pointer list)
+ * -> r3 (0, or whatever sortThreeEntries leaves there); r5, r6 and r7 unchanged */
+Next battle_sortPanelCoords(void) {
+    u32 savedR7 = R7;
+    R3 = 0; /* the original's loop counter has run down to 0 when the sort starts */
+    sort_panel_coords(R0, R4, R5, R6);
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_updateNaviAIJoypad_8012DFC ── */
 /* Register offsets in the per-navi joypad table (stride 8, based at dword_2036820). */
 #define NAVI_JOYPAD_STRIDE  8
@@ -3975,6 +4031,38 @@ static void nullsub_6_body(void) {
 /* inputs: lr; outputs: none */
 Next nullsub_6(void) {
     nullsub_6_body();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_setPoisonDamagePerTick ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6; } call_battle_setPlayerNaviStatsField0E_8015BEC_result_battle_setPoisonDamagePerTick;
+/* register form: generated wrapper: battle_setPlayerNaviStatsField0E_8015BEC has no typed C interface yet */
+static inline call_battle_setPlayerNaviStatsField0E_8015BEC_result_battle_setPoisonDamagePerTick call_battle_setPlayerNaviStatsField0E_8015BEC_battle_setPoisonDamagePerTick(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_setPlayerNaviStatsField0E_8015BEC);
+    return (call_battle_setPlayerNaviStatsField0E_8015BEC_result_battle_setPoisonDamagePerTick){ R4, R5, R6 };
+}
+
+/* Value stored as the battle object's poison damage per tick (0x3C0 = 960). */
+#define POISON_DAMAGE_PER_TICK 0x3C0
+
+/* Set the object's poison damage per tick, then clear field 0x0E of the
+ * navi stats for the object's side. */
+static void set_poison_damage_per_tick(u32 battle_object) {
+    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+
+    ST16(ai_data + oAIData_PoisonDamagePerTick, POISON_DAMAGE_PER_TICK);
+
+    /* r4-r6 are left as the callee returns them */
+    call_battle_setPlayerNaviStatsField0E_8015BEC_battle_setPoisonDamagePerTick(
+        LD8(battle_object + oBattleObject_Alliance), 0);
+}
+
+/* battle_setPoisonDamagePerTick(r5 = battle object) */
+Next battle_setPoisonDamagePerTick(void) {
+    set_poison_damage_per_tick(R5);
     RETURN_TO_CALLER();
 }
 
