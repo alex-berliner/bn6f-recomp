@@ -1,9 +1,9 @@
 name: dword_86CA10C
 address: '0x086CA10C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: gfxTransferTileBlockB_86CA10C. Second tile graphics block sent by the per-frame
-  GFX queue, placed at background VRAM 0x600D340 with size 0xB40 after the first block.'
+status: probable
+summary: 'Proposed name: gfxTransferTileBlockB_86CA10C. Source tile graphics data (packed 4bpp rows) for
+  a per-frame VRAM transfer of 0xB40 bytes to background VRAM 0x600D340.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -24,6 +24,21 @@ evidence:
   reproduce: grep -n -A8 -E '^(dword_86CA10C|gfxTransferTileBlockB_86CA10C)::' bn6f/data/dat38_70.s
   result: 'definition and first lines: dword_86CA10C:: / .word 0x0 / .word 0x11111100, 0x22222100, 0x22222100,
     0x22222100, 0x2222 / .word 0x22222100, 0x22222100, 0x0 / .word 0x11111111'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The reference passes the label between the pairs 0x600D000/0x340 and 0x600D340/0xB40. The label's
+    size of 2880 bytes equals 0xB40, so it is most likely the source for the 0xB40 transfer to 0x600D340,
+    which starts where the 0x340 transfer ends.
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86CA10C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat38_70.s'
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114225)
+  tool: tools/name_data.py promote
 open_questions:
 - Which screen or sprite set owns this block is not stated in the context.
 sources:

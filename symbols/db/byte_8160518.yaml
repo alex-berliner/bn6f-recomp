@@ -2,20 +2,18 @@ name: byte_8160518
 address: '0x08160518'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Short 12-byte binary blob with no readable structure in the context. Its
-  only reference is a pointer word inside the data record at byte_81C4FE0, which also stores that record''s
-  own address.'
+summary: 'Unidentified data: Short 12-byte binary blob with no readable structure in the context. Its only reference
+  is a pointer word inside the data record at byte_81C4FE0, which also stores that record''s own address.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160518 sits at 0x08160518 in bn6f/data/dat37.s, 12 bytes up to byte_8160524; 2 x .byte.
-    Neighbours: byte_816050C before, byte_8160524 after.'
+  detail: 'byte_8160518 sits at 0x08160518 in bn6f/data/dat37.s, 12 bytes up to byte_8160524; 2 x .byte. Neighbours:
+    byte_816050C before, byte_8160524 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160518::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160518:: / .byte 0xB, 0x12, 0xE6, 0x18, 0x26, 0x47, 0x33,
-    0x43, 0xF3 / .byte 0x4, 0xAF, 0xDE / byte_8160524:: / .byte 0xE4, 0xF1, 0xA, 0x0, 0x24, 0xFA, 0x0,
-    0xB, 0x17, 0x29'
+  result: 'definition and first lines: byte_8160518:: / .byte 0xB, 0x12, 0xE6, 0x18, 0x26, 0x47, 0x33, 0x43, 0xF3
+    / .byte 0x4, 0xAF, 0xDE / byte_8160524:: / .byte 0xE4, 0xF1, 0xA, 0x0, 0x24, 0xFA, 0x0, 0xB, 0x17, 0x29'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4FE0.
@@ -23,8 +21,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C4FE0 holds a .word pointing to byte_8160518, followed by .word byte_81C4FE0, so the
-    record pairs this blob with its own address, matching the other two records in this series.
+  detail: byte_81C4FE0 holds a .word pointing to byte_8160518, followed by .word byte_81C4FE0, so the record pairs
+    this blob with its own address, matching the other two records in this series.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
@@ -34,7 +32,12 @@ evidence:
   - bn6f/data/dat37.s
 open_questions:
 - What the blob encodes and which code consumes the record at byte_81C4FE0.
-- What byte_81C4FE0 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C4FE0 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

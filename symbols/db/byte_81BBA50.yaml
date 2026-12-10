@@ -1,10 +1,9 @@
 name: byte_81BBA50
 address: '0x081BBA50'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicSongTrackData_81BBA50. Command stream for a second song track, pointed to
-  by the song header dword_81BBA60. It uses the same control-code pattern as the other track and ends
-  with 0xB1.'
+status: probable
+summary: 'Proposed name: musicSongTrackData_81BBA50. Track data block for a second song. Its address is
+  stored as a word in the song header dword_81BBA60, and its bytes form a command stream ending in 0xB1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -24,6 +23,21 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_81BBA50|musicSongTrackData_81BBA50)::' bn6f/data/dat37.s
   result: 'definition and first lines: byte_81BBA50:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
     0x40, 0xBE, 0x / .byte 0xDE, 0x3B, 0x7F, 0x8F, 0xB1, 0x0 / dword_81BBA60:: / .word 0x800001'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BBA60 stores the address of byte_81BBA50 as its third word, matching the track data
+    pointer slot in the header description. No code in the context reads or indexes the bytes, so no element
+    size or count is shown.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BBA50' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114225)
+  tool: tools/name_data.py promote
 open_questions:
 - Which song this track belongs to, and what the 0xDE and 0x8F commands do, are not shown in the context.
 sources:

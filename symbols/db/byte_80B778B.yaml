@@ -2,7 +2,7 @@ name: byte_80B778B
 address: '0x080B778A'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateEntry_80B778B_80B778B. A third battle end record in the battle end state
+summary: 'Proposed name: battleTerminateEntry_80B778B. A third battle end record in the battle end state
   list at byte_80B72F8. Holds a short block of settings bytes ending in 0xF0.'
 evidence:
 - method: caller-analysis

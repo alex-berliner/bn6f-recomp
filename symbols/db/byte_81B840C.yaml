@@ -1,8 +1,9 @@
 name: byte_81B840C
 address: '0x081B840C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicSequenceTrack_81B840C. Single track command stream used by the music entry 0x6D.'
+status: probable
+summary: 'Proposed name: musicSequenceTrack_81B840C. Single track command stream of music entry 0x6D,
+  referenced as the one track pointer in its song header.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -21,6 +22,14 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_81B840C|musicSequenceTrack_81B840C)::' bn6f/data/dat37.s
   result: 'definition and first lines: byte_81B840C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
     0x / .byte 0xDD, 0x3C, 0x7F, 0x8E, 0xB1, 0x0 / dword_81B841C:: / .word 0xA00001'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: musicSongHeader_81B841C stores byte_81B840C as the last word, after a flag word (0xA00001) and
+    a voice table pointer (dword_8156D9C). That matches one track stream pointing to the track data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B840C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
 open_questions:
 - The exact commands and the instrument it plays are not known.
 sources:
@@ -30,3 +39,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

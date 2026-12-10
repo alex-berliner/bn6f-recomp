@@ -1,10 +1,9 @@
 name: byte_81B9A64
 address: '0x081B9A64'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicTrackDataF2_81B9A64. Sequencer command stream for one music track of the
-  song whose header is dword_81B9A74. It has the same command style as the F1 track, with a different
-  volume and note group.'
+status: probable
+summary: 'Proposed name: musicTrackDataF2_81B9A64. Sequencer track data for the song whose header is dword_81B9A74
+  (music table entry 0xF2).'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -24,6 +23,21 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_81B9A64|musicTrackDataF2_81B9A64)::' bn6f/data/dat37.s
   result: 'definition and first lines: byte_81B9A64:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
     0x40, 0xBE, 0x / .byte 0xDE, 0x41, 0x7F, 0x8F, 0xB1, 0x0 / dword_81B9A74:: / .word 0x800001'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81B9A74 stores byte_81B9A64 as the third word of its song header, which is the track pointer
+    slot. The label is used only as a pointer target, so the stream is read as track data through that
+    header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9A64' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114225)
+  tool: tools/name_data.py promote
 open_questions:
 - The table index of dword_81B9A74 is not shown in the context, so the F2 name is inferred from the table
   order.

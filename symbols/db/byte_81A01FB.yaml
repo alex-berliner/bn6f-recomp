@@ -1,9 +1,9 @@
 name: byte_81A01FB
 address: '0x081A01FA'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicTrackSequence_81A01FB. Command stream for one music track of a song, read by the sound
-  driver.'
+status: probable
+summary: 'Proposed name: musicTrackSequence_81A01FB. Command stream for one music track of a song, pointed
+  to by the third track entry of musicSongTrackTable_81A0280.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,6 +24,14 @@ evidence:
   result: 'definition and first lines: byte_81A01FB:: / .byte 0xBC, 0x0, 0xBD, 0x1E, 0x81, 0xBE, 0x4B, 0x81, 0xBF
     / .byte 0x40, 0x81, 0xC0, 0x40, 0xAF, 0x81, 0xB0, 0xB0, 0xB0 / .byte 0x8C, 0xAC, 0xB0, 0xB0, 0xB0, 0xB0, 0xB0,
     0xB0, 0xB0 / .byte 0x8C, 0xBD, 0x2E, 0xBF, 0x14, 0xE7, 0x3E, 0x64, 0x98'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: musicSongTrackTable_81A0280 stores this label as a .word track pointer, next to musicTrackSequenceData_819F787
+    and musicSongTrackData_819FC9E. The table uses it as the sequence data of one track of the song.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A01FB' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
 open_questions:
 - Which track and instrument this stream drives, and the exact opcode meanings, are not shown in the context.
 sources:
@@ -33,3 +41,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

@@ -2,19 +2,18 @@ name: byte_81603EC
 address: '0x081603EC'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 24-byte blob of high-entropy data, probably a compressed or encoded payload.
-  It is referenced by one record in the table at byte_81C4AD1, where it is the first pointer in the entry.'
+summary: 'Unidentified data: A 24-byte blob of high-entropy data, probably a compressed or encoded payload. It is
+  referenced by one record in the table at byte_81C4AD1, where it is the first pointer in the entry.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81603EC sits at 0x081603EC in bn6f/data/dat37.s, 24 bytes up to byte_8160404; 3 x .byte.
-    Neighbours: byte_81603E0 before, byte_8160404 after.'
+  detail: 'byte_81603EC sits at 0x081603EC in bn6f/data/dat37.s, 24 bytes up to byte_8160404; 3 x .byte. Neighbours:
+    byte_81603E0 before, byte_8160404 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81603EC::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81603EC:: / .byte 0x4C, 0xF5, 0xC, 0xCC, 0x2D, 0x51, 0x2E,
-    0xEC, 0xEE / .byte 0xD9, 0x3, 0x61, 0x76, 0x34, 0xCE, 0x9C, 0xD5, 0xFB / .byte 0x25, 0x37, 0xF9, 0x4,
-    0x10, 0xF7 / byte_8160404::'
+  result: 'definition and first lines: byte_81603EC:: / .byte 0x4C, 0xF5, 0xC, 0xCC, 0x2D, 0x51, 0x2E, 0xEC, 0xEE
+    / .byte 0xD9, 0x3, 0x61, 0x76, 0x34, 0xCE, 0x9C, 0xD5, 0xFB / .byte 0x25, 0x37, 0xF9, 0x4, 0x10, 0xF7 / byte_8160404::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4AD1.
@@ -22,21 +21,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 24 bytes show no text, repeated pattern, or obvious field layout, which suggests compressed
-    or encrypted content rather than a plain table.
+  detail: The 24 bytes show no text, repeated pattern, or obvious field layout, which suggests compressed or encrypted
+    content rather than a plain table.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It appears once, as the first .word in a record inside byte_81C4AD1, followed by pointers to
-    byte_81C4AB4 and byte_81C4AD1. The record looks like a data descriptor pairing this blob with neighbouring
-    data.
+  detail: It appears once, as the first .word in a record inside byte_81C4AD1, followed by pointers to byte_81C4AB4
+    and byte_81C4AD1. The record looks like a data descriptor pairing this blob with neighbouring data.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What the blob contains and what consumes the record is not shown in the context. Whether it is compressed,
-  and what game data it decodes to, is unknown.
-- What byte_81C4AD1 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What the blob contains and what consumes the record is not shown in the context. Whether it is compressed, and
+  what game data it decodes to, is unknown.
+- What byte_81C4AD1 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

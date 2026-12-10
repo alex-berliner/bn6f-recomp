@@ -1,9 +1,9 @@
 name: byte_807FB18
 address: '0x0807FB18'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleBgAnimFrameMapB_807FB18. Frame tile map for the second frame of the battle background
-  animation, listing 16-bit tile indices.'
+status: probable
+summary: 'Proposed name: battleBgAnimFrameMapB_807FB18. Second animation frame tile map for a battle background,
+  used as frame 2 by battleBgGfxAnimScript_807FAC0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -23,6 +23,21 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_807FB18|battleBgAnimFrameMapB_807FB18)::' bn6f/data/dat20.s
   result: 'definition and first lines: byte_807FB18:: / .byte 0xF, 0x0, 0x10, 0x0, 0x11, 0x0, 0x3, 0x0, 0x12, 0x0,
     0 / .byte 0x0, 0x14, 0x0, 0x15, 0x0, 0x13, 0x0, 0x13, 0x0, 0x16, / .byte 0x17, 0x0, 0x18, 0x0, 0x19, 0x0 / byte_807FB38::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleBgGfxAnimScript_807FAC0 passes byte_807FB18 as the second gfx_anim_data_ptr with delay
+    0x0C, between byte_807FAF8 (delay 0x8C) and byte_807FB38 (delay 0x04). This matches a second frame
+    map.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807FB18' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat20.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The using function does not show the element width or index scaling, so the 16-bit tile index
+    reading is taken from the data layout only.
+  refs:
+  - bn6f/data/dat20.s
 open_questions:
 - Exact frame meaning and which graphic tiles the indices select are not shown.
 sources:
@@ -32,3 +47,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote

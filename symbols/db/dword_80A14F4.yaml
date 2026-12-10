@@ -1,9 +1,9 @@
 name: dword_80A14F4
 address: '0x080A14F4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: internetMysteryMapEntryPair_80A14F4. Zero-terminated list of two entries from an Internet
-  mystery map group, each a header word followed by two pointers.'
+status: probable
+summary: 'Proposed name: internetMysteryMapEntryPair_80A14F4. A zero-terminated list of two entries from
+  an Internet mystery map group. Each entry is a header word followed by two pointers.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -23,6 +23,14 @@ evidence:
   reproduce: grep -n -A8 -E '^(dword_80A14F4|internetMysteryMapEntryPair_80A14F4)::' bn6f/data/dat28.s
   result: 'definition and first lines: dword_80A14F4:: / .word 0x161E0001 / .word byte_80A1510 / .word byte_80A1528
     / .word 0x161F0001'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: internetMysteryMapGroupMaps_80A10A8 stores the address of dword_80A14F4 as one of its map record
+    pointers. The definition has 7 words, matching two 3-word entries and a zero terminator.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A14F4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s'
 open_questions:
 - The exact meaning of the 0x161E0001 and 0x161F0001 header words is unknown, and it is not confirmed that the pointers
   are map records.
@@ -33,3 +41,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote

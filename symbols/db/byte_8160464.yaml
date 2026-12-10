@@ -2,19 +2,18 @@ name: byte_8160464
 address: '0x08160464'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 9-byte blob of unidentified data. It is pointed to by a record in byte_81C4CAC,
-  next to a pointer to that record, so it is probably the payload of a small structured entry in dat37.'
+summary: 'Unidentified data: A 9-byte blob of unidentified data. It is pointed to by a record in byte_81C4CAC, next
+  to a pointer to that record, so it is probably the payload of a small structured entry in dat37.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160464 sits at 0x08160464 in bn6f/data/dat37.s, 12 bytes up to byte_8160470; 2 x .byte.
-    Neighbours: byte_8160458 before, byte_8160470 after.'
+  detail: 'byte_8160464 sits at 0x08160464 in bn6f/data/dat37.s, 12 bytes up to byte_8160470; 2 x .byte. Neighbours:
+    byte_8160458 before, byte_8160470 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160464::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160464:: / .byte 0x28, 0xEF, 0x6, 0x11, 0x1A, 0x14, 0x44,
-    0x37, 0x2C / .byte 0xF5, 0x1A, 0xBB / byte_8160470:: / .byte 0x13, 0xFA, 0x31, 0x3B, 0xFD, 0x6, 0xBB,
-    0x11, 0xE9'
+  result: 'definition and first lines: byte_8160464:: / .byte 0x28, 0xEF, 0x6, 0x11, 0x1A, 0x14, 0x44, 0x37, 0x2C
+    / .byte 0xF5, 0x1A, 0xBB / byte_8160470:: / .byte 0x13, 0xFA, 0x31, 0x3B, 0xFD, 0x6, 0xBB, 0x11, 0xE9'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4CAC.
@@ -22,19 +21,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C4CAC has a .word byte_8160464 entry alongside .word byte_81C4CAC, so this blob is referenced
-    from a data record, not from code.
+  detail: byte_81C4CAC has a .word byte_8160464 entry alongside .word byte_81C4CAC, so this blob is referenced from
+    a data record, not from code.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 9 bytes look irregular, with no clear text, pointer or repeating pattern, so the format
-    is not visible from the bytes alone.
+  detail: The 9 bytes look irregular, with no clear text, pointer or repeating pattern, so the format is not visible
+    from the bytes alone.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - What record format byte_81C4CAC uses, and what kind of data this payload holds.
-- What byte_81C4CAC do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C4CAC do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

@@ -1,10 +1,9 @@
 name: byte_87F96D4
 address: '0x087F96D4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: paletteAnimBlackFrame_87F96D4. A 32-byte palette animation frame made entirely
-  of zero bytes, so all 16 colours are black. It starts the second palette animation sequence with a long
-  hold.'
+status: probable
+summary: 'Proposed name: paletteAnimBlackFrame_87F96D4. A 32-byte all-zero palette animation frame, so
+  every colour is black. It opens the second palette sequence with a long 0x24-tick hold.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -28,6 +27,21 @@ evidence:
     0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / // symdb: Proposed
     name: paletteAnimCycleFrame_87F96F4. One  / // symdb: hypothesis; evidence and how to reproduce it:
     reco'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The table off_802F490 copies 0x20 bytes per frame (gfx_anim_pal_copy dest=byte_3001B00 size=0x20)
+    and lists this label first with delay=0x24, followed by delay=0x07 frames. The label's content is
+    32 zero bytes.
+  refs:
+  - bn6f/data/dat38_99.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F96D4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_99.s'
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114225)
+  tool: tools/name_data.py promote
 open_questions:
 - Whether the all-black frame is a fade-out, a blanking pause, or part of a looping colour cycle, which
   the sibling sequence suggests.

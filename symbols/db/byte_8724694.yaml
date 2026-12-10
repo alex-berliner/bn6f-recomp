@@ -2,7 +2,7 @@ name: byte_8724694
 address: '0x08724694'
 kind: data
 status: probable
-summary: 'Proposed name: chipPaletteData_8724694_8724694. Palette colors for one chip, pointed to by the
+summary: 'Proposed name: chipPaletteData_8724694. Palette colors for one chip, pointed to by the
   chip_palette_ptr field of the chip data table entry.'
 evidence:
 - method: caller-analysis

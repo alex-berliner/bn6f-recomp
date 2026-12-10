@@ -2,7 +2,7 @@ name: dword_8617488
 address: '0x08617488'
 kind: data
 status: probable
-summary: 'Proposed name: battleBgTileGfx_8617488_8617488. A 4bpp battle background tile graphics block.
+summary: 'Proposed name: battleBgTileGfx_8617488. A 4bpp battle background tile graphics block.
   The GFX animation scripts copy 36 tiles from its index 0 into VRAM.'
 evidence:
 - method: data-inspection

@@ -2,19 +2,18 @@ name: byte_8160470
 address: '0x08160470'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 24-byte blob of unidentified data. It is pointed to by a record in byte_81C4D69
-  along with the neighbouring table pointers, so it is probably the payload of one dat37 entry.'
+summary: 'Unidentified data: A 24-byte blob of unidentified data. It is pointed to by a record in byte_81C4D69 along
+  with the neighbouring table pointers, so it is probably the payload of one dat37 entry.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160470 sits at 0x08160470 in bn6f/data/dat37.s, 24 bytes up to byte_8160488; 3 x .byte.
-    Neighbours: byte_8160464 before, byte_8160488 after.'
+  detail: 'byte_8160470 sits at 0x08160470 in bn6f/data/dat37.s, 24 bytes up to byte_8160488; 3 x .byte. Neighbours:
+    byte_8160464 before, byte_8160488 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160470::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160470:: / .byte 0x13, 0xFA, 0x31, 0x3B, 0xFD, 0x6, 0xBB,
-    0x11, 0xE9 / .byte 0x28, 0x7, 0x32, 0xDE, 0xFA, 0xC0, 0xCA, 0x10, 0xFC / .byte 0x7E, 0xE4, 0xD6, 0x9B,
-    0xD2, 0xF8 / byte_8160488::'
+  result: 'definition and first lines: byte_8160470:: / .byte 0x13, 0xFA, 0x31, 0x3B, 0xFD, 0x6, 0xBB, 0x11, 0xE9
+    / .byte 0x28, 0x7, 0x32, 0xDE, 0xFA, 0xC0, 0xCA, 0x10, 0xFC / .byte 0x7E, 0xE4, 0xD6, 0x9B, 0xD2, 0xF8 / byte_8160488::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4D69.
@@ -22,19 +21,23 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C4D69 has .word byte_8160470 together with .word byte_81C4D00 and .word byte_81C4D69,
-    so the blob sits inside a data-driven record list.
+  detail: byte_81C4D69 has .word byte_8160470 together with .word byte_81C4D00 and .word byte_81C4D69, so the blob
+    sits inside a data-driven record list.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 24 bytes have no obvious text, pointer or table structure, and may be compressed or packed
-    data.
+  detail: The 24 bytes have no obvious text, pointer or table structure, and may be compressed or packed data.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - What the record in byte_81C4D69 describes, and whether this blob is compressed or raw.
-- What byte_81C4D69 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C4D69 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

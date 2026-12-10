@@ -1,9 +1,9 @@
 name: byte_86BFBA0
 address: '0x086BFBA0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: chatboxScriptGfxTiles_86BFBA0. Block of 4-bit tile graphics (20 tiles) copied
-  to VRAM by the chatbox script runner, used for chatbox-related screen graphics.'
+status: probable
+summary: 'Proposed name: chatboxScriptGfxTiles_86BFBA0. A 640-byte graphics block that the chatbox script
+  runner sends to VRAM at 0x600DC80 in a 0x280-byte transfer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -26,6 +26,20 @@ evidence:
     0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
     0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0xBB, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
     0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: chatbox_runScript_803FDA4 loads byte_86BFBA0 into r0 as the source, 0x600DC80 into r1 as the
+    destination, and 0x280 into r2 as the length. The 0x280 length matches the 640-byte size of the label.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86BFBA0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_60.s'
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114225)
+  tool: tools/name_data.py promote
 open_questions:
 - The exact on-screen use (window frame, border or icon set) is not shown by the single caller. The name
   is based on the chatbox caller only.

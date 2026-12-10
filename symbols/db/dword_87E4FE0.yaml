@@ -2,7 +2,7 @@ name: dword_87E4FE0
 address: '0x087E4FE0'
 kind: data
 status: probable
-summary: 'Proposed name: sharedLoadTable_87E4FE0_87E4FE0. A data block whose address is passed to the
+summary: 'Proposed name: sharedLoadTable_87E4FE0. A data block whose address is passed to the
   shared asset loader, paired with a RAM buffer (unk_30019A0) and a 0x40 size. Its internal layout is
   not shown by the uses.'
 evidence:

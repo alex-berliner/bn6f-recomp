@@ -2,7 +2,7 @@ name: dword_81BC3A8
 address: '0x081BC3A8'
 kind: data
 status: probable
-summary: 'Proposed name: musicSongHeader_81BC3A8_81BC3A8. Song header for one background music entry:
+summary: 'Proposed name: musicSongHeader_81BC3A8. Song header for one background music entry:
   a track count word, a voice group pointer, and a pointer to the track stream at byte_81BC398.'
 evidence:
 - method: caller-analysis

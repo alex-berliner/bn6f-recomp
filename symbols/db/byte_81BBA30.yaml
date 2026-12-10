@@ -1,9 +1,10 @@
 name: byte_81BBA30
 address: '0x081BBA30'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicSongTrackData_81BBA30. Command stream for one song track, pointed to by
-  the song header dword_81BBA44. It holds sound-driver commands ending in a 0xB1 marker.'
+status: probable
+summary: 'Proposed name: musicSongTrackData_81BBA30. Track data block for one song. Its address is stored
+  as a word in the song header dword_81BBA44, and its bytes form a sound-driver command stream ending
+  in 0xB1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -25,6 +26,21 @@ evidence:
   result: 'definition and first lines: byte_81BBA30:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
     0x40, 0xBE, 0x / .byte 0xD1, 0x3C, 0x7F, 0x82, 0xDB, 0x3E, 0x8C, 0xB1, 0x0, 0 / dword_81BBA44:: /
     .word 0x800001'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BBA44 stores the address of byte_81BBA30 as its third word, in the position the header
+    description gives to the track data pointer. Nothing in the context reads the bytes or indexes them,
+    so no element size or count can be derived.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BBA30' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114225)
+  tool: tools/name_data.py promote
 open_questions:
 - The exact command set of the sound driver is not in the context, so the per-command meanings and the
   track's instrument mapping are unknown.

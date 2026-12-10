@@ -1,9 +1,9 @@
 name: byte_8196631
 address: '0x08196630'
 kind: data
-status: hypothesis
-summary: 'Proposed name: bgmSongTrack4_8196631. Fourth and short music track sequence of a song, listed in the song''s
-  track table.'
+status: probable
+summary: 'Proposed name: bgmSongTrack4_8196631. Fourth track sequence of a song, short at about 25 bytes,
+  listed fourth in the song''s track pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -22,6 +22,15 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_8196631|bgmSongTrack4_8196631)::' bn6f/data/dat37.s
   result: 'definition and first lines: byte_8196631:: / .byte 0xBC, 0x0, 0xBD, 0x0, 0x82, 0xBE, 0x44, 0x81, 0xBF,
     0x / .byte 0x81, 0xC0, 0x40, 0xA3, 0xD2, 0x2A, 0x48, 0x8C, 0x2A,  / .byte 0x8C, 0xD5, 0x2E, 0x48, 0x8C / byte_819664A::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: musicSongTrackPointers_819693C stores the address of byte_8196631 as the fourth .word entry
+    of the track pointer table. The function only takes the address, so it confirms the track role. The
+    short length comes from the definition size of about 25 bytes.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8196631' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
 open_questions:
 - Whether this is a short accompaniment track or a fragment reused by other tracks is not shown.
 sources:
@@ -31,3 +40,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

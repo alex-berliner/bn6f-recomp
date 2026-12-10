@@ -1,9 +1,9 @@
 name: dword_80A1290
 address: '0x080A1290'
 kind: data
-status: hypothesis
-summary: 'Proposed name: internetMysteryMapRecord_80A1290. One map record of an Internet mystery data map group,
-  holding a header word and pointers to two sub-entries.'
+status: probable
+summary: 'Proposed name: internetMysteryMapRecord_80A1290. One map record of the Internet mystery map
+  table, with a header word (0x160C0001) and pointers to two sub-entries, ended by a zero word.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -23,6 +23,14 @@ evidence:
   reproduce: grep -n -A8 -E '^(dword_80A1290|internetMysteryMapRecord_80A1290)::' bn6f/data/dat28.s
   result: 'definition and first lines: dword_80A1290:: / .word 0x160C0001 / .word byte_80A12A0 / .word byte_80A12AC
     / .word 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: internetMysteryMapGroupMaps_80A10A8 lists dword_80A1290 as one of its pointer entries to map
+    records, which matches the proposed meaning. No loop bound or index scaling for this record is shown.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A1290' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s'
 open_questions:
 - What the 0x160C0001 header word encodes, and what the two pointed-to blocks control in the game.
 sources:
@@ -32,3 +40,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote

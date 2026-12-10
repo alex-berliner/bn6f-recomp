@@ -1,8 +1,8 @@
 name: byte_819687E
 address: '0x0819687E'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicSongTrackData_819687E. Sequence data for one track of a song, the last track listed
+status: probable
+summary: 'Proposed name: musicSongTrackData_819687E. Sequence data for one track of a song, the last entry
   in the song''s track pointer table.'
 evidence:
 - method: caller-analysis
@@ -24,6 +24,20 @@ evidence:
   result: 'definition and first lines: byte_819687E:: / .byte 0xBC, 0x0, 0xBD, 0x31, 0x81, 0xBE, 0x44, 0x81, 0xBF
     / .byte 0x40, 0x81, 0xC0, 0x40, 0xA3, 0xBF, 0x14, 0x81, 0xBD / .byte 0x31, 0xFF, 0x3B, 0x48, 0x9C, 0xA3, 0x83,
     0xBF, 0x64 / .byte 0x81, 0xFF, 0x3D, 0x9C, 0xA3, 0x83, 0xBF, 0x14, 0x81'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: musicSongTrackPointers_819693C stores this label as a word, and it is the last of the four listed
+    entries in its track pointer table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819687E' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The context shows no indexing, loop bound or copy length for this label, so its element size
+    and count are not known from the uses.
+  refs:
+  - bn6f/data/dat37.s
 open_questions:
 - The command set is not documented in the context, so the exact effects of each byte are unknown.
 sources:
@@ -33,3 +47,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

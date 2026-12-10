@@ -1,9 +1,9 @@
 name: byte_81A5CD8
 address: '0x081A5CD8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: bgmTrackStartData_81A5CD8. Music track entry that begins with channel setup bytes and is
-  listed in a track pointer table.'
+status: probable
+summary: 'Proposed name: bgmTrackStartData_81A5CD8. A music track stream for a background music song,
+  starting with channel setup bytes, listed in a song''s track pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,6 +24,14 @@ evidence:
   result: 'definition and first lines: byte_81A5CD8:: / .byte 0xBC, 0x0, 0xBD, 0x0, 0x82, 0xBE, 0x44, 0x81, 0xBF,
     0x / .byte 0x81, 0xC0, 0x40, 0x88, 0xE5, 0x31, 0x48, 0x98, 0xD2,  / .byte 0x8C, 0x2A, 0x34, 0x8C, 0x2A, 0x48,
     0x86, 0x2A, 0x34,  / .byte 0xD2, 0x86, 0xD2, 0x86, 0x2A, 0x48, 0x8C, 0xD5, 0x2E, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: musicSongHeader_81A6500 stores byte_81A5CD8 as a .word pointer in its six-track list, between
+    byte_81A5AA8 and byte_81A6293. The use matches the current entry's music track meaning.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A5CD8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
 open_questions:
 - Which song the table belongs to, and what the table is named in game terms, is not shown.
 sources:
@@ -33,3 +41,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

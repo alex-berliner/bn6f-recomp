@@ -2,20 +2,19 @@ name: byte_8160548
 address: '0x08160548'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 24-byte binary blob with no readable text or pointers. It is referenced
-  once from a data table in dat37.s, so it is probably an encoded or compressed data chunk, but nothing
-  in the context shows what reads it.'
+summary: 'Unidentified data: A 24-byte binary blob with no readable text or pointers. It is referenced once from
+  a data table in dat37.s, so it is probably an encoded or compressed data chunk, but nothing in the context shows
+  what reads it.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160548 sits at 0x08160548 in bn6f/data/dat37.s, 24 bytes up to byte_8160560; 3 x .byte.
-    Neighbours: byte_816053C before, byte_8160560 after.'
+  detail: 'byte_8160548 sits at 0x08160548 in bn6f/data/dat37.s, 24 bytes up to byte_8160560; 3 x .byte. Neighbours:
+    byte_816053C before, byte_8160560 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160548::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160548:: / .byte 0xDB, 0x28, 0x31, 0x18, 0xC, 0xD1, 0xEB,
-    0xF3, 0x0, 0x / .byte 0x7, 0x1B, 0xE0, 0xCE, 0xED, 0xD0, 0xE8, 0xAE, 0xF9, 0 / .byte 0x2, 0x21, 0xDA,
-    0xD0 / byte_8160560::'
+  result: 'definition and first lines: byte_8160548:: / .byte 0xDB, 0x28, 0x31, 0x18, 0xC, 0xD1, 0xEB, 0xF3, 0x0,
+    0x / .byte 0x7, 0x1B, 0xE0, 0xCE, 0xED, 0xD0, 0xE8, 0xAE, 0xF9, 0 / .byte 0x2, 0x21, 0xDA, 0xD0 / byte_8160560::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C50F0.
@@ -23,20 +22,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 24 bytes look like high-entropy binary with no ASCII text and no embedded pointers, which
-    fits compressed or encoded data rather than a plain table.
+  detail: The 24 bytes look like high-entropy binary with no ASCII text and no embedded pointers, which fits compressed
+    or encoded data rather than a plain table.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is a word in the data block byte_81C50F0, paired with a self-address word
-    and a 0x80 marker. The referencing block is data, not code, so the reader is not visible here.
+  detail: The only reference is a word in the data block byte_81C50F0, paired with a self-address word and a 0x80
+    marker. The referencing block is data, not code, so the reader is not visible here.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What format the blob uses and which routine decodes it, since the context shows only the data table
-  that points to it.
-- What byte_81C50F0 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What format the blob uses and which routine decodes it, since the context shows only the data table that points
+  to it.
+- What byte_81C50F0 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

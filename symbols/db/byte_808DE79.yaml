@@ -1,9 +1,10 @@
 name: byte_808DE79
 address: '0x0808DE78'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneSkipWarpScript_808DE79. Cutscene body that the skip redirect jumps into. It fades
-  the screen, sets EVENT_A15, runs a warp to unk_808DED4 and restores control to the player.'
+status: probable
+summary: 'Proposed name: cutsceneSkipWarpScript_808DE79. Cutscene body that the skip redirect script jumps
+  into when the player skips a cutscene. It fades the screen, sets EVENT_A15, warps to unk_808DED4 and
+  returns control to the player.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,6 +25,15 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_808DE79|cutsceneSkipWarpScript_808DE79)::' bn6f/data/dat24.s
   result: 'definition and first lines: byte_808DE79:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
     byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_run_eStruct200a6a0_callback'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: cutsceneSkipRedirectScript_808DEAC sets the chatbox flags and then runs cs_jump with destination1=byte_808DE79.
+    This is the only use, and it is a jump into the script, which matches the proposed role. The fade,
+    flag, warp and control steps come from the label's definition, not from the use.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808DE79' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat24.s'
 open_questions:
 - The exact scene it ends is not shown, and the warp target unk_808DED4 is unnamed.
 sources:
@@ -33,3 +43,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

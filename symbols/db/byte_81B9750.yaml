@@ -1,9 +1,9 @@
 name: byte_81B9750
 address: '0x081B9750'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicTrackData_81B9750. Command stream for one music track, used by the song
-  header dword_81B9770. It ends with a 0xB1 end marker.'
+status: probable
+summary: 'Proposed name: musicTrackData_81B9750. Music track command stream (32 bytes, ends with 0xB1)
+  used as the track stream of song header dword_81B9770.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -23,6 +23,20 @@ evidence:
   result: 'definition and first lines: byte_81B9750:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
     0x40, 0xBE, 0x / .byte 0xEA, 0x2F, 0x7F, 0x9B, 0x83, 0xD3, 0x2F, 0x60, 0x84,  / .byte 0x40, 0x84,
     0x2F, 0x20, 0x84, 0x2F, 0x10, 0x84, 0xB1,  / .byte 0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81B9770 stores byte_81B9750 as a .word pointer to the track stream, next to the voice
+    group pointer. This matches the proposed track stream meaning.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9750' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114225)
+  tool: tools/name_data.py promote
 open_questions:
 - The meaning of each opcode and the driver format have not been confirmed. The track data is only inferred
   from the byte pattern.

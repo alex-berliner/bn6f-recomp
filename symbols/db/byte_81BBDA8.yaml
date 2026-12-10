@@ -1,9 +1,9 @@
 name: byte_81BBDA8
 address: '0x081BBDA8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicTrackSequenceA_81BBDA8. Byte stream of music track commands (0xBx opcodes
-  and a closing 0xB1), one of the track data blocks used by a music track record.'
+status: probable
+summary: 'Proposed name: musicTrackSequenceA_81BBDA8. First of the two track streams in song header dword_81BBDD8,
+  holding music track commands that end with 0xB1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -24,6 +24,20 @@ evidence:
   result: 'definition and first lines: byte_81BBDA8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
     0x4B, 0xBF, 0x / .byte 0xD2, 0x5A, 0x7F, 0x83, 0xBD, 0x1, 0xD7, 0x60, 0x88, 0 / byte_81BBDBC:: / .byte
     0xBC, 0x0, 0xBD, 0x2, 0xBE, 0x60, 0xBF, 0x40, 0xD0, 0x'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The song header at dword_81BBDD8 stores byte_81BBDA8 as the first track stream pointer, followed
+    by byte_81BBDBC as the second. The header's two-track word matches this pair.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BBDA8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114225)
+  tool: tools/name_data.py promote
 open_questions:
 - Exact opcode meanings and which channel or track this block drives.
 sources:

@@ -2,7 +2,7 @@ name: byte_81BC398
 address: '0x081BC398'
 kind: data
 status: probable
-summary: 'Proposed name: bgmSongTrack_81BC398_81BC398. Sound track command stream for one background music
+summary: 'Proposed name: bgmSongTrack_81BC398. Sound track command stream for one background music
   song. Its bytes are a short run of 0xBx sound commands that set up the track, ending with 0xB1.'
 evidence:
 - method: caller-analysis

@@ -1,9 +1,9 @@
 name: byte_8085676
 address: '0x08085676'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneSkipFinishScript_8085676. Finishing part of the Seaside Town event cutscene that
-  runs when the player skips it, setting EVENT_521, warping and unlocking the player.'
+status: probable
+summary: 'Proposed name: cutsceneSkipFinishScript_8085676. Finishing script for the Seaside Town cutscene
+  skip path. It sets EVENT_521, warps the player, and unlocks control.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -23,6 +23,15 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_8085676|cutsceneSkipFinishScript_8085676)::' bn6f/data/dat21.s
   result: 'definition and first lines: byte_8085676:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
     byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_pause byte1=0xFF byte2=0x3C'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: seasideTownCutsceneSkipScript_80856A8 uses cs_jump with destination1=byte_8085676, so the label
+    is entered only as the skip path's continuation. The definition sets EVENT_521, runs a warp to unk_80856B0,
+    and re-enables wall collision and player control, which matches the proposed meaning.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8085676' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s'
 open_questions:
 - Why the skip path needs the warp target unk_80856B0 and what the hidden final lines do is not in the context.
 sources:
@@ -32,3 +41,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote

@@ -1,9 +1,9 @@
 name: byte_818EFD6
 address: '0x0818EFD6'
 kind: data
-status: hypothesis
-summary: 'Proposed name: soundSongTrackB_818EFD6. Music track stream for one part of a song, listed in its track
-  table.'
+status: probable
+summary: 'Proposed name: soundSongTrackB_818EFD6. Music track stream for one part of a song, listed as
+  a pointer in that song''s track table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -23,6 +23,21 @@ evidence:
   result: 'definition and first lines: byte_818EFD6:: / .byte 0xBC, 0x0, 0xBD, 0x15, 0x81, 0xBE, 0x44, 0x81, 0xBF
     / .byte 0x64, 0x81, 0xC0, 0x40, 0x89, 0xAC, 0xB0, 0x8C, 0xBD / .byte 0x15, 0xD5, 0x35, 0x50, 0x8C, 0x35, 0x28,
     0x8C, 0x37 / .byte 0x50, 0x8C, 0x37, 0x28, 0x8C, 0x38, 0x50, 0x8C, 0x35'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: soundSongTrackTable_818F0E8 stores this label as a .word pointer, between byte_818EEC6 and byte_818F06D.
+    The table is read as a list of track pointers, so the label is used as a stream address, not indexed
+    in place.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818EFD6' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The label's bytes are sound-driver style commands (0xBC, 0xBD, 0xBE, 0xBF, 0xC0 and note-like
+    values), which fits a track stream.
+  refs:
+  - bn6f/data/dat37.s
 open_questions:
 - Which instrument or part this track plays is not known from the context.
 sources:
@@ -32,3 +47,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

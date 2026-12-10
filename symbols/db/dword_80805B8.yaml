@@ -1,9 +1,9 @@
 name: dword_80805B8
 address: '0x080805B8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: gfxAnimFrameWordA_80805B8. Frame data word for the small background animation script, value
-  0x10000.'
+status: probable
+summary: 'Proposed name: gfxAnimFrameWordA_80805B8. Frame data word with value 0x10000. It is the first
+  of two frame words in battleBgGfxAnimLoopScript_8080598.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -20,6 +20,21 @@ evidence:
   - bn6f/data/dat20.s
   reproduce: grep -n -A8 -E '^(dword_80805B8|gfxAnimFrameWordA_80805B8)::' bn6f/data/dat20.s
   result: 'definition and first lines: dword_80805B8:: / .word 0x10000 / dword_80805BC:: / .word 0x30002 / off_80805C0::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleBgGfxAnimLoopScript_8080598 passes this label as a gfx_anim_data_ptr with delay 0x05,
+    followed by dword_80805BC with delay 0x05, then gfx_anim_loop. The script treats it as a frame entry
+    in a two-word loop.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80805B8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat20.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The word size comes from the definition (.word). The using function does not show a copy length
+    or index scaling for it.
+  refs:
+  - bn6f/data/dat20.s
 open_questions:
 - What the packed bits of 0x10000 encode.
 sources:
@@ -29,3 +44,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

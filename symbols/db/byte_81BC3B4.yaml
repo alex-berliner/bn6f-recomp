@@ -2,7 +2,7 @@ name: byte_81BC3B4
 address: '0x081BC3B4'
 kind: data
 status: probable
-summary: 'Proposed name: bgmSongTrack_81BC3B4_81BC3B4. Sound track command stream for a second background
+summary: 'Proposed name: bgmSongTrack_81BC3B4. Sound track command stream for a second background
   music song. It uses the same leading command bytes as the stream at byte_81BC398 and ends with 0xB1.'
 evidence:
 - method: caller-analysis

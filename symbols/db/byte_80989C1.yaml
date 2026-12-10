@@ -1,9 +1,9 @@
 name: byte_80989C1
 address: '0x080989C0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneAfterJackInAltScript_80989C1. Cutscene script started on map enter after a jack-in,
-  which spawns two child processes with pauses and then fades the screen.'
+status: probable
+summary: 'Proposed name: cutsceneAfterJackInAltScript_80989C1. Cutscene script started on map enter after
+  a jack-in. It spawns two child cutscene processes with pauses, then waits for a screen fade.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,6 +24,15 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_80989C1|cutsceneAfterJackInAltScript_80989C1)::' bn6f/data/dat27.s
   result: 'definition and first lines: byte_80989C1:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
     / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731 / cs_spawn_cutscene_process byte1=0x20 ptr2=cutscenescript_809'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 loads the address of this label from a literal
+    pool (off_8035024) and returns it in r0 as the CutsceneScript. The C version assigns it to script.
+    The label is passed as a script pointer, not read byte by byte.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80989C1' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat27.s'
 open_questions:
 - The caller describes an EVENT_127 variant, and it is not stated which of the two scripts this label is.
 sources:
@@ -33,3 +42,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114914)
+  tool: tools/name_data.py promote

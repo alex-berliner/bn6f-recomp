@@ -2,19 +2,18 @@ name: byte_8160530
 address: '0x08160530'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Twelve-byte data block referenced once from the table at byte_81C5075. The
-  bytes show no clear text or graphics pattern, so its content type is unknown.'
+summary: 'Unidentified data: Twelve-byte data block referenced once from the table at byte_81C5075. The bytes show
+  no clear text or graphics pattern, so its content type is unknown.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160530 sits at 0x08160530 in bn6f/data/dat37.s, 12 bytes up to byte_816053C; 2 x .byte.
-    Neighbours: byte_8160524 before, byte_816053C after.'
+  detail: 'byte_8160530 sits at 0x08160530 in bn6f/data/dat37.s, 12 bytes up to byte_816053C; 2 x .byte. Neighbours:
+    byte_8160524 before, byte_816053C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160530::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160530:: / .byte 0xFD, 0xFD, 0xC3, 0xBC, 0xFE, 0x21, 0x5B,
-    0xC9, 0xD3 / .byte 0xE6, 0xF3, 0x1 / byte_816053C:: / .byte 0xF3, 0xCE, 0xDF, 0xD1, 0xD3, 0xE9, 0xEE,
-    0x65, 0x16'
+  result: 'definition and first lines: byte_8160530:: / .byte 0xFD, 0xFD, 0xC3, 0xBC, 0xFE, 0x21, 0x5B, 0xC9, 0xD3
+    / .byte 0xE6, 0xF3, 0x1 / byte_816053C:: / .byte 0xF3, 0xCE, 0xDF, 0xD1, 0xD3, 0xE9, 0xEE, 0x65, 0x16'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C5075.
@@ -28,13 +27,17 @@ evidence:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes (FD FD C3 BC FE 21 5B C9 D3 E6 F3 01) show no obvious repeating structure or text-like
-    run.
+  detail: The 12 bytes (FD FD C3 BC FE 21 5B C9 D3 E6 F3 01) show no obvious repeating structure or text-like run.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - What reads this block and what its bytes encode (script, parameters, or compressed data).
-- What byte_81C5075 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_81C5075 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

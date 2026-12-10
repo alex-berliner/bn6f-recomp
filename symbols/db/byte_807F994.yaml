@@ -1,9 +1,9 @@
 name: byte_807F994
 address: '0x0807F994'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleBgAnimFrameTileMapB1_807F994. Second animation frame tile map for battle background
-  animation set B: 16-bit tile indices for the frame that follows the first one.'
+status: probable
+summary: 'Proposed name: battleBgAnimFrameTileMapB1_807F994. The second frame tile map of battle background
+  animation set B, cycled after the first frame.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -23,6 +23,15 @@ evidence:
   result: 'definition and first lines: byte_807F994:: / .byte 0x0, 0x0, 0x0, 0x0, 0x26, 0x0, 0x27, 0x0, 0x28, 0x0,
     0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x2B, 0x0, 0x2C, 0x / .byte 0x2E, 0x0, 0x2F, 0x0, 0x30, 0x0, 0x31,
     0x0, 0x2C, 0x0, / .byte 0x0, 0x32, 0x0, 0x33, 0x0, 0x34, 0x0, 0x35, 0x0, 0x36,'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleBgGfxAnimScriptSetB_807F900 passes byte_807F994 as the second gfx_anim_data_ptr, after
+    byte_807F930 and before byte_807F9F8, each with delay 0x00000014. This matches its role as the frame
+    that follows the first.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807F994' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat20.s'
 open_questions:
 - The exact indexing scheme is not confirmed by the context.
 sources:
@@ -32,3 +41,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

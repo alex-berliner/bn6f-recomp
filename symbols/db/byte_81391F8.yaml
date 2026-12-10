@@ -1,9 +1,9 @@
 name: byte_81391F8
 address: '0x081391F8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: owNpcSpawnScript_81391F8. Overworld NPC spawn script: an opcode blob for one NPC entry
-  in group off_81391EC.'
+status: probable
+summary: 'Proposed name: owNpcSpawnScript_81391F8. One NPC spawn script, the first entry of the NPC group
+  list owNpcGroupEntryList_81391EC, holding an opcode blob.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -22,6 +22,14 @@ evidence:
   result: 'definition and first lines: byte_81391F8:: / .byte 0x8, 0x17, 0x53, 0x14, 0x0, 0x0, 0x80, 0x0, 0x0, 0x0,  /
     .byte 0x15, 0x7, 0xF, 0xF, 0x16, 0x7, 0x10, 0x3C, 0x16, 0x3, / .byte 0x10, 0x3C, 0x16, 0x17, 0x15, 0x7, 0xF,
     0x14, 0x9, 0x3 / .byte 0x9, 0x8'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is the first .word pointer in owNpcGroupEntryList_81391EC, which is a pointer list ended
+    by 0xFF. This matches a spawn script that belongs to one group entry.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81391F8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat36.s'
 open_questions:
 - Opcode meanings are not given in the context.
 sources:
@@ -35,3 +43,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

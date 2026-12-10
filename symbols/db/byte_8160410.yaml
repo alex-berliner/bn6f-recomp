@@ -2,19 +2,17 @@ name: byte_8160410
 address: '0x08160410'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 12-byte blob of unstructured data, referenced by one record in the table
-  at byte_81C4B78.'
+summary: 'Unidentified data: A 12-byte blob of unstructured data, referenced by one record in the table at byte_81C4B78.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160410 sits at 0x08160410 in bn6f/data/dat37.s, 12 bytes up to byte_816041C; 2 x .byte.
-    Neighbours: byte_8160404 before, byte_816041C after.'
+  detail: 'byte_8160410 sits at 0x08160410 in bn6f/data/dat37.s, 12 bytes up to byte_816041C; 2 x .byte. Neighbours:
+    byte_8160404 before, byte_816041C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160410::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160410:: / .byte 0x3, 0xF8, 0xE4, 0x24, 0x17, 0x5F, 0xDD,
-    0xF7, 0xB5 / .byte 0xCC, 0xFB, 0x2D / byte_816041C:: / .byte 0x18, 0xEB, 0xF, 0xD6, 0x2C, 0xD9, 0x3C,
-    0x45, 0x52'
+  result: 'definition and first lines: byte_8160410:: / .byte 0x3, 0xF8, 0xE4, 0x24, 0x17, 0x5F, 0xDD, 0xF7, 0xB5
+    / .byte 0xCC, 0xFB, 0x2D / byte_816041C:: / .byte 0x18, 0xEB, 0xF, 0xD6, 0x2C, 0xD9, 0x3C, 0x45, 0x52'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4B78.
@@ -22,20 +20,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes show no readable text or regular field layout, so the content cannot be identified
-    from the bytes.
+  detail: The 12 bytes show no readable text or regular field layout, so the content cannot be identified from the
+    bytes.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is the first .word of a record in byte_81C4B78, followed by a pointer to byte_81C4B78 itself.
-    The record is one of the same kind of pointer-plus-blob entries seen with byte_8160404 and byte_81603EC.
+  detail: It is the first .word of a record in byte_81C4B78, followed by a pointer to byte_81C4B78 itself. The record
+    is one of the same kind of pointer-plus-blob entries seen with byte_8160404 and byte_81603EC.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- The use of this blob is not given in the context. The neighbouring label byte_81C4BB0 is referenced
-  but its role is not shown.
-- What byte_81C4B78 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- The use of this blob is not given in the context. The neighbouring label byte_81C4BB0 is referenced but its role
+  is not shown.
+- What byte_81C4B78 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py

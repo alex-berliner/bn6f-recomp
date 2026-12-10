@@ -2,7 +2,7 @@ name: byte_819E626
 address: '0x0819E626'
 kind: data
 status: hypothesis
-summary: 'Proposed name: bgmTrackPhrase_819E626_819E626. A long music track body of note data that loops back to
+summary: 'Proposed name: bgmTrackPhrase_819E626. A long music track body of note data that loops back to
   itself through 0xB3 subroutine calls.'
 evidence:
 - method: caller-analysis

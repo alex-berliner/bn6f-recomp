@@ -1,9 +1,9 @@
 name: byte_807FAF8
 address: '0x0807FAF8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleBgAnimFrameMapA_807FAF8. Frame tile map for the first frame of the battle background
-  animation, listing 16-bit tile indices.'
+status: probable
+summary: 'Proposed name: battleBgAnimFrameMapA_807FAF8. First frame tile map of the battle background
+  animation, shown with the longest delay (0x8C) in its script.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,6 +24,15 @@ evidence:
   result: 'definition and first lines: byte_807FAF8:: / .byte 0x0, 0x0, 0x1, 0x0, 0x2, 0x0, 0x3, 0x0, 0x4, 0x0,
     0x5, / .byte 0x0, 0x9, 0x0, 0x5, 0x0, 0xA, 0x0, 0xB, 0x0, 0xC, 0x0, / byte_807FB18:: / .byte 0xF, 0x0, 0x10,
     0x0, 0x11, 0x0, 0x3, 0x0, 0x12, 0x0, 0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleBgGfxAnimScript_807FAC0 copies tiles with gfx_anim_4bit_tile_copy, then uses byte_807FAF8
+    as the first gfx_anim_data_ptr with delay 0x8C, ahead of byte_807FB18 and byte_807FB38. The label
+    is the first frame in the cycle.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807FAF8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat20.s'
 open_questions:
 - Exact frame meaning and which graphic tiles the indices select are not shown.
 sources:
@@ -33,3 +42,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-112714)
+  tool: tools/name_data.py promote

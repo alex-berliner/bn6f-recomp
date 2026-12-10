@@ -1,9 +1,9 @@
 name: byte_85105CC
 address: '0x085105CC'
 kind: data
-status: hypothesis
-summary: 'Proposed name: centralTownMapPalettes_85105CC. Palette data for the Central Town maps, read
-  through the palette pointer of each map background descriptor.'
+status: probable
+summary: 'Proposed name: centralTownMapPalettes_85105CC. Palette data for the Central Town map backgrounds,
+  the target of the palette pointer in each per-map background descriptor.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -25,6 +25,21 @@ evidence:
   result: 'definition and first lines: byte_85105CC:: / .byte 0x0, 0x2, 0x0, 0x0, 0x2F, 0x77, 0xBD, 0x53,
     0x19, 0x43 / .byte 0x36, 0xD1, 0x29, 0x2D, 0x1D, 0xFE, 0x77, 0x79, 0x67,  / .byte 0x50, 0x46, 0x8B,
     0x35, 0x49, 0x29, 0xE6, 0x1C, 0xD7,  / .byte 0x63, 0xCC, 0x52, 0x28, 0x25, 0xFD, 0x6B, 0xD9, 0x6B, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The per-map background descriptor stores this address in its palette_ptr field, between the
+    tileset and tilemap pointers. That role matches a palette. The context shows no loop or copy that
+    gives the colour count or the data format.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85105CC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s'
+changes:
+- date: '2026-12-10'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261210-114225)
+  tool: tools/name_data.py promote
 open_questions:
 - Whether the data is raw palette words or a compressed palette block, and how many colours each map uses.
 sources:
