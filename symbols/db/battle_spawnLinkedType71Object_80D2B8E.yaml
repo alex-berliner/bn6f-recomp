@@ -1,0 +1,50 @@
+name: battle_spawnLinkedType71Object_80D2B8E
+address: '0x080D2B8E'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnLinkedType71Object_80D2B8E. Spawns a type 0x71 battle object and
+  links it to a related object, copying its element, alliance and direction, then stores the new object
+  back through the extra-vars pointer.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp f8202096; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80D2B8E(' -- cport/src/game
+  result: f8202096
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Loads 0x71 as the spawn type, calls object_spawnType3, then copies the element byte, the alliance
+    and direction halfword, and the related object pointer into the new object. It also writes the damage
+    disabler and extra-vars words.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callers battle_initSpawnObjectCollision, ai_windupAndFireAttack and sub_80ED3B6 are all
+    attack-object setup or AI attack steps, so this routine is the shared helper that creates a linked
+    attack object for them.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2B8E|battle_spawnLinkedType71Object_80D2B8E'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The exact game meaning of object type 0x71 and of the extra-vars back-reference is not stated in the
+  context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80D2B8E -> battle_spawnLinkedType71Object_80D2B8E
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80D2B8E

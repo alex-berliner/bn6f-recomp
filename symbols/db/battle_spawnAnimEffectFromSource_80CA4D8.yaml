@@ -1,0 +1,49 @@
+name: battle_spawnAnimEffectFromSource_80CA4D8
+address: '0x080CA4D8'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnAnimEffectFromSource_80CA4D8. Spawns a type 0x32 effect object at
+  a panel and copies position, element and alliance or facing from the source object.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80CA4D8(' -- cport/src/game
+  result: ea6a29c6
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_playSideVariantAnim picks one of four animation variants for a battle object based on
+    its alliance and facing, then plays it through this helper. The helper therefore exists to create
+    the animation object for that source.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CA4D8|battle_spawnAnimEffectFromSource_80CA4D8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine calls object_spawnType3 with type 0x32, then writes panel X, panel Y, element and
+    a damage-counter disabler into the new object. It also copies the AllianceAndDirectionFlip halfword
+    from the source object (r5).
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The exact visual effect of type 0x32 is not shown in the context, so the effect kind is inferred from
+  the animation caller.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80CA4D8 -> battle_spawnAnimEffectFromSource_80CA4D8
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80CA4D8

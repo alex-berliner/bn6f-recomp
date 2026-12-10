@@ -1,0 +1,139 @@
+name: aiAttack_tickStepTimerResumeMove_80FD664
+address: '0x080FD664'
+kind: function
+status: confirmed
+summary: 'Proposed name: aiAttack_tickStepTimerResumeMove_80FD664. AI attack vars tick: when the AI attack
+  timer (Unk_10) hits zero, clear flag 0x40 on the object, set the currently-moving flag, and reset Unk_00
+  to 0xC.'
+interface: void sub_80FD664(void);  /* r7 = AI attack vars object; clobbers r0,r1,r2,lr and nz c v flags
+  */
+details: "Reads `oAIAttackVars_Unk_10` as a u16, decrements it, and stores it back. While\nthe result\
+  \ is > 0 (tested on the zero-extended halfword), the routine returns\nimmediately. When the timer reaches\
+  \ 0:\n    - Calls object_clearFlag(0x40) to drop bit 0x40 on the object.\n    - Calls object_setFlag1(1\
+  \ << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT) (i.e. 1 << 19).\n    - Sets `oAIAttackVars_Unk_00` back to\
+  \ 0xC.\nThe two halves (timer tick + state transition) make this look like the per-frame\nstate timeout\
+  \ of an AI attack controller object: it lets the move play out for\na counted number of frames, then\
+  \ snaps the object into its moving/post-attack\nstate with the cooldown/follow-up timer Unk_00 = 0xC.\n\
+  Register form, old prompt; queued for retype (the farm's prompt 6505961c4798, register-form C allowed;\
+  \ tools/abi/retype_queue.tsv)."
+evidence:
+- method: readable-c
+  date: '2026-10-12'
+  detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261011-232534);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 21' --file inbox_farm_old_21.c
+    sub_80FD664
+- method: difftest
+  date: '2026-10-12'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_80FD664
+
+    ./wf verify --function sub_80FD664 --snapshots build-snapshots'
+  result: 'captured calls: 24 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    176 out of domain (verify run convert-20261011-232534-verify-2)'
+- method: cpu-oracle
+  date: '2026-10-12'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_80FD664
+
+    ./wf verify --function sub_80FD664 --snapshots build-snapshots'
+  result: 12 compared, 0 differed, 84 out of domain (verify run convert-20261011-232534-verify-2)
+- method: lockstep
+  date: '2026-10-12'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_80FD664
+
+    ./wf verify --function sub_80FD664 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-232534-verify-2)
+- method: coverage
+  date: '2026-10-12'
+  detail: 'Executed by: battlesweep, story7.'
+  reproduce: grep -l '^080fd664 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80FD5AE dispatches to this function as one of its six attack handlers, so it is a per-frame
+    step of the attack state machine.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD664|aiAttack_tickStepTimerResumeMove_80FD664'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It decrements StepTimer and returns while it is above zero. At zero it calls object_clearFlag(0x40),
+    calls object_setFlag1 with the CurrentlyMoving bit, and stores 0xC into HitElement.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+changes:
+- date: '2026-10-12'
+  what: readable C replacement in cport/src/game/asm31_80EBE00.c
+  where: recomp 0ac624b
+  tool: tools/wf convert (hyper/glm-5.3-flash+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80FD664 -> aiAttack_tickStepTimerResumeMove_80FD664
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm31_80EBE00.c
+coverage:
+- battlesweep
+- story7
+open_questions:
+- What state machine phase is `Unk_00 = 0xC`? (Likely "attack finished / cooldown" but unverified.)
+- What does flag 0x40 on the object represent (e.g. "attack in progress")? Comment-only.
+- Is `oAIAttackVars_Unk_10` actually a frame timer, or some other countdown unit?
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
+sources:
+- tools/wf run convert-20261011-232534
+- recomp 0ac624b
+signature:
+  c: void sub_80FD664(T1BattleObject *r5, u8 *r7)
+  params:
+  - reg: r5
+    type: T1BattleObject *
+    name: r5
+  - reg: r7
+    type: u8 *
+    name: r7
+  ret:
+    reg: none
+    type: void
+  keep:
+  - r1
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read r5 r7; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5 r7'
+  - 'r5: captures: 24 calls, struct eT1BattleObject1'
+  - 'r7: captures: 24 calls, field eAIData1+0xa0'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:4a927b11c9c7f046
+  range: 0x080FD664-0x080FD682
+  contract: r5 r7 lr -> r1; clobbers nz c v r0 r2 lr
+  callees:
+    object_clearFlag: nz r1 r2
+    object_setFlag1: nz r1 r2
+  headers: e5a0f8e2241f
+  lifter: 70c8d832ffcf
+  prompt: 6505961c4798
+  model: hyper/glm-5.3-flash
+  run: convert-20261011-232534
+  body: 26ea8a5420308df4
+  installed: 0ac624b
+  stamped: '2026-10-12'
+previous_names:
+- sub_80FD664

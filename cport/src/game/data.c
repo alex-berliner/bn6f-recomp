@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_8072B54 ── */
+/* ── camera_tickRaiseTimer_8072B54 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_camera_raiseYWithLimit_result;
 /* register form: generated wrapper: camera_raiseYWithLimit has no typed C interface yet */
@@ -36,13 +36,13 @@ static void tick_camera_raise_timer(u32 toolkit) {
     ST32(state + 0x38, (u32)timer);
 }
 
-/* sub_8072B54(r10 = toolkit); r1-r3 are whatever camera_raiseYWithLimit leaves */
-Next sub_8072B54(void) {
+/* camera_tickRaiseTimer_8072B54(r10 = toolkit); r1-r3 are whatever camera_raiseYWithLimit leaves */
+Next camera_tickRaiseTimer_8072B54(void) {
     tick_camera_raise_timer(R10);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8072B70 ── */
+/* ── ow_tickAdvanceSoundEffect_8072B70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3, r4, r5; bool z, n; } call_check_playerCanAdvanceForward_8034C36_result;
 /* register form: generated wrapper: check_playerCanAdvanceForward_8034C36 has no typed C interface yet */
@@ -95,8 +95,8 @@ static void tick_advance_sound(u32 soundIndex, u32 toolkit) {
     call_PlaySoundEffect(LD16(A_byte_8072BC0 + soundIndex * 2), rng.r2);
 }
 
-/* sub_8072B70(r0 = sound table index, r10 = toolkit) */
-Next sub_8072B70(void) {
+/* ow_tickAdvanceSoundEffect_8072B70(r0 = sound table index, r10 = toolkit) */
+Next ow_tickAdvanceSoundEffect_8072B70(void) {
     /* the callees overwrite r4, r5 and r7, which the original saves and restores */
     u32 savedR4 = R4, savedR5 = R5, savedR7 = R7;
     tick_advance_sound(R0, R10);

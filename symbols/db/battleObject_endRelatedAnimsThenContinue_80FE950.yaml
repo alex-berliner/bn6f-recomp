@@ -1,0 +1,46 @@
+name: battleObject_endRelatedAnimsThenContinue_80FE950
+address: '0x080FE950'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_endRelatedAnimsThenContinue_80FE950. Stops the animations of the
+  objects tied to a battle object, then continues into the shared routine at loc_80FE95A.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: git log -1 --format=%h -S'Next sub_80FE950(' -- cport/src/game
+  result: f78f8d01
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function pushes LR, calls battle_endRelatedObjectAnims on the object in r5, then branches
+    to loc_80FE95A, which pops the pushed return address.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee battle_endRelatedObjectAnims ends the animations of related objects, and the caller
+    sub_80F2354 is the Navi battle object main dispatch, which fits an end-of-action cleanup step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE950|battleObject_endRelatedAnimsThenContinue_80FE950'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80EBE00.c
+open_questions:
+- The contents of loc_80FE95A are not shown, so the exact continuation is unknown.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80FE950 -> battleObject_endRelatedAnimsThenContinue_80FE950
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80FE950

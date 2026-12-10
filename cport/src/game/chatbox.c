@@ -3247,7 +3247,7 @@ Next chatbox_startCurNaviScript_80419B4(void) {
 /* ── chatbox_processScriptEntry_80419D0 ── */
 /* chatbox_processScriptEntry_80419D0: process one chatbox script entry.
  * r4 points at the current entry. Its state byte ([r4+2]) is passed to
- * sub_8048C24, which returns a value deciding which of the two trailing
+ * shop_checkUniqueItemLocked_8048C24, which returns a value deciding which of the two trailing
  * bytes holds the script ID (offset 3 when nonzero, offset 4 when zero).
  * - If that ID is 0xFF (end-of-script marker), advance r4 to the next
  *   entry (r4 += 5) and return.
@@ -3258,7 +3258,7 @@ Next chatbox_processScriptEntry_80419D0(void) {
 
     /* Ask the chatbox state handler which script-ID byte is current. */
     R0 = LD8(entry + 2);
-    GUEST_CALL(sub_8048C24);
+    GUEST_CALL(shop_checkUniqueItemLocked_8048C24);
     u32 state = R0;
 
     u32 idOffset = (state == 0) ? 4 : 3;
@@ -5115,7 +5115,7 @@ Next chatbox_F7_move(void) {
     case 1: R0 = 0x080428B8; GUEST_CALL(sub_80428B8); break;
     case 2: R0 = 0x080428C0; GUEST_CALL(chatbox_initFromScriptEntry_80428C0); break;
     case 3: R0 = 0x080428E4; GUEST_CALL(sub_80428E4); break;
-    case 4: R0 = 0x080428EC; GUEST_CALL(sub_80428EC); break;
+    case 4: R0 = 0x080428EC; GUEST_CALL(chatbox_copyCursorEntryAndAdvance_80428EC); break;
     case 5: R0 = 0x080428FC; GUEST_CALL(sub_80428FC); break;
     case 6: R0 = 0x08042910; GUEST_CALL(sub_8042910); break;
     case 7: R0 = 0x0804293C; GUEST_CALL(chatbox_placeCenteredTextRun_804293C); break;
@@ -5237,7 +5237,7 @@ Next chatbox_initFromScriptEntry_80428C0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80428EC ── */
+/* ── chatbox_copyCursorEntryAndAdvance_80428EC ── */
 /* Copy one 4-byte cursor entry into the chatbox cursor fields.
  * Byte 2 goes to CursorIdx and byte 3 to CursorX.
  * Returns the address just past the entry. */
@@ -5247,8 +5247,8 @@ static u32 copy_cursor_entry(u32 entry, u32 chatbox) {
     return entry + 4;
 }
 
-/* sub_80428EC(r4 = entry, r5 = chatbox) -> r0 = 1, r4 = next entry */
-Next sub_80428EC(void) {
+/* chatbox_copyCursorEntryAndAdvance_80428EC(r4 = entry, r5 = chatbox) -> r0 = 1, r4 = next entry */
+Next chatbox_copyCursorEntryAndAdvance_80428EC(void) {
     R4 = copy_cursor_entry(R4, R5);
     R0 = 1;
     RETURN_TO_CALLER();

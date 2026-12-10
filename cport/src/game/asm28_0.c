@@ -110,7 +110,7 @@ Next cross_loadEntryFields_8098CCC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8098E24 ── */
+/* ── chipApplyNaviEntry_8098E24 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlag_result_sub_8098E24;
 /* register form: generated wrapper: SetEventFlag has no typed C interface yet */
@@ -181,8 +181,8 @@ static struct ChipEntryResult apply_chip_use_entry(u32 chip_use, u32 toolkit) {
     return out;
 }
 
-/* sub_8098E24(r5 = chip-use record, r10 = toolkit) -> r1, r2, nz */
-Next sub_8098E24(void) {
+/* chipApplyNaviEntry_8098E24(r5 = chip-use record, r10 = toolkit) -> r1, r2, nz */
+Next chipApplyNaviEntry_8098E24(void) {
     struct ChipEntryResult res = apply_chip_use_entry(R5, R10);
     R1 = res.r1;
     R2 = res.r2;
@@ -1109,7 +1109,7 @@ Next npc_lotteryTalkStep(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809ACA4 ── */
+/* ── battle_resetObjectAndPlaceSprite_809ACA4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result;
 /* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
@@ -1158,8 +1158,8 @@ static void reset_object_and_place_sprite(u32 object) {
     call_sprite_setPositionForIdRange3_8119854_sub_809ACA4(0xFFFFFFD0, 0x58, 0);
 }
 
-/* sub_809ACA4(r5 = object) -> r0 = 0, flags set from r0 */
-Next sub_809ACA4(void) {
+/* battle_resetObjectAndPlaceSprite_809ACA4(r5 = object) -> r0 = 0, flags set from r0 */
+Next battle_resetObjectAndPlaceSprite_809ACA4(void) {
     reset_object_and_place_sprite(R5);
     R0 = 0;
     SET_FLAGS_NZ(R0);
@@ -1467,9 +1467,9 @@ static inline void call_ZeroOWPlayerNaviPaletteIndex_owMapObject_loadSpawnAndCen
 }
 
 typedef struct { u32 r5, r7; } call_sub_809E4F8_result;
-/* register form: generated wrapper: sub_809E4F8 has no typed C interface yet */
+/* register form: generated wrapper: ow_player_setupOverworldSprite_809E4F8 has no typed C interface yet */
 static inline call_sub_809E4F8_result call_sub_809E4F8(void) {
-    GUEST_CALL(sub_809E4F8);
+    GUEST_CALL(ow_player_setupOverworldSprite_809E4F8);
     return (call_sub_809E4F8_result){ R5, R7 };
 }
 
@@ -1592,7 +1592,7 @@ Next owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809AF7C ── */
+/* ── owPlayer_prepareCopyBotScene_809AF7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
@@ -1656,8 +1656,8 @@ static void apply_ow_player_state(u32 owner, u32 out_addr) {
     call_ZeroOWPlayerNaviPaletteIndex();
 }
 
-/* sub_809AF7C(r5 = out address, r10 = owner object) -> flags from r0 = 0 */
-Next sub_809AF7C(void) {
+/* owPlayer_prepareCopyBotScene_809AF7C(r5 = out address, r10 = owner object) -> flags from r0 = 0 */
+Next owPlayer_prepareCopyBotScene_809AF7C(void) {
     apply_ow_player_state(R10, R5);
     R0 = 0;
     SET_FLAGS_NZ(R0);
@@ -2068,7 +2068,7 @@ Next ow_storeFacingDir4to7(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809B800 ── */
+/* ── ow_mapObject_initFromTableEntry_809B800 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r4, r5, r6; } call_SpawnOverworldMapObject_result_sub_809B800;
 /* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
@@ -2143,8 +2143,8 @@ static void init_object_from_entry(u32 self) {
         call_ClearEventFlag_sub_809B800(flag);
 }
 
-/* sub_809B800(r5 = object); r1-r3 are left as the callees set them */
-Next sub_809B800(void) {
+/* ow_mapObject_initFromTableEntry_809B800(r5 = object); r1-r3 are left as the callees set them */
+Next ow_mapObject_initFromTableEntry_809B800(void) {
     u32 saved_r4 = R4, self = R5, saved_r6 = R6;
     init_object_from_entry(self);
     R4 = saved_r4;      /* spawning overwrites r4-r6; the caller expects them back */
@@ -2280,7 +2280,7 @@ Next cutscene_stepMoveByPhaseTableThenSound_809B890(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809B910 ── */
+/* ── ow_mapObject_refreshCameraFocus_809B910 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; } call_SetEventFlagFromImmediate_result_sub_809B910;
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
@@ -2342,7 +2342,7 @@ static void refresh_camera_focus(u32 obj) {
     call_camera_writeUnk03_14_80301b2_sub_809B910(1, cam);
 }
 
-Next sub_809B910(void) {
+Next ow_mapObject_refreshCameraFocus_809B910(void) {
     refresh_camera_focus(R5);
     SET_FLAGS_NZ(0);      /* final mov r0, #0 sets N = 0, Z = 1 */
     RETURN_TO_CALLER();

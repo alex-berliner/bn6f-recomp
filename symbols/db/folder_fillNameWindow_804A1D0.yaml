@@ -1,0 +1,47 @@
+name: folder_fillNameWindow_804A1D0
+address: '0x0804A1D0'
+kind: function
+status: probable
+summary: 'Proposed name: folder_fillNameWindow_804A1D0. Fills a text window buffer with blank tiles, writes
+  the given folder name into it, and places the 0xE6 end marker.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp d7d53ba2; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_804A1D0(' -- cport/src/game
+  result: d7d53ba2
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only caller listed is GiveFolder, which takes a folder id, so this routine prepares the
+    folder name display for that folder.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804A1D0|folder_fillNameWindow_804A1D0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It fills 0x20 halfwords at unk_2001850+0x40 with 0xE5E5 using HalfwordFill, then calls textScript_copyFolderNameToWide_804A1FC
+    to copy the folder name, and writes 0xE6 at a fixed offset as the end marker.
+  refs:
+  - cport/src/game/asm03_2.c
+readable_c: cport/src/game/asm03_2.c
+open_questions:
+- The exact meaning of the 0xE5E5 fill value and the window at unk_2001850+0x40 is not confirmed by the
+  context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_804A1D0 -> folder_fillNameWindow_804A1D0
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_804A1D0

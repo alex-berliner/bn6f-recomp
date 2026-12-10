@@ -1,0 +1,144 @@
+name: shop_checkUniqueItemLocked_8048C24
+address: '0x08048C24'
+kind: function
+status: confirmed
+summary: 'Proposed name: shop_checkUniqueItemLocked_8048C24. Iterates a shop''s item table and returns
+  1 if any active entry is a navi-gated unique item that is currently unavailable (no PET-navi equipped,
+  wrong kind, or real price when a sentinel is expected).'
+interface: int shop_checkUniqueItemLocked(u32 shopIndex /*r0*/, u32 toolkit /*r10*/) -> r0=locked(1)/clear(0),
+  r2=entry ptr, r3=last flag byte
+details: "Uses r0 as an index into a global shop-descriptor table at dword_8046B98\n(stride 0x10). Each\
+  \ descriptor holds a data-offset (+8) and a slot count (+C).\nThe toolkit pointer in r10 supplies ShopDataPtr\
+  \ (oToolkit_ShopDataPtr);\nadding the descriptor offset yields the base of the shop's item array.\n\
+  Each item entry is 8 bytes: byte 0 = kind (1 = \"unique\"/navi-gated),\nbyte 1 = availability flag,\
+  \ u16 at +2 = price (0x70 = sentinel meaning\n\"no purchasable cost / display-only\").\nFor every entry\
+  \ whose flag byte is non-zero:\n  - Calls GetCurPETNavi; if it returns 0 (no PET-navi equipped) → locked\
+  \ (r0=1).\n  - If kind byte != 1 (not a unique entry) → locked (r0=1).\n  - If price != 0x70 → locked\
+  \ (r0=1).\n  - If price == 0x70 the entry is considered valid and iteration continues.\nEntries with\
+  \ a zero flag byte are silently skipped.\nIf all entries pass, returns 0. r2 is left pointing at the\
+  \ current (or past-last)\nentry; r3 holds the last flag byte read. The loop uses a signed (blt)\ncomparison\
+  \ of counter vs slot-count so a count of 0 still executes the body once.\n"
+evidence:
+- method: readable-c
+  date: '2026-10-12'
+  detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121225);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c
+    sub_8048C24
+- method: difftest
+  date: '2026-10-12'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_8048C24
+
+    ./wf verify --function sub_8048C24 --snapshots build-snapshots'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261012-121225-verify-3)'
+- method: cpu-oracle
+  date: '2026-10-12'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_8048C24
+
+    ./wf verify --function sub_8048C24 --snapshots build-snapshots'
+  result: 34 compared, 0 differed, 62 out of domain (verify run convert-20261012-121225-verify-3)
+- method: lockstep
+  date: '2026-10-12'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_8048C24
+
+    ./wf verify --function sub_8048C24 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261012-121225-verify-3)
+- method: coverage
+  date: '2026-10-12'
+  detail: 'Executed by: battles1, battles2, fuzz, story2.'
+  reproduce: grep -l '^08048c24 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is chatbox_processScriptEntry_80419D0, which handles shop script entries,
+    so the check is a shop-availability gate used by the chatbox script flow.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8048C24|shop_checkUniqueItemLocked_8048C24'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The loop calls GetCurPETNavi for each active entry, requires entry kind byte 1 and a price of
+    0x70, and returns 1 for any entry that fails these tests, which matches a locked-item check.
+  refs:
+  - cport/src/game/asm03_2.c
+changes:
+- date: '2026-10-12'
+  what: readable C replacement in cport/src/game/asm03_2.c
+  where: recomp e46017f
+  tool: tools/wf convert (hyper/qwen3.8-flash)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_8048C24 -> shop_checkUniqueItemLocked_8048C24
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm03_2.c
+coverage:
+- battles1
+- battles2
+- fuzz
+- story2
+open_questions:
+- Why does a unique item with a real (non-sentinel) price while a navi IS active also count as locked?
+  Is 0x70 a 'free-with-navi' tag and any other price means the item should not be displayed?
+- What do callers do with the returned entry pointer in r2 / flag in r3? Likely used to highlight or hide
+  the specific shop slot.
+- Is the 0x70 sentinel shared with other shop-item kind values, or specific to navi-gated items?
+sources:
+- tools/wf run convert-20261012-121225
+- recomp e46017f
+signature:
+  c: bool sub_8048C24(u32 slotIndex)
+  params:
+  - reg: r0
+    type: u32
+    name: slotIndex
+  ret:
+    reg: r0
+    type: bool
+  globals:
+  - toolkit
+  keep:
+  - r2
+  - r3
+  confidence: confident
+  decided_by: model+mechanical (minimax/MiniMax-M3)
+  evidence:
+  - 'contract (lifter, refined): may read r0; result r0'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
+  - 'r0: captures: 1 calls, int 0x0'
+  - 'result: captures at exit: r0 int 0x1'
+  - 'model minimax/MiniMax-M3: Only r0 is used as input (scaled into the shop table); other registers
+    are scratch.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:6dfaede36d94dc49
+  range: 0x08048C24-0x08048C68
+  contract: r0 r10 lr -> r0 r2 r3 r6 r7; clobbers nz c v r1 lr
+  callees:
+    GetCurPETNavi: r0 r3
+  headers: aa8922cc88fa
+  lifter: 70c8d832ffcf
+  prompt: 253149b2b955
+  model: hyper/qwen3.8-flash
+  run: convert-20261012-121225
+  body: 75fe3f6f26d2d8da
+  installed: e46017f
+  stamped: '2026-10-12'
+previous_names:
+- sub_8048C24

@@ -1643,10 +1643,10 @@ static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_80343B0_result;
-/* register form: generated wrapper: sub_80343B0 has no typed C interface yet */
+/* register form: generated wrapper: ow_worldMapAnimTableAdvance_80343B0 has no typed C interface yet */
 static inline call_sub_80343B0_result call_sub_80343B0(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_80343B0);
+    GUEST_CALL(ow_worldMapAnimTableAdvance_80343B0);
     return (call_sub_80343B0_result){ R5, R8, R9, R10, R11, R12 };
 }
 
@@ -1699,9 +1699,9 @@ static void set_screen_fade(u32 phase, u32 intensity) {
     GUEST_CALL(SetScreenFade);
 }
 
-/* register form: calls sub_80343B0 outside this file, which has no typed C interface yet */
+/* register form: calls ow_worldMapAnimTableAdvance_80343B0 outside this file, which has no typed C interface yet */
 static void post_fade_update(void) {
-    GUEST_CALL(sub_80343B0);
+    GUEST_CALL(ow_worldMapAnimTableAdvance_80343B0);
 }
 
 /* Advance the fade countdown for one frame.
@@ -1739,10 +1739,10 @@ static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_80343B0_result_ow_worldMapTick;
-/* register form: generated wrapper: sub_80343B0 has no typed C interface yet */
+/* register form: generated wrapper: ow_worldMapAnimTableAdvance_80343B0 has no typed C interface yet */
 static inline call_sub_80343B0_result_ow_worldMapTick call_sub_80343B0_ow_worldMapTick(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_80343B0);
+    GUEST_CALL(ow_worldMapAnimTableAdvance_80343B0);
     return (call_sub_80343B0_result_ow_worldMapTick){ R5, R8, R9, R10, R11, R12 };
 }
 
@@ -1758,7 +1758,7 @@ static void world_map_tick(u32 state) {
 }
 
 /* ow_worldMapTick: r5 = state pointer, r10 passed through
- * -> r5 r8 r9 r10 r11 r12 (left by sub_80343B0) */
+ * -> r5 r8 r9 r10 r11 r12 (left by ow_worldMapAnimTableAdvance_80343B0) */
 Next ow_worldMapTick(void) {
     world_map_tick(R5);
     RETURN_TO_CALLER();
@@ -1866,7 +1866,7 @@ Next decompJackInAnimationGfx_8034314(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80343B0 ── */
+/* ── ow_worldMapAnimTableAdvance_80343B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r6, r7; } call_QueueWordAlignedGFXTransfer_result;
 /* register form: generated wrapper: QueueWordAlignedGFXTransfer has no typed C interface yet */
@@ -1993,7 +1993,7 @@ static UpdateWorldResult update_world_map(u32 state, u32 r10_in) {
     return res;
 }
 
-Next sub_80343B0(void) {
+Next ow_worldMapAnimTableAdvance_80343B0(void) {
     UpdateWorldResult res = update_world_map(R5, R10);
     R5 = res.r5;
     R8 = res.r8;
@@ -2046,9 +2046,9 @@ static inline call_npc_spawnOverworldNPCObjectsForMap_result call_npc_spawnOverw
     return (call_npc_spawnOverworldNPCObjectsForMap_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: sub_803537C has no typed C interface yet */
+/* register form: generated wrapper: map_rearmEvent28ByMapGroup_803537C has no typed C interface yet */
 static inline void call_sub_803537C(void) {
-    GUEST_CALL(sub_803537C);
+    GUEST_CALL(map_rearmEvent28ByMapGroup_803537C);
 }
 
 typedef struct { u32 r2, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_80353DA_result;
@@ -2106,7 +2106,7 @@ static void load_map(u32 map_group, u32 map_number) {
     call_owPlayer_80350a8();
     call_npc_spawnOverworldNPCObjectsForMap(R5, R6, R7);
 
-    /* sub_803537C runs first, then ow_loadEventGfxAnims on the r0/r1 it leaves behind.
+    /* map_rearmEvent28ByMapGroup_803537C runs first, then ow_loadEventGfxAnims on the r0/r1 it leaves behind.
      * Both are typed wrappers; their interface already encodes the leftover
      * semantics, so just chain them. */
     call_sub_803537C();
@@ -2748,7 +2748,7 @@ Next cutscene_tryStartLMessageCutscene_8034D7C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8034E3C ── */
+/* ── cutscene_findTriggerListEntryOffset_8034E3C ── */
 /* Result of scanning a 0xFFFF-terminated list of u16 entries. */
 typedef struct {
     u32 offset;          /* byte offset of the match, or just past the terminator */
@@ -2777,11 +2777,11 @@ static SearchResult find_list_entry(u32 table_index, u32 record) {
     }
 }
 
-/* sub_8034E3C(r1 = table index, r7 = record pointer) -> r0 = r2 = offset.
+/* cutscene_findTriggerListEntryOffset_8034E3C(r1 = table index, r7 = record pointer) -> r0 = r2 = offset.
  * r4 is not written: the original pushes and pops it, so it returns with its
  * entry value (the terminator flag only lives in a local there).
  * Flags: the original's tst r4, r4 sets Z when no terminator was hit. */
-Next sub_8034E3C(void) {
+Next cutscene_findTriggerListEntryOffset_8034E3C(void) {
     SearchResult result = find_list_entry(R1, R7);
     R0 = result.offset;
     R2 = result.offset;
@@ -3712,7 +3712,7 @@ Next storeGameProgressToGameProgressBuffer_8035364(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803537C ── */
+/* ── map_rearmEvent28ByMapGroup_803537C ── */
 /* Table of (map_group, event_flag) pairs used to auto-fire EVENT_28 when the player
  * enters a matching map. Terminated by an entry with map_group == 0. */
 struct autoinc_entry { u16 map_group; u16 event_flag; };
@@ -3759,7 +3759,7 @@ static void apply_autoinc_event_28(u32 tool) {
     }
 }
 
-Next sub_803537C(void) {
+Next map_rearmEvent28ByMapGroup_803537C(void) {
     apply_autoinc_event_28(R10);
     RETURN_TO_CALLER();
 }
@@ -4175,7 +4175,7 @@ Next claimNextPendingRequest_8035756(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80357AE ── */
+/* ── ow_checkCoordInteractionAllowed_80357AE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; bool z, n; } call_sub_809CA40_result;
 /* register form: generated wrapper: sub_809CA40 has no typed C interface yet */
@@ -4220,8 +4220,8 @@ static u32 coord_interaction_allowed(u32 toolkit) {
     return 1;
 }
 
-/* sub_80357AE(r10 = toolkit) -> r0 0 or 1, flags set from r0 */
-Next sub_80357AE(void) {
+/* ow_checkCoordInteractionAllowed_80357AE(r10 = toolkit) -> r0 0 or 1, flags set from r0 */
+Next ow_checkCoordInteractionAllowed_80357AE(void) {
     R0 = coord_interaction_allowed(R10);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

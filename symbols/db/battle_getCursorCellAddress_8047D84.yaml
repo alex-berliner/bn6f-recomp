@@ -1,0 +1,128 @@
+name: battle_getCursorCellAddress_8047D84
+address: '0x08047D84'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_getCursorCellAddress_8047D84. Computes the address of the currently-selected
+  battle grid cell from the cursor''s column and row in the battle state block.'
+interface: void sub_8047D84(void) -> r0 (cell address); preserves r4-r7; clobbers r1, flags nz/c/v
+details: 'Reads the 16-bit column index at "word_2011C24" and row index at "word_2011C28" (both halfwords
+  inside the battle state struct at byte_2011C10), sums them, multiplies by 8 (the size of one battle
+  cell entry), and adds the base address of the cell data table at byte_2019A00. The returned pointer
+  in r0 therefore points at the entry for (column + row) in that table, i.e. the cell currently highlighted
+  by the battle cursor. The trailing tables/bytes following the function in the dump belong to surrounding
+  battle data and are not used by this routine.
+
+  '
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223249);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c
+    sub_8047D84
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_8047D84
+
+    ./wf verify --function sub_8047D84 --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261011-223249-verify-1)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_8047D84
+
+    ./wf verify --function sub_8047D84 --snapshots build-snapshots'
+  result: 96 compared, 0 differed, 0 out of domain (verify run convert-20261011-223249-verify-1)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_8047D84
+
+    ./wf verify --function sub_8047D84 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-223249-verify-1)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: battles1, battles2, story2.'
+  reproduce: grep -l '^08047d84 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads a column halfword and a row halfword from the battle state block at byte_2011C10,
+    adds them, multiplies by 8 (the cell entry size), and adds the base of the cell table at byte_2019A00.
+    The result is a pointer into that table.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Callers include the per-frame HP and shield bar step (sub_811794C), a table offset helper (sub_8117998),
+    and a battle state dispatcher (dispatchStateHandler_81179AE). These are battle-frame routines that
+    need the currently highlighted cell.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047D84|battle_getCursorCellAddress_8047D84'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm03_2.c
+  where: recomp 230ec0c
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_8047D84 -> battle_getCursorCellAddress_8047D84
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm03_2.c
+coverage:
+- battles1
+- battles2
+- story2
+open_questions:
+- Is the index really column+row, or could the two halfwords represent something else (e.g. a packed (col,row)
+  pair) that just happens to combine into a flat index?
+- The cell-record size of 8 bytes is inferred from the `* 8` scale factor; the exact layout of the struct
+  at byte_2019A00 is not visible here.
+sources:
+- tools/wf run convert-20261011-223249
+- recomp 230ec0c
+signature:
+  c: u8 * sub_8047D84(void)
+  params: []
+  ret:
+    reg: r0
+    type: u8 *
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read nothing; result r0'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
+  - 'result: captures at exit: r0 ram byte_2019A01'
+  - 'result: readable: battle_cell_address returns u32'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:74464e58b54e2d68
+  range: 0x08047D84-0x08048C24
+  contract: lr -> r0 r4 r5 r7; clobbers nz c v r1
+  callees: {}
+  headers: c2bd9cdb6588
+  lifter: 70c8d832ffcf
+  prompt: fd38846da391
+  model: hyper/glm-5.3-flash
+  run: convert-20261011-223249
+  body: 38628557c3d0210d
+  installed: 230ec0c
+  stamped: '2026-10-12'
+previous_names:
+- sub_8047D84

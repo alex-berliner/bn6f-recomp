@@ -1,0 +1,46 @@
+name: sprite_clearScaleOfActiveSlots_8046900
+address: '0x08046900'
+kind: function
+status: probable
+summary: 'Proposed name: sprite_clearScaleOfActiveSlots_8046900. Clears the scaling of every active sprite
+  slot in the table at byte_2011860 and preserves the caller''s r5.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp d7d53ba2; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_8046900(' -- cport/src/game
+  result: d7d53ba2
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The loop walks 5 slots of 0x58 bytes starting at byte_2011860. For each slot whose first byte
+    is non-zero, it calls sprite_clearScaleAndMakeUnscalable_80468E0 with the slot pointer in r5.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: initWorkArea5_80468BA calls this function as part of setting up work area 5, which fits a one-time
+    reset of sprite scaling for that table.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046900|sprite_clearScaleOfActiveSlots_8046900'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+readable_c: cport/src/game/asm03_2.c
+open_questions:
+- The exact meaning of the slot table at byte_2011860 is not known from this context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_8046900 -> sprite_clearScaleOfActiveSlots_8046900
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8046900

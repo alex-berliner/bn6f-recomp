@@ -1,0 +1,144 @@
+name: battle_initModuleWaitChatboxFlag_80498E4
+address: '0x080498E4'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_initModuleWaitChatboxFlag_80498E4. Per-module battle initializer hook
+  that defers module start until the chatbox clears its 0x80 flag.'
+interface: void sub_80498E4(u32 modulePtr /* r5 */); // returns via tail-call to battle_moduleInit_803A820,
+  surfacing r3, r8-r12, c, v
+details: 'Reads the chatbox "eFlags" word at 0x2009F38 and tests bit 0x80 via chatbox_mask_eFlags2009F38.
+
+  If the bit is clear (Z set), writes the marker byte 0x28 to modulePtr+1 (one byte past the
+
+  pointer itself) to record that the module is waiting on the chatbox before it can finish
+
+  initializing. Then unconditionally tail-calls battle_moduleInit_803A820, passing r5 (modulePtr)
+
+  through; that routine is the one that produces the r3 / r8-r12 / c / v outputs the callers of
+
+  this wrapper observe, so this function is effectively a thin per-module ctor/hook layered on
+
+  top of the shared battle_moduleInit_803A820 entry point.
+
+  '
+evidence:
+- method: readable-c
+  date: '2026-10-12'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261012-120932);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c
+    sub_80498E4
+- method: difftest
+  date: '2026-10-12'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_80498E4
+
+    ./wf verify --function sub_80498E4 --snapshots build-snapshots'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261012-120932-verify-1)'
+- method: cpu-oracle
+  date: '2026-10-12'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_80498E4
+
+    ./wf verify --function sub_80498E4 --snapshots build-snapshots'
+  result: 0 compared, 0 differed, 0 out of domain (verify run convert-20261012-120932-verify-1)
+- method: lockstep
+  date: '2026-10-12'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_80498E4
+
+    ./wf verify --function sub_80498E4 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261012-120932-verify-1)
+- method: coverage
+  date: '2026-10-12'
+  detail: 'Executed by: menus3.'
+  reproduce: grep -l '^080498e4 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only caller, sub_804971C, is the chatbox state machine dispatcher, so the routine runs as
+    part of chatbox-driven state handling.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80498E4|battle_initModuleWaitChatboxFlag_80498E4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It tests the chatbox eFlags 0x80 bit through chatbox_mask_eFlags2009F38, writes byte 0x28 to
+    [r5+1] only when the bit is clear, then tail-calls battle_moduleInit_803A820 with the same r5.
+  refs:
+  - cport/src/game/asm03_2.c
+changes:
+- date: '2026-10-12'
+  what: readable C replacement in cport/src/game/asm03_2.c
+  where: recomp 07652b1
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80498E4 -> battle_initModuleWaitChatboxFlag_80498E4
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm03_2.c
+coverage:
+- menus3
+open_questions:
+- What is the 0x28 marker at modulePtr+1 - is it a state id, a "pending" flag, or an index into a module
+  init table?
+- Does the function ever take the path where bit 0x80 is already set, and what difference that makes downstream
+  of battle_moduleInit_803A820?
+sources:
+- tools/wf run convert-20261012-120932
+- recomp 07652b1
+signature:
+  c: void sub_80498E4(S200A290 *self)
+  params:
+  - reg: r5
+    type: S200A290 *
+    name: self
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  keep:
+  - r3
+  - r10
+  confidence: confident
+  decided_by: model+mechanical (minimax/MiniMax-M3)
+  evidence:
+  - 'contract (lifter, refined): may read r5; result none'
+  - 'liveness: r5, but through a callee it could not narrow'
+  - 'r5: captures: 1 calls, ram eS200A290'
+  - 'r5: readable: init_battle_module(u32 modulePtr) in cport/src/game/asm03_2.c'
+  - 'model minimax/MiniMax-M3: Only r5 in the upper bound; used as self for the byte store at [r5,#1].'
+  - 'a callee may return elsewhere (lifter): calls to it go through the guest'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:de6b581ba6dc8386
+  range: 0x080498E4-0x080498F8
+  contract: r5 r10 lr -> c v r3 r8 r9 r10 r11 r12; clobbers nz r0 r1 r2 lr
+  callees:
+    chatbox_mask_eFlags2009F38: nz r0 r1
+    battle_moduleInit_803A820: nz c v r0 r1 r2 r3 r8 r9 r10 r11 r12 lr
+  headers: 74d3194f9ee5
+  lifter: 70c8d832ffcf
+  prompt: fd38846da391
+  model: hyper/glm-5.3-flash
+  run: convert-20261012-120932
+  body: 0a2874819d07d97f
+  installed: 07652b1
+  stamped: '2026-10-12'
+previous_names:
+- sub_80498E4

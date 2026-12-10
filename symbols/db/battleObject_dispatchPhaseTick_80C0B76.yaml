@@ -1,0 +1,152 @@
+name: battleObject_dispatchPhaseTick_80C0B76
+address: '0x080C0B76'
+kind: function
+status: confirmed
+summary: 'Proposed name: battleObject_dispatchPhaseTick_80C0B76. Per-tick dispatcher for a battle object,
+  jumping to the handler for its current CurPhase'
+interface: '(void) In: r2 = opaque caller arg, r5 = battle-object pointer; Out: r5, r8, r9, r10, r11,
+  r12 (handler''s results, kept live across the table jump)'
+details: 'Reads oCurPhase on the battle object pointed to by r5, indexes the handler
+
+  table at off_80C0B88 with that phase byte, and tail-calls the entry via
+
+  "mov lr, pc; bx r1". Only phases 0 and 1 have entries in this two-word
+
+  table: battleObject_tickHitReact_80C0B90 and sub_80C0BC2 respectively.
+
+  The handler runs with the guest register state and returns straight to
+
+  this function''s caller (no {pop {pc}} on the way back), so anything it
+
+  leaves in r5 and r8-r12 is what the caller sees. r2 is forwarded
+
+  unchanged into the handler; r0 is loaded with the phase byte, r1 with
+
+  the handler address itself.
+
+  '
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223249);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c
+    sub_80C0B76
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_80C0B76
+
+    ./wf verify --function sub_80C0B76 --snapshots build-snapshots'
+  result: 'captured calls: 36 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    297 out of domain (verify run convert-20261011-223249-verify-1)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_80C0B76
+
+    ./wf verify --function sub_80C0B76 --snapshots build-snapshots'
+  result: 49 compared, 0 differed, 8 out of domain (verify run convert-20261011-223249-verify-1)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_80C0B76
+
+    ./wf verify --function sub_80C0B76 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-223249-verify-1)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: story9.'
+  reproduce: grep -l '^080c0b76 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller, sub_80C0840, dispatches a battle object's per-action update and then
+    refreshes its sprite, so this routine is the phase step inside that update.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0B76|battleObject_dispatchPhaseTick_80C0B76'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads oBattleObject_CurPhase from the object in r5, indexes a two-entry handler table at
+    off_80C0B88 with that byte, and calls the entry through mov lr, pc; bx r1.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Phase 0 maps to battleObject_tickHitReact_80C0B90, a per-frame hit-react tick, which agrees
+    with a per-phase tick dispatcher.
+  refs:
+  - cport/src/game/asm31.c
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm31.c
+  where: recomp 230ec0c
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80C0B76 -> battleObject_dispatchPhaseTick_80C0B76
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm31.c
+coverage:
+- story9
+open_questions:
+- Whether the dispatcher is meant to grow past two phases (the table is only two words today, so phase
+  >= 2 would read past it).
+- What off_80C0B84 vs off_80C0B88 are used for - the ldr at 80C0B7C reads the .word at off_80C0B84 which
+  then points to the table; the indirect through off_80C0B84 instead of loading from off_80C0B88 directly
+  may be a relocation/relink convenience rather than a real two-level indirection.
+sources:
+- tools/wf run convert-20261011-223249
+- recomp 230ec0c
+signature:
+  c: void sub_80C0B76(T1BattleObject *obj)
+  params:
+  - reg: r5
+    type: T1BattleObject *
+    name: obj
+  ret:
+    reg: none
+    type: void
+  keep:
+  - r5
+  - r10
+  confidence: confident
+  decided_by: model+mechanical (minimax/MiniMax-M3)
+  evidence:
+  - 'contract (lifter, refined): may read r2 r5; result none'
+  - 'liveness: r5, but through a callee it could not narrow'
+  - 'r2: captures: 36 calls, ram byte_2036830'
+  - 'r2: readable: run_phase_handler_sub_80C0B76(u32 arg2) in cport/src/game/asm31.c'
+  - 'r5: captures: 36 calls, struct eT1BattleObject3, eT1BattleObject4'
+  - 'r5: readable: run_phase_handler_sub_80C0B76(u32 objPtr) in cport/src/game/asm31.c'
+  - 'model minimax/MiniMax-M3: dropped r2 — toolkit global (byte_2036830), not an argument.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:7d6c217bc159e11e
+  range: 0x080C0B76-0x080C0B90
+  contract: r2 r5 lr -> r5 r8 r9 r10 r11 r12; clobbers nz c v r0 r1 r2 r3 r4 r6 r7 lr
+  callees: {}
+  headers: d9396481450a
+  lifter: 70c8d832ffcf
+  prompt: fd38846da391
+  model: hyper/glm-5.3-flash
+  run: convert-20261011-223249
+  body: 5f14062de7a8b1f0
+  installed: 230ec0c
+  stamped: '2026-10-12'
+previous_names:
+- sub_80C0B76

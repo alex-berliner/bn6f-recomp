@@ -1,0 +1,154 @@
+name: battleObject_runPhaseHandler_80E1830
+address: '0x080E1830'
+kind: function
+status: confirmed
+summary: 'Proposed name: battleObject_runPhaseHandler_80E1830. Dispatches a battle object''s per-phase
+  handler by jumping through a table indexed by CurPhase.'
+interface: void sub_80E1830(u32 phase, u32 handler); in r2-r5, lr preserved; out r5, r8-r12; clobbers
+  nzcv, r0, r1, r2, r3, lr
+details: 'Reads byte at "oBattleObject_CurPhase" offset of an object pointed to by r5, then uses
+
+  that byte as an index into the 4-entry jump table at off_80E1844 to fetch a handler
+
+  address. The handler is called via a computed "mov lr, pc; bx r1" sequence, so r2-r5
+
+  (including the object pointer in r5) pass through to the handler, the callee is
+
+  expected to return with r5 updated and r8-r12 as its outputs, and r4, r6, r7 must
+
+  be preserved. On return, control goes straight back to sub_80E1830''s caller via the
+
+  matching pop {r4,r6,r7,pc}. The four table entries resolve to sub_80E1854 (phase 0),
+
+  timefreezeObjectRunFunction_80E1880 (phase 1), sub_80E18DA (phase 2), and
+
+  sub_80E18F8 (phase 3); each is stored with the low bit set to switch via bx. The
+
+  "0,0" word between the pop and the off_80E1840 pointer is just alignment padding.
+
+  '
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c
+    sub_80E1830
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_80E1830
+
+    ./wf verify --function sub_80E1830 --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    297 out of domain (verify run convert-20261011-223115-verify-1)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_80E1830
+
+    ./wf verify --function sub_80E1830 --snapshots build-snapshots'
+  result: 7 compared, 0 differed, 33 out of domain (verify run convert-20261011-223115-verify-1)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_80E1830
+
+    ./wf verify --function sub_80E1830 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-223115-verify-1)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: story9.'
+  reproduce: grep -l '^080e1830 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its caller battleObject_dispatchAction (sub_80E1808) selects this function as the handler for
+    the dim-battle action, so it is a sub-dispatcher one level below the action table.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1830|battleObject_runPhaseHandler_80E1830'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads CurPhase from the object in r5, uses it as an index into the table at off_80E1844,
+    and calls the selected handler with r0 set to the phase.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The four handlers (sub_80E1854, timefreezeObjectRunFunction_80E1880, sub_80E18DA, sub_80E18F8)
+    are phase handlers that run countdowns, timers and phase advances.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm31_80E0F02.c
+  where: recomp dc5ab43
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80E1830 -> battleObject_runPhaseHandler_80E1830
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm31_80E0F02.c
+coverage:
+- story9
+open_questions:
+- What is the meaning of each CurPhase value (0-3) for the calling battle object?
+- Do all four handlers share the same r0=phase, r1=handler-entry contract, or is that just the one of
+  timefreezeObjectRunFunction_80E1880 already identified?
+- Which battle object types use this dispatcher (battle sprites, chips, viruses)?
+sources:
+- tools/wf run convert-20261011-223115
+- recomp dc5ab43
+signature:
+  c: void sub_80E1830(T4BattleObject *self)
+  params:
+  - reg: r5
+    type: T4BattleObject *
+    name: self
+  ret:
+    reg: none
+    type: void
+  keep:
+  - r5
+  confidence: confident
+  decided_by: model+mechanical (minimax/MiniMax-M3)
+  evidence:
+  - 'contract (lifter, refined): may read r2 r3 r4 r5; result none'
+  - 'liveness: r4 r5, but through a callee it could not narrow'
+  - 'r2: captures: 40 calls, ram byte_2036778'
+  - 'r3: captures: 40 calls, int 0x0'
+  - 'r4: captures: 40 calls, int 0x19'
+  - 'r5: captures: 40 calls, struct eT4BattleObject0'
+  - 'r5: readable: run_object_phase_handler(u32 object) in cport/src/game/asm31_80E0F02.c'
+  - 'model minimax/MiniMax-M3: Only r5 is read for the phase dispatch; r2-r4 are captured-call residue,
+    not arguments.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:dc031c116e32b9df
+  range: 0x080E1830-0x080E1854
+  contract: r2 r3 r4 r5 lr -> r5 r8 r9 r10 r11 r12; clobbers nz c v r0 r1 r2 r3 lr
+  callees: {}
+  headers: cbbd34e59242
+  lifter: 70c8d832ffcf
+  prompt: fd38846da391
+  model: hyper/glm-5.3-flash
+  run: convert-20261011-223115
+  body: b763cf0c742caa88
+  installed: dc5ab43
+  stamped: '2026-10-12'
+previous_names:
+- sub_80E1830

@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_810C9B8 ── */
+/* ── aiAttack_runCurrentStepHandler_810C9B8 ── */
 /* Step handlers of this AI attack, indexed by the byte offset stored in
  * the attack vars (sub_810C9F4, ai_stepTargetPanelChoose, ..., object_releasePanelAndEffect,
  * genericAI_exitAttackStateAfterDelay_81097BA). */
@@ -35,13 +35,13 @@ static void run_attack_step(u32 attackVars) {
     call_attack_step_handler(stepOffset, handler);
 }
 
-/* sub_810C9B8(r7 = AI attack vars; r4/r5/r6/r10 pass through to the step handler) */
-Next sub_810C9B8(void) {
+/* aiAttack_runCurrentStepHandler_810C9B8(r7 = AI attack vars; r4/r5/r6/r10 pass through to the step handler) */
+Next aiAttack_runCurrentStepHandler_810C9B8(void) {
     run_attack_step(R7);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810CD38 ── */
+/* ── aiAttack_spawnFrontPanelRegion_810CD38 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_getFrontDirection_result;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
@@ -85,8 +85,8 @@ static void spawn_front_panel_region(u32 region_arg, u32 object, u32 attack_vars
                                      FRONT_REGION_PARAMS, object, damage, region_arg);
 }
 
-/* sub_810CD38(r0 = region argument, r5 = attacking object, r7 = AI attack vars) */
-Next sub_810CD38(void) {
+/* aiAttack_spawnFrontPanelRegion_810CD38(r0 = region argument, r5 = attacking object, r7 = AI attack vars) */
+Next aiAttack_spawnFrontPanelRegion_810CD38(void) {
     /* r4, r6 and r7 carry arguments to the callee but must come back unchanged */
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     spawn_front_panel_region(R0, R5, R7);
@@ -96,7 +96,7 @@ Next sub_810CD38(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810CF40 ── */
+/* ── battleObject_getPanelPos_810CF40 ── */
 /* Panel coordinates of a battle object. */
 typedef struct {
     u32 panelX;
@@ -111,15 +111,15 @@ static PanelPos get_object_panel(u32 object) {
     return pos;
 }
 
-/* sub_810CF40(r5 = battle object) -> r0 = panel X, r1 = panel Y */
-Next sub_810CF40(void) {
+/* battleObject_getPanelPos_810CF40(r5 = battle object) -> r0 = panel X, r1 = panel Y */
+Next battleObject_getPanelPos_810CF40(void) {
     PanelPos pos = get_object_panel(R5);
     R0 = pos.panelX;
     R1 = pos.panelY;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810D130 ── */
+/* ── battleObject_runAiScriptStateHandler_810D130 ── */
 /* The AI state block sits this far into the object's AI data. */
 #define AI_STATE_OFFSET 0x80
 
@@ -149,8 +149,8 @@ static void run_ai_script_state(u32 object) {
     call_state_handler(handler, script_id, ai_data);
 }
 
-/* sub_810D130(r5 = battle object); r3, r5 and r10 pass through to the handler */
-Next sub_810D130(void) {
+/* battleObject_runAiScriptStateHandler_810D130(r5 = battle object); r3, r5 and r10 pass through to the handler */
+Next battleObject_runAiScriptStateHandler_810D130(void) {
     run_ai_script_state(R5);
     RETURN_TO_CALLER();
 }
@@ -200,7 +200,7 @@ Next sub_810D168(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810D7E4 ── */
+/* ── aiAttack_runCurrentStep_810D7E4 ── */
 /* The attack-step state of an AI attack vars block is stored as a byte offset
  * into a table of 4-byte handler pointers (0, 4, 8, 12):
  *   0: ai_attackVars_stepChargeAndShoot_810D808
@@ -228,9 +228,9 @@ static void run_attack_step_sub_810D7E4(u32 attackVars) {
     call_attack_step_handler_sub_810D7E4(stepOffset, handler);
 }
 
-/* sub_810D7E4(r7 = AI attack vars; r2 r4 r5 r6 r10 passed through to the step handler)
+/* aiAttack_runCurrentStep_810D7E4(r7 = AI attack vars; r2 r4 r5 r6 r10 passed through to the step handler)
  * -> r1 r3 r5 r8-r12 as the handler leaves them */
-Next sub_810D7E4(void) {
+Next aiAttack_runCurrentStep_810D7E4(void) {
     run_attack_step_sub_810D7E4(R7);
     RETURN_TO_CALLER();
 }
@@ -238,10 +238,10 @@ Next sub_810D7E4(void) {
 /* ── battleInitObjectExtraVarsFromVersion ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4, r5, r6, r7; } call_sub_810DCCE_result;
-/* register form: generated wrapper: sub_810DCCE has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnOwnedObjectOnce_810DCCE has no typed C interface yet */
 static inline call_sub_810DCCE_result call_sub_810DCCE(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_810DCCE);
+    GUEST_CALL(battleObject_spawnOwnedObjectOnce_810DCCE);
     return (call_sub_810DCCE_result){ R3, R4, R5, R6, R7 };
 }
 

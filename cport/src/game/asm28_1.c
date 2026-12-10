@@ -57,13 +57,13 @@ static void call_sub_809FA68(u32 entry_off4, u32 resolved, u32 buf_addr,
     *out_r1 = R1;
 }
 
-/* register form: calls sub_809FACE outside this file, which has no typed C interface yet */
+/* register form: calls mysteryData_writeFlagPairAtOffset_809FACE outside this file, which has no typed C interface yet */
 static void call_sub_809FACE(u32 r0_val, u32 r1_val, u32 r2_val, u32 r5_val) {
     R0 = r0_val;
     R1 = r1_val;
     R2 = r2_val;
     R5 = r5_val;
-    GUEST_CALL(sub_809FACE);
+    GUEST_CALL(mysteryData_writeFlagPairAtOffset_809FACE);
 }
 
 /* register form: calls ClearEventFlag outside this file, which has no typed C interface yet */
@@ -272,7 +272,7 @@ Next sub_809FA68(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809FACE ── */
+/* ── mysteryData_writeFlagPairAtOffset_809FACE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sub_809FADE has no typed C interface yet */
 static inline u32 call_sub_809FADE_sub_809FACE(u32 r0) {
@@ -291,9 +291,9 @@ static void set_record_byte_pair(u32 key, u32 first, u32 second) {
     ST8(record + 1, (u8)second);
 }
 
-/* sub_809FACE(r0 = key, r1 = first byte, r2 = second byte)
+/* mysteryData_writeFlagPairAtOffset_809FACE(r0 = key, r1 = first byte, r2 = second byte)
  * The original saves r1/r2 around the lookup call and returns them unchanged. */
-Next sub_809FACE(void) {
+Next mysteryData_writeFlagPairAtOffset_809FACE(void) {
     u32 first = R1;
     u32 second = R2;
     set_record_byte_pair(R0, first, second);
@@ -353,13 +353,13 @@ static void call_sub_809FB4C(u32 kind, u32 placements, u32 contents, u16 eventFl
     *placementR = R1;
 }
 
-/* register form: calls sub_809FACE outside this file, which has no typed C interface yet.
+/* register form: calls mysteryData_writeFlagPairAtOffset_809FACE outside this file, which has no typed C interface yet.
  * (eventFlag, kindResult, placementResult) -> void */
 static void call_sub_809FACE_sub_809FB04(u16 eventFlag, u32 kindResult, u32 placementResult) {
     R0 = eventFlag;
     R1 = kindResult;
     R2 = placementResult;
-    GUEST_CALL(sub_809FACE);
+    GUEST_CALL(mysteryData_writeFlagPairAtOffset_809FACE);
 }
 
 /* register form: calls ClearEventFlag outside this file, which has no typed C interface yet.

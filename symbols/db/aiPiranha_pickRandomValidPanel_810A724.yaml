@@ -1,0 +1,55 @@
+name: aiPiranha_pickRandomValidPanel_810A724
+address: '0x0810A724'
+kind: function
+previous_names:
+- sub_810A724
+status: probable
+summary: 'Proposed name: aiPiranha_pickRandomValidPanel_810A724. Piranha panel picker: validates the candidate
+  panel (GetAllianceDependentPanelParamArgs + object_checkPanelParameters, object_reservePanel), then
+  rolls GetPositiveSignedRNG % count over the valid panels (svc 6).'
+evidence:
+- method: assembly-reading
+  date: '2026-10-13'
+  detail: Body read.
+  reproduce: awk 'index($0,"sub_810A724:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
+  result: bl GetPositiveSignedRNG and svc 6 at lines 60-62 of the body
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The existing description calls this the piranha panel picker, and sub_810A610 is its caller.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A724|aiPiranha_pickRandomValidPanel_810A724'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loops over the unoccupied rows and tests each panel with object_checkPanelParameters, collects
+    valid ones into a stack buffer, then takes a random index from GetPositiveSignedRNG with svc 6 to
+    choose one.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reserves the object's own panel with object_reservePanel at entry and releases it with object_removePanelReserve
+    before returning the chosen X and Y in r0 and r1.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+refs:
+- docs/vidsync/BN6F_SYMBOLS.md (section 7)
+related: []
+open_questions: []
+sources:
+- vidsync docs/vidsync/BN6F_SYMBOLS.md
+changes:
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f af907472
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_810A724 -> aiPiranha_pickRandomValidPanel_810A724
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py

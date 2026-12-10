@@ -3797,9 +3797,9 @@ static void call_updateMapObjects(void) {
     GUEST_CALL(TryUpdateEachOverworldMapObject_80048D2);
 }
 
-/* register form: calls sub_809F942 outside this file, which has no typed C interface yet */
+/* register form: calls npc_checkProximityDiamond_809F942 outside this file, which has no typed C interface yet */
 static void call_sub_809F942(void) {
-    GUEST_CALL(sub_809F942);
+    GUEST_CALL(npc_checkProximityDiamond_809F942);
 }
 
 /* register form: calls dispatch_80339CC outside this file, which has no typed C interface yet */

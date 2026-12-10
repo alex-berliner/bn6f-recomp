@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_8081898 ── */
+/* ── chatbox_pollButtonsRunObjectScript_8081898 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
@@ -74,8 +74,8 @@ static ChatInputResult poll_chat_buttons(u32 object, u32 toolkit, u32 entryR2) {
     return result;
 }
 
-/* sub_8081898(r5 = object, r10 = toolkit) -> Z set if R was pressed */
-Next sub_8081898(void) {
+/* chatbox_pollButtonsRunObjectScript_8081898(r5 = object, r10 = toolkit) -> Z set if R was pressed */
+Next chatbox_pollButtonsRunObjectScript_8081898(void) {
     ChatInputResult result = poll_chat_buttons(R5, R10, R2);
     R1 = result.r1;
     R2 = result.r2;
@@ -83,7 +83,7 @@ Next sub_8081898(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80818C8 ── */
+/* ── cutscene_storeTableEntry0Ptr_80818C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result_sub_80818C8;
 /* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
@@ -102,14 +102,14 @@ static u32 store_table_entry0(u32 object) {
     return 0;
 }
 
-/* sub_80818C8(r5 = object) -> nz from 0; r1/r2 are left by the callee */
-Next sub_80818C8(void) {
+/* cutscene_storeTableEntry0Ptr_80818C8(r5 = object) -> nz from 0; r1/r2 are left by the callee */
+Next cutscene_storeTableEntry0Ptr_80818C8(void) {
     u32 status = store_table_entry0(R5);
     SET_FLAGS_NZ(status);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80822B8 ── */
+/* ── cutscene_storeTableEntry2Ptr_80822B8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result_sub_80822B8;
 /* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
@@ -128,14 +128,14 @@ static void load_table_entry_2(u32 work) {
     ST32(work + WORK_TABLE_VALUE_OFFSET, call_getIndexed20ByteTableEntry_80355DE_sub_80822B8(2).r0);
 }
 
-/* sub_80822B8(r5 = work struct) -> r1, r2 from the table lookup; Z set */
-Next sub_80822B8(void) {
+/* cutscene_storeTableEntry2Ptr_80822B8(r5 = work struct) -> r1, r2 from the table lookup; Z set */
+Next cutscene_storeTableEntry2Ptr_80822B8(void) {
     load_table_entry_2(R5);
     SET_FLAGS_NZ(0); /* the original ends with mov r0, #0 */
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80824C8 ── */
+/* ── cutscene_saveRealWorldPosFixed_80824C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: saveRealWorldPos_8001092 has no typed C interface yet */
 static inline void call_sub_8001092(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
@@ -147,7 +147,7 @@ static inline void call_sub_8001092(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     GUEST_CALL(saveRealWorldPos_8001092);
 }
 
-/* What sub_80824C8 hands back: the caller's r4, restored after the call
+/* What cutscene_saveRealWorldPosFixed_80824C8 hands back: the caller's r4, restored after the call
  * (the original pushes and pops it), and the value its final mov sets the flags from. */
 typedef struct {
     u32 saved_r4;
@@ -166,16 +166,16 @@ static FixedCallResult run_fixed_sub_8001092_call(u32 caller_r4) {
     return result;
 }
 
-/* sub_80824C8() -> N/Z flags from 0 (Z set).
+/* cutscene_saveRealWorldPosFixed_80824C8() -> N/Z flags from 0 (Z set).
  * r1-r3 are whatever saveRealWorldPos_8001092 left there; r4 is restored, r5 and r7 are preserved. */
-Next sub_80824C8(void) {
+Next cutscene_saveRealWorldPosFixed_80824C8(void) {
     FixedCallResult result = run_fixed_sub_8001092_call(R4);
     R4 = result.saved_r4;
     SET_FLAGS_NZ(result.flag_value);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8082D38 ── */
+/* ── cutsceneObject_setTableEntry3_8082D38 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result_sub_8082D38;
 /* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
@@ -194,8 +194,8 @@ static u32 set_object_table_entry_3(u32 object) {
     return 0;
 }
 
-/* sub_8082D38(r5 = object) -> Z set; r1, r2 as left by the table lookup */
-Next sub_8082D38(void) {
+/* cutsceneObject_setTableEntry3_8082D38(r5 = object) -> Z set; r1, r2 as left by the table lookup */
+Next cutsceneObject_setTableEntry3_8082D38(void) {
     R0 = set_object_table_entry_3(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -407,10 +407,10 @@ static inline call_load_gfx_anim_8083FC0_result call_load_gfx_anim_8083FC0(u32 r
 }
 
 typedef struct { u32 r2, r3, r4, r5; } call_sub_8084214_result;
-/* register form: generated wrapper: sub_8084214 has no typed C interface yet */
+/* register form: generated wrapper: ow_placeObjectNextToPlayer_8084214 has no typed C interface yet */
 static inline call_sub_8084214_result call_sub_8084214(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8084214);
+    GUEST_CALL(ow_placeObjectNextToPlayer_8084214);
     return (call_sub_8084214_result){ R2, R3, R4, R5 };
 }
 
@@ -628,7 +628,7 @@ Next cutscene_runIntroStateMachine_8083DF0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8083F34 ── */
+/* ── cutscene_resetScenarioStateAndFlags_8083F34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r7, r8, r9, r10, r11, r12; } call_run_eStruct200a6a0_Callback_8002484_result;
 /* register form: generated wrapper: run_eStruct200a6a0_Callback_8002484 has no typed C interface yet */
@@ -701,8 +701,8 @@ static void reset_state_8083F34(u32 r4, u32 r6, u32 r7) {
     call_reqBBS_clearFlag_8140A0C_sub_8083F34();
 }
 
-/* sub_8083F34(r4, r6, r7 passed through to the callback); ends with mov r0, #0 setting N/Z */
-Next sub_8083F34(void) {
+/* cutscene_resetScenarioStateAndFlags_8083F34(r4, r6, r7 passed through to the callback); ends with mov r0, #0 setting N/Z */
+Next cutscene_resetScenarioStateAndFlags_8083F34(void) {
     reset_state_8083F34(R4, R6, R7);
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
@@ -743,7 +743,7 @@ static void update_chatbox_runner(s32 counter, u32 state, u32 callbackR7) {
 
     if (step == 0) {
         call_Initialize_eStruct200a6a0(A_chatbox_dispatchTable_804C058 + 1,
-                                       A_sub_804C074 + 1, 0);
+                                       A_chatbox_clearEventAndRenderFlag_804C074 + 1, 0);
         ST8(state + oSub8083F80State_Step, step + 1);
     } else if (counter <= 1) {
         call_run_eStruct200a6a0_Callback_8002484_sub_8083F80(step, (u32)counter, callbackR7);
@@ -890,10 +890,10 @@ Next load_gfx_anim_8084068(void) {
 /* ── sub_8084080 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5; } call_sub_80841F0_result;
-/* register form: generated wrapper: sub_80841F0 has no typed C interface yet */
+/* register form: generated wrapper: ow_spawnFiveMapObjectSet_80841F0 has no typed C interface yet */
 static inline call_sub_80841F0_result call_sub_80841F0(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_80841F0);
+    GUEST_CALL(ow_spawnFiveMapObjectSet_80841F0);
     return (call_sub_80841F0_result){ R2, R3, R4, R5 };
 }
 
@@ -1076,14 +1076,14 @@ Next sub_80841B0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80841F0 ── */
+/* ── ow_spawnFiveMapObjectSet_80841F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r4, r5; } call_sub_8084258_result;
-/* register form: generated wrapper: sub_8084258 has no typed C interface yet */
+/* register form: generated wrapper: ow_computeAdjacentPointForObject_8084258 has no typed C interface yet */
 static inline call_sub_8084258_result call_sub_8084258(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_8084258);
+    GUEST_CALL(ow_computeAdjacentPointForObject_8084258);
     return (call_sub_8084258_result){ R0, R1, R4, R5 };
 }
 
@@ -1103,7 +1103,7 @@ static inline call_SpawnOverworldMapObject_result_sub_80841F0 call_SpawnOverworl
 #define MAP_OBJECT_TYPE   5
 #define MAP_OBJECT_Z      (0x10 << 16)   /* 16.0 in 16.16 fixed point */
 
-/* Spawn the five map objects of type 5, each at the position sub_8084258 gives for its index.
+/* Spawn the five map objects of type 5, each at the position ow_computeAdjacentPointForObject_8084258 gives for its index.
  * r5 is the caller's context pointer, carried across the spawns; returns it. */
 static u32 spawn_map_object_set(u32 r5) {
     for (s32 index = 0; index < MAP_OBJECT_COUNT; index++) {
@@ -1115,15 +1115,15 @@ static u32 spawn_map_object_set(u32 r5) {
     return r5;
 }
 
-/* sub_80841F0(r5) -> r2, r3 (as left by the last spawn), r4 (unchanged), r5 */
-Next sub_80841F0(void) {
+/* ow_spawnFiveMapObjectSet_80841F0(r5) -> r2, r3 (as left by the last spawn), r4 (unchanged), r5 */
+Next ow_spawnFiveMapObjectSet_80841F0(void) {
     u32 caller_r4 = R4;
     R5 = spawn_map_object_set(R5);
     R4 = caller_r4;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8084214 ── */
+/* ── ow_placeObjectNextToPlayer_8084214 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result;
 /* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
@@ -1156,13 +1156,13 @@ static u32 place_object_next_to_player(u32 object) {
     return OW_PLACE_OFFSET;
 }
 
-/* sub_8084214(r5 = object, r10 = toolkit) -> r3; r2 left by ReadOWPlayerObjectCoords */
-Next sub_8084214(void) {
+/* ow_placeObjectNextToPlayer_8084214(r5 = object, r10 = toolkit) -> r3; r2 left by ReadOWPlayerObjectCoords */
+Next ow_placeObjectNextToPlayer_8084214(void) {
     R3 = place_object_next_to_player(R5);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8084258 ── */
+/* ── ow_computeAdjacentPointForObject_8084258 ── */
 /* Fields of the object in r5 (positions are 16.16 fixed point). */
 #define OBJ_ORIENTATION 0x05
 #define OBJ_X           0x18
@@ -1196,15 +1196,15 @@ static OffsetPoint object_offset_point(u32 index, u32 object) {
     return point;
 }
 
-/* sub_8084258(r0 = offset table index, r5 = object) -> r0 = x, r1 = y */
-Next sub_8084258(void) {
+/* ow_computeAdjacentPointForObject_8084258(r0 = offset table index, r5 = object) -> r0 = x, r1 = y */
+Next ow_computeAdjacentPointForObject_8084258(void) {
     OffsetPoint point = object_offset_point(R0, R5);
     R0 = point.x;
     R1 = point.y;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_808429C ── */
+/* ── battle_drainPetNaviHp_808429C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_sub_808429C;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
@@ -1253,8 +1253,8 @@ static void drain_navi_hp(u32 sound_arg, u32 toolkit) {
     call_sub_80010EC(0, new_hp);   /* set current HP */
 }
 
-/* sub_808429C(r2 = sound arg, r10 = toolkit) -> r0 = 0, flags from r0 */
-Next sub_808429C(void) {
+/* battle_drainPetNaviHp_808429C(r2 = sound arg, r10 = toolkit) -> r0 = 0, flags from r0 */
+Next battle_drainPetNaviHp_808429C(void) {
     drain_navi_hp(R2, R10);
     R0 = 0;
     SET_FLAGS_NZ(0);
@@ -1525,7 +1525,7 @@ Next dead_8086C18(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8086CE4 ── */
+/* ── battleEffect_clearBbsRequestFlag_8086CE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3, r4, r5; } call_reqBBS_clearFlag_8140A0C_result_sub_8086CE4;
 /* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
@@ -1542,8 +1542,8 @@ static u32 clear_bbs_request_flag(void) {
     return 0;
 }
 
-/* sub_8086CE4(r10 = toolkit) -> r0 = 0, flags from r0; r1/r3/r4/r5 from callee */
-Next sub_8086CE4(void) {
+/* battleEffect_clearBbsRequestFlag_8086CE4(r10 = toolkit) -> r0 = 0, flags from r0; r1/r3/r4/r5 from callee */
+Next battleEffect_clearBbsRequestFlag_8086CE4(void) {
     R0 = clear_bbs_request_flag();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1604,7 +1604,7 @@ Next dead_8086CF4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8086E70 ── */
+/* ── areaState_resetAndSetStoryFlags_8086E70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_ZeroFillByWord_result_sub_8086E70;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
@@ -1664,8 +1664,8 @@ static u32 reset_area_state(void) {
     return state;
 }
 
-/* sub_8086E70() -> r5 = state block; r1/r2/r3 are left behind by the callees */
-Next sub_8086E70(void) {
+/* areaState_resetAndSetStoryFlags_8086E70() -> r5 = state block; r1/r2/r3 are left behind by the callees */
+Next areaState_resetAndSetStoryFlags_8086E70(void) {
     R5 = reset_area_state();
     RETURN_TO_CALLER();
 }
@@ -1751,7 +1751,7 @@ Next battle_beastSpUpdateStep_8086EA8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8086ED8 ── */
+/* ── battle_spawnType6MapObject_8086ED8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
 static inline void call_SpawnOverworldMapObject_sub_8086ED8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
@@ -1773,8 +1773,8 @@ static u32 spawn_map_object_type6(u32 spawn_arg, u32 saved_r5) {
     return saved_r5;
 }
 
-/* sub_8086ED8(r4 = spawn argument); r4-r7 end as on entry */
-Next sub_8086ED8(void) {
+/* battle_spawnType6MapObject_8086ED8(r4 = spawn argument); r4-r7 end as on entry */
+Next battle_spawnType6MapObject_8086ED8(void) {
     R5 = spawn_map_object_type6(R4, R5);
     RETURN_TO_CALLER();
 }

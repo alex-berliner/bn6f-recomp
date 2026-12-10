@@ -2,18 +2,18 @@ name: battleObject_dispatchPhaseHandler_800BDB2
 address: '0x0800BDB2'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchPhaseHandler_800BDB2. Dispatches to a battle object''s per-phase
-  handler based on its current phase byte.'
-interface: 'void sub_800BDB2(void) // in: r5 = battle object, r10 = (passed through to handler); out:
-  r5, r8, r9, r10, r11, r12 (handler''s results); flags: handler''s nz/c/v'
-details: "Reads the battle object's current phase from oBattleObject_CurPhase (a single byte\non the object\
-  \ in r5), then indexes into the jump table at off_800BDC4 (three entries,\none word each) to obtain\
-  \ a Thumb handler:\n  phase 0 -> sub_800BDD0\n  phase 1 -> sub_800BE0C\n  phase 2 -> sub_800BE2C\nThe\
-  \ dispatch is implemented with `mov lr, pc; bx r1` followed by `pop {pc}`,\nmaking the handler's results\
-  \ the function's outputs and the handler's return\ngoing straight back to sub_800BDB2's caller (effectively\
-  \ a tail call).\nr5 (the object) and r10 (untyped caller value) pass through to the handler.\nClobbers\
-  \ nz/c/v/r0/r1/r2/r3/r4/r6/r7/lr. No registers are preserved.\nUsed as the central per-frame phase step\
-  \ for a battle object; the handler\nis responsible for advancing the phase byte when appropriate.\n"
+summary: 'Proposed name: battleObject_dispatchPhaseHandler_800BDB2. Dispatches to a battle object''s per-phase handler
+  based on its current phase byte.'
+interface: 'void sub_800BDB2(void) // in: r5 = battle object, r10 = (passed through to handler); out: r5, r8, r9,
+  r10, r11, r12 (handler''s results); flags: handler''s nz/c/v'
+details: "Reads the battle object's current phase from oBattleObject_CurPhase (a single byte\non the object in r5),\
+  \ then indexes into the jump table at off_800BDC4 (three entries,\none word each) to obtain a Thumb handler:\n\
+  \  phase 0 -> sub_800BDD0\n  phase 1 -> sub_800BE0C\n  phase 2 -> sub_800BE2C\nThe dispatch is implemented with\
+  \ `mov lr, pc; bx r1` followed by `pop {pc}`,\nmaking the handler's results the function's outputs and the handler's\
+  \ return\ngoing straight back to sub_800BDB2's caller (effectively a tail call).\nr5 (the object) and r10 (untyped\
+  \ caller value) pass through to the handler.\nClobbers nz/c/v/r0/r1/r2/r3/r4/r6/r7/lr. No registers are preserved.\n\
+  Used as the central per-frame phase step for a battle object; the handler\nis responsible for advancing the phase\
+  \ byte when appropriate.\n"
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -21,16 +21,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/object.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c
-    sub_800BDB2
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c sub_800BDB2
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_800BDB2
 
     ./wf verify --function sub_800BDB2 --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    298 out of domain (verify run convert-20261011-223115-verify-1)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 298 out of
+    domain (verify run convert-20261011-223115-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -51,16 +50,16 @@ evidence:
   reproduce: grep -l '^0800bdb2 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the phase byte from the object in r5, indexes the table at off_800BDC4, and
-    jumps to the handler with a mov lr, pc / bx r1 sequence followed by pop {pc}, so the handler's results
-    return to the caller.
+  detail: The function loads the phase byte from the object in r5, indexes the table at off_800BDC4, and jumps to
+    the handler with a mov lr, pc / bx r1 sequence followed by pop {pc}, so the handler's results return to the
+    caller.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers sub_80E1808, battleObject_snakeArmStepAction and snakearm_stepCurAction each dispatch
-    a battle object's current action through a jump table in the same way, so this is a generic per-state
-    dispatcher for battle objects.
+  detail: Its callers sub_80E1808, battleObject_snakeArmStepAction and snakearm_stepCurAction each dispatch a battle
+    object's current action through a jump table in the same way, so this is a generic per-state dispatcher for
+    battle objects.
   refs:
   - cport/src/game/object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800BDB2|battleObject_dispatchPhaseHandler_800BDB2'
@@ -83,6 +82,10 @@ changes:
   what: rename sub_800BDB2 -> battleObject_dispatchPhaseHandler_800BDB2
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9f503bf9
+  tool: tools/symdoc.py
 readable_c: cport/src/game/object.c
 coverage:
 - story9
@@ -114,10 +117,10 @@ signature:
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 2 calls, struct eT4BattleObject0'
   - 'r5: readable: dispatch_object_phase(u32 object) in cport/src/game/object.c'
-  - 'model minimax/MiniMax-M3: Only r5 is referenced (oBattleObject_CurPhase); it''s a jump-table dispatcher
-    over the object''s phase byte.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: Only r5 is referenced (oBattleObject_CurPhase); it''s a jump-table dispatcher over
+    the object''s phase byte.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:0204453a9c07cfe0

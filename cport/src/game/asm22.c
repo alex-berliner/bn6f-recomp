@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_8086F18 ── */
+/* ── ow_spawnMapGroupObjects_8086F18 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r6; } call_SpawnOverworldMapObject_result_sub_8086F18;
 /* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
@@ -50,9 +50,9 @@ static void spawn_map_objects(u32 toolkit) {
     } while ((s32)i < (s32)count);
 }
 
-/* sub_8086F18(r10 = toolkit pointer)
+/* ow_spawnMapGroupObjects_8086F18(r10 = toolkit pointer)
  * The original pushes and pops r4-r7, so they are restored on return. */
-Next sub_8086F18(void) {
+Next ow_spawnMapGroupObjects_8086F18(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     spawn_map_objects(R10);
     R4 = saved4;
@@ -177,9 +177,9 @@ static inline call_sound_queueSfxWithVolume_result call_sound_queueSfxWithVolume
 }
 
 typedef struct { u32 r4, r7; } call_sub_8086F18_result;
-/* register form: generated wrapper: sub_8086F18 has no typed C interface yet */
+/* register form: generated wrapper: ow_spawnMapGroupObjects_8086F18 has no typed C interface yet */
 static inline call_sub_8086F18_result call_sub_8086F18(void) {
-    GUEST_CALL(sub_8086F18);
+    GUEST_CALL(ow_spawnMapGroupObjects_8086F18);
     return (call_sub_8086F18_result){ R4, R7 };
 }
 
@@ -312,7 +312,7 @@ static void beast_cutscene_transition(u32 state, u32 toolkit, u32 r2_in) {
         return;
     }
 
-    /* Cleanup path (loc_80870D8): optional SFX, then sub_8086F18 + object swarm. */
+    /* Cleanup path (loc_80870D8): optional SFX, then ow_spawnMapGroupObjects_8086F18 + object swarm. */
     if (map_group == 0x81) {
         call_sound_queueSfxWithVolume(0x23, r2_in);
     }

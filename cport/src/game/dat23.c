@@ -58,7 +58,7 @@ Next dispatch_8089E90(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8089EBC ── */
+/* ── ow_faceBbsEncounterStartBattle_8089EBC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result;
 /* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
@@ -167,13 +167,13 @@ static u32 start_bbs_encounter(u32 object, u32 target) {
     return 1;
 }
 
-/* sub_8089EBC(r5 = object, r7 = target) -> r0 = 1 */
-Next sub_8089EBC(void) {
+/* ow_faceBbsEncounterStartBattle_8089EBC(r5 = object, r7 = target) -> r0 = 1 */
+Next ow_faceBbsEncounterStartBattle_8089EBC(void) {
     R0 = start_bbs_encounter(R5, R7);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8089F40 ── */
+/* ── cutscene_stepPlayerSpinUntilTarget_8089F40 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r5, r6, r7; } call_battle_getShiftedEnemyTableByte_81420B0_result;
 /* register form: generated wrapper: battle_getShiftedEnemyTableByte_81420B0 has no typed C interface yet */
@@ -212,14 +212,14 @@ static u32 step_until_enemy_table_value(void) {
     return step_count;
 }
 
-/* sub_8089F40() -> r0 = 1, r1 = step count; r2 and r3 are as sub_8089F70 leaves them */
-Next sub_8089F40(void) {
+/* cutscene_stepPlayerSpinUntilTarget_8089F40() -> r0 = 1, r1 = step count; r2 and r3 are as sub_8089F70 leaves them */
+Next cutscene_stepPlayerSpinUntilTarget_8089F40(void) {
     R1 = step_until_enemy_table_value();
     R0 = 1;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8089F5E ── */
+/* ── cutscene_setWarpTriggerFromEntry_8089F5E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_ow_setWarpTrigger_result;
 /* register form: generated wrapper: ow_setWarpTrigger has no typed C interface yet */
@@ -245,8 +245,8 @@ static u32 set_warp_trigger_from_entry(u32 entry) {
     return 0;
 }
 
-/* sub_8089F5E(r7 = entry) -> r0 = 0. r1-r3 are left as ow_setWarpTrigger leaves them. */
-Next sub_8089F5E(void) {
+/* cutscene_setWarpTriggerFromEntry_8089F5E(r7 = entry) -> r0 = 0. r1-r3 are left as ow_setWarpTrigger leaves them. */
+Next cutscene_setWarpTriggerFromEntry_8089F5E(void) {
     R0 = set_warp_trigger_from_entry(R7);
     RETURN_TO_CALLER();
 }
@@ -375,7 +375,7 @@ Next dispatch_808A028(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_808A054 ── */
+/* ── cutsceneObject_aimAtOWPlayer_808A054 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result_sub_808A054;
 /* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
@@ -441,8 +441,8 @@ static u32 aim_at_ow_player(u32 state, u32 origin) {
     return 1;
 }
 
-/* sub_808A054(r5 = aim state, r7 = origin object) -> r0 = 1; r1-r3 as left by PlaySoundEffect */
-Next sub_808A054(void) {
+/* cutsceneObject_aimAtOWPlayer_808A054(r5 = aim state, r7 = origin object) -> r0 = 1; r1-r3 as left by PlaySoundEffect */
+Next cutsceneObject_aimAtOWPlayer_808A054(void) {
     R0 = aim_at_ow_player(R5, R7);
     RETURN_TO_CALLER();
 }
@@ -450,11 +450,11 @@ Next sub_808A054(void) {
 /* ── sub_808A084 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4, r5; } call_sub_808A0BE_result;
-/* register form: generated wrapper: sub_808A0BE has no typed C interface yet */
+/* register form: generated wrapper: owPlayer_orbitAroundAnchor_808A0BE has no typed C interface yet */
 static inline call_sub_808A0BE_result call_sub_808A0BE(u32 r5, u32 r7) {
     R5 = r5;
     R7 = r7;
-    GUEST_CALL(sub_808A0BE);
+    GUEST_CALL(owPlayer_orbitAroundAnchor_808A0BE);
     return (call_sub_808A0BE_result){ R0, R2, R3, R4, R5 };
 }
 
@@ -493,7 +493,7 @@ Next sub_808A084(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_808A0A6 ── */
+/* ── ow_restorePlayerToNormal_808A0A6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r7; } call_ow_restorePlayerSpriteAfterBeastOut_result;
 /* register form: generated wrapper: ow_restorePlayerSpriteAfterBeastOut has no typed C interface yet */
@@ -538,13 +538,13 @@ static u32 restore_overworld_player(void) {
     return 0;
 }
 
-/* sub_808A0A6() -> r0 = 0 (r1-r3 are as the callees leave them) */
-Next sub_808A0A6(void) {
+/* ow_restorePlayerToNormal_808A0A6() -> r0 = 0 (r1-r3 are as the callees leave them) */
+Next ow_restorePlayerToNormal_808A0A6(void) {
     R0 = restore_overworld_player();
     RETURN_TO_CALLER();
 }
 
-/* ── sub_808A0BE ── */
+/* ── owPlayer_orbitAroundAnchor_808A0BE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_ReadOWPlayerObjectCoords_result_sub_808A0BE;
 /* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
@@ -611,13 +611,13 @@ static u32 orbit_player_around_anchor(u32 orbitObj, u32 anchor) {
     return z;
 }
 
-/* sub_808A0BE(r5 = orbit object, r7 = anchor struct, r10 = toolkit) -> r0 = new Z */
-Next sub_808A0BE(void) {
+/* owPlayer_orbitAroundAnchor_808A0BE(r5 = orbit object, r7 = anchor struct, r10 = toolkit) -> r0 = new Z */
+Next owPlayer_orbitAroundAnchor_808A0BE(void) {
     R0 = orbit_player_around_anchor(R5, R7);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_808B9A0 ── */
+/* ── cutscene_storeTableEntryInObject_808B9A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result;
 /* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
@@ -640,8 +640,8 @@ static u32 select_table_entry(u32 object) {
     return 0;
 }
 
-/* sub_808B9A0(r5 = object) -> flags of 0; r1, r2 are left as the lookup set them */
-Next sub_808B9A0(void) {
+/* cutscene_storeTableEntryInObject_808B9A0(r5 = object) -> flags of 0; r1, r2 are left as the lookup set them */
+Next cutscene_storeTableEntryInObject_808B9A0(void) {
     u32 result = select_table_entry(R5);
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();

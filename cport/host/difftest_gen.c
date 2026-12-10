@@ -158,7 +158,7 @@ static void gen_cursor_body(Cpu *in, u32 (*rnd)(void)) {
 }
 
 /* dispatchStateHandler_81179AE jumps through a four-entry table on the state byte of the work area
- * sub_8047D84 finds (0x02019A00 + (h[0x2011C24] + h[0x2011C28]) * 8); a random byte indexes past the
+ * battle_getCursorCellAddress_8047D84 finds (0x02019A00 + (h[0x2011C24] + h[0x2011C28]) * 8); a random byte indexes past the
  * table into whatever follows it. Give it a work area in EWRAM and a state the game has (0-3). */
 static void gen_state_handler_81179AE(Cpu *in, u32 (*rnd)(void)) {
     (void)in;

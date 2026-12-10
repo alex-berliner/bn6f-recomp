@@ -1,0 +1,179 @@
+name: battleObject_followPartnerArmStep_80C90DC
+address: '0x080C90DC'
+kind: function
+status: confirmed
+summary: 'Proposed name: battleObject_followPartnerArmStep_80C90DC. State handler that mirrors a battle
+  object''s position toward its related object by an indexed (dx,dy) offset, ticking a timer and transitioning
+  to state 0xC when it expires or the gate closes.'
+interface: void sub_80C90DC(struct BattleObject *self /* r5 */);
+details: "Operates entirely on the caller-supplied `self` (r5) and the related object\npointed at by `oBattleObject_RelatedObject1Ptr`.\n\
+  \n1. Copies bit 1 of the related object's `oObjectHeader_Flags` into the same\n   field on `self`, masking\
+  \ out any prior value. This is the \"tag-along\" /\n   \"linked to partner\" flag.\n2. Asks `sub_802CE30`\
+  \ whether motion sync is currently allowed; if not,\n   jumps straight to expiry.\n3. Reads the related\
+  \ object's `oBattleObject_NameID`, runs it through\n   `sub_800F26C`, and fetches a signed (dx, dy)\
+  \ byte pair from the motion\n   table at index 0x1B via `getIndexedSignedBytePair_8018842`.\n4. Sign-extends\
+  \ both bytes into Q16, then negates `dx` using\n   `object_getFrontDirection` so the offset points the\
+  \ same direction the\n   front-facer is facing (toward or away from self, mirroring the related\n  \
+  \ object's velocity).\n5. Loads 12 bytes at self + 0x34 (x / mid / z) from the related object, adds\n\
+  \   `sx` to x and `sy` to z (mid untouched), and stores them back into\n   self + 0x34. These three\
+  \ fields are the standard BattleObject sprite\n   position / depth triplet used elsewhere in BN6.\n\
+  6. Decrements `oBattleObject_Timer`; if it has not reached zero, returns\n   with the existing NZ state.\n\
+  7. Expiry path: calls `sub_802CDE6` to undo whatever `sub_802CE30` set up,\n   clears bit 1 of `oObjectHeader_Flags`,\
+  \ and writes 0xC into\n   `oBattleObject_CurStateActionPhaseAndPhaseInitialized` to advance to\n   the\
+  \ next state phase.\n\nThe .word 0x4050001 is the standard \"single-precision 1.25\" float and\nappears\
+  \ to be data for a sibling label rather than executed here.\n\nRegister form, old prompt; queued for\
+  \ retype (the farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
+    sub_80C90DC
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_80C90DC
+
+    ./wf verify --function sub_80C90DC --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-203743-verify-2)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_80C90DC
+
+    ./wf verify --function sub_80C90DC --snapshots build-snapshots'
+  result: 8 compared, 0 differed, 88 out of domain (verify run convert-20261011-203743-verify-2)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_80C90DC
+
+    ./wf verify --function sub_80C90DC --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-203743-verify-2)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: battles2, story5, story6, story9.'
+  reproduce: grep -l '^080c90dc ' tools/traces/coverage/*.prof
+- method: readable-c
+  date: '2026-12-06'
+  detail: 'Register preservation (tools/abi/preserves.py, kind preserved): the original saves and restores
+    r4 (push {r4,r6,r7,lr}), but the readable version could return with r4 changed: enemy_getArmPosition_800F26C
+    writes r4 (ldrb r4, [r3,#4]) for name IDs 0xCD-0xFF. Fix: the register body saves r4 on entry and
+    puts it back before both returns. preserves.py now reports nothing for it; tools/abi/leftovers.py
+    --deep --check still passes on the file.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: python3 tools/abi/preserves.py --function sub_80C90DC
+- method: difftest
+  date: '2026-12-06'
+  detail: Readable vs lifted after the register-preservation fix, on random inputs and on the original's
+    captured calls.
+  reproduce: make -C cport/host BUILD=../build-pa-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-pa-host/difftest
+    -n 2000 sub_80C90DC && BN6F_ROM=../bn6f/bn6f.gba build-pa-host/difftest -S ../build-snapshots/sub_80C90DC
+    sub_80C90DC
+  result: 'random: (2000 trials, 0 failures, 1997 out-of-domain); captured: (40 snapshots, 40 runs, 0
+    failures, 0 out-of-domain)'
+- method: lockstep
+  date: '2026-12-06'
+  detail: Port built after the register-preservation fixes (build-wf-pa/port-20261206-preserves on the
+    spare, sha1 7da3acb3) run against the original on every route in tools/traces/routes.tsv.
+  reproduce: make -C cport BUILD=build-pa && mkdir -p build-wf-pa/port-20261206-preserves && cp cport/build-pa/bn6f_lifted.gba
+    cport/build-pa/bn6f_lifted.elf build-wf-pa/port-20261206-preserves/ && tools/verify/suite.sh -j 7
+    --routes <every route in tools/traces/routes.tsv, comma separated> --tag pa-preserves --out check/pa-preserves
+    build-wf-pa/port-20261206-preserves/bn6f_lifted.gba
+  result: 0 of 118 routes failed (suite tag pa-preserves)
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its caller t3_0x28_80C8FFC dispatches the current-state update for type-0x28 objects, so this
+    is one of those per-state handlers.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C90DC|battleObject_followPartnerArmStep_80C90DC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It copies the partner's flag bit 1, and while checkBattleOrderMatch_802CE30 allows it, offsets
+    its position by the arm point from enemy_getArmPosition_800F26C and getIndexedSignedBytePair_8018842,
+    scaled by object_getFrontDirection. When the timer reaches zero or sync is not allowed, it detaches
+    from the alliance slot and sets state 0xC.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm31_80C6CE4.c
+  where: recomp f0437e6
+  tool: tools/wf convert (minimax/MiniMax-M3+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80C90DC -> battleObject_followPartnerArmStep_80C90DC
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm31_80C6CE4.c
+coverage:
+- battles2
+- story5
+- story6
+- story9
+open_questions:
+- The function name comes up as a generic state handler — confirm whether state 0xC corresponds to the
+  "separation / face" phase that ends this motion-sync behaviour.
+- Why is `dx` scaled by `-dir` while `dy` (z) is not? Possibly because the motion table's x needs to flip
+  with facing while z always pushes away.
+- Is `oBattleObject_Timer` decremented every frame or only on a specific tick boundary? The code suggests
+  every call.
+- Exactly what flags `sub_802CE30` / `sub_802CDE6` manage (paired gate functions, likely "begin/end motion-sync").
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
+sources:
+- tools/wf run convert-20261011-203743
+- recomp f0437e6
+signature:
+  c: void sub_80C90DC(T1BattleObject *r5)
+  params:
+  - reg: r5
+    type: T1BattleObject *
+    name: r5
+  ret:
+    reg: none
+    type: void
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read r5; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
+  - 'r5: captures: 40 calls, struct eT3BattleObject0'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:c3a035666e4f7ff6
+  range: 0x080C90DC-0x080C913C
+  contract: r5 lr -> -; clobbers nz c v r0 r1 r2 r3 lr
+  callees:
+    checkBattleOrderMatch_802CE30: nz
+    sub_800F26C: r0 r1 r2 r3 r4
+    getIndexedSignedBytePair_8018842: r0 r1 r3 r4
+    object_getFrontDirection: c v r0 r1
+    battleObject_DetachFromAllianceSlot_802CDE6: '-'
+  headers: 500de108e86b
+  lifter: 70c8d832ffcf
+  prompt: 6505961c4798
+  model: minimax/MiniMax-M3
+  run: convert-20261011-203743
+  body: fbf7bce98454e327
+  installed: f0437e6
+  stamped: '2026-10-12'
+previous_names:
+- sub_80C90DC

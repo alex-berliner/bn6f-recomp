@@ -2188,7 +2188,7 @@ Next setNPCScript_809F506(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809F5B0 ── */
+/* ── npc_rebuildInteractionArea_809F5B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r7; } call_createOWObjectInteractionArea_80037ac_result;
 /* register form: generated wrapper: createOWObjectInteractionArea_80037ac has no typed C interface yet */
@@ -2239,8 +2239,8 @@ static void refresh_npc_interaction_area(u32 npc_ptr, u32 r2_in, u32 *r2_out, u3
     *r5_out = npc_ptr;
 }
 
-/* sub_809F5B0(r5 = NPC object pointer) -> r2 (call result or pass-through), r5 (unchanged) */
-Next sub_809F5B0(void) {
+/* npc_rebuildInteractionArea_809F5B0(r5 = NPC object pointer) -> r2 (call result or pass-through), r5 (unchanged) */
+Next npc_rebuildInteractionArea_809F5B0(void) {
     u32 r2_out;
     u32 r5_out;
     refresh_npc_interaction_area(R5, R2, &r2_out, &r5_out);
@@ -2444,7 +2444,7 @@ Next recordCapsule_809F922(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809F942 ── */
+/* ── npc_checkProximityDiamond_809F942 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_809F942;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
@@ -2457,14 +2457,14 @@ static inline call_TestEventFlagFromImmediate_result_sub_809F942 call_TestEventF
 
 typedef struct { u32 r3; } call_clearBattleStateIfEvent1708Pending_809F90C_result;
 /* register form: generated wrapper: clearBattleStateIfEvent1708Pending_809F90C has no typed C interface yet */
-/* leftover unused: clearBattleStateIfEvent1708Pending_809F90C's r3 (it becomes sub_809F942's r3, which no
+/* leftover unused: clearBattleStateIfEvent1708Pending_809F90C's r3 (it becomes npc_checkProximityDiamond_809F942's r3, which no
    caller reads: its contract's outputs are r4 r6) */
 static inline call_clearBattleStateIfEvent1708Pending_809F90C_result call_clearBattleStateIfEvent1708Pending_809F90C(void) {
     GUEST_CALL(clearBattleStateIfEvent1708Pending_809F90C);
     return (call_clearBattleStateIfEvent1708Pending_809F90C_result){ R3 };
 }
 
-/* sub_809F942: scan the NPC proximity list (count at byte_2000210[0], entries at +0x10)
+/* npc_checkProximityDiamond_809F942: scan the NPC proximity list (count at byte_2000210[0], entries at +0x10)
  * for an NPC inside the player's collision diamond (same Z, and dx/dy within the
  * diamond bounds). On a hit, store the NPC pointer at byte_2000210+8. Short-circuits
  * when event flag 0x0817 is set. r3 is the only register output that changes. */
@@ -2523,8 +2523,8 @@ static u32 check_npc_collision(u32 toolkit) {
     return cl.r3;
 }
 
-/* sub_809F942(r10 = toolkit pointer) -> r3;  r4-r7 preserved */
-Next sub_809F942(void) {
+/* npc_checkProximityDiamond_809F942(r10 = toolkit pointer) -> r3;  r4-r7 preserved */
+Next npc_checkProximityDiamond_809F942(void) {
     R3 = check_npc_collision(R10);
     RETURN_TO_CALLER();
 }

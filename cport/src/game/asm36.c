@@ -26,9 +26,9 @@ Next chatbox_runScript_803FD9C_on_eTextScript201BA20(void) {
 
 /* ── menu_dispatchStateHandler ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_803E8F8 has no typed C interface yet */
+/* register form: generated wrapper: link_getELinkStateAddress_803E8F8 has no typed C interface yet */
 static inline u32 call_sub_803E8F8_menu_dispatchStateHandler(void) {
-    GUEST_CALL(sub_803E8F8);
+    GUEST_CALL(link_getELinkStateAddress_803E8F8);
     return R0;
 }
 
@@ -36,7 +36,7 @@ static inline u32 call_sub_803E8F8_menu_dispatchStateHandler(void) {
 #define MENU_STATE_INDEX 0xE
 
 /* Calls a menu state handler through its code address. The handler receives
- * r2 = the value from sub_803E8F8, with r0/r1 still holding the handler address
+ * r2 = the value from link_getELinkStateAddress_803E8F8, with r0/r1 still holding the handler address
  * and jump table base. Whatever it leaves in the registers goes to our caller. */
 static void call_state_handler_menu_dispatchStateHandler(u32 handler, u32 table, u32 value) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = handler;
@@ -129,15 +129,15 @@ Next sub_81322D8(void) {
 
 /* ── sub_81322E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_803E8F8 has no typed C interface yet */
+/* register form: generated wrapper: link_getELinkStateAddress_803E8F8 has no typed C interface yet */
 static inline u32 call_sub_803E8F8(void) {
-    GUEST_CALL(sub_803E8F8);
+    GUEST_CALL(link_getELinkStateAddress_803E8F8);
     return R0;
 }
 
 /* Class-method dispatcher.
  *
- * sub_803E8F8 looks up the runtime record for the object (its result is the
+ * link_getELinkStateAddress_803E8F8 looks up the runtime record for the object (its result is the
  * value the eventual handler receives in r2). The byte at state+0x0E is a
  * method index; the table at off_8132304 holds one thunk address per index.
  * Control is transferred to that thunk (mov lr, pc; bx r0), and whatever it
@@ -147,8 +147,8 @@ static inline u32 call_sub_803E8F8(void) {
  * Callee entry state (as in the original at the bx):
  *   r0 = the thunk address just loaded,
  *   r1 = table base (off_8132304),
- *   r2 = sub_803E8F8's result,
- *   r3..r12 = untouched from our caller (sub_803E8F8 preserves r1/r2/r5,
+ *   r2 = link_getELinkStateAddress_803E8F8's result,
+ *   r3..r12 = untouched from our caller (link_getELinkStateAddress_803E8F8 preserves r1/r2/r5,
  *     so r5 still points at the caller's state block).
  */
 
@@ -12462,10 +12462,10 @@ static inline call_sChip_loadRecordIntoSlot_8021AB4_result call_sChip_loadRecord
 }
 
 typedef struct { u32 r2, r6; } call_sub_804A1D0_result;
-/* register form: generated wrapper: sub_804A1D0 has no typed C interface yet */
+/* register form: generated wrapper: folder_fillNameWindow_804A1D0 has no typed C interface yet */
 static inline call_sub_804A1D0_result call_sub_804A1D0(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_804A1D0);
+    GUEST_CALL(folder_fillNameWindow_804A1D0);
     return (call_sub_804A1D0_result){ R2, R6 };
 }
 

@@ -1393,7 +1393,7 @@ Next beastOverworldAi_decideTransformOrIdle_8089C16(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8089C78 ── */
+/* ── battleObject_clearLockoutSetSoulMapEntry_8089C78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_sub_8089C78;
 /* register form: generated wrapper: battle_tickChipLockout_8089CB4 has no typed C interface yet */
@@ -1459,8 +1459,8 @@ static ChipLockoutResult_sub_8089C78 tick_lockout_and_set_map_entry(u32 battleOb
     return out;
 }
 
-/* sub_8089C78(r5 = battle object) -> r0 r1 r2 */
-Next sub_8089C78(void) {
+/* battleObject_clearLockoutSetSoulMapEntry_8089C78(r5 = battle object) -> r0 r1 r2 */
+Next battleObject_clearLockoutSetSoulMapEntry_8089C78(void) {
     ChipLockoutResult_sub_8089C78 res = tick_lockout_and_set_map_entry(R5);
     R0 = res.r0;
     /* Select without branching: computed value where mask is set, else the

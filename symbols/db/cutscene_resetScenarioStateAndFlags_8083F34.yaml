@@ -1,0 +1,47 @@
+name: cutscene_resetScenarioStateAndFlags_8083F34
+address: '0x08083F34'
+kind: function
+status: probable
+summary: 'Proposed name: cutscene_resetScenarioStateAndFlags_8083F34. Resets the scenario state block,
+  runs the pending eStruct callback, reloads graphics, and clears the PET-disabled and related event flags
+  and the BBS request flag.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: git log -1 --format=%h -S'Next sub_8083F34(' -- cport/src/game
+  result: '69866550'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: All listed callers are cutscenescript_* functions, which fits a cutscene script resetting its
+    state when it ends or is reset.
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083F34|cutscene_resetScenarioStateAndFlags_8083F34'
+    bn6f | grep -v '// symdb:'
+  result: '11 lines in 3 files: bn6f/data/dat21.s, bn6f/data/dat27.s, bn6f/maps/PavilionComp/data.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls the eStruct callback and the graphics reload, zeroes the state bytes at offsets 0 to
+    3 and 7, sets byte 8 to 2, then clears four event flags and calls reqBBS_clearFlag.
+  refs:
+  - cport/src/game/dat21.c
+readable_c: cport/src/game/dat21.c
+open_questions:
+- The exact script that triggers the reset and what the state block holds beyond these bytes are not shown.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_8083F34 -> cutscene_resetScenarioStateAndFlags_8083F34
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8083F34

@@ -2,17 +2,17 @@ name: battle_endSequenceDispatchStateTick_8026A28
 address: '0x08026A28'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_endSequenceDispatchStateTick_8026A28. Dispatches one tick of the eS20364C0
-  state machine via its jump table'
-interface: void sub_8026A28(void); /* uses r5 for the state object; passes state byte in r0 and jump-table
-  entry in r1 to the handler; whatever r0,r2-r4,r6,r8-r12 the handler returns is returned to the caller;
-  r5 is preserved; clobbers r1,r7,lr and flags nzcv */
-details: "Reads the state byte (oS20364C0_JumpOffset00) from the global object at eS20364C0 and\nindexes\
-  \ a 3-entry handler table at off_8026A3C:\n  +0  sub_8026A50\n  +4  custMenuMainMaybe_8026A88 (custom\
-  \ menu main)\n  +8  object_runFrameUpdate_8026A6C\nCalls the selected handler with r5 = eS20364C0 (self),\
-  \ r0 = state byte, r1 = table\nentry (function pointer), using mov lr,pc / bx r1 (thumb switch via GUEST_CALL_ADDR).\n\
-  Only r5 is preserved across the call (push {r5,lr} / pop {r5,pc}); every other\nregister the handler\
-  \ leaves live is propagated to the caller.\n"
+summary: 'Proposed name: battle_endSequenceDispatchStateTick_8026A28. Dispatches one tick of the eS20364C0 state
+  machine via its jump table'
+interface: void sub_8026A28(void); /* uses r5 for the state object; passes state byte in r0 and jump-table entry
+  in r1 to the handler; whatever r0,r2-r4,r6,r8-r12 the handler returns is returned to the caller; r5 is preserved;
+  clobbers r1,r7,lr and flags nzcv */
+details: "Reads the state byte (oS20364C0_JumpOffset00) from the global object at eS20364C0 and\nindexes a 3-entry\
+  \ handler table at off_8026A3C:\n  +0  sub_8026A50\n  +4  custMenuMainMaybe_8026A88 (custom menu main)\n  +8 \
+  \ object_runFrameUpdate_8026A6C\nCalls the selected handler with r5 = eS20364C0 (self), r0 = state byte, r1 =\
+  \ table\nentry (function pointer), using mov lr,pc / bx r1 (thumb switch via GUEST_CALL_ADDR).\nOnly r5 is preserved\
+  \ across the call (push {r5,lr} / pop {r5,pc}); every other\nregister the handler leaves live is propagated to\
+  \ the caller.\n"
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -20,16 +20,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c
-    sub_8026A28
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c sub_8026A28
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8026A28
 
     ./wf verify --function sub_8026A28 --snapshots build-snapshots'
-  result: 'captured calls: 80 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    296 out of domain (verify run convert-20261011-223249-verify-1)'
+  result: 'captured calls: 80 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 296 out
+    of domain (verify run convert-20261011-223249-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -46,13 +45,13 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261011-223249-verify-1)
 - method: coverage
   date: '2026-10-11'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2,
-    story4, story5, story6, story7, story8, story9.'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2, story4,
+    story5, story6, story7, story8, story9.'
   reproduce: grep -l '^08026a28 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8009338 is a per-frame tick of the battle end sequence that polls this function until it
-    finishes, which places it in the end sequence.
+  detail: sub_8009338 is a per-frame tick of the battle end sequence that polls this function until it finishes,
+    which places it in the end sequence.
   refs:
   - cport/src/game/asm03_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026A28|battle_endSequenceDispatchStateTick_8026A28'
@@ -60,8 +59,8 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the state byte from the object at eS20364C0, indexes a three-entry jump table,
-    and calls the chosen handler with r5 set to that object.
+  detail: The function reads the state byte from the object at eS20364C0, indexes a three-entry jump table, and
+    calls the chosen handler with r5 set to that object.
   refs:
   - cport/src/game/asm03_0.c
 changes:
@@ -81,6 +80,10 @@ changes:
   what: rename sub_8026A28 -> battle_endSequenceDispatchStateTick_8026A28
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9f503bf9
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0.c
 coverage:
 - battle
@@ -100,10 +103,10 @@ coverage:
 - story8
 - story9
 open_questions:
-- Exactly which states live at +0/+4/+8 (init, custom menu step, vsidle frame) is inferred from handler
-  names and not independently confirmed.
-- What writes the state byte (oS20364C0_JumpOffset00) and when this dispatcher is invoked (per sub-event
-  tick, mod?) is unknown from this function alone.
+- Exactly which states live at +0/+4/+8 (init, custom menu step, vsidle frame) is inferred from handler names and
+  not independently confirmed.
+- What writes the state byte (oS20364C0_JumpOffset00) and when this dispatcher is invoked (per sub-event tick, mod?)
+  is unknown from this function alone.
 sources:
 - tools/wf run convert-20261011-223249
 - recomp 230ec0c
@@ -132,10 +135,10 @@ signature:
   - 'r4: captures: 64 calls, int 0x2'
   - 'r6: captures: 64 calls, int 0xfc00'
   - 'result: captures at exit: r0 int 0x0'
-  - 'model minimax/MiniMax-M3: Dropped r2/r4/r6 from upper bound — they are caller-saved scratch (jump-table
-    dispatch on a global field), not real arguments.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: Dropped r2/r4/r6 from upper bound — they are caller-saved scratch (jump-table dispatch
+    on a global field), not real arguments.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:5ff023aa45522644

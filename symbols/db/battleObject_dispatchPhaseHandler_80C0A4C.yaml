@@ -1,0 +1,144 @@
+name: battleObject_dispatchPhaseHandler_80C0A4C
+address: '0x080C0A4C'
+kind: function
+status: confirmed
+summary: 'Proposed name: battleObject_dispatchPhaseHandler_80C0A4C. Dispatches a battle object''s current
+  phase handler via a small table at off_80C0A60.'
+interface: 'void sub_80C0A4C(void);
+
+  // r5 = battle object pointer; r2, r3, r7, lr used as inputs by convention
+
+  // returns nothing; handler''s r5/r8-r12 leak back as outputs
+
+  // clobbers nz/cv, r0, r1, r2, r3, r4, r6, r7, lr
+
+  '
+details: "Reads oBattleObject_CurPhase (a byte offset on the battle object pointed\nto by r5) and uses\
+  \ it to index a four-entry handler table at off_80C0A60\n(loaded indirectly via off_80C0A5C). The three\
+  \ dispatchable handlers are:\n  phase 0 -> advancePhase3ToPhase4_80C0A6C\n  phase 1 -> sub_80C0A90\n\
+  \  phase 2 -> sub_80C0B4A\nThe table is invoked via `bx` with LR set up as a return into a `pop {pc}`,\n\
+  meaning the dispatched handler is expected to return straight to the caller\nof sub_80C0A4C rather than\
+  \ back here. The decompiler models this by\nshifting SP down four bytes, writing LR there, and reading\
+  \ r0 as the phase\nargument and r1 as the resolved handler address before the guest call.\n"
+evidence:
+- method: readable-c
+  date: '2026-10-12'
+  detail: Written by minimax/MiniMax-M3 through the convert workflow (1 attempt(s), run convert-20261011-234704);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 89' --file inbox_farm_89.c
+    sub_80C0A4C
+- method: difftest
+  date: '2026-10-12'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_80C0A4C
+
+    ./wf verify --function sub_80C0A4C --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    297 out of domain (verify run convert-20261011-234704-verify-1)'
+- method: cpu-oracle
+  date: '2026-10-12'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_80C0A4C
+
+    ./wf verify --function sub_80C0A4C --snapshots build-snapshots'
+  result: 36 compared, 0 differed, 9 out of domain (verify run convert-20261011-234704-verify-1)
+- method: lockstep
+  date: '2026-10-12'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_80C0A4C
+
+    ./wf verify --function sub_80C0A4C --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-234704-verify-1)
+- method: coverage
+  date: '2026-10-12'
+  detail: 'Executed by: story9.'
+  reproduce: grep -l '^080c0a4c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Loads the byte oBattleObject_CurPhase from the object in r5, uses it as an index into the four-entry
+    table at off_80C0A60, and jumps to the chosen handler with bx. The push and pop {pc} pair makes the
+    handler return straight to the caller.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80C0840 is a per-action update dispatcher that calls this routine and then refreshes the
+    sprite, so this is the phase-level step of the same object update loop.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0A4C|battleObject_dispatchPhaseHandler_80C0A4C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+changes:
+- date: '2026-10-12'
+  what: readable C replacement in cport/src/game/asm31.c
+  where: recomp 4a5d8f2
+  tool: tools/wf convert (minimax/MiniMax-M3)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80C0A4C -> battleObject_dispatchPhaseHandler_80C0A4C
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm31.c
+coverage:
+- story9
+open_questions:
+- The table only lists three handlers (phases 0/1/2). What happens at higher phase values (read happens
+  unguarded) — wrap-around or fallthrough?
+- Are all three callees strict tails, or could any of them ever return to sub_80C0A4C itself (in which
+  case the second `pop {pc}` would fire)?
+- The off_80C0A5C indirect through off_80C0A60 looks like it could be a larger switch table whose first
+  word points at the subtable; needs the surrounding object to confirm.
+sources:
+- tools/wf run convert-20261011-234704
+- recomp 4a5d8f2
+signature:
+  c: void sub_80C0A4C(T1BattleObject *obj)
+  params:
+  - reg: r5
+    type: T1BattleObject *
+    name: obj
+  ret:
+    reg: none
+    type: void
+  keep:
+  - r5
+  - r10
+  confidence: confident
+  decided_by: model+mechanical (minimax/MiniMax-M3)
+  evidence:
+  - 'contract (lifter, refined): may read r2 r3 r5 r7; result none'
+  - 'liveness: r5, but through a callee it could not narrow'
+  - 'r2: captures: 40 calls, ram byte_2036830'
+  - 'r3: captures: 40 calls, int 0x0'
+  - 'r5: captures: 40 calls, struct eT1BattleObject3'
+  - 'r7: captures: 40 calls, ram eT1BattleObject3_LinkedList_Prev'
+  - 'model minimax/MiniMax-M3: dropped r2/r3/r7 — toolkit globals (byte_2036830, LinkedList_Prev), not
+    arguments.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:565ddcbc43f7d9ae
+  range: 0x080C0A4C-0x080C0A6C
+  contract: r2 r3 r5 r7 lr -> r5 r8 r9 r10 r11 r12; clobbers nz c v r0 r1 r2 r3 r4 r6 r7 lr
+  callees: {}
+  headers: 35f512431a8b
+  lifter: 70c8d832ffcf
+  prompt: fd38846da391
+  model: minimax/MiniMax-M3
+  run: convert-20261011-234704
+  body: 05b5083783ce02ef
+  installed: 4a5d8f2
+  stamped: '2026-10-12'
+previous_names:
+- sub_80C0A4C

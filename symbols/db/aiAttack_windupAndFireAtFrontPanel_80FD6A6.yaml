@@ -1,0 +1,160 @@
+name: aiAttack_windupAndFireAtFrontPanel_80FD6A6
+address: '0x080FD6A6'
+kind: function
+status: confirmed
+summary: 'Proposed name: aiAttack_windupAndFireAtFrontPanel_80FD6A6. Battle AI attack step machine , winds
+  up the attack then launches a hit at the panel in front of the object.'
+interface: void sub_80FD6A6(u32 r1, u32 r3 /*ctx?*/, BattleObject* r5, AIAttackVars* r7) -> r1, r5
+details: 'Operates on a battle object''s AI attack variables (r7 -> AIAttackVars) and the object itself
+  (r5).
+
+  On first call (Unk_01 == 0): initializes windup — sets Unk_01 = 4, sets oBattleObject_CurAnim = 5,
+
+  calls object_setCounterTime(0x12), sets Unk_10 = 0x18 (windup ticks).
+
+  On subsequent calls while Unk_10 > 0: decrements Unk_10 and returns.
+
+  On expiry (Unk_10 reaches 0): reads Unk_03 (direction index 0..3), looks up high-nibble
+
+  from the 4-entry table A_byte_80FD6F0 = {0xE,0xC,0xA,0x8} (so attack IDs become
+
+  (table[idx]<<8) | idx, i.e. 0x0E00|idx .. 0x0800|idx), calls object_getFrontDirection to
+
+  compute the front-panel coordinate, then calls sub_80C81A6(targetX, targetY, Unk_02, r3,
+
+  attack_id, Unk_Damage) to spawn the hit, and finally sets Unk_00 = 0x14 (recovery state).
+
+  Note: Unk_02 carries the attack element/type; Unk_Damage carries the damage amount.
+
+  Preserves r4, r6.
+
+  '
+evidence:
+- method: readable-c
+  date: '2026-10-12'
+  detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121225);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c
+    sub_80FD6A6
+- method: difftest
+  date: '2026-10-12'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_80FD6A6
+
+    ./wf verify --function sub_80FD6A6 --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    175 out of domain (verify run convert-20261012-121225-verify-3)'
+- method: cpu-oracle
+  date: '2026-10-12'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_80FD6A6
+
+    ./wf verify --function sub_80FD6A6 --snapshots build-snapshots'
+  result: 7 compared, 0 differed, 89 out of domain (verify run convert-20261012-121225-verify-3)
+- method: lockstep
+  date: '2026-10-12'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_80FD6A6
+
+    ./wf verify --function sub_80FD6A6 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261012-121225-verify-3)
+- method: coverage
+  date: '2026-10-12'
+  detail: 'Executed by: battlesweep, story7.'
+  reproduce: grep -l '^080fd6a6 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80FD5AE dispatches to this as one of the AI attack handlers, and the callees show a windup-then-launch
+    pattern.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD6A6|aiAttack_windupAndFireAtFrontPanel_80FD6A6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The first tick sets animation 5 and arms a 0x18-tick timer. When the timer expires, it reads
+    the front direction, takes the panel position, and calls sub_80C81A6 to spawn the attack projectile,
+    which is described as spawning a battle projectile at a given panel.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+changes:
+- date: '2026-10-12'
+  what: readable C replacement in cport/src/game/asm31_80EBE00.c
+  where: recomp e46017f
+  tool: tools/wf convert (hyper/qwen3.8-flash)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80FD6A6 -> aiAttack_windupAndFireAtFrontPanel_80FD6A6
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm31_80EBE00.c
+coverage:
+- battlesweep
+- story7
+open_questions:
+- Meaning of r3 passed into sub_80C81A6 (likely a battle/field context pointer).
+- Exact mapping between Unk_03 index and the four facing directions the table encodes.
+- Purpose of Unk_01 = 4 (a sub-phase marker consumed by sibling state functions?).
+- Whether Unk_00 = 0x14 is "recovery duration" (ticks) or another phase tag, given the field is otherwise
+  treated as a counter elsewhere.
+sources:
+- tools/wf run convert-20261012-121225
+- recomp e46017f
+signature:
+  c: void sub_80FD6A6(T1BattleObject *self, AIAttackVars *attackVars)
+  params:
+  - reg: r5
+    type: T1BattleObject *
+    name: self
+  - reg: r7
+    type: AIAttackVars *
+    name: attackVars
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  keep:
+  - r1
+  confidence: confident
+  decided_by: model+mechanical (minimax/MiniMax-M3)
+  evidence:
+  - 'contract (lifter, refined): may read r3 r5 r7; result none'
+  - 'liveness: r5 r7, but through a callee it could not narrow'
+  - 'r3: captures: 40 calls, int 0x3'
+  - 'r5: captures: 40 calls, struct eT1BattleObject1'
+  - 'r7: captures: 40 calls, field eAIData1+0xa0'
+  - 'model minimax/MiniMax-M3: r3 is in the upper bound but only ever read by callees (object_setCounterTime/sub_80C81A6)
+    that don''t actually need it — the captured value (0x3) is the function''s own constant inline data;
+    with r5/r7 set up from RAM fields, the only real inputs are the battle object and its AI vars.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:411f9daf177415ce
+  range: 0x080FD6A6-0x080FD6F4
+  contract: r3 r5 r7 r10 lr -> r1 r5; clobbers nz c v r0 r2 r3 lr
+  callees:
+    object_setCounterTime: nz c v r0 r1 r2 r3 lr
+    object_getFrontDirection: c v r0 r1
+    sub_80C81A6: r1 r5 r7
+  headers: 43f9990e0f02
+  lifter: 70c8d832ffcf
+  prompt: fd38846da391
+  model: hyper/qwen3.8-flash
+  run: convert-20261012-121225
+  body: 03122ce288d7cac6
+  installed: e46017f
+  stamped: '2026-10-12'
+previous_names:
+- sub_80FD6A6

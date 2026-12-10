@@ -8863,9 +8863,9 @@ static inline call_sub_803EF60_result call_sub_803EF60(void) {
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_803EA78_result;
-/* register form: generated wrapper: sub_803EA78 has no typed C interface yet */
+/* register form: generated wrapper: link_dispatchModeHandlerByByte_803EA78 has no typed C interface yet */
 static inline call_sub_803EA78_result call_sub_803EA78(void) {
-    GUEST_CALL(sub_803EA78);
+    GUEST_CALL(link_dispatchModeHandlerByByte_803EA78);
     return (call_sub_803EA78_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 

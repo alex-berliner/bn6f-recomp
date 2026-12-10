@@ -1,0 +1,177 @@
+name: chatbox_dispatchStateHandler_804971C
+address: '0x0804971C'
+kind: function
+status: confirmed
+summary: 'Proposed name: chatbox_dispatchStateHandler_804971C. Dispatches the chatbox state machine by
+  jumping through a per-state thumb vector table using the chatbox state''s state byte as the table index.'
+interface: "void sub_804971C(void);\n  /* in : r5 = chatbox context; r2, r4-r12, lr are passed through\
+  \ to the\n          selected handler.\n   * out: returns to caller via popped lr; leaves in the guest\
+  \ registers\n          whatever the dispatched handler returns in r3, r8-r12 and the\n          c/v\
+  \ flags (r4-r7 are preserved by the callee per ABI, nz are\n          clobbered, r0/r1/r2/lr are clobbered).\
+  \ */\n"
+details: 'The function is a tiny dispatcher for the chatbox subsystem. r5 is the
+
+  chatbox work area; the byte at offset 1 of that struct holds the current
+
+  state. That state byte is used as a *raw byte offset* into a 16-entry
+
+  jump table at off_8049730, each entry holding a Thumb function pointer
+
+  (stored as +1 to set the CH bit before the `bx r0`). It loads the
+
+  handler''s address from `[off_804972C + state]`, then performs a
+
+  cross-mode jump via `mov lr, pc; bx r0`. The handler is therefore
+
+  entered with r0 holding its own code address and r1 holding the state
+
+  byte, while r2 and r4-r12 flow through unchanged from the caller. On
+
+  return, r4-r7 are preserved by the callee per the EABI and the
+
+  callee''s results (r3, r8-r12 and the c/v flag) are what this function
+
+  leaves in the guest state. The push/pop of {r4-r7,lr} is just a tail-
+
+  call frame: on exit the popped lr returns directly to sub_804971C''s
+
+  caller, so it behaves like a `goto` through the selected handler.
+
+  '
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223249);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c
+    sub_804971C
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_804971C
+
+    ./wf verify --function sub_804971C --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-223249-verify-1)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_804971C
+
+    ./wf verify --function sub_804971C --snapshots build-snapshots'
+  result: 30 compared, 0 differed, 1 out of domain (verify run convert-20261011-223249-verify-1)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_804971C
+
+    ./wf verify --function sub_804971C --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-223249-verify-1)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: menus3.'
+  reproduce: grep -l '^0804971c ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cb_8048FD4 is a subsystem tick callback that drives this dispatcher, so it sits in the per-frame
+    chatbox loop.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804971C|chatbox_dispatchStateHandler_804971C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads the state byte at offset 1 of the work area in r5, indexes a 16-entry Thumb handler
+    table at off_8049730, and calls the handler with mov lr, pc and bx r0.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The handler table holds chatbox state routines such as sub_8049770, sub_80497D0, chatbox_inputHandler_8049888
+    and chatbox_stepState_8049984, which fits a chatbox state machine.
+  refs:
+  - cport/src/game/asm03_2.c
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm03_2.c
+  where: recomp 230ec0c
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_804971C -> chatbox_dispatchStateHandler_804971C
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm03_2.c
+coverage:
+- menus3
+open_questions:
+- Which chatbox struct field really lives at offset 1, and which offsets/state values correspond to each
+  of the 16 handlers (sub_8049770..chatbox_closeFadeHandler_80499CE) listed in off_8049730?
+- Does any caller pre-set r0/r2, or are they only meaningful to the dispatched handler rather than to
+  the dispatcher itself?
+sources:
+- tools/wf run convert-20261011-223249
+- recomp 230ec0c
+signature:
+  c: void sub_804971C(S200A290 *self)
+  params:
+  - reg: r5
+    type: S200A290 *
+    name: self
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  keep:
+  - r3
+  - r8
+  - r9
+  - r10
+  - r11
+  - r12
+  confidence: confident
+  decided_by: model+mechanical (minimax/MiniMax-M3)
+  evidence:
+  - 'contract (lifter, refined): may read r2 r4 r5 r6 r7 r8 r9 r11 r12; result none'
+  - 'liveness: r11 r12 r5 r6 r7 r8 r9, but through a callee it could not narrow'
+  - 'r2: captures: 40 calls, int 0x0'
+  - 'r4: captures: 40 calls, int 0xffff0000'
+  - 'r5: captures: 40 calls, ram eS200A290'
+  - 'r5: readable: chatbox_dispatch(u32 ctx) in cport/src/game/asm03_2.c'
+  - 'r6: captures: 40 calls, int 0xfc00'
+  - 'r7: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
+  - 'r8: captures: 40 calls, rom mugshotMegaMan+0x673, mugshotMegaMan+0x6f5 or NULL'
+  - 'r9: captures: 40 calls, int 0x2009ec8, 0x3005ffb'
+  - 'r11: captures: 40 calls, int 0x0'
+  - 'r12: captures: 40 calls, int 0x0, 0x421, 0x842, 0xc63'
+  - 'model minimax/MiniMax-M3: Captured-call registers r2/r4/r6-r12 are from a different chatbox context,
+    not read by this function; only r5 is used to index the dispatch table.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:6b22e309172844ce
+  range: 0x0804971C-0x08049770
+  contract: r2 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr -> c v r3 r8 r9 r10 r11 r12; clobbers nz r0 r1 r2 lr
+  callees: {}
+  headers: 034745e1575d
+  lifter: 70c8d832ffcf
+  prompt: fd38846da391
+  model: hyper/glm-5.3-flash
+  run: convert-20261011-223249
+  body: 844d06aba404288e
+  installed: 230ec0c
+  stamped: '2026-10-12'
+previous_names:
+- sub_804971C

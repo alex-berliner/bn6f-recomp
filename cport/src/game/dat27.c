@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_8098370 ── */
+/* ── cutscene_runObjectTextScript_8098370 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; bool c, v; } call_chatbox_runScript_result;
 /* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
@@ -28,14 +28,14 @@ static u32 run_object_text_script(u32 object) {
     return 0;
 }
 
-/* sub_8098370(r5 = object) -> flags nz; r1-r3 are left as chatbox_runScript set them */
-Next sub_8098370(void) {
+/* cutscene_runObjectTextScript_8098370(r5 = object) -> flags nz; r1-r3 are left as chatbox_runScript set them */
+Next cutscene_runObjectTextScript_8098370(void) {
     u32 result = run_object_text_script(R5);
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8098440 ── */
+/* ── ow_faceObjectTowardPlayerIfUnset_8098440 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */
 static inline u32 call_GetOWPlayerFacingDirection(void) {
@@ -61,8 +61,8 @@ static u32 face_toward_player_if_unset(u32 object, u32 r1_in) {
     return 7;
 }
 
-/* sub_8098440(r5 = overworld object) -> r1, flags from r0 = 0 */
-Next sub_8098440(void) {
+/* ow_faceObjectTowardPlayerIfUnset_8098440(r5 = overworld object) -> r1, flags from r0 = 0 */
+Next ow_faceObjectTowardPlayerIfUnset_8098440(void) {
     R1 = face_toward_player_if_unset(R5, R1);
     R0 = 0;
     SET_FLAGS_NZ(0);

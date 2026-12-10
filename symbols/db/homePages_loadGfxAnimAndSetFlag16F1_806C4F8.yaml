@@ -1,0 +1,47 @@
+name: homePages_loadGfxAnimAndSetFlag16F1_806C4F8
+address: '0x0806C4F8'
+kind: function
+status: probable
+summary: 'Proposed name: homePages_loadGfxAnimAndSetFlag16F1_806C4F8. Loads the home page GFX animation
+  script and sets event flag 16F1, unless the caller passes mode 1 and step 2.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/loader.c, installed by recomp 69866550; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/loader.c
+  reproduce: git log -1 --format=%h -S'Next sub_806C4F8(' -- cport/src/game
+  result: '69866550'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller HomePages_UnkFunction_806c4b0 passes mode and step values through to this routine,
+    which fits a home page stage handler.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806C4F8|homePages_loadGfxAnimAndSetFlag16F1_806C4F8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/HomePages/loader.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine skips everything when r0 is 1 and r1 is 2, then calls LoadGFXAnim on a script and
+    calls SetEventFlagFromImmediate with flag 16F1.
+  refs:
+  - cport/src/game/loader.c
+readable_c: cport/src/game/loader.c
+open_questions:
+- The contents of the animation script at off_806C1C4 and the story meaning of flag 16F1 are not in the
+  context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_806C4F8 -> homePages_loadGfxAnimAndSetFlag16F1_806C4F8
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_806C4F8

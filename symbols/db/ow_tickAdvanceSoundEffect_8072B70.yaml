@@ -1,0 +1,61 @@
+name: ow_tickAdvanceSoundEffect_8072B70
+address: '0x08072B70'
+kind: function
+previous_names:
+- sub_8072B70
+status: probable
+summary: 'Proposed name: ow_tickAdvanceSoundEffect_8072B70. Body not found in bn6f/asm.'
+interface: (no assembly) -> unknown
+details: "Body not extracted from ROM; no assembly to inspect.\n\nevidence: |\n  - sub_8072B70 / sub_80871F4\
+  \ not found in bn6f/asm\n\nuncertain: |\n  - All claims inferred from callee list and call sites only.\n"
+evidence:
+- method: assembly-reading
+  date: '2026-10-14'
+  detail: '- sub_8072B70 / sub_80871F4 not found in bn6f/asm'
+  refs:
+  - bn6f/asm/asm00_2.s
+  reproduce: 'python3 tools/asmcat.py 0x08072B70
+
+    '
+  result: the body read as described above
+- method: coverage
+  date: '2026-10-14'
+  detail: 'Executed by: beastsp'
+  reproduce: 'grep -l ''^08072b70 '' tools/traces/coverage/*.prof
+
+    '
+  result: beastsp
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function returns early unless check_playerCanAdvanceForward_8034C36 passes. It then decrements
+    a countdown at offset 0x3C. When the countdown runs out, it sets a new delay from GetRNG masked to
+    0x1FF plus 0x258, indexes a sound table with the r0 argument, and calls PlaySoundEffect.
+  refs:
+  - cport/src/game/data.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callees agree on the purpose. The gate check is about overworld auto-advance, and PlaySoundEffect
+    plays a sound ID, so the function is a periodic overworld advance sound cue.
+  refs:
+  - cport/src/game/data.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8072B70|ow_tickAdvanceSoundEffect_8072B70'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/maps/CentralArea/data.s'
+open_questions:
+- All claims inferred from callee list and call sites only.
+- 'status: probable'
+sources:
+- discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
+changes:
+- date: '2026-10-14'
+  what: doc comment (symdb block) at the definition
+  where: bn6f eb748819
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_8072B70 -> ow_tickAdvanceSoundEffect_8072B70
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py

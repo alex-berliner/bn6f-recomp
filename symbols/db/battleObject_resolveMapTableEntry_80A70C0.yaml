@@ -1,0 +1,47 @@
+name: battleObject_resolveMapTableEntry_80A70C0
+address: '0x080A70C0'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_resolveMapTableEntry_80A70C0. Picks the map slot from the current
+  map, stores it on the object, and returns the matching table entry offset by the object''s row byte.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp ea6a29c6; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: git log -1 --format=%h -S'Next sub_80A70C0(' -- cport/src/game
+  result: ea6a29c6
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleObject_initBeastSpEnemy_80A6EBC sets up a beast-type overworld enemy and copies position
+    from a parameter table, which fits a per-map table lookup during init.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A70C0|battleObject_resolveMapTableEntry_80A70C0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads MapGroup and MapNumber from the game state, uses 0x81 as the special map
+    group and slot 3 otherwise, writes the slot to obj+5, and returns a table pointer plus obj+4 times
+    4.
+  refs:
+  - cport/src/game/asm29.c
+readable_c: cport/src/game/asm29.c
+open_questions:
+- The contents of the tables at off_80A70EC are not known, so the exact data they hold is unclear.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80A70C0 -> battleObject_resolveMapTableEntry_80A70C0
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80A70C0

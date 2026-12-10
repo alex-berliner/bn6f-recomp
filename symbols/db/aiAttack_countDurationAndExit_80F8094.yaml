@@ -1,0 +1,61 @@
+name: aiAttack_countDurationAndExit_80F8094
+address: '0x080F8094'
+kind: function
+previous_names:
+- sub_80F8094
+status: probable
+summary: 'Proposed name: aiAttack_countDurationAndExit_80F8094. SpoutMan AI helper (range sub_80F8094..sub_80F8256):
+  no RNG call in this one.'
+details: The doc groups SpoutMan's helpers as sub_80F8094..sub_80F8256; sub_80F8256 is the one with the
+  GetPositiveSignedRNG % count roll.
+evidence:
+- method: assembly-reading
+  date: '2026-10-13'
+  detail: Body checked for RNG calls.
+  reproduce: awk 'index($0,"sub_80F8094:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
+  result: grep for GetPositive/GetRNG/svc in the body is empty
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ai_attackDispatchStep_80F7EA6 dispatches to the attack step handlers, and this is one of the
+    sibling steps in the SpoutMan helper range.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8094|aiAttack_countDurationAndExit_80F8094'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The first call copies AttackDuration into StepTimer. Later calls decrement StepTimer and, when
+    it is no longer positive, call object_exitAttackState.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: object_exitAttackState takes the battle object and leaves the attack state, which fits the end
+    of a timed attack.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+refs:
+- docs/vidsync/BN6F_SYMBOLS.md (section 7)
+related:
+- sub_80F8256
+open_questions: []
+sources:
+- vidsync docs/vidsync/BN6F_SYMBOLS.md
+changes:
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d36e952
+  tool: tools/symdoc.py
+- date: '2026-10-20'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 74ad2358
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80F8094 -> aiAttack_countDurationAndExit_80F8094
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py

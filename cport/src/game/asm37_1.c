@@ -1461,9 +1461,9 @@ static inline void call_SetEventFlagFromImmediate_cutscene_dispatchEventFlags_81
 }
 
 typedef struct { u32 r2; bool z, n; } call_sub_80357AE_result;
-/* register form: generated wrapper: sub_80357AE has no typed C interface yet */
+/* register form: generated wrapper: ow_checkCoordInteractionAllowed_80357AE has no typed C interface yet */
 static inline call_sub_80357AE_result call_sub_80357AE(void) {
-    GUEST_CALL(sub_80357AE);
+    GUEST_CALL(ow_checkCoordInteractionAllowed_80357AE);
     return (call_sub_80357AE_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
@@ -1502,7 +1502,7 @@ static inline call_ClearEventFlagFromImmediate_result_cutscene_dispatchEventFlag
  *
  * 1. Confirm the player can advance forward and the soul-weapon event flag is set.
  * 2. Check EVENT_742 / EVENT_743 to decide whether to start the "advance forward"
- *    cutscene (via sub_80357AE) or to set one of the flags for the first time.
+ *    cutscene (via ow_checkCoordInteractionAllowed_80357AE) or to set one of the flags for the first time.
  * 3. Independently check EVENT_746 and EVENT_747, starting their cutscenes if set,
  *    then clearing both.
  *
@@ -1527,11 +1527,11 @@ static void dispatch_event_cutscenes(u32 context) {
                 call_SetEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_743);
                 skip_clear = true;
             } else if (call_sub_80357AE().z) {
-                /* EVENT_743 is set and sub_80357AE confirms: start cutscene */
+                /* EVENT_743 is set and ow_checkCoordInteractionAllowed_80357AE confirms: start cutscene */
                 call_StartCutscene_cutscene_dispatchEventFlags_8142618(SCRIPT_ADVANCE_FORWARD, 0);
                 /* fall through to clear */
             }
-            /* else: sub_80357AE returned non-zero, fall through to clear */
+            /* else: ow_checkCoordInteractionAllowed_80357AE returned non-zero, fall through to clear */
         } else {
             /* EVENT_742 NOT set: read player state byte at r10+0x3C, +0x11 */
             u32 battle_data = LD32(context + 0x3C);

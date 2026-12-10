@@ -1,0 +1,56 @@
+name: aiAttack_stepAttackAnimation_810EE64
+address: '0x0810EE64'
+kind: function
+previous_names:
+- sub_810EE64
+status: probable
+summary: 'Proposed name: aiAttack_stepAttackAnimation_810EE64. Puffy AI step with no RNG: frame-parameter
+  checks and sub_801171C timer setup.'
+evidence:
+- method: assembly-reading
+  date: '2026-10-13'
+  detail: Body checked for RNG calls.
+  reproduce: awk 'index($0,"sub_810EE64:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm32.s
+  result: no bl GetPositiveSignedRNG / GetRNG in the body (grep empty); the work is sprite_getFrameParameters
+    + sub_801171C
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On the first call (HitElement == 0) it sets HitElement to 1 and picks animation 3 or 7 depending
+    on AttackBoost2. On later calls it reads the sprite frame parameters and returns early until bit 0x80
+    is set, then sets CurAnim from AttackBoost2 and calls object_exitAttackState_801171C.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_810EF40 is the Puffy AI step that chooses a branch with a random value, and this function
+    is one of the attack steps it drives.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810EE64|aiAttack_stepAttackAnimation_810EE64'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+refs:
+- docs/vidsync/BN6F_SYMBOLS.md (section 7)
+related:
+- sub_810EEDE
+- sub_810EF40
+open_questions: []
+sources:
+- vidsync docs/vidsync/BN6F_SYMBOLS.md
+changes:
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f af907472
+  tool: tools/symdoc.py
+- date: '2026-10-14'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9c862a66
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_810EE64 -> aiAttack_stepAttackAnimation_810EE64
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py

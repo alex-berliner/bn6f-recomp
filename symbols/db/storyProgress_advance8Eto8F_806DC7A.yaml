@@ -1,0 +1,46 @@
+name: storyProgress_advance8Eto8F_806DC7A
+address: '0x0806DC7A'
+kind: function
+status: probable
+summary: 'Proposed name: storyProgress_advance8Eto8F_806DC7A. Clears event flag 0x8E and sets event flag
+  0x8F, skipped when the mode and sub mode are 2 and 9.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/loader.c, installed by recomp 69866550; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/loader.c
+  reproduce: git log -1 --format=%h -S'Next sub_806DC7A(' -- cport/src/game
+  result: '69866550'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function checks r0 equal to 2 and r1 equal to 9 and returns early on a match. Otherwise
+    it clears flag 0x8E and sets flag 0x8F, the same swap as the other two routines.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller is Comps1_UnkFunction_806dc0c, a different map handler, which passes a mode and sub
+    mode. The same flag pair is used here, which suggests a shared story step across maps.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806DC7A|storyProgress_advance8Eto8F_806DC7A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/Comps1/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- The (2, 9) mode pair and the story meaning of flags 0x8E and 0x8F are not in the context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_806DC7A -> storyProgress_advance8Eto8F_806DC7A
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_806DC7A

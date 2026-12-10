@@ -81,7 +81,7 @@ Next npc_nonCutsceneMovementInit_809E704(void) {
 
     R0 = z; R1 = 0; R3 = 1; R4 = speed; R7 = sub;   /* as the original */
     SET_FLAGS_ADD(z, 0);
-    GUEST_CALL(sub_809F5B0);
+    GUEST_CALL(npc_rebuildInteractionArea_809F5B0);
     RETURN_TO_CALLER();
 }
 
@@ -97,7 +97,7 @@ Next npc_nonCutsceneMovementUpdate_809E7D8(void) {
         GUEST_CALL(npc_overworld_CheckStateFlags50000_809F638);
         if (R0) {                         /* blocked this frame */
             SET_FLAGS_NZ(R0);
-            GUEST_CALL(sub_809F5B0);
+            GUEST_CALL(npc_rebuildInteractionArea_809F5B0);
             RETURN_TO_CALLER();
         }
     }
@@ -145,7 +145,7 @@ Next npc_nonCutsceneMovementUpdate_809E7D8(void) {
         ST32(npc + oOverworldNPCObject_Z, R0);
         ST32(npc + oOverworldNPCObject_NextZ, R0);
     }
-    GUEST_CALL(sub_809F5B0);
+    GUEST_CALL(npc_rebuildInteractionArea_809F5B0);
     RETURN_TO_CALLER();
 }
 

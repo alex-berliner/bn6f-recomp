@@ -1,0 +1,50 @@
+name: aiAttack_runTierHandlerStep_80EC39C
+address: '0x080EC39C'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_runTierHandlerStep_80EC39C. Per-frame attack step that runs the difficulty
+  tier''s attack handler once, counts down a step timer, then leaves the attack state.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp 5927848f; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: git log -1 --format=%h -S'Next sub_80EC39C(' -- cport/src/game
+  result: 5927848f
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On first entry the function sets the hit-element flag, loads a handler address from off_80EC3F0
+    by the tier index, and calls it with the panel position, Z, damage and boost values. For tier 0x14
+    it sets StepTimer to 8. Later frames decrement StepTimer and call object_exitAttackState when it reaches
+    zero or when the tier is not 0x14.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The only listed caller is nullsub_105, in the AI attack jumptable region. The jumptable note
+    in the context ties this routine to AI attack jumptable entry 0x1C, which dispatches through the per-subfamily
+    handler table off_80EC3F0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC39C|aiAttack_runTierHandlerStep_80EC39C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80EBE00.c
+open_questions:
+- Which chip actions use this handler is only partly known, and the handler table entries are not named
+  in the context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80EC39C -> aiAttack_runTierHandlerStep_80EC39C
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80EC39C

@@ -373,9 +373,9 @@ static void call_latch_tile_pos(void) {
     GUEST_CALL(battle_objectEnterState4LatchTilePos_80A4AB8);
 }
 
-/* register form: calls sub_80A4ACC outside this file, which has no typed C interface yet */
+/* register form: calls ow_explosionSpawnerTick_80A4ACC outside this file, which has no typed C interface yet */
 static void call_state_handler_4acc(void) {
-    GUEST_CALL(sub_80A4ACC);
+    GUEST_CALL(ow_explosionSpawnerTick_80A4ACC);
 }
 
 /* register form: calls ow_freeObject outside this file, which has no typed C interface yet */
@@ -406,7 +406,7 @@ Next battle_dispatchState4Handler_80A4A98(void) {
 /* battle_objectEnterState4LatchTilePos_80A4AB8 (r5 = battle object):
  * Put the object into state 4 and latch its current tile coordinates
  * (bytes at +5/+6) into its position fields (+0x24/+0x28),
- * then run the follow-up update in sub_80A4ACC. */
+ * then run the follow-up update in ow_explosionSpawnerTick_80A4ACC. */
 Next battle_objectEnterState4LatchTilePos_80A4AB8(void) {
     ST8(R5 + 8, 4);                      /* state = 4 */
 
@@ -417,12 +417,12 @@ Next battle_objectEnterState4LatchTilePos_80A4AB8(void) {
     ST32(R5 + 0x28, R0);
 
     /* r0 still holds the y coord at the call site, as in the original */
-    GUEST_CALL(sub_80A4ACC);
+    GUEST_CALL(ow_explosionSpawnerTick_80A4ACC);
 
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A4ACC ── */
+/* ── ow_explosionSpawnerTick_80A4ACC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_sub_80A4ACC;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
@@ -452,7 +452,7 @@ static inline call_PlaySoundEffect_result_sub_80A4ACC call_PlaySoundEffect_sub_8
     return (call_PlaySoundEffect_result_sub_80A4ACC){ R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_80A4ACC: periodic spawner. Counts down two timers in the object at r5.
+/* ow_explosionSpawnerTick_80A4ACC: periodic spawner. Counts down two timers in the object at r5.
  * When the spawn timer runs out it reloads it, spawns a map object at a
  * randomised position near the object's origin, and when the sound timer runs
  * out it reloads that and plays the hit sound (if the reload is non-zero). */
@@ -528,7 +528,7 @@ static void tick_spawner(u32 obj) {
 
 /* Entry point. The original pops r4, r5 and r6 back to their entry values on
  * exit, and the callees can change them, so all three are restored here. */
-Next sub_80A4ACC(void) {
+Next ow_explosionSpawnerTick_80A4ACC(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6;
     tick_spawner(entry_r5);
     R4 = entry_r4;
@@ -555,7 +555,7 @@ Next menu_stateDispatch_80A4BDC(void) {
     switch (sel) {
     case 0: GUEST_CALL(sprite_setupEffect_80A4BFC); break;
     case 4: GUEST_CALL(sprite_tickWithFlagReset_80A4C46); break;
-    case 8: GUEST_CALL(sub_80A4C5C); break;
+    case 8: GUEST_CALL(ow_freeOverworldMapObject_80A4C5C); break;
     /* other byte values would index past the table and never occur */
     }
 
@@ -678,11 +678,11 @@ Next sprite_tickWithFlagReset_80A4C46(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A4C5C ── */
-/* sub_80A4C5C: tail-call wrapper that frees the current overworld map object
+/* ── ow_freeOverworldMapObject_80A4C5C ── */
+/* ow_freeOverworldMapObject_80A4C5C: tail-call wrapper that frees the current overworld map object
  * and returns to the caller. The data at byte_80A4C64 immediately follows
  * this routine in the ROM and is consumed by other functions. */
-Next sub_80A4C5C(void) {
+Next ow_freeOverworldMapObject_80A4C5C(void) {
     GUEST_CALL(FreeOverworldMapObject);
     RETURN_TO_CALLER();
 }
@@ -1116,8 +1116,8 @@ Next sub_80A5350(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A5428 ── */
-/* Result registers of the mode handler. sub_80A5428's contract exposes
+/* ── dispatchModeHandler_80A5428 ── */
+/* Result registers of the mode handler. dispatchModeHandler_80A5428's contract exposes
  * r2/r5/r10/r11: r5 and r10 are passed through to the handler and come
  * back possibly updated, r2 and r11 are results the handler leaves
  * behind. A handler that never touches r2/r11 keeps the value the
@@ -1162,9 +1162,9 @@ static struct HandlerResult dispatch_mode(u32 objectPtr, u32 r10val) {
     return dispatch_mode_handler(handler, mode, objectPtr, r10val);
 }
 
-/* sub_80A5428: dispatch to the mode handler of the object in r5
+/* dispatchModeHandler_80A5428: dispatch to the mode handler of the object in r5
  * (r10 rides along). Results: r2 r5 r10 r11 as the handler leaves them. */
-Next sub_80A5428(void) {
+Next dispatchModeHandler_80A5428(void) {
     struct HandlerResult res = dispatch_mode(R5, R10);
     R2 = res.r2;
     R5 = res.r5;
@@ -1223,10 +1223,10 @@ static inline void call_sprite_setPriority_8002E14(u32 r0, u32 r5) {
 }
 
 typedef struct { u32 r2; } call_sub_80A5494_result;
-/* register form: generated wrapper: sub_80A5494 has no typed C interface yet */
+/* register form: generated wrapper: sprite_runUpdateTrampoline_80A5494 has no typed C interface yet */
 static inline call_sub_80A5494_result call_sub_80A5494(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_80A5494);
+    GUEST_CALL(sprite_runUpdateTrampoline_80A5494);
     return (call_sub_80A5494_result){ R2 };
 }
 
@@ -1236,7 +1236,7 @@ typedef struct {
 } SpriteSetupResult;
 
 /* Sets up a battle object's sprite from its map entry pair.
- * r2 is the result of the final sub_80A5494 call. r4 and r6 come back as they went in,
+ * r2 is the result of the final sprite_runUpdateTrampoline_80A5494 call. r4 and r6 come back as they went in,
  * and r5 comes back as the caller passed it, since the original pops them from the stack.
  * Callees may leave r5 changed, so later steps use the value sprite_load returned. */
 static SpriteSetupResult setup_sprite_from_map(u32 object, u32 saved_r4, u32 saved_r6) {
@@ -1284,7 +1284,7 @@ static SpriteSetupResult setup_sprite_from_map(u32 object, u32 saved_r4, u32 sav
     return result;
 }
 
-/* sub_80A5448: r5 = object, returns r2 = result of sub_80A5494. r4 and r6 are passed
+/* sub_80A5448: r5 = object, returns r2 = result of sprite_runUpdateTrampoline_80A5494. r4 and r6 are passed
  * in and returned unchanged, because the wrapper calls overwrite them. */
 Next sub_80A5448(void) {
     SpriteSetupResult res = setup_sprite_from_map(R5, R4, R6);
@@ -1295,7 +1295,7 @@ Next sub_80A5448(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A5494 ── */
+/* ── sprite_runUpdateTrampoline_80A5494 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sub_80A5494;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
@@ -1305,7 +1305,7 @@ static inline call_sprite_update_result_sub_80A5494 call_sprite_update_sub_80A54
     return (call_sprite_update_result_sub_80A5494){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_80A5494: 080A5494-080A549C (bn6f asm29.s:856).
+/* sprite_runUpdateTrampoline_80A5494: 080A5494-080A549C (bn6f asm29.s:856).
  * Tail-calls sprite_update with r5 unchanged. The callee leaves its results in
  * r0-r5 and the flags, so nothing is returned here. */
 static void sprite_update_tail(u32 r5) {
@@ -1313,7 +1313,7 @@ static void sprite_update_tail(u32 r5) {
 }
 
 /* inputs: r5, lr; outputs: r2 r4 r5; preserved: r4 r5 */
-Next sub_80A5494(void) {
+Next sprite_runUpdateTrampoline_80A5494(void) {
     sprite_update_tail(R5);
     RETURN_TO_CALLER();
 }
@@ -1669,7 +1669,7 @@ Next owMapObject_bbsObjectUpdate_80A5588(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A55CC ── */
+/* ── freeMapObject_80A55CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_FreeOverworldMapObject_result;
 /* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
@@ -1694,7 +1694,7 @@ static FreeMapObjectResult free_map_object(u32 object_index) {
     return out;
 }
 
-Next sub_80A55CC(void) {
+Next freeMapObject_80A55CC(void) {
     FreeMapObjectResult res = free_map_object(R5);
     R2 = res.r2;
     R5 = res.r5;
@@ -1711,11 +1711,11 @@ static inline call_pickBBSMsgForMapGroup_80A5764_result call_pickBBSMsgForMapGro
 }
 
 typedef struct { u32 r0, r2, r5, r6; } call_sub_80A5690_result;
-/* register form: generated wrapper: sub_80A5690 has no typed C interface yet */
+/* register form: generated wrapper: ow_testCameraInMapRegions_80A5690 has no typed C interface yet */
 static inline call_sub_80A5690_result call_sub_80A5690(u32 r5, u32 r6) {
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(sub_80A5690);
+    GUEST_CALL(ow_testCameraInMapRegions_80A5690);
     return (call_sub_80A5690_result){ R0, R2, R5, R6 };
 }
 
@@ -1847,7 +1847,7 @@ Next reqBBS_updateBobbingCameraAndPlayChime_80A55D4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A5690 ── */
+/* ── ow_testCameraInMapRegions_80A5690 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r4; } call_sub_80A5724_result;
 /* register form: generated wrapper: owMap_getHotspotBoundaryForMapGroup_80A5724 has no typed C interface yet */
@@ -1857,7 +1857,7 @@ static inline call_sub_80A5724_result call_sub_80A5724(u32 r6) {
     return (call_sub_80A5724_result){ R0, R1, R4 };
 }
 
-/* sub_80A5690: Test whether the camera position (stored at r5+0xC, r5+0x10)
+/* ow_testCameraInMapRegions_80A5690: Test whether the camera position (stored at r5+0xC, r5+0x10)
  * falls within any rectangular region associated with the current map group.
  * Region tables are indexed by a per-map-group selector. For each region
  * entry, the center (x-8, y+8) is scaled to 16.16 fixed-point, the axis
@@ -1929,8 +1929,8 @@ static struct sub_80A5690_result test_camera_in_map_regions(u32 camera, u32 para
     }
 }
 
-/* sub_80A5690(r5 = camera, r6, r10 = toolkit, lr) -> r0, r2; preserves r5, r6 */
-Next sub_80A5690(void) {
+/* ow_testCameraInMapRegions_80A5690(r5 = camera, r6, r10 = toolkit, lr) -> r0, r2; preserves r5, r6 */
+Next ow_testCameraInMapRegions_80A5690(void) {
     struct sub_80A5690_result res = test_camera_in_map_regions(R5, R6, R10);
     R0 = res.r0;
     R2 = res.r2;
@@ -2149,10 +2149,10 @@ static inline call_TestEventFlagFromImmediate_result_battleObject_initPlayerBeas
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_80A5A1C_result;
-/* register form: generated wrapper: sub_80A5A1C has no typed C interface yet */
+/* register form: generated wrapper: battleObject_restoreSavedPosAndFacePlayer_80A5A1C has no typed C interface yet */
 static inline call_sub_80A5A1C_result call_sub_80A5A1C(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_80A5A1C);
+    GUEST_CALL(battleObject_restoreSavedPosAndFacePlayer_80A5A1C);
     return (call_sub_80A5A1C_result){ R4, R5, R6, R7 };
 }
 
@@ -2602,7 +2602,7 @@ Next sub_80A59B8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A5A1C ── */
+/* ── battleObject_restoreSavedPosAndFacePlayer_80A5A1C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result_sub_80A5A1C;
 /* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
@@ -2663,8 +2663,8 @@ static void restore_object_facing_player(u32 object) {
     ST8(object + 9, LD8(buffer));
 }
 
-/* sub_80A5A1C(r5 = object) */
-Next sub_80A5A1C(void) {
+/* battleObject_restoreSavedPosAndFacePlayer_80A5A1C(r5 = object) */
+Next battleObject_restoreSavedPosAndFacePlayer_80A5A1C(void) {
     restore_object_facing_player(R5);
     RETURN_TO_CALLER();
 }
@@ -3175,10 +3175,10 @@ static inline call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0_result call_owPl
 }
 
 typedef struct { u32 r4; } call_sub_80A5E44_result;
-/* register form: generated wrapper: sub_80A5E44 has no typed C interface yet */
+/* register form: generated wrapper: owPlayer_faceTowardTargetObject_80A5E44 has no typed C interface yet */
 static inline call_sub_80A5E44_result call_sub_80A5E44(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_80A5E44);
+    GUEST_CALL(owPlayer_faceTowardTargetObject_80A5E44);
     return (call_sub_80A5E44_result){ R4 };
 }
 
@@ -3343,7 +3343,7 @@ Next battle_beastOutGetMapEntry(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A5E44 ── */
+/* ── owPlayer_faceTowardTargetObject_80A5E44 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result_sub_80A5E44;
 /* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
@@ -3396,8 +3396,8 @@ static void face_owplayer_toward_object(u32 target_obj) {
     call_SetOWPlayerFacingDirection(LD8(A_byte_80A5E84 + octant));
 }
 
-/* sub_80A5E44: inputs r5 (target object), r10 (player, via wrappers); returns nothing. */
-Next sub_80A5E44(void) {
+/* owPlayer_faceTowardTargetObject_80A5E44: inputs r5 (target object), r10 (player, via wrappers); returns nothing. */
+Next owPlayer_faceTowardTargetObject_80A5E44(void) {
     face_owplayer_toward_object(R5);
     RETURN_TO_CALLER();
 }
@@ -4007,10 +4007,10 @@ static inline void call_sprite_setPalette_battleObject_initBeastSpEnemy_80A6EBC(
     GUEST_CALL(sprite_setPalette);
 }
 
-/* register form: generated wrapper: sub_80A70C0 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_resolveMapTableEntry_80A70C0 has no typed C interface yet */
 static inline u32 call_sub_80A70C0(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_80A70C0);
+    GUEST_CALL(battleObject_resolveMapTableEntry_80A70C0);
     return R0;
 }
 
@@ -4333,7 +4333,7 @@ Next battleObject_pickBeastSpFace_80A708C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A70C0 ── */
+/* ── battleObject_resolveMapTableEntry_80A70C0 ── */
 /* Picks the map index (MapNumber on map group 0x81, else 3), stores it in the
  * object's byte at +5, and returns the table entry for that index plus the
  * object's byte at +4 scaled by 4. */
@@ -4354,8 +4354,8 @@ static u32 lookup_map_table_value(u32 obj, u32 toolkit) {
     return table_entry + scaled_field;
 }
 
-/* sub_80A70C0(r5 = object, r10 = toolkit) -> r0 */
-Next sub_80A70C0(void) {
+/* battleObject_resolveMapTableEntry_80A70C0(r5 = object, r10 = toolkit) -> r0 */
+Next battleObject_resolveMapTableEntry_80A70C0(void) {
     R0 = lookup_map_table_value(R5, R10);
     RETURN_TO_CALLER();
 }
@@ -4683,10 +4683,10 @@ static inline call_ow_facePlayerSetAnim_result call_ow_facePlayerSetAnim(u32 r5)
     return (call_ow_facePlayerSetAnim_result){ R5 };
 }
 
-/* register form: generated wrapper: sub_80A7514 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_loadMapGroupExtents_80A7514 has no typed C interface yet */
 static inline void call_sub_80A7514(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_80A7514);
+    GUEST_CALL(battleObject_loadMapGroupExtents_80A7514);
 }
 
 typedef struct { u32 r5; } call_ow_setAnimFromDirTable_result;
@@ -5020,7 +5020,7 @@ Next ow_setAnimFromDirTable(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A7514 ── */
+/* ── battleObject_loadMapGroupExtents_80A7514 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: get_mapGroupTableEntry has no typed C interface yet */
 static inline u32 call_get_mapGroupTableEntry(u32 r5) {
@@ -5042,8 +5042,8 @@ static void copy_map_group_extents(u32 obj) {
     ST32(obj + 0x1C, second_half);
 }
 
-/* sub_80A7514(r5 = object) -> nothing */
-Next sub_80A7514(void) {
+/* battleObject_loadMapGroupExtents_80A7514(r5 = object) -> nothing */
+Next battleObject_loadMapGroupExtents_80A7514(void) {
     copy_map_group_extents(R5);
     RETURN_TO_CALLER();
 }
@@ -6244,7 +6244,7 @@ Next battle_beastspDelayCountdown(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A7AE0 ── */
+/* ── battle_aiScript_storeOperandOffset_80A7AE0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_readU32Unaligned_result;
 /* register form: generated wrapper: readU32Unaligned has no typed C interface yet */
@@ -6282,8 +6282,8 @@ static u32 store_enemy_ai_operand_offset(u32 object, u32 script) {
     return 1;
 }
 
-/* sub_80A7AE0(r5 = object, r7 = script pointer); r4, r6 and r7 are preserved */
-Next sub_80A7AE0(void) {
+/* battle_aiScript_storeOperandOffset_80A7AE0(r5 = object, r7 = script pointer); r4, r6 and r7 are preserved */
+Next battle_aiScript_storeOperandOffset_80A7AE0(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     R0 = store_enemy_ai_operand_offset(R5, R7);
     R4 = saved_r4;
@@ -6293,7 +6293,7 @@ Next sub_80A7AE0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A7AFA ── */
+/* ── battle_enemySprite_setupFromRecord_80A7AFA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_getSignedHalfword_result;
 /* register form: generated wrapper: getSignedHalfword has no typed C interface yet */
@@ -6367,8 +6367,8 @@ static SpriteSetupRegs setup_enemy_sprite(u32 sprite, u32 state, u32 src) {
     return out;
 }
 
-/* sub_80A7AFA(r5 = sprite, r6 = state, r7 = source record) -> r5 r6, nz set from r0 = 1 */
-Next sub_80A7AFA(void) {
+/* battle_enemySprite_setupFromRecord_80A7AFA(r5 = sprite, r6 = state, r7 = source record) -> r5 r6, nz set from r0 = 1 */
+Next battle_enemySprite_setupFromRecord_80A7AFA(void) {
     SpriteSetupRegs regs = setup_enemy_sprite(R5, R6, R7);
     R5 = regs.r5;
     R6 = regs.r6;
@@ -8650,7 +8650,7 @@ Next battleObject_dispatchUpdateByCurAction_80A8654(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A8674 ── */
+/* ── battleObject_beastSp_initSprite_80A8674 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r10, r11; } call_beastSP_initOrUpdate_80A86B4_result_sub_80A8674;
 /* register form: generated wrapper: beastSP_initOrUpdate_80A86B4 has no typed C interface yet */
@@ -8738,8 +8738,8 @@ static BeastSpSetupResult beast_sp_setup(u32 r2, u32 r5) {
     return result;
 }
 
-/* sub_80A8674(r2, r5, r10) -> r2, r10, r11 */
-Next sub_80A8674(void) {
+/* battleObject_beastSp_initSprite_80A8674(r2, r5, r10) -> r2, r10, r11 */
+Next battleObject_beastSp_initSprite_80A8674(void) {
     BeastSpSetupResult res = beast_sp_setup(R2, R5);
     R2 = res.r2;
     R10 = res.r10;
@@ -12266,9 +12266,9 @@ static void call_init_sprite_state3(void) {
     GUEST_CALL(object_initSpriteState3_80AA2F8);
 }
 
-/* register form: calls sub_80AA322 outside this file, which has no typed C interface yet */
+/* register form: calls ow_npc_updateSpriteForCutscene_80AA322 outside this file, which has no typed C interface yet */
 static void call_sprite_state3_update(void) {
-    GUEST_CALL(sub_80AA322);
+    GUEST_CALL(ow_npc_updateSpriteForCutscene_80AA322);
 }
 
 /* register form: calls ow_deleteMapObject outside this file, which has no typed C interface yet */
@@ -12298,7 +12298,7 @@ Next battle_object_dispatchSpriteState3_80AA2D8(void) {
 /* object_initSpriteState3_80AA2F8: sprite setup for an object whose struct pointer is in r5.
  * Stores the object's initial state fields (+0 = 3, +4 = 0, +8 = 4), loads
  * its sprite (gfx 0x80, palette 0x1C, sprite 0x98), resets the animation,
- * and finishes with the follow-up init in sub_80AA322. */
+ * and finishes with the follow-up init in ow_npc_updateSpriteForCutscene_80AA322. */
 Next object_initSpriteState3_80AA2F8(void) {
     ST8(R5, 3);                       /* object state = 3 */
 
@@ -12315,12 +12315,12 @@ Next object_initSpriteState3_80AA2F8(void) {
 
     ST8(R5 + 8, 4);                   /* next state = 4 */
     R0 = 4;
-    GUEST_CALL(sub_80AA322);
+    GUEST_CALL(ow_npc_updateSpriteForCutscene_80AA322);
 
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80AA322 ── */
+/* ── ow_npc_updateSpriteForCutscene_80AA322 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5; bool z, n; } call_sub_81279A8_result;
 /* register form: generated wrapper: sub_81279A8 has no typed C interface yet */
@@ -12391,9 +12391,9 @@ static void refresh_npc_sprite(void) {
     call_sprite_update_sub_80AA322(layer.r5);
 }
 
-/* sub_80AA322: no register inputs are read directly. r2, r10 and r11 are left behind
+/* ow_npc_updateSpriteForCutscene_80AA322: no register inputs are read directly. r2, r10 and r11 are left behind
  * by the callees' wrappers, so the adapter writes no outputs and sets no flags. */
-Next sub_80AA322(void) {
+Next ow_npc_updateSpriteForCutscene_80AA322(void) {
     u32 entry_r4 = R4;
     R4 = 1;                      /* the original's "mov r4, #1" before the gate call */
     refresh_npc_sprite();
@@ -12432,7 +12432,7 @@ Next sub_80AA374(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80AA394 ── */
+/* ── copyBot_initWorkArea_80AA394 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_sub_80AA394;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
@@ -12444,20 +12444,20 @@ static inline call_TestEventFlagFromImmediate_result_sub_80AA394 call_TestEventF
 }
 
 typedef struct { u32 r2, r5, r10, r11; } call_sub_80AA3C2_result;
-/* register form: generated wrapper: sub_80AA3C2 has no typed C interface yet */
+/* register form: generated wrapper: overworldObject_loadSprite_80AA3C2 has no typed C interface yet */
 static inline call_sub_80AA3C2_result call_sub_80AA3C2(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_80AA3C2);
+    GUEST_CALL(overworldObject_loadSprite_80AA3C2);
     return (call_sub_80AA3C2_result){ R2, R5, R10, R11 };
 }
 
 typedef struct { u32 r2, r10, r11; } call_sub_80AA402_result;
-/* register form: generated wrapper: sub_80AA402 has no typed C interface yet */
+/* register form: generated wrapper: overworldObject_tickTimedSequence_80AA402 has no typed C interface yet */
 static inline call_sub_80AA402_result call_sub_80AA402(u32 r2, u32 r5) {
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_80AA402);
+    GUEST_CALL(overworldObject_tickTimedSequence_80AA402);
     return (call_sub_80AA402_result){ R2, R10, R11 };
 }
 
@@ -12483,13 +12483,13 @@ static void init_copybot_state(u32 state) {
     call_sub_80AA402(first.r2, base);
 }
 
-/* sub_80AA394(r5 = state block) */
-Next sub_80AA394(void) {
+/* copyBot_initWorkArea_80AA394(r5 = state block) */
+Next copyBot_initWorkArea_80AA394(void) {
     init_copybot_state(R5);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80AA3C2 ── */
+/* ── overworldObject_loadSprite_80AA3C2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5; } call_sprite_load_result_sub_80AA3C2;
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
@@ -12576,20 +12576,20 @@ static u32 setup_object_sprite(u32 entry_index, u32 object) {
     return LD8(entry + SPRITE_ENTRY_RESULT);
 }
 
-/* sub_80AA3C2(r0 = sprite entry index, r5 = overworld object) -> r1 */
-Next sub_80AA3C2(void) {
+/* overworldObject_loadSprite_80AA3C2(r0 = sprite entry index, r5 = overworld object) -> r1 */
+Next overworldObject_loadSprite_80AA3C2(void) {
     R1 = setup_object_sprite(R0, R5);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80AA402 ── */
+/* ── overworldObject_tickTimedSequence_80AA402 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r5, r10, r11; } call_sub_80AA3C2_result_sub_80AA402;
-/* register form: generated wrapper: sub_80AA3C2 has no typed C interface yet */
+/* register form: generated wrapper: overworldObject_loadSprite_80AA3C2 has no typed C interface yet */
 static inline call_sub_80AA3C2_result_sub_80AA402 call_sub_80AA3C2_sub_80AA402(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_80AA3C2);
+    GUEST_CALL(overworldObject_loadSprite_80AA3C2);
     return (call_sub_80AA3C2_result_sub_80AA402){ R1, R2, R5, R10, R11 };
 }
 
@@ -12638,8 +12638,8 @@ static void update_timed_sequence(u32 object) {
     call_sprite_update_sub_80AA402(object);
 }
 
-/* sub_80AA402(r5 = object); r2, r10 and r11 are left as the callees set them */
-Next sub_80AA402(void) {
+/* overworldObject_tickTimedSequence_80AA402(r5 = object); r2, r10 and r11 are left as the callees set them */
+Next overworldObject_tickTimedSequence_80AA402(void) {
     u32 saved_r4 = R4;   /* the sound call can change r4; the caller expects it kept */
     update_timed_sequence(R5);
     R4 = saved_r4;
@@ -13326,10 +13326,10 @@ static u32 get_positive_rng(void) {
     return R0;
 }
 
-/* register form: calls sub_80AED50 outside this file, which has no typed C interface yet */
+/* register form: calls resolveEnemyAiRecord_80AED50 outside this file, which has no typed C interface yet */
 static u32 item_table_for(u32 kind) {
     R0 = kind;
-    GUEST_CALL(sub_80AED50);
+    GUEST_CALL(resolveEnemyAiRecord_80AED50);
     return R0;
 }
 
@@ -13381,14 +13381,14 @@ Next battle_rollRandomItemDrops_80AA88C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80AA8E0 ── */
-/* sub_80AA8E0(r0-r5 = setup parameters, r10 = toolkit pointer):
+/* ── battle_rollRewardAndBonus_80AA8E0 ── */
+/* battle_rollRewardAndBonus_80AA8E0(r0-r5 = setup parameters, r10 = toolkit pointer):
  * Forwards a six-word parameter block to battle_pickChipAttr_80AA910 (which reads its
  * arguments back from the caller's stack at [sp, #n]), then returns
  *   r0 = value returned by battle_pickChipAttr_80AA910,
  *   r1 = the current battle state's oBattleState_Reward2Bonus field.
  * If r1 is 0 on entry, the helper is not called and (0, 0) is returned. */
-Next sub_80AA8E0(void) {
+Next battle_rollRewardAndBonus_80AA8E0(void) {
     u32 setupResult = 0;
     u32 battleFlag = 0;
 
@@ -13436,18 +13436,18 @@ static u32 call_navi_stats_byte(u32 navi, u32 index) {
     return R0;
 }
 
-/* register form: calls sub_80AAA3C outside this file, which has no typed C interface yet */
+/* register form: calls battle_pickRandomRewardId_80AAA3C outside this file, which has no typed C interface yet */
 static u32 call_select_navi(u32 a0, u32 a1, u32 mode) {
     R0 = a0;
     R1 = a1;
     R2 = mode;
-    GUEST_CALL(sub_80AAA3C);
+    GUEST_CALL(battle_pickRandomRewardId_80AAA3C);
     return R0;
 }
 
-/* register form: calls sub_80AAE98 outside this file, which has no typed C interface yet */
+/* register form: calls battle_getRewardTableRow_80AAE98 outside this file, which has no typed C interface yet */
 static u32 call_get_navi_base(void) {
-    GUEST_CALL(sub_80AAE98);
+    GUEST_CALL(battle_getRewardTableRow_80AAE98);
     return R0;
 }
 
@@ -13611,7 +13611,7 @@ Next battle_pickChipAttr_80AA910(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80AAA3C ── */
+/* ── battle_pickRandomRewardId_80AAA3C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3; } call_GetPositiveSignedRNG_result_sub_80AAA3C;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
@@ -13708,8 +13708,8 @@ static u32 pick_random_reward(u32 list, s32 count, u32 filtered) {
     return reward;
 }
 
-/* sub_80AAA3C(r0 = reward list, r1 = entry count, r2 = filter by rarity) -> r0 = reward */
-Next sub_80AAA3C(void) {
+/* battle_pickRandomRewardId_80AAA3C(r0 = reward list, r1 = entry count, r2 = filter by rarity) -> r0 = reward */
+Next battle_pickRandomRewardId_80AAA3C(void) {
     R0 = pick_random_reward(R0, (s32)R1, R2);
     RETURN_TO_CALLER();
 }
@@ -13801,9 +13801,9 @@ Next util_nandByteArray40_80AAB88(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80AAE98 ── */
-/* sub_80AAE98(r0 = index): return &byte_80AAEA8[index * 0x28] (each entry is 0x28 bytes). */
-Next sub_80AAE98(void) {
+/* ── battle_getRewardTableRow_80AAE98 ── */
+/* battle_getRewardTableRow_80AAE98(r0 = index): return &byte_80AAEA8[index * 0x28] (each entry is 0x28 bytes). */
+Next battle_getRewardTableRow_80AAE98(void) {
     R0 = (u32)R0 * 0x28 + (u32)A_byte_80AAEA8;
     RETURN_TO_CALLER();
 }

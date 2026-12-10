@@ -1,0 +1,182 @@
+name: battleObject_timedTeardownState_80C0EE2
+address: '0x080C0EE2'
+kind: function
+status: confirmed
+summary: 'Proposed name: battleObject_timedTeardownState_80C0EE2. Battle-object sub-state that waits 4
+  frames after a one-shot setup/teardown call on its related object, then triggers an effect tied to the
+  related object''s NameID and queues itself for destruction.'
+interface: void sub_80C0EE2(void);  // r5 = this battle object, r10 = caller state ctx, lr = return; outputs
+  r5/r8-r12; clobbers nz,c,v,r0-r3,r6,r7,lr; preserves r4
+details: "Two-phase state tied to a battle object (r5):\n  - On first entry (PhaseInitialized == 0), if\
+  \ Param4 != 0, pokes a setup helper on RelatedObject1: sub_80E1352 when ExtraVars == 2, else sub_80E146C.\n\
+  \  - Sets the per-frame Timer to 4 and stamps PhaseInitialized with 4 so the init block doesn't repeat.\n\
+  \  - Decrements Timer by 1 every frame; while it remains > 0 the function only calls object_updateSpriteTimestop\
+  \ and returns.\n  - When the timer expires (timer becomes 0): clears bit 1 of the object's header flags,\
+  \ fetches RelatedObject1's NameID and runs it through unpackVerActorTyAndAIIdx_800F29C then sub_8011044\
+  \ with R2=1 to fire a battle effect.\n  - Symmetric teardown: if Param4 == 0, calls sub_80E13DC (ExtraVars\
+  \ == 2) or sub_80E14AC on RelatedObject1.\n  - Finally writes CUR_STATE_DESTROY into the CurStateActionPhaseAndPhaseInitialized\
+  \ field to drop this object next frame.\nCalls object_updateSpriteTimestop on both the early-out and\
+  \ the destruction paths. The \"bgt\" on the SUBS-style timer decrement is signed, matching the standard\
+  \ timer-elapse pattern.\n\nRegister form, old prompt; queued for retype (the farm's prompt 6505961c4798,\
+  \ register-form C allowed; tools/abi/retype_queue.tsv)."
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
+    sub_80C0EE2
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_80C0EE2
+
+    ./wf verify --function sub_80C0EE2 --snapshots build-snapshots'
+  result: 'captured calls: 16 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    299 out of domain (verify run convert-20261011-203743-verify-2)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_80C0EE2
+
+    ./wf verify --function sub_80C0EE2 --snapshots build-snapshots'
+  result: 37 compared, 0 differed, 47 out of domain (verify run convert-20261011-203743-verify-2)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_80C0EE2
+
+    ./wf verify --function sub_80C0EE2 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-203743-verify-2)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: story9.'
+  reproduce: grep -l '^080c0ee2 ' tools/traces/coverage/*.prof
+- method: readable-c
+  date: '2026-12-06'
+  detail: 'Register preservation (tools/abi/preserves.py, kind preserved): the original saves and restores
+    r4 (push {r4,lr}), but the readable version could return with r4 changed: the teardown handler battle_runObjectTeardownByNameID
+    calls through its table may change r4. Fix: the register body saves r4 before that call and puts it
+    back before the return that follows it. preserves.py now reports nothing for it; tools/abi/leftovers.py
+    --deep --check still passes on the file.'
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: python3 tools/abi/preserves.py --function sub_80C0EE2
+- method: difftest
+  date: '2026-12-06'
+  detail: Readable vs lifted after the register-preservation fix, on random inputs and on the original's
+    captured calls.
+  reproduce: make -C cport/host BUILD=../build-pa-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-pa-host/difftest
+    -n 2000 sub_80C0EE2 && BN6F_ROM=../bn6f/bn6f.gba build-pa-host/difftest -S ../build-snapshots/sub_80C0EE2
+    sub_80C0EE2
+  result: 'random: (2000 trials, 0 failures, 1999 out-of-domain); captured: (16 snapshots, 16 runs, 0
+    failures, 0 out-of-domain)'
+- method: lockstep
+  date: '2026-12-06'
+  detail: Port built after the register-preservation fixes (build-wf-pa/port-20261206-preserves on the
+    spare, sha1 7da3acb3) run against the original on every route in tools/traces/routes.tsv.
+  reproduce: make -C cport BUILD=build-pa && mkdir -p build-wf-pa/port-20261206-preserves && cp cport/build-pa/bn6f_lifted.gba
+    cport/build-pa/bn6f_lifted.elf build-wf-pa/port-20261206-preserves/ && tools/verify/suite.sh -j 7
+    --routes <every route in tools/traces/routes.tsv, comma separated> --tag pa-preserves --out check/pa-preserves
+    build-wf-pa/port-20261206-preserves/bn6f_lifted.gba
+  result: 0 of 118 routes failed (suite tag pa-preserves)
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On first entry it may call a setup or cleanup helper on the related object, then sets Timer
+    and PhaseInitialized to 4 and decrements Timer each frame until it reaches zero.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: When the timer expires, it clears the object's flag bit 2, runs battle_runObjectTeardownByNameID
+    using the related object's NameID, and sets the state to CUR_STATE_DESTROY.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is dispatched from the state table in t1_0x2d_80C0E04 and handed off to from battleObject_spawnOrUpdateFromRelated_80C0E24,
+    which are both battle object state machines.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0EE2|battleObject_timedTeardownState_80C0EE2'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm31.c
+  where: recomp f0437e6
+  tool: tools/wf convert (minimax/MiniMax-M3+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80C0EE2 -> battleObject_timedTeardownState_80C0EE2
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm31.c
+coverage:
+- story9
+open_questions:
+- Identity of the related object this state operates on (chip summon, attack, item pop, etc.) — unknown
+  from this function alone.
+- What sub_80E1352 / sub_80E146C / sub_80E13DC / sub_80E14AC actually do (setup vs teardown, param4 branch
+  vs ExtraVars branch semantics).
+- Meaning of the magic value 2 stored in ExtraVars; likely encodes an object variant.
+- Whether oObjectHeader_Flags bit 1 being cleared corresponds to a "complete/animation finished" visual
+  flag.
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
+sources:
+- tools/wf run convert-20261011-203743
+- recomp f0437e6
+signature:
+  c: void sub_80C0EE2(T1BattleObject *r5)
+  params:
+  - reg: r5
+    type: T1BattleObject *
+    name: r5
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  keep:
+  - r5
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read r5; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
+  - 'r5: captures: 16 calls, struct eT1BattleObject3, eT1BattleObject4, eT1BattleObject5'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:024a8aff789eb441
+  range: 0x080C0EE2-0x080C0F52
+  contract: r5 r10 lr -> r5 r8 r9 r10 r11 r12; clobbers nz c v r0 r1 r2 r3 r6 r7 lr
+  callees:
+    sub_80E1352: c v r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr
+    sub_80E146C: r5 r6 r7 r8 r9 r10 r11 r12
+    unpackVerActorTyAndAIIdx_800F29C: v r0 r1 r2 lr
+    sub_8011044: c v r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr
+    sub_80E13DC: nz c v r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr
+    sub_80E14AC: c v r2 r3 r5 r6 r7 r8 r9 r10 r11 r12
+    object_updateSpriteTimestop: nz c v r0 r1 r2 r3 r4 r5 lr
+  headers: 8e4659de196b
+  lifter: 70c8d832ffcf
+  prompt: 6505961c4798
+  model: minimax/MiniMax-M3
+  run: convert-20261011-203743
+  body: 21040ceb28ad61fa
+  installed: f0437e6
+  stamped: '2026-10-12'
+previous_names:
+- sub_80C0EE2

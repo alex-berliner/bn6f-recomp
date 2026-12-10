@@ -1,0 +1,130 @@
+name: battle_workInit_80498D4
+address: '0x080498D4'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_workInit_80498D4. Initializes a battle work structure (clears byte at
+  +8, writes 0x24 marker at +1) before handing it to battle_moduleInit_803A820 to fill in.'
+interface: 'void battle_workInit_80498D4(u32 r5 /* work struct */); out: r3, r8-r12, C, V (preserved by
+  caller convention: r4-r7, r12; clobbered: r0-r2, lr, N, Z)'
+details: 'Takes a battle work structure pointer in r5 (r10 also passed through unchanged). Clears the
+  state/flags byte at offset +8 and writes the init-marker byte 0x24 at offset +1, then tail-calls battle_moduleInit_803A820
+  with the same pointer. The function is a thin reset wrapper: battle_moduleInit_803A820 is responsible
+  for filling in the rest of the structure and its returned register state (r3, r8-r12, C, V) is propagated
+  directly to the caller.'
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223249);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c
+    sub_80498D4
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_80498D4
+
+    ./wf verify --function sub_80498D4 --snapshots build-snapshots'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-223249-verify-1)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_80498D4
+
+    ./wf verify --function sub_80498D4 --snapshots build-snapshots'
+  result: 0 compared, 0 differed, 0 out of domain (verify run convert-20261011-223249-verify-1)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_80498D4
+
+    ./wf verify --function sub_80498D4 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-223249-verify-1)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: menus3.'
+  reproduce: grep -l '^080498d4 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It stores 0 at [r5+8], stores 0x24 at [r5+1], then tail-calls battle_moduleInit_803A820 with
+    the same pointer.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is sub_804971C, and its single callee is battle_moduleInit_803A820, which
+    fills in the rest of the structure.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80498D4|battle_workInit_80498D4' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm03_2.c
+  where: recomp 230ec0c
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80498D4 -> battle_workInit_80498D4
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm03_2.c
+coverage:
+- menus3
+open_questions:
+- Which battle work structure is r5 pointing to (battle instance, per-side state, or a global)?
+- What does the byte at +1 (0x24) and the cleared byte at +8 represent in the structure?
+sources:
+- tools/wf run convert-20261011-223249
+- recomp 230ec0c
+signature:
+  c: void sub_80498D4(S200A290 *self)
+  params:
+  - reg: r5
+    type: S200A290 *
+    name: self
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  keep:
+  - r3
+  - r10
+  confidence: confident
+  decided_by: model+mechanical (minimax/MiniMax-M3)
+  evidence:
+  - 'contract (lifter, refined): may read r5; result none'
+  - 'liveness: r5, but through a callee it could not narrow'
+  - 'r5: captures: 1 calls, ram eS200A290'
+  - 'model minimax/MiniMax-M3: Only r5 in the upper bound; read before any write as the self pointer.'
+  - 'a callee may return elsewhere (lifter): calls to it go through the guest'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:899501794499cab3
+  range: 0x080498D4-0x080498E4
+  contract: r5 r10 lr -> c v r3 r8 r9 r10 r11 r12; clobbers nz r0 r1 r2 lr
+  callees:
+    battle_moduleInit_803A820: nz c v r0 r1 r2 r3 r8 r9 r10 r11 r12 lr
+  headers: fcd932d995ea
+  lifter: 70c8d832ffcf
+  prompt: fd38846da391
+  model: hyper/glm-5.3-flash
+  run: convert-20261011-223249
+  body: 0a69dbfa4ee57626
+  installed: 230ec0c
+  stamped: '2026-10-12'
+previous_names:
+- sub_80498D4

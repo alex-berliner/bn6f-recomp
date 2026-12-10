@@ -1,0 +1,166 @@
+name: aiAttack_finishAndBumpAlliance_80EC844
+address: '0x080EC844'
+kind: function
+status: confirmed
+summary: 'Proposed name: aiAttack_finishAndBumpAlliance_80EC844. AI attack handler that looks up a u16
+  from a table indexed by oAIAttackVars_Unk_03, optionally applies it via sub_800E2FC, then saturating-adds
+  5 to the battle object''s alliance byte and exits the attack state.'
+interface: 'void aiAttack_addSaturatedByte_80EC844(void); // r5=battle object*, r6/r7=AI vars*, r10=?,
+  lr=return; preserves r4/r5/r10; clobbers r0/r1/r2/r3/r6/r7/lr + nzcv
+
+  '
+details: 'Reads oAIAttackVars_Unk_03 (r7+off) as a u8 index, doubles it, and indexes a u16 table at
+
+  byte_80EC870 (entries: 10/30/50/78/96/200/300/1000/0/0, little-endian pairs). Calls
+
+  sub_800E2FC(amount, 1) and ignores its boolean return — the original TST/BNE is a self-loop
+
+  that always falls through to the saturation add. Reads oBattleObject_Alliance (r5+off) as
+
+  a u8, calls tableAddSaturatedByte_800AB46(AllianceByte, 5, 1) which adds 5 capped at 0xFF,
+
+  then calls object_exitAttackState. Likely a "drain/transfer" style AI attack that boosts
+
+  friendly alliance via a table-driven amount.
+
+
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).'
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-095723);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 6' --file
+    inbox_farm_old_6.c sub_80EC844
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_80EC844
+
+    ./wf verify --function sub_80EC844 --snapshots build-snapshots'
+  result: 'captured calls: 3 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-095723-verify-2)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_80EC844
+
+    ./wf verify --function sub_80EC844 --snapshots build-snapshots'
+  result: 0 compared, 0 differed, 24 out of domain (verify run convert-20261011-095723-verify-2)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_80EC844
+
+    ./wf verify --function sub_80EC844 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-095723-verify-2)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: battles2, battlesweep, story7, story9.'
+  reproduce: grep -l '^080ec844 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine reads a u16 amount from a table indexed by the AI difficulty tier byte, passes it
+    to battleObject_applyHPAndHandleSpecial_800E2FC, then adds 5 to the alliance byte with saturation
+    via tableAddSaturatedByte_800AB46.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It ends by calling object_exitAttackState, so it is the closing step of an attack rather than
+    a mid-attack state. Its callees show HP application and a saturating counter, which fits an attack
+    finishing with a bonus.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC844|aiAttack_finishAndBumpAlliance_80EC844'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm31_80EBE00.c
+  where: recomp e6190af
+  tool: tools/wf convert (minimax/MiniMax-M3+old)
+- date: '2026-10-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-10-14'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 391e53d9
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80EC844 -> aiAttack_finishAndBumpAlliance_80EC844
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm31_80EBE00.c
+coverage:
+- battles2
+- battlesweep
+- story7
+- story9
+open_questions:
+- What oAIAttackVars_Unk_03 actually represents (attack stage? counter? target slot?).
+- Purpose of the sub_800E2FC(amount, 1) call and why its result is discarded (dead branch?).
+- Whether the +5 alliance bump is a generic post-attack hook or specific to this attack.
+- Why r10 is preserved but unused inside this function.
+- Meaning of the table values (10/30/50/78/96/200/300/1000) — likely HP/MP/attack cost tiers.
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
+sources:
+- tools/wf run convert-20261011-095723
+- recomp e6190af
+signature:
+  c: void sub_80EC844(T1BattleObject *self, AIAttackVars *state)
+  params:
+  - reg: r5
+    type: T1BattleObject *
+    name: self
+  - reg: r7
+    type: AIAttackVars *
+    name: state
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  keep:
+  - r1
+  confidence: unsure
+  decided_by: '-'
+  evidence:
+  - 'contract (lifter, refined): may read r5 r6 r7; result none'
+  - 'liveness: r5 r7, but through a callee it could not narrow'
+  - 'r5: captures: 3 calls, struct eT1BattleObject0'
+  - 'r6: captures: 3 calls, field eAIData0+0x80'
+  - 'r7: captures: 3 calls, field eAIData0+0xa0'
+  - 'model minimax/MiniMax-M3: r6 is never read on entry; dropped from upper bound.'
+  - 'disagreement: drops r6, which it passes unchanged to object_exitAttackState (an argument there)'
+  - 'a callee may return elsewhere (lifter): calls to it go through the guest'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:630aa1ab35479af9
+  range: 0x080EC844-0x080EC884
+  contract: r5 r6 r7 r10 lr -> r1 r5 r10; clobbers nz c v r0 r2 r3 r6 r7 lr
+  callees:
+    sub_800E2FC: c v r0 r1 r2 r3 r4 r5 r6 r7 r10 lr
+    tableAddSaturatedByte_800AB46: v r3
+    object_exitAttackState: nz c v r0 r1 r2 r3 r6 r7 lr
+  headers: 9a0bdddb55ae
+  lifter: 70c8d832ffcf
+  prompt: unknown
+  model: unknown
+  run: unknown
+  body: e9063c962c276cd5
+  installed: e6190af
+  stamped: '2026-10-12'
+previous_names:
+- sub_80EC844

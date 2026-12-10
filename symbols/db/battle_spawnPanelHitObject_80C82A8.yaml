@@ -1,0 +1,168 @@
+name: battle_spawnPanelHitObject_80C82A8
+address: '0x080C82A8'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_spawnPanelHitObject_80C82A8. Allocates a spawn-type-0x20 battle object
+  and wires it to a related object, copying its panel coordinates, element, alliance/direction-flip, and
+  counter-disabler value from caller-supplied registers.'
+interface: "u32 sub_80C82A8(u32 r0_panelX, u32 r1_panelY, u32 r2_element,\n                u32 r5_relatedObject,\
+  \ u32 r6_counterDisabler);\n// returns the spawned object pointer in r0 (also preserves caller's r5/r6/r7);\n\
+  // r2/r5/r7 clobbered; N/Z/CV from \"mov r0, r5\" on success\n"
+details: "Spawns a new battle object via object_spawnType3 with spawn type 0x20.\nIf allocation succeeds,\
+  \ the new object has set:\n  PanelX          = caller's r0\n  PanelY          = caller's r1\n  Element\
+  \         = caller's r2\n  RelatedObject1Ptr = caller's r5 (the source object)\n  DamageAndStaminaDamageCounterDisabler\
+  \ = caller's r6\n  AllianceAndDirectionFlip = copied halfword from caller's r5 (the related object)\n\
+  \  HeaderFlags bit 0x10 (\"has related object\") OR-ed in\nThe push/pop shuffle ensures the caller's\
+  \ r0/r1/r2 are reloaded into\nr1/r2/r3 from the stack before the stores, and that r5/r6/r7 are\npreserved\
+  \ across the call (r5 holds the related-object pointer again\nafter the pop). The \"mov r0, r5\" in\
+  \ the original is really an lsls that\nalso updates N/Z flags from the new object pointer. On failure,\
+  \ r1/r2/r3\nend up holding the caller's r0/r1/r2; on success, r1=0x10 and r2 holds\nthe updated header\
+  \ flags, r3 holds the copied alliance halfword.\nLikely used to spawn things like damage counters, status\
+  \ effect\nindicators, or sub-objects that attach to a parent battle object.\n\nRegister form, old prompt;\
+  \ queued for retype (the farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
+    sub_80C82A8
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_80C82A8
+
+    ./wf verify --function sub_80C82A8 --snapshots build-snapshots'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-223927-verify-1)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_80C82A8
+
+    ./wf verify --function sub_80C82A8 --snapshots build-snapshots'
+  result: 1 compared, 0 differed, 2 out of domain (verify run convert-20261011-223927-verify-1)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_80C82A8
+
+    ./wf verify --function sub_80C82A8 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-223927-verify-1)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: battlesweep, story7.'
+  reproduce: grep -l '^080c82a8 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller sub_80FD852 runs an AI attack wind-up and calls sub_80C82A8 to spawn the hit once
+    the caster's attack animation has played, so the function creates the hit object for an attack.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C82A8|battle_spawnPanelHitObject_80C82A8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls object_spawnType3 with type 0x20, then stores panel X and Y, element, related object
+    pointer, and damage counter disabler into the new object. It copies the alliance halfword from the
+    related object and sets flag 0x10 in the header, which is the same setup pattern used for attack objects.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm31_80C6CE4.c
+  where: recomp 963ede1
+  tool: tools/wf convert (hyper/glm-5.3-flash+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80C82A8 -> battle_spawnPanelHitObject_80C82A8
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm31_80C6CE4.c
+coverage:
+- battlesweep
+- story7
+open_questions:
+- What concrete object id is allocated for spawn type 0x20? (damage counter? shield? effect indicator?)
+- What does the "DamageAndStaminaDamageCounterDisabler" field semantically disable — the parent's damage/stamina
+  counters, or the new object's?
+- Which bit of oObjectHeader_Flags is 0x10 — exactly "has related object", or also something else like
+  "linked"?
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
+sources:
+- tools/wf run convert-20261011-223927
+- recomp 963ede1
+signature:
+  c: void sub_80C82A8(u32 ctx0, u32 ctx1, u32 ctx2, CollisionData *ctx3, u32 ctx4, T1BattleObject *src,
+    u32 damageFlags)
+  params:
+  - reg: r0
+    type: u32
+    name: ctx0
+  - reg: r1
+    type: u32
+    name: ctx1
+  - reg: r2
+    type: u32
+    name: ctx2
+  - reg: r3
+    type: CollisionData *
+    name: ctx3
+  - reg: r4
+    type: u32
+    name: ctx4
+  - reg: r5
+    type: T1BattleObject *
+    name: src
+  - reg: r6
+    type: u32
+    name: damageFlags
+  ret:
+    reg: none
+    type: void
+  keep:
+  - r2
+  confidence: confident
+  decided_by: model+mechanical (minimax/MiniMax-M3)
+  evidence:
+  - 'contract (lifter, refined): may read r0 r1 r2 r3 r4 r5 r6; result none'
+  - 'liveness: r4 r5 r6, but through a callee it could not narrow'
+  - 'r0: captures: 2 calls, int 0x4'
+  - 'r1: captures: 2 calls, int 0x2'
+  - 'r2: captures: 2 calls, int 0x1'
+  - 'r3: captures: 2 calls, struct eCollisionData1'
+  - 'r4: captures: 2 calls, int 0x35000'
+  - 'r5: captures: 2 calls, struct eT1BattleObject1'
+  - 'r6: captures: 2 calls, int 0xa000a'
+  - 'model minimax/MiniMax-M3: R0-R4 forwarded to object_spawnType3; r5 is source object; r6 carries the
+    damage/stamina bitfield stored into the spawned object.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:4068f750cce7b132
+  range: 0x080C82A8-0x080C82D0
+  contract: r0 r1 r2 r3 r4 r5 r6 lr -> r2 r5 r7; clobbers nz c v r0 r1 r3 lr
+  callees:
+    object_spawnType3: nz c v r0 r1 r2 r3 r4 r5 r6 r7 lr
+  headers: 2cfc5a7629b3
+  lifter: 70c8d832ffcf
+  prompt: 6505961c4798
+  model: hyper/glm-5.3-flash
+  run: convert-20261011-223927
+  body: 6a54e12f122c8527
+  installed: 963ede1
+  stamped: '2026-10-12'
+previous_names:
+- sub_80C82A8

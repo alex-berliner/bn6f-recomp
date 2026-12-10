@@ -3646,7 +3646,7 @@ static inline call_battle_preUpdateAndGetPlayerObject_80103EC_result call_battle
 }
 
 typedef struct { u32 r0, r1, r4, r7; bool c, v; } call_sub_80AA8E0_result;
-/* register form: generated wrapper: sub_80AA8E0 has no typed C interface yet */
+/* register form: generated wrapper: battle_rollRewardAndBonus_80AA8E0 has no typed C interface yet */
 static inline call_sub_80AA8E0_result call_sub_80AA8E0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
     R1 = r1;
@@ -3654,7 +3654,7 @@ static inline call_sub_80AA8E0_result call_sub_80AA8E0(u32 r0, u32 r1, u32 r2, u
     R3 = r3;
     R4 = r4;
     R5 = r5;
-    GUEST_CALL(sub_80AA8E0);
+    GUEST_CALL(battle_rollRewardAndBonus_80AA8E0);
     return (call_sub_80AA8E0_result){ R0, R1, R4, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 

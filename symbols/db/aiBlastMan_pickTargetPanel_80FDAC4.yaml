@@ -1,0 +1,69 @@
+name: aiBlastMan_pickTargetPanel_80FDAC4
+address: '0x080FDAC4'
+kind: function
+previous_names:
+- sub_80FDAC4
+status: probable
+summary: 'Proposed name: aiBlastMan_pickTargetPanel_80FDAC4. BlastMan panel picker (second): candidate
+  list then one GetPositiveSignedRNG % count roll (svc 6).'
+evidence:
+- method: assembly-reading
+  date: '2026-10-13'
+  detail: Body lines checked.
+  reproduce: awk 'index($0,"sub_80FDAC4:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
+  result: bl GetPositiveSignedRNG / svc 6 at body lines 77-79
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80FD158 is the BlastMan AI step that decides whether to attack, and this function is the
+    second panel picker it relies on. The existing entry describes it as a BlastMan panel picker.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDAC4|aiBlastMan_pickTargetPanel_80FDAC4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reserves the object's own panel, builds a list of valid panels from the alliance
+    table through object_checkPanelParameters and object_getPanelsInColumnFiltered, picks one entry with
+    GetPositiveSignedRNG modulo the count, and then calls object_removePanelReserve on its own panel.
+    If no candidate exists, it falls back to the object's own panel.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+refs:
+- docs/vidsync/BN6F_SYMBOLS.md (section 7)
+related:
+- sub_80FDA62
+open_questions: []
+sources:
+- vidsync docs/vidsync/BN6F_SYMBOLS.md
+stamp:
+  rom: rom:ebb4fc647daac7a4
+  range: 0x080FDAC4-0x080FDB84
+  contract: r0 r2 r3 r5 lr -> r0 r1 r5 r6 r7; clobbers nz c v r2 r3 lr
+  callees:
+    object_reservePanel: nz c v r0 r1 r2 r3 lr
+    object_checkPanelParameters: nz c v r0 r1 r2 r3 r4 r5 lr
+    object_getPanelsInColumnFiltered: nz c v r0 r1 r2 r3 r4 r5 r6 r7 lr
+    GetPositiveSignedRNG: c v r0 r2 r3 r7
+    object_removePanelReserve: nz c v r0 r1 r2 r3 lr
+  headers: 2aa372de5a93
+  lifter: 70c8d832ffcf
+  prompt: 6505961c4798
+  model: minimax/MiniMax-M3+old
+  run: unknown
+  body: 930d83d118fd9229
+  installed: f0437e6
+  stamped: '2026-10-13'
+changes:
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c60545b6
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80FDAC4 -> aiBlastMan_pickTargetPanel_80FDAC4
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py

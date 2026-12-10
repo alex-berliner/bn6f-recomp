@@ -1,0 +1,155 @@
+name: battleObject_waitForFrameEndThenDestroy_80C5F0C
+address: '0x080C5F0C'
+kind: function
+status: confirmed
+summary: 'Proposed name: battleObject_waitForFrameEndThenDestroy_80C5F0C. Per-frame update that finalizes
+  a battle object''s destruction: drops collision then waits for the current animation to finish before
+  switching state to CUR_STATE_DESTROY.'
+interface: 'void sub_80C5F0C(void); /* in: r5 = battle object; clobbers r0, r1, r2, r3, lr, nzc/v; returns
+  r1 = 0x80 */'
+details: 'Operates on a battle object descriptor pointer in r5. On the first call (when
+
+  oBattleObject_CurPhase is 0) it advances the phase to 1 and invokes
+
+  object_clearCollisionRegion, so the object no longer participates in hit
+
+  detection. Every call then queries sprite_getFrameParameters, sets r1 = 0x80
+
+  (the end-of-animation flag bit in the returned frame-parameter word), and
+
+  tests bit 7 (mask 0x80). When the animation has finished, it writes
+
+  CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized
+
+  to hand the object off to the next state. r1 being left at 0x80 looks like
+
+  a residual return value for the caller rather than meaningful output.
+
+
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).'
+evidence:
+- method: readable-c
+  date: '2026-10-12'
+  detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-115919);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 26' --file inbox_farm_old_26.c
+    sub_80C5F0C
+- method: difftest
+  date: '2026-10-12'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_80C5F0C
+
+    ./wf verify --function sub_80C5F0C --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    184 out of domain (verify run convert-20261012-115919-verify-2)'
+- method: cpu-oracle
+  date: '2026-10-12'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_80C5F0C
+
+    ./wf verify --function sub_80C5F0C --snapshots build-snapshots'
+  result: 17 compared, 0 differed, 79 out of domain (verify run convert-20261012-115919-verify-2)
+- method: lockstep
+  date: '2026-10-12'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_80C5F0C
+
+    ./wf verify --function sub_80C5F0C --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261012-115919-verify-2)
+- method: coverage
+  date: '2026-10-12'
+  detail: 'Executed by: story9.'
+  reproduce: grep -l '^080c5f0c ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On the first call, when oBattleObject_CurPhase is 0, the code sets the phase to 1 and calls
+    object_clearCollisionRegion. Every call then reads the frame parameters and tests bit 0x80, and when
+    it is set, writes CUR_STATE_DESTROY to the state word.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80C5E44 is a per-frame collision step for battle objects that dispatches the action handler
+    or tears the object down. This function is the teardown path that waits for the animation to end before
+    the destroy state.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5F0C|battleObject_waitForFrameEndThenDestroy_80C5F0C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The callees are object_clearCollisionRegion, which removes the object from its collision region,
+    and sprite_getFrameParameters, which reads the current frame's parameter word. Together they match
+    a removal followed by an end-of-animation check.
+  refs:
+  - cport/src/game/asm31.c
+changes:
+- date: '2026-10-12'
+  what: readable C replacement in cport/src/game/asm31.c
+  where: recomp 85ea23c
+  tool: tools/wf convert (hyper/glm-5.3-flash+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80C5F0C -> battleObject_waitForFrameEndThenDestroy_80C5F0C
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm31.c
+coverage:
+- story9
+open_questions:
+- Is r1 = 0x80 an intentional return flag for the caller or simply an incidental register leftover?
+- Does CUR_STATE_DESTROY live in the same oBattleObject field as the "phase initialized" bit, requiring
+  an explicit clear elsewhere?
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
+sources:
+- tools/wf run convert-20261012-115919
+- recomp 85ea23c
+signature:
+  c: void sub_80C5F0C(T1BattleObject *r5)
+  params:
+  - reg: r5
+    type: T1BattleObject *
+    name: r5
+  ret:
+    reg: none
+    type: void
+  keep:
+  - r1
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read r5; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
+  - 'r5: captures: 40 calls, struct eT3BattleObject0, eT3BattleObject1, eT3BattleObject2'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:2246a494666bf040
+  range: 0x080C5F0C-0x080C5F2C
+  contract: r5 lr -> r1; clobbers nz c v r0 r2 r3 lr
+  callees:
+    object_clearCollisionRegion: nz r0 r1
+    sprite_getFrameParameters: c v r0 r2 r3
+  headers: e12949b71619
+  lifter: 70c8d832ffcf
+  prompt: 6505961c4798
+  model: hyper/glm-5.3-flash+old
+  run: convert-20261012-115919
+  body: b86d9c8eb60a753a
+  installed: 85ea23c
+  stamped: '2026-10-12'
+previous_names:
+- sub_80C5F0C

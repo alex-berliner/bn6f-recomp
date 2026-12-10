@@ -1,0 +1,50 @@
+name: aiBlastMan_pickRowPanel_80FDB84
+address: '0x080FDB84'
+kind: function
+previous_names:
+- sub_80FDB84
+status: probable
+summary: 'Proposed name: aiBlastMan_pickRowPanel_80FDB84. BlastMan picker (third): GetPositiveSignedRNG
+  % count (svc 6) over the candidate panels.'
+evidence:
+- method: assembly-reading
+  date: '2026-10-13'
+  detail: Body lines checked.
+  reproduce: awk 'index($0,"sub_80FDB84:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
+  result: bl GetPositiveSignedRNG / svc 6 at body lines 25-27
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Like sub_80FDAC4, this picker is referenced by sub_80FD158, the BlastMan AI step, and by battle_aiGetVersionedParamPair.
+    It is one of the panel pickers that the BlastMan AI uses.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDB84|aiBlastMan_pickRowPanel_80FDB84'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It first calls object_getClosestPanelMatchingRowFiltered. If that finds nothing, it calls object_getPanelsExceptCurrentFiltered
+    and, when the list is non-empty, uses GetPositiveSignedRNG modulo the count to choose one entry. If
+    the list is empty, it returns the object's bytes at offsets 0x12 and 0x13.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+refs:
+- docs/vidsync/BN6F_SYMBOLS.md (section 7)
+related:
+- sub_80FDBCC
+open_questions: []
+sources:
+- vidsync docs/vidsync/BN6F_SYMBOLS.md
+changes:
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c60545b6
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80FDB84 -> aiBlastMan_pickRowPanel_80FDB84
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py

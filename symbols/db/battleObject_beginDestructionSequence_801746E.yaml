@@ -2,40 +2,38 @@ name: battleObject_beginDestructionSequence_801746E
 address: '0x0801746E'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_beginDestructionSequence_801746E. Starts a battle object''s destruction
-  sequence (sets anim 2, clears paired object and AI scratch, plays sound 0x6C, spawns two effect objects
-  at the object''s position, and arms a 21-frame countdown into phase 8); no-op while time stop is active.'
-interface: void sub_801746E(u32 /*r5*/ obj) -> r1 (callee return), r5 (does r10 hold?); clobbers r0 r2
-  r3 r4 lr; flags NZCV affected. Inputs via r5 (obj) and lr.
-details: "Battle-time helper gated by battle_isTimeStop (early return via pop {pc} when nonzero). When\n\
-  not time-stopped it:\n  - ST8 obj+oBattleObject_CurAnim = 2 (the destruction animation)\n  - ST32 obj+oBattleObject_RelatedObject1Ptr\
-  \ = 0 (unlinks the linked object)\n  - ST8 obj+oBattleObject_PreventAnim = 0 (re-enables the animator)\n\
-  \  - Loads oBattleObject_AIDataPtr into r1 and clears its oAIData_Unk_5c and oAIData_Unk_68 words.\n\
-  \  - PlaySoundEffect(0x6C); r1 (the AI pointer) is still the live second arg when it is called.\n  -\
-  \ Reads three words from obj+0x34..0x3C (x/y/z position block) and obj+0x40 as a fourth\n    word, sets\
-  \ r4 = 3, and calls spawn_t1_0x0_EffectObject twice back to back. Note: the second\n    call reuses\
-  \ the first call's return-state in registers, so the spawner is called with\n    identical inputs both\
-  \ times (a \"pair\" of effect objects).\n  - ST16 obj+oBattleObject_Timer = 0x15 (21-frame countdown)\n\
-  \  - ST16 obj+oBattleObject_CurPhaseAndPhaseInitialized = 8 (advance to phase 8 with the\n    \"initialized\"\
-  \ nibble cleared: 0x08).\nReturn is `pop {pc}` so it is leaf-like but performs a tail-return to the\
-  \ caller.\n"
+summary: 'Proposed name: battleObject_beginDestructionSequence_801746E. Starts a battle object''s destruction sequence
+  (sets anim 2, clears paired object and AI scratch, plays sound 0x6C, spawns two effect objects at the object''s
+  position, and arms a 21-frame countdown into phase 8); no-op while time stop is active.'
+interface: void sub_801746E(u32 /*r5*/ obj) -> r1 (callee return), r5 (does r10 hold?); clobbers r0 r2 r3 r4 lr;
+  flags NZCV affected. Inputs via r5 (obj) and lr.
+details: "Battle-time helper gated by battle_isTimeStop (early return via pop {pc} when nonzero). When\nnot time-stopped\
+  \ it:\n  - ST8 obj+oBattleObject_CurAnim = 2 (the destruction animation)\n  - ST32 obj+oBattleObject_RelatedObject1Ptr\
+  \ = 0 (unlinks the linked object)\n  - ST8 obj+oBattleObject_PreventAnim = 0 (re-enables the animator)\n  - Loads\
+  \ oBattleObject_AIDataPtr into r1 and clears its oAIData_Unk_5c and oAIData_Unk_68 words.\n  - PlaySoundEffect(0x6C);\
+  \ r1 (the AI pointer) is still the live second arg when it is called.\n  - Reads three words from obj+0x34..0x3C\
+  \ (x/y/z position block) and obj+0x40 as a fourth\n    word, sets r4 = 3, and calls spawn_t1_0x0_EffectObject\
+  \ twice back to back. Note: the second\n    call reuses the first call's return-state in registers, so the spawner\
+  \ is called with\n    identical inputs both times (a \"pair\" of effect objects).\n  - ST16 obj+oBattleObject_Timer\
+  \ = 0x15 (21-frame countdown)\n  - ST16 obj+oBattleObject_CurPhaseAndPhaseInitialized = 8 (advance to phase 8\
+  \ with the\n    \"initialized\" nibble cleared: 0x08).\nReturn is `pop {pc}` so it is leaf-like but performs a\
+  \ tail-return to the caller.\n"
 evidence:
 - method: readable-c
   date: '2026-10-11'
-  detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351);
-    reviewed by Claude before the commit.
+  detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351); reviewed
+    by Claude before the commit.
   refs:
   - cport/src/game/asm00_2_801728E.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c
-    sub_801746E
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c sub_801746E
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_801746E
 
     ./wf verify --function sub_801746E --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-225351-verify-3)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261011-225351-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -56,22 +54,20 @@ evidence:
   reproduce: grep -l '^0801746e ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Returns early when battle_isTimeStop reports a nonzero result. Otherwise it writes animation
-    2, clears the related object pointer and PreventAnim, and clears the AI script offset and temp attack
-    pointer.
+  detail: Returns early when battle_isTimeStop reports a nonzero result. Otherwise it writes animation 2, clears
+    the related object pointer and PreventAnim, and clears the AI script offset and temp attack pointer.
   refs:
   - cport/src/game/asm00_2_801728E.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It plays sound 0x6C, calls spawn_t1_0x0_EffectObject twice using the object's position words,
-    then sets Timer to 0x15 and the phase to 8. Together these describe a removal or defeat effect that
-    ends in a later phase.
+  detail: It plays sound 0x6C, calls spawn_t1_0x0_EffectObject twice using the object's position words, then sets
+    Timer to 0x15 and the phase to 8. Together these describe a removal or defeat effect that ends in a later phase.
   refs:
   - cport/src/game/asm00_2_801728E.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller, sub_80173F4, dispatches the object's current phase handler through a
-    jump table, which fits a phase-driven sequence that this function starts.
+  detail: Its only listed caller, sub_80173F4, dispatches the object's current phase handler through a jump table,
+    which fits a phase-driven sequence that this function starts.
   refs:
   - cport/src/game/asm00_2_801728E.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801746E|battleObject_beginDestructionSequence_801746E'
@@ -94,6 +90,10 @@ changes:
   what: rename sub_801746E -> battleObject_beginDestructionSequence_801746E
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9f503bf9
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801728E.c
 coverage:
 - battle
@@ -131,10 +131,10 @@ signature:
   - 'r2: captures: 1 calls, int 0xf0'
   - 'r5: captures: 1 calls, struct eT1BattleObject0'
   - 'r5: readable: begin_destruction_sequence(u32 obj) in cport/src/game/asm00_2_801728E.c'
-  - 'model minimax/MiniMax-M3: r2 is passed as captured int arg and forwarded to spawn_t1_0x0_EffectObject;
-    kept as parameter.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: r2 is passed as captured int arg and forwarded to spawn_t1_0x0_EffectObject; kept
+    as parameter.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:b5496b48da85f2f9

@@ -2763,7 +2763,7 @@ Next HomePages_UnkFunction_806c4b0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_806C4F8 ── */
+/* ── homePages_loadGfxAnimAndSetFlag16F1_806C4F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result;
 /* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
@@ -2797,13 +2797,13 @@ static void load_anim_and_set_flag_16F1(u32 mode, u32 step) {
     call_SetEventFlagFromImmediate_sub_806C4F8(EVENT_16F1_GROUP, EVENT_16F1_INDEX);
 }
 
-/* sub_806C4F8(r0 = mode, r1 = step) */
-Next sub_806C4F8(void) {
+/* homePages_loadGfxAnimAndSetFlag16F1_806C4F8(r0 = mode, r1 = step) */
+Next homePages_loadGfxAnimAndSetFlag16F1_806C4F8(void) {
     load_anim_and_set_flag_16F1(R0, R1);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_806C532 ── */
+/* ── homePages_updateEventFlags8E8F_806C532 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
 static inline void call_ClearEventFlagFromImmediate_sub_806C532(u32 r0, u32 r1) {
@@ -2837,13 +2837,13 @@ static u32 update_event_flags_8e_8f(u32 mapGroup, u32 mapNumber, u32 toolkit) {
     return call_SetEventFlagFromImmediate_sub_806C532(EVENT_8F >> 8, EVENT_8F & 0xFF).r1;
 }
 
-/* sub_806C532(r0 = map group, r1 = map number, r10 = toolkit) -> r1, r3 */
-Next sub_806C532(void) {
+/* homePages_updateEventFlags8E8F_806C532(r0 = map group, r1 = map number, r10 = toolkit) -> r1, r3 */
+Next homePages_updateEventFlags8E8F_806C532(void) {
     R1 = update_event_flags_8e_8f(R0, R1, R10);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_806C55A ── */
+/* ── storyProgress_advance8Eto8F_806C55A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
 static inline void call_ClearEventFlagFromImmediate_sub_806C55A(u32 r0, u32 r1) {
@@ -2877,13 +2877,13 @@ static void switch_event_8E_to_8F(u32 arg0, u32 arg1) {
     call_SetEventFlagFromImmediate_sub_806C55A(EVENT_8F_HI, EVENT_8F_LO);
 }
 
-/* sub_806C55A(r0, r1) -> r1, r3 (as left by SetEventFlagFromImmediate, or unchanged) */
-Next sub_806C55A(void) {
+/* storyProgress_advance8Eto8F_806C55A(r0, r1) -> r1, r3 (as left by SetEventFlagFromImmediate, or unchanged) */
+Next storyProgress_advance8Eto8F_806C55A(void) {
     switch_event_8E_to_8F(R0, R1);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_806C578 ── */
+/* ── storyProgress_advance8Eto8F_806C578 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
 static inline void call_ClearEventFlagFromImmediate_sub_806C578(u32 r0, u32 r1) {
@@ -2916,8 +2916,8 @@ static void update_event_flags_8e_8f_sub_806C578(u32 first, u32 second) {
     call_SetEventFlagFromImmediate_sub_806C578(FLAG_HIGH_BYTE, FLAG_8F_LOW_BYTE);
 }
 
-/* sub_806C578(r0, r1): r1 and r3 are left as on entry, or as SetEventFlagFromImmediate leaves them */
-Next sub_806C578(void) {
+/* storyProgress_advance8Eto8F_806C578(r0, r1): r1 and r3 are left as on entry, or as SetEventFlagFromImmediate leaves them */
+Next storyProgress_advance8Eto8F_806C578(void) {
     update_event_flags_8e_8f_sub_806C578(R0, R1);
     RETURN_TO_CALLER();
 }
@@ -3244,7 +3244,7 @@ Next nullsub_70(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_806DC7A ── */
+/* ── storyProgress_advance8Eto8F_806DC7A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
 static inline void call_ClearEventFlagFromImmediate_sub_806DC7A(u32 r0, u32 r1) {
@@ -3275,13 +3275,13 @@ static void update_events_8e_8f(u32 mode, u32 sub_mode) {
     call_SetEventFlagFromImmediate_sub_806DC7A(EVENT_8F >> 8, EVENT_8F & 0xFF);
 }
 
-/* sub_806DC7A(r0 = mode, r1 = sub mode) -> r1, r3 as left behind */
-Next sub_806DC7A(void) {
+/* storyProgress_advance8Eto8F_806DC7A(r0 = mode, r1 = sub mode) -> r1, r3 as left behind */
+Next storyProgress_advance8Eto8F_806DC7A(void) {
     update_events_8e_8f(R0, R1);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_806DCB6 ── */
+/* ── event_switchFlag8EToFlag8F_806DCB6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
 static inline void call_ClearEventFlagFromImmediate_sub_806DCB6(u32 r0, u32 r1) {
@@ -3311,7 +3311,7 @@ static void switch_event_8e_to_8f(u32 first, u32 second) {
     call_SetEventFlagFromImmediate_sub_806DCB6(EVENT_8F >> 8, EVENT_8F & 0xFF);
 }
 
-Next sub_806DCB6(void) {
+Next event_switchFlag8EToFlag8F_806DCB6(void) {
     switch_event_8e_to_8f(R0, R1);
     RETURN_TO_CALLER();
 }

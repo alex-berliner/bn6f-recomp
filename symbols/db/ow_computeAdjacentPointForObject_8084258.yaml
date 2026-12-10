@@ -1,0 +1,47 @@
+name: ow_computeAdjacentPointForObject_8084258
+address: '0x08084258'
+kind: function
+status: probable
+summary: 'Proposed name: ow_computeAdjacentPointForObject_8084258. Computes the screen point beside an
+  overworld object, using a pixel offset from a table and shifting the result by 16 pixels.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: git log -1 --format=%h -S'Next sub_8084258(' -- cport/src/game
+  result: '69866550'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function reads the object's orientation byte at object+5 and a signed halfword from objAdjacentPixelOffsets
+    indexed by r0. It adds that offset to Y for orientations 0 and 2, and to X otherwise. It then subtracts
+    16 from X and adds 16 to Y, and returns x in r0 and y in r1.
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The listed caller loc_80841F4 calls this routine. That caller has no description, so the use
+    of the returned point is not confirmed.
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8084258|ow_computeAdjacentPointForObject_8084258'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s'
+readable_c: cport/src/game/dat21.c
+open_questions:
+- What the returned point is used for, such as a sprite or cursor anchor, and what the table index represents.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_8084258 -> ow_computeAdjacentPointForObject_8084258
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8084258

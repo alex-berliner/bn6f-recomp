@@ -2,23 +2,21 @@ name: battle_drawCounterDigitsToRow_802C6EC
 address: '0x0802C6EC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_drawCounterDigitsToRow_802C6EC. Renders a 0-11 counter value as digit
-  glyphs (values over 10 clamped and shown as a single special "11" glyph) and blits it into a UI row
-  buffer.'
-interface: void sub_802C6EC(u32 value /* r0, 0..11 */); callers see r5-r7 back but these are incidental
-  (r7 is whatever blitTileBlockToRowBuffer_802C4B6 leaves), r4 preserved, flags clobbered
-details: 'Builds a 5-slot scratch tile row on the guest stack (sp lowered by 0x1C; +0x14 spills the clamped
-  value, as in the original). Each u16 slot gets a tile pair: a blank glyph (NUMBER_TILE_BANK+0x14 = 0x90B4)
-  plus the next tile, written to both the slot at +0x00 and its duplicate at +0x0A. Values > 11 are clamped
-  to 11 first. If the value is >= 11, a single glyph is taken from a tile bank 0x1000 indices further
-  in (0x90A0 + 0x1000, likely a second glyph sheet, e.g. a filled/complete marker); otherwise memory_bcdConvert
-  converts the value to packed BCD and countHexDigits_8000C5C gives the digit count. Digit glyphs are
-  then written right-to-left (glyph index = digit*2, paired with digit*2+1) over the blank-filled slots
-  from sp+8 downward, so the number is right-aligned in the 5-slot field. Finally blitTileBlockToRowBuffer_802C4B6(0x10,
-  6, sp, 5, 2) blits a 16x6-tile area (5 tile pairs, 2 rows apart, tile column 0x10) into the row buffer.
-  Given the use of memory_bcdConvert and a digit tile bank, this looks like a small on-screen counter
-  in a memory/menu-style screen (e.g. counting collected items or progress out of 11); exact screen is
-  not identified.
+summary: 'Proposed name: battle_drawCounterDigitsToRow_802C6EC. Renders a 0-11 counter value as digit glyphs (values
+  over 10 clamped and shown as a single special "11" glyph) and blits it into a UI row buffer.'
+interface: void sub_802C6EC(u32 value /* r0, 0..11 */); callers see r5-r7 back but these are incidental (r7 is whatever
+  blitTileBlockToRowBuffer_802C4B6 leaves), r4 preserved, flags clobbered
+details: 'Builds a 5-slot scratch tile row on the guest stack (sp lowered by 0x1C; +0x14 spills the clamped value,
+  as in the original). Each u16 slot gets a tile pair: a blank glyph (NUMBER_TILE_BANK+0x14 = 0x90B4) plus the next
+  tile, written to both the slot at +0x00 and its duplicate at +0x0A. Values > 11 are clamped to 11 first. If the
+  value is >= 11, a single glyph is taken from a tile bank 0x1000 indices further in (0x90A0 + 0x1000, likely a
+  second glyph sheet, e.g. a filled/complete marker); otherwise memory_bcdConvert converts the value to packed BCD
+  and countHexDigits_8000C5C gives the digit count. Digit glyphs are then written right-to-left (glyph index = digit*2,
+  paired with digit*2+1) over the blank-filled slots from sp+8 downward, so the number is right-aligned in the 5-slot
+  field. Finally blitTileBlockToRowBuffer_802C4B6(0x10, 6, sp, 5, 2) blits a 16x6-tile area (5 tile pairs, 2 rows
+  apart, tile column 0x10) into the row buffer. Given the use of memory_bcdConvert and a digit tile bank, this looks
+  like a small on-screen counter in a memory/menu-style screen (e.g. counting collected items or progress out of
+  11); exact screen is not identified.
 
   '
 evidence:
@@ -28,16 +26,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_0_80299B6.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c
-    sub_802C6EC
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c sub_802C6EC
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_802C6EC
 
     ./wf verify --function sub_802C6EC --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    0 out of domain (verify run convert-20261012-120932-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
+    domain (verify run convert-20261012-120932-verify-1)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -58,24 +55,24 @@ evidence:
   reproduce: grep -l '^0802c6ec ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function clamps the value to 11, pre-fills five tile slots with a blank tile pair, then
-    writes digit glyphs right to left. Values of 11 or more use a single glyph from a bank offset by 0x1000.
+  detail: The function clamps the value to 11, pre-fills five tile slots with a blank tile pair, then writes digit
+    glyphs right to left. Values of 11 or more use a single glyph from a bank offset by 0x1000.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Values below 11 are converted to packed BCD and split into nibbles, which index the digit glyph
-    sheet. The finished row is passed to blitTileBlockToRowBuffer_802C4B6 as a 16 by 6 block.
+  detail: Values below 11 are converted to packed BCD and split into nibbles, which index the digit glyph sheet.
+    The finished row is passed to blitTileBlockToRowBuffer_802C4B6 as a 16 by 6 block.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller, sub_802BE36, is a per-frame tick for a battle object that bumps a progress
-    counter and refreshes the object display, which fits a counter being drawn on screen.
+  detail: Its only listed caller, sub_802BE36, is a per-frame tick for a battle object that bumps a progress counter
+    and refreshes the object display, which fits a counter being drawn on screen.
   refs:
   - cport/src/game/asm03_0_80299B6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802C6EC|battle_drawCounterDigitsToRow_802C6EC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802C6EC|battle_drawCounterDigitsToRow_802C6EC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 changes:
 - date: '2026-10-12'
@@ -94,6 +91,10 @@ changes:
   what: rename sub_802C6EC -> battle_drawCounterDigitsToRow_802C6EC
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9f503bf9
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0_80299B6.c
 coverage:
 - battles1
@@ -107,8 +108,8 @@ coverage:
 - story8
 - story9
 open_questions:
-- Which screen/state calls this and what the 0-11 counter actually counts (the 11-cap and special glyph
-  suggest a bounded checklist).
+- Which screen/state calls this and what the 0-11 counter actually counts (the 11-cap and special glyph suggest
+  a bounded checklist).
 - What the second tile bank at 0x90A0+0x1000 depicts (the >= 11 single glyph).
 - Why callers reportedly read r5-r7 back; likely just callee leftovers rather than a real return value.
 sources:
@@ -130,8 +131,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
   - 'r0: captures: 40 calls, int 0x4, 0x7, 0xa'
   - 'r0: readable: draw_value_as_tiles(u32 value) in cport/src/game/asm03_0_80299B6.c'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:3ff6b353d4263b58

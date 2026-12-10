@@ -2556,7 +2556,7 @@ static inline call_object_getPanelParameters_result call_object_getPanelParamete
 }
 
 typedef struct { u32 r0, r5, r7; } call_sub_80D85F0_result;
-/* register form: generated wrapper: sub_80D85F0 has no typed C interface yet */
+/* register form: generated wrapper: spawnBattleObject_Type98_80D85F0 has no typed C interface yet */
 static inline call_sub_80D85F0_result call_sub_80D85F0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
@@ -2565,7 +2565,7 @@ static inline call_sub_80D85F0_result call_sub_80D85F0(u32 r0, u32 r1, u32 r2, u
     R4 = r4;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_80D85F0);
+    GUEST_CALL(spawnBattleObject_Type98_80D85F0);
     return (call_sub_80D85F0_result){ R0, R5, R7 };
 }
 
@@ -2578,7 +2578,7 @@ static inline call_sub_80D85F0_result call_sub_80D85F0(u32 r0, u32 r1, u32 r2, u
  */
 
 #define METAL_CUBE_SLOT_BASE_OFFSET 0xB8
-#define METAL_CUBE_INIT_PARAM       0x64   /* r6 passed to sub_80D85F0 */
+#define METAL_CUBE_INIT_PARAM       0x64   /* r6 passed to spawnBattleObject_Type98_80D85F0 */
 #define PANEL_FLAG_MASK             0x20
 
 typedef struct {

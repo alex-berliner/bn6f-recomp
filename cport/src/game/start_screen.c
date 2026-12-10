@@ -320,9 +320,9 @@ static inline bool call_sub_803F838(void) {
     return ZERO_FLAG();   /* z set */
 }
 
-/* register form: generated typed wrapper: sub_803FA42's signature is confident (symbols/db sub_803FA42.yaml, signature:) */
+/* register form: generated typed wrapper: save_validateInfoBlockFromSram_803FA42's signature is confident (symbols/db save_validateInfoBlockFromSram_803FA42.yaml, signature:) */
 static inline void call_sub_803FA42(void) {
-    GUEST_CALL(sub_803FA42);
+    GUEST_CALL(save_validateInfoBlockFromSram_803FA42);
 }
 
 /* register form: generated typed wrapper: sub_813D90C's signature is confident (symbols/db sub_813D90C.yaml, signature:) */

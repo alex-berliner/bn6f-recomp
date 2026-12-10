@@ -1,0 +1,157 @@
+name: aiAttack_runBusterShot_80ECA50
+address: '0x080ECA50'
+kind: function
+status: confirmed
+summary: 'Proposed name: aiAttack_runBusterShot_80ECA50. AI buster-shot attack state machine: starts the
+  fire animation on first tick, then on the next tick plays the buster impact sound and spawns a damage
+  projectile forward, finally signalling completion after 4 timer ticks.'
+interface: void sub_80ECA50(u32 r1_in, u32 r2_in, u32 r5_battleObj, u32 r7_aiAttackVars, u32 r8_in, u32
+  r9_in, u32 r10_in) -> r1 r5 r7 r8 r9 r10; clobbers NZCV r0 r2 r3 r4 r6 lr
+details: "Operates on a battle object's AI attack-vars block (r7) plus the battle object itself (r5).\n\
+  State machine driven by oAIAttackVars_Unk_01 and oAIAttackVars_Unk_10:\n  * Unk_01 == 0 (first call):\
+  \ sets animation #0xE via object_setAnimation, calls sub_80EB562\n    and object_setDefaultCounterTime,\
+  \ marks Unk_01 = 4, and seeds the frame timer\n    oAIAttackVars_Unk_10 = 0.\n  * Unk_10 == 1 (second\
+  \ tick): plays SOUND_BUSTER_6A, then calls sub_80C9184 to spawn the\n    buster shot. sub_80C9184 is\
+  \ given:\n      - X = object_getFrontDirection() + oBattleObject_PanelX\n      - r1 = oBattleObject_PanelY\n\
+  \      - r2 = oAIAttackVars_Unk_02\n      - r3 = 0\n      - r4 = oAIAttackVars_Unk_0c (a pointer/object\
+  \ id from the attack vars)\n      - r6 = oAIAttackVars_Damage + oAIAttackVars_AttackBoost\n    so it\
+  \ fires a damage projectile straight ahead from the current panel, scaled by the\n    AI's AttackBoost.\n\
+  \  * Other ticks: pass-through, no side effects beyond the timer advance.\nAfter the body, increments\
+  \ oAIAttackVars_Unk_10; when it exceeds 4, writes 4 into\noAIAttackVars_Unk_00 which the parent state\
+  \ machine presumably reads to mark the attack\nas finished and advance to the next phase.\nReads/writes:\
+  \ oAIAttackVars_Unk_00, _Unk_01, _Unk_02, _Unk_0c, _Unk_10, _AttackBoost,\n_Damage on the AI attack-vars\
+  \ struct; oBattleObject_PanelX, oBattleObject_PanelY on the\nbattle object (r5).\n"
+evidence:
+- method: readable-c
+  date: '2026-10-12'
+  detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121225);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c
+    sub_80ECA50
+- method: difftest
+  date: '2026-10-12'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_80ECA50
+
+    ./wf verify --function sub_80ECA50 --snapshots build-snapshots'
+  result: 'captured calls: 10 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    175 out of domain (verify run convert-20261012-121225-verify-3)'
+- method: cpu-oracle
+  date: '2026-10-12'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_80ECA50
+
+    ./wf verify --function sub_80ECA50 --snapshots build-snapshots'
+  result: 14 compared, 0 differed, 82 out of domain (verify run convert-20261012-121225-verify-3)
+- method: lockstep
+  date: '2026-10-12'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_80ECA50
+
+    ./wf verify --function sub_80ECA50 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261012-121225-verify-3)
+- method: coverage
+  date: '2026-10-12'
+  detail: 'Executed by: battles2, story5, story6, story9.'
+  reproduce: grep -l '^080eca50 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: On the first call it sets animation 0xE with object_setAnimation and seeds the step timer. On
+    the next tick it plays SOUND_BUSTER_6A with PlaySoundEffect and calls sub_80C9184 with the panel position,
+    damage and facing direction from object_getFrontDirection, which spawns the shot.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is reached only through sub_80ECA34, the attack state dispatcher, and its callees are all
+    firing and animation helpers.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECA50|aiAttack_runBusterShot_80ECA50'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+changes:
+- date: '2026-10-12'
+  what: readable C replacement in cport/src/game/asm31_80EBE00.c
+  where: recomp e46017f
+  tool: tools/wf convert (hyper/qwen3.8-flash)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80ECA50 -> aiAttack_runBusterShot_80ECA50
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm31_80EBE00.c
+coverage:
+- battles2
+- story5
+- story6
+- story9
+open_questions:
+- Exact meaning of oAIAttackVars_Unk_00 (likely a "phase done" sentinel consumed by the parent AI dispatcher).
+- What sub_80EB562 and sub_80C9184 do (likely buster-shot projectile setup and spawn).
+- Why Unk_01 is set to 4 rather than 1 (probably an animation/state index the parent reads).
+sources:
+- tools/wf run convert-20261012-121225
+- recomp e46017f
+signature:
+  c: void sub_80ECA50(u32 unk_r2, T1BattleObject *obj, AIAttackVars *atk)
+  params:
+  - reg: r2
+    type: u32
+    name: unk_r2
+  - reg: r5
+    type: T1BattleObject *
+    name: obj
+  - reg: r7
+    type: AIAttackVars *
+    name: atk
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  keep:
+  - r1
+  confidence: confident
+  decided_by: model+mechanical (minimax/MiniMax-M3)
+  evidence:
+  - 'contract (lifter, refined): may read r2 r5 r7; result none'
+  - 'liveness: r5 r7, but through a callee it could not narrow'
+  - 'r2: captures: 10 calls, int 0x0'
+  - 'r5: captures: 10 calls, struct eT1BattleObject0'
+  - 'r7: captures: 10 calls, field eAIData0+0xa0'
+  - 'model minimax/MiniMax-M3: r2 is captured constant (0) not an input; r5/r7 are the actual handler
+    context'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:1f9ae590f307773a
+  range: 0x080ECA50-0x080ECAA4
+  contract: r2 r5 r7 r10 lr -> r1 r5 r8 r9 r10; clobbers nz c v r0 r2 r3 r4 r6 lr
+  callees:
+    object_setAnimation: r0 r1 lr
+    sub_80EB562: v r3 r4 r5 r6 r7 r8 r9
+    object_setDefaultCounterTime: c v r0 r1 r2 r3 lr
+    PlaySoundEffect: nz c v r1 r2 r3 r4 r5 r6 r7 r10 lr
+    object_getFrontDirection: c v r0 r1
+    sub_80C9184: r1 r5 r7
+  headers: f84ff1c1e301
+  lifter: 70c8d832ffcf
+  prompt: fd38846da391
+  model: hyper/qwen3.8-flash
+  run: convert-20261012-121225
+  body: 7ff20443054b4f37
+  installed: e46017f
+  stamped: '2026-10-12'
+previous_names:
+- sub_80ECA50

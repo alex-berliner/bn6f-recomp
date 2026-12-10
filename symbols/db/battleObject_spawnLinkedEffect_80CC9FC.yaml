@@ -1,0 +1,190 @@
+name: battleObject_spawnLinkedEffect_80CC9FC
+address: '0x080CC9FC'
+kind: function
+status: confirmed
+summary: 'Proposed name: battleObject_spawnLinkedEffect_80CC9FC. Spawn a battle sub-object of type 0x44
+  linked to a parent battle object, inheriting panel coords, element, damage/state, and packed extra vars.'
+interface: '// r0..r3 = seeds (panelX, panelY, element, scratch); r5 = parent battle object;
+
+  // r6 = damage/stamina damage word to copy; r7 = 4 packed bytes for ExtraVars[0..3];
+
+  // lr = return address.
+
+  // Returns r3 (parent''s AllianceAndDirectionFlip half-word, then 0 on early return path).
+
+  // Clobbers r0,r1,r2,lr; NZ/C/V from the spawn call; preserves r4,r5,r6,r7.
+
+  void battle_spawnLinkedSubObject_80CC9FC(void);
+
+  '
+details: "Allocates a 16-byte {r0-r2,r5} scratch slot on the stack, then calls\nobject_spawnType3 with\
+  \ type 0x44 to create a child of the battle object passed\nin r5. On failure (R0 == 0 after spawn),\
+  \ restores seeds and returns with R3\nundefined (early-exit branch). On success it copies:\n  - panel\
+  \ X (low byte of seed r1) -> oBattleObject_PanelX\n  - panel Y (low byte of seed r2) -> oBattleObject_PanelY\n\
+  \  - element (low byte of seed r3) -> oBattleObject_Element\n  - damage/stamina-damage word from r6\
+  \ -> oBattleObject_DamageAndStaminaDamageCounterDisabler\nPacked extras from r7 are unpacked into the\
+  \ four 32-bit slots of\noBattleObject_ExtraVars (0x0..0xC) via successive lsr+&0xFF.\nAlliance/direction-flip\
+  \ half-word is copied from parent (R5) at\noBattleObject_AllianceAndDirectionFlip into the child; the\
+  \ parent pointer\nitself is stored at oBattleObject_RelatedObject1Ptr of the child. Finally the\noObjectHeader_Flags\
+  \ byte is OR-ed with 0x10 (\"has parent / linked object\" flag).\nQuirks: the early-exit test reads\
+  \ R0 as the parent pointer because the spawn\nfailure path does `mov r0, r5`, so NZ reflects \"spawn\
+  \ returned 0\" while r0 is\nrestated as the parent. The function saves its 3 seed words + r5 onto the\n\
+  stack so the spawner can freely clobber r0-r3; this requires the 16-byte\n{r0-r2,r5} push slot to be\
+  \ paired with a matching pop ordering.\n\nRegister form, old prompt; queued for retype (the farm's prompt\
+  \ 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
+    sub_80CC9FC
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_80CC9FC
+
+    ./wf verify --function sub_80CC9FC --snapshots build-snapshots'
+  result: 'captured calls: 6 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-203743-verify-2)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_80CC9FC
+
+    ./wf verify --function sub_80CC9FC --snapshots build-snapshots'
+  result: 26 compared, 0 differed, 70 out of domain (verify run convert-20261011-203743-verify-2)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_80CC9FC
+
+    ./wf verify --function sub_80CC9FC --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-203743-verify-2)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: battlesweep, story7.'
+  reproduce: grep -l '^080cc9fc ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80C82D0 calls this function repeatedly to place ahead-pointing panel effects at successive
+    panels in the object's facing direction, so this function spawns one such linked effect per call.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC9FC|battleObject_spawnLinkedEffect_80CC9FC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It calls object_spawnType3 with type 0x44, then copies PanelX, PanelY, Element and damage from
+    the arguments into the new object, and stores the parent in oBattleObject_RelatedObject1Ptr.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It copies the parent's AllianceAndDirectionFlip halfword and unpacks the four bytes of r7 into
+    ExtraVars[0..3]. It also sets bit 0x10 in the new object's header flags.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm31_80C6CE4.c
+  where: recomp f0437e6
+  tool: tools/wf convert (minimax/MiniMax-M3+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80CC9FC -> battleObject_spawnLinkedEffect_80CC9FC
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm31_80C6CE4.c
+coverage:
+- battlesweep
+- story7
+open_questions:
+- What semantic role does battle-object type 0x44 play (chip-linked projectile, terrain marker, status
+  object, etc.)?
+- Is the 0x10 flag in oObjectHeader_Flags "has parent", "linked to another object", or something else?
+- Where does the caller obtain the packed r7 word (which four ExtraVars does it intend to set)?
+- Does the early-return path leave R3 in a defined state, and is the "return r3 = parent's AllianceAndDirectionFlip"
+  contract meaningful to callers?
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
+sources:
+- tools/wf run convert-20261011-203743
+- recomp f0437e6
+signature:
+  c: void sub_80CC9FC(u32 unk_r0, u32 panel_x, u32 panel_y, u32 unk_r3, u32 unk_r4, T1BattleObject *self,
+    u32 dmg_stun, u32 extra_vars)
+  params:
+  - reg: r0
+    type: u32
+    name: unk_r0
+  - reg: r1
+    type: u32
+    name: panel_x
+  - reg: r2
+    type: u32
+    name: panel_y
+  - reg: r3
+    type: u32
+    name: unk_r3
+  - reg: r4
+    type: u32
+    name: unk_r4
+  - reg: r5
+    type: T1BattleObject *
+    name: self
+  - reg: r6
+    type: u32
+    name: dmg_stun
+  - reg: r7
+    type: u32
+    name: extra_vars
+  ret:
+    reg: none
+    type: void
+  keep:
+  - r3
+  confidence: confident
+  decided_by: model+mechanical (minimax/MiniMax-M3)
+  evidence:
+  - 'contract (lifter, refined): may read r0 r1 r2 r3 r4 r5 r6 r7; result none'
+  - 'liveness: r4 r5 r6 r7, but through a callee it could not narrow'
+  - 'r0: captures: 6 calls, int 0x1, 0x2, 0x3'
+  - 'r1: captures: 6 calls, int 0x2'
+  - 'r2: captures: 6 calls, int 0x1'
+  - 'r3: captures: 6 calls, mixed 0x1, 0x2034880'
+  - 'r4: captures: 6 calls, int 0x4050101'
+  - 'r5: captures: 6 calls, struct eT1BattleObject1'
+  - 'r6: captures: 6 calls, int 0xa000a'
+  - 'r7: captures: 6 calls, int 0xb500003'
+  - 'model minimax/MiniMax-M3: All upper-bound registers are used by the function (read before any write)
+    and confirmed by captured call sites, so all seven non-toolkit inputs are kept.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:458b6eeb6e101747
+  range: 0x080CC9FC-0x080CCA40
+  contract: r0 r1 r2 r3 r4 r5 r6 r7 lr -> r3; clobbers nz c v r0 r1 r2 lr
+  callees:
+    object_spawnType3: nz c v r0 r1 r2 r3 r4 r5 r6 r7 lr
+  headers: 8d6011b05cfe
+  lifter: 70c8d832ffcf
+  prompt: 6505961c4798
+  model: minimax/MiniMax-M3
+  run: convert-20261011-203743
+  body: 09c9818da524df48
+  installed: f0437e6
+  stamped: '2026-10-12'
+previous_names:
+- sub_80CC9FC

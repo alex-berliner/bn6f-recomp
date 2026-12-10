@@ -1,0 +1,160 @@
+name: battle_object_stepTick_80C69AC
+address: '0x080C69AC'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_object_stepTick_80C69AC. Per-tick update for a battle object: manages
+  collision data lifecycle, detects landing on a panel, dispatches movement or phase handler via jump
+  table, and destroys the object if it moves off a valid panel.'
+interface: void battle_object_stepTick(u32 r4, BattleObject *obj /* r5 */, u32 r7, u32 r8, u32 r10) ->
+  r5, r8, r9, r10, r11, r12 modified; r7 preserved
+details: 'Called each battle frame for every active object. Sequence: (1) object_removeCollisionData clears
+  last-frame collision bookkeeping; (2) object_spawnCollisionEffect re-creates the visual hit effect;
+  (3) reads obj->CollisionDataPtr, checks CollisionData->FlagsFromCollision (contact flag); if contact
+  occurred and the LANDED flag (bit 8, 0x100) is not yet set on the object, sets it via object_setFlag1,
+  transitions CurAction to 4 (landed), and resets CurPhaseAndPhaseInitialized to 0; (4) jump-table dispatch
+  on obj->CurAction: index 0 calls battle_stepObjectXByVelocityAndDestroyIfInvalidPanel_80C6A08 (advance
+  x by velocity, destroy if panel invalid), index 1 calls battle_object_dispatchPhaseHandler_80C6A34 (run
+  the current phase''s handler); (5) object_presentCollisionData commits the updated collision rectangle;
+  (6) destroy path (reached via bx from the movement handler when the panel is invalid): calls object_clearCollisionRegion,
+  clears bit 2 of the byte at obj+0 (active/valid flag), writes 8 to obj+8 (death/inactive tag), then
+  returns. Quirk: the jump-table callee may branch to 0x80C69E8 within this function''s range instead
+  of returning to 0x80C69E2, so C cannot model the full control flow.'
+evidence:
+- method: readable-c
+  date: '2026-10-12'
+  detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121225);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c
+    sub_80C69AC
+- method: difftest
+  date: '2026-10-12'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_80C69AC
+
+    ./wf verify --function sub_80C69AC --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261012-121225-verify-3)'
+- method: cpu-oracle
+  date: '2026-10-12'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_80C69AC
+
+    ./wf verify --function sub_80C69AC --snapshots build-snapshots'
+  result: 0 compared, 0 differed, 32 out of domain (verify run convert-20261012-121225-verify-3)
+- method: lockstep
+  date: '2026-10-12'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_80C69AC
+
+    ./wf verify --function sub_80C69AC --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261012-121225-verify-3)
+- method: coverage
+  date: '2026-10-12'
+  detail: 'Executed by: battles1, battles2, battlesweep, chips, story2, story6, story7.'
+  reproduce: grep -l '^080c69ac ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function clears last frame's collision data, respawns the hit effect, and on first contact
+    sets the landed flag and moves the object to action 4. It then calls a jump table on CurAction and
+    finishes by presenting the collision data.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The jump table targets are a sideways movement step that destroys the object off a valid panel
+    and a phase dispatcher. Both are per-frame logic, which matches a step tick called every battle frame.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C69AC|battle_object_stepTick_80C69AC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+changes:
+- date: '2026-10-12'
+  what: readable C replacement in cport/src/game/asm31.c
+  where: recomp e46017f
+  tool: tools/wf convert (hyper/qwen3.8-flash)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80C69AC -> battle_object_stepTick_80C69AC
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm31.c
+coverage:
+- battles1
+- battles2
+- battlesweep
+- chips
+- story2
+- story6
+- story7
+open_questions:
+- What does the value 8 at obj+8 signify exactly (death tag, state enum, pool return index)?
+- Is CurAction 4 always a terminal 'landed' state, or does the phase handler (index 1) later advance it?
+- The jump table only has two entries; are higher CurAction values (2,3,4) handled elsewhere or is table
+  overrun UB?
+sources:
+- tools/wf run convert-20261012-121225
+- recomp e46017f
+signature:
+  c: void sub_80C69AC(BattleObject *self)
+  params:
+  - reg: r5
+    type: BattleObject *
+    name: self
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  keep:
+  - r5
+  - r8
+  - r10
+  confidence: unsure
+  decided_by: '-'
+  evidence:
+  - 'contract (lifter, refined): may read r4 r5 r7 r8; result none'
+  - 'liveness: r5 r8, but through a callee it could not narrow'
+  - 'r4: captures: 40 calls, int 0x9'
+  - 'r5: captures: 40 calls, struct eT3BattleObject0, eT3BattleObject1'
+  - 'r7: captures: 40 calls, ram eT3BattleObjects, eT3BattleObject1_LinkedList_Prev'
+  - 'r8: captures: 40 calls, struct eCollisionData0'
+  - 'model minimax/MiniMax-M3: Upper bound had r4 r5 r7 r8; r4 and r7 are scratch registers (immediate
+    args to object_removeCollisionData/object_setFlag1) and r8 is a forwarded collisionData pointer from
+    self, all derivable/not real inputs.'
+  - 'disagreement: drops r4, which it passes unchanged to object_removeCollisionData (an argument there)'
+  - 'disagreement: drops r7, which it passes unchanged to object_removeCollisionData (an argument there)'
+  - 'disagreement: drops r8, which it passes unchanged to object_presentCollisionData (an argument there)'
+  - 'disagreement: r5: BattleObject *, captures pointed at T1BattleObject'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:fc05a88268940230
+  range: 0x080C69AC-0x080C6A08
+  contract: r4 r5 r7 r8 r10 lr -> r5 r8 r9 r10 r11 r12; clobbers nz c v r0 r1 r2 r3 r4 r6 lr
+  callees:
+    object_removeCollisionData: nz c v r1 r2 r3 r4 r5 r6 r7
+    object_spawnCollisionEffect: nz c v r1 r2 r3 r4 r5 r6 r7 lr
+    object_getFlag: r0
+    object_setFlag1: nz r1 r2
+    object_presentCollisionData: nz c v r0 r1 r2 r3 r4 r5 r6 r7 r8 lr
+  headers: 87da0b06d841
+  lifter: 70c8d832ffcf
+  prompt: 253149b2b955
+  model: hyper/qwen3.8-flash
+  run: convert-20261012-121225
+  body: 0c07a12731b1a022
+  installed: e46017f
+  stamped: '2026-10-12'
+previous_names:
+- sub_80C69AC

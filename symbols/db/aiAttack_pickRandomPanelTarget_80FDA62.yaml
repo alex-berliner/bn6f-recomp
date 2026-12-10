@@ -1,0 +1,77 @@
+name: aiAttack_pickRandomPanelTarget_80FDA62
+address: '0x080FDA62'
+kind: function
+previous_names:
+- sub_80FDA62
+status: probable
+summary: 'Proposed name: aiAttack_pickRandomPanelTarget_80FDA62. BlastMan panel picker: collects candidate
+  panels on the stack, rolls GetPositiveSignedRNG % count (svc 6) and decodes the chosen byte (x = low
+  3 bits, y = high nibble).'
+details: 'Body: loc_80FDA9C bl GetPositiveSignedRNG / mov r1,r6 / svc 6, then ldrb [sp+0xC, r1] with the
+  lsr-4 / lsl-0x1d decode pair.'
+evidence:
+- method: assembly-reading
+  date: '2026-10-13'
+  detail: Body lines checked.
+  reproduce: awk 'index($0,"sub_80FDA62:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
+  result: the loc_80FDA9C roll+decode above
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80FD158 is a BlastMan AI step that decides whether to attack, and this picker is the panel
+    selection it relies on for targeting.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDA62|aiAttack_pickRandomPanelTarget_80FDA62'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reserves the actor's panel with object_reservePanel, collects candidate panels with object_getPanelsIgnoreColumnFiltered
+    and falls back to object_getPanelsInRowFiltered when the first list is empty, then releases the reservation
+    with object_removePanelReserve.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It uses GetPositiveSignedRNG modulo the candidate count to choose one entry, then decodes that
+    byte into a column (high nibble) and row (low 3 bits).
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+refs:
+- docs/vidsync/BN6F_SYMBOLS.md (section 7)
+related:
+- sub_80FDAC4
+open_questions: []
+sources:
+- vidsync docs/vidsync/BN6F_SYMBOLS.md
+stamp:
+  rom: rom:d11b9938115b283b
+  range: 0x080FDA62-0x080FDAC4
+  contract: r0 r2 r3 r5 lr -> r0 r1 r5 r7; clobbers nz c v r2 r3 lr
+  callees:
+    object_reservePanel: nz c v r0 r1 r2 r3 lr
+    object_getPanelsIgnoreColumnFiltered: r0 r1 r2 r3 r4 r5 r6 lr
+    object_getPanelsInRowFiltered: r0 r1 r2 r3 r4 r5 r6 r7 lr
+    GetPositiveSignedRNG: c v r0 r2 r3 r7
+    object_removePanelReserve: nz c v r0 r1 r2 r3 lr
+  headers: 2682a9475297
+  lifter: 70c8d832ffcf
+  prompt: unknown
+  model: hyper/glm-5.3-flash,minimax/MiniMax-M3,minimax/MiniMax-M3+old
+  run: unknown
+  body: d2fe8382ce832fb9
+  installed: a2b4e2c
+  stamped: '2026-10-13'
+changes:
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c60545b6
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80FDA62 -> aiAttack_pickRandomPanelTarget_80FDA62
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py

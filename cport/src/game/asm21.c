@@ -69,9 +69,9 @@ static inline u32 call_GetBattleMode(void) {
     return R0;
 }
 
-/* register form: generated wrapper: sub_803537C has no typed C interface yet */
+/* register form: generated wrapper: map_rearmEvent28ByMapGroup_803537C has no typed C interface yet */
 static inline void call_sub_803537C(void) {
-    GUEST_CALL(sub_803537C);
+    GUEST_CALL(map_rearmEvent28ByMapGroup_803537C);
 }
 
 typedef struct { u32 r8, r9, r10, r11, r12; } call_battle_loadDeathAnims_8035424_result;

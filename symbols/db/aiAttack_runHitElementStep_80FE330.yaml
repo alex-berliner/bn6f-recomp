@@ -1,0 +1,47 @@
+name: aiAttack_runHitElementStep_80FE330
+address: '0x080FE330'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_runHitElementStep_80FE330. Looks up the attack step that matches the
+  attack''s hit element and runs it.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: git log -1 --format=%h -S'Next sub_80FE330(' -- cport/src/game
+  result: f78f8d01
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function loads HitElement from the AI attack vars block, uses it as a byte offset into the
+    table off_80FE344, and calls the step address found there. The table holds four attack step routines
+    in order.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The four callees are per-frame attack steps (wood windup, charge shake, DiveMan wave, attack-state
+    timer), so the dispatcher selects among attack behaviours by element.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE330|aiAttack_runHitElementStep_80FE330'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80EBE00.c
+open_questions:
+- The exact set of callers that reach this dispatcher is not shown beyond sub_80FDCA4.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80FE330 -> aiAttack_runHitElementStep_80FE330
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80FE330

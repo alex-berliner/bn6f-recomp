@@ -1976,8 +1976,8 @@ Next owObject_trailAddTile_8030DA2(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8030E14 ── */
-/* sub_8030E14 — hit-test a segment against a point table and solve the crossing.
+/* ── battleObject_segmentHitTestOffset_8030E14 ── */
+/* battleObject_segmentHitTestOffset_8030E14 — hit-test a segment against a point table and solve the crossing.
  *
  * The segment endpoints arrive split across the argument registers:
  * (x1,y1) = (r2,r4), (x2,y2) = (r3,r5).  `matrix` (r0) points at reference
@@ -2092,11 +2092,11 @@ static SegmentHit segment_line_hit(u32 matrix, u32 x1, u32 y1, u32 x2, u32 y2,
     return hit;
 }
 
-/* sub_8030E14(r0 = matrix, r2/r4 = (x1,y1), r3/r5 = (x2,y2), r6 = mode,
+/* battleObject_segmentHitTestOffset_8030E14(r0 = matrix, r2/r4 = (x1,y1), r3/r5 = (x2,y2), r6 = mode,
  *             r9 passed through on a miss)
  *   -> r0/r1 crossing offset from reference point 0 ((0,0) on a miss),
  *      plus the r4/r6..r9 outputs */
-Next sub_8030E14(void) {
+Next battleObject_segmentHitTestOffset_8030E14(void) {
     SegmentHit hit = segment_line_hit(R0, R2, R4, R3, R5, R6, R9);
     R0 = hit.x, R1 = hit.y, R4 = hit.reg4;
     R6 = hit.reg6, R7 = hit.reg7, R8 = hit.reg8, R9 = hit.reg9;
@@ -2475,7 +2475,7 @@ Next battle_scrollAccumulateStep_8031176(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80311B6 ── */
+/* ── scroll_updateObjectDelta_80311B6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_worldToScreenPos_80310EC has no typed C interface yet */
 static inline void call_sprite_worldToScreenPos_80310EC(u32 r0, u32 r5, u32 r6) {
@@ -2508,9 +2508,9 @@ static void update_screen_offsets(u32 obj, u32 caller_r5) {
     call_sprite_worldToScreenPos_80310EC(state, caller_r5, obj);
 }
 
-/* sub_80311B6(r0 = object, r5 = caller value) -> r0 is left by the callee.
+/* scroll_updateObjectDelta_80311B6(r0 = object, r5 = caller value) -> r0 is left by the callee.
  * The original's r0 is not written here; it is whatever the callee leaves. */
-Next sub_80311B6(void) {
+Next scroll_updateObjectDelta_80311B6(void) {
     update_screen_offsets(R0, R5);
     RETURN_TO_CALLER();
 }
@@ -2528,15 +2528,15 @@ static u32 call_8031570(void) {
     return R0;
 }
 
-/* register form: calls sub_80311B6 with current R0,R5; no typed C interface yet */
+/* register form: calls scroll_updateObjectDelta_80311B6 with current R0,R5; no typed C interface yet */
 static void call_80311B6(void) {
-    GUEST_CALL(sub_80311B6);
+    GUEST_CALL(scroll_updateObjectDelta_80311B6);
 }
 
-/* register form: calls sub_8030E14(r2=0,r3=0x20,r4=0x20,r5=0,r6=1); no typed C interface yet */
+/* register form: calls battleObject_segmentHitTestOffset_8030E14(r2=0,r3=0x20,r4=0x20,r5=0,r6=1); no typed C interface yet */
 static void call_8030E14(void) {
     R2 = 0; R4 = 0x20; R3 = 0x20; R5 = 0; R6 = 1;
-    GUEST_CALL(sub_8030E14);
+    GUEST_CALL(battleObject_segmentHitTestOffset_8030E14);
 }
 
 /* register form: calls camera_moveByDelta_80310B0; no typed C interface yet */
@@ -2556,7 +2556,7 @@ typedef struct {
     u32 r0, r1, r2, r5, r12;
 } S119F4Out;
 
-/* register form: the callees (notably sub_80311B6, and sub_8031122) write through
+/* register form: the callees (notably scroll_updateObjectDelta_80311B6, and sub_8031122) write through
  * their R0 pointer into the saved {r0-r2,r5} stack frame, so we must use the real
  * guest stack to reproduce the exact memory writes and the final popped values
  * of R0/R1/R2/R5. R12 is intentionally not pushed, matching the original. */
@@ -2783,7 +2783,7 @@ Next battle_advanceCinematicCameraByTextboxCharCount_8031264(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803128E ── */
+/* ── camera_panOnScrollLineTest_803128E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sub_8031122 has no typed C interface yet */
 static inline u32 call_sub_8031122_sub_803128E(u32 r0, u32 r5) {
@@ -2805,11 +2805,11 @@ static inline call_math_pointLeftOfLineTest_80315DC_result call_math_pointLeftOf
     return (call_math_pointLeftOfLineTest_80315DC_result){ R0, R4, R6, R7 };
 }
 
-/* register form: generated wrapper: sub_80311B6 has no typed C interface yet */
+/* register form: generated wrapper: scroll_updateObjectDelta_80311B6 has no typed C interface yet */
 static inline u32 call_sub_80311B6(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_80311B6);
+    GUEST_CALL(scroll_updateObjectDelta_80311B6);
     return R0;
 }
 
@@ -2835,7 +2835,7 @@ static inline call_camera_moveByDelta_80310B0_result_sub_803128E call_camera_mov
     return (call_camera_moveByDelta_80310B0_result_sub_803128E){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_803128E: 0803128E-080312D0 THUMB, bn6f asm03_0.s:25060
+/* camera_panOnScrollLineTest_803128E: 0803128E-080312D0 THUMB, bn6f asm03_0.s:25060
  * Probes a point against a scroll line. If the point lies to the left of that line,
  * it runs the line-vs-wedge hit test and nudges the camera by half the hit result.
  * Either way, bit 0 and bit 1 of r12 are set on return.
@@ -2878,7 +2878,7 @@ static ScrollCheckRegs scroll_check_and_nudge_camera(u32 in_r0, u32 in_r1, u32 i
 }
 
 /* Thin adapter: r0 r1 r2 r5 r12 in; r0 r1 r2 r3 r5 r12 out. */
-Next sub_803128E(void) {
+Next camera_panOnScrollLineTest_803128E(void) {
     ScrollCheckRegs out = scroll_check_and_nudge_camera(R0, R1, R2, R5, R12);
     R0 = out.r0;
     R1 = out.r1;
@@ -2891,16 +2891,16 @@ Next sub_803128E(void) {
 
 /* ── sub_80312D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_80311B6 has no typed C interface yet */
+/* register form: generated wrapper: scroll_updateObjectDelta_80311B6 has no typed C interface yet */
 static inline u32 call_sub_80311B6_sub_80312D0(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_80311B6);
+    GUEST_CALL(scroll_updateObjectDelta_80311B6);
     return R0;
 }
 
 typedef struct { u32 r0, r1, r4, r6, r7, r8, r9; } call_sub_8030E14_result_sub_80312D0;
-/* register form: generated wrapper: sub_8030E14 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_segmentHitTestOffset_8030E14 has no typed C interface yet */
 static inline call_sub_8030E14_result_sub_80312D0 call_sub_8030E14_sub_80312D0(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
     R2 = r2;
@@ -2908,7 +2908,7 @@ static inline call_sub_8030E14_result_sub_80312D0 call_sub_8030E14_sub_80312D0(u
     R4 = r4;
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(sub_8030E14);
+    GUEST_CALL(battleObject_segmentHitTestOffset_8030E14);
     return (call_sub_8030E14_result_sub_80312D0){ R0, R1, R4, R6, R7, R8, R9 };
 }
 
@@ -2973,7 +2973,7 @@ Next sub_80312D0(void) {
 /* ── camera_recenterAndSetCtrlBits_803135E ── */
 /* camera_recenterAndSetCtrlBits_803135E: recenter camera and set bits 0-1 of the r12 control word.
  *
- * Pushes r0..r2, r5 and lr; calls sub_80311B6 to seed a view; calls
+ * Pushes r0..r2, r5 and lr; calls scroll_updateObjectDelta_80311B6 to seed a view; calls
  * battle_scrollHitTestLineVsWedge_8030F7C to compute a delta against a 64x32 box anchored at (0x20, 0x20)
  * with layer 1; halves the delta and feeds it to camera_moveByDelta_80310B0;
  * then ORs 3 into the r12 control word and tail-returns through the saved
@@ -2988,8 +2988,8 @@ Next camera_recenterAndSetCtrlBits_803135E(void) {
     ST32(sp + 12, R5);
     ST32(sp + 16, LR);
 
-    /* Seed the base view via sub_80311B6 (return values ignored). */
-    GUEST_CALL(sub_80311B6);
+    /* Seed the base view via scroll_updateObjectDelta_80311B6 (return values ignored). */
+    GUEST_CALL(scroll_updateObjectDelta_80311B6);
 
     /* Ask battle_scrollHitTestLineVsWedge_8030F7C for a delta against a 64x32 box at (0x20, 0x20),
      * layer 1. The function returns the dx/dy in r0/r1. */
@@ -3027,7 +3027,7 @@ Next camera_recenterAndSetCtrlBits_803135E(void) {
  * Runs the three-step sequence shared by this family of routines:
  *   1. battleObject_applyShakeOffsetAndProject_8031136 on the caller's r0-r2; its r0/r1 results are fed
  *      straight into step 2 (the original never reloads them),
- *   2. sub_8030E14 with the "unbounded" extent markers (r2 = r3 = -1),
+ *   2. battleObject_segmentHitTestOffset_8030E14 with the "unbounded" extent markers (r2 = r3 = -1),
  *      an extent count of 0x20, r5 = 0 and r6 = 1,
  *   3. camera_moveByDelta_80310B0 with r1 = 0 to finish.
  * Afterwards the low bit of the r12 state flags is set (state marked
@@ -3048,7 +3048,7 @@ Next battleObject_applyFullscreenShakeAndCameraBump_8031388(void) {
     R4 = 0x20;
     R5 = 0;
     R6 = 1;
-    GUEST_CALL(sub_8030E14);
+    GUEST_CALL(battleObject_segmentHitTestOffset_8030E14);
 
     /* Step 3. */
     R1 = 0;
@@ -3181,7 +3181,7 @@ Next battle_scrollTickStepOrStop_80313FC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8031420 ── */
+/* ── camera_edgeScrollTwoPass_8031420 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battleObject_applyShakeOffsetAndProject_8031136 has no typed C interface yet */
 static inline u32 call_sub_8031136(u32 r0, u32 r5) {
@@ -3192,7 +3192,7 @@ static inline u32 call_sub_8031136(u32 r0, u32 r5) {
 }
 
 typedef struct { u32 r0, r4, r6, r7, r8, r9; } call_sub_8030E14_result;
-/* register form: generated wrapper: sub_8030E14 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_segmentHitTestOffset_8030E14 has no typed C interface yet */
 static inline call_sub_8030E14_result call_sub_8030E14(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
     R2 = r2;
@@ -3200,7 +3200,7 @@ static inline call_sub_8030E14_result call_sub_8030E14(u32 r0, u32 r2, u32 r3, u
     R4 = r4;
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(sub_8030E14);
+    GUEST_CALL(battleObject_segmentHitTestOffset_8030E14);
     return (call_sub_8030E14_result){ R0, R4, R6, R7, R8, R9 };
 }
 
@@ -3226,11 +3226,11 @@ static inline call_sub_8030F04_result call_sub_8030F04(u32 r0, u32 r2, u32 r3, u
     return (call_sub_8030F04_result){ R1, R4, R6, R7, R8, R9 };
 }
 
-/* Camera edge-scroll driver (sub_8031420).
+/* Camera edge-scroll driver (camera_edgeScrollTwoPass_8031420).
  *
  * Scrolls the camera off the edge of one map and into the next, in two passes.
  * Each pass re-anchors the camera with battleObject_applyShakeOffsetAndProject_8031136, asks for a scroll delta
- * (sub_8030E14 for the first pass, battle_runTextboxUpdateAndSetStateBit1_8030F04 for the second), applies it
+ * (battleObject_segmentHitTestOffset_8030E14 for the first pass, battle_runTextboxUpdateAndSetStateBit1_8030F04 for the second), applies it
  * with camera_moveByDelta_80310B0, and folds the move's status flag (r3) into
  * the caller's r12 accumulator: bit 0 from the first pass, bit 1 from the
  * second. If the first move reports status 1 the routine returns immediately
@@ -3290,9 +3290,9 @@ static EdgeScrollResult camera_edge_scroll(u32 r0, u32 r1, u32 r2, u32 r5, u32 r
     return out;
 }
 
-/* sub_8031420(r0, r5 = camera anchor, r12 = status accumulator)
+/* camera_edgeScrollTwoPass_8031420(r0, r5 = camera anchor, r12 = status accumulator)
  *   -> r0 r1 r2 r5 unchanged, r3 = last move status, r12 = accumulated bits */
-Next sub_8031420(void) {
+Next camera_edgeScrollTwoPass_8031420(void) {
     EdgeScrollResult out = camera_edge_scroll(R0, R1, R2, R5, R12);
     R0 = out.r0;
     R1 = out.r1;

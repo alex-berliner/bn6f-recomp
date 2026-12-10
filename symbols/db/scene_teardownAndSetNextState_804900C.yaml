@@ -1,0 +1,149 @@
+name: scene_teardownAndSetNextState_804900C
+address: '0x0804900C'
+kind: function
+status: confirmed
+summary: 'Proposed name: scene_teardownAndSetNextState_804900C. Tear down the current scene (close chatbox,
+  blank LCD, release palette and graphics state) and write the next scene state (0xC or 0x8) into the
+  caller''s struct.'
+interface: 'void sub_804900C(void); // in: r5=scene state struct; out: r3, flags c,v'
+details: "Called as part of a scene/area-transition path. Performs a full graphics-teardown\nsequence\
+  \ in order:\n  1. chatbox_8040818 (close any open chatbox/textarea)\n  2. SetRenderInfoLCDControl(0x40)\
+  \ then renderInfo_8001788 + renderInfo_80017A0\n     (blank the LCD via the render-info layer)\n  3.\
+  \ toolkit_applyOverlayPalette_80015FC(0x11) (release palette/DMA slot 0x11)\n  4. resetAllGraphicsState_8005F40\
+  \ (full graphics state reset)\n  5. sub_803BEC0, sub_8049CBC, sub_8049D42 (subsystem cleanups)\n\nThen\
+  \ decides the next scene state and stores it in the r5-pointed struct:\n  byte [r5+0x00] = 0xC and byte\
+  \ [r5+0x01] = 0 if sub_8049D42 returned Z==1\n                   (i.e. its r3==0) OR if halfword [r5+0x22]\
+  \ is nonzero\n                   (work still pending);\n  byte [r5+0x00] = 0x8 and byte [r5+0x01] =\
+  \ 0 otherwise.\n\nThe c/v flags are forwarded to the caller as left by sub_8049CBC, and r3 is\nforwarded\
+  \ as left by sub_8049D42. r4-r7 are preserved.\n\nRegister form, old prompt; queued for retype (the\
+  \ farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
+    sub_804900C
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_804900C
+
+    ./wf verify --function sub_804900C --snapshots build-snapshots'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-223927-verify-1)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_804900C
+
+    ./wf verify --function sub_804900C --snapshots build-snapshots'
+  result: 3 compared, 0 differed, 1 out of domain (verify run convert-20261011-223927-verify-1)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_804900C
+
+    ./wf verify --function sub_804900C --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-223927-verify-1)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: menus3.'
+  reproduce: grep -l '^0804900c ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The caller cb_8048FD4 is a subsystem tick callback that runs during the scene's completion path,
+    which fits a transition step that resets the scene.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804900C|scene_teardownAndSetNextState_804900C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine calls chatbox_8040818, SetRenderInfoLCDControl with 0x40, the renderInfo blanking
+    routines, toolkit_applyOverlayPalette_80015FC with 0x11, and resetAllGraphicsState_8005F40, then stores
+    0xC or 0x8 into the struct at r5 depending on a flag and a halfword at offset 0x22.
+  refs:
+  - cport/src/game/asm03_2.c
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm03_2.c
+  where: recomp 963ede1
+  tool: tools/wf convert (hyper/glm-5.3-flash+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_804900C -> scene_teardownAndSetNextState_804900C
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm03_2.c
+coverage:
+- menus3
+open_questions:
+- Meaning of struct fields at offset 0x00 (state), 0x01 (counter/sub-state) and 0x22 (pending-flag halfword)
+  is not localized.
+- Which "scene" or area-transition path this belongs to (world map, battle exit, jack-in, etc.) is not
+  determined.
+- Roles of sub_803BEC0, sub_8049CBC and sub_8049D42 are only known by their port names.
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
+sources:
+- tools/wf run convert-20261011-223927
+- recomp 963ede1
+signature:
+  c: void sub_804900C(S200A290 *self)
+  params:
+  - reg: r5
+    type: S200A290 *
+    name: self
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  keep:
+  - r3
+  confidence: confident
+  decided_by: model+mechanical (minimax/MiniMax-M3)
+  evidence:
+  - 'contract (lifter, refined): may read r5; result none'
+  - 'liveness: r5, but through a callee it could not narrow'
+  - 'r5: captures: 1 calls, ram eS200A290'
+  - 'model minimax/MiniMax-M3: Upper bound only r5; callees take r0 from immediates or globals, none from
+    args.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:1378c36ebc943ed8
+  range: 0x0804900C-0x08049058
+  contract: r5 r10 lr -> c v r3; clobbers nz r0 r1 r2 lr
+  callees:
+    chatbox_8040818: nz r0 r1 r2 r5 lr
+    SetRenderInfoLCDControl: r1
+    renderInfo_8001788: '-'
+    renderInfo_80017A0: '-'
+    toolkit_applyOverlayPalette_80015FC: c v r2 r3
+    resetAllGraphicsState_8005F40: r2 r4 r5 r6 r7
+    sub_803BEC0: r4 r5 r6 r7
+    sub_8049CBC: c v r1 r2 r3 r5
+    sub_8049D42: nz
+  headers: eff4c71f773e
+  lifter: 70c8d832ffcf
+  prompt: 6505961c4798
+  model: hyper/glm-5.3-flash
+  run: convert-20261011-223927
+  body: 4fdcdeeb87148d87
+  installed: 963ede1
+  stamped: '2026-10-12'
+previous_names:
+- sub_804900C

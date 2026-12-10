@@ -3253,7 +3253,7 @@ Next owPlayer_toggleUsingCopybot_809e4bc(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809E4F8 ── */
+/* ── ow_player_setupOverworldSprite_809E4F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5; } call_sprite_load_result_sub_809E4F8;
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
@@ -3309,9 +3309,9 @@ static void setup_overworld_player_sprite(u32 toolkit) {
     call_sprite_update_sub_809E4F8(player);
 }
 
-/* sub_809E4F8(r10 = toolkit) -> nothing. The original pops r4-r7 from the stack
+/* ow_player_setupOverworldSprite_809E4F8(r10 = toolkit) -> nothing. The original pops r4-r7 from the stack
  * on return, so those registers end with their entry values. */
-Next sub_809E4F8(void) {
+Next ow_player_setupOverworldSprite_809E4F8(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
     setup_overworld_player_sprite(R10);
     R4 = entry_r4;

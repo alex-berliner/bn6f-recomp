@@ -8,8 +8,8 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_80AED50 ── */
-/* sub_80AED50(r0 = enemy index): resolve an enemy's AI data record.
+/* ── resolveEnemyAiRecord_80AED50 ── */
+/* resolveEnemyAiRecord_80AED50(r0 = enemy index): resolve an enemy's AI data record.
  *
  * GetVerActorTyAndAIIdx_80182B4 maps the enemy index to its
  * { version, actor_type, ai_index } triple. The triple indexes the two-level
@@ -17,7 +17,7 @@
  * entry — and version * 0x20 steps to the version's record within it.
  * Returns r0 = record pointer, r2 = ai_index * 4, r3 = version * 0x20.
  */
-Next sub_80AED50(void) {
+Next resolveEnemyAiRecord_80AED50(void) {
     GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
 
     /* *const (version: u8, actor_type: ActorType, ai_index: u8) */

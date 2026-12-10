@@ -1,0 +1,141 @@
+name: battleObject_dispatchPhaseStep_80C0C04
+address: '0x080C0C04'
+kind: function
+status: confirmed
+summary: 'Proposed name: battleObject_dispatchPhaseStep_80C0C04. Dispatches a battle object''s current
+  phase to its phase handler.'
+interface: void sub_80C0C04(u32 phase_in_r0) /* reads r5->CurPhase, r5/r8-r12 threaded */
+details: "Reads the battle object's current phase byte at oBattleObject_CurPhase\n(relative to r5) and\
+  \ tail-calls the matching handler from a 2-entry\nThumb-mode function pointer table at off_80C0C18:\n\
+  \  phase 0 -> sub_80C0C20 (battleObject_tickPhase3_80C0C20)\n  phase 1/default -> sub_80C0C48\nThe phase\
+  \ value is loaded into r0 and the handler is invoked via a\nldr/mov lr,pc; bx r1 sequence (Thumb switch\
+  \ idiom), so the caller's\nr2-r5 and lr are consumed as inputs and the handler's r5, r8-r12\nare propagated\
+  \ back to the caller (LR is popped from the stack\nafter the bx tail-call, never returning here).\n\n\
+  Register form, old prompt; queued for retype (the farm's prompt 6505961c4798, register-form C allowed;\
+  \ tools/abi/retype_queue.tsv)."
+evidence:
+- method: readable-c
+  date: '2026-10-11'
+  detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
+    sub_80C0C04
+- method: difftest
+  date: '2026-10-11'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_80C0C04
+
+    ./wf verify --function sub_80C0C04 --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    299 out of domain (verify run convert-20261011-223927-verify-1)'
+- method: cpu-oracle
+  date: '2026-10-11'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_80C0C04
+
+    ./wf verify --function sub_80C0C04 --snapshots build-snapshots'
+  result: 3 compared, 0 differed, 2 out of domain (verify run convert-20261011-223927-verify-1)
+- method: lockstep
+  date: '2026-10-11'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_80C0C04
+
+    ./wf verify --function sub_80C0C04 --snapshots build-snapshots'
+  result: 16/16 routes identical (verify run convert-20261011-223927-verify-1)
+- method: coverage
+  date: '2026-10-11'
+  detail: 'Executed by: story9.'
+  reproduce: grep -l '^080c0c04 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The routine is nearly identical to sub_80C0B76: it reads CurPhase from r5 and calls through
+    a two-entry table at off_80C0C18 with mov lr, pc; bx r1, so it is the same kind of phase dispatcher
+    with a different table.'
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its listed caller is sub_80C0840, the per-action update that also calls sub_80C0B76, which places
+    it in the same battle object update path.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0C04|battleObject_dispatchPhaseStep_80C0C04'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Its handlers are battleObject_tickPhase3_80C0C20, which seeds a timer and advances the phase
+    once it expires, and sub_80C0C48, which runs a 90-frame timer before destroying the object. Both are
+    timed phase steps.
+  refs:
+  - cport/src/game/asm31.c
+changes:
+- date: '2026-10-11'
+  what: readable C replacement in cport/src/game/asm31.c
+  where: recomp 963ede1
+  tool: tools/wf convert (hyper/glm-5.3-flash+old)
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_80C0C04 -> battleObject_dispatchPhaseStep_80C0C04
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm31.c
+coverage:
+- story9
+open_questions:
+- What state oBattleObject_CurPhase takes and what sub_80C0C20 vs sub_80C0C48 actually do per phase.
+- Whether the table only ever has 2 entries or grows with the object's type.
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
+sources:
+- tools/wf run convert-20261011-223927
+- recomp 963ede1
+signature:
+  c: void sub_80C0C04(T1BattleObject *self)
+  params:
+  - reg: r5
+    type: T1BattleObject *
+    name: self
+  ret:
+    reg: none
+    type: void
+  keep:
+  - r5
+  confidence: confident
+  decided_by: model+mechanical (minimax/MiniMax-M3)
+  evidence:
+  - 'contract (lifter, refined): may read r2 r3 r4 r5; result none'
+  - 'liveness: r4 r5, but through a callee it could not narrow'
+  - 'r2: captures: 40 calls, ram byte_2036830'
+  - 'r3: captures: 40 calls, int 0x0'
+  - 'r4: captures: 40 calls, int 0x11'
+  - 'r5: captures: 40 calls, struct eT1BattleObject3'
+  - 'model minimax/MiniMax-M3: r2/r3/r4 appear in the bounds only via callee dispatch context; own code
+    reads only r5, so they are not arguments here.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:33d92ba5deb7928c
+  range: 0x080C0C04-0x080C0C20
+  contract: r2 r3 r4 r5 lr -> r5 r8 r9 r10 r11 r12; clobbers nz c v r0 r1 r2 r3 r4 r6 r7 lr
+  callees: {}
+  headers: 7c99eb65f372
+  lifter: 70c8d832ffcf
+  prompt: 6505961c4798
+  model: hyper/glm-5.3-flash
+  run: convert-20261011-223927
+  body: e456261348bb49a9
+  installed: 963ede1
+  stamped: '2026-10-12'
+previous_names:
+- sub_80C0C04

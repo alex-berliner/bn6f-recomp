@@ -1,0 +1,50 @@
+name: owPlayer_orbitAroundAnchor_808A0BE
+address: '0x0808A0BE'
+kind: function
+status: probable
+summary: 'Proposed name: owPlayer_orbitAroundAnchor_808A0BE. Moves the overworld player around a circle
+  centred on an anchor point for one frame, sinks the player when above the anchor height, and turns the
+  player to face along the orbit.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/dat23.c, installed by recomp f8202096; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/dat23.c
+  reproduce: git log -1 --format=%h -S'Next sub_808A0BE(' -- cport/src/game
+  result: f8202096
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_808A084 calls this routine with the orbit object and the anchor struct, and it returns the
+    new Z value. That fits a per-frame orbit step driven by a timer.
+  refs:
+  - cport/src/game/dat23.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808A0BE|owPlayer_orbitAroundAnchor_808A0BE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat23.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine steps an angle byte in the object by 4 each call, reads sine and cosine tables,
+    scales a radius from the object, and adds the anchor's X and Y. It then compares the anchor height
+    with the player's Z and subtracts 0x8000 when the player is above it. Finally it sets a facing direction
+    derived from the angle. ReadOWPlayerObjectCoords is called first to get the player's current Z.
+  refs:
+  - cport/src/game/dat23.c
+readable_c: cport/src/game/dat23.c
+open_questions:
+- The exact game event that uses the orbit is not shown in the context. The callee names for the coordinate
+  setter and facing setter are only visible in the readable C, not in the callee list.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: rename sub_808A0BE -> owPlayer_orbitAroundAnchor_808A0BE
+  where: bn6f bc55e5ed
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_808A0BE

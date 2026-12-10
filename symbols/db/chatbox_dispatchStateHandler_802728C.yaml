@@ -2,8 +2,8 @@ name: chatbox_dispatchStateHandler_802728C
 address: '0x0802728C'
 kind: function
 status: confirmed
-summary: 'Proposed name: chatbox_dispatchStateHandler_802728C. Battle chat window dispatcher: runs one
-  of five state handlers picked by the chat object''s state byte, then calls the common follow-up update.'
+summary: 'Proposed name: chatbox_dispatchStateHandler_802728C. Battle chat window dispatcher: runs one of five state
+  handlers picked by the chat object''s state byte, then calls the common follow-up update.'
 interface: 'void sub_802728C(void);
 
   // r5 = chat window object pointer (in)
@@ -13,35 +13,33 @@ interface: 'void sub_802728C(void);
   // clobbers r0,r1,r2,r3,r6,r7,r8,r9,r10,r11,r12,lr; flags NZCV
 
   '
-details: "Reads self->0x40 into r4 as the \"work\" word handed to whichever state\nhandler is invoked,\
-  \ and self->0x02 as a single unsigned state byte used\ndirectly as a byte offset into the handler table\
-  \ at 0x080272A4. The\ntable holds five Thumb addresses (with the Thumb bit already set):\n  state 0x00\
-  \ -> battle_loadObjTableEntryAndSetState4_80272B8\n  state 0x04 -> sub_80272D0\n  state 0x08 -> chatbox_setState4IfFlag80Clear_8027320\n\
-  \  state 0x0C -> sub_8027332\n  state 0x10 -> sub_8027394\nThe picked function is invoked via a literal\
-  \ \"mov lr,pc / bx r1\" tail\ncall so the handlers run with r0 = state byte, r1 = handler address\n\
-  (left over from the table load), r4 = work word, r5 = self. After the\nstate handler returns, the function\
-  \ unconditionally calls\nsub_8029C08 (the common chat-window update) with whatever r5 the\nstate handler\
-  \ left behind, then pops r4 and returns, restoring the\ncaller's r4. r2/r3/r5/r6/r8-r12 are whatever\
-  \ the callees leave in\nthem. The state byte being a raw BYTE-offset index (not scaled by 4)\nmeans\
-  \ live values are only 0x00, 0x04, 0x08, 0x0C, 0x10 — any other\nbyte would bx out of the table and\
-  \ crash.\n"
+details: "Reads self->0x40 into r4 as the \"work\" word handed to whichever state\nhandler is invoked, and self->0x02\
+  \ as a single unsigned state byte used\ndirectly as a byte offset into the handler table at 0x080272A4. The\n\
+  table holds five Thumb addresses (with the Thumb bit already set):\n  state 0x00 -> battle_loadObjTableEntryAndSetState4_80272B8\n\
+  \  state 0x04 -> sub_80272D0\n  state 0x08 -> chatbox_setState4IfFlag80Clear_8027320\n  state 0x0C -> sub_8027332\n\
+  \  state 0x10 -> sub_8027394\nThe picked function is invoked via a literal \"mov lr,pc / bx r1\" tail\ncall so\
+  \ the handlers run with r0 = state byte, r1 = handler address\n(left over from the table load), r4 = work word,\
+  \ r5 = self. After the\nstate handler returns, the function unconditionally calls\nsub_8029C08 (the common chat-window\
+  \ update) with whatever r5 the\nstate handler left behind, then pops r4 and returns, restoring the\ncaller's r4.\
+  \ r2/r3/r5/r6/r8-r12 are whatever the callees leave in\nthem. The state byte being a raw BYTE-offset index (not\
+  \ scaled by 4)\nmeans live values are only 0x00, 0x04, 0x08, 0x0C, 0x10 — any other\nbyte would bx out of the\
+  \ table and crash.\n"
 evidence:
 - method: readable-c
   date: '2026-10-11'
-  detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351);
-    reviewed by Claude before the commit.
+  detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351); reviewed
+    by Claude before the commit.
   refs:
   - cport/src/game/asm03_0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c
-    sub_802728C
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c sub_802728C
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_802728C
 
     ./wf verify --function sub_802728C --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-225351-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261011-225351-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -62,19 +60,18 @@ evidence:
   reproduce: grep -l '^0802728c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads a state byte at offset 2 of the object and uses it as a byte offset into
-    a five-entry table of handler addresses. It calls the chosen handler, then always calls battleObject_chipSelectAnimTick_8029C08.
+  detail: The function reads a state byte at offset 2 of the object and uses it as a byte offset into a five-entry
+    table of handler addresses. It calls the chosen handler, then always calls battleObject_chipSelectAnimTick_8029C08.
   refs:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is custMenuMainMaybe_8026A88, which runs a one-frame state machine in
-    the same way. The handlers it selects are chat and tutorial steps, such as battle_tutorialRunScriptStep
-    and chatbox_setState4IfFlag80Clear_8027320.
+  detail: Its only listed caller is custMenuMainMaybe_8026A88, which runs a one-frame state machine in the same
+    way. The handlers it selects are chat and tutorial steps, such as battle_tutorialRunScriptStep and chatbox_setState4IfFlag80Clear_8027320.
   refs:
   - cport/src/game/asm03_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802728C|chatbox_dispatchStateHandler_802728C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802728C|chatbox_dispatchStateHandler_802728C' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
 changes:
 - date: '2026-10-11'
@@ -93,6 +90,10 @@ changes:
   what: rename sub_802728C -> chatbox_dispatchStateHandler_802728C
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9f503bf9
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0.c
 coverage:
 - battlesweep
@@ -128,8 +129,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eS20364C0'
   - 'r5: readable: chatbox_step(u32 self) in cport/src/game/asm03_0.c'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:28599ada079d02e0

@@ -2,23 +2,22 @@ name: chip_queueFourDigitGlyphTransfers_801EA34
 address: '0x0801EA34'
 kind: function
 status: confirmed
-summary: 'Proposed name: chip_queueFourDigitGlyphTransfers_801EA34. Queues four pairs of 0x20-byte GFX
-  transfers (a base chunk and a +0x20 chunk to destination+0x80), stepping the destination back by 0x20
-  each time and indexing the source table off_801FD90 by the low-to-high nibbles of r4.'
-interface: void sub_801EA34(u32 r1, u32 r4);  // r1 = current VRAM destination, r4 = packed nibble selector;
-  preserves r5, r6; clobbers nz,c,v and r0,r2,r3,r7,lr
-details: "Per nibble (0..3) of the input selector r4 (consumed via `and r4,#0xf` then `lsr r4,#4`):\n\
-  \  1. Looks up a source pointer in the table at off_801EA74 (= off_801FD90) using\n     (nibble * 4)\
-  \ as the index; the entry is a 32-bit pointer to a graphics source.\n  2. Queues an 8-word aligned transfer\
-  \ of 0x20 bytes from that source to the current\n     destination (r1) via QueueEightWordAlignedGFXTransfer.\n\
-  \  3. Queues a second 0x20-byte transfer from source+0x20 to destination+0x80.\n  4. Decrements the\
-  \ destination by 0x20 (one 8-byte tile) so the next pair lands one\n     tile lower in VRAM.\nNet effect:\
-  \ four 2-chunk \"tile slots\" are queued, each occupying a 0x20-byte\ndestination stride, with the chunks\
-  \ laid out as [src+0x00 -> dest] then\n[src+0x20 -> dest+0x80]. This looks like a tile loader for animation\
-  \ frames where\nthe per-frame source is selected by a packed nibble field and VRAM is filled\nfrom high\
-  \ to low. The function preserves r5/r6 (likely a return value and a caller's\nframe pointer) and otherwise\
-  \ freely clobbers the caller-saved set.\n\nRegister form, old prompt; queued for retype (the farm's\
-  \ prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
+summary: 'Proposed name: chip_queueFourDigitGlyphTransfers_801EA34. Queues four pairs of 0x20-byte GFX transfers
+  (a base chunk and a +0x20 chunk to destination+0x80), stepping the destination back by 0x20 each time and indexing
+  the source table off_801FD90 by the low-to-high nibbles of r4.'
+interface: void sub_801EA34(u32 r1, u32 r4);  // r1 = current VRAM destination, r4 = packed nibble selector; preserves
+  r5, r6; clobbers nz,c,v and r0,r2,r3,r7,lr
+details: "Per nibble (0..3) of the input selector r4 (consumed via `and r4,#0xf` then `lsr r4,#4`):\n  1. Looks\
+  \ up a source pointer in the table at off_801EA74 (= off_801FD90) using\n     (nibble * 4) as the index; the entry\
+  \ is a 32-bit pointer to a graphics source.\n  2. Queues an 8-word aligned transfer of 0x20 bytes from that source\
+  \ to the current\n     destination (r1) via QueueEightWordAlignedGFXTransfer.\n  3. Queues a second 0x20-byte\
+  \ transfer from source+0x20 to destination+0x80.\n  4. Decrements the destination by 0x20 (one 8-byte tile) so\
+  \ the next pair lands one\n     tile lower in VRAM.\nNet effect: four 2-chunk \"tile slots\" are queued, each\
+  \ occupying a 0x20-byte\ndestination stride, with the chunks laid out as [src+0x00 -> dest] then\n[src+0x20 ->\
+  \ dest+0x80]. This looks like a tile loader for animation frames where\nthe per-frame source is selected by a\
+  \ packed nibble field and VRAM is filled\nfrom high to low. The function preserves r5/r6 (likely a return value\
+  \ and a caller's\nframe pointer) and otherwise freely clobbers the caller-saved set.\n\nRegister form, old prompt;\
+  \ queued for retype (the farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -34,8 +33,8 @@ evidence:
   reproduce: './wf capture --function sub_801EA34
 
     ./wf verify --function sub_801EA34 --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    143 out of domain (verify run convert-20261011-223927-verify-1)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 143 out of
+    domain (verify run convert-20261011-223927-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -56,15 +55,15 @@ evidence:
   reproduce: grep -l '^0801ea34 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop runs four times. Each pass takes the low nibble of r4, looks up a glyph pointer in
-    a table at off_801FD90, and queues two 0x20-byte transfers, one at the destination and one at destination+0x80.
-    Then it moves the destination back by 0x20 and shifts r4 right by 4.
+  detail: The loop runs four times. Each pass takes the low nibble of r4, looks up a glyph pointer in a table at
+    off_801FD90, and queues two 0x20-byte transfers, one at the destination and one at destination+0x80. Then it
+    moves the destination back by 0x20 and shifts r4 right by 4.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chip_renderListEntry calls this function, and chip_renderListEntry is described as building
-    the line with numeric code digits for a chip entry. That matches a digit-by-digit number draw.
+  detail: chip_renderListEntry calls this function, and chip_renderListEntry is described as building the line with
+    numeric code digits for a chip entry. That matches a digit-by-digit number draw.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EA34|chip_queueFourDigitGlyphTransfers_801EA34'
@@ -91,18 +90,22 @@ changes:
   what: rename sub_801EA34 -> chip_queueFourDigitGlyphTransfers_801EA34
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9f503bf9
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - chips
 - story9
 open_questions:
 - Which VRAM region / object window r1 points to (kept opaque here; caller-controlled).
-- The semantics of the nibble index into off_801FD90 — likely a per-direction or per-frame graphics variant
-  selector, but the table itself is not examined.
-- Whether the destination is expected to start already aligned so the final "sub r1,#0x20" lands on a
-  0x20 boundary as intended.
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- The semantics of the nibble index into off_801FD90 — likely a per-direction or per-frame graphics variant selector,
+  but the table itself is not examined.
+- Whether the destination is expected to start already aligned so the final "sub r1,#0x20" lands on a 0x20 boundary
+  as intended.
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-223927
 - recomp 963ede1
@@ -126,8 +129,8 @@ signature:
   - 'r1: captures: 2 calls, vram 0x6017060'
   - 'r4: captures: 2 calls, int 0xaaaa20'
   - 'model minimax/MiniMax-M3: upper and lower agree on r1 r4'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:fb6529cc11ccec00
