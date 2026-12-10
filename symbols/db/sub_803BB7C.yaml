@@ -2,8 +2,8 @@ name: sub_803BB7C
 address: '0x0803BB7C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_setUseCounter_803BB7C. Stores a 32-bit value into the object at
-  offset 0x28 (R5), then returns.'
+summary: 'Proposed name: battleObject_setUseCounter_803BB7C. Stores a 32-bit value into the object at offset 0x28
+  (R5), then returns.'
 interface: void sub_803BB7C(uint32_t value, void *object);
 details: 'Thin setter wrapper: writes R0 into the 32-bit field at object+0x28 and returns to caller (R5 holds the
   object pointer across the call).
@@ -55,8 +55,8 @@ evidence:
     stores a fixed value there when it advances, so this setter is likely how those counters are written.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BB7C|battleObject_setUseCounter_803BB7C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BB7C|battleObject_setUseCounter_803BB7C' bn6f
+    | grep -v '// symdb:'
   result: '12 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-11'
@@ -66,6 +66,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:

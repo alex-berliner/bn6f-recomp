@@ -98,7 +98,7 @@ static void draw_panel(u32 column, u32 row, u32 art, u32 side) {
     if (art == ART_BLANK)
         ids = A_byte_800C08C;                                /* all-zero tile ids */
     else
-        ids = A_byte_86DFA98 + (art * 6 + variant * 3 + row - 1) * 0x20;
+        ids = A_battlePanelArtTileIds + (art * 6 + variant * 3 + row - 1) * 0x20;
 
     R0 = block_column(A_byte_800C0AA, column);
     R1 = block_row(row);
@@ -127,7 +127,7 @@ static void draw_panel_strip(u32 column, u32 row, u32 side) {
     R0 = block_column(A_byte_800C182, column);
     R1 = block_row(row);
     R2 = 2;
-    R3 = A_byte_86E0498 + ((side ^ field_flipped()) << 5);
+    R3 = A_battlePanelStripTilemap_86E0498 + ((side ^ field_flipped()) << 5);
     R4 = 5;
     R5 = 1;
     GUEST_CALL(CopyBackgroundTiles);

@@ -2,8 +2,8 @@ name: sub_80F85D4
 address: '0x080F85D4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_lookupDifficultyTierEntry_80F85D4. Thin wrapper that passes a hardcoded 4-entry
-  flag table (dword_80F85E4 = "0x10181E26") to sub_800FE28 and returns its result.'
+summary: 'Proposed name: ai_lookupDifficultyTierEntry_80F85D4. Thin wrapper that passes a hardcoded 4-entry flag
+  table (dword_80F85E4 = "0x10181E26") to sub_800FE28 and returns its result.'
 interface: u32 sub_80F85D4(u32 r5 /* forwarded to sub_800FE28 */); returns r0 of sub_800FE28
 details: 'Nothing but a trampoline: pushes lr, loads r0 with the address of the constant dword
 
@@ -60,18 +60,18 @@ evidence:
   reproduce: grep -l '^080f85d4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It is a trampoline that loads a fixed 4-byte table address (0x10181E26) into r0 and tail-calls
-    sub_800FE28, returning that result unchanged.
+  detail: It is a trampoline that loads a fixed 4-byte table address (0x10181E26) into r0 and tail-calls sub_800FE28,
+    returning that result unchanged.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its caller battle_aiEnemyAiActionHandler_80F8448 chooses an attack script based on HP ratios
-    and difficulty tier, and sub_800FE28 is described as a lookup into the AI difficulty tier table.
+  detail: Its caller battle_aiEnemyAiActionHandler_80F8448 chooses an attack script based on HP ratios and difficulty
+    tier, and sub_800FE28 is described as a lookup into the AI difficulty tier table.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F85D4|ai_lookupDifficultyTierEntry_80F85D4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F85D4|ai_lookupDifficultyTierEntry_80F85D4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-20'
@@ -81,6 +81,10 @@ changes:
 - date: '2026-10-20'
   what: doc comment (symdb block) at the definition
   where: bn6f d0391176
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

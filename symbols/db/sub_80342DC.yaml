@@ -2,8 +2,8 @@ name: sub_80342DC
 address: '0x080342DC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ho_jackIn_setStepPhase4_80342DC. Sets a state byte pointed to by r5 to 4, likely
-  advancing a state machine to its fourth phase.'
+summary: 'Proposed name: ho_jackIn_setStepPhase4_80342DC. Sets a state byte pointed to by r5 to 4, likely advancing
+  a state machine to its fourth phase.'
 interface: void sub_80342DC(u8* state /* r5 */) -> returns r0 = 4 with NZ flags set
 details: Trivial helper that stores the constant 4 into the byte at [r5] and returns r0 = 4 with the NZ flags reflecting
   the nonzero value. The structure at r5 is unknown; the value 4 is presumably a phase/step/state identifier consumed
@@ -46,18 +46,18 @@ evidence:
   reproduce: grep -l '^080342dc ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function stores the constant 4 into the byte at [r5] and returns r0 = 4 with nonzero flags,
-    with no other work.
+  detail: The function stores the constant 4 into the byte at [r5] and returns r0 = 4 with nonzero flags, with no
+    other work.
   refs:
   - cport/src/game/asm03_1_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ho_jackIn_80341B6 is the jack-in cutscene step dispatcher that reads a step byte to choose a
-    handler, so this helper most likely advances that step to phase 4.
+  detail: ho_jackIn_80341B6 is the jack-in cutscene step dispatcher that reads a step byte to choose a handler,
+    so this helper most likely advances that step to phase 4.
   refs:
   - cport/src/game/asm03_1_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80342DC|ho_jackIn_setStepPhase4_80342DC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80342DC|ho_jackIn_setStepPhase4_80342DC' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_0.s'
 changes:
 - date: '2026-10-08'
@@ -69,9 +69,14 @@ changes:
   where: bn6f 93f7a6ff
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm03_1_0.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm03_1_0.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_0.c
 coverage:
 - maps

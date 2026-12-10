@@ -2,37 +2,37 @@ name: sub_808A054
 address: '0x0808A054'
 kind: function
 status: probable
-summary: 'Proposed name: cutsceneObject_aimAtOWPlayer_808A054. Aims a cutscene object at the overworld
-  player, storing the heading and distance and playing a sound.'
+summary: 'Proposed name: cutsceneObject_aimAtOWPlayer_808A054. Aims a cutscene object at the overworld player, storing
+  the heading and distance and playing a sound.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat23.c, installed by recomp f8202096; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat23.c, installed by recomp f8202096; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat23.c
   reproduce: git log -1 --format=%h -S'Next sub_808A054(' -- cport/src/game
   result: f8202096
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The jump table off_808A048 lists this routine as one of three handlers for a cutscene object,
-    so it is a state handler for that object type.
+  detail: The jump table off_808A048 lists this routine as one of three handlers for a cutscene object, so it is
+    a state handler for that object type.
   refs:
   - cport/src/game/dat23.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808A054|cutsceneObject_aimAtOWPlayer_808A054'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808A054|cutsceneObject_aimAtOWPlayer_808A054' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the player position, subtracts the origin object position at +0x0C and +0x10, computes
-    an angle and a distance, stores them in the state block at +0x01 and +0x18, plays effect 0x19C, and
-    sets the state flag at +0x00 to 1.
+  detail: It reads the player position, subtracts the origin object position at +0x0C and +0x10, computes an angle
+    and a distance, stores them in the state block at +0x01 and +0x18, plays effect 0x19C, and sets the state flag
+    at +0x00 to 1.
   refs:
   - cport/src/game/dat23.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callees ReadOWPlayerObjectCoords, calcAngle_800117C and calc_hypotFixed12 are generic position
-    and vector helpers, which fits an aim calculation.
+  detail: The callees ReadOWPlayerObjectCoords, calcAngle_800117C and calc_hypotFixed12 are generic position and
+    vector helpers, which fits an aim calculation.
   refs:
   - cport/src/game/dat23.c
 readable_c: cport/src/game/dat23.c
@@ -40,3 +40,8 @@ open_questions:
 - The exact cutscene that uses this aim step is not identified in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

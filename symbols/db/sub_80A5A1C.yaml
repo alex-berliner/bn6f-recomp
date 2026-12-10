@@ -2,9 +2,9 @@ name: sub_80A5A1C
 address: '0x080A5A1C'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_restoreSavedPosAndFacePlayer_80A5A1C. Copies a stored position triple
-  into a battle object''s position fields (current and target), then turns the object''s navi sprite to
-  face the same direction as the overworld player.'
+summary: 'Proposed name: battleObject_restoreSavedPosAndFacePlayer_80A5A1C. Copies a stored position triple into
+  a battle object''s position fields (current and target), then turns the object''s navi sprite to face the same
+  direction as the overworld player.'
 interface: (r5 = battle object) -> r0 = direction octant from the final anim call; no meaningful return
 details: Reads three words at byte_2000EC0+0xC8 (= dword_2000F88) and writes them twice into the object at r5+0xC..0x14
   and r5+0x24..0x2C, i.e. two parallel X/Y/Z slots (likely current and destination position). It then calls ReadOWPlayerObjectCoords
@@ -33,8 +33,8 @@ evidence:
     proposal broke the naming style)'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its caller battleObject_initPlayerBeastOutShrine_80A57D0 initializes the player battle object
-    of a Beast-Out shrine, which fits restoring and orienting that object.
+  detail: Its caller battleObject_initPlayerBeastOutShrine_80A57D0 initializes the player battle object of a Beast-Out
+    shrine, which fits restoring and orienting that object.
   refs:
   - cport/src/game/asm29.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5A1C|battleObject_restoreSavedPosAndFacePlayer_80A5A1C'
@@ -42,8 +42,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It copies three saved words from byte_2000EC0 plus 0xC8 into the object's position fields at
-    +0xC to +0x14 and +0x24 to +0x2C. It then calls ReadOWPlayerObjectCoords, takes the octant from battle_calcAngleOctant_800118A,
+  detail: It copies three saved words from byte_2000EC0 plus 0xC8 into the object's position fields at +0xC to +0x14
+    and +0x24 to +0x2C. It then calls ReadOWPlayerObjectCoords, takes the octant from battle_calcAngleOctant_800118A,
     and passes it to loc_80A598C.
   refs:
   - cport/src/game/asm29.c
@@ -58,4 +58,8 @@ changes:
 - date: '2026-10-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 960a2fd2
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py

@@ -1,0 +1,40 @@
+name: scenarioStatePtrRef_8083D74
+address: '0x08083D74'
+kind: data
+status: probable
+summary: 'Proposed name: scenarioStatePtrRef_8083D74. Literal pool word holding the address of scenarioStateBlockPtr_8083C38,
+  the pointer to the scenario state block.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The word is a single pointer to scenarioStateBlockPtr_8083C38.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(off_8083D74|scenarioStatePtrRef_8083D74)::' bn6f/data/dat21.s
+  result: 'definition and first lines: off_8083D74:: / .word scenarioStateBlockPtr_8083C38 / off_8083D78::
+    / .word 0x0000012C / '
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8083D34 and sub_8083D44 both load this word, then dereference the scenario state block to
+    read a value and a byte at offset 6.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8083D74|scenarioStatePtrRef_8083D74' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from sub_8083D34, sub_8083D44; line 1 is
+    the definition'
+open_questions:
+- The meaning of the state block fields read at offset 0 and offset 6 is not given in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename off_8083D74 -> scenarioStatePtrRef_8083D74
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- off_8083D74

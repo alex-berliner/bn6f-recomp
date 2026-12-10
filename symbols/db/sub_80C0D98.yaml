@@ -2,8 +2,8 @@ name: sub_80C0D98
 address: '0x080C0D98'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnDimmingCollisionRegion_80C0D98. Spawns a dimming (type 3) collision
-  region attached to the battle object, using its damage/stamina damage counter as the region index.'
+summary: 'Proposed name: battleObject_spawnDimmingCollisionRegion_80C0D98. Spawns a dimming (type 3) collision region
+  attached to the battle object, using its damage/stamina damage counter as the region index.'
 interface: void sub_80C0D98(r0 baseX, r1 baseY, r5 battleObject); preserves r5; clobbers r0-r4,r6-r7,lr,nzcv
 details: "Thin wrapper that hard-codes parameters for a \"dimming\" collision region and delegates\nto object_spawnDimmingCollisionRegion.\n\
   - r2 = 0 (Z coordinate of the region)\n- r3 = 0x14 << 16 (world Y offset 0x140000, i.e. 0x14.0 cells down from\
@@ -52,14 +52,14 @@ evidence:
   reproduce: grep -l '^080c0d98 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function sets fixed parameters (Z 0, Y offset 0x140000, a sprite attribute value, and type
-    3) and passes the object's DamageAndStaminaDamageCounterDisabler field, then calls object_spawnDimmingCollisionRegion.
+  detail: The function sets fixed parameters (Z 0, Y offset 0x140000, a sprite attribute value, and type 3) and
+    passes the object's DamageAndStaminaDamageCounterDisabler field, then calls object_spawnDimmingCollisionRegion.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is sub_80C0A90, and the callee name states that it spawns a collision
-    region object, which matches the wrapper's purpose.
+  detail: The only listed caller is sub_80C0A90, and the callee name states that it spawns a collision region object,
+    which matches the wrapper's purpose.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0D98|battleObject_spawnDimmingCollisionRegion_80C0D98'
@@ -73,6 +73,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:

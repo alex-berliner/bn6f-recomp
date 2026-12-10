@@ -2,29 +2,31 @@ name: dword_8156FE8
 address: '0x08156FE8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEffectGfxRecordB_8156FE8. A second graphics setup record, same layout as
-  the neighbouring record, pointing to graphics data at byte_8166BB0.'
+summary: 'Proposed name: battleEffectGfxRecordB_8156FE8. A second graphics setup record, same layout as the neighbouring
+  record, pointing to graphics data at byte_8166BB0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label in its record table, and dword_81B8A80 stores it as a pointer
-    after a 0x800001 header word.
+  detail: byte_8155E8D lists this label in its record table, and dword_81B8A80 stores it as a pointer after a 0x800001
+    header word.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156FE8|battleEffectGfxRecordB_8156FE8'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8A80; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156FE8|battleEffectGfxRecordB_8156FE8' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8A80; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record has the same 0x3C08 and 0xFF00FF words as dword_8156FDC, but points to byte_8166BB0
-    instead.
+  detail: The record has the same 0x3C08 and 0xFF00FF words as dword_8156FDC, but points to byte_8166BB0 instead.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8156FE8|battleEffectGfxRecordB_8156FE8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8156FE8:: / .word 0x3C08 / .word byte_8166BB0 / .word 0xFF00FF
-    / byte_8156FF4::'
+  result: 'definition and first lines: dword_8156FE8:: / .word 0x3C08 / .word byte_8166BB0 / .word 0xFF00FF / byte_8156FF4::'
 open_questions:
 - Which graphics block byte_8166BB0 holds, and how it differs from the first graphics record, is not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

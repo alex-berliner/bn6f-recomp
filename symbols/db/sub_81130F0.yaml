@@ -2,8 +2,8 @@ name: sub_81130F0
 address: '0x081130F0'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_clearRelatedAndDispatchState_81130F0. Per-frame tick for a battle
-  object: runs an internal update (sub_8113114) then drives the battle object''s state machine (battleObjectStateDispatcher_8016CE8).'
+summary: 'Proposed name: battleObject_clearRelatedAndDispatchState_81130F0. Per-frame tick for a battle object:
+  runs an internal update (sub_8113114) then drives the battle object''s state machine (battleObjectStateDispatcher_8016CE8).'
 interface: void sub_81130F0(void);  // uses r4, r5, r10, lr in; clobbers r0-r12, nzcv
 details: '
 
@@ -45,15 +45,15 @@ evidence:
   reproduce: grep -l '^081130f0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls sub_8113114 and then battleObjectStateDispatcher_8016CE8 with the same argument
-    registers, then returns. It is a thin two-call wrapper with no other logic.
+  detail: The function calls sub_8113114 and then battleObjectStateDispatcher_8016CE8 with the same argument registers,
+    then returns. It is a thin two-call wrapper with no other logic.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The state dispatcher reads the object's state byte and jumps to one of three per-state handlers.
-    Its only caller is ai_8113038, which advances the attack state each frame, so this wrapper runs the
-    state step for that frame.
+  detail: The state dispatcher reads the object's state byte and jumps to one of three per-state handlers. Its only
+    caller is ai_8113038, which advances the attack state each frame, so this wrapper runs the state step for that
+    frame.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81130F0|battleObject_clearRelatedAndDispatchState_81130F0'
@@ -67,6 +67,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:

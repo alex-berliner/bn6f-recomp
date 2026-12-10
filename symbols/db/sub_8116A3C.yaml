@@ -2,21 +2,21 @@ name: sub_8116A3C
 address: '0x08116A3C'
 kind: function
 status: probable
-summary: 'Proposed name: sprite_clearScaleCounterAndReturn_8116A3C. Clears a sprite''s scale counter by
-  tail-calling the sprite helper, then returns to the caller.'
+summary: 'Proposed name: sprite_clearScaleCounterAndReturn_8116A3C. Clears a sprite''s scale counter by tail-calling
+  the sprite helper, then returns to the caller.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d5; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d5; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm32.c
   reproduce: git log -1 --format=%h -S'Next sub_8116A3C(' -- cport/src/game
   result: 21a582d5
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine is only push lr, bl to sprite_clearScaleCounterAndMakeUnscalable_804668A, pop pc.
-    It does no work of its own, so its purpose is the callee's purpose.
+  detail: The routine is only push lr, bl to sprite_clearScaleCounterAndMakeUnscalable_804668A, pop pc. It does
+    no work of its own, so its purpose is the callee's purpose.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
@@ -33,3 +33,8 @@ open_questions:
 - The exact game event that triggers the scale reset is not shown in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

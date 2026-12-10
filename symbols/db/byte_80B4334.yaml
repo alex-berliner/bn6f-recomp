@@ -2,28 +2,32 @@ name: byte_80B4334
 address: '0x080B4334'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateStateEntry_80B4334. Fifth 68 byte entry of the battle terminate
-  state table, with the same header layout and a pointer to its own sub-block.'
+summary: 'Proposed name: battleTerminateStateEntry_80B4334. Fifth 68 byte entry of the battle terminate state table,
+  with the same header layout and a pointer to its own sub-block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: off_80B41E4 lists this block as its fifth .word entry in the pointer table.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4334|battleTerminateStateEntry_80B4334'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4334|battleTerminateStateEntry_80B4334' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B41E4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block returns to the zero first byte pattern of the first and second entries, with the same
-    68 byte repeating structure.
+  detail: The block returns to the zero first byte pattern of the first and second entries, with the same 68 byte
+    repeating structure.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B4334|battleTerminateStateEntry_80B4334)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B4334:: / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
-    0xE2, 0x49 / .byte 0x0 / .word byte_80B478D / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
-    0x49'
+  result: 'definition and first lines: byte_80B4334:: / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49 / .byte 0x0 / .word byte_80B478D / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2, 0x49'
 open_questions:
 - The role of this entry among the battle terminate states is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

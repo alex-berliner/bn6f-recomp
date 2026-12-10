@@ -2,9 +2,9 @@ name: sub_812068C
 address: '0x0812068C'
 kind: function
 status: confirmed
-summary: 'Proposed name: sprite_queueTwoSpritePairs_812068C. Searches a row-based lookup table for a packed
-  position, fires a handler (with the row index bumped by 0x16) when a hit is found, then re-searches
-  with the hit''s index shifted down by 8.'
+summary: 'Proposed name: sprite_queueTwoSpritePairs_812068C. Searches a row-based lookup table for a packed position,
+  fires a handler (with the row index bumped by 0x16) when a hit is found, then re-searches with the hit''s index
+  shifted down by 8.'
 interface: int sub_812068C(int value, int row, int arg2, int arg3) — returns whatever sub_81205C0 leaves in r0 on
   the second call; NZCV flags come from that same final call; r4-r7 preserved.
 details: 'Wraps two calls to sub_81205C0, which is queried as (value, row, arg2, 1) and returns a packed 32-bit
@@ -59,14 +59,14 @@ evidence:
     helper for menu graphics.
   refs:
   - cport/src/game/asm32_811CAEC.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812068C|sprite_queueTwoSpritePairs_812068C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812068C|sprite_queueTwoSpritePairs_812068C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls sprite_queueTwoOamEntries_81205C0 twice, once for the first graphic at the given position
-    and once for the second graphic with the upper halfword moved by 8. A non-negative result triggers
-    one extra call to sprite_queueOamEntryThunk_802FE28 with tile offset 0x16.
+  detail: It calls sprite_queueTwoOamEntries_81205C0 twice, once for the first graphic at the given position and
+    once for the second graphic with the upper halfword moved by 8. A non-negative result triggers one extra call
+    to sprite_queueOamEntryThunk_802FE28 with tile offset 0x16.
   refs:
   - cport/src/game/asm32_811CAEC.c
 changes:
@@ -81,6 +81,10 @@ changes:
 - date: '2026-10-14'
   what: doc comment (symdb block) at the definition
   where: bn6f 9c862a66
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_811CAEC.c
 coverage:

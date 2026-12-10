@@ -2,30 +2,34 @@ name: byte_81BF510
 address: '0x081BF510'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleBackdropEffectData_81BF510. Data block that a battle effect table loads
-  alongside its parameter block, probably for a background or backdrop effect.'
+summary: 'Proposed name: battleBackdropEffectData_81BF510. Data block that a battle effect table loads alongside
+  its parameter block, probably for a background or backdrop effect.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8156711 references this label twice, each time as a pointer in an entry with a fixed byte
-    parameter block. It is used as the same kind of asset in both entries.
+  detail: byte_8156711 references this label twice, each time as a pointer in an entry with a fixed byte parameter
+    block. It is used as the same kind of asset in both entries.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BF510|battleBackdropEffectData_81BF510'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BF510|battleBackdropEffectData_81BF510' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156711; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The start of the data has many repeated zero and 0x80 runs and smooth value ramps, which suggests
-    tile or palette-like data rather than code.
+  detail: The start of the data has many repeated zero and 0x80 runs and smooth value ramps, which suggests tile
+    or palette-like data rather than code.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81BF510|battleBackdropEffectData_81BF510)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BF510:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0,'
+  result: 'definition and first lines: byte_81BF510:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
 open_questions:
 - Whether this is a background, backdrop or palette asset, and which effect uses it.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,28 +2,32 @@ name: byte_812DAC4
 address: '0x0812DAC4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: submenuInitEntryRecordB_812DAC4. Second of the submenu entry record pair, used
-  when the flag selects the alternative path with r1 set to 0.'
+summary: 'Proposed name: submenuInitEntryRecordB_812DAC4. Second of the submenu entry record pair, used when the
+  flag selects the alternative path with r1 set to 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'sub_812EB92 loads this address through off_812EBB4 with mov r1, #0 and mov r2, #0x3c before
-    pushing r1 and r2, so it is the other half of the same selection.'
+  detail: 'sub_812EB92 loads this address through off_812EBB4 with mov r1, #0 and mov r2, #0x3c before pushing r1
+    and r2, so it is the other half of the same selection.'
   refs:
   - bn6f/data/dat34.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812DAC4|submenuInitEntryRecordB_812DAC4'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s; referenced from sub_812EB92; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812DAC4|submenuInitEntryRecordB_812DAC4' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s; referenced from sub_812EB92; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The record is 0x27, 0x00, 0x01 with 0xFF padding, the same 8-byte layout as byte_812DABC.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -A8 -E '^(byte_812DAC4|submenuInitEntryRecordB_812DAC4)::' bn6f/data/dat34.s
-  result: 'definition and first lines: byte_812DAC4:: / .byte 0x27, 0x0, 0x1, 0xFF, 0xFF, 0xFF, 0xFF,
-    0xFF / byte_812DACC:: / .byte 0x27, 0x1, 0x1, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF / byte_812DAD4::'
+  result: 'definition and first lines: byte_812DAC4:: / .byte 0x27, 0x0, 0x1, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF / byte_812DACC::
+    / .byte 0x27, 0x1, 0x1, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF / byte_812DAD4::'
 open_questions:
 - The exact role of the second and third bytes is not shown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

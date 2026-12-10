@@ -2,8 +2,8 @@ name: sub_802C348
 address: '0x0802C348'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_resetChipSelectStateByte_802C348. Zeroes a single state byte at offset
-  5 of a struct passed in r5 and returns 0 with flags set.'
+summary: 'Proposed name: battle_resetChipSelectStateByte_802C348. Zeroes a single state byte at offset 5 of a struct
+  passed in r5 and returns 0 with flags set.'
 interface: void sub_802C348(void* r5); // clears *(u8*)(r5+5); returns r0 = 0 with NZ flags set
 details: 'Three-instruction helper: writes 0 to the byte at offset 5 of the structure whose pointer arrives in r5,
   then returns. The final "mov r0,#0" doubles as the return value (always 0) and sets the NZ flags, which callers
@@ -47,8 +47,8 @@ evidence:
   reproduce: grep -l '^0802c348 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller, battle_initChipSelect_802BD60, initializes the chip-select and custom
-    screen state, so a reset of a state byte fits that setup step.
+  detail: Its only listed caller, battle_initChipSelect_802BD60, initializes the chip-select and custom screen state,
+    so a reset of a state byte fits that setup step.
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802C348|battle_resetChipSelectStateByte_802C348'
@@ -56,8 +56,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function stores zero to offset 5 of the structure pointed to by r5 and returns zero with
-    the flags set. It does nothing else.
+  detail: The function stores zero to offset 5 of the structure pointed to by r5 and returns zero with the flags
+    set. It does nothing else.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 changes:
@@ -70,9 +70,14 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_0_80299B6.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_0_80299B6.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0_80299B6.c
 coverage:
 - battles1

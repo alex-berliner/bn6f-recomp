@@ -2,8 +2,8 @@ name: sub_80E1B3C
 address: '0x080E1B3C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_setStateIfNonNull_80E1B3C. Sets the calling object''s state field
-  (offset +8) to 8 if the object pointer is non-null; otherwise a no-op tail return.'
+summary: 'Proposed name: battleObject_setStateIfNonNull_80E1B3C. Sets the calling object''s state field (offset
+  +8) to 8 if the object pointer is non-null; otherwise a no-op tail return.'
 interface: void sub_80E1B3C(void *r0_obj, lr); clobbers r1; NZ from tst r0,r0
 details: 'Thin "write-the-magic-8" setter guarded by a null check on the object pointer. Stores the immediate 8
   into `[r0 + 8]`, which in BN6 object structs is the typical `state` / sub-state slot used to drive per-object
@@ -48,18 +48,18 @@ evidence:
   reproduce: grep -l '^080e1b3c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Tests r0 for zero, returns early if it is null, and otherwise stores the immediate 8 into [r0
-    + 8]. It has no other side effects.
+  detail: Tests r0 for zero, returns early if it is null, and otherwise stores the immediate 8 into [r0 + 8]. It
+    has no other side effects.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_runObjects_80C8368 dispatches per-slot updates over the battle object slots, so this
-    small guarded setter is likely a state transition applied to a slot object.
+  detail: battle_runObjects_80C8368 dispatches per-slot updates over the battle object slots, so this small guarded
+    setter is likely a state transition applied to a slot object.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1B3C|battleObject_setStateIfNonNull_80E1B3C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1B3C|battleObject_setStateIfNonNull_80E1B3C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
@@ -69,6 +69,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80E0F02.c
 coverage:

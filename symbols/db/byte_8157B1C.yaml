@@ -2,30 +2,34 @@ name: byte_8157B1C
 address: '0x08157B1C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleCommandList_8157B1C. A 24-byte block of two command records, used as one
-  entry in a larger list.'
+summary: 'Proposed name: battleCommandList_8157B1C. A 24-byte block of two command records, used as one entry in
+  a larger list.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81564F5 references it between dword_8157B10 and byte_8157B34. dword_81BB780 points to it
-    with the header flag 0x800002, which suggests a count of two entries.
+  detail: byte_81564F5 references it between dword_8157B10 and byte_8157B34. dword_81BB780 points to it with the
+    header flag 0x800002, which suggests a count of two entries.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157B1C|battleCommandList_8157B1C' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81564F5, dword_81BB780; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157B1C|battleCommandList_8157B1C' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81564F5, dword_81BB780; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 24 bytes contain two 12-byte records that each start with 0x09 0x3C, matching the record
-    shape of byte_8157AEC and byte_8157AF8.
+  detail: The 24 bytes contain two 12-byte records that each start with 0x09 0x3C, matching the record shape of
+    byte_8157AEC and byte_8157AF8.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157B1C|battleCommandList_8157B1C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157B1C:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_8157B34:: / .byte 0x9,
-    0x3C, 0x0, 0x16, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0x'
+  result: 'definition and first lines: byte_8157B1C:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_8157B34:: / .byte 0x9, 0x3C, 0x0, 0x16,
+    0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0x'
 open_questions:
 - Why the header flag is 0x800002 and what the two records do together is not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

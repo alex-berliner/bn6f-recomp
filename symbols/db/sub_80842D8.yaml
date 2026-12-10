@@ -2,28 +2,28 @@ name: sub_80842D8
 address: '0x080842D8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_loadKindTableValues_80842D8. Loads two per-kind values for an object
-  from the byte tables, choosing the table row from the object kind and the toolkit state variant.'
+summary: 'Proposed name: battleObject_loadKindTableValues_80842D8. Loads two per-kind values for an object from
+  the byte tables, choosing the table row from the object kind and the toolkit state variant.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat21.c
   reproduce: git log -1 --format=%h -S'Next sub_80842D8(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the object kind at +4 and a variant byte from the state struct at toolkit+0x3C,
-    adds 6 or 15 to the row for variants 1 and other, then writes byte_8140A74 and byte_8140A8C values
-    into object +0x14, +0x16 and +0xB.
+  detail: The function reads the object kind at +4 and a variant byte from the state struct at toolkit+0x3C, adds
+    6 or 15 to the row for variants 1 and other, then writes byte_8140A74 and byte_8140A8C values into object +0x14,
+    +0x16 and +0xB.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is loc_8083E18, which gives no description, so the game-level purpose
-    is inferred from the table lookups alone.
+  detail: Its only listed caller is loc_8083E18, which gives no description, so the game-level purpose is inferred
+    from the table lookups alone.
   refs:
   - cport/src/game/dat21.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80842D8|battleObject_loadKindTableValues_80842D8'
@@ -34,3 +34,8 @@ open_questions:
 - What the two tables hold and which object type loc_8083E18 is setting up.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: sub_8117690
 address: '0x08117690'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchStateHandler_8117690. Dispatches to one of three THUMB handlers
-  based on a battle-context byte at offset 8.'
+summary: 'Proposed name: battleObject_dispatchStateHandler_8117690. Dispatches to one of three THUMB handlers based
+  on a battle-context byte at offset 8.'
 interface: u32 sub_8117690(u32 r5_battleCtx, u32 r10_in, u32 lr); // reads ctx[8]; clobbers r0,r1,r2,r3,r4,r6,r7,r8,r9,r12,lr;
   preserves nothing
 details: 'Thin jump-table dispatcher. Loads the table base (off_81176A4 -> table of three THUMB
@@ -59,16 +59,14 @@ evidence:
   reproduce: grep -l '^08117690 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads a three-entry table of THUMB handler pointers, indexes it with the byte at
-    [r5+8], and branches to the chosen entry with bx r0. This is a plain jump-table dispatch on a state
-    byte.
+  detail: The function loads a three-entry table of THUMB handler pointers, indexes it with the byte at [r5+8],
+    and branches to the chosen entry with bx r0. This is a plain jump-table dispatch on a state byte.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8046450 dispatches an entity to its per-state handler by indexing a table with the entity's
-    state field. It uses the same pattern, so this function is one of the per-state dispatchers in the
-    project.
+  detail: sub_8046450 dispatches an entity to its per-state handler by indexing a table with the entity's state
+    field. It uses the same pattern, so this function is one of the per-state dispatchers in the project.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117690|battleObject_dispatchStateHandler_8117690'
@@ -82,6 +80,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:

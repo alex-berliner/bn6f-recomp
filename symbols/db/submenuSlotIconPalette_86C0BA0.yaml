@@ -1,0 +1,48 @@
+name: submenuSlotIconPalette_86C0BA0
+address: '0x086C0BA0'
+kind: data
+status: probable
+summary: 'Proposed name: submenuSlotIconPalette_86C0BA0. Palette block for the icon of submenu slot 2,
+  one of four per-slot palette variants.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: submenu_queueSlotIcons indexes the four-entry table by slot, and this label is the third entry,
+    so it serves slot index 2.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C0BA0|submenuSlotIconPalette_86C0BA0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/data/dat38_60.s; referenced
+    from sub_811AE7C, submenu_queueSlotIcons; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_811AE7C reads this same table in order, matching the per-slot palette use.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 64-byte block has the same two-half palette layout, and its second half holds colour values
+    distinct from the other slots (for example 0x15 0x5F and 0x0D 0x3A).
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86C0BA0|submenuSlotIconPalette_86C0BA0)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86C0BA0:: / .byte 0x0, 0x0, 0x44, 0x7E, 0xE1, 0x71, 0x44,
+    0x5D, 0x7, 0x4 / .byte 0xC6, 0x18, 0x7F, 0x13, 0xDF, 0x9, 0x9D, 0x8, 0xBE, 0x / .byte 0xD4, 0x6A,
+    0x15, 0x5F, 0xD, 0x3A, 0xEE, 0x39, 0x4A, 0 / .byte 0x36, 0x6, 0x0, 0x0, 0x44, 0x7E, 0xE1, 0x71, 0x44,
+    0x5'
+open_questions:
+- The slot colour meaning and the in-game appearance are not visible in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_86C0BA0 -> submenuSlotIconPalette_86C0BA0
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_86C0BA0

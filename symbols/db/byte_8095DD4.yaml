@@ -2,29 +2,32 @@ name: byte_8095DD4
 address: '0x08095DD4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: cutsceneWarpParamBlock_8095DD4. Parameter block passed to a warp command during
-  a cutscene, holding a warp setting word followed by zeros.'
+summary: 'Proposed name: cutsceneWarpParamBlock_8095DD4. Parameter block passed to a warp command during a cutscene,
+  holding a warp setting word followed by zeros.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_8095D95 passes it as ptr3 to cs_warp_cmd_8038040_2, so it is data the warp command
-    reads.
+  detail: cutscenescript_8095D95 passes it as ptr3 to cs_warp_cmd_8038040_2, so it is data the warp command reads.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8095DD4|cutsceneWarpParamBlock_8095DD4'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8095D95; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8095DD4|cutsceneWarpParamBlock_8095DD4' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8095D95; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 16 bytes are one word 0x07000106 followed by three zero words, which looks like a small
-    parameter record.
+  detail: The 16 bytes are one word 0x07000106 followed by three zero words, which looks like a small parameter
+    record.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^(byte_8095DD4|cutsceneWarpParamBlock_8095DD4)::' bn6f/data/dat27.s
-  result: 'definition and first lines: byte_8095DD4:: / .word 0x07000106, 0x00000000, 0x00000000, 0x00000000
-    /  / ccs_8095DE4: / ccs_write_camera_field_03_14 ptr1=eOverworldNPCObject0_Coord'
+  result: 'definition and first lines: byte_8095DD4:: / .word 0x07000106, 0x00000000, 0x00000000, 0x00000000 /  /
+    ccs_8095DE4: / ccs_write_camera_field_03_14 ptr1=eOverworldNPCObject0_Coord'
 open_questions:
 - How the fields of the 0x07000106 word are split and what the warp target is.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

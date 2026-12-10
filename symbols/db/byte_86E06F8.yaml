@@ -2,30 +2,35 @@ name: byte_86E06F8
 address: '0x086E06F8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: panelPaletteAnimFrameA_86E06F8. One of three colour frames for the animated panel
-  tiles, copied into IWRAM each time its delay comes due.'
+summary: 'Proposed name: panelPaletteAnimFrameA_86E06F8. One of three colour frames for the animated panel tiles,
+  copied into IWRAM each time its delay comes due.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: stepPanelTileAnimations_800C192 cycles this label with byte_86E0718 and byte_86E0738, each paired
-    with a 0x10 count, and copies the due frame into IWRAM.
+  detail: stepPanelTileAnimations_800C192 cycles this label with byte_86E0718 and byte_86E0738, each paired with
+    a 0x10 count, and copies the due frame into IWRAM.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E06F8|panelPaletteAnimFrameA_86E06F8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E06F8|panelPaletteAnimFrameA_86E06F8' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/object.s, bn6f/data/dat38_85.s; referenced from stepPanelTileAnimations_800C192;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 32 bytes read as 16 little-endian 15-bit colour values. The three frames share all but their
-    last few colours, which step smoothly, which suggests palette animation rather than tile pixels.
+  detail: The 32 bytes read as 16 little-endian 15-bit colour values. The three frames share all but their last
+    few colours, which step smoothly, which suggests palette animation rather than tile pixels.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(byte_86E06F8|panelPaletteAnimFrameA_86E06F8)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: byte_86E06F8:: / .byte 0x0, 0x0, 0xC5, 0x7E, 0x23, 0x7E, 0xC1,
-    0x71, 0x40, 0x / .byte 0xE0, 0x4C, 0xC0, 0x3C, 0x5F, 0x47, 0xFC, 0x36, 0x78,  / .byte 0x14, 0x16,
-    0x6E, 0x1, 0xD9, 0x68, 0x75, 0x60, 0x30, 0 / .byte 0x2F, 0x54'
+  result: 'definition and first lines: byte_86E06F8:: / .byte 0x0, 0x0, 0xC5, 0x7E, 0x23, 0x7E, 0xC1, 0x71, 0x40,
+    0x / .byte 0xE0, 0x4C, 0xC0, 0x3C, 0x5F, 0x47, 0xFC, 0x36, 0x78,  / .byte 0x14, 0x16, 0x6E, 0x1, 0xD9, 0x68,
+    0x75, 0x60, 0x30, 0 / .byte 0x2F, 0x54'
 open_questions:
 - Whether the 0x10 count is a colour count or a frame count, and which palette bank the frames target.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

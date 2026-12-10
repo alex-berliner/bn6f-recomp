@@ -2,29 +2,34 @@ name: byte_8193C49
 address: '0x08193C48'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicTrackPattern_8193C49. Music sequence section of about 288 bytes that calls
-  its own pattern and a short phrase, ending in a return opcode.'
+summary: 'Proposed name: musicTrackPattern_8193C49. Music sequence section of about 288 bytes that calls its own
+  pattern and a short phrase, ending in a return opcode.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8193C49 calls itself through 0xB3 with word addresses pointing back to the start of the
-    label, and it calls byte_8193C06 as well. This is a looping track section.
+  detail: byte_8193C49 calls itself through 0xB3 with word addresses pointing back to the start of the label, and
+    it calls byte_8193C06 as well. This is a looping track section.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8193C49|musicTrackPattern_8193C49' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8193C49|musicTrackPattern_8193C49' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8193C49; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are note and duration values with 0xD2 to 0xD5 control bytes and end with 0xB4. The
-    layout matches a sequencer track written in note and call form.
+  detail: The bytes are note and duration values with 0xD2 to 0xD5 control bytes and end with 0xB4. The layout matches
+    a sequencer track written in note and call form.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8193C49|musicTrackPattern_8193C49)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8193C49:: / .byte 0xD2, 0x2A, 0x34, 0x8C, 0xD5, 0x2E, 0x48,
-    0xD5, 0x48 / .byte 0x64, 0x8C, 0xD2, 0x2A, 0x3C, 0x8C, 0x2A, 0x48, 0xD5 / .byte 0x47, 0x64, 0x8C,
-    0xD2, 0x2A, 0x34, 0x8C, 0x2A, 0x48 / .byte 0xD5, 0x37, 0x64, 0x8C, 0xB4, 0xD2, 0x2A, 0x34, 0x8C'
+  result: 'definition and first lines: byte_8193C49:: / .byte 0xD2, 0x2A, 0x34, 0x8C, 0xD5, 0x2E, 0x48, 0xD5, 0x48
+    / .byte 0x64, 0x8C, 0xD2, 0x2A, 0x3C, 0x8C, 0x2A, 0x48, 0xD5 / .byte 0x47, 0x64, 0x8C, 0xD2, 0x2A, 0x34, 0x8C,
+    0x2A, 0x48 / .byte 0xD5, 0x37, 0x64, 0x8C, 0xB4, 0xD2, 0x2A, 0x34, 0x8C'
 open_questions:
 - Which song this section belongs to and where it sits in the track order.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,31 +2,33 @@ name: byte_81AF02C
 address: '0x081AF02C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSpriteDeltaBlob_81AF02C. Block of signed sprite or animation delta values,
-  referenced from a battle asset load table.'
+summary: 'Proposed name: battleSpriteDeltaBlob_81AF02C. Block of signed sprite or animation delta values, referenced
+  from a battle asset load table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81569A5 uses this label as a word pointer in a fixed eight-byte record format (0xFF, 0x0,
-    flag bytes, 0x3C), the same shape as the other blobs in that table, so it is loaded as battle asset
-    data.
+  detail: byte_81569A5 uses this label as a word pointer in a fixed eight-byte record format (0xFF, 0x0, flag bytes,
+    0x3C), the same shape as the other blobs in that table, so it is loaded as battle asset data.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81AF02C|battleSpriteDeltaBlob_81AF02C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81AF02C|battleSpriteDeltaBlob_81AF02C' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81569A5; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The shown lines repeat 0x80 and 0x7F often, which suggests centred signed values such as deltas
-    or keyframes.
+  detail: The shown lines repeat 0x80 and 0x7F often, which suggests centred signed values such as deltas or keyframes.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81AF02C|battleSpriteDeltaBlob_81AF02C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81AF02C:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0,
-    0x1C, 0x0,  / .byte 0x2, 0x0, 0x0, 0x3F, 0x20, 0xDE, 0xEC, 0xCE, 0xA8, 0xA / .byte 0x3C, 0xE4, 0x98,
-    0x95, 0xCA, 0xEE, 0x13, 0x1D, 0x11,  / .byte 0x80, 0x80, 0x8A, 0xB8, 0xDC, 0x1A, 0x73, 0x7F, 0x7F, '
+  result: 'definition and first lines: byte_81AF02C:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0, 0x1C, 0x0,  /
+    .byte 0x2, 0x0, 0x0, 0x3F, 0x20, 0xDE, 0xEC, 0xCE, 0xA8, 0xA / .byte 0x3C, 0xE4, 0x98, 0x95, 0xCA, 0xEE, 0x13,
+    0x1D, 0x11,  / .byte 0x80, 0x80, 0x8A, 0xB8, 0xDC, 0x1A, 0x73, 0x7F, 0x7F, '
 open_questions:
-- Whether these values are animation keyframes, sprite offsets, or audio samples. The context does not
-  settle it.
+- Whether these values are animation keyframes, sprite offsets, or audio samples. The context does not settle it.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

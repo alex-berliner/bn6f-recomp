@@ -2,9 +2,9 @@ name: sub_8029F70
 address: '0x08029F70'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_isUnitActionAllowed_8029F70. Returns a yes/no battle condition that is
-  always true in battle mode 8, mode-dependent with veto checks (a battle-effects bit, event flag 163,
-  battle flag 0x40) in modes 0/0xA/0xB, and false in all other modes.'
+summary: 'Proposed name: battle_isUnitActionAllowed_8029F70. Returns a yes/no battle condition that is always true
+  in battle mode 8, mode-dependent with veto checks (a battle-effects bit, event flag 163, battle flag 0x40) in
+  modes 0/0xA/0xB, and false in all other modes.'
 interface: bool sub_8029F70(void* obj /* r5 */, ... /* r10 passed but unread */); out r0 = 1 if condition met else
   0; preserves r4, clobbers r1/r3/lr and NZCV via helper calls
 details: 'Reads the current battle mode via GetBattleMode. Mode 8 immediately yields "condition met". Modes 0, 0xA
@@ -55,24 +55,24 @@ evidence:
   reproduce: grep -l '^08029f70 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the battle mode and returns a yes or no value. Mode 8 always passes, modes
-    0, 0xA and 0xB run further checks, and every other mode returns 0.
+  detail: The function reads the battle mode and returns a yes or no value. Mode 8 always passes, modes 0, 0xA and
+    0xB run further checks, and every other mode returns 0.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It tests a battle effect bit, event flag 163, the battle flag 0x40, and the byte at offset 0x10
-    of the unit object passed in r5. Together these look like permission checks for an action.
+  detail: It tests a battle effect bit, event flag 163, the battle flag 0x40, and the byte at offset 0x10 of the
+    unit object passed in r5. Together these look like permission checks for an action.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is battle_initCustomScreen_8026840, so the exact action being gated is
-    not visible from the context.
+  detail: Its only listed caller is battle_initCustomScreen_8026840, so the exact action being gated is not visible
+    from the context.
   refs:
   - cport/src/game/asm03_0_80299B6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029F70|battle_isUnitActionAllowed_8029F70'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029F70|battle_isUnitActionAllowed_8029F70' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
 changes:
 - date: '2026-10-12'
@@ -82,6 +82,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0_80299B6.c
 coverage:

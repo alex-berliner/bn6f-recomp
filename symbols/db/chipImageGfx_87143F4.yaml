@@ -1,0 +1,42 @@
+name: chipImageGfx_87143F4
+address: '0x087143F4'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageGfx_87143F4. Pixel graphic for one chip icon image, read through the
+  chip_image_ptr field of the chip data table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ChipDataArr_8021DA8 uses this label as chip_image_ptr in two chip entries, each paired with
+    a chip_icon_ptr and a chip_palette_ptr, so it is the image part of a chip's graphics set.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87143F4|chipImageGfx_87143F4' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 1344 bytes are packed 4bpp pixel data that is mostly 0xCC with 0x7x and 0x9x nibbles in
+    some areas, with no palette or header, which fits a tile graphic.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_87143F4|chipImageGfx_87143F4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_87143F4:: / .byte 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC,
+    0xCC, 0xCC / .byte 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC / .byte 0xCC, 0xCC, 0xCC,
+    0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC / .byte 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC'
+open_questions:
+- The exact chip and the image dimensions are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_87143F4 -> chipImageGfx_87143F4
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_87143F4

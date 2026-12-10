@@ -2,9 +2,9 @@ name: sub_812B218
 address: '0x0812B218'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_allocNextEmotionSlot_812B218. Allocates a fresh entry from the resource
-  pool into the per-record slot at unk_20251A0[record->slot], tagging it 0x80000000, the first time that
-  slot is empty, and increments the slot counter byte on the record.'
+summary: 'Proposed name: battle_allocNextEmotionSlot_812B218. Allocates a fresh entry from the resource pool into
+  the per-record slot at unk_20251A0[record->slot], tagging it 0x80000000, the first time that slot is empty, and
+  increments the slot counter byte on the record.'
 interface: void sub_812B218(struct Record* r5 /* +0x1E = slot index */) /* preserves r4-r7; clobbers nz c v */
 details: 'Walks the slot index from byte +0x1E of the record at r5, scales it into
 
@@ -63,9 +63,9 @@ evidence:
   reproduce: grep -l '^0812b218 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads the slot index at +0x1E, loads the matching word from unk_20251A0, and returns
-    early if it is already nonzero. Otherwise it calls battle_initEmotionTableEntry_8046670, ORs the returned
-    handle with 0x80000000, stores it in the slot, and increments the index byte.
+  detail: The routine reads the slot index at +0x1E, loads the matching word from unk_20251A0, and returns early
+    if it is already nonzero. Otherwise it calls battle_initEmotionTableEntry_8046670, ORs the returned handle with
+    0x80000000, stores it in the slot, and increments the index byte.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
@@ -74,8 +74,8 @@ evidence:
     loops calling this routine once per slot. Both match a per-slot allocation step.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B218|battle_allocNextEmotionSlot_812B218'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B218|battle_allocNextEmotionSlot_812B218' bn6f
+    | grep -v '// symdb:'
   result: '10 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
@@ -85,6 +85,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

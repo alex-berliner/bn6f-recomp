@@ -1,0 +1,42 @@
+name: panelTileAnimFrame_86E04F8
+address: '0x086E04F8'
+kind: data
+status: probable
+summary: 'Proposed name: panelTileAnimFrame_86E04F8. One 32-byte animation frame of an animated battle
+  panel tile, copied into IWRAM when it is due.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: stepPanelTileAnimations_800C192 uses this block as the middle entry of a three-frame chain,
+    copying it with 0x10 counts alongside the frames at 0x4D8 and 0x518.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E04F8|panelTileAnimFrame_86E04F8' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/object.s, bn6f/data/dat38_85.s; referenced from stepPanelTileAnimations_800C192;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It is a 32-byte tile-sized block that differs from its neighbours only in the later bytes, which
+    fits successive frames of one tile animation.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(byte_86E04F8|panelTileAnimFrame_86E04F8)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: byte_86E04F8:: / .byte 0x0, 0x0, 0x3F, 0x32, 0x5F, 0x19, 0x1B,
+    0xD, 0x98, 0x4 / .byte 0x0, 0xCC, 0x8, 0x5F, 0x47, 0xFC, 0x36, 0x78, 0x1E, 0x / .byte 0x6E, 0x1, 0xD9,
+    0x68, 0x75, 0x60, 0x30, 0x54, 0x2F, 0 / byte_86E0518::'
+open_questions:
+- Whether the frame chain loops in a fixed order and how long each frame is held.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_86E04F8 -> panelTileAnimFrame_86E04F8
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_86E04F8

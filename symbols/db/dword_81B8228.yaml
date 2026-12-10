@@ -2,28 +2,32 @@ name: dword_81B8228
 address: '0x081B8228'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundBeep64Entry_81B8228. Sound table entry for the beep sound effect, holding
-  pointers to its sequence data.'
+summary: 'Proposed name: soundBeep64Entry_81B8228. Sound table entry for the beep sound effect, holding pointers
+  to its sequence data.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sound_MusicTable lists dword_81B8228 under the SOUND_BEEP_64 entry (0x320), so this is that
-    entry's record.
+  detail: sound_MusicTable lists dword_81B8228 under the SOUND_BEEP_64 entry (0x320), so this is that entry's record.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B8228|soundBeep64Entry_81B8228' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B8228|soundBeep64Entry_81B8228' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record holds a small header (0x01, 0x00, 0xFF, 0x00) followed by two word pointers, one
-    to byte_8156D24 and one to byte_81B8218.
+  detail: The record holds a small header (0x01, 0x00, 0xFF, 0x00) followed by two word pointers, one to byte_8156D24
+    and one to byte_81B8218.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81B8228|soundBeep64Entry_81B8228)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81B8228:: / .byte 0x01, 0x00, 0xFF, 0x00 / .word byte_8156D24
-    / .word byte_81B8218 / byte_81B8234::'
+  result: 'definition and first lines: dword_81B8228:: / .byte 0x01, 0x00, 0xFF, 0x00 / .word byte_8156D24 / .word
+    byte_81B8218 / byte_81B8234::'
 open_questions:
 - The meaning of the header bytes and of byte_8156D24 is not known from this context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

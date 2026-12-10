@@ -3,9 +3,9 @@ address: '0x080FDA62'
 kind: function
 previous_names: []
 status: probable
-summary: 'Proposed name: aiAttack_pickRandomPanelTarget_80FDA62. BlastMan panel picker: collects candidate
-  panels on the stack, rolls GetPositiveSignedRNG % count (svc 6) and decodes the chosen byte (x = low
-  3 bits, y = high nibble).'
+summary: 'Proposed name: aiAttack_pickRandomPanelTarget_80FDA62. BlastMan panel picker: collects candidate panels
+  on the stack, rolls GetPositiveSignedRNG % count (svc 6) and decodes the chosen byte (x = low 3 bits, y = high
+  nibble).'
 details: 'Body: loc_80FDA9C bl GetPositiveSignedRNG / mov r1,r6 / svc 6, then ldrb [sp+0xC, r1] with the lsr-4 /
   lsl-0x1d decode pair.'
 evidence:
@@ -16,12 +16,12 @@ evidence:
   result: the loc_80FDA9C roll+decode above
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FD158 is a BlastMan AI step that decides whether to attack, and this picker is the panel
-    selection it relies on for targeting.
+  detail: sub_80FD158 is a BlastMan AI step that decides whether to attack, and this picker is the panel selection
+    it relies on for targeting.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDA62|aiAttack_pickRandomPanelTarget_80FDA62'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDA62|aiAttack_pickRandomPanelTarget_80FDA62' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
@@ -32,8 +32,8 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It uses GetPositiveSignedRNG modulo the candidate count to choose one entry, then decodes that
-    byte into a column (high nibble) and row (low 3 bits).
+  detail: It uses GetPositiveSignedRNG modulo the candidate count to choose one entry, then decodes that byte into
+    a column (high nibble) and row (low 3 bits).
   refs:
   - cport/src/game/asm31_80EBE00.c
 refs:
@@ -65,4 +65,8 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f c60545b6
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py

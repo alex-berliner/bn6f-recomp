@@ -2,8 +2,8 @@ name: sub_800B8D8
 address: '0x0800B8D8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: entryTable_isKindMatch_800B8D8. Fetches a record pointer via sub_800BF5C and
-  reports (as a bool, plus flags) whether that record''s kind byte equals the index passed in r0.'
+summary: 'Proposed name: entryTable_isKindMatch_800B8D8. Fetches a record pointer via sub_800BF5C and reports (as
+  a bool, plus flags) whether that record''s kind byte equals the index passed in r0.'
 interface: 'bool sub_800B8D8(u32 index); // in: r0 = index; out: r0 = 1 if record kind == index else 0, r2 = index
   (clobbered), flags Z/C/V from CMP kind,index'
 details: 'A tiny predicate wrapper. It saves the incoming r0 (the index) by pushing it, calls sub_800BF5C to obtain
@@ -50,19 +50,18 @@ evidence:
   reproduce: grep -l '^0800b8d8 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls byte_203CF00_getEntryPtr_800BF5C with the index, reads the byte at offset
-    3 of the returned entry, and returns 1 only if that byte equals the index. It also sets the flags
-    from the comparison.
+  detail: The function calls byte_203CF00_getEntryPtr_800BF5C with the index, reads the byte at offset 3 of the
+    returned entry, and returns 1 only if that byte equals the index. It also sets the flags from the comparison.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both callers, object_timefreezeBegin and object_timefreezeEnd, work on time-freeze battle objects,
-    so the kind check is probably used to decide whether an entry is in the freeze state.
+  detail: Both callers, object_timefreezeBegin and object_timefreezeEnd, work on time-freeze battle objects, so
+    the kind check is probably used to decide whether an entry is in the freeze state.
   refs:
   - cport/src/game/object.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B8D8|entryTable_isKindMatch_800B8D8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B8D8|entryTable_isKindMatch_800B8D8' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/object.s'
 changes:
 - date: '2026-10-08'
@@ -74,9 +73,14 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_4.c to cport/src/game/object.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_4.c to cport/src/game/object.c by tools/layout.py (the regroup of
+    the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/object.c
 coverage:
 - battlesweep

@@ -2,23 +2,26 @@ name: _SetInterruptCallback
 address: '0x03005DD4'
 kind: function
 status: probable
-summary: Stores a handler pointer in the interrupt callback table, with interrupts paused during the write
-  so the table is not changed mid-dispatch.
+summary: Stores a handler pointer in the interrupt callback table, with interrupts paused during the write so the
+  table is not changed mid-dispatch.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function saves the current Interrupt Master Enable value, writes 0 to disable it, stores
-    the callback r1 at iInterruptCallbackTable plus r0, then restores the saved IME value. This is a standard
-    safe table update.
+  detail: The function saves the current Interrupt Master Enable value, writes 0 to disable it, stores the callback
+    r1 at iInterruptCallbackTable plus r0, then restores the saved IME value. This is a standard safe table update.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: init_installCommIntrHandlers calls it at startup to install the two communication (SIO) interrupt
-    handlers, so the table entries it writes are for the link or comm interrupts.
+  detail: init_installCommIntrHandlers calls it at startup to install the two communication (SIO) interrupt handlers,
+    so the table entries it writes are for the link or comm interrupts.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' '_SetInterruptCallback' bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/start.s'
 open_questions:
-- The header comment says the index is r0/4, but the code uses r0 directly as a byte offset, so callers
-  must pass an already scaled offset. Which interrupt slots are used beyond the two comm handlers is not
-  shown.
+- The header comment says the index is r0/4, but the code uses r0 directly as a byte offset, so callers must pass
+  an already scaled offset. Which interrupt slots are used beyond the two comm handlers is not shown.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

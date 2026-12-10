@@ -2,30 +2,34 @@ name: byte_8157AD4
 address: '0x08157AD4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEffectParamsD_8157AD4. Longer 24-byte parameter block made of two records,
-  the first matching the other parameter records and the second ending in a 0x27 0x2 pair.'
+summary: 'Proposed name: battleEffectParamsD_8157AD4. Longer 24-byte parameter block made of two records, the first
+  matching the other parameter records and the second ending in a 0x27 0x2 pair.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this block just before the entry at byte_8157AEC, and dword_81BB6D0 pairs
-    it with the 0x800001 header and chain entry byte_81BB6DC.
+  detail: byte_8155E8D lists this block just before the entry at byte_8157AEC, and dword_81BB6D0 pairs it with the
+    0x800001 header and chain entry byte_81BB6DC.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157AD4|battleEffectParamsD_8157AD4' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB6D0; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157AD4|battleEffectParamsD_8157AD4' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB6D0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is 24 bytes, twice the size of the other parameter records. Its second half starts
-    with 0x9, 0x3C and continues with 0x27 and 0x2, so it holds an extra sub-record.
+  detail: The block is 24 bytes, twice the size of the other parameter records. Its second half starts with 0x9,
+    0x3C and continues with 0x27 and 0x2, so it holds an extra sub-record.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157AD4|battleEffectParamsD_8157AD4)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157AD4:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / .byte 0x0, 0x27, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_8157AEC:: / .byte 0x9,
-    0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x1, 0x3, 0x0'
+  result: 'definition and first lines: byte_8157AD4:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / .byte 0x0, 0x27, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_8157AEC:: / .byte 0x9, 0x3C, 0x0, 0x0,
+    0x2, 0x0, 0x0, 0x0, 0x1, 0x3, 0x0'
 open_questions:
 - Why this block is twice as long, and what the 0x27 and 0x2 values control, is not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

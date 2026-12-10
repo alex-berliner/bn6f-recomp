@@ -2,28 +2,33 @@ name: dword_80A0234
 address: '0x080A0234'
 kind: data
 status: hypothesis
-summary: 'Proposed name: sceneRecordTableB_80A0234. Table of four-word entries, each an id followed by
-  two pointers, grouped with two other tables under off_80A00EC.'
+summary: 'Proposed name: sceneRecordTableB_80A0234. Table of four-word entries, each an id followed by two pointers,
+  grouped with two other tables under off_80A00EC.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80A00EC lists dword_80A0234 as its second entry, next to dword_80A0130 and dword_80A0338,
-    so it is one of several parallel record tables.
+  detail: off_80A00EC lists dword_80A0234 as its second entry, next to dword_80A0130 and dword_80A0338, so it is
+    one of several parallel record tables.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A0234|sceneRecordTableB_80A0234' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A0234|sceneRecordTableB_80A0234' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from off_80A00EC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Entries follow the pattern id 0x1508xxxx, 0x1509xxxx, 0x150Axxxx, 0x150Bxxxx, each with a pointer
-    to the small records byte_80A0268 through byte_80A028C, and the table ends with a zero word.
+  detail: Entries follow the pattern id 0x1508xxxx, 0x1509xxxx, 0x150Axxxx, 0x150Bxxxx, each with a pointer to the
+    small records byte_80A0268 through byte_80A028C, and the table ends with a zero word.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(dword_80A0234|sceneRecordTableB_80A0234)::' bn6f/data/dat28.s
-  result: 'definition and first lines: dword_80A0234:: / .word 0x15080001 / .word byte_80A0268 / .word
-    byte_80A0298 / .word 0x15090001'
+  result: 'definition and first lines: dword_80A0234:: / .word 0x15080001 / .word byte_80A0268 / .word byte_80A0298
+    / .word 0x15090001'
 open_questions:
 - What the ids 0x15080001 to 0x150B0005 select in the game is not shown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

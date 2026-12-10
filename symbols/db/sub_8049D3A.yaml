@@ -2,8 +2,8 @@ name: sub_8049D3A
 address: '0x08049D3A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_setEnableFlagByte_8049D3A. Likely flag setter: writes "enabled = 1" into
-  the byte_2001802 enable flag of a shared word_2001800 subsystem block.'
+summary: 'Proposed name: chatbox_setEnableFlagByte_8049D3A. Likely flag setter: writes "enabled = 1" into the byte_2001802
+  enable flag of a shared word_2001800 subsystem block.'
 interface: void sub_8049D3A(void); // r1 = 1 on return, r0 = &word_2001800
 details: 'Loads the global address of word_2001800 (EWRAM at "0x02001800") into r0, stores an immediate 1 into its
   byte at offset 2 (byte_2001802), then returns with r1 = 1. Effectively a one-shot "set enabled" toggle for whatever
@@ -48,18 +48,18 @@ evidence:
   reproduce: grep -l '^08049d3a ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Stores the immediate 1 into the byte at offset 2 of word_2001800 and returns with r1 = 1. It
-    is a one-shot flag write with no other logic.
+  detail: Stores the immediate 1 into the byte at offset 2 of word_2001800 and returns with r1 = 1. It is a one-shot
+    flag write with no other logic.
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is chatbox_closeFadeHandler_80499CE, a chatbox cleanup handler, so the
-    flag belongs to the chatbox state block.
+  detail: Its only listed caller is chatbox_closeFadeHandler_80499CE, a chatbox cleanup handler, so the flag belongs
+    to the chatbox state block.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D3A|chatbox_setEnableFlagByte_8049D3A'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D3A|chatbox_setEnableFlagByte_8049D3A' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-11'
@@ -69,6 +69,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_2.c
 coverage:

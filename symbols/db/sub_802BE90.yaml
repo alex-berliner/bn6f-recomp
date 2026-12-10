@@ -2,8 +2,8 @@ name: sub_802BE90
 address: '0x0802BE90'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_dispatchBattleObjectState_802BE90. Dispatches the battle object in r5
-  to the per-state handler chosen by [r5+2] via a four-entry jump table at off_802BEA4.'
+summary: 'Proposed name: battle_dispatchBattleObjectState_802BE90. Dispatches the battle object in r5 to the per-state
+  handler chosen by [r5+2] via a four-entry jump table at off_802BEA4.'
 interface: 'void dispatchBattleObjectState(u32 object /* r5 */);
 
   // passes through r2, r4, r6, r7, r10 to the handler unchanged;
@@ -54,8 +54,8 @@ evidence:
   reproduce: grep -l '^0802be90 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_chipSelectStep_802BDC0 is a chip-select state dispatcher that forwards to a handler by
-    state, and it calls this function to route the battle object to its state routine.
+  detail: battle_chipSelectStep_802BDC0 is a chip-select state dispatcher that forwards to a handler by state, and
+    it calls this function to route the battle object to its state routine.
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802BE90|battle_dispatchBattleObjectState_802BE90'
@@ -69,8 +69,8 @@ evidence:
   - cport/src/game/asm03_0_80299B6.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: One table entry is sub_802BEB4, which is itself a per-type dispatcher, so the table works as
-    a state-to-handler layer above the type layer.
+  detail: One table entry is sub_802BEB4, which is itself a per-type dispatcher, so the table works as a state-to-handler
+    layer above the type layer.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 changes:
@@ -81,6 +81,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0_80299B6.c
 coverage:

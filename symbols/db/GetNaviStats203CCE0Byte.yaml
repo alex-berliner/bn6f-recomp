@@ -2,21 +2,24 @@ name: GetNaviStats203CCE0Byte
 address: '0x08013884'
 kind: function
 status: probable
-summary: Reads one byte at a given offset from the navi stats block at 0x203CCE0, the PET side of the
-  navi stats.
+summary: Reads one byte at a given offset from the navi stats block at 0x203CCE0, the PET side of the navi stats.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Calls GetNaviStats203CCE0Addr with 0 in r0, then loads one byte with ldrb from base plus the
-    offset in r1 and returns it. It is a plain one-byte read helper.
+  detail: Calls GetNaviStats203CCE0Addr with 0 in r0, then loads one byte with ldrb from base plus the offset in
+    r1 and returns it. It is a plain one-byte read helper.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_getNaviStatsByte_800A540 reads a navi stats byte and chooses between the in-battle navi
-    block and the PET navi block based on a battle-effect flag. This helper covers the PET block at 0x203CCE0.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetNaviStats203CCE0Byte' bn6f | grep -v '//
-    symdb:'
+  detail: battle_getNaviStatsByte_800A540 reads a navi stats byte and chooses between the in-battle navi block and
+    the PET navi block based on a battle-effect flag. This helper covers the PET block at 0x203CCE0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetNaviStats203CCE0Byte' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
 open_questions:
 - Which in-battle block the caller uses instead, and what each offset means, are not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: sub_80C0912
 address: '0x080C0912'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_runCurPhase_80C0912. Battle-object phase dispatcher , looks up the
-  per-CurPhase handler in a jump table at off_80C0924 and tail-calls it.'
+summary: 'Proposed name: battleObject_runCurPhase_80C0912. Battle-object phase dispatcher , looks up the per-CurPhase
+  handler in a jump table at off_80C0924 and tail-calls it.'
 interface: void battleObject_runCurPhase_80C0912(u32 r2_arg, struct BattleObject* r5_obj); returns r5/r8/r9/r10/r11/r12
   from the handler; clobbers r0-r4,r6-r7, lr and flags nz c v.
 details: 'Reads the object''s CurPhase byte (oBattleObject_CurPhase), uses it to index a 5-entry
@@ -61,18 +61,18 @@ evidence:
   reproduce: grep -l '^080c0912 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads oBattleObject_CurPhase, uses it to index a five-entry table at off_80C0924, and calls
-    the chosen handler with the caller's r2 and the object in r5.
+  detail: Reads oBattleObject_CurPhase, uses it to index a five-entry table at off_80C0924, and calls the chosen
+    handler with the caller's r2 and the object in r5.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its handlers include a panel targeting step, a short intro delay, a jump-up animation, a bounce,
-    and an effect step, so it is the general per-phase dispatcher for battle object actions.
+  detail: Its handlers include a panel targeting step, a short intro delay, a jump-up animation, a bounce, and an
+    effect step, so it is the general per-phase dispatcher for battle object actions.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0912|battleObject_runCurPhase_80C0912'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0912|battleObject_runCurPhase_80C0912' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
@@ -87,6 +87,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:

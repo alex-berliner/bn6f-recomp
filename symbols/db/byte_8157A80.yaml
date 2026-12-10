@@ -2,30 +2,34 @@ name: byte_8157A80
 address: '0x08157A80'
 kind: data
 status: hypothesis
-summary: 'Proposed name: animParamRecordPair_8157A80. Two parameter records stored back to back, probably
-  a pair of steps in the same sequence.'
+summary: 'Proposed name: animParamRecordPair_8157A80. Two parameter records stored back to back, probably a pair
+  of steps in the same sequence.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D references it as one entry, and dword_81BB564 wraps it with flag 0x800002, which
-    differs from the 0x800001 used by the single records, so it is likely a two-record entry.
+  detail: byte_8155E8D references it as one entry, and dword_81BB564 wraps it with flag 0x800002, which differs
+    from the 0x800001 used by the single records, so it is likely a two-record entry.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157A80|animParamRecordPair_8157A80' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB564; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157A80|animParamRecordPair_8157A80' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB564; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 24 bytes contain two 12-byte blocks, each with the 0xC or 0x9 first byte and 0x3C second
-    byte seen in the single records.
+  detail: The 24 bytes contain two 12-byte blocks, each with the 0xC or 0x9 first byte and 0x3C second byte seen
+    in the single records.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157A80|animParamRecordPair_8157A80)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157A80:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / .byte 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_8157A98:: / .byte 0xC,
-    0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF'
+  result: 'definition and first lines: byte_8157A80:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / .byte 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_8157A98:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0xF'
 open_questions:
 - Why the flag is 0x800002 and what the two records each control is not known.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

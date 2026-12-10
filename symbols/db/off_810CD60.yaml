@@ -2,22 +2,26 @@ name: off_810CD60
 address: '0x0810CD60'
 kind: data
 status: probable
-summary: 'Proposed name: battleObjectAiStateTable_810CD60. Table of per-state update handlers for battle
-  objects, with one function pointer per AI state plus a short byte list.'
+summary: 'Proposed name: battleObjectAiStateTable_810CD60. Table of per-state update handlers for battle objects,
+  with one function pointer per AI state plus a short byte list.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_8108F74 is the per-frame update for virus and enemy battle objects and reads this table
-    as one of the four AI tables, indexed by the AI index times four. The entries are spawn animation,
-    attack, AI init, state dispatch, AI action step, and movement handlers, which fits a state dispatch
-    table.
+  detail: battle_8108F74 is the per-frame update for virus and enemy battle objects and reads this table as one
+    of the four AI tables, indexed by the AI index times four. The entries are spawn animation, attack, AI init,
+    state dispatch, AI action step, and movement handlers, which fits a state dispatch table.
   refs:
   - bn6f/data/dat31.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810CD60|battleObjectAiStateTable_810CD60'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 2 files: bn6f/asm/asm31.s, bn6f/data/dat31.s; referenced from battle_8108F74; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810CD60|battleObjectAiStateTable_810CD60' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm31.s, bn6f/data/dat31.s; referenced from battle_8108F74; line 1 is the
+    definition'
 open_questions:
 - The exact meaning of the six trailing 0x6 bytes, and whether the table is specific to one object kind.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

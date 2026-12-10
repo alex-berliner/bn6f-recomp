@@ -2,29 +2,33 @@ name: byte_8158014
 address: '0x08158014'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spritePartAttrTable_8158014. Table of 12-byte attribute records for sprite parts,
-  two records in this block, each with 0x0C and 0x3C bytes and a 0x0F terminator.'
+summary: 'Proposed name: spritePartAttrTable_8158014. Table of 12-byte attribute records for sprite parts, two records
+  in this block, each with 0x0C and 0x3C bytes and a 0x0F terminator.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8156631 points at byte_8158014 from its pointer run, right after dword_8158008. dword_81BCAA0
-    uses it as its data pointer after a 0x800001 header, which fits a table read by an indexed loop.
+  detail: byte_8156631 points at byte_8158014 from its pointer run, right after dword_8158008. dword_81BCAA0 uses
+    it as its data pointer after a 0x800001 header, which fits a table read by an indexed loop.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8158014|spritePartAttrTable_8158014' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156631, dword_81BCAA0; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8158014|spritePartAttrTable_8158014' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156631, dword_81BCAA0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 24 bytes split into two 12-byte records that share the same leading bytes (0x0C, 0x3C) and
-    both end with 0x0F. The records are identical in layout, so this is a repeated fixed-size entry table.
+  detail: The 24 bytes split into two 12-byte records that share the same leading bytes (0x0C, 0x3C) and both end
+    with 0x0F. The records are identical in layout, so this is a repeated fixed-size entry table.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8158014|spritePartAttrTable_8158014)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8158014:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / dword_815802C:: / .word 0x3C08'
+  result: 'definition and first lines: byte_8158014:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / dword_815802C:: / .word 0x3C08'
 open_questions:
 - Meaning of the individual bytes, including the 0x01 in the first record and the 0x0C and 0x0F values.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

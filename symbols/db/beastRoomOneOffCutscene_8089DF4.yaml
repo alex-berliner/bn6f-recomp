@@ -1,0 +1,41 @@
+name: beastRoomOneOffCutscene_8089DF4
+address: '0x08089DF4'
+kind: data
+status: probable
+summary: 'Proposed name: beastRoomOneOffCutscene_8089DF4. One-off cutscene for the beast room. It sets
+  event flag 0x1731, animates the player, fades the screen and shows a text box.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: beast_spawnObjectsAndSetup_8141F7C starts this script only when the event flag test fails, and
+    the C version's comment says it runs the one-off cutscene after spawning the map objects.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8089DF4|beastRoomOneOffCutscene_8089DF4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/data/dat23.s; referenced from beast_spawnObjectsAndSetup,
+    beast_spawnObjectsAndSetup_8141F7C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script sets event flag 0x1731, plays a special player sprite animation, runs a screen fade,
+    waits, and then shows a text box.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^(byte_8089DF4|beastRoomOneOffCutscene_8089DF4)::' bn6f/data/dat23.s
+  result: 'definition and first lines: byte_8089DF4:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_decomp_text_archive ptr1=TextScript87DCE1C / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731'
+open_questions:
+- The exact scene and the purpose of the elevator hook after it are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_8089DF4 -> beastRoomOneOffCutscene_8089DF4
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8089DF4

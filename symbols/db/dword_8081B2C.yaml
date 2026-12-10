@@ -2,30 +2,33 @@ name: dword_8081B2C
 address: '0x08081B2C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: cutsceneFixedBattleFlagStartB_8081B2C. Cutscene branch that starts fixed battle
-  0x3D when the EVENT_F9 flag is already set, then jumps to the shared cutscene ending.'
+summary: 'Proposed name: cutsceneFixedBattleFlagStartB_8081B2C. Cutscene branch that starts fixed battle 0x3D when
+  the EVENT_F9 flag is already set, then jumps to the shared cutscene ending.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_8081B14 uses cs_jump_if_flag_set on EVENT_F9 with this label as destination,
-    mirroring the 0x3C branch in cutscenescript_8081A48.
+  detail: cutscenescript_8081B14 uses cs_jump_if_flag_set on EVENT_F9 with this label as destination, mirroring
+    the 0x3C branch in cutscenescript_8081A48.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8081B2C|cutsceneFixedBattleFlagStartB_8081B2C'
     bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8081B14; line 1 is the
-    definition'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8081B14; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The label runs cs_start_fixed_battle with hword 0x003D and jumps to fixedBattleCutsceneEnd_8081B34,
-    the proposed shared ending in the symdb comment.
+  detail: The label runs cs_start_fixed_battle with hword 0x003D and jumps to fixedBattleCutsceneEnd_8081B34, the
+    proposed shared ending in the symdb comment.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^(dword_8081B2C|cutsceneFixedBattleFlagStartB_8081B2C)::' bn6f/data/dat21.s
-  result: 'definition and first lines: dword_8081B2C:: / cs_start_fixed_battle hword1=0x003D / cs_jump
-    destination1=fixedBattleCutsceneEnd_8081B34 /  / // symdb: Proposed name: fixedBattleCutsceneEnd_8081B34.
-    Sha'
+  result: 'definition and first lines: dword_8081B2C:: / cs_start_fixed_battle hword1=0x003D / cs_jump destination1=fixedBattleCutsceneEnd_8081B34
+    /  / // symdb: Proposed name: fixedBattleCutsceneEnd_8081B34. Sha'
 open_questions:
 - 'Same as the 0x3C branch: the role of EVENT_F9 and whether this is the normal or alternate battle start.'
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

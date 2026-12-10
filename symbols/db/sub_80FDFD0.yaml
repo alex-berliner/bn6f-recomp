@@ -2,8 +2,8 @@ name: sub_80FDFD0
 address: '0x080FDFD0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_readTierByteFromConstTable_80FDFD0. Tiny thunk that calls sub_800FE28 with
-  a pointer to a one-word constant table (0x14141414) and passes r5 through, returning the callee''s r0.'
+summary: 'Proposed name: ai_readTierByteFromConstTable_80FDFD0. Tiny thunk that calls sub_800FE28 with a pointer
+  to a one-word constant table (0x14141414) and passes r5 through, returning the callee''s r0.'
 interface: 'u32 sub_80FDFD0(u32 arg5 /* r5 */); // out: r0 = result of sub_800FE28'
 details: 'Pushes lr, loads the address of dword_80FDFE0 into r0, then tail-calls sub_800FE28 via
 
@@ -58,23 +58,22 @@ evidence:
   reproduce: grep -l '^080fdfd0 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FDE04, the DiveMan AI step, is the only caller listed, so this thunk is part of that AI's
-    lookups.
+  detail: sub_80FDE04, the DiveMan AI step, is the only caller listed, so this thunk is part of that AI's lookups.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDFD0|ai_readTierByteFromConstTable_80FDFD0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDFD0|ai_readTierByteFromConstTable_80FDFD0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function does nothing but load the address of the 0x14141414 table into r0 and tail-call
-    sub_800FE28 with r5 unchanged.
+  detail: The function does nothing but load the address of the 0x14141414 table into r0 and tail-call sub_800FE28
+    with r5 unchanged.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee sub_800FE28 is described as reading one byte from the AI difficulty tier table by
-    index, so this thunk selects a different constant table for the same lookup.
+  detail: The callee sub_800FE28 is described as reading one byte from the AI difficulty tier table by index, so
+    this thunk selects a different constant table for the same lookup.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -85,6 +84,10 @@ changes:
 - date: '2026-10-20'
   what: doc comment (symdb block) at the definition
   where: bn6f d0391176
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

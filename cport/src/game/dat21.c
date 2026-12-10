@@ -1224,11 +1224,11 @@ static inline call_GetMaxAndCurHPForCurPETNavi_80010D4_result call_GetMaxAndCurH
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sub_80010EC_result;
-/* register form: generated wrapper: sub_80010EC has no typed C interface yet */
+/* register form: generated wrapper: pet_clampNaviStatToCap_80010EC has no typed C interface yet */
 static inline call_sub_80010EC_result call_sub_80010EC(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_80010EC);
+    GUEST_CALL(pet_clampNaviStatToCap_80010EC);
     return (call_sub_80010EC_result){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
@@ -1477,7 +1477,7 @@ static void update_map_event_flags(u32 toolkit) {
     u32 gameState;
     u32 firstRange;
 
-    call_SetEventFlag(LD16(A_byte_8086CC8 + flagIndex * 2));
+    call_SetEventFlag(LD16(A_mapEventFlagTable_8086CC8 + flagIndex * 2));
 
     /* Map group 0x85 always starts at range 3; otherwise the map number decides. */
     gameState = LD32(toolkit + oToolkit_GameStatePtr);

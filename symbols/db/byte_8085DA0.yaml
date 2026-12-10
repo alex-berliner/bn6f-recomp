@@ -2,29 +2,33 @@ name: byte_8085DA0
 address: '0x08085DA0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: cutsceneEventFlagScript_8085DA0. Cutscene script body that sets a series of story
-  event flags, runs a camera shake, frees a map object and pauses, then continues to the next step.'
+summary: 'Proposed name: cutsceneEventFlagScript_8085DA0. Cutscene script body that sets a series of story event
+  flags, runs a camera shake, frees a map object and pauses, then continues to the next step.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_8085DDC sets the chatbox flags and then jumps here, so this is the main body
-    that cutscene hands off to.
+  detail: cutscenescript_8085DDC sets the chatbox flags and then jumps here, so this is the main body that cutscene
+    hands off to.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8085DA0|cutsceneEventFlagScript_8085DA0'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8085DDC; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8085DA0|cutsceneEventFlagScript_8085DA0' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8085DDC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are a long run of cs_set_event_flag and cs_clear_event_flag entries (EVENT_3B, 3C,
-    3D, 72, 559, 531), plus a screen fade, camera shake and pause.
+  detail: The bytes are a long run of cs_set_event_flag and cs_clear_event_flag entries (EVENT_3B, 3C, 3D, 72, 559,
+    531), plus a screen fade, camera shake and pause.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^(byte_8085DA0|cutsceneEventFlagScript_8085DA0)::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_8085DA0:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
-    byte1=0xFF byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_3B'
+  result: 'definition and first lines: byte_8085DA0:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
+    byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_3B'
 open_questions:
 - The exact story beat is unknown; the event flags are only named by their symbols here.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

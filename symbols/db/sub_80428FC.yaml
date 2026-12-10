@@ -2,9 +2,9 @@ name: sub_80428FC
 address: '0x080428FC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_copyRecordPairAndAdvance_80428FC. bytestring helper that copies two bytes
-  from a caller''s record into fixed offsets 0x84/0x88 of a destination struct, advances the source pointer,
-  and returns 1 (true).'
+summary: 'Proposed name: chatbox_copyRecordPairAndAdvance_80428FC. bytestring helper that copies two bytes from
+  a caller''s record into fixed offsets 0x84/0x88 of a destination struct, advances the source pointer, and returns
+  1 (true).'
 interface: void* sub_80428FC(void* r4, void* r5) -> int r0 (r4 preserved/incremented; nz/c/v clobbered)
 details: 'Reads byte at [r4+2] and [r4+3], writes them as 32-bit stores to [r5+0x84] and [r5+0x88]
 
@@ -57,14 +57,14 @@ evidence:
   reproduce: grep -l '^080428fc ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads bytes 2 and 3 of the record and stores each as a 32-bit value at offsets 0x84 and 0x88
-    of the target, then adds 4 to the record pointer and returns 1.
+  detail: Reads bytes 2 and 3 of the record and stores each as a 32-bit value at offsets 0x84 and 0x88 of the target,
+    then adds 4 to the record pointer and returns 1.
   refs:
   - cport/src/game/chatbox.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_F7_move refers to this function, and it sits next to sub_80428EC, which has the same
-    byte-copy-and-advance shape inside the chatbox code.
+  detail: chatbox_F7_move refers to this function, and it sits next to sub_80428EC, which has the same byte-copy-and-advance
+    shape inside the chatbox code.
   refs:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80428FC|chatbox_copyRecordPairAndAdvance_80428FC'
@@ -78,6 +78,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/chatbox.c
 coverage:

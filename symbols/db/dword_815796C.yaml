@@ -2,29 +2,32 @@ name: dword_815796C
 address: '0x0815796C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteBlockRecordA_815796C. Small 12-byte data record that a pointer table refers
-  to, holding a 0x3C00 word, a pointer to byte_8169B78 and an 0xFF00FF colour or mask word.'
+summary: 'Proposed name: spriteBlockRecordA_815796C. Small 12-byte data record that a pointer table refers to, holding
+  a 0x3C00 word, a pointer to byte_8169B78 and an 0xFF00FF colour or mask word.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label among consecutive pointers, and dword_81BB00C uses it as the second
-    word after a 0x800001 header, so it is one entry in a sequence of records.
+  detail: byte_8155E8D lists this label among consecutive pointers, and dword_81BB00C uses it as the second word
+    after a 0x800001 header, so it is one entry in a sequence of records.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_815796C|spriteBlockRecordA_815796C' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB00C; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_815796C|spriteBlockRecordA_815796C' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB00C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record is a 0x3C00 word, a pointer to byte_8169B78 and 0xFF00FF, a layout that suggests
-    a small descriptor with a pointer to further data.
+  detail: The record is a 0x3C00 word, a pointer to byte_8169B78 and 0xFF00FF, a layout that suggests a small descriptor
+    with a pointer to further data.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_815796C|spriteBlockRecordA_815796C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_815796C:: / .word 0x3C00 / .word byte_8169B78 / .word 0xFF00FF
-    / byte_8157978::'
+  result: 'definition and first lines: dword_815796C:: / .word 0x3C00 / .word byte_8169B78 / .word 0xFF00FF / byte_8157978::'
 open_questions:
 - What the 0x3C00 and 0xFF00FF words control, and what byte_8169B78 contains, is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

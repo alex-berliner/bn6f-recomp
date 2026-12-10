@@ -2,30 +2,34 @@ name: byte_80A35C0
 address: '0x080A35C0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: goldMysteryDataSubList_80A35C0. Second gold mystery data content block, referenced
-  from the gold entry table near the start of the entries.'
+summary: 'Proposed name: goldMysteryDataSubList_80A35C0. Second gold mystery data content block, referenced from
+  the gold entry table near the start of the entries.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80A3430 is the gold mystery data entry table that points to this block, and it sits between
-    byte_80A3570 and byte_80A3604 in that table.
+  detail: byte_80A3430 is the gold mystery data entry table that points to this block, and it sits between byte_80A3570
+    and byte_80A3604 in that table.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A35C0|goldMysteryDataSubList_80A35C0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A35C0|goldMysteryDataSubList_80A35C0' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from byte_80A3430; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The entries use the same 0x20 0xFF tagged layout as byte_80A357C, with small values such as
-    0x01, 0x03 and 0x07 mixed with 0x10 0x27.
+  detail: The entries use the same 0x20 0xFF tagged layout as byte_80A357C, with small values such as 0x01, 0x03
+    and 0x07 mixed with 0x10 0x27.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A35C0|goldMysteryDataSubList_80A35C0)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A35C0:: / .byte 0x1, 0x20, 0xFF, 0x1, 0x3, 0x1, 0x0, 0x0,
-    0x1, 0x20, 0 / .byte 0x7, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x11, 0xB, 0x0, 0 / .byte 0x5, 0x20, 0xFF,
-    0xFF, 0xA, 0x0, 0x0, 0x0, 0x1, 0x20,  / .byte 0x3, 0x1, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x11, 0x7, 0x0,
-    0'
+  result: 'definition and first lines: byte_80A35C0:: / .byte 0x1, 0x20, 0xFF, 0x1, 0x3, 0x1, 0x0, 0x0, 0x1, 0x20,
+    0 / .byte 0x7, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x11, 0xB, 0x0, 0 / .byte 0x5, 0x20, 0xFF, 0xFF, 0xA, 0x0, 0x0,
+    0x0, 0x1, 0x20,  / .byte 0x3, 0x1, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x11, 0x7, 0x0, 0'
 open_questions:
 - Whether this list is a separate reward set or a continuation of goldMysteryDataRewardList is not clear.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -421,7 +421,7 @@ Next object_spawnType3(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8003374 ── */
+/* ── battleObject_spawnType3AndLink_8003374 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4, r5, r6; } call_SpawnBattleObjectCommon_result;
 /* register form: generated wrapper: SpawnBattleObjectCommon has no typed C interface yet */
@@ -458,9 +458,9 @@ static void spawn_battle_object_from_args(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4
         call_UpdateBattleObjectLinkedList(spawned.r5);
 }
 
-/* sub_8003374: spawn a battle object from r0..r4 and relink it if non-null.
+/* battleObject_spawnType3AndLink_8003374: spawn a battle object from r0..r4 and relink it if non-null.
  * The original's r7 is restored by its pop, so it is not written here. */
-Next sub_8003374(void) {
+Next battleObject_spawnType3AndLink_8003374(void) {
     /* register form: the argument frame is a guest-stack buffer whose address is
      * passed to the callee, so SP is moved down for the call and restored after it. */
     SP -= 0x1C;
@@ -1388,7 +1388,7 @@ Next scenario_initEffectState_8003962(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8003984 ── */
+/* ── pet_setEffectStateFlagIfActive_8003984 ── */
 /* Scenario effect state byte: if it is non-zero, set its top bit (0x80).
  * Returns 0x80 when the bit was set, else r1 unchanged (the original only writes r1 on that path).
  * r5 is not written: the original restores the caller's r5 with its pop, so the adapter leaves it alone. */
@@ -1402,8 +1402,8 @@ static u32 set_effect_bit_if_active(u32 r1) {
     return 0x80;
 }
 
-/* sub_8003984(r1) -> r1; r5 and r4-r7 are preserved, flags are clobbered and not listed as outputs */
-Next sub_8003984(void) {
+/* pet_setEffectStateFlagIfActive_8003984(r1) -> r1; r5 and r4-r7 are preserved, flags are clobbered and not listed as outputs */
+Next pet_setEffectStateFlagIfActive_8003984(void) {
     R1 = set_effect_bit_if_active(R1);
     RETURN_TO_CALLER();
 }

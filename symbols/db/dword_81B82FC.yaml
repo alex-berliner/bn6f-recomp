@@ -2,22 +2,22 @@ name: dword_81B82FC
 address: '0x081B82FC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundMusicTrackHeader_81B82FC. Three-word header of a background music track,
-  listed in the music table at index 0x6B.'
+summary: 'Proposed name: soundMusicTrackHeader_81B82FC. Three-word header of a background music track, listed in
+  the music table at index 0x6B.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sound_MusicTable lists this label as the record for index 0x6B, between entries 0x6A and the
-    next track header dword_81B8318.
+  detail: sound_MusicTable lists this label as the record for index 0x6B, between entries 0x6A and the next track
+    header dword_81B8318.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B82FC|soundMusicTrackHeader_81B82FC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B82FC|soundMusicTrackHeader_81B82FC' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The header uses flag word 0x800001 instead of 0x700001, with a pointer to byte_8156D6C and a
-    pointer to the stream byte_81B82EC.
+  detail: The header uses flag word 0x800001 instead of 0x700001, with a pointer to byte_8156D6C and a pointer to
+    the stream byte_81B82EC.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81B82FC|soundMusicTrackHeader_81B82FC)::' bn6f/data/dat37.s
@@ -27,3 +27,8 @@ open_questions:
 - Why this header uses flag 0x800001 where the earlier ones use 0x700001, and what byte_8156D6C holds.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

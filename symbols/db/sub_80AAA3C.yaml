@@ -4,8 +4,8 @@ kind: function
 previous_names: []
 status: probable
 summary: 'Proposed name: battle_pickRandomRewardId_80AAA3C. Picks the reward enemy id: mode 0 = one GetPositiveSignedRNG
-  % count over the caller''s table; mode nonzero = filters the entries through sub_80AAA1C first, then
-  rolls over the filtered count.'
+  % count over the caller''s table; mode nonzero = filters the entries through sub_80AAA1C first, then rolls over
+  the filtered count.'
 details: 'Body (asm29.s:11244-11295): r0 = table pointer, r1 = entry count, r2 = mode. Mode 0: svc 6 divides the
   RNG by count and reads halfword [table + 2*remainder]. Mode 1: gathers entries passing sub_80AAA1C onto the stack,
   rolls GetPositiveSignedRNG % filtered_count and reads the chosen halfword.'
@@ -18,19 +18,19 @@ evidence:
     at 11283/11285 (filtered path)'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: With mode zero, it divides one RNG value by the entry count and returns the halfword at that
-    index. With mode nonzero, it first collects entries that pass battle_collectRewardRarityMask into
-    a stack list, then rolls over that filtered count.
+  detail: With mode zero, it divides one RNG value by the entry count and returns the halfword at that index. With
+    mode nonzero, it first collects entries that pass battle_collectRewardRarityMask into a stack list, then rolls
+    over that filtered count.
   refs:
   - cport/src/game/asm29.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_pickChipAttr_80AA910 calls this function, and the reward-roll wrapper above feeds into
-    that same picker path.
+  detail: battle_pickChipAttr_80AA910 calls this function, and the reward-roll wrapper above feeds into that same
+    picker path.
   refs:
   - cport/src/game/asm29.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AAA3C|battle_pickRandomRewardId_80AAA3C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AAA3C|battle_pickRandomRewardId_80AAA3C' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm29.s'
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 6)
@@ -48,4 +48,8 @@ changes:
 - date: '2026-10-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 48b0d0f5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py

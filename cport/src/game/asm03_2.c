@@ -6471,7 +6471,7 @@ static bool chatbox_event_flag_set(u32 flag) {
 static u32 chatbox_setup(u32 chatbox, u32 toolkit) {
     /* Queue the two graphics transfers. */
     call_QueueEightWordAlignedGFXTransfer_sub_804C08C(A_byte_869D76C, 0x600CC00, 0xC0);
-    call_QueueEightWordAlignedGFXTransfer_sub_804C08C(A_byte_869D74C, A_byte_3001B00, 0x20);
+    call_QueueEightWordAlignedGFXTransfer_sub_804C08C(A_battleToolkitPalette_869D74C, A_byte_3001B00, 0x20);
 
     /* Render info: set +0x08 to 0x1E09, clear +0x16 and +0x14. */
     u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
@@ -7153,10 +7153,10 @@ static inline call_battleObject_initBattleFieldTilesAndSfxTimer_804C770_result c
 static call_battleObject_initBattleFieldTilesAndSfxTimer_804C770_result
 setup_background_gfx(u32 battleState, u32 toolkit) {
     /* Battle background tiles: 0x80 bytes of ROM GFX into VRAM at 0x0600CF40. */
-    call_QueueEightWordAlignedGFXTransfer_battle_setupBackgroundGfx(A_byte_86A2C00, 0x600CF40, 0x80);
+    call_QueueEightWordAlignedGFXTransfer_battle_setupBackgroundGfx(A_battleBackgroundTileGfx_86A2C00, 0x600CF40, 0x80);
 
     /* 32-byte companion block (palette data) from ROM into the IWRAM buffer. */
-    call_QueueEightWordAlignedGFXTransfer_battle_setupBackgroundGfx(A_byte_86A2BE0, A_byte_3001B00, 0x20);
+    call_QueueEightWordAlignedGFXTransfer_battle_setupBackgroundGfx(A_battleBackgroundPalette_86A2BE0, A_byte_3001B00, 0x20);
 
     /* Fixed blend control word into the render info halfword at +0xA. */
     u32 renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
@@ -7257,7 +7257,7 @@ static BattleFieldInitResult init_battle_field_tiles(u32 battle_obj, u32 toolkit
 
     /* Upload the 32x32 tile block (index 3) from the stage tile table */
     call_CopyBackgroundTiles_result_battleObject_initBattleFieldTilesAndSfxTimer_804C770 bg =
-        call_CopyBackgroundTiles_battleObject_initBattleFieldTilesAndSfxTimer_804C770(0, 0, 3, A_byte_86A2C80, 0x20, 0x20);
+        call_CopyBackgroundTiles_battleObject_initBattleFieldTilesAndSfxTimer_804C770(0, 0, 3, A_battleFieldTilemap_86A2C80, 0x20, 0x20);
 
     /* Restore preserved registers before returning to the caller */
     R4 = saved_r4;
@@ -7459,7 +7459,7 @@ static void call_state_handler_beastSp_startTransformSequence(u32 handler, u32 t
 
 static void start_transform_sequence(u32 object, u32 toolkit) {
     /* Queue the two transform tile blocks into VRAM and OBJ tile memory. */
-    call_QueueEightWordAlignedGFXTransfer_beastSp_startTransformSequence(A_byte_86A39B0, 0x600CFE0, 0x20);
+    call_QueueEightWordAlignedGFXTransfer_beastSp_startTransformSequence(A_beastSpSolidTile_86A39B0, 0x600CFE0, 0x20);
     call_QueueEightWordAlignedGFXTransfer_beastSp_startTransformSequence(A_beastSpTransformTiles, A_byte_3001B00, 0x20);
 
     /* Set the render-info word and the two Unk2009740 state bytes. */

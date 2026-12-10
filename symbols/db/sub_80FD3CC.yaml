@@ -2,9 +2,8 @@ name: sub_80FD3CC
 address: '0x080FD3CC'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_storeDamageFromTables_80FD3CC. AI damage setup: packs a move''s base
-  and bonus damage values (from two versioned tables) into the AI attack vars'' Damage field on the battle
-  object.'
+summary: 'Proposed name: aiAttack_storeDamageFromTables_80FD3CC. AI damage setup: packs a move''s base and bonus
+  damage values (from two versioned tables) into the AI attack vars'' Damage field on the battle object.'
 interface: void sub_80FD3CC(u32 r0 /*moveIndex*/, BattleObject* r5 /*battleObject*/); /* no return */
 details: 'Uses battle_aiGetVersionedTableEntry_800FE12 twice with r2=8 (element stride) to fetch an 8-byte
 
@@ -69,18 +68,17 @@ evidence:
   reproduce: grep -l '^080fd3cc ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FD158 is a BlastMan AI step that decides whether to attack, so this function prepares
-    the damage value for that attack before it fires.
+  detail: sub_80FD158 is a BlastMan AI step that decides whether to attack, so this function prepares the damage
+    value for that attack before it fires.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD3CC|aiAttack_storeDamageFromTables_80FD3CC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD3CC|aiAttack_storeDamageFromTables_80FD3CC' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls battle_aiGetVersionedTableEntry_800FE12 twice with an 8-byte stride, combines the two
-    halves into one u32 with a shift and OR, and stores it at the AI data pointer plus 0xA0 plus the Damage
-    offset.
+  detail: It calls battle_aiGetVersionedTableEntry_800FE12 twice with an 8-byte stride, combines the two halves
+    into one u32 with a shift and OR, and stores it at the AI data pointer plus 0xA0 plus the Damage offset.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -91,6 +89,10 @@ changes:
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

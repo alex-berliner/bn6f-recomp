@@ -2,35 +2,40 @@ name: sub_8082D38
 address: '0x08082D38'
 kind: function
 status: probable
-summary: 'Proposed name: cutsceneObject_setTableEntry3_8082D38. Points the object''s +0x34 field at entry
-  3 of the 20-byte table, then returns zero so the caller sees Z set.'
+summary: 'Proposed name: cutsceneObject_setTableEntry3_8082D38. Points the object''s +0x34 field at entry 3 of the
+  20-byte table, then returns zero so the caller sees Z set.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat21.c
   reproduce: git log -1 --format=%h -S'Next sub_8082D38(' -- cport/src/game
   result: '69866550'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only referrer is byte_8082CF3, described as the shared closing sequence of a cutscene that
-    returns the player to the overworld. The function fits that tail step.
+  detail: The only referrer is byte_8082CF3, described as the shared closing sequence of a cutscene that returns
+    the player to the overworld. The function fits that tail step.
   refs:
   - cport/src/game/dat21.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8082D38|cutsceneObject_setTableEntry3_8082D38'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8082D38|cutsceneObject_setTableEntry3_8082D38' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads index 3, calls getIndexed20ByteTableEntry_80355DE to get the table pointer, stores
-    the result at object+0x34, and returns 0. It does nothing else.
+  detail: It loads index 3, calls getIndexed20ByteTableEntry_80355DE to get the table pointer, stores the result
+    at object+0x34, and returns 0. It does nothing else.
   refs:
   - cport/src/game/dat21.c
 readable_c: cport/src/game/dat21.c
 open_questions:
-- What the table entry 3 represents in the game, and which object type the +0x34 field belongs to, are
-  not shown in the context.
+- What the table entry 3 represents in the game, and which object type the +0x34 field belongs to, are not shown
+  in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

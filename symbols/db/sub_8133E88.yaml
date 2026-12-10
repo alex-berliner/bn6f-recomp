@@ -2,9 +2,8 @@ name: sub_8133E88
 address: '0x08133E88'
 kind: function
 status: confirmed
-summary: 'Proposed name: bg_redrawScrollingLayers_8133E88. Redraws a two-layer scrolling background (30x20
-  base layer plus a horizontally parallax-scrolled 60x17 layer) into tile block 1, then runs the follow-up
-  update routine.'
+summary: 'Proposed name: bg_redrawScrollingLayers_8133E88. Redraws a two-layer scrolling background (30x20 base
+  layer plus a horizontally parallax-scrolled 60x17 layer) into tile block 1, then runs the follow-up update routine.'
 interface: void bg_redrawScrollingLayers_8133E88(struct BgState* bg /* in r5, scroll x at +0x18 */)
 details: 'Expects the background state struct pointer in r5 (copied to r7 for the callees). First call to CopyBackgroundTiles
   stamps the full base layer: j=0, i=0, tile block 1 (which_tile_block_32x32 = 1), tile ids from unk_201CA20, 0x1E
@@ -53,19 +52,19 @@ evidence:
   reproduce: grep -l '^08133e88 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls CopyBackgroundTiles twice. The first call stamps a fixed 30 by 20 base layer into tile
-    block 1. The second stamps a 60 by 17 layer whose horizontal offset is the negated signed halfword
-    at +0x18 of the state struct, which is a parallax scroll.
+  detail: It calls CopyBackgroundTiles twice. The first call stamps a fixed 30 by 20 base layer into tile block
+    1. The second stamps a 60 by 17 layer whose horizontal offset is the negated signed halfword at +0x18 of the
+    state struct, which is a parallax scroll.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from battleObject_submenuFolderEditTick_81338D4, the per-frame tick of the folder-edit
-    submenu, so it runs as part of that screen's redraw.
+  detail: It is called from battleObject_submenuFolderEditTick_81338D4, the per-frame tick of the folder-edit submenu,
+    so it runs as part of that screen's redraw.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8133E88|bg_redrawScrollingLayers_8133E88'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8133E88|bg_redrawScrollingLayers_8133E88' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 changes:
 - date: '2026-10-12'
@@ -75,6 +74,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm36.c
 coverage:

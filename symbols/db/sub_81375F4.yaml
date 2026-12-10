@@ -57,20 +57,18 @@ evidence:
   reproduce: grep -l '^081375f4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function shifts r2 left by 2, loads a word from the table at byte_813760C (0x40000000 or
-    0x50000000), and sets r3 to 0x2E40, r4 to 1, and r5 to 2. It then branches to loc_8001048 and restores
-    r4 and r5 on return.
+  detail: The function shifts r2 left by 2, loads a word from the table at byte_813760C (0x40000000 or 0x50000000),
+    and sets r3 to 0x2E40, r4 to 1, and r5 to 2. It then branches to loc_8001048 and restores r4 and r5 on return.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers are the NaviCust dialog routines navicust_advanceBeastEventDialog, navicust_runOnceDialog,
-    and navicust_queueBeastOutDialog, so it serves as a thin dialog-side wrapper that selects one parameter
-    set.
+    and navicust_queueBeastOutDialog, so it serves as a thin dialog-side wrapper that selects one parameter set.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81375F4|dispatchSelectedParam_81375F4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81375F4|dispatchSelectedParam_81375F4' bn6f | grep
+    -v '// symdb:'
   result: '9 lines in 1 files: bn6f/asm/asm36.s'
 changes:
 - date: '2026-10-20'
@@ -80,6 +78,10 @@ changes:
 - date: '2026-10-20'
   what: doc comment (symdb block) at the definition
   where: bn6f 487cf9c6
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm36.c
 coverage:

@@ -2,14 +2,13 @@ name: BGScrollCB_BG3SlowRightScroll
 address: '0x08001A46'
 kind: function
 status: hypothesis
-summary: Scrolls a background layer slowly to the right, about one pixel every 16 frames, by increasing
-  the same shared counter each call. The layer it moves is BG2, not BG3.
+summary: Scrolls a background layer slowly to the right, about one pixel every 16 frames, by increasing the same
+  shared counter each call. The layer it moves is BG2, not BG3.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The body matches BGScrollCB_BG1SlowRightScroll exactly, except that the halfword store goes
-    to oRenderInfo_BG2ScrollX instead of oRenderInfo_BGScrollXOffset. It increments the same counter and
-    shifts it right by 4.
+  detail: The body matches BGScrollCB_BG1SlowRightScroll exactly, except that the halfword store goes to oRenderInfo_BG2ScrollX
+    instead of oRenderInfo_BGScrollXOffset. It increments the same counter and shifts it right by 4.
   refs:
   - cport/src/game/asm00_0.c
 - method: caller-analysis
@@ -18,14 +17,18 @@ evidence:
     background animation that scrolls right slowly.
   refs:
   - cport/src/game/asm00_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG3SlowRightScroll' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG3SlowRightScroll' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/maps/GraveyardImmortalArea/loader.s'
 readable_c: cport/src/game/asm00_0.c
 open_questions:
-- 'The name may be wrong: The name says BG3, but the code writes the BG2 X scroll (oRenderInfo_BG2ScrollX),
-  as the readable C comment also says. The name should be something like BG2 slow right scroll.'
-- It is unclear whether the BG2 layer is the one visible in the graveyard area, or whether the name was
-  chosen from an older layer numbering. The caller's full logic is not in the context.
+- 'The name may be wrong: The name says BG3, but the code writes the BG2 X scroll (oRenderInfo_BG2ScrollX), as the
+  readable C comment also says. The name should be something like BG2 slow right scroll.'
+- It is unclear whether the BG2 layer is the one visible in the graveyard area, or whether the name was chosen from
+  an older layer numbering. The caller's full logic is not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

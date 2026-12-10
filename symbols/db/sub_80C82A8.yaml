@@ -2,9 +2,9 @@ name: sub_80C82A8
 address: '0x080C82A8'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_spawnPanelHitObject_80C82A8. Allocates a spawn-type-0x20 battle object
-  and wires it to a related object, copying its panel coordinates, element, alliance/direction-flip, and
-  counter-disabler value from caller-supplied registers.'
+summary: 'Proposed name: battle_spawnPanelHitObject_80C82A8. Allocates a spawn-type-0x20 battle object and wires
+  it to a related object, copying its panel coordinates, element, alliance/direction-flip, and counter-disabler
+  value from caller-supplied registers.'
 interface: "u32 sub_80C82A8(u32 r0_panelX, u32 r1_panelY, u32 r2_element,\n                u32 r5_relatedObject,\
   \ u32 r6_counterDisabler);\n// returns the spawned object pointer in r0 (also preserves caller's r5/r6/r7);\n\
   // r2/r5/r7 clobbered; N/Z/CV from \"mov r0, r5\" on success\n"
@@ -56,18 +56,18 @@ evidence:
   reproduce: grep -l '^080c82a8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller sub_80FD852 runs an AI attack wind-up and calls sub_80C82A8 to spawn the hit once
-    the caster's attack animation has played, so the function creates the hit object for an attack.
+  detail: The caller sub_80FD852 runs an AI attack wind-up and calls sub_80C82A8 to spawn the hit once the caster's
+    attack animation has played, so the function creates the hit object for an attack.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C82A8|battle_spawnPanelHitObject_80C82A8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C82A8|battle_spawnPanelHitObject_80C82A8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls object_spawnType3 with type 0x20, then stores panel X and Y, element, related object
-    pointer, and damage counter disabler into the new object. It copies the alliance halfword from the
-    related object and sets flag 0x10 in the header, which is the same setup pattern used for attack objects.
+  detail: It calls object_spawnType3 with type 0x20, then stores panel X and Y, element, related object pointer,
+    and damage counter disabler into the new object. It copies the alliance halfword from the related object and
+    sets flag 0x10 in the header, which is the same setup pattern used for attack objects.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 changes:
@@ -78,6 +78,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:

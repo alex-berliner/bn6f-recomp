@@ -397,7 +397,7 @@ static s32 beast_sp_evolve_step(u32 obj) {
     }
 
     /* Start the cutscene. A Z-clear result sends the original to loc_8141ABC. */
-    call_StartCutscene_result started = call_StartCutscene(A_byte_808A128, cutscene);
+    call_StartCutscene_result started = call_StartCutscene(A_beastSpEvolveCutscene_808A128, cutscene);
     return started.z ? SPEVO_RETURN : SPEVO_TAIL_ABC;
 }
 
@@ -658,7 +658,7 @@ static void beast_spawnObjectsAndSetup(u32 battle_obj) {
 
     /* One-off cutscene, gated by EVENT_702. */
     if (!call_TestEventFlagFromImmediate(FLAG_EVENT_702_R0, FLAG_EVENT_702_R1).z) {
-        call_StartCutscene_beast_spawnObjectsAndSetup_8141F7C(A_byte_8089DF4, 0);
+        call_StartCutscene_beast_spawnObjectsAndSetup_8141F7C(A_beastRoomOneOffCutscene_8089DF4, 0);
         call_ClearEventFlagFromImmediate(FLAG_EVENT_702_R0, FLAG_EVENT_702_R1);
     }
 

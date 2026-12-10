@@ -2,29 +2,33 @@ name: byte_810CD96
 address: '0x0810CD96'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleAttackBoostTable_810CD96. Small per-level lookup table of attack values
-  that feed the attack boost or duration fields.'
+summary: 'Proposed name: battleAttackBoostTable_810CD96. Small per-level lookup table of attack values that feed
+  the attack boost or duration fields.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_810CFF8 is the pointer table that indexes this byte table by r0 and stores the result to
-    AttackBoost2. A second use in the same table stores a halfword to AttackDuration, so the exact field
-    is unclear.
+  detail: off_810CFF8 is the pointer table that indexes this byte table by r0 and stores the result to AttackBoost2.
+    A second use in the same table stores a halfword to AttackDuration, so the exact field is unclear.
   refs:
   - bn6f/data/dat31.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810CD96|battleAttackBoostTable_810CD96'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810CD96|battleAttackBoostTable_810CD96' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s; referenced from off_810CFF8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The six bytes are 0x15, 0x12, 0xC, 0x6, 0x6, 0x6, a descending list that ends in a repeated
-    6, which suggests values indexed by a level or tier.
+  detail: The six bytes are 0x15, 0x12, 0xC, 0x6, 0x6, 0x6, a descending list that ends in a repeated 6, which suggests
+    values indexed by a level or tier.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^(byte_810CD96|battleAttackBoostTable_810CD96)::' bn6f/data/dat31.s
-  result: 'definition and first lines: byte_810CD96:: / .byte 0x15, 0x12, 0xC, 0x6, 0x6, 0x6 / byte_810CD9C::
-    / .byte 0x2A, 0x18, 0xC, 0x6, 0x6, 0x6 / byte_810CDA2::'
+  result: 'definition and first lines: byte_810CD96:: / .byte 0x15, 0x12, 0xC, 0x6, 0x6, 0x6 / byte_810CD9C:: /
+    .byte 0x2A, 0x18, 0xC, 0x6, 0x6, 0x6 / byte_810CDA2::'
 open_questions:
 - Whether the index is the difficulty tier and which of the two fields this table really feeds.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

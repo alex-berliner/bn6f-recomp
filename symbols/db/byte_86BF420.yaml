@@ -2,29 +2,34 @@ name: byte_86BF420
 address: '0x086BF420'
 kind: data
 status: hypothesis
-summary: 'Proposed name: chatboxBorderAnimFrame_86BF420. Chatbox border animation frame data, a run of
-  tile index pairs (E4/F2) used as one step of a looping animation.'
+summary: 'Proposed name: chatboxBorderAnimFrame_86BF420. Chatbox border animation frame data, a run of tile index
+  pairs (E4/F2) used as one step of a looping animation.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_8043A5C selects this block from a five-entry list of byte_86BF420 to byte_86BF9C0 that
-    is rotated each step, which suggests a cycle of animation frames.
+  detail: chatbox_8043A5C selects this block from a five-entry list of byte_86BF420 to byte_86BF9C0 that is rotated
+    each step, which suggests a cycle of animation frames.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86BF420|chatboxBorderAnimFrame_86BF420'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_60.s; referenced from chatbox_8043A5C;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86BF420|chatboxBorderAnimFrame_86BF420' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_60.s; referenced from chatbox_8043A5C; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The block is a repeating E4/F2 pattern with no change, a plain frame of a tile-based animation.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_86BF420|chatboxBorderAnimFrame_86BF420)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86BF420:: / .byte 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4,
-    0xF2, 0xE4 / .byte 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2 / .byte 0xE4, 0xF2, 0xE4,
-    0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4 / .byte 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2'
+  result: 'definition and first lines: byte_86BF420:: / .byte 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4
+    / .byte 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2 / .byte 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4,
+    0xF2, 0xE4 / .byte 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2'
 open_questions:
 - Exact visual effect of the frame and whether it is the chatbox border or a cursor.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

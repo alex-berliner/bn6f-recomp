@@ -2,17 +2,17 @@ name: byte_80989C1
 address: '0x080989C0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: cutsceneAfterJackInAltScript_80989C1. Cutscene script started on map enter after
-  a jack-in, which spawns two child processes with pauses and then fades the screen.'
+summary: 'Proposed name: cutsceneAfterJackInAltScript_80989C1. Cutscene script started on map enter after a jack-in,
+  which spawns two child processes with pauses and then fades the screen.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 loads it from off_8035024 as the script to start
-    after a jack-in, and try_start_cutscene_on_map_enter_after_jack_in sets it as the script to run.
+  detail: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 loads it from off_8035024 as the script to start after
+    a jack-in, and try_start_cutscene_on_map_enter_after_jack_in sets it as the script to run.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80989C1|cutsceneAfterJackInAltScript_80989C1'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80989C1|cutsceneAfterJackInAltScript_80989C1' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat27.s; referenced from cutscene_TryStartOnMapEnterAfterJackIn_8034FB8,
     try_start_cutscene_on_map_enter_after_jack_in; line 1 is the definition'
 - method: data-inspection
@@ -22,11 +22,14 @@ evidence:
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^(byte_80989C1|cutsceneAfterJackInAltScript_80989C1)::' bn6f/data/dat27.s
-  result: 'definition and first lines: byte_80989C1:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
-    cs_nop_80377d0 / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731 / cs_spawn_cutscene_process byte1=0x20
-    ptr2=cutscenescript_809'
+  result: 'definition and first lines: byte_80989C1:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731 / cs_spawn_cutscene_process byte1=0x20 ptr2=cutscenescript_809'
 open_questions:
-- The caller describes an EVENT_127 variant, and it is not stated which of the two scripts this label
-  is.
+- The caller describes an EVENT_127 variant, and it is not stated which of the two scripts this label is.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,23 +2,26 @@ name: object_getEnemyPlayerPanels
 address: '0x0800D06A'
 kind: function
 status: probable
-summary: Returns the panel column and row of the opposing side's player object, or the caller's own panel
-  if that player is not found.
+summary: Returns the panel column and row of the opposing side's player object, or the caller's own panel if that
+  player is not found.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: It reads the caller's alliance byte, flips it with eor 1, and passes the result to battle_findPlayer.
-    If a player object is returned, it loads that object's PanelX and PanelY. If battle_findPlayer returns
-    null, it falls back to the caller's own PanelX and PanelY.
+    If a player object is returned, it loads that object's PanelX and PanelY. If battle_findPlayer returns null,
+    it falls back to the caller's own PanelX and PanelY.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_jumpLaunchTick is the per-frame enemy jump-launch dispatcher. Its aim-at-player mode
-    needs a player panel to target, which fits this function supplying that panel.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getEnemyPlayerPanels' bn6f | grep -v
-    '// symdb:'
+  detail: battle_jumpLaunchTick is the per-frame enemy jump-launch dispatcher. Its aim-at-player mode needs a player
+    panel to target, which fits this function supplying that panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getEnemyPlayerPanels' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
 open_questions:
-- What the caller does when the fallback to its own panel is used, and whether that case ever happens
-  in practice.
+- What the caller does when the fallback to its own panel is used, and whether that case ever happens in practice.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

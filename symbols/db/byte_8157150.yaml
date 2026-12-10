@@ -2,28 +2,32 @@ name: byte_8157150
 address: '0x08157150'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSceneCommandRecordD_8157150. Twelve-byte command record from the scene
-  command table, starting with the 0x0C 0x3C pattern.'
+summary: 'Proposed name: battleSceneCommandRecordD_8157150. Twelve-byte command record from the scene command table,
+  starting with the 0x0C 0x3C pattern.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: Listed in byte_8155E8D, and referenced by dword_81B8EEC after a 0x800001 header word.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157150|battleSceneCommandRecordD_8157150'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8EEC; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157150|battleSceneCommandRecordD_8157150' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8EEC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12 bytes are 0x0C, 0x3C, mostly zeros, and a single 0x1 near the end. This matches the other
-    0x0C records.
+  detail: The 12 bytes are 0x0C, 0x3C, mostly zeros, and a single 0x1 near the end. This matches the other 0x0C
+    records.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157150|battleSceneCommandRecordD_8157150)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157150:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x1, 0x0 / byte_815715C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / dword_8157168::'
+  result: 'definition and first lines: byte_8157150:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1,
+    0x0 / byte_815715C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / dword_8157168::'
 open_questions:
 - What the single 0x1 byte selects.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

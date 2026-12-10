@@ -2,8 +2,8 @@ name: sub_803A7B8
 address: '0x0803A7B8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_initSceneAudioDisplay_803A7B8. Bootstraps a battle scene by chaining subsystem
-  initializers: two unspecified setups, a channel reset, two SFX loads/plays, and two display/object setups.'
+summary: 'Proposed name: battle_initSceneAudioDisplay_803A7B8. Bootstraps a battle scene by chaining subsystem initializers:
+  two unspecified setups, a channel reset, two SFX loads/plays, and two display/object setups.'
 interface: 'void battleInitSceneAudioDisplay_803A7B8(void); /* inputs: r5, r10, lr; outputs: r5, r8, r9, r10, r11,
   r12; clobbers nzcv, r0-r3, lr; preserves r4-r7 */'
 details: 'Thin dispatcher that calls nine subroutines in a fixed sequence with no parameters
@@ -65,23 +65,23 @@ evidence:
   reproduce: grep -l '^0803a7b8 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The body is a fixed chain of calls: sub_803BA64, sub_803BA74, sub_803BAE2(0), two sub_803B522
-    and sub_803B674 pairs, then sub_803A8B4(0) and sub_803A8E2. It has no logic of its own.'
+  detail: 'The body is a fixed chain of calls: sub_803BA64, sub_803BA74, sub_803BAE2(0), two sub_803B522 and sub_803B674
+    pairs, then sub_803A8B4(0) and sub_803A8E2. It has no logic of its own.'
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: submenu_chipSelectFrameUpdate runs once per frame of the chip-select menu and calls this routine.
-    sub_8049808 falls through to it, which suggests it is a one-time scene entry.
+  detail: submenu_chipSelectFrameUpdate runs once per frame of the chip-select menu and calls this routine. sub_8049808
+    falls through to it, which suggests it is a one-time scene entry.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A7B8|battle_initSceneAudioDisplay_803A7B8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A7B8|battle_initSceneAudioDisplay_803A7B8' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: sub_803A8B4 stamps an object's 2x2 tile graphic and sub_803A8E2 redraws a 2x2 background block,
-    so the tail of the chain is display setup.
+  detail: sub_803A8B4 stamps an object's 2x2 tile graphic and sub_803A8E2 redraws a 2x2 background block, so the
+    tail of the chain is display setup.
   refs:
   - cport/src/game/asm03_1_1.c
 changes:
@@ -92,6 +92,10 @@ changes:
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:

@@ -2,30 +2,33 @@ name: dword_8157498
 address: '0x08157498'
 kind: data
 status: hypothesis
-summary: 'Proposed name: libInfoRecord_8157498. One indexed record in the same run as dword_815748C, holding
-  a 0x3C00 value, a pointer to byte_81776F8 and a 0xFF00FF mask word. Its exact role is unclear.'
+summary: 'Proposed name: libInfoRecord_8157498. One indexed record in the same run as dword_815748C, holding a 0x3C00
+  value, a pointer to byte_81776F8 and a 0xFF00FF mask word. Its exact role is unclear.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D places this record in the same run of records as its neighbours, and dword_81B9A74
-    points at it from a 0x800001 headed table entry.
+  detail: byte_8155E8D places this record in the same run of records as its neighbours, and dword_81B9A74 points
+    at it from a 0x800001 headed table entry.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157498|libInfoRecord_8157498' bn6f |
-    grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9A74; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157498|libInfoRecord_8157498' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9A74; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record is three words with the same layout as the adjacent records, differing only in the
-    first value (0x3C00 instead of 0x3C08).
+  detail: The record is three words with the same layout as the adjacent records, differing only in the first value
+    (0x3C00 instead of 0x3C08).
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157498|libInfoRecord_8157498)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157498:: / .word 0x3C00 / .word byte_81776F8 / .word 0xFF00FF
-    / byte_81574A4::'
+  result: 'definition and first lines: dword_8157498:: / .word 0x3C00 / .word byte_81776F8 / .word 0xFF00FF / byte_81574A4::'
 open_questions:
-- What the 0x3C00 value distinguishes from the 0x3C08 record, and what the referencing 0x800001 table
-  does with it.
+- What the 0x3C00 value distinguishes from the 0x3C08 record, and what the referencing 0x800001 table does with
+  it.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

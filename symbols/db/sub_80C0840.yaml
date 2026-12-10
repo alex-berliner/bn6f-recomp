@@ -2,8 +2,8 @@ name: sub_80C0840
 address: '0x080C0840'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchActionUpdate_80C0840. Dispatches a battle object''s per-action
-  update via a jump table, then refreshes its sprite and runs shared end-of-update processing.'
+summary: 'Proposed name: battleObject_dispatchActionUpdate_80C0840. Dispatches a battle object''s per-action update
+  via a jump table, then refreshes its sprite and runs shared end-of-update processing.'
 interface: '/* arm: takes/returns the battle object in r5 */
 
   u32 sub_80C0840(u32 r5 /*battle object*/); /* returns object in r5 */
@@ -52,14 +52,14 @@ evidence:
   reproduce: grep -l '^080c0840 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the object's CurAction byte, jumps through the table at off_80C0858 to one
-    of five action handlers, then calls object_updateSprite and sub_80C0DB0.
+  detail: The function reads the object's CurAction byte, jumps through the table at off_80C0858 to one of five
+    action handlers, then calls object_updateSprite and sub_80C0DB0.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: t1_0x2c_80C07BC is a jump-table dispatcher that calls battle-object update functions by state
-    byte, and battleObject_init_80C07DC chains into this as the first update tick after sprite setup.
+  detail: t1_0x2c_80C07BC is a jump-table dispatcher that calls battle-object update functions by state byte, and
+    battleObject_init_80C07DC chains into this as the first update tick after sprite setup.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0840|battleObject_dispatchActionUpdate_80C0840'
@@ -73,6 +73,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:

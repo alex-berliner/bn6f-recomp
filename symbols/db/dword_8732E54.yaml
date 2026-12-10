@@ -2,31 +2,36 @@ name: dword_8732E54
 address: '0x08732E54'
 kind: data
 status: hypothesis
-summary: 'Proposed name: chipPreviewImageTilesA_8732E54. Image tile set for the chip and soul preview,
-  with one 32-byte tile per entry for the 42-slot chip pool.'
+summary: 'Proposed name: chipPreviewImageTilesA_8732E54. Image tile set for the chip and soul preview, with one
+  32-byte tile per entry for the 42-slot chip pool.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: setup_chip_soul_visual and setupChipListVisual_802BF6C load this address as image_src, then
-    queue a tile transfer, with dword_8733394 as the palette.
+  detail: setup_chip_soul_visual and setupChipListVisual_802BF6C load this address as image_src, then queue a tile
+    transfer, with dword_8733394 as the palette.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8732E54|chipPreviewImageTilesA_8732E54'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8732E54|chipPreviewImageTilesA_8732E54' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s; referenced from setupChipListVisual_802BF6C,
     setup_chip_soul_visual; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 1344 bytes is 42 entries of 32 bytes, matching the 42-slot chip pool. The data is 4bpp pixel
-    data such as 0x22222222 and 0xFFFFFFFF.
+  detail: 1344 bytes is 42 entries of 32 bytes, matching the 42-slot chip pool. The data is 4bpp pixel data such
+    as 0x22222222 and 0xFFFFFFFF.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(dword_8732E54|chipPreviewImageTilesA_8732E54)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: dword_8732E54:: / .word 0x22222222, 0x22222222, 0x22222222, 0x22222222,
-    0x2222 / .word 0xF2222222, 0xFF222222, 0xFFF22222, 0x22222222, 0x2222 / .word 0xFFF22222, 0xFFFFF222,
-    0xFFFFFFF2, 0xFFFFFFFF, 0xFFFF / .word 0xFFFFFFFF, 0xFFFFF222, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFF'
+  result: 'definition and first lines: dword_8732E54:: / .word 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x2222
+    / .word 0xF2222222, 0xFF222222, 0xFFF22222, 0x22222222, 0x2222 / .word 0xFFF22222, 0xFFFFF222, 0xFFFFFFF2, 0xFFFFFFFF,
+    0xFFFF / .word 0xFFFFFFFF, 0xFFFFF222, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFF'
 open_questions:
-- Whether the A and B sets are two alternate chip image sets or two halves of one set, and whether the
-  entries map one-to-one to pool slots.
+- Whether the A and B sets are two alternate chip image sets or two halves of one set, and whether the entries map
+  one-to-one to pool slots.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

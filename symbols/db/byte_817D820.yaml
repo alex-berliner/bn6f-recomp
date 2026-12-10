@@ -2,30 +2,34 @@ name: byte_817D820
 address: '0x0817D820'
 kind: data
 status: probable
-summary: 'Proposed name: battleEffectSpriteGfx_817D820. Sprite graphics blob for battle effects, referenced
-  as the graphics pointer in 24-byte sprite descriptors that use the magenta color key.'
+summary: 'Proposed name: battleEffectSpriteGfx_817D820. Sprite graphics blob for battle effects, referenced as the
+  graphics pointer in 24-byte sprite descriptors that use the magenta color key.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_8157D44 and dword_8157FCC both store byte_817D820 as the second graphics pointer of a
-    24-byte sprite record, next to 0xFF00FF, so it is sprite art used by battle effect records.
+  detail: dword_8157D44 and dword_8157FCC both store byte_817D820 as the second graphics pointer of a 24-byte sprite
+    record, next to 0xFF00FF, so it is sprite art used by battle effect records.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_817D820|battleEffectSpriteGfx_817D820'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157D44, dword_8157FCC; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_817D820|battleEffectSpriteGfx_817D820' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157D44, dword_8157FCC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The blob is about 1292 bytes and starts with a short zero header followed by runs of small signed
-    values, which fits packed or compressed graphics data. This was not verified by decoding.
+  detail: The blob is about 1292 bytes and starts with a short zero header followed by runs of small signed values,
+    which fits packed or compressed graphics data. This was not verified by decoding.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_817D820|battleEffectSpriteGfx_817D820)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_817D820:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0xFE, 0xFE, 0xFE, 0xFD, 0xFD, 0xFD, 0xFD, 0xFD, 0xFD, '
+  result: 'definition and first lines: byte_817D820:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, / .byte 0xFE, 0xFE, 0xFE, 0xFD, 0xFD, 0xFD, 0xFD, 0xFD, 0xFD, '
 open_questions:
 - Which effect uses this graphics set, and whether the data is compressed.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

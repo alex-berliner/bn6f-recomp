@@ -2,9 +2,9 @@ name: sub_8027332
 address: '0x08027332'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_runScriptBatchAndWait_8027332. Drives one step of a battle script batch:
-  spawns each 3-byte entry via sub_8001040 until the batch terminator, then waits out a frame timer (cuttable
-  by A or B near the end) before advancing the script state to 4.'
+summary: 'Proposed name: battle_runScriptBatchAndWait_8027332. Drives one step of a battle script batch: spawns
+  each 3-byte entry via sub_8001040 until the batch terminator, then waits out a frame timer (cuttable by A or B
+  near the end) before advancing the script state to 4.'
 interface: u32 sub_8027332(u32 r4 /* entry-list pos */, u32 r5 /* owner object */, u32 r10 /* toolkit */); // returns
   r3 (joypad ptr if buttons read, else last sub_8001040 r3); clobbers r0,r1,r2,r3,r4,lr and NZCV; preserves r5,r6,r7,r10
 details: "Owner object layout (r5):\n  +0x02 h  state (set to 4 on completion)\n  +0x40 w  script position / resume\
@@ -58,20 +58,19 @@ evidence:
   reproduce: grep -l '^08027332 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads 3-byte entries from a script position until one has bit 7 set, and calls
-    sub_8001040 for each entry. It then decrements a wait counter at offset 0x44, and when the count is
-    0x44 or less it reads the joypad to allow A or B to end the wait early. When done it saves the script
-    position and sets state 4.
+  detail: The function reads 3-byte entries from a script position until one has bit 7 set, and calls sub_8001040
+    for each entry. It then decrements a wait counter at offset 0x44, and when the count is 0x44 or less it reads
+    the joypad to allow A or B to end the wait early. When done it saves the script position and sets state 4.
   refs:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_802728C calls it as the state 0x0C handler, and sub_80273A4 also dispatches to it, so it
-    is one step of the game's scripted sequences.
+  detail: sub_802728C calls it as the state 0x0C handler, and sub_80273A4 also dispatches to it, so it is one step
+    of the game's scripted sequences.
   refs:
   - cport/src/game/asm03_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027332|battle_runScriptBatchAndWait_8027332'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027332|battle_runScriptBatchAndWait_8027332' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
 changes:
 - date: '2026-10-11'
@@ -81,6 +80,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0.c
 coverage:

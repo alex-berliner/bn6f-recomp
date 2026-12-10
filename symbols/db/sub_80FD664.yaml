@@ -2,9 +2,8 @@ name: sub_80FD664
 address: '0x080FD664'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_tickStepTimerResumeMove_80FD664. AI attack vars tick: when the AI attack
-  timer (Unk_10) hits zero, clear flag 0x40 on the object, set the currently-moving flag, and reset Unk_00
-  to 0xC.'
+summary: 'Proposed name: aiAttack_tickStepTimerResumeMove_80FD664. AI attack vars tick: when the AI attack timer
+  (Unk_10) hits zero, clear flag 0x40 on the object, set the currently-moving flag, and reset Unk_00 to 0xC.'
 interface: void sub_80FD664(void);  /* r7 = AI attack vars object; clobbers r0,r1,r2,lr and nz c v flags */
 details: "Reads `oAIAttackVars_Unk_10` as a u16, decrements it, and stores it back. While\nthe result is > 0 (tested\
   \ on the zero-extended halfword), the routine returns\nimmediately. When the timer reaches 0:\n    - Calls object_clearFlag(0x40)\
@@ -51,8 +50,8 @@ evidence:
   reproduce: grep -l '^080fd664 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FD5AE dispatches to this function as one of its six attack handlers, so it is a per-frame
-    step of the attack state machine.
+  detail: sub_80FD5AE dispatches to this function as one of its six attack handlers, so it is a per-frame step of
+    the attack state machine.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD664|aiAttack_tickStepTimerResumeMove_80FD664'
@@ -60,8 +59,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It decrements StepTimer and returns while it is above zero. At zero it calls object_clearFlag(0x40),
-    calls object_setFlag1 with the CurrentlyMoving bit, and stores 0xC into HitElement.
+  detail: It decrements StepTimer and returns while it is above zero. At zero it calls object_clearFlag(0x40), calls
+    object_setFlag1 with the CurrentlyMoving bit, and stores 0xC into HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -72,6 +71,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

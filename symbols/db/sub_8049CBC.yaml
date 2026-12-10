@@ -2,9 +2,9 @@ name: sub_8049CBC
 address: '0x08049CBC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_copySharedBufferIntoBlock_8049CBC. Loads a small block of data (two 0x20-byte
-  chunks + two palette-mapped bytes) from the global ROM table at 0x02001800 into a caller-provided structure
-  in r5, mapping two indices through sub_803C132 to select which 0x10/0x11 byte gets stored.'
+summary: 'Proposed name: battle_copySharedBufferIntoBlock_8049CBC. Loads a small block of data (two 0x20-byte chunks
+  + two palette-mapped bytes) from the global ROM table at 0x02001800 into a caller-provided structure in r5, mapping
+  two indices through sub_803C132 to select which 0x10/0x11 byte gets stored.'
 interface: 'void sub_8049CBC(struct * r5 /* slot to fill */);
 
   // clobbers r0, lr; preserves r4-r7, r5; flags NZ affected, CV readable
@@ -56,8 +56,8 @@ evidence:
   reproduce: grep -l '^08049cbc ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers battle_beginSetup and init_battleModule are battle setup routines, which suggests
-    it prepares battle block data during setup.
+  detail: Its callers battle_beginSetup and init_battleModule are battle setup routines, which suggests it prepares
+    battle block data during setup.
   refs:
   - cport/src/game/asm03_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049CBC|battle_copySharedBufferIntoBlock_8049CBC'
@@ -65,8 +65,8 @@ evidence:
   result: '6 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls CopyBytes twice to move 0x20-byte blocks from word_2001800 offsets 0x08 and 0x28 into
-    the struct at offsets 0x30 and 0x90, then stores the sub_803C132 results at offsets 0x10 and 0x11.
+  detail: It calls CopyBytes twice to move 0x20-byte blocks from word_2001800 offsets 0x08 and 0x28 into the struct
+    at offsets 0x30 and 0x90, then stores the sub_803C132 results at offsets 0x10 and 0x11.
   refs:
   - cport/src/game/asm03_2.c
 changes:
@@ -77,6 +77,10 @@ changes:
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_2.c
 coverage:

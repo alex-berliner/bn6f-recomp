@@ -2,8 +2,8 @@ name: sub_812B4AC
 address: '0x0812B4AC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_submenuOpenTextWindows_812B4AC. Opens the battle submenu''s two text windows
-  (IDs 0x10 and 0x11) via the window-enqueue routine and returns.'
+summary: 'Proposed name: battle_submenuOpenTextWindows_812B4AC. Opens the battle submenu''s two text windows (IDs
+  0x10 and 0x11) via the window-enqueue routine and returns.'
 interface: void sub_812B4AC(void); // preserves r4-r7; clobbers r0-r3, lr and flags; callers pass/inspect r10 per
   the contract but it is not used directly here
 details: 'The function is a tiny wrapper that makes two calls to the window-enqueue helper call_sub_3005EBA (sub_3005EBA),
@@ -52,20 +52,18 @@ evidence:
   reproduce: grep -l '^0812b4ac ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The first block of the function calls the window-enqueue adapter call_sub_3005EBA twice, with
-    window IDs 0x10 (4 by 2) and 0x11 (6 by 2), both at column 0x0A on row 2, which is a two-box text
-    window setup.
+  detail: The first block of the function calls the window-enqueue adapter call_sub_3005EBA twice, with window IDs
+    0x10 (4 by 2) and 0x11 (6 by 2), both at column 0x0A on row 2, which is a two-box text window setup.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: bg_LoadFullScreenTilesAndSetup_812AFB0 runs this function as its follow-up setup after filling
-    the background, and the reachable code after the window calls initializes the battle scene and the
-    submenu state.
+  detail: bg_LoadFullScreenTilesAndSetup_812AFB0 runs this function as its follow-up setup after filling the background,
+    and the reachable code after the window calls initializes the battle scene and the submenu state.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B4AC|battle_submenuOpenTextWindows_812B4AC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B4AC|battle_submenuOpenTextWindows_812B4AC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
@@ -75,6 +73,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

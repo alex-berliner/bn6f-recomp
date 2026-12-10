@@ -2,31 +2,34 @@ name: byte_807F930
 address: '0x0807F930'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleBgAnimFrameTileMapB0_807F930. First animation frame tile map for battle
-  background animation set B: a list of 16-bit tile indices that picks which tiles of the copied graphics
-  show in this frame.'
+summary: 'Proposed name: battleBgAnimFrameTileMapB0_807F930. First animation frame tile map for battle background
+  animation set B: a list of 16-bit tile indices that picks which tiles of the copied graphics show in this frame.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_807F900 lists this label as the first gfx_anim_data_ptr frame of its animation, so it is
-    one frame of that set.
+  detail: off_807F900 lists this label as the first gfx_anim_data_ptr frame of its animation, so it is one frame
+    of that set.
   refs:
   - bn6f/data/dat20.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807F930|battleBgAnimFrameTileMapB0_807F930'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807F930|battleBgAnimFrameTileMapB0_807F930' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat20.s; referenced from off_807F900; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The data is a run of halfword values that count up from 0x0 to 0x25 with some repeats, which
-    fits a tile index map for an animation frame over the 0x32 copied tiles.
+  detail: The data is a run of halfword values that count up from 0x0 to 0x25 with some repeats, which fits a tile
+    index map for an animation frame over the 0x32 copied tiles.
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -n -A8 -E '^(byte_807F930|battleBgAnimFrameTileMapB0_807F930)::' bn6f/data/dat20.s
-  result: 'definition and first lines: byte_807F930:: / .byte 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x2, 0x0,
-    0x3, 0x0, 0x4, / .byte 0x0, 0x0, 0x0, 0x6, 0x0, 0x7, 0x0, 0x8, 0x0, 0x9, 0x0, / .byte 0x7, 0x0, 0x6,
-    0x0, 0x7, 0x0, 0xD, 0x0, 0xE, 0x0, 0xF, / .byte 0x0, 0xD, 0x0, 0xE, 0x0, 0xD, 0x0, 0xE, 0x0, 0x13,
-    0x0'
+  result: 'definition and first lines: byte_807F930:: / .byte 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x2, 0x0, 0x3, 0x0,
+    0x4, / .byte 0x0, 0x0, 0x0, 0x6, 0x0, 0x7, 0x0, 0x8, 0x0, 0x9, 0x0, / .byte 0x7, 0x0, 0x6, 0x0, 0x7, 0x0, 0xD,
+    0x0, 0xE, 0x0, 0xF, / .byte 0x0, 0xD, 0x0, 0xE, 0x0, 0xD, 0x0, 0xE, 0x0, 0x13, 0x0'
 open_questions:
 - Whether the values are tile indices into the VRAM copy or palette/cell indices is not confirmed.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

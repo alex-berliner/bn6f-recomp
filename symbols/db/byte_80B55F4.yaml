@@ -2,30 +2,33 @@ name: byte_80B55F4
 address: '0x080B55F4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleAreaVariantData_80B55F4. Data block for one battle area variant, pointed
-  to by the area settings table.'
+summary: 'Proposed name: battleAreaVariantData_80B55F4. Data block for one battle area variant, pointed to by the
+  area settings table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced once by .word from byte_80B4E64, placed right after an 11-byte area record, so it
-    is the per-variant block that record points to.
+  detail: Referenced once by .word from byte_80B4E64, placed right after an 11-byte area record, so it is the per-variant
+    block that record points to.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B55F4|battleAreaVariantData_80B55F4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B55F4|battleAreaVariantData_80B55F4' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B4E64; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Starts with 0x22 and holds repeated 0x11-prefixed entries, ending in a 0xF0 terminator. This
-    looks like a structured stream for one area, but the opcode meanings are not known.
+  detail: Starts with 0x22 and holds repeated 0x11-prefixed entries, ending in a 0xF0 terminator. This looks like
+    a structured stream for one area, but the opcode meanings are not known.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B55F4|battleAreaVariantData_80B55F4)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B55F4:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x1, 0x0,
-    0x11, 0x36, / .byte 0x0, 0xF0 / byte_80B5601:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x85, 0x0,
-    0x11, 0x35'
+  result: 'definition and first lines: byte_80B55F4:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x1, 0x0, 0x11, 0x36,
+    / .byte 0x0, 0xF0 / byte_80B5601:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x85, 0x0, 0x11, 0x35'
 open_questions:
-- What the 0x11 entries and the 0x22 header encode, and whether they are layout, object placement or script
-  commands.
+- What the 0x11 entries and the 0x22 header encode, and whether they are layout, object placement or script commands.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

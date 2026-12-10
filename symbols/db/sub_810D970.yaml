@@ -2,9 +2,9 @@ name: sub_810D970
 address: '0x0810D970'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_runPhaseUpdateWithTimerReset_810D970. Battle object per-phase hook
-  that, on phase 0, clears an extra-var slot and optionally resets the object''s frame timer, then runs
-  the standard per-phase dispatch.'
+summary: 'Proposed name: battleObject_runPhaseUpdateWithTimerReset_810D970. Battle object per-phase hook that, on
+  phase 0, clears an extra-var slot and optionally resets the object''s frame timer, then runs the standard per-phase
+  dispatch.'
 interface: void sub_810D970(void /* R5 = oBattleObject* */);
 details: "Called per-phase on a battle object (R5 = battle object pointer, shared oBattleObject_* layout).\nIf oBattleObject_CurPhase\
   \ (byte) == 0:\n    * zero out the +0xC extra-var slot (oBattleObject_ExtraVars + 0xC = 0)\n    * if the +8 extra-var\
@@ -52,15 +52,15 @@ evidence:
   reproduce: grep -l '^0810d970 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When oBattleObject_CurPhase is 0, the routine zeroes ExtraVars+0xC and, if ExtraVars+8 is nonzero,
-    calls battle_ResetObjectTimerTo8_80C4072. It then always calls battle_objectUpdateDispatchPhase_80165C2,
-    which runs the object's current phase handler.
+  detail: When oBattleObject_CurPhase is 0, the routine zeroes ExtraVars+0xC and, if ExtraVars+8 is nonzero, calls
+    battle_ResetObjectTimerTo8_80C4072. It then always calls battle_objectUpdateDispatchPhase_80165C2, which runs
+    the object's current phase handler.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_810D910 refers to this routine, which fits it being a per-object update entry in the same
-    battle object dispatch table.
+  detail: off_810D910 refers to this routine, which fits it being a per-object update entry in the same battle object
+    dispatch table.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D970|battleObject_runPhaseUpdateWithTimerReset_810D970'
@@ -74,6 +74,10 @@ changes:
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:
@@ -159,8 +163,8 @@ signature:
 stamp:
   rom: rom:8456eed170bb3688
   range: 0x0810D970-0x0810D98C
-  contract: r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr -> r1 r5 r8 r9 r10 r11 r12; clobbers nz c v r0 r2 r3
-    r4 r6 r7 lr
+  contract: r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr -> r1 r5 r8 r9 r10 r11 r12; clobbers nz c v r0 r2 r3 r4 r6 r7
+    lr
   callees:
     battle_ResetObjectTimerTo8_80C4072: r1
     battle_objectUpdateDispatchPhase_80165C2: nz c v r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr

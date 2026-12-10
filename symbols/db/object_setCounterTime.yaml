@@ -2,29 +2,34 @@ name: object_setCounterTime
 address: '0x0800E9DC'
 kind: function
 status: probable
-summary: Writes a counter time value into the collision data of the battle object in r5, unless the object
-  is AI type 2 and the battle effects mask lacks bit 3.
+summary: Writes a counter time value into the collision data of the battle object in r5, unless the object is AI
+  type 2 and the battle effects mask lacks bit 3.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads the AI data pointer from the battle object, reads the AI type byte, and for type 2
-    calls GetBattleEffects and tests bit 3. If the bit is clear it returns without writing. Otherwise
-    it stores r0 as a byte at offset 0xD of the collision data.
+  detail: It loads the AI data pointer from the battle object, reads the AI type byte, and for type 2 calls GetBattleEffects
+    and tests bit 3. If the bit is clear it returns without writing. Otherwise it stores r0 as a byte at offset
+    0xD of the collision data.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_setDefaultCounterTime calls it with the default value 0x10, so the stored value is a
-    frame count for a counter window. The attack handlers ai_stepRowAttackSweep and ai_stepAttackWindup
-    also set counter windows through it, which fits a timed counter.
+  detail: object_setDefaultCounterTime calls it with the default value 0x10, so the stored value is a frame count
+    for a counter window. The attack handlers ai_stepRowAttackSweep and ai_stepAttackWindup also set counter windows
+    through it, which fits a timed counter.
   refs:
   - cport/src/game/object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_setCounterTime' bn6f | grep -v '// symdb:'
-  result: '101 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/object.s,
-    and 1 more'
+  result: '101 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/object.s, and
+    1 more'
 readable_c: cport/src/game/object.c
 open_questions:
-- The exact meaning of the byte at collision offset 0xD and what the game does when the counter runs out
-  are not in the context.
+- The exact meaning of the byte at collision offset 0xD and what the game does when the counter runs out are not
+  in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

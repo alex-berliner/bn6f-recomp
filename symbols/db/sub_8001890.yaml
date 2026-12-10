@@ -2,8 +2,8 @@ name: sub_8001890
 address: '0x08001890'
 kind: function
 status: confirmed
-summary: 'Proposed name: bgTileIdBlit_8001890. Blits a rectangle of 16-bit BG tile ids into one of the
-  toolkit''s BG tile-id blocks at the given tile (x,y) offset.'
+summary: 'Proposed name: bgTileIdBlit_8001890. Blits a rectangle of 16-bit BG tile ids into one of the toolkit''s
+  BG tile-id blocks at the given tile (x,y) offset.'
 interface: 'void bgTileIdBlit_8001890(s32 tileX, s32 tileY, s32 bgBlockIdx, const u16* src, s32 tileWidth, s32 tileRows);
 
   // r0: tile-x offset (in tiles), doubled on exit
@@ -69,19 +69,18 @@ evidence:
   reproduce: grep -l '^08001890 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function computes a destination pointer from the iBGTileIdBlocks table plus block index,
-    tileX times 2 and tileY times 64, then copies width halfwords per row for a number of rows, advancing
-    0x40 bytes per row.
+  detail: The function computes a destination pointer from the iBGTileIdBlocks table plus block index, tileX times
+    2 and tileY times 64, then copies width halfwords per row for a number of rows, advancing 0x40 bytes per row.
   refs:
   - cport/src/game/asm00_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_803B91C copies a BG tile-id entry into the toolkit iBGTileIdBlocks blit buffer through this
-    function, which matches the blit role.
+  detail: sub_803B91C copies a BG tile-id entry into the toolkit iBGTileIdBlocks blit buffer through this function,
+    which matches the blit role.
   refs:
   - cport/src/game/asm00_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001890|bgTileIdBlit_8001890' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001890|bgTileIdBlit_8001890' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm03_1_1.s'
 changes:
 - date: '2026-10-12'
@@ -91,6 +90,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_0.c
 coverage:

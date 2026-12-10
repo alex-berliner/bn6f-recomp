@@ -2,8 +2,8 @@ name: sub_80C0C8C
 address: '0x080C0C8C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_freeAndClear_80C0C8C. Clears a flag in the caller''s battle-object
-  extra vars (byte 4) and then frees the object.'
+summary: 'Proposed name: battleObject_freeAndClear_80C0C8C. Clears a flag in the caller''s battle-object extra vars
+  (byte 4) and then frees the object.'
 interface: void battleObject_freeAndClear_80C0C8C(u32 /*r5*/ battleObj); returns nothing; clobbers r0-r3, lr, N
   Z C V; preserves r5.
 details: 'Takes a battle object pointer in r5. Reads a pointer at offset `oBattleObject_ExtraVars+4`
@@ -55,19 +55,18 @@ evidence:
   reproduce: grep -l '^080c0c8c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code loads the extra-vars pointer at oBattleObject_ExtraVars+4, stores a zero byte through
-    it, then calls object_freeMemory on the same object, so the function is a clear-then-free step for
-    a battle object.
+  detail: The code loads the extra-vars pointer at oBattleObject_ExtraVars+4, stores a zero byte through it, then
+    calls object_freeMemory on the same object, so the function is a clear-then-free step for a battle object.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller t1_0x2c_80C07BC is a state dispatcher for battle object updates, which fits a routine
-    that tears an object down when it reaches its final state.
+  detail: The caller t1_0x2c_80C07BC is a state dispatcher for battle object updates, which fits a routine that
+    tears an object down when it reaches its final state.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0C8C|battleObject_freeAndClear_80C0C8C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0C8C|battleObject_freeAndClear_80C0C8C' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
@@ -77,6 +76,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:

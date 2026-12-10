@@ -2,32 +2,36 @@ name: dword_8614A0C
 address: '0x08614A0C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: bgTilemapOne_8614A0C. Background screen tilemap of 0x800 bytes uploaded to VRAM
-  for the battle background set, also used by the Pavilion map loader.'
+summary: 'Proposed name: bgTilemapOne_8614A0C. Background screen tilemap of 0x800 bytes uploaded to VRAM for the
+  battle background set, also used by the Pavilion map loader.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_setupBackgroundAssets passes it with a 0x800 size right after the tile graphics pointer
-    at VRAM 0x6000020, the layout of a tilemap upload. PavilionComp_LoadBGAnim uses it the same way with
-    size 0x1800.
+  detail: battle_setupBackgroundAssets passes it with a 0x800 size right after the tile graphics pointer at VRAM
+    0x6000020, the layout of a tilemap upload. PavilionComp_LoadBGAnim uses it the same way with size 0x1800.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8614A0C|bgTilemapOne_8614A0C' bn6f |
-    grep -v '// symdb:'
-  result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/PavilionComp/loader.s;
-    referenced from PavilionComp_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8614A0C|bgTilemapOne_8614A0C' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/PavilionComp/loader.s; referenced
+    from PavilionComp_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The data is packed 16-bit words with tile indices and flip-style high bits, which fits a tilemap
-    of screen entries.
+  detail: The data is packed 16-bit words with tile indices and flip-style high bits, which fits a tilemap of screen
+    entries.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_8614A0C|bgTilemapOne_8614A0C)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_8614A0C:: / .word 0x2020, 0xC, 0x0 / .word 0x80010, 0x2000100,
-    0x4000300, 0x50000, 0x70006, 0x901 / .word 0xB000A00, 0x7600C00, 0xB01FF0C0, 0xE000D1F, 0xF00, 0x
-    / .word 0x130012, 0x15001400, 0x17001600, 0x60187000, 0xB01FF0'
+  result: 'definition and first lines: dword_8614A0C:: / .word 0x2020, 0xC, 0x0 / .word 0x80010, 0x2000100, 0x4000300,
+    0x50000, 0x70006, 0x901 / .word 0xB000A00, 0x7600C00, 0xB01FF0C0, 0xE000D1F, 0xF00, 0x / .word 0x130012, 0x15001400,
+    0x17001600, 0x60187000, 0xB01FF0'
 open_questions:
-- Which background set this is for, since the battle and Pavilion loaders both use it, and whether the
-  Pavilion use is a different tilemap.
+- Which background set this is for, since the battle and Pavilion loaders both use it, and whether the Pavilion
+  use is a different tilemap.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

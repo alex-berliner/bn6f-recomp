@@ -2,30 +2,34 @@ name: byte_8088C22
 address: '0x08088C22'
 kind: data
 status: hypothesis
-summary: 'Proposed name: cutsceneEpilogueScript_8088C22. Closing cutscene script that disables skip, fades
-  the screen, sets story event flags and adds messages.'
+summary: 'Proposed name: cutsceneEpilogueScript_8088C22. Closing cutscene script that disables skip, fades the screen,
+  sets story event flags and adds messages.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_8088C60 and cutscenescript_8088C68 both jump to this label, so it is a shared
-    tail section of those scripts.
+  detail: cutscenescript_8088C60 and cutscenescript_8088C68 both jump to this label, so it is a shared tail section
+    of those scripts.
   refs:
   - bn6f/data/dat22.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8088C22|cutsceneEpilogueScript_8088C22'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8088C22|cutsceneEpilogueScript_8088C22' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat22.s; referenced from cutscenescript_8088C60, cutscenescript_8088C68;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The body disables the skip script, fades the screen, shakes the camera, frees an overworld object,
-    sets several story event flags, adds BBS messages and runs a pet effect. That reads as a scene wrap-up.
+  detail: The body disables the skip script, fades the screen, shakes the camera, frees an overworld object, sets
+    several story event flags, adds BBS messages and runs a pet effect. That reads as a scene wrap-up.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^(byte_8088C22|cutsceneEpilogueScript_8088C22)::' bn6f/data/dat22.s
-  result: 'definition and first lines: byte_8088C22:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
-    byte1=0xFF byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_do_camera_shake byte1=0x00 byte2=0x00
-    byte3=0x00'
+  result: 'definition and first lines: byte_8088C22:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
+    byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_do_camera_shake byte1=0x00 byte2=0x00 byte3=0x00'
 open_questions:
 - Which story event this finishes is not stated by the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

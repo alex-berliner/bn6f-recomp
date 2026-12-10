@@ -2,9 +2,9 @@ name: sub_80AA322
 address: '0x080AA322'
 kind: function
 status: confirmed
-summary: 'Proposed name: ow_npc_updateSpriteForCutscene_80AA322. Per-frame update for an overworld NPC
-  sprite bound to a cutscene; picks mode 1 or 3 based on cutscene readiness, copies the NPC transform
-  into the sprite, applies the layer effect, then runs priority + sprite update.'
+summary: 'Proposed name: ow_npc_updateSpriteForCutscene_80AA322. Per-frame update for an overworld NPC sprite bound
+  to a cutscene; picks mode 1 or 3 based on cutscene readiness, copies the NPC transform into the sprite, applies
+  the layer effect, then runs priority + sprite update.'
 interface: void sub_80AA322(struct SpriteObj* r5 /* sprite to update */, ??? r10 /* caller-saved scratch */); returns
   nothing; r2/r10/r11 are clobbered outputs of sprite_update (r5 + 0x0C block is the position buffer; mode byte
   stored at r5[0]).
@@ -54,24 +54,24 @@ evidence:
   reproduce: grep -l '^080aa322 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It sets the mode byte to 3 only when sub_81279A8 and both cutscene position checks return zero,
-    and to 1 otherwise, then copies three NPC words from eOverworldNPCObjects into the sprite record.
+  detail: It sets the mode byte to 3 only when sub_81279A8 and both cutscene position checks return zero, and to
+    1 otherwise, then copies three NPC words from eOverworldNPCObjects into the sprite record.
   refs:
   - cport/src/game/asm29.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It finishes by calling applyLayerEffectToOWObject, sprite_setPriority and sprite_update, which
-    fits a per-frame sprite refresh.
+  detail: It finishes by calling applyLayerEffectToOWObject, sprite_setPriority and sprite_update, which fits a
+    per-frame sprite refresh.
   refs:
   - cport/src/game/asm29.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its listed callers are battle_object_dispatchSpriteState3_80AA2D8, a sprite-state dispatcher,
-    and object_initSpriteState3_80AA2F8, which sets up the sprite.
+  detail: Its listed callers are battle_object_dispatchSpriteState3_80AA2D8, a sprite-state dispatcher, and object_initSpriteState3_80AA2F8,
+    which sets up the sprite.
   refs:
   - cport/src/game/asm29.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA322|ow_npc_updateSpriteForCutscene_80AA322'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA322|ow_npc_updateSpriteForCutscene_80AA322' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
 changes:
 - date: '2026-10-12'
@@ -81,6 +81,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm29.c
 coverage:

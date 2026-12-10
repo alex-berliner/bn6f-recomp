@@ -2,8 +2,8 @@ name: sub_8117C4C
 address: '0x08117C4C'
 kind: function
 status: confirmed
-summary: 'Proposed name: sprite_runSubStateHandlerAndUpdate_8117C4C. Dispatches a sprite''s current sub-state
-  handler from a 3-entry jump table and then ticks the sprite with the shared sprite_update.'
+summary: 'Proposed name: sprite_runSubStateHandlerAndUpdate_8117C4C. Dispatches a sprite''s current sub-state handler
+  from a 3-entry jump table and then ticks the sprite with the shared sprite_update.'
 interface: void sprite_runSubStateHandlerAndUpdate_8117C4C(sprite /* r5 */); // returns r2, r3, r5, r10, r11 to
   caller; all flags clobbered
 details: 'Entry r5 = pointer to a sprite/object structure; the byte at [r5+9] is a sub-state index (0..2) used to
@@ -52,15 +52,15 @@ evidence:
   reproduce: grep -l '^08117c4c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads the byte at sprite+9, selects a Thumb handler from a three-entry table, calls
-    it, and then calls sprite_update on the same sprite.
+  detail: The routine reads the byte at sprite+9, selects a Thumb handler from a three-entry table, calls it, and
+    then calls sprite_update on the same sprite.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8117BC8 is a sibling dispatcher that uses the same table-call pattern, and the callees submenu_updateCursorSprite
-    and sprite_playAnim1Once are per-state sprite handlers, which fits a sub-state dispatch followed by
-    a sprite tick.
+    and sprite_playAnim1Once are per-state sprite handlers, which fits a sub-state dispatch followed by a sprite
+    tick.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117C4C|sprite_runSubStateHandlerAndUpdate_8117C4C'
@@ -74,6 +74,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:

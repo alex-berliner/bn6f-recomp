@@ -2,8 +2,8 @@ name: sub_80158FA
 address: '0x080158FA'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_clearStatusAndTimers_80158FA. Clears a battle object''s status/ailment
-  state: hitstun, invulnerability, status-effect timers and related AI/flag bits.'
+summary: 'Proposed name: battleObject_clearStatusAndTimers_80158FA. Clears a battle object''s status/ailment state:
+  hitstun, invulnerability, status-effect timers and related AI/flag bits.'
 interface: (uses caller's battle object in r5; no args) -> r0 clobbered; ObjectFlags1/2 bits cleared, oBattleObject_AIType=0,
   collision timers zeroed
 details: Operates on the battle object whose pointer the caller keeps in r5 (r5 is not set up here, so each caller
@@ -34,8 +34,8 @@ evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers are all landing or emerge routines (battleObject_commitMoveLanding, ai_relocateToFuturePanel,
-    ai_finishPanelEmerge, ai_attackStepLandAtTargetPanel). Their summaries mention clearing invulnerability
-    and restarting the AI attack, which fits a reset of the object's status after it lands.
+    ai_finishPanelEmerge, ai_attackStepLandAtTargetPanel). Their summaries mention clearing invulnerability and
+    restarting the AI attack, which fits a reset of the object's status after it lands.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80158FA|battleObject_clearStatusAndTimers_80158FA'
@@ -44,8 +44,7 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: It calls object_clearFlag and object_clearFlag2, zeroes oBattleObject_AIType, calls ClearAIDataUnk0x48Flag,
-    and then zeroes HitStunTimer, HitInvulTimer, StatusEffectTimer1, Unk_58 and StunSubTimer in the collision
-    data.
+    and then zeroes HitStunTimer, HitInvulTimer, StatusEffectTimer1, Unk_58 and StunSubTimer in the collision data.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 coverage:
@@ -59,4 +58,8 @@ changes:
 - date: '2026-10-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 960a2fd2
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py

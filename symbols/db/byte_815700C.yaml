@@ -2,29 +2,33 @@ name: byte_815700C
 address: '0x0815700C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEffectTimingRecordC_815700C. A third timing record with the same bytes
-  as the earlier timing records, used in the same effect table.'
+summary: 'Proposed name: battleEffectTimingRecordC_815700C. A third timing record with the same bytes as the earlier
+  timing records, used in the same effect table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label in its record table, and dword_81B8B04 stores it as a pointer
-    after a 0x800001 header word.
+  detail: byte_8155E8D lists this label in its record table, and dword_81B8B04 stores it as a pointer after a 0x800001
+    header word.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815700C|battleEffectTimingRecordC_815700C'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8B04; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815700C|battleEffectTimingRecordC_815700C' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8B04; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The 12-byte content matches byte_8156FF4 and byte_8157000, so the three records form a group.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815700C|battleEffectTimingRecordC_815700C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815700C:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / byte_8157018:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x3, 0x0 / .byte
-    0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x4, 0x0, 0x0, 0xB, 0x3C'
+  result: 'definition and first lines: byte_815700C:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / byte_8157018:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x3, 0x0 / .byte 0x0, 0x1, 0x0, 0x0,
+    0x0, 0x0, 0x4, 0x0, 0x0, 0xB, 0x3C'
 open_questions:
 - The reason the same timing record is repeated, and what reads the table index, is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

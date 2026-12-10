@@ -2,8 +2,8 @@ name: sub_8021D36
 address: '0x08021D36'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_initTextScriptBuffers_8021D36. Initialize the chat/text-script buffers
-  in WRAM by zeroing one region and copying four small template tables into it.'
+summary: 'Proposed name: chatbox_initTextScriptBuffers_8021D36. Initialize the chat/text-script buffers in WRAM
+  by zeroing one region and copying four small template tables into it.'
 interface: void sub_8021D36(void) // clobbers r0,r1,r2,lr; preserves r3; no inputs/outputs
 details: 'Clears a 0x40-byte region at unk_2000AF0 via ZeroFillByHalfword, then copies four 8-word (=32-byte)
 
@@ -55,17 +55,17 @@ evidence:
   reproduce: grep -l '^08021d36 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: initNewGameData_8004DF0 resets save-dependent state for a new save, which fits a one-time setup
-    of the text buffers.
+  detail: initNewGameData_8004DF0 resets save-dependent state for a new save, which fits a one-time setup of the
+    text buffers.
   refs:
   - cport/src/game/asm02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8021D36|chatbox_initTextScriptBuffers_8021D36'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8021D36|chatbox_initTextScriptBuffers_8021D36' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm02.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It zeroes a 0x40-byte region at unk_2000AF0 with ZeroFillByHalfword, then makes four CopyWords
-    calls that copy 8-word templates into WRAM slots 0x2001184, 0x200119C, 0x20007D6 and 0x200083A.
+  detail: It zeroes a 0x40-byte region at unk_2000AF0 with ZeroFillByHalfword, then makes four CopyWords calls that
+    copy 8-word templates into WRAM slots 0x2001184, 0x200119C, 0x20007D6 and 0x200083A.
   refs:
   - cport/src/game/asm02.c
 changes:
@@ -76,6 +76,10 @@ changes:
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm02.c
 coverage:

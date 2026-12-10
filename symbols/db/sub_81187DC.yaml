@@ -2,9 +2,8 @@ name: sub_81187DC
 address: '0x081187DC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_getSubRecordByNibbleSelector_81187DC. Returns a pointer into a record
-  selected by the high nibble of the record''s byte at offset 2, each nibble step addressing one 16-byte
-  slot.'
+summary: 'Proposed name: battle_getSubRecordByNibbleSelector_81187DC. Returns a pointer into a record selected by
+  the high nibble of the record''s byte at offset 2, each nibble step addressing one 16-byte slot.'
 interface: u32 *getSubRecordByNibbleSelector(void *base /* r5 */)
 details: 'Takes a record base pointer in r5, loads the byte at [r5+2], and keeps only its high nibble (lsl/lsr round
   the whole byte down to a multiple of 16). That value, 0x00-0xF0, is added to the base pointer and returned in
@@ -51,16 +50,15 @@ evidence:
   reproduce: grep -l '^081187dc ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code loads the byte at [r5+2], keeps only the high nibble by shifting, multiplies it back
-    to a multiple of 16, and adds the base pointer. The result is the address of one of sixteen inline
-    16-byte sub-records.
+  detail: The code loads the byte at [r5+2], keeps only the high nibble by shifting, multiplies it back to a multiple
+    of 16, and adds the base pointer. The result is the address of one of sixteen inline 16-byte sub-records.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers include battle_beastOutScrollStep and battle_beastOutTransformAdvanceTimers, both
-    beast-out routines, and sprite_computeTileOffsets, which handles composite sprite offsets. The beast-out
-    callers suggest a battle prefix, but the link is not certain.
+  detail: Its callers include battle_beastOutScrollStep and battle_beastOutTransformAdvanceTimers, both beast-out
+    routines, and sprite_computeTileOffsets, which handles composite sprite offsets. The beast-out callers suggest
+    a battle prefix, but the link is not certain.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81187DC|battle_getSubRecordByNibbleSelector_81187DC'
@@ -74,6 +72,10 @@ changes:
 - date: '2026-10-20'
   what: doc comment (symdb block) at the definition
   where: bn6f 083f1e58
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:

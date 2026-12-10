@@ -3,8 +3,8 @@ address: '0x0810EF40'
 kind: function
 previous_names: []
 status: probable
-summary: 'Proposed name: aiAttack_pickRandomStepOffset_810EF40. Puffy AI step: GetPositiveSignedRNG &
-  0xE (front-direction-relative) picks the branch.'
+summary: 'Proposed name: aiAttack_pickRandomStepOffset_810EF40. Puffy AI step: GetPositiveSignedRNG & 0xE (front-direction-relative)
+  picks the branch.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -13,12 +13,12 @@ evidence:
   result: bl object_getFrontDirection, bl GetPositiveSignedRNG / mov r1,#0xe / and r0,r1 at body lines 3-7
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_810EE04 calls this function with the battle object and the AI attack vars, which fits a
-    helper that prepares a movement offset for an attack.
+  detail: sub_810EE04 calls this function with the battle object and the AI attack vars, which fits a helper that
+    prepares a movement offset for an attack.
   refs:
   - cport/src/game/asm32.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810EF40|aiAttack_pickRandomStepOffset_810EF40'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810EF40|aiAttack_pickRandomStepOffset_810EF40' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
@@ -28,8 +28,8 @@ evidence:
   - cport/src/game/asm32.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The return values are the object X with the scaled step added, the object Y unchanged, and the
-    step y shifted into the high half. This is an offset calculation, not a state change.
+  detail: The return values are the object X with the scaled step added, the object Y unchanged, and the step y
+    shifted into the high half. This is an offset calculation, not a state change.
   refs:
   - cport/src/game/asm32.c
 refs:
@@ -43,4 +43,8 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f af907472
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py

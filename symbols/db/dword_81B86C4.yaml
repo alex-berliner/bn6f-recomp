@@ -2,22 +2,22 @@ name: dword_81B86C4
 address: '0x081B86C4'
 kind: data
 status: probable
-summary: 'Proposed name: musicSongHeader_81B86C4. Song header for the music table entry at 0x408 (sound
-  id 0x81). It holds a track count word and pointers to the voice data and the track sequence.'
+summary: 'Proposed name: musicSongHeader_81B86C4. Song header for the music table entry at 0x408 (sound id 0x81).
+  It holds a track count word and pointers to the voice data and the track sequence.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sound_MusicTable lists dword_81B86C4 as the entry for 0x408 (0x81). Its data is a 0x700001 word
-    followed by two pointers, and the last pointer targets byte_81B86B0.
+  detail: sound_MusicTable lists dword_81B86C4 as the entry for 0x408 (0x81). Its data is a 0x700001 word followed
+    by two pointers, and the last pointer targets byte_81B86B0.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B86C4|musicSongHeader_81B86C4' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B86C4|musicSongHeader_81B86C4' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The label is three words long with a fixed 0x700001 first word, which fits a sound song header
-    rather than sequence data.
+  detail: The label is three words long with a fixed 0x700001 first word, which fits a sound song header rather
+    than sequence data.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81B86C4|musicSongHeader_81B86C4)::' bn6f/data/dat37.s
@@ -27,3 +27,8 @@ open_questions:
 - Which song this is and the exact meaning of the 0x700001 header fields are not shown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

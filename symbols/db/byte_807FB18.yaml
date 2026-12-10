@@ -2,29 +2,33 @@ name: byte_807FB18
 address: '0x0807FB18'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleBgAnimFrameMapB_807FB18. Frame tile map for the second frame of the battle
-  background animation, listing 16-bit tile indices.'
+summary: 'Proposed name: battleBgAnimFrameMapB_807FB18. Frame tile map for the second frame of the battle background
+  animation, listing 16-bit tile indices.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_807FAC0 uses this label as the frame pointer for the second gfx_anim_data_ptr entry, with
-    a short delay of 0x0C.
+  detail: off_807FAC0 uses this label as the frame pointer for the second gfx_anim_data_ptr entry, with a short
+    delay of 0x0C.
   refs:
   - bn6f/data/dat20.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807FB18|battleBgAnimFrameMapB_807FB18'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807FB18|battleBgAnimFrameMapB_807FB18' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat20.s; referenced from off_807FAC0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 16-bit values run from 0xF to 0x19 with repeats, a tile index list in the same style as
-    the other frame maps.
+  detail: The 16-bit values run from 0xF to 0x19 with repeats, a tile index list in the same style as the other
+    frame maps.
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -n -A8 -E '^(byte_807FB18|battleBgAnimFrameMapB_807FB18)::' bn6f/data/dat20.s
-  result: 'definition and first lines: byte_807FB18:: / .byte 0xF, 0x0, 0x10, 0x0, 0x11, 0x0, 0x3, 0x0,
-    0x12, 0x0, 0 / .byte 0x0, 0x14, 0x0, 0x15, 0x0, 0x13, 0x0, 0x13, 0x0, 0x16, / .byte 0x17, 0x0, 0x18,
-    0x0, 0x19, 0x0 / byte_807FB38::'
+  result: 'definition and first lines: byte_807FB18:: / .byte 0xF, 0x0, 0x10, 0x0, 0x11, 0x0, 0x3, 0x0, 0x12, 0x0,
+    0 / .byte 0x0, 0x14, 0x0, 0x15, 0x0, 0x13, 0x0, 0x13, 0x0, 0x16, / .byte 0x17, 0x0, 0x18, 0x0, 0x19, 0x0 / byte_807FB38::'
 open_questions:
 - Exact frame meaning and which graphic tiles the indices select are not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

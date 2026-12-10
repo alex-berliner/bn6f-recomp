@@ -1,0 +1,42 @@
+name: chipIconTiles_872C594
+address: '0x0872C594'
+kind: data
+status: probable
+summary: 'Proposed name: chipIconTiles_872C594. Fourth 128-byte chip icon tile block (4bpp, framed border),
+  used as a chip entry''s icon graphic.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced twice in ChipDataArr_8021DA8 as chip_icon_ptr, with its own image and palette pointers
+    in the same record.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872C594|chipIconTiles_872C594' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Same 16x16 4bpp icon block layout with a bordered edge, matching the other chip icon blocks
+    in this run.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_872C594|chipIconTiles_872C594)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_872C594:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x88, 0x68, 0x26, 0x59, 0x88, 0x68, 0x66, 0x59, 0x88 / .byte 0x68, 0x11, 0x59,
+    0x88, 0x18, 0x11, 0x59, 0x88, 0x11 / .byte 0x11, 0x59, 0x88, 0x11, 0x11, 0x99, 0x99, 0x99, 0x99'
+open_questions:
+- Which chip uses this icon.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_872C594 -> chipIconTiles_872C594
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_872C594

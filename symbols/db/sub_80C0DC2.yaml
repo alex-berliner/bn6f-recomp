@@ -2,9 +2,8 @@ name: sub_80C0DC2
 address: '0x080C0DC2'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnJitteredEffect_80C0DC2. Adds a small random variance to the
-  battle object''s X/Y (using its X/Y/Z as input) and spawns a type-1 effect object at the base object''s
-  Z offset.'
+summary: 'Proposed name: battleObject_spawnJitteredEffect_80C0DC2. Adds a small random variance to the battle object''s
+  X/Y (using its X/Y/Z as input) and spawns a type-1 effect object at the base object''s Z offset.'
 interface: 'void sub_80C0DC2(void);
 
   // r5 => battle object (struct oBattleObject*); r5/r6/r7 preserved
@@ -73,8 +72,8 @@ evidence:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both known callers, battleObject_jumpUpPhase_80C0988 and sub_80C09C6, are per-frame Z-axis pop-up
-    and bounce routines, so this spawn is most likely a dust or landing effect at the object's position.
+  detail: Both known callers, battleObject_jumpUpPhase_80C0988 and sub_80C09C6, are per-frame Z-axis pop-up and
+    bounce routines, so this spawn is most likely a dust or landing effect at the object's position.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0DC2|battleObject_spawnJitteredEffect_80C0DC2'
@@ -82,8 +81,8 @@ evidence:
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee AddRandomVarianceToTwoCoords is documented as jittering two coordinates by a centered
-    random offset, which matches the jitter in the name.
+  detail: The callee AddRandomVarianceToTwoCoords is documented as jittering two coordinates by a centered random
+    offset, which matches the jitter in the name.
   refs:
   - cport/src/game/asm31.c
 changes:
@@ -94,6 +93,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:

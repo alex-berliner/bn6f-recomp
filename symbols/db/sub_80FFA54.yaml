@@ -2,9 +2,9 @@ name: sub_80FFA54
 address: '0x080FFA54'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_judgeManTierValueWithFlagBonus_80FFA54. Computes a palette-like index/base
-  value for an object by looking it up in a small table (0x12,0x18,0x1E,0x24), then adds 0x3C when the
-  object carries flag bits 0xA000.'
+summary: 'Proposed name: ai_judgeManTierValueWithFlagBonus_80FFA54. Computes a palette-like index/base value for
+  an object by looking it up in a small table (0x12,0x18,0x1E,0x24), then adds 0x3C when the object carries flag
+  bits 0xA000.'
 interface: u32 sub_80FFA54(u32 r5_object); // -> r0 = base value (+0x3C if flags & 0xA000)
 details: 'Entry point loads the pointer to dword_80FFA74 (a table of four byte-like entries 0x12, 0x18, 0x1E, 0x24,
   i.e. 18/24/30/36 in steps of 6) and calls sub_800FE28 with the table pointer in r0 and the object (passed in r5
@@ -52,8 +52,8 @@ evidence:
   reproduce: grep -l '^080ffa54 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its caller sub_80FF904 is a JudgeMan AI step that rolls RNG and compares the result against
-    a threshold, so this value is likely an input to that decision.
+  detail: Its caller sub_80FF904 is a JudgeMan AI step that rolls RNG and compares the result against a threshold,
+    so this value is likely an input to that decision.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFA54|ai_judgeManTierValueWithFlagBonus_80FFA54'
@@ -61,8 +61,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads a base value from the four-entry table dword_80FFA74 through sub_800FE28, then calls
-    object_getFlag and adds 0x3C when the 0xA000 bits are set.
+  detail: It reads a base value from the four-entry table dword_80FFA74 through sub_800FE28, then calls object_getFlag
+    and adds 0x3C when the 0xA000 bits are set.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -73,6 +73,10 @@ changes:
 - date: '2026-10-20'
   what: doc comment (symdb block) at the definition
   where: bn6f d0391176
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

@@ -2,37 +2,42 @@ name: dword_8616904
 address: '0x08616904'
 kind: data
 status: hypothesis
-summary: 'Proposed name: bgGfxAnimTileGFX_8616904. 4bit tile graphics copied into VRAM by GFX animation
-  scripts for background and warp effects.'
+summary: 'Proposed name: bgGfxAnimTileGFX_8616904. 4bit tile graphics copied into VRAM by GFX animation scripts
+  for background and warp effects.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_807FAC0 uses it as gfx_anim_4bit_tile_copy source, copying 0x10 tiles to VRAM at unk_6000040
-    and then running animation data pointers with delays. This is an animation step, not a fixed table.
+  detail: off_807FAC0 uses it as gfx_anim_4bit_tile_copy source, copying 0x10 tiles to VRAM at unk_6000040 and then
+    running animation data pointers with delays. This is an animation step, not a fixed table.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8616904|bgGfxAnimTileGFX_8616904' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 3 files: bn6f/data/dat20.s, bn6f/data/dat38_60.s, bn6f/maps/Comps1/warps_gfx_anims.s;
-    referenced from off_807FAC0; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8616904|bgGfxAnimTileGFX_8616904' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 3 files: bn6f/data/dat20.s, bn6f/data/dat38_60.s, bn6f/maps/Comps1/warps_gfx_anims.s; referenced
+    from off_807FAC0; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: A second use in the warps_gfx_anims script (byte_806D820) copies the same tiles to unk_6008040,
-    so the data is shared between a map warp effect and another GFX animation.
+  detail: A second use in the warps_gfx_anims script (byte_806D820) copies the same tiles to unk_6008040, so the
+    data is shared between a map warp effect and another GFX animation.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-09'
-  detail: The data is a block of packed 4bit tile words with long runs of 0x6 and 0xC nibbles and solid
-    0xF rows, which fits small animated tile art.
+  detail: The data is a block of packed 4bit tile words with long runs of 0x6 and 0xC nibbles and solid 0xF rows,
+    which fits small animated tile art.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_8616904|bgGfxAnimTileGFX_8616904)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_8616904:: / .word 0xFFFFFFFF, 0xFFFFFFFF, 0xCEFFFFFF, 0x3CEFFFFF,
-    0x13CE / .word 0x213CEFFF, 0xC213CEFF, 0x8C213CFF, 0xCCCCDEFF, 0x1123 / .word 0x2211123C, 0xCCC43211,
-    0x6678CC32, 0x666667CC, 0x6666 / .word 0x66666666, 0xFFEDCCCC, 0xECC43211, 0xC3211122, 0x1123'
+  result: 'definition and first lines: dword_8616904:: / .word 0xFFFFFFFF, 0xFFFFFFFF, 0xCEFFFFFF, 0x3CEFFFFF, 0x13CE
+    / .word 0x213CEFFF, 0xC213CEFF, 0x8C213CFF, 0xCCCCDEFF, 0x1123 / .word 0x2211123C, 0xCCC43211, 0x6678CC32, 0x666667CC,
+    0x6666 / .word 0x66666666, 0xFFEDCCCC, 0xECC43211, 0xC3211122, 0x1123'
 open_questions:
-- Which specific effect or background this tile set belongs to, and why the warp and off_807FAC0 scripts
-  both use it.
+- Which specific effect or background this tile set belongs to, and why the warp and off_807FAC0 scripts both use
+  it.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

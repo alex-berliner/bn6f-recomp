@@ -2,9 +2,9 @@ name: sub_80FD7A8
 address: '0x080FD7A8'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttackObject_commitApproach_80FD7A8. AI attack object "approach" countdown
-  tick: when the timer elapses, snap onto the pre-reserved future panel, release the reservation, refresh
-  coords/collision, and arm the next phase (animation 3, Unk_10=4, Unk_00=8).'
+summary: 'Proposed name: aiAttackObject_commitApproach_80FD7A8. AI attack object "approach" countdown tick: when
+  the timer elapses, snap onto the pre-reserved future panel, release the reservation, refresh coords/collision,
+  and arm the next phase (animation 3, Unk_10=4, Unk_00=8).'
 interface: void aiAttackObject_commitApproach_80FD7A8(oBattleObject* r5, oAIAttackVars* r7); /* clobbers r0,r2,r3,lr;
   flags nzcv; r1 preserved by tail of last call */
 details: "Per-tick handler run from the AI attack object's update list. Reads/writes:\n  - oAIAttackVars_Unk_10:\
@@ -55,19 +55,18 @@ evidence:
   reproduce: grep -l '^080fd7a8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FD718 dispatches to this function as a step handler, and it runs after sub_80FD748 has
-    reserved the future panel, so it is the step that completes the approach.
+  detail: sub_80FD718 dispatches to this function as a step handler, and it runs after sub_80FD748 has reserved
+    the future panel, so it is the step that completes the approach.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD7A8|aiAttackObject_commitApproach_80FD7A8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD7A8|aiAttackObject_commitApproach_80FD7A8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It decrements a 16-bit step timer and returns while it is still positive. At zero it sets CurAnim
-    to 3, copies FuturePanelX and FuturePanelY into PanelX and PanelY, calls object_removePanelReserve,
-    object_setCoordinatesFromPanels and object_updateCollisionPanels, then reloads the timer to 4 and
-    sets HitElement to 8.
+  detail: It decrements a 16-bit step timer and returns while it is still positive. At zero it sets CurAnim to 3,
+    copies FuturePanelX and FuturePanelY into PanelX and PanelY, calls object_removePanelReserve, object_setCoordinatesFromPanels
+    and object_updateCollisionPanels, then reloads the timer to 4 and sets HitElement to 8.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -78,6 +77,10 @@ changes:
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

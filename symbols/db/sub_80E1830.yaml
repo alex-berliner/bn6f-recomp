@@ -2,8 +2,8 @@ name: sub_80E1830
 address: '0x080E1830'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_runPhaseHandler_80E1830. Dispatches a battle object''s per-phase
-  handler by jumping through a table indexed by CurPhase.'
+summary: 'Proposed name: battleObject_runPhaseHandler_80E1830. Dispatches a battle object''s per-phase handler by
+  jumping through a table indexed by CurPhase.'
 interface: void sub_80E1830(u32 phase, u32 handler); in r2-r5, lr preserved; out r5, r8-r12; clobbers nzcv, r0,
   r1, r2, r3, lr
 details: 'Reads byte at "oBattleObject_CurPhase" offset of an object pointed to by r5, then uses
@@ -63,23 +63,23 @@ evidence:
   reproduce: grep -l '^080e1830 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its caller battleObject_dispatchAction (sub_80E1808) selects this function as the handler for
-    the dim-battle action, so it is a sub-dispatcher one level below the action table.
+  detail: Its caller battleObject_dispatchAction (sub_80E1808) selects this function as the handler for the dim-battle
+    action, so it is a sub-dispatcher one level below the action table.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1830|battleObject_runPhaseHandler_80E1830'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1830|battleObject_runPhaseHandler_80E1830' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads CurPhase from the object in r5, uses it as an index into the table at off_80E1844,
-    and calls the selected handler with r0 set to the phase.
+  detail: It reads CurPhase from the object in r5, uses it as an index into the table at off_80E1844, and calls
+    the selected handler with r0 set to the phase.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The four handlers (sub_80E1854, timefreezeObjectRunFunction_80E1880, sub_80E18DA, sub_80E18F8)
-    are phase handlers that run countdowns, timers and phase advances.
+  detail: The four handlers (sub_80E1854, timefreezeObjectRunFunction_80E1880, sub_80E18DA, sub_80E18F8) are phase
+    handlers that run countdowns, timers and phase advances.
   refs:
   - cport/src/game/asm31_80E0F02.c
 changes:
@@ -90,6 +90,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80E0F02.c
 coverage:

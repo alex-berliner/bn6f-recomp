@@ -2,31 +2,33 @@ name: dword_8158110
 address: '0x08158110'
 kind: data
 status: hypothesis
-summary: 'Proposed name: libInfoTextEntry_8158110. One info text entry: a 0x3C00 value, a pointer to the
-  text at byte_8184CC4, and a single 0xFF terminator byte. It is one of the twelve pointers in the info
-  text record block.'
+summary: 'Proposed name: libInfoTextEntry_8158110. One info text entry: a 0x3C00 value, a pointer to the text at
+  byte_8184CC4, and a single 0xFF terminator byte. It is one of the twelve pointers in the info text record block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8156659 lists this label as the third of five consecutive record pointers, and dword_81BCE4C
-    uses it after a 0x800002 header word.
+  detail: byte_8156659 lists this label as the third of five consecutive record pointers, and dword_81BCE4C uses
+    it after a 0x800002 header word.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8158110|libInfoTextEntry_8158110' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156659, dword_81BCE4C; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8158110|libInfoTextEntry_8158110' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156659, dword_81BCE4C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The entry is about 9 bytes and ends in a single 0xFF byte instead of 0xFF00FF, so its layout
-    differs slightly from the two neighbouring entries.
+  detail: The entry is about 9 bytes and ends in a single 0xFF byte instead of 0xFF00FF, so its layout differs slightly
+    from the two neighbouring entries.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8158110|libInfoTextEntry_8158110)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8158110:: / .word 0x3C00 / .word byte_8184CC4 / .byte 0xFF
-    / byte_8158119::'
+  result: 'definition and first lines: dword_8158110:: / .word 0x3C00 / .word byte_8184CC4 / .byte 0xFF / byte_8158119::'
 open_questions:
-- Whether the shorter 0xFF terminator is a true layout difference or a data boundary artefact, and what
-  the 0x3C00 field means.
+- Whether the shorter 0xFF terminator is a true layout difference or a data boundary artefact, and what the 0x3C00
+  field means.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

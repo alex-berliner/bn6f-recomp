@@ -2,29 +2,32 @@ name: dword_8157D5C
 address: '0x08157D5C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteFrameRecord_8157D5C. A 12-byte sprite record with a flag word, one graphics
-  pointer and a magenta 0xFF00FF key, in the same list as its neighbours.'
+summary: 'Proposed name: spriteFrameRecord_8157D5C. A 12-byte sprite record with a flag word, one graphics pointer
+  and a magenta 0xFF00FF key, in the same list as its neighbours.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_815652D places this record in its sequence, and dword_81BBED0 references it after a 0x800001
-    header word, the same pattern as the other entries.
+  detail: byte_815652D places this record in its sequence, and dword_81BBED0 references it after a 0x800001 header
+    word, the same pattern as the other entries.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157D5C|spriteFrameRecord_8157D5C' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBED0; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157D5C|spriteFrameRecord_8157D5C' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBED0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'The record is three words: 0x3C00, a pointer to byte_817DD2C, and 0xFF00FF. It is the smaller
-    form of the same record type.'
+  detail: 'The record is three words: 0x3C00, a pointer to byte_817DD2C, and 0xFF00FF. It is the smaller form of
+    the same record type.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157D5C|spriteFrameRecord_8157D5C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157D5C:: / .word 0x3C00 / .word byte_817DD2C / .word 0xFF00FF
-    / dword_8157D68::'
+  result: 'definition and first lines: dword_8157D5C:: / .word 0x3C00 / .word byte_817DD2C / .word 0xFF00FF / dword_8157D68::'
 open_questions:
 - The specific use of the flag value 0x3C00 and the purpose of the 0xFF00FF value are not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

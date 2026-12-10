@@ -2,8 +2,8 @@ name: sub_811C9FC
 address: '0x0811C9FC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchModeHandler_811C9FC. Dispatches to one of three object-state
-  handlers based on a mode byte at [r5+8].'
+summary: 'Proposed name: battleObject_dispatchModeHandler_811C9FC. Dispatches to one of three object-state handlers
+  based on a mode byte at [r5+8].'
 interface: void sub_811C9FC(u32 ctx) // r5 in; trashes r0-r4,r6-r12,flags; returns via tail bx
 details: 'Reads the mode byte at [ctx + 8] (offset 0x8), uses it as an index into the
 
@@ -62,8 +62,8 @@ evidence:
   reproduce: grep -l '^0811c9fc ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8046450 dispatches an entity to its per-state handler through a table indexed by a state
-    byte, the same pattern used here, so this is a generic per-object state dispatcher.
+  detail: sub_8046450 dispatches an entity to its per-state handler through a table indexed by a state byte, the
+    same pattern used here, so this is a generic per-object state dispatcher.
   refs:
   - cport/src/game/asm32_8119438.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C9FC|battleObject_dispatchModeHandler_811C9FC'
@@ -71,9 +71,8 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the byte at [r5+8], uses it as an index into off_811CA10, and calls the selected
-    handler with bx r0 before popping lr. The three targets are install_object_state_handler_811CA1C,
-    sub_811CA94 and sub_811CAE4.
+  detail: The function loads the byte at [r5+8], uses it as an index into off_811CA10, and calls the selected handler
+    with bx r0 before popping lr. The three targets are install_object_state_handler_811CA1C, sub_811CA94 and sub_811CAE4.
   refs:
   - cport/src/game/asm32_8119438.c
 changes:
@@ -84,6 +83,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:

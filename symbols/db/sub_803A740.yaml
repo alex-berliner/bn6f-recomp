@@ -2,8 +2,8 @@ name: sub_803A740
 address: '0x0803A740'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_initSlotRange4to9_803A740. Initializes battler slots 4 through 9 by calling
-  sub_803B522 on each slot index.'
+summary: 'Proposed name: battle_initSlotRange4to9_803A740. Initializes battler slots 4 through 9 by calling sub_803B522
+  on each slot index.'
 interface: void sub_803A740(void /* r1,r2,r3,r10 preserved across call */)
 details: 'Tight loop (r4=4..9 inclusive) that invokes sub_803B522 with the slot
 
@@ -56,18 +56,18 @@ evidence:
   reproduce: grep -l '^0803a740 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A simple loop sets r4 to 4 and calls sub_803B522 with the index each pass, stopping after 9.
-    The function does nothing else.
+  detail: A simple loop sets r4 to 4 and calls sub_803B522 with the index each pass, stopping after 9. The function
+    does nothing else.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from battle_initOverlayScene_8049EBC and sub_8049770, both scene setup routines,
-    which suggests it runs during initialization.
+  detail: It is called from battle_initOverlayScene_8049EBC and sub_8049770, both scene setup routines, which suggests
+    it runs during initialization.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A740|battle_initSlotRange4to9_803A740'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A740|battle_initSlotRange4to9_803A740' bn6f |
+    grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-11'
@@ -77,6 +77,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:

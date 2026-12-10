@@ -2,32 +2,31 @@ name: sub_80312D0
 address: '0x080312D0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: camera_nudgeHalfOffsetToTarget_80312D0. Finds the camera target, measures a fixed
-  32-pixel probe against it, and moves the camera by half that offset.'
+summary: 'Proposed name: camera_nudgeHalfOffsetToTarget_80312D0. Finds the camera target, measures a fixed 32-pixel
+  probe against it, and moves the camera by half that offset.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm03_0_802F2C8.c, installed by recomp d7d53ba2; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0_802F2C8.c, installed by recomp d7d53ba2; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0_802F2C8.c
   reproduce: git log -1 --format=%h -S'Next sub_80312D0(' -- cport/src/game
   result: d7d53ba2
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine calls sub_80311B6 to get a target, then sub_8030E14 with a fixed probe (y offset
-    0x20, step mode 1), halves the returned x and y offsets by negate, shift, negate, and passes them
-    to camera_moveByDelta_80310B0.
+  detail: The routine calls sub_80311B6 to get a target, then sub_8030E14 with a fixed probe (y offset 0x20, step
+    mode 1), halves the returned x and y offsets by negate, shift, negate, and passes them to camera_moveByDelta_80310B0.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is checkCollision_8030b6a, which also calls the sibling camera scroll
-    routines sub_8031420 and sub_8031478, so it is part of collision-driven camera handling.
+  detail: Its only listed caller is checkCollision_8030b6a, which also calls the sibling camera scroll routines
+    sub_8031420 and sub_8031478, so it is part of collision-driven camera handling.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80312D0|camera_nudgeHalfOffsetToTarget_80312D0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80312D0|camera_nudgeHalfOffsetToTarget_80312D0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-09'
@@ -37,7 +36,12 @@ evidence:
   - cport/src/game/asm03_0_802F2C8.c
 readable_c: cport/src/game/asm03_0_802F2C8.c
 open_questions:
-- The exact meaning of the fixed 32-pixel probe and of the step mode 1 passed to sub_8030E14 is not clear
-  from the context.
+- The exact meaning of the fixed 32-pixel probe and of the step mode 1 passed to sub_8030E14 is not clear from the
+  context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

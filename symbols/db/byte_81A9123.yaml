@@ -2,29 +2,34 @@ name: byte_81A9123
 address: '0x081A9122'
 kind: data
 status: hypothesis
-summary: 'Proposed name: bgmSequenceMidTrack_81A9123. Music sequence data for a background track that
-  opens with instrument and volume setup bytes, then plays notes.'
+summary: 'Proposed name: bgmSequenceMidTrack_81A9123. Music sequence data for a background track that opens with
+  instrument and volume setup bytes, then plays notes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Listed as a pointer entry in dword_81A929C, placed between other sequence blocks, so it is a
-    selectable track.
+  detail: Listed as a pointer entry in dword_81A929C, placed between other sequence blocks, so it is a selectable
+    track.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A9123|bgmSequenceMidTrack_81A9123' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A9123|bgmSequenceMidTrack_81A9123' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81A929C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Starts with the setup run 0xBC 0x0, 0xBD 0x20, 0xBE 0x4B, 0xBF 0x7F, 0xC0 0x40 and then a note
-    stream, matching the header style of the other tracks.
+  detail: Starts with the setup run 0xBC 0x0, 0xBD 0x20, 0xBE 0x4B, 0xBF 0x7F, 0xC0 0x40 and then a note stream,
+    matching the header style of the other tracks.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81A9123|bgmSequenceMidTrack_81A9123)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81A9123:: / .byte 0xBC, 0x0, 0xBD, 0x20, 0x81, 0xBE, 0x4B,
-    0x81, 0xBF / .byte 0x7F, 0x81, 0xC0, 0x40, 0x89, 0xEF, 0x37, 0x50, 0x9F / .byte 0x83, 0xBF, 0x0, 0x81,
-    0xEF, 0x3D, 0x9C, 0x8B, 0xBF / .byte 0x7F, 0x81, 0xEF, 0x3C, 0x9F, 0x83, 0xBF, 0x0, 0x81'
+  result: 'definition and first lines: byte_81A9123:: / .byte 0xBC, 0x0, 0xBD, 0x20, 0x81, 0xBE, 0x4B, 0x81, 0xBF
+    / .byte 0x7F, 0x81, 0xC0, 0x40, 0x89, 0xEF, 0x37, 0x50, 0x9F / .byte 0x83, 0xBF, 0x0, 0x81, 0xEF, 0x3D, 0x9C,
+    0x8B, 0xBF / .byte 0x7F, 0x81, 0xEF, 0x3C, 0x9F, 0x83, 0xBF, 0x0, 0x81'
 open_questions:
 - Which scene uses it, and what the setup values 0x20, 0x4B, 0x7F and 0x40 control.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

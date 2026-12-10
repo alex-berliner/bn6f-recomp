@@ -2,8 +2,8 @@ name: sub_8011420
 address: '0x08011420'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_dispatchSelectorOrMode_8011420. Dispatches a menu/UI control value: if
-  r0 is 0, forwards r1 to sub_8011268; otherwise forwards r0 to sub_8010DF6 with selector 2.'
+summary: 'Proposed name: battle_dispatchSelectorOrMode_8011420. Dispatches a menu/UI control value: if r0 is 0,
+  forwards r1 to sub_8011268; otherwise forwards r0 to sub_8010DF6 with selector 2.'
 interface: void sub_8011420(u32 r0, u32 r1); // no return; clobbers r0-r4, flags
 details: 'Two-way branch on the first argument. The zero case looks like a "no selection / close" path that just
   passes the second argument through to sub_8011268. The non-zero case rewrites r0 to the constant 2 and uses the
@@ -48,23 +48,23 @@ evidence:
   reproduce: grep -l '^08011420 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If r0 is zero, the function passes r1 to sub_8011268. Otherwise it sets r0 to 2, moves the original
-    r0 into r1, and calls sub_8010DF6. This is a two-way branch on the selector.
+  detail: If r0 is zero, the function passes r1 to sub_8011268. Otherwise it sets r0 to 2, moves the original r0
+    into r1, and calls sub_8010DF6. This is a two-way branch on the selector.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battleObject_spawnOrUpdateFromRelated_80C0E24 and sub_80E121C both call this function, which
-    suggests it is a general battle UI or object step dispatcher.
+  detail: battleObject_spawnOrUpdateFromRelated_80C0E24 and sub_80E121C both call this function, which suggests
+    it is a general battle UI or object step dispatcher.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011420|battle_dispatchSelectorOrMode_8011420'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011420|battle_dispatchSelectorOrMode_8011420' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: sub_8011268 is the mode dispatcher that takes a mode index in r0, which fits the zero-selector
-    branch passing a mode along.
+  detail: sub_8011268 is the mode dispatcher that takes a mode index in r0, which fits the zero-selector branch
+    passing a mode along.
   refs:
   - cport/src/game/asm00_2.c
 changes:
@@ -75,6 +75,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2.c
 coverage:

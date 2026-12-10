@@ -2,29 +2,32 @@ name: dword_812F7C4
 address: '0x0812F7C4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: unsetEntryMarkerFedb_812F7C4. Halfword sentinel 0xFEDB that marks an unset value
-  in a state record, compared against the field at offset 0xA.'
+summary: 'Proposed name: unsetEntryMarkerFedb_812F7C4. Halfword sentinel 0xFEDB that marks an unset value in a state
+  record, compared against the field at offset 0xA.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: loc_812F6B2 stores 0xFEDB into the record at offset 0xA, and loc_812F6E2 later loads the same
-    field and branches when it still equals this constant, which looks like an unset check.
+  detail: loc_812F6B2 stores 0xFEDB into the record at offset 0xA, and loc_812F6E2 later loads the same field and
+    branches when it still equals this constant, which looks like an unset check.
   refs:
   - bn6f/data/dat35.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812F7C4|unsetEntryMarkerFedb_812F7C4'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat35.s; referenced from loc_812F6B2, loc_812F6E2; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812F7C4|unsetEntryMarkerFedb_812F7C4' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s; referenced from loc_812F6B2, loc_812F6E2; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The word holds only 0xFEDB, a value that is unlikely to be a real count or coordinate, so it
-    reads as a marker.
+  detail: The word holds only 0xFEDB, a value that is unlikely to be a real count or coordinate, so it reads as
+    a marker.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -A8 -E '^(dword_812F7C4|unsetEntryMarkerFedb_812F7C4)::' bn6f/data/dat35.s
-  result: 'definition and first lines: dword_812F7C4:: / .word 0xFEDB / thumb_func_end sub_812F628 /  /
-    thumb_local_start'
+  result: 'definition and first lines: dword_812F7C4:: / .word 0xFEDB / thumb_func_end sub_812F628 /  / thumb_local_start'
 open_questions:
 - Which game structure and which values the field at offset 0xA represents are not shown in this context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

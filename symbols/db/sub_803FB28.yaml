@@ -2,13 +2,13 @@ name: sub_803FB28
 address: '0x0803FB28'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_resetS200F348StateAndDispatch_803FB28. Clears the 8-byte state buffer
-  at eS200F348 and sets the main jumptable index to 0x14 so the game dispatches to the state callback.'
+summary: 'Proposed name: battle_resetS200F348StateAndDispatch_803FB28. Clears the 8-byte state buffer at eS200F348
+  and sets the main jumptable index to 0x14 so the game dispatches to the state callback.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm03_1_1.c, installed by recomp d7d53ba2; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_1_1.c, installed by recomp d7d53ba2; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: git log -1 --format=%h -S'Next sub_803FB28(' -- cport/src/game
@@ -21,8 +21,8 @@ evidence:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_initFullSetup_8005DBE runs the full battle-entry initialization and is the caller, so
-    this step belongs to battle setup.
+  detail: battle_initFullSetup_8005DBE runs the full battle-entry initialization and is the caller, so this step
+    belongs to battle setup.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803FB28|battle_resetS200F348StateAndDispatch_803FB28'
@@ -30,8 +30,8 @@ evidence:
   result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s, bn6f/include/structs/S200F348.inc'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: ZeroFillByWord is the only callee and it only zero-fills memory, so the function's work is the
-    clear plus the state change.
+  detail: ZeroFillByWord is the only callee and it only zero-fills memory, so the function's work is the clear plus
+    the state change.
   refs:
   - cport/src/game/asm03_1_1.c
 readable_c: cport/src/game/asm03_1_1.c
@@ -39,3 +39,8 @@ open_questions:
 - The exact meaning of the S200F348 state block and the jumptable target 0x14 are not shown in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

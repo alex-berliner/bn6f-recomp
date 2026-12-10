@@ -1,0 +1,41 @@
+name: mapBgSharedPalette_85D895C
+address: '0x085D895C'
+kind: data
+status: probable
+summary: 'Proposed name: mapBgSharedPalette_85D895C. A 512-byte palette shared by the map background descriptors
+  that use the same tileset.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced as palette_ptr in two map_bg_descriptor_struct entries of off_8032E7C, which also
+    share tileset_ptr mapBgSharedTileset_85D4E48 and differ only in the tilemap pointer.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_85D895C|mapBgSharedPalette_85D895C' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_8032E7C;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data starts with a 0x200 size word and then many 16-bit colour values, which fits a 256-colour
+    palette.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(off_85D895C|mapBgSharedPalette_85D895C)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: off_85D895C:: / .word 0x200 / .word 0, 0, 0, 0, 0, 0, 0 / .byte
+    0, 0, 0, 0 / .word 0x7FF10000, 0x7F607FC4, 0x75E17EC1, 0x7FDA6C82, 0x630F'
+open_questions:
+- Which maps use this palette is not visible in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename off_85D895C -> mapBgSharedPalette_85D895C
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- off_85D895C

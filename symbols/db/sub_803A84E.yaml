@@ -2,8 +2,8 @@ name: sub_803A84E
 address: '0x0803A84E'
 kind: function
 status: confirmed
-summary: 'Proposed name: battlerFinishAction_803A84E. Mark a battle object''s main action as performed,
-  clear its sub-state, and reset state byte to 0.'
+summary: 'Proposed name: battlerFinishAction_803A84E. Mark a battle object''s main action as performed, clear its
+  sub-state, and reset state byte to 0.'
 interface: 'void battlerFinishAction_803A84E(void* r5); clobbers: r0, N/Z flags'
 details: "Operates on a battle-object struct pointed to by r5. Writes:\n  - byte at +0x1E := 1 (flags this object's\
   \ main action as taken).\n  - byte at +0x1C := 0 (clears the sub-action / sub-state slot).\n  - byte at +0x02\
@@ -47,17 +47,17 @@ evidence:
   reproduce: grep -l '^0803a84e ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: handleExitSubmenu_803AA24 runs this when a submenu closes, after confirming the close and clearing
-    a state byte. That fits a routine that finishes an action once a menu step ends.
+  detail: handleExitSubmenu_803AA24 runs this when a submenu closes, after confirming the close and clearing a state
+    byte. That fits a routine that finishes an action once a menu step ends.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A84E|battlerFinishAction_803A84E' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A84E|battlerFinishAction_803A84E' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine sets the action-taken byte at +0x1E to 1, clears the sub-action byte at +0x1C, and
-    resets the state byte at +0x02 to 0. It is a leaf finalizer with no callees.
+  detail: The routine sets the action-taken byte at +0x1E to 1, clears the sub-action byte at +0x1C, and resets
+    the state byte at +0x02 to 0. It is a leaf finalizer with no callees.
   refs:
   - cport/src/game/asm03_1_1.c
 changes:
@@ -68,6 +68,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:

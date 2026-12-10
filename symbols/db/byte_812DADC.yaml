@@ -2,8 +2,8 @@ name: byte_812DADC
 address: '0x0812DADC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEStructSpawnRecordB_812DADC. Second battle spawn record, passed to the
-  E-struct table spawner alongside its pair.'
+summary: 'Proposed name: battleEStructSpawnRecordB_812DADC. Second battle spawn record, passed to the E-struct table
+  spawner alongside its pair.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,20 +11,24 @@ evidence:
     so it is consumed by the same spawner as byte_812DAD4.
   refs:
   - bn6f/data/dat34.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812DADC|battleEStructSpawnRecordB_812DADC'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s; referenced from sub_812EDE4; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812DADC|battleEStructSpawnRecordB_812DADC' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s; referenced from sub_812EDE4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record is 0x1E, 0x06, 0x00, 0x00 with 0xFF padding, the sibling of byte_812DAD4 with a different
-    first byte.
+  detail: The record is 0x1E, 0x06, 0x00, 0x00 with 0xFF padding, the sibling of byte_812DAD4 with a different first
+    byte.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -A8 -E '^(byte_812DADC|battleEStructSpawnRecordB_812DADC)::' bn6f/data/dat34.s
-  result: 'definition and first lines: byte_812DADC:: / .byte 0x1E, 0x6, 0x0, 0x0, 0xFF, 0xFF, 0xFF, 0xFF
-    / thumb_func_start sub_812DAE4 / sub_812DAE4:: / push {lr}'
+  result: 'definition and first lines: byte_812DADC:: / .byte 0x1E, 0x6, 0x0, 0x0, 0xFF, 0xFF, 0xFF, 0xFF / thumb_func_start
+    sub_812DAE4 / sub_812DAE4:: / push {lr}'
 open_questions:
 - The distinct role of the 0x1E value versus 0x1D, and the fields after it, are not known from the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

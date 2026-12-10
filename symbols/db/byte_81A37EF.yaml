@@ -2,29 +2,33 @@ name: byte_81A37EF
 address: '0x081A37EE'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundMusicChannelData_81A37EF. Music channel stream with a self-referencing loop,
-  likely a repeating phrase.'
+summary: 'Proposed name: soundMusicChannelData_81A37EF. Music channel stream with a self-referencing loop, likely
+  a repeating phrase.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only reference is a word pointer inside its own data, so no outside function is shown using
-    it.
+  detail: The only reference is a word pointer inside its own data, so no outside function is shown using it.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A37EF|soundMusicChannelData_81A37EF'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A37EF|soundMusicChannelData_81A37EF' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81A37EF; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: A 0xB3 code is followed by a word pointing to the start of the same block, the same loop pattern
-    seen in byte_81A35C5.
+  detail: A 0xB3 code is followed by a word pointing to the start of the same block, the same loop pattern seen
+    in byte_81A35C5.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81A37EF|soundMusicChannelData_81A37EF)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81A37EF:: / .byte 0xE7, 0x52, 0x64, 0x98, 0xDB, 0x51, 0x8C,
-    0x4F, 0x8C / .byte 0xE7, 0x51, 0x98, 0xDB, 0x52, 0x8C, 0x54, 0x8C, 0xB4 / .byte 0xE7, 0x56, 0x98,
-    0xDB, 0x54, 0x8C, 0x52, 0x8C, 0xE7 / .byte 0x51, 0x98, 0xDB, 0x52, 0x8C, 0x54, 0x8C, 0xD5, 0x59'
+  result: 'definition and first lines: byte_81A37EF:: / .byte 0xE7, 0x52, 0x64, 0x98, 0xDB, 0x51, 0x8C, 0x4F, 0x8C
+    / .byte 0xE7, 0x51, 0x98, 0xDB, 0x52, 0x8C, 0x54, 0x8C, 0xB4 / .byte 0xE7, 0x56, 0x98, 0xDB, 0x54, 0x8C, 0x52,
+    0x8C, 0xE7 / .byte 0x51, 0x98, 0xDB, 0x52, 0x8C, 0x54, 0x8C, 0xD5, 0x59'
 open_questions:
 - No outside caller is in the context, so the owning track is unknown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: dword_812E36C
 address: '0x0812E36C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: unsetIdSentinelFedb_812E36C. Halfword sentinel 0xFEDB compared against the ID
-  field at offset 0xa, in the same role as the other 0xFEDB marker.'
+summary: 'Proposed name: unsetIdSentinelFedb_812E36C. Halfword sentinel 0xFEDB compared against the ID field at
+  offset 0xa, in the same role as the other 0xFEDB marker.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
@@ -11,18 +11,22 @@ evidence:
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -A8 -E '^(dword_812E36C|unsetIdSentinelFedb_812E36C)::' bn6f/data/dat34.s
-  result: 'definition and first lines: dword_812E36C:: / .word 0xFEDB / thumb_func_end sub_812E280 /  /
-    thumb_local_start'
+  result: 'definition and first lines: dword_812E36C:: / .word 0xFEDB / thumb_func_end sub_812E280 /  / thumb_local_start'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: loc_812E2CA loads the halfword at offset 0xa, at both r4 and r4+0x10, and branches on equality
-    with this value, so it tests for the unset state in two object slots.
+  detail: loc_812E2CA loads the halfword at offset 0xa, at both r4 and r4+0x10, and branches on equality with this
+    value, so it tests for the unset state in two object slots.
   refs:
   - bn6f/data/dat34.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812E36C|unsetIdSentinelFedb_812E36C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812E36C|unsetIdSentinelFedb_812E36C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s; referenced from loc_812E2CA; line 1 is the definition'
 open_questions:
 - Which object the two slots belong to, and what branch targets loc_812E342 and loc_812E2FC do.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

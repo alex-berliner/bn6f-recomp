@@ -2,19 +2,24 @@ name: off_812D30C
 address: '0x0812D30C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleObjectAnimTablePtr_812D30C. Pointer to the battle object animation table
-  at dword_8129180, passed to the animation advance routine.'
+summary: 'Proposed name: battleObjectAnimTablePtr_812D30C. Pointer to the battle object animation table at dword_8129180,
+  passed to the animation advance routine.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_812D298 loads this pointer into r1 and passes it to battleObject_advanceAnimTableBy0xFF_8120CC8,
-    so it is the table that routine walks.
+  detail: sub_812D298 loads this pointer into r1 and passes it to battleObject_advanceAnimTableBy0xFF_8120CC8, so
+    it is the table that routine walks.
   refs:
   - bn6f/data/dat33.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812D30C|battleObjectAnimTablePtr_812D30C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812D30C|battleObjectAnimTablePtr_812D30C' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat33.s; referenced from sub_812D298; line 1 is the definition'
 open_questions:
 - The exact animation set that dword_8129180 holds, which was not inspected.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

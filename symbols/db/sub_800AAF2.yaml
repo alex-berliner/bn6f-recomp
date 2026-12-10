@@ -2,8 +2,8 @@ name: sub_800AAF2
 address: '0x0800AAF2'
 kind: function
 status: hypothesis
-summary: 'Proposed name: initNewGame_clearFirstEntryPair_800AAF2. Zero-argument wrapper that tail-calls
-  sub_800AAFC with r0 = 0 and passes its r2/r3/r4 results straight back to the caller.'
+summary: 'Proposed name: initNewGame_clearFirstEntryPair_800AAF2. Zero-argument wrapper that tail-calls sub_800AAFC
+  with r0 = 0 and passes its r2/r3/r4 results straight back to the caller.'
 interface: void sub_800AAF2(void); // calls sub_800AAFC(0); returns callee's r2/r3/r4, preserves r3/r4 from the
   wrapper's perspective
 details: 'Two-instruction thunk: pushes lr, sets r0 = 0, calls sub_800AAFC (which likely
@@ -55,8 +55,8 @@ evidence:
   reproduce: grep -l '^0800aaf2 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from initNewGameData_8004DF0, which resets save-dependent state to a fresh baseline,
-    so the clear belongs to that reset.
+  detail: It is called from initNewGameData_8004DF0, which resets save-dependent state to a fresh baseline, so the
+    clear belongs to that reset.
   refs:
   - cport/src/game/asm00_1_800801C.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800AAF2|initNewGame_clearFirstEntryPair_800AAF2'
@@ -64,8 +64,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It is a two-instruction thunk that sets r0 to 0 and calls clearIndexEntryPair_800AAFC, which
-    fills one 0x28-byte entry of two parallel tables with 0xFFFFFFFF.
+  detail: It is a two-instruction thunk that sets r0 to 0 and calls clearIndexEntryPair_800AAFC, which fills one
+    0x28-byte entry of two parallel tables with 0xFFFFFFFF.
   refs:
   - cport/src/game/asm00_1_800801C.c
 changes:
@@ -82,9 +82,14 @@ changes:
   where: bn6f 220cf4fd
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_800801C.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_800801C.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_1_800801C.c
 coverage:
 - battle

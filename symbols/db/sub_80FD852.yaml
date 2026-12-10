@@ -2,10 +2,9 @@ name: sub_80FD852
 address: '0x080FD852'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_windUpTick_80FD852. Ticks one frame of an AI attack''s wind-up: on first
-  call arms the counter, plays the caster''s attack anim, spawns the hit via sub_80C82A8, plays the SFX
-  and stores a frame counter; on later calls decrements that counter and advances Unk_00 to 0x18 when
-  it hits zero.'
+summary: 'Proposed name: aiAttack_windUpTick_80FD852. Ticks one frame of an AI attack''s wind-up: on first call
+  arms the counter, plays the caster''s attack anim, spawns the hit via sub_80C82A8, plays the SFX and stores a
+  frame counter; on later calls decrements that counter and advances Unk_00 to 0x18 when it hits zero.'
 interface: void aiAttack_tick_80FD852(u32 r3 /* ignored? */, BattleObject* r5, AIAttackVars* r7, u32 r10 /* caller-owned
   */)
 details: "Called once per frame from an AI-attack state machine (likely from r10, which the lifter\nnever clobbers\
@@ -63,24 +62,24 @@ evidence:
   reproduce: grep -l '^080fd852 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FD718 dispatches the AI attack-script steps, and this function is one of its handlers,
-    so it is a per-frame step of an attack script.
+  detail: sub_80FD718 dispatches the AI attack-script steps, and this function is one of its handlers, so it is
+    a per-frame step of an attack script.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD852|aiAttack_windUpTick_80FD852' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD852|aiAttack_windUpTick_80FD852' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first call (AttackElement == 0) it sets the element to 4, opens a counter window with
-    object_setCounterTime(0x18), sets the caster's CurAnim to 9, and calls sub_80C82A8 to spawn the hit.
-    It then plays sound 0x17E and loads StepTimer from a per-tier byte table.
+  detail: On the first call (AttackElement == 0) it sets the element to 4, opens a counter window with object_setCounterTime(0x18),
+    sets the caster's CurAnim to 9, and calls sub_80C82A8 to spawn the hit. It then plays sound 0x17E and loads
+    StepTimer from a per-tier byte table.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On later calls it decrements StepTimer and, when it reaches zero, sets HitElement to 0x18. This
-    matches a wind-up delay followed by the hit becoming active.
+  detail: On later calls it decrements StepTimer and, when it reaches zero, sets HitElement to 0x18. This matches
+    a wind-up delay followed by the hit becoming active.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -91,6 +90,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

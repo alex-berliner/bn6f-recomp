@@ -2,29 +2,33 @@ name: byte_81A9610
 address: '0x081A9610'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicTrackSequence_81A9610. Short music track data: a setup header followed by
-  a few note events for one track.'
+summary: 'Proposed name: musicTrackSequence_81A9610. Short music track data: a setup header followed by a few note
+  events for one track.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: dword_81A9908 lists byte_81A9610 as a track pointer between byte_81A953B and byte_81A96B7.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A9610|musicTrackSequence_81A9610' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A9610|musicTrackSequence_81A9610' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81A9908; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It starts with the same setup commands (0xBC, 0xBD, 0xC4, 0xBE, 0xC2, 0xC5, 0xC3, 0xCD) and
-    then carries note events with 0x8C and 0x86 durations, the same pattern as the other tracks.
+  detail: It starts with the same setup commands (0xBC, 0xBD, 0xC4, 0xBE, 0xC2, 0xC5, 0xC3, 0xCD) and then carries
+    note events with 0x8C and 0x86 durations, the same pattern as the other tracks.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81A9610|musicTrackSequence_81A9610)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81A9610:: / .byte 0xBC, 0x0, 0xBD, 0xB, 0xC4, 0xA, 0xBE, 0x5A,
-    0xBF, 0x4 / .byte 0xC2, 0x1C, 0xC5, 0x0, 0xC3, 0xE, 0xCD, 0x9, 0x3, 0xC0 / .byte 0x40, 0xD5, 0x2F,
-    0x78, 0x8C, 0x3B, 0x8C, 0x2F, 0x8C,  / .byte 0x8C, 0x2F, 0x8C, 0x3B, 0x8C, 0x39, 0x86, 0x3B, 0x86, '
+  result: 'definition and first lines: byte_81A9610:: / .byte 0xBC, 0x0, 0xBD, 0xB, 0xC4, 0xA, 0xBE, 0x5A, 0xBF,
+    0x4 / .byte 0xC2, 0x1C, 0xC5, 0x0, 0xC3, 0xE, 0xCD, 0x9, 0x3, 0xC0 / .byte 0x40, 0xD5, 0x2F, 0x78, 0x8C, 0x3B,
+    0x8C, 0x2F, 0x8C,  / .byte 0x8C, 0x2F, 0x8C, 0x3B, 0x8C, 0x39, 0x86, 0x3B, 0x86, '
 open_questions:
-- Whether this is a complete track or a fragment, since the stream has no explicit end marker in the shown
-  bytes.
+- Whether this is a complete track or a fragment, since the stream has no explicit end marker in the shown bytes.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

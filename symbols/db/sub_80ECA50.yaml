@@ -2,9 +2,9 @@ name: sub_80ECA50
 address: '0x080ECA50'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_runBusterShot_80ECA50. AI buster-shot attack state machine: starts the
-  fire animation on first tick, then on the next tick plays the buster impact sound and spawns a damage
-  projectile forward, finally signalling completion after 4 timer ticks.'
+summary: 'Proposed name: aiAttack_runBusterShot_80ECA50. AI buster-shot attack state machine: starts the fire animation
+  on first tick, then on the next tick plays the buster impact sound and spawns a damage projectile forward, finally
+  signalling completion after 4 timer ticks.'
 interface: void sub_80ECA50(u32 r1_in, u32 r2_in, u32 r5_battleObj, u32 r7_aiAttackVars, u32 r8_in, u32 r9_in, u32
   r10_in) -> r1 r5 r7 r8 r9 r10; clobbers NZCV r0 r2 r3 r4 r6 lr
 details: "Operates on a battle object's AI attack-vars block (r7) plus the battle object itself (r5).\nState machine\
@@ -56,19 +56,19 @@ evidence:
   reproduce: grep -l '^080eca50 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first call it sets animation 0xE with object_setAnimation and seeds the step timer. On
-    the next tick it plays SOUND_BUSTER_6A with PlaySoundEffect and calls sub_80C9184 with the panel position,
-    damage and facing direction from object_getFrontDirection, which spawns the shot.
+  detail: On the first call it sets animation 0xE with object_setAnimation and seeds the step timer. On the next
+    tick it plays SOUND_BUSTER_6A with PlaySoundEffect and calls sub_80C9184 with the panel position, damage and
+    facing direction from object_getFrontDirection, which spawns the shot.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is reached only through sub_80ECA34, the attack state dispatcher, and its callees are all
-    firing and animation helpers.
+  detail: It is reached only through sub_80ECA34, the attack state dispatcher, and its callees are all firing and
+    animation helpers.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECA50|aiAttack_runBusterShot_80ECA50'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECA50|aiAttack_runBusterShot_80ECA50' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
@@ -78,6 +78,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

@@ -2,28 +2,33 @@ name: dword_80A12E0
 address: '0x080A12E0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteAnimPartList_80A12E0. A short list of paired tag words and record pointers,
-  referencing sprite part records.'
+summary: 'Proposed name: spriteAnimPartList_80A12E0. A short list of paired tag words and record pointers, referencing
+  sprite part records.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its address appears in the pointer table off_80A10A8 next to other dword lists, so it is one
-    selectable entry of that table.
+  detail: Its address appears in the pointer table off_80A10A8 next to other dword lists, so it is one selectable
+    entry of that table.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A12E0|spriteAnimPartList_80A12E0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A12E0|spriteAnimPartList_80A12E0' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from off_80A10A8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It alternates tag words (0x16100001, 0x16110001) with pointers to the byte_ records around it,
-    ending with a zero word.
+  detail: It alternates tag words (0x16100001, 0x16110001) with pointers to the byte_ records around it, ending
+    with a zero word.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(dword_80A12E0|spriteAnimPartList_80A12E0)::' bn6f/data/dat28.s
-  result: 'definition and first lines: dword_80A12E0:: / .word 0x16100001 / .word byte_80A12FC / .word
-    byte_80A1314 / .word 0x16110001'
+  result: 'definition and first lines: dword_80A12E0:: / .word 0x16100001 / .word byte_80A12FC / .word byte_80A1314
+    / .word 0x16110001'
 open_questions:
 - What the tag words mean and what game object or animation state selects this list.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,9 +2,9 @@ name: sub_80A5350
 address: '0x080A5350'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_freeMapObjectShim_80A5350. Thin trampoline that tail-calls FreeOverworldMapObject
-  via a `push {lr}` / `pop {pc}` shim, used as the cleanup hook stored in the overworld map-object vtable
-  slot it sits adjacent to.'
+summary: 'Proposed name: ow_freeMapObjectShim_80A5350. Thin trampoline that tail-calls FreeOverworldMapObject via
+  a `push {lr}` / `pop {pc}` shim, used as the cleanup hook stored in the overworld map-object vtable slot it sits
+  adjacent to.'
 interface: void freeOverworldMapObject_80A5350(void);  /* clobbers r0-r3, r5, lr; sets NZCV per FreeOverworldMapObject
   */
 details: 'The function prologue pushes only lr and immediately BLs FreeOverworldMapObject,
@@ -71,18 +71,18 @@ evidence:
   reproduce: grep -l '^080a5350 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The body is only push {lr}, bl FreeOverworldMapObject, pop {pc}, so it is a pure tail-call shim
-    with no other work.
+  detail: The body is only push {lr}, bl FreeOverworldMapObject, pop {pc}, so it is a pure tail-call shim with no
+    other work.
   refs:
   - cport/src/game/asm29.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: mapEntry_update_80A51F8 calls it in the map-entry hide path, and npc_stateDispatchStep_80A51C4
-    refers to it, so it is used for overworld object teardown.
+  detail: mapEntry_update_80A51F8 calls it in the map-entry hide path, and npc_stateDispatchStep_80A51C4 refers
+    to it, so it is used for overworld object teardown.
   refs:
   - cport/src/game/asm29.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5350|ow_freeMapObjectShim_80A5350' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5350|ow_freeMapObjectShim_80A5350' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
 changes:
 - date: '2026-10-11'
@@ -92,6 +92,10 @@ changes:
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm29.c
 coverage:

@@ -103,7 +103,7 @@ static void load_map_gfx(void) {
         queue_gfx_transfer((const void *)A_internetHpDigitTiles_86C1F20, (void *)A_byte_30016D0, 0x20);
     } else {
         /* Regular map: load the standard sprite block, then run the follow-up transfer. */
-        queue_gfx_transfer((const void *)A_dword_86C0D20, (void *)0x6017200, 0x100);
+        queue_gfx_transfer((const void *)A_mapSpriteFontTiles_86C0D20, (void *)0x6017200, 0x100);
         call_gfx_transfer_8033DA0(0);
     }
 }
@@ -1050,7 +1050,7 @@ static void draw_battle_start_overlay(u32 table_index) {
         return;
 
     call_QueueEightWordAlignedGFXTransfer_battle_drawBattleStartOverlay_8033F80(
-        A_byte_86C1AA0,                     /* source tile data */
+        A_battleStartOverlayTiles,                     /* source tile data */
         0x6017580,                          /* VRAM destination */
         0x80);                              /* transfer size in bytes */
 

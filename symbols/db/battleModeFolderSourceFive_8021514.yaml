@@ -1,0 +1,42 @@
+name: battleModeFolderSourceFive_8021514
+address: '0x08021514'
+kind: data
+status: probable
+summary: 'Proposed name: battleModeFolderSourceFive_8021514. Folder source data for battle mode 5, read
+  through the battle mode pointer table to build the battle folder.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleModeFolderPtrs references this label at mode index 5, following byte_80214D8 and before
+    a run of zero words.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8021514|battleModeFolderSourceFive_8021514'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat01.s; referenced from battleModeFolderPtrs; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes form repeated pairs such as 0x05 0x34 and 0x48 0x34, which fits chip entry data.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -n -A8 -E '^(byte_8021514|battleModeFolderSourceFive_8021514)::' bn6f/data/dat01.s
+  result: 'definition and first lines: byte_8021514:: / .byte 0x5, 0x34, 0x48, 0x34, 0x1, 0x0, 0x1, 0x0,
+    0x36, 0x16, / .byte 0x48, 0x34, 0x1, 0x0, 0x1, 0x0, 0x36, 0x16, 0x5, 0x34, / .byte 0x1, 0x0, 0x1,
+    0x0, 0x36, 0x16, 0x5, 0x34, 0x48, 0x34, / .byte 0x1, 0x0, 0x36, 0x16, 0x5, 0x34, 0x48, 0x34, 0x1,
+    0x0,'
+open_questions:
+- The zero words that follow this label in the table are not explained by the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_8021514 -> battleModeFolderSourceFive_8021514
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8021514

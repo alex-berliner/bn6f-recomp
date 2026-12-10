@@ -1,0 +1,44 @@
+name: internetSkyAcdcAreaMapCallbacks_80334B8
+address: '0x080334B8'
+kind: data
+status: probable
+summary: 'Proposed name: internetSkyAcdcAreaMapCallbacks_80334B8. Per-map callback lists for the maps
+  of the Sky ACDC area internet group. Each map has three handler pointers for background tile setup and
+  redraw.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: internetMapCallbackTable has this label as its entry for the SKY_ACDC_AREA group, typed as [[*const
+    Fn; 3]; SKY_ACDC_AREA_NUM_MAPS]. So each map in the group has a three-handler callback list.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80334B8|internetSkyAcdcAreaMapCallbacks_80334B8'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/SpritePointersList.s; referenced from internetMapCallbackTable;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: 'Every map entry holds the same three handlers: setBGTileIdsBlocks1And2, redrawBGTileIdsWindowCellByCell
+    and redrawBGTileMapWholeWindow. These are background tile and window redraw routines.'
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -n -A8 -E '^(off_80334B8|internetSkyAcdcAreaMapCallbacks_80334B8)::' bn6f/data/SpritePointersList.s
+  result: 'definition and first lines: off_80334B8:: // [[*const Fn; 3]; SKY_ACDC_AREA_NUM_MAPS] / //
+    0x00 / .word setBGTileIdsBlocks1And2_8030628+1 / .word redrawBGTileIdsWindowCellByCell_8030808+1 /
+    .word redrawBGTileMapWholeWindow_803086C+1'
+open_questions:
+- Whether the three handlers differ per map in other entries, and what the exact trigger for each callback
+  is.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename off_80334B8 -> internetSkyAcdcAreaMapCallbacks_80334B8
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- off_80334B8

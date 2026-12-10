@@ -2,9 +2,9 @@ name: sub_80C088C
 address: '0x080C088C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_runIntroFlashPhase_80C088C. Drives one phase of a battle object:
-  on first entry spawns its intro effect and SFX, then flashes the object hide-flag each tick and advances
-  the phase once the flash counter reaches zero.'
+summary: 'Proposed name: battleObject_runIntroFlashPhase_80C088C. Drives one phase of a battle object: on first
+  entry spawns its intro effect and SFX, then flashes the object hide-flag each tick and advances the phase once
+  the flash counter reaches zero.'
 interface: void sub_80C088C(u32 r5 /* battleObject */); clobbers r0,r1,r2,r3,r4,lr and NZCV; preserves r5,r6,r7,r10.
 details: 'Acts on the battle object passed in r5 using its offset table (oBattleObject_*).
 
@@ -65,21 +65,21 @@ evidence:
   reproduce: grep -l '^080c088c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first visit (PhaseInitialized == 0) it calls spawn_t1_0x0_EffectObject with values read
-    from object+0x34, plays sound 0x94 with PlaySoundEffect, and resets the timer.
+  detail: On the first visit (PhaseInitialized == 0) it calls spawn_t1_0x0_EffectObject with values read from object+0x34,
+    plays sound 0x94 with PlaySoundEffect, and resets the timer.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On later visits it toggles the hide bit in oObjectHeader_Flags on alternating ticks, which makes
-    the object flash, and counts down oBattleObject_WobbleOrEffectTimer by 2 until it ends the phase by
-    writing 4 to the phase halfword.
+  detail: On later visits it toggles the hide bit in oObjectHeader_Flags on alternating ticks, which makes the object
+    flash, and counts down oBattleObject_WobbleOrEffectTimer by 2 until it ends the phase by writing 4 to the phase
+    halfword.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80C0870 selects this handler when the object's phase byte is 0, so it is the phase 0 handler
-    of the dispatch table.
+  detail: sub_80C0870 selects this handler when the object's phase byte is 0, so it is the phase 0 handler of the
+    dispatch table.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C088C|battleObject_runIntroFlashPhase_80C088C'
@@ -93,6 +93,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:

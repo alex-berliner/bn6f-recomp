@@ -2,8 +2,8 @@ name: sub_8049D70
 address: '0x08049D70'
 kind: function
 status: confirmed
-summary: 'Proposed name: storeNextRngSeed_8049D70. Draw a fresh value from the RNG and store the low 16
-  bits as the new RNG seed (word_2001800).'
+summary: 'Proposed name: storeNextRngSeed_8049D70. Draw a fresh value from the RNG and store the low 16 bits as
+  the new RNG seed (word_2001800).'
 interface: 'void storeNextRngSeed_8049D70(void);  /* in: lr; out: r4 r5 r6 r7; clobbers r0-r3, lr, flags nz c v
   */'
 details: 'Calls GetRNG to obtain a fresh random u32 in r0, then writes its low 16 bits (strh) into the global RNG
@@ -49,18 +49,18 @@ evidence:
   reproduce: grep -l '^08049d70 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls GetRNG, then stores the returned value with strh into the global at word_2001800,
-    which is the shared RNG seed. Nothing else is written.
+  detail: The function calls GetRNG, then stores the returned value with strh into the global at word_2001800, which
+    is the shared RNG seed. Nothing else is written.
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: initPostBattleScene and chatbox_closeFadeHandler_80499CE both call it during scene setup and
-    cleanup, which fits reseeding the random sequence at a scene boundary.
+  detail: initPostBattleScene and chatbox_closeFadeHandler_80499CE both call it during scene setup and cleanup,
+    which fits reseeding the random sequence at a scene boundary.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D70|storeNextRngSeed_8049D70' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D70|storeNextRngSeed_8049D70' bn6f | grep -v
+    '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-11'
@@ -70,6 +70,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_2.c
 coverage:

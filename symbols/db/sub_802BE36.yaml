@@ -2,9 +2,9 @@ name: sub_802BE36
 address: '0x0802BE36'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickProgressCounter_802BE36. Per-frame tick for a battle object:
-  bumps its progress counter, transitions it to the follow-up state when the animation tops out, and (unless
-  the object is in mode 2) refreshes its component and display.'
+summary: 'Proposed name: battleObject_tickProgressCounter_802BE36. Per-frame tick for a battle object: bumps its
+  progress counter, transitions it to the follow-up state when the animation tops out, and (unless the object is
+  in mode 2) refreshes its component and display.'
 interface: 'void sub_802BE36(struct BattleObject *r5 /* r5 in/out */);
 
   inputs:  r5 = object pointer
@@ -55,14 +55,13 @@ evidence:
   reproduce: grep -l '^0802be36 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Adds 2 to the object's progress byte at +0x06, clamps it at 3, then sets the state to 4 and
-    clears the timer. Unless the mode byte is 2, it calls sub_802C4E8 and sub_802C6EC to refresh the display.
+  detail: Adds 2 to the object's progress byte at +0x06, clamps it at 3, then sets the state to 4 and clears the
+    timer. Unless the mode byte is 2, it calls sub_802C4E8 and sub_802C6EC to refresh the display.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_dispatchByStep calls this as a per-step handler, which fits a per-frame tick for one
-    battle object.
+  detail: object_dispatchByStep calls this as a per-step handler, which fits a per-frame tick for one battle object.
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802BE36|battleObject_tickProgressCounter_802BE36'
@@ -70,8 +69,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee sub_802C4E8 draws a time value as a timer on the battle BG, and sub_802C6EC renders
-    a 0-11 counter as digit glyphs, which matches the refresh step.
+  detail: The callee sub_802C4E8 draws a time value as a timer on the battle BG, and sub_802C6EC renders a 0-11
+    counter as digit glyphs, which matches the refresh step.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 changes:
@@ -82,6 +81,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0_80299B6.c
 coverage:

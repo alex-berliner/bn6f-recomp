@@ -2,8 +2,8 @@ name: sub_8001092
 address: '0x08001092'
 kind: function
 status: confirmed
-summary: 'Proposed name: saveRealWorldPos_8001092. Saves the current real-world player position, Z layer,
-  facing direction, and map id into the game state for later restoration.'
+summary: 'Proposed name: saveRealWorldPos_8001092. Saves the current real-world player position, Z layer, facing
+  direction, and map id into the game state for later restoration.'
 interface: "void saveRealWorldPos_8001092(s32 x /*r0*/, s32 y /*r1*/, s32 z /*r2*/,\n                          \
   \    s32 facing /*r3*/, s32 mapId /*r4*/);\n// preserves: r4 r5 r6 r7\n// r10 expected to be the toolkit base;\
   \ no flags touched\n"
@@ -50,18 +50,18 @@ evidence:
   reproduce: grep -l '^08001092 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the game state pointer through the toolkit at r10 and stores r0 to r4 into
-    the SavedRealWorld X, Y, Z, facing and map id fields. It only writes these values and returns.
+  detail: The function loads the game state pointer through the toolkit at r10 and stores r0 to r4 into the SavedRealWorld
+    X, Y, Z, facing and map id fields. It only writes these values and returns.
   refs:
   - cport/src/game/asm00_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller, sub_80824C8, is documented as running right after sub_8001092 has left
-    its values in r1 to r3, which fits a save step used before a later restore.
+  detail: The only listed caller, sub_80824C8, is documented as running right after sub_8001092 has left its values
+    in r1 to r3, which fits a save step used before a later restore.
   refs:
   - cport/src/game/asm00_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001092|saveRealWorldPos_8001092' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001092|saveRealWorldPos_8001092' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/data/dat21.s'
 changes:
 - date: '2026-10-11'
@@ -71,6 +71,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_0.c
 coverage:

@@ -7,24 +7,28 @@ summary: 'Proposed name: battleSettingsEntryBlock_80AFFDC. Nine-byte settings bl
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battleSettingsList0 references this label as a .word pointer at line 53, following the same
-    entry layout as the other blocks.
+  detail: battleSettingsList0 references this label as a .word pointer at line 53, following the same entry layout
+    as the other blocks.
   refs:
   - bn6f/data/BattleSettings.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80AFFDC|battleSettingsEntryBlock_80AFFDC'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80AFFDC|battleSettingsEntryBlock_80AFFDC' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x2D, 0x1, 0xF0. Only the seventh byte (0x2D)
-    differs from the other records.
+  detail: The block is 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x2D, 0x1, 0xF0. Only the seventh byte (0x2D) differs from
+    the other records.
   refs:
   - bn6f/data/BattleSettings.s
   reproduce: grep -n -A8 -E '^(byte_80AFFDC|battleSettingsEntryBlock_80AFFDC)::' bn6f/data/BattleSettings.s
-  result: 'definition and first lines: byte_80AFFDC:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x2D, 0x1,
-    0xF0 / byte_80AFFE5:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x25, 0x1, 0xF0 / byte_80AFFEE::'
+  result: 'definition and first lines: byte_80AFFDC:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x2D, 0x1, 0xF0 /
+    byte_80AFFE5:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x25, 0x1, 0xF0 / byte_80AFFEE::'
 open_questions:
 - Meaning of the varying seventh byte (0x2D here) and of the constant bytes.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

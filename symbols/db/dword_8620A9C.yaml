@@ -2,17 +2,17 @@ name: dword_8620A9C
 address: '0x08620A9C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteSetOffsetTable_8620A9C. Offset-based sprite data block referenced from
-  the sprite pointer list, used for a map''s sprite set.'
+summary: 'Proposed name: spriteSetOffsetTable_8620A9C. Offset-based sprite data block referenced from the sprite
+  pointer list, used for a map''s sprite set.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80335C8 lists this label in several consecutive entries next to dword_8620350 and dword_8620E58,
-    so it belongs to a run of sprite data blocks.
+  detail: off_80335C8 lists this label in several consecutive entries next to dword_8620350 and dword_8620E58, so
+    it belongs to a run of sprite data blocks.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8620A9C|spriteSetOffsetTable_8620A9C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8620A9C|spriteSetOffsetTable_8620A9C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_80335C8;
     line 1 is the definition'
 - method: data-inspection
@@ -22,9 +22,13 @@ evidence:
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_8620A9C|spriteSetOffsetTable_8620A9C)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_8620A9C:: / .word 0x0 / .word 0x1C8 / .word 0x1CC / .word
-    0x360'
+  result: 'definition and first lines: dword_8620A9C:: / .word 0x0 / .word 0x1C8 / .word 0x1CC / .word 0x360'
 open_questions:
 - Which map this block belongs to, and whether it is the same record type as dword_861E06C.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

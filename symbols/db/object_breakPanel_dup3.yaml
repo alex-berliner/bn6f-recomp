@@ -2,27 +2,30 @@ name: object_breakPanel_dup3
 address: '0x0800CAE8'
 kind: function
 status: probable
-summary: Advances the panel under a battle object one damage stage (state 1 or state 3), plays sound 0x97,
-  and returns 1 when the change is applied.
+summary: Advances the panel under a battle object one damage stage (state 1 or state 3), plays sound 0x97, and returns
+  1 when the change is applied.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_stateBreakPanelHit calls it as part of a state that spawns an effect, breaks the panel
-    under the object, holds a hitbox for 10 frames, and then destroys the object. sub_80E2566 also refers
-    to it.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_breakPanel_dup3' bn6f | grep -v '//
-    symdb:'
+  detail: battle_stateBreakPanelHit calls it as part of a state that spawns an effect, breaks the panel under the
+    object, holds a hitbox for 10 frames, and then destroys the object. sub_80E2566 also refers to it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_breakPanel_dup3' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code is the same as dup2 except that the mask is 0xF880080 and the branch labels differ.
-    It uses the same state 1 and state 3 writes, the same sound 0x97, and returns 1 on success.
+  detail: The code is the same as dup2 except that the mask is 0xF880080 and the branch labels differ. It uses the
+    same state 1 and state 3 writes, the same sound 0x97, and returns 1 on success.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function returns 0 when the panel data is missing or the 0x10 flag is clear, so a caller
-    cannot tell from the return value alone whether a panel changed when the code path is unknown.
+  detail: The function returns 0 when the panel data is missing or the 0x10 flag is clear, so a caller cannot tell
+    from the return value alone whether a panel changed when the code path is unknown.
 open_questions:
-- The context does not confirm what sub_80E2566 does with this function, nor what states 1 and 3 mean
-  on the panel. The role of flag bit 0x10 is also unconfirmed.
+- The context does not confirm what sub_80E2566 does with this function, nor what states 1 and 3 mean on the panel.
+  The role of flag bit 0x10 is also unconfirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

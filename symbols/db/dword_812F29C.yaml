@@ -2,20 +2,18 @@ name: dword_812F29C
 address: '0x0812F29C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: lookupNoResultSentinel_812F29C. Word value -1 that the caller compares against
-  the result of sub_81323B0. An equal result takes a separate branch, so it likely marks a failed lookup.'
+summary: 'Proposed name: lookupNoResultSentinel_812F29C. Word value -1 that the caller compares against the result
+  of sub_81323B0. An equal result takes a separate branch, so it likely marks a failed lookup.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: In loc_812F126 and loc_812F1C0 the result of sub_81323B0 is compared with this 0xFFFFFFFF word
-    and an equal result branches to a different path (loc_812F18A and loc_812F28E). That fits a not-found
-    return value.
+  detail: In loc_812F126 and loc_812F1C0 the result of sub_81323B0 is compared with this 0xFFFFFFFF word and an
+    equal result branches to a different path (loc_812F18A and loc_812F28E). That fits a not-found return value.
   refs:
   - bn6f/data/dat35.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812F29C|lookupNoResultSentinel_812F29C'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat35.s; referenced from loc_812F126, loc_812F1C0; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812F29C|lookupNoResultSentinel_812F29C' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s; referenced from loc_812F126, loc_812F1C0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The word is 0xFFFFFFFF, a common all-bits-set sentinel for an invalid or missing index.
@@ -28,3 +26,8 @@ open_questions:
 - What sub_81323B0 looks up, and what the branch targets do when the value is not found.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

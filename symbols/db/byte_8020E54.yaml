@@ -2,14 +2,14 @@ name: byte_8020E54
 address: '0x08020E54'
 kind: data
 status: hypothesis
-summary: 'Proposed name: overworldEncounterThresholdTable_8020E54. A table of 16-bit values read by index,
-  placed right after the overworld encounter class table, probably encounter thresholds or rates.'
+summary: 'Proposed name: overworldEncounterThresholdTable_8020E54. A table of 16-bit values read by index, placed
+  right after the overworld encounter class table, probably encounter thresholds or rates.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: stub_alwaysReturnsFalse_8010D20 computes an index from r4 and r1 (mul, then add r1,r1,r1 to
-    double it) and reads a halfword with ldrh from byte_8020E54, so it is a 16-bit lookup table; the function's
-    own name and comment (always returns 0) do not match the lookup, so the caller's role is unclear.
+  detail: stub_alwaysReturnsFalse_8010D20 computes an index from r4 and r1 (mul, then add r1,r1,r1 to double it)
+    and reads a halfword with ldrh from byte_8020E54, so it is a 16-bit lookup table; the function's own name and
+    comment (always returns 0) do not match the lookup, so the caller's role is unclear.
   refs:
   - bn6f/data/dat01.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8020E54|overworldEncounterThresholdTable_8020E54'
@@ -18,17 +18,21 @@ evidence:
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The table holds 16-bit entries (each value is followed by 0x00 or 0x01) that step down in regular
-    amounts, such as 0x1FA, 0x1F0, 0x1E6, 0x1DC. It sits directly after overworldEncounterClassTable in
-    dat01.s.
+  detail: The table holds 16-bit entries (each value is followed by 0x00 or 0x01) that step down in regular amounts,
+    such as 0x1FA, 0x1F0, 0x1E6, 0x1DC. It sits directly after overworldEncounterClassTable in dat01.s.
   refs:
   - bn6f/data/dat01.s
   reproduce: grep -n -A8 -E '^(byte_8020E54|overworldEncounterThresholdTable_8020E54)::' bn6f/data/dat01.s
-  result: 'definition and first lines: byte_8020E54:: / .byte 0x4, 0x1, 0xFA, 0x0, 0xF0, 0x0, 0xE6, 0x0,
-    0xDC, 0x0,  / .byte 0xC8, 0x0, 0xBE, 0x0, 0xB4, 0x0, 0xAA, 0x0, 0xA0, 0x0, / .byte 0xCD, 0x0, 0xC8,
-    0x0, 0xC3, 0x0, 0xBE, 0x0, 0xB9, 0x0, / .byte 0xAF, 0x0, 0xAA, 0x0, 0xA5, 0x0, 0xA0, 0x0, 0xDC, 0x0,'
+  result: 'definition and first lines: byte_8020E54:: / .byte 0x4, 0x1, 0xFA, 0x0, 0xF0, 0x0, 0xE6, 0x0, 0xDC, 0x0,  /
+    .byte 0xC8, 0x0, 0xBE, 0x0, 0xB4, 0x0, 0xAA, 0x0, 0xA0, 0x0, / .byte 0xCD, 0x0, 0xC8, 0x0, 0xC3, 0x0, 0xBE,
+    0x0, 0xB9, 0x0, / .byte 0xAF, 0x0, 0xAA, 0x0, 0xA5, 0x0, 0xA0, 0x0, 0xDC, 0x0,'
 open_questions:
-- The stub's name and comment suggest it is disabled, so it is unclear whether this table is still used,
-  and the actual meaning of the values is not confirmed.
+- The stub's name and comment suggest it is disabled, so it is unclear whether this table is still used, and the
+  actual meaning of the values is not confirmed.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

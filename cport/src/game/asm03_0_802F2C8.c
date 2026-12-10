@@ -944,11 +944,11 @@ static void init_map_tiles_state(u32 map_group, u32 map_number) {
 
     if ((s32)map_group < INTERNET_MAP_GROUP_START) {
         /* Real-world maps: both tables are always present. */
-        descriptor_table = A_off_80329A8;
+        descriptor_table = A_realWorldMapBgDescriptors_80329A8;
         callback_table = A_realWorldMapCallbackTable;
     } else {
         /* Internet maps use their own table set, indexed from 0. */
-        descriptor_table = A_off_80329C4;
+        descriptor_table = A_internetMapBgDescriptors_80329C4;
         callback_table = A_internetMapCallbackTable;
         map_group -= INTERNET_MAP_GROUP_START;
     }

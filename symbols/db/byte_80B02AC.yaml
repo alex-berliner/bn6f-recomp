@@ -2,30 +2,34 @@ name: byte_80B02AC
 address: '0x080B02AC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSettingsLayoutData_80B02AC. Small byte block that one battle settings entry
-  points to, likely per-battle layout or setup data. Ends with a 0xF0 terminator.'
+summary: 'Proposed name: battleSettingsLayoutData_80B02AC. Small byte block that one battle settings entry points
+  to, likely per-battle layout or setup data. Ends with a 0xF0 terminator.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced only as a .word pointer inside battleSettingsList0, next to the per-battle entry
-    bytes, so it is a sub-block of that settings table rather than code.
+  detail: Referenced only as a .word pointer inside battleSettingsList0, next to the per-battle entry bytes, so
+    it is a sub-block of that settings table rather than code.
   refs:
   - bn6f/data/BattleSettings.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B02AC|battleSettingsLayoutData_80B02AC'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B02AC|battleSettingsLayoutData_80B02AC' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Contains repeated 0x11 groups and a closing 0xF0, a pattern of records followed by a terminator,
-    which suggests a list of setup records.
+  detail: Contains repeated 0x11 groups and a closing 0xF0, a pattern of records followed by a terminator, which
+    suggests a list of setup records.
   refs:
   - bn6f/data/BattleSettings.s
   reproduce: grep -n -A8 -E '^(byte_80B02AC|battleSettingsLayoutData_80B02AC)::' bn6f/data/BattleSettings.s
-  result: 'definition and first lines: byte_80B02AC:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x74, 0x0,
-    0x11, 0x25 / .byte 0x0, 0x11, 0x16, 0x74, 0x0, 0xF0 / byte_80B02BD:: / .byte 0x0, 0x22, 0x0, 0x0,
-    0x11, 0x25, 0x55, 0x1, 0xF0'
+  result: 'definition and first lines: byte_80B02AC:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x74, 0x0, 0x11,
+    0x25 / .byte 0x0, 0x11, 0x16, 0x74, 0x0, 0xF0 / byte_80B02BD:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x55,
+    0x1, 0xF0'
 open_questions:
 - What the 0x11 records encode (positions, object ids, or timing) is not visible from the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

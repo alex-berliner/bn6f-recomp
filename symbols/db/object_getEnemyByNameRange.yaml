@@ -2,24 +2,27 @@ name: object_getEnemyByNameRange
 address: '0x0800EBD4'
 kind: function
 status: probable
-summary: Scans the four alive actor slots of the opposing side for the given alliance and collects the
-  battle objects whose name ID falls in a range.
+summary: Scans the four alive actor slots of the opposing side for the given alliance and collects the battle objects
+  whose name ID falls in a range.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It computes the alive actor list for the alliance in r3 from the battle state, then loops four
-    slots. For each live object it compares the NameID halfword with the inclusive bounds in r1 and r2.
-    Each match is stored in the caller's scratch buffer, and the count is returned in r0.
+  detail: It computes the alive actor list for the alliance in r3 from the battle state, then loops four slots.
+    For each live object it compares the NameID halfword with the inclusive bounds in r1 and r2. Each match is stored
+    in the caller's scratch buffer, and the count is returned in r0.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_beastPwrAtkHitEnemies uses it to find enemies in two ID ranges before damage is applied.
-    battle_ai_findEnemyTargets_80E1670 and ai_sortEnemyPanelCoords describe it as collecting opposing-alliance
-    enemies, which matches the code.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getEnemyByNameRange' bn6f | grep -v
-    '// symdb:'
-  result: '17 lines in 6 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
-    and 2 more'
+  detail: battle_beastPwrAtkHitEnemies uses it to find enemies in two ID ranges before damage is applied. battle_ai_findEnemyTargets_80E1670
+    and ai_sortEnemyPanelCoords describe it as collecting opposing-alliance enemies, which matches the code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getEnemyByNameRange' bn6f | grep -v '// symdb:'
+  result: '17 lines in 6 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, and
+    2 more'
 open_questions:
 - The meaning of the name ID ranges, and which alliance number is the player side, are not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

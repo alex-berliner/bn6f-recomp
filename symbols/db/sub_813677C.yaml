@@ -2,8 +2,8 @@ name: sub_813677C
 address: '0x0813677C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_copyTrackedTagsToWorkBuffer_813677C. Copies 8 bytes from the battle state
-  buffer at 0x2022B70 into the work buffer at 0x2000090.'
+summary: 'Proposed name: battle_copyTrackedTagsToWorkBuffer_813677C. Copies 8 bytes from the battle state buffer
+  at 0x2022B70 into the work buffer at 0x2000090.'
 interface: void sub_813677C(void)
 details: Trivial wrapper around CopyBytes (u8 *src, u8 *dest, int count) with a fixed count of 8. Source is unk_2022B70
   (an IWRAM battle/state slot), destination is unk_2000090 (IWRAM work buffer). Takes no arguments and returns nothing;
@@ -52,8 +52,8 @@ evidence:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: navicust_handleBoardConfirm calls it during board confirmation, which suggests the copied block
-    is used as a snapshot of battle state. The caller does not confirm what the 8 bytes hold.
+  detail: navicust_handleBoardConfirm calls it during board confirmation, which suggests the copied block is used
+    as a snapshot of battle state. The caller does not confirm what the 8 bytes hold.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813677C|battle_copyTrackedTagsToWorkBuffer_813677C'
@@ -67,6 +67,10 @@ changes:
 - date: '2026-10-20'
   what: doc comment (symdb block) at the definition
   where: bn6f 083f1e58
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm36.c
 coverage:

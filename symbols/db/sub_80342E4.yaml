@@ -2,8 +2,8 @@ name: sub_80342E4
 address: '0x080342E4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_setObjectStateByteTo8_80342E4. Writes the constant 8 to a single byte
-  at the address in r5, almost certainly setting a battle object''s state/counter/kind field to 8.'
+summary: 'Proposed name: battle_setObjectStateByteTo8_80342E4. Writes the constant 8 to a single byte at the address
+  in r5, almost certainly setting a battle object''s state/counter/kind field to 8.'
 interface: battle_SetEntityByteTo8(u8* field /* r5 */) -> u8 /* r0 = 8, NZ flags from 8 (N=0, Z=0) */
 details: 'Trivial three-instruction thunk: pushes lr, stores the immediate 8 as a byte to [r5], pops pc. Because
   of the tail-trampoline calling style, it also leaves r0 = 8 and the NZ flags set from that value. r5 is used as
@@ -48,19 +48,19 @@ evidence:
   reproduce: grep -l '^080342e4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The function is a three-instruction thunk: it loads the immediate 8 into r0, stores it as a
-    byte to [r5], and returns. It has no other effect, so its purpose is only the state write itself.'
+  detail: 'The function is a three-instruction thunk: it loads the immediate 8 into r0, stores it as a byte to [r5],
+    and returns. It has no other effect, so its purpose is only the state write itself.'
   refs:
   - cport/src/game/asm03_1_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is ho_jackIn_80341B6, a jack-in step dispatcher that works on a step
-    byte. That suggests the byte written is a step or state field, but the caller does not confirm the
-    exact meaning of the value 8.
+  detail: The only listed caller is ho_jackIn_80341B6, a jack-in step dispatcher that works on a step byte. That
+    suggests the byte written is a step or state field, but the caller does not confirm the exact meaning of the
+    value 8.
   refs:
   - cport/src/game/asm03_1_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80342E4|battle_setObjectStateByteTo8_80342E4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80342E4|battle_setObjectStateByteTo8_80342E4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_0.s'
 changes:
 - date: '2026-10-08'
@@ -72,9 +72,14 @@ changes:
   where: bn6f 93f7a6ff
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm03_1_0.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm03_1_0.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_0.c
 coverage:
 - maps

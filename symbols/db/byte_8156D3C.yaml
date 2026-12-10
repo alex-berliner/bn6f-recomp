@@ -2,29 +2,34 @@ name: byte_8156D3C
 address: '0x08156D3C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundChannelSetup_8156D3C. Small setup record for a sound channel, with fields
-  for mode, count and flags.'
+summary: 'Proposed name: soundChannelSetup_8156D3C. Small setup record for a sound channel, with fields for mode,
+  count and flags.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: SoundUnk66_81B8268 points to it directly after a header word, and byte_8155E8D lists it in a
-    run of sound records, which suggests it configures a playback channel.
+  detail: SoundUnk66_81B8268 points to it directly after a header word, and byte_8155E8D lists it in a run of sound
+    records, which suggests it configures a playback channel.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156D3C|soundChannelSetup_8156D3C' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from SoundUnk66_81B8268, byte_8155E8D; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156D3C|soundChannelSetup_8156D3C' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from SoundUnk66_81B8268, byte_8155E8D; line 1 is the
+    definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12 bytes are 0x9, 0x3C, two zero bytes, 0x2, a run of zeros, and 0x1, which look like small
-    mode and count fields.
+  detail: The 12 bytes are 0x9, 0x3C, two zero bytes, 0x2, a run of zeros, and 0x1, which look like small mode and
+    count fields.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8156D3C|soundChannelSetup_8156D3C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8156D3C:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
-    0x0, 0x1, 0x0 / byte_8156D48:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0 / byte_8156D54::'
+  result: 'definition and first lines: byte_8156D3C:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x1,
+    0x0 / byte_8156D48:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0 / byte_8156D54::'
 open_questions:
 - What the individual fields control, and why SoundUnk66 is still unnamed in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

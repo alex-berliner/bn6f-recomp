@@ -2,8 +2,8 @@ name: dword_8157C00
 address: '0x08157C00'
 kind: data
 status: hypothesis
-summary: 'Proposed name: gfxDescriptorRecordB_8157C00. Second descriptor with the same contents as the
-  neighbouring record, pointing at the same graphics data at byte_8176F70.'
+summary: 'Proposed name: gfxDescriptorRecordB_8157C00. Second descriptor with the same contents as the neighbouring
+  record, pointing at the same graphics data at byte_8176F70.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,14 +11,12 @@ evidence:
     so both belong to the same descriptor list.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157C00|gfxDescriptorRecordB_8157C00'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBA80; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157C00|gfxDescriptorRecordB_8157C00' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBA80; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81BBA80 uses 0x800001 as a header followed by a pointer to dword_8157C00, the same pattern
-    as dword_81BBA60.
+  detail: dword_81BBA80 uses 0x800001 as a header followed by a pointer to dword_8157C00, the same pattern as dword_81BBA60.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
@@ -27,9 +25,13 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157C00|gfxDescriptorRecordB_8157C00)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157C00:: / .word 0x3C00 / .word byte_8176F70 / .word 0xFF00FF
-    / dword_8157C0C::'
+  result: 'definition and first lines: dword_8157C00:: / .word 0x3C00 / .word byte_8176F70 / .word 0xFF00FF / dword_8157C0C::'
 open_questions:
 - Why two identical descriptors exist, and what they describe, is not shown by the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,8 +2,7 @@ name: sub_803EBB8
 address: '0x0803EBB8'
 kind: function
 status: confirmed
-summary: 'Proposed name: link_clearModeStructBlock_803EBB8. Zero-fill the 32-byte field at offset 0x02
-  of eStruct200BC30.'
+summary: 'Proposed name: link_clearModeStructBlock_803EBB8. Zero-fill the 32-byte field at offset 0x02 of eStruct200BC30.'
 interface: void sub_803EBB8(void);  // clobbers r0, r1, lr, flags NZCV
 details: 'Loads the address of `eStruct200BC30` from a nearby literal pool, adds 2
 
@@ -59,12 +58,12 @@ evidence:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is sub_8132614, a menu choice dispatcher. The link prefix is a guess
-    based on the struct that sub_803EAE4 reads its mode from.
+  detail: Its only listed caller is sub_8132614, a menu choice dispatcher. The link prefix is a guess based on the
+    struct that sub_803EAE4 reads its mode from.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EBB8|link_clearModeStructBlock_803EBB8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EBB8|link_clearModeStructBlock_803EBB8' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm36.s'
 changes:
 - date: '2026-10-11'
@@ -74,6 +73,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:

@@ -2,9 +2,9 @@ name: sub_80CE198
 address: '0x080CE198'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_descendAndSparkStep_80CE198. Per-tick update for a battle object
-  that is dropping toward the ground: spawns dust every 10 ticks at jittered position, lowers height by
-  3, and on landing clears the airborne flag, switches to action 4, and resets its phase.'
+summary: 'Proposed name: battleObject_descendAndSparkStep_80CE198. Per-tick update for a battle object that is dropping
+  toward the ground: spawns dust every 10 ticks at jittered position, lowers height by 3, and on landing clears
+  the airborne flag, switches to action 4, and resets its phase.'
 interface: 'void sub_80CE198(void);  // in: r5 = battle object pointer, lr = return; out: r5 preserved, r0-r4/lr
   clobbered; flags clobbered (NZCV)'
 details: 'Reads/writes a battle object via the r5 pointer. Increments `oBattleObject_Timer` each call.
@@ -70,15 +70,14 @@ evidence:
   reproduce: grep -l '^080ce198 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Each call increments the timer, spawns an effect every 10 frames at a randomised X and Z position,
-    and lowers Z16 by 3. When Z16 would go negative it clears flag 0x02, sets CurAction to 4 and resets
-    the phase.
+  detail: Each call increments the timer, spawns an effect every 10 frames at a randomised X and Z position, and
+    lowers Z16 by 3. When Z16 would go negative it clears flag 0x02, sets CurAction to 4 and resets the phase.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80CE178 selects this routine through the action table, so it is one of the two action handlers
-    for the object's per-frame update.
+  detail: sub_80CE178 selects this routine through the action table, so it is one of the two action handlers for
+    the object's per-frame update.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE198|battleObject_descendAndSparkStep_80CE198'
@@ -92,6 +91,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:

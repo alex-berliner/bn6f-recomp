@@ -2,37 +2,40 @@ name: sub_804312C
 address: '0x0804312C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_queueEntryToTable_804312C. Queues one chatbox entry by clearing its flag
-  byte, claiming the next 12-byte slot in the entry table, and copying the entry id and two state words
-  into it.'
+summary: 'Proposed name: chatbox_queueEntryToTable_804312C. Queues one chatbox entry by clearing its flag byte,
+  claiming the next 12-byte slot in the entry table, and copying the entry id and two state words into it.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/chatbox.c, installed by recomp 39d69a55; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/chatbox.c, installed by recomp 39d69a55; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/chatbox.c
   reproduce: git log -1 --format=%h -S'Next sub_804312C(' -- cport/src/game
   result: 39d69a55
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its caller chatbox_FE_numberinput dispatches number-input operations, which fits feeding entries
-    into a chatbox queue.
+  detail: Its caller chatbox_FE_numberinput dispatches number-input operations, which fits feeding entries into
+    a chatbox queue.
   refs:
   - cport/src/game/chatbox.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804312C|chatbox_queueEntryToTable_804312C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804312C|chatbox_queueEntryToTable_804312C' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It increments a running entry count at +0x1CC, computes a slot at 12 bytes per entry from base
-    0x154, writes the id byte and the tile buffer offset and unknown word into that slot, and advances
-    the record pointer by 3.
+  detail: It increments a running entry count at +0x1CC, computes a slot at 12 bytes per entry from base 0x154,
+    writes the id byte and the tile buffer offset and unknown word into that slot, and advances the record pointer
+    by 3.
   refs:
   - cport/src/game/chatbox.c
 readable_c: cport/src/game/chatbox.c
 open_questions:
-- What the queued entries are used for later, and the meaning of the flag table at +0x4C, are not shown
-  in the context.
+- What the queued entries are used for later, and the meaning of the flag table at +0x4C, are not shown in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

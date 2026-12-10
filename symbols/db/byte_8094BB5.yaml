@@ -2,14 +2,13 @@ name: byte_8094BB5
 address: '0x08094BB4'
 kind: data
 status: probable
-summary: 'Proposed name: cyberAcademyCameraScrollScript_8094BB5. Camera script that pans the view in two
-  steps during the Cyber Academy intro cutscene.'
+summary: 'Proposed name: cyberAcademyCameraScrollScript_8094BB5. Camera script that pans the view in two steps during
+  the Cyber Academy intro cutscene.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8094BD0 runs this label with cs_run_cutscene_camera_script, then waits for the camera script
-    to finish before a pause. The label holds two ccs_simple_scroll steps and ends with ccs_end, so it
-    is a camera pan script.
+  detail: byte_8094BD0 runs this label with cs_run_cutscene_camera_script, then waits for the camera script to finish
+    before a pause. The label holds two ccs_simple_scroll steps and ends with ccs_end, so it is a camera pan script.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8094BB5|cyberAcademyCameraScrollScript_8094BB5'
@@ -19,3 +18,8 @@ open_questions:
 - Which exact camera movement it performs in game is not visible from the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

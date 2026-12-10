@@ -2,8 +2,8 @@ name: sub_811BED4
 address: '0x0811BED4'
 kind: function
 status: confirmed
-summary: 'Proposed name: struct_setRecordStatusByKind_811BED4. Looks up a record in the shared structure
-  pool and stamps its status byte (offset 0) with 0x23 or 1 depending on the record''s kind byte.'
+summary: 'Proposed name: struct_setRecordStatusByKind_811BED4. Looks up a record in the shared structure pool and
+  stamps its status byte (offset 0) with 0x23 or 1 depending on the record''s kind byte.'
 interface: void struct_setRecordStatusByKind_811BED4(u32 id /* r0 */, void* poolArg /* r1, replaced with the resolved
   record pointer by getStructFrom2008450 */); returns nothing in r0-r3 (r0 ends holding the written status value),
   Z flag from the lookup tells callers "record not found"; r4-r7 preserved (callers read back r5/r7)
@@ -56,18 +56,18 @@ evidence:
   reproduce: grep -l '^0811bed4 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both callers, battle_petNaviDisplayUpdate_8126CC0 and pet_menuScreenTick_8126FF0, are PET screen
-    routines, which places this function in the PET navi display and menu code.
+  detail: Both callers, battle_petNaviDisplayUpdate_8126CC0 and pet_menuScreenTick_8126FF0, are PET screen routines,
+    which places this function in the PET navi display and menu code.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BED4|struct_setRecordStatusByKind_811BED4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BED4|struct_setRecordStatusByKind_811BED4' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls getStructFrom2008450 to resolve the record, returns if it is not found, and
-    otherwise stores 1 or 0x23 at record+0 based on the table lookup using record+0xC. Its existing description
-    names it as an interface, which matches this name.
+  detail: The function calls getStructFrom2008450 to resolve the record, returns if it is not found, and otherwise
+    stores 1 or 0x23 at record+0 based on the table lookup using record+0xC. Its existing description names it as
+    an interface, which matches this name.
   refs:
   - cport/src/game/asm32_8119438.c
 changes:
@@ -78,6 +78,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:

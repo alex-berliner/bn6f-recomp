@@ -2,9 +2,8 @@ name: sub_80FE0F8
 address: '0x080FE0F8'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_windupStepTick_80FE0F8. Enemy AI attack windup handler , starts the
-  pre-fire animation/timer on first call, then counts it down each frame until handing off to the firing
-  state.'
+summary: 'Proposed name: aiAttack_windupStepTick_80FE0F8. Enemy AI attack windup handler , starts the pre-fire animation/timer
+  on first call, then counts it down each frame until handing off to the firing state.'
 interface: void sub_80FE0F8(battle object *obj /*r5*/, AIAttackVars *atk /*r7*/); returns next-state value 4 in
   r1 (callers read r1)
 details: 'Per-call AI attack state machine step for one enemy battle object. r7 points at the
@@ -86,18 +85,18 @@ evidence:
   reproduce: grep -l '^080fe0f8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_aiDispatchAttackPhase_80FE0D4 is a jump-table dispatcher over four attack-phase handlers,
-    so this function is one phase step of the enemy AI attack sequence.
+  detail: battle_aiDispatchAttackPhase_80FE0D4 is a jump-table dispatcher over four attack-phase handlers, so this
+    function is one phase step of the enemy AI attack sequence.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE0F8|aiAttack_windupStepTick_80FE0F8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE0F8|aiAttack_windupStepTick_80FE0F8' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
   detail: On the first pass it stores 4 in AttackElement, tests and sets the 0x20 bit through GetAIDataUnk0x48Flag
-    and SetAIDataUnk0x48Flag, sets the battle object's CurAnim to 8 and the StepTimer to 0xE. Later passes
-    decrement StepTimer and write HitElement 4 when it reaches zero.
+    and SetAIDataUnk0x48Flag, sets the battle object's CurAnim to 8 and the StepTimer to 0xE. Later passes decrement
+    StepTimer and write HitElement 4 when it reaches zero.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -108,6 +107,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

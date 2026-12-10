@@ -6,23 +6,28 @@ summary: Looks up a pair of panel parameter words in a table, using the object's
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code loads the alliance byte from the battle object, shifts it left by 3 (8-byte rows),
-    adds it to the table pointer in r3, and returns the two words of that row in r2 and r3.
+  detail: The code loads the alliance byte from the battle object, shifts it left by 3 (8-byte rows), adds it to
+    the table pointer in r3, and returns the two words of that row in r2 and r3.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: object_checkPanelStateSetParam2 and battle_markFilteredPanelFlags describe it as an alliance-dependent
-    panel requirement or filter table. object_collectFilteredPanelsToFlags uses it to fetch a filter before
-    scanning panels, which fits a helper that returns per-side parameters.
+    panel requirement or filter table. object_collectFilteredPanelsToFlags uses it to fetch a filter before scanning
+    panels, which fits a helper that returns per-side parameters.
   refs:
   - cport/src/game/object.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetAllianceDependentPanelParamArgs2' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetAllianceDependentPanelParamArgs2' bn6f | grep -v '//
+    symdb:'
   result: '11 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
 readable_c: cport/src/game/object.c
 open_questions:
-- The exact meaning of the two returned words is not shown here. The callers suggest a panel state requirement
-  and a filter or mask, but the field layout is not confirmed.
+- The exact meaning of the two returned words is not shown here. The callers suggest a panel state requirement and
+  a filter or mask, but the field layout is not confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -1,0 +1,42 @@
+name: programAdvanceFaceIconFrame_86F1BC0
+address: '0x086F1BC0'
+kind: data
+status: probable
+summary: 'Proposed name: programAdvanceFaceIconFrame_86F1BC0. One 64-byte frame of the Program Advance
+  face icon animation sequence.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both dword_801F2A0 and dword_801F3CC list this label directly before ProgramAdvanceFaceIcons
+    in the same five-entry frame run.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F1BC0|programAdvanceFaceIconFrame_86F1BC0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F2A0,
+    dword_801F3CC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Its bytes follow the same frame layout as the neighbouring frames, and the symdb note on ProgramAdvanceFaceIcons
+    describes the whole group as seven 64-byte frames.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(byte_86F1BC0|programAdvanceFaceIconFrame_86F1BC0)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: byte_86F1BC0:: / .byte 0x60, 0x66, 0x66, 0x0, 0x66, 0x11, 0x61,
+    0x0, 0x16, 0x / .byte 0x61, 0xAA, 0x11, 0x16, 0x61, 0xBB, 0xE1, 0x16, 0x61,  / .byte 0x61, 0x1E, 0x61,
+    0x1E, 0x61, 0x11, 0x61, 0x11, 0x11,  / .byte 0xE6, 0xE1, 0x11, 0x11, 0x16, 0x61, 0x11, 0x61, 0x1E, '
+open_questions:
+- The exact icon content and how the frames are selected at runtime are not shown here.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_86F1BC0 -> programAdvanceFaceIconFrame_86F1BC0
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_86F1BC0

@@ -2,8 +2,8 @@ name: sub_8123E08
 address: '0x08123E08'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_isObjectSlotFlag20Set_8123E08. Tests bit 0x20 of a per-index status byte
-  in the table at 20018EC, returning 1 if set / 0 if clear.'
+summary: 'Proposed name: battle_isObjectSlotFlag20Set_8123E08. Tests bit 0x20 of a per-index status byte in the
+  table at 20018EC, returning 1 if set / 0 if clear.'
 interface: bool isStatusBit20Set(void* state /* r5 */); // returns in r0 (and mirrors it in r2); leaves NZ flags
   set from the AND with 0x20 for caller branching; clobbers r1
 details: 'Takes a state/struct pointer in r5 and reads a one-byte index from offset 0xC. Uses that index into the
@@ -52,18 +52,18 @@ evidence:
   reproduce: grep -l '^08123e08 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads a slot index from offset 0xC of the object pointer in r5, indexes the global byte table
-    unk_20018EC, masks with 0x20, and returns 1 when set and 0 when clear.
+  detail: Reads a slot index from offset 0xC of the object pointer in r5, indexes the global byte table unk_20018EC,
+    masks with 0x20, and returns 1 when set and 0 when clear.
   refs:
   - cport/src/game/asm33.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both callers are battle menu handlers (chip-use submenu input and the PET navi sub-menu frame),
-    so the battle_ prefix fits. The bit meaning is not visible from this function alone.
+  detail: Both callers are battle menu handlers (chip-use submenu input and the PET navi sub-menu frame), so the
+    battle_ prefix fits. The bit meaning is not visible from this function alone.
   refs:
   - cport/src/game/asm33.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123E08|battle_isObjectSlotFlag20Set_8123E08'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123E08|battle_isObjectSlotFlag20Set_8123E08' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-08'
@@ -75,9 +75,14 @@ changes:
   where: bn6f 93f7a6ff
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm33.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm33.c by tools/layout.py (the regroup of the
+    model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm33.c
 coverage:
 - battles1

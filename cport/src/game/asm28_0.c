@@ -639,9 +639,9 @@ static inline call_doPETEffect_8033fc0_result_pet_endState call_doPETEffect_8033
 }
 
 typedef struct { u32 r1, r5; } call_sub_8003984_result;
-/* register form: generated wrapper: sub_8003984 has no typed C interface yet */
+/* register form: generated wrapper: pet_setEffectStateFlagIfActive_8003984 has no typed C interface yet */
 static inline call_sub_8003984_result call_sub_8003984(void) {
-    GUEST_CALL(sub_8003984);
+    GUEST_CALL(pet_setEffectStateFlagIfActive_8003984);
     return (call_sub_8003984_result){ R1, R5 };
 }
 

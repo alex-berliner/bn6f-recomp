@@ -2,9 +2,8 @@ name: dword_80A1378
 address: '0x080A1378'
 kind: data
 status: hypothesis
-summary: 'Proposed name: dataRecordPairGroup_80A1378. A zero-terminated group of two paired records, each
-  with a header word and pointers to two 12-byte entries. It is one of several similar groups listed in
-  a table.'
+summary: 'Proposed name: dataRecordPairGroup_80A1378. A zero-terminated group of two paired records, each with a
+  header word and pointers to two 12-byte entries. It is one of several similar groups listed in a table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -12,20 +11,25 @@ evidence:
     dword_80A1410, dword_80A145C), so it is one entry in a table of identical groups.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A1378|dataRecordPairGroup_80A1378'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A1378|dataRecordPairGroup_80A1378' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from off_80A10A8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block holds two header words (0x16140001 and 0x16150001), each followed by two pointers
-    to 12-byte blobs, and ends with a 0x0 terminator. The repeated shape suggests a list of grouped records.
+  detail: The block holds two header words (0x16140001 and 0x16150001), each followed by two pointers to 12-byte
+    blobs, and ends with a 0x0 terminator. The repeated shape suggests a list of grouped records.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(dword_80A1378|dataRecordPairGroup_80A1378)::' bn6f/data/dat28.s
-  result: 'definition and first lines: dword_80A1378:: / .word 0x16140001 / .word byte_80A1394 / .word
-    byte_80A13AC / .word 0x16150001'
+  result: 'definition and first lines: dword_80A1378:: / .word 0x16140001 / .word byte_80A1394 / .word byte_80A13AC
+    / .word 0x16150001'
 open_questions:
-- The game-level purpose of the records is unknown. off_80A10A8 has no stated meaning in the context,
-  so the subsystem cannot be determined.
+- The game-level purpose of the records is unknown. off_80A10A8 has no stated meaning in the context, so the subsystem
+  cannot be determined.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

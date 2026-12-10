@@ -2,29 +2,32 @@ name: byte_8091EC5
 address: '0x08091EC4'
 kind: data
 status: probable
-summary: 'Proposed name: cutsceneFixedBattleScript_8091EC5. Cutscene script that sets and clears event
-  flags, then starts a fixed battle and restores player control and the map afterward.'
+summary: 'Proposed name: cutsceneFixedBattleScript_8091EC5. Cutscene script that sets and clears event flags, then
+  starts a fixed battle and restores player control and the map afterward.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_8091EE4 reaches this block through cs_jump destination1=byte_8091EC5 as the continuation
-    of cutscenescript_8091EEC.
+  detail: dword_8091EE4 reaches this block through cs_jump destination1=byte_8091EC5 as the continuation of cutscenescript_8091EEC.
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8091EC5|cutsceneFixedBattleScript_8091EC5'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8091EC5|cutsceneFixedBattleScript_8091EC5' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat25.s; referenced from dword_8091EE4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block contains cs_start_fixed_battle with hword1=0x007A, so the script exists to launch
-    a fixed battle from a cutscene.
+  detail: The block contains cs_start_fixed_battle with hword1=0x007A, so the script exists to launch a fixed battle
+    from a cutscene.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^(byte_8091EC5|cutsceneFixedBattleScript_8091EC5)::' bn6f/data/dat25.s
-  result: 'definition and first lines: byte_8091EC5:: / cs_disable_cutscene_skip_script / cs_set_event_flag
-    byte1=0xFF event16_2=EVENT_C29 / cs_write_gamestate_byte byte1=0x06 byte2=0x53 / cs_clear_event_flag
-    byte1=0xFF event16_2=EVENT_741'
+  result: 'definition and first lines: byte_8091EC5:: / cs_disable_cutscene_skip_script / cs_set_event_flag byte1=0xFF
+    event16_2=EVENT_C29 / cs_write_gamestate_byte byte1=0x06 byte2=0x53 / cs_clear_event_flag byte1=0xFF event16_2=EVENT_741'
 open_questions:
 - Which story encounter the battle id 0x007A belongs to is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -7,25 +7,28 @@ summary: 'Proposed name: battleSettingsAreaTable_80B4F28. Second table of the sa
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80B4AB8 and off_80B4AF8 both reference this block next to byte_80B4E64 and byte_80B4FEC,
-    so it is one of several consecutive variant tables.
+  detail: off_80B4AB8 and off_80B4AF8 both reference this block next to byte_80B4E64 and byte_80B4FEC, so it is
+    one of several consecutive variant tables.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4F28|battleSettingsAreaTable_80B4F28'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B4AB8, off_80B4AF8; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4F28|battleSettingsAreaTable_80B4F28' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B4AB8, off_80B4AF8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It has the same repeated 11-byte record plus word pointer structure as byte_80B4E64, with different
-    pointer targets.
+  detail: It has the same repeated 11-byte record plus word pointer structure as byte_80B4E64, with different pointer
+    targets.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B4F28|battleSettingsAreaTable_80B4F28)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B4F28:: / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
-    0xE2, 0x49 / .byte 0x0 / .word byte_80B566B / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
-    0x49'
+  result: 'definition and first lines: byte_80B4F28:: / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49 / .byte 0x0 / .word byte_80B566B / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2, 0x49'
 open_questions:
 - The field meanings and the battle setting that selects this table are not shown in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

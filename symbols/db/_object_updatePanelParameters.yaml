@@ -2,25 +2,29 @@ name: _object_updatePanelParameters
 address: '0x030078E0'
 kind: function
 status: probable
-summary: Recomputes the flags word of one battle panel. It combines the panel's type, its alliance, whether
-  a reserver object is attached, and collision flags for the entities on that panel.
+summary: Recomputes the flags word of one battle panel. It combines the panel's type, its alliance, whether a reserver
+  object is attached, and collision flags for the entities on that panel.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: 'Four routines call it: _object_removeCollisionData, object_updateCollisionPanels_300777C, object_updateAllPanelParameters,
-    and _object_setPanelType. All of them change panel state, so this routine is the shared refresh step
-    for panel flags. That supports the name.'
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' '_object_updatePanelParameters' bn6f | grep
-    -v '// symdb:'
+    and _object_setPanelType. All of them change panel state, so this routine is the shared refresh step for panel
+    flags. That supports the name.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' '_object_updatePanelParameters' bn6f | grep -v '// symdb:'
   result: '11 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/object.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It fetches the panel record with _object_getPanelDataOffset and stores the type in the animation
-    field. It ORs in a word from a 7-entry table indexed by type, shifts the alliance left by 5, and sets
-    0x80 when the reserver object pointer is nonzero. It then ORs in the result of object_orHighCollisionFlagsForMaskedEntities
+  detail: It fetches the panel record with _object_getPanelDataOffset and stores the type in the animation field.
+    It ORs in a word from a 7-entry table indexed by type, shifts the alliance left by 5, and sets 0x80 when the
+    reserver object pointer is nonzero. It then ORs in the result of object_orHighCollisionFlagsForMaskedEntities
     and writes the total to the flags field.
 open_questions:
-- The exact meaning of the table words and the bit values is not given in the context. The alliance and
-  the reserver bit are only inferred from how they are combined.
+- The exact meaning of the table words and the bit values is not given in the context. The alliance and the reserver
+  bit are only inferred from how they are combined.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

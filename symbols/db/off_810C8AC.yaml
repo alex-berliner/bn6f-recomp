@@ -2,17 +2,17 @@ name: off_810C8AC
 address: '0x0810C8AC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: allianceDependentPanelParams_810C8AC. Pointer to a small parameter table that
-  is passed to the panel-parameter lookup, chosen by alliance.'
+summary: 'Proposed name: allianceDependentPanelParams_810C8AC. Pointer to a small parameter table that is passed
+  to the panel-parameter lookup, chosen by alliance.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: loc_810C862 loads this pointer into r3 and calls GetAllianceDependentPanelParamArgs with the
-    object's PanelY, so the table supplies alliance-dependent panel arguments.
+  detail: loc_810C862 loads this pointer into r3 and calls GetAllianceDependentPanelParamArgs with the object's
+    PanelY, so the table supplies alliance-dependent panel arguments.
   refs:
   - bn6f/data/dat31.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810C8AC|allianceDependentPanelParams_810C8AC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810C8AC|allianceDependentPanelParams_810C8AC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s; referenced from loc_810C862; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -20,9 +20,14 @@ evidence:
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^(off_810C8AC|allianceDependentPanelParams_810C8AC)::' bn6f/data/dat31.s
-  result: 'definition and first lines: off_810C8AC:: / .word byte_810C8B0 / byte_810C8B0:: / .byte 0x10,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x80, 0xB, 0x10, 0x0, 0 / .byte 0x80, 0x7'
+  result: 'definition and first lines: off_810C8AC:: / .word byte_810C8B0 / byte_810C8B0:: / .byte 0x10, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x80, 0xB, 0x10, 0x0, 0 / .byte 0x80, 0x7'
 open_questions:
 - The exact meaning of each byte in the table is not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

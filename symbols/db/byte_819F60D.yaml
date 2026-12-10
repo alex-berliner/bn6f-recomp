@@ -2,29 +2,34 @@ name: byte_819F60D
 address: '0x0819F60C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: bgmTrackPatternE_819F60D. Music sequence data, likely a background music pattern
-  built from repeated percussion-like note phrases.'
+summary: 'Proposed name: bgmTrackPatternE_819F60D. Music sequence data, likely a background music pattern built
+  from repeated percussion-like note phrases.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: A repeated run of 0xFA, 0xF5 and 0xE7 note values with 0xB3 pointer calls suggests a repeated
-    rhythmic track, typical of music sequences.
+  detail: A repeated run of 0xFA, 0xF5 and 0xE7 note values with 0xB3 pointer calls suggests a repeated rhythmic
+    track, typical of music sequences.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_819F60D|bgmTrackPatternE_819F60D)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_819F60D:: / .byte 0xDB, 0x36, 0x78, 0x8C, 0xE7, 0x32, 0x98,
-    0xDB, 0x33 / .byte 0x8C, 0xE7, 0x32, 0x98, 0xDB, 0x2C, 0x8C, 0x32, 0x8C / .byte 0xB4, 0xB3, 0xFA,
-    0xF5, 0x19, 0x8, 0xB3, 0xE7, 0xF5 / .byte 0x19, 0x8, 0xB3, 0xFA, 0xF5, 0x19, 0x8, 0xB3'
+  result: 'definition and first lines: byte_819F60D:: / .byte 0xDB, 0x36, 0x78, 0x8C, 0xE7, 0x32, 0x98, 0xDB, 0x33
+    / .byte 0x8C, 0xE7, 0x32, 0x98, 0xDB, 0x2C, 0x8C, 0x32, 0x8C / .byte 0xB4, 0xB3, 0xFA, 0xF5, 0x19, 0x8, 0xB3,
+    0xE7, 0xF5 / .byte 0x19, 0x8, 0xB3, 0xFA, 0xF5, 0x19, 0x8, 0xB3'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both references are 0xB3 pattern-call pointers into byte_819F60D itself, so the block repeats
-    within itself. No outside caller is shown.
+  detail: Both references are 0xB3 pattern-call pointers into byte_819F60D itself, so the block repeats within itself.
+    No outside caller is shown.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819F60D|bgmTrackPatternE_819F60D' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819F60D|bgmTrackPatternE_819F60D' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_819F60D; line 1 is the definition'
 open_questions:
 - Whether this is a percussion or melodic track, and which song uses it, is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

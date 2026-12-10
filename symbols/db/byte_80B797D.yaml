@@ -2,16 +2,16 @@ name: byte_80B797D
 address: '0x080B797C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: mapObjectSpawnRecord_80B797D. A short 13-byte record from the same pointer list,
-  ended by 0xF0.'
+summary: 'Proposed name: mapObjectSpawnRecord_80B797D. A short 13-byte record from the same pointer list, ended
+  by 0xF0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: byte_80B7520 references it by word pointer in the same list as the other records.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B797D|mapObjectSpawnRecord_80B797D'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B797D|mapObjectSpawnRecord_80B797D' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B7520; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -19,10 +19,14 @@ evidence:
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B797D|mapObjectSpawnRecord_80B797D)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B797D:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x80, 0x0,
-    0x11, 0x35 / .byte 0x0, 0xF0 / byte_80B798A:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x62, 0x0,
-    0x11, 0x15'
+  result: 'definition and first lines: byte_80B797D:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x80, 0x0, 0x11,
+    0x35 / .byte 0x0, 0xF0 / byte_80B798A:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x62, 0x0, 0x11, 0x15'
 open_questions:
 - The field layout and purpose are not established by the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

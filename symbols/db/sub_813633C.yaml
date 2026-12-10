@@ -2,21 +2,21 @@ name: sub_813633C
 address: '0x0813633C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: navicust_getPlacementGridBounds_813633C. Returns two bounds for the current Navi
-  Customizer part''s placement grid, derived from its code entry''s grid margins and a position value.'
+summary: 'Proposed name: navicust_getPlacementGridBounds_813633C. Returns two bounds for the current Navi Customizer
+  part''s placement grid, derived from its code entry''s grid margins and a position value.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm36.c
   reproduce: git log -1 --format=%h -S'Next sub_813633C(' -- cport/src/game
   result: afdc958c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is navicust_handlePlacementCursorInput, so it serves the part-placement
-    cursor logic on the Navi Customizer screen.
+  detail: Its only listed caller is navicust_handlePlacementCursorInput, so it serves the part-placement cursor
+    logic on the Navi Customizer screen.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813633C|navicust_getPlacementGridBounds_813633C'
@@ -24,20 +24,24 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'It follows the same lookup as sub_8136318: two object halfwords select a code entry, the entry''s
-    first halfword is rebased by 0x90, and ai_getGridMargins supplies margins that are combined into two
-    returned values.'
+  detail: 'It follows the same lookup as sub_8136318: two object halfwords select a code entry, the entry''s first
+    halfword is rebased by 0x90, and ai_getGridMargins supplies margins that are combined into two returned values.'
   refs:
   - cport/src/game/asm36.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The returned pair is named bounds in its C form, which fits a clamp or range for cursor movement,
-    though the callers are not shown.
+  detail: The returned pair is named bounds in its C form, which fits a clamp or range for cursor movement, though
+    the callers are not shown.
   refs:
   - cport/src/game/asm36.c
 readable_c: cport/src/game/asm36.c
 open_questions:
-- The callers are not shown, so it is unknown whether these bounds clamp the cursor or only place the
-  part. The AI-grid wording of the callee also leaves the mapping uncertain.
+- The callers are not shown, so it is unknown whether these bounds clamp the cursor or only place the part. The
+  AI-grid wording of the callee also leaves the mapping uncertain.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

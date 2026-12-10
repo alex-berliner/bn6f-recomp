@@ -2,28 +2,33 @@ name: byte_819D3EC
 address: '0x0819D3EC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicTrackStream_819D3EC. One instrument track of a music song, a stream of note
-  and command bytes read by the sound engine.'
+summary: 'Proposed name: musicTrackStream_819D3EC. One instrument track of a music song, a stream of note and command
+  bytes read by the sound engine.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: dword_819D59C lists this label as one of the six track pointers of the song header.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819D3EC|musicTrackStream_819D3EC' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819D3EC|musicTrackStream_819D3EC' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_819D59C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes start with setup-like commands such as 0xBC, 0xBD and 0xBF, followed by note values,
-    which fits a music track stream.
+  detail: The bytes start with setup-like commands such as 0xBC, 0xBD and 0xBF, followed by note values, which fits
+    a music track stream.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_819D3EC|musicTrackStream_819D3EC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_819D3EC:: / .byte 0xBC, 0x0, 0xBD, 0x23, 0x81, 0xBE, 0x4B,
-    0x81, 0xBF / .byte 0x64, 0x81, 0xC0, 0x40, 0xAF, 0x81, 0xB0, 0x8C, 0xBD / .byte 0x2E, 0xE1, 0x3D,
-    0x64, 0x92, 0x3D, 0x28, 0xA6, 0xB0 / .byte 0xB0, 0x8C, 0xBD, 0x23, 0xA0, 0xBF, 0x0, 0x8C, 0xDB'
+  result: 'definition and first lines: byte_819D3EC:: / .byte 0xBC, 0x0, 0xBD, 0x23, 0x81, 0xBE, 0x4B, 0x81, 0xBF
+    / .byte 0x64, 0x81, 0xC0, 0x40, 0xAF, 0x81, 0xB0, 0x8C, 0xBD / .byte 0x2E, 0xE1, 0x3D, 0x64, 0x92, 0x3D, 0x28,
+    0xA6, 0xB0 / .byte 0xB0, 0x8C, 0xBD, 0x23, 0xA0, 0xBF, 0x0, 0x8C, 0xDB'
 open_questions:
 - The exact instrument or part this track plays is unknown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

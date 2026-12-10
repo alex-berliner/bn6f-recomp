@@ -2,9 +2,9 @@ name: sub_800B6F2
 address: '0x0800B6F2'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_scanPendingEventFlags_800B6F2. In battle, scan the pending-event list
-  from the active side of the battle state and fire any event flags whose entry value is >= 0x100 (mapped
-  to flag index value+0x300), unless battle-effect bits 0x8 or 0x80000 are set.'
+summary: 'Proposed name: battle_scanPendingEventFlags_800B6F2. In battle, scan the pending-event list from the active
+  side of the battle state and fire any event flags whose entry value is >= 0x100 (mapped to flag index value+0x300),
+  unless battle-effect bits 0x8 or 0x80000 are set.'
 interface: "void sub_800B6F2(void)\n  // inputs: r10 = toolkit base (BattleStatePtr derived), lr = return\n  //\
   \ outputs: r1, r3, r6, r7, lr (return); C, V flags set\n  // clobbers: r0, N, Z\n  // preserved: r4, r6, r7\n"
 details: "Reads BattleStatePtr from the toolkit (oToolkit_BattleStatePtr), then calls\nGetBattleEffects and bails\
@@ -58,18 +58,18 @@ evidence:
   reproduce: grep -l '^0800b6f2 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the battle effects mask, returns early on bits 0x8 or 0x80000, then loops over 8-byte
-    rows of 16-bit entries and calls SetEventFlag for each entry >= 0x100.
+  detail: It reads the battle effects mask, returns early on bits 0x8 or 0x80000, then loops over 8-byte rows of
+    16-bit entries and calls SetEventFlag for each entry >= 0x100.
   refs:
   - cport/src/game/asm00_1_800801C.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from the battle step, result phase and outcome handlers, which fits an end-of-turn
-    or end-of-battle event check.
+  detail: It is called from the battle step, result phase and outcome handlers, which fits an end-of-turn or end-of-battle
+    event check.
   refs:
   - cport/src/game/asm00_1_800801C.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B6F2|battle_scanPendingEventFlags_800B6F2'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B6F2|battle_scanPendingEventFlags_800B6F2' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm00_1.s'
 changes:
 - date: '2026-10-11'
@@ -79,6 +79,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_1_800801C.c
 coverage:

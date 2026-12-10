@@ -2,22 +2,21 @@ name: sub_80F78FA
 address: '0x080F78FA'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_storeDamagePairFromTable_80F78FA. Builds a packed two-part damage value
-  from two AI parameter table lookups and stores it in the attack variables of the battle object.'
+summary: 'Proposed name: aiAttack_storeDamagePairFromTable_80F78FA. Builds a packed two-part damage value from two
+  AI parameter table lookups and stores it in the attack variables of the battle object.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f8202096; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f8202096; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: git log -1 --format=%h -S'Next sub_80F78FA(' -- cport/src/game
   result: f8202096
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ai_initSpoutManAttack calls this function while setting up a SpoutMan attack, so it is part
-    of attack setup and not a per-frame routine. The other two callers are also attack-setup code in the
-    same AI bank.
+  detail: ai_initSpoutManAttack calls this function while setting up a SpoutMan attack, so it is part of attack
+    setup and not a per-frame routine. The other two callers are also attack-setup code in the same AI bank.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F78FA|aiAttack_storeDamagePairFromTable_80F78FA'
@@ -26,13 +25,17 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function reads two 8-byte table entries indexed by its argument, calls battle_aiGetVersionedTableEntry_800FE12
-    on each, combines the low halves with a 16-bit shift and OR, and stores the result at AI data offset
-    0xA0 plus the Damage field.
+    on each, combines the low halves with a 16-bit shift and OR, and stores the result at AI data offset 0xA0 plus
+    the Damage field.
   refs:
   - cport/src/game/asm31_80EBE00.c
 readable_c: cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meaning of the two tables (byte_80F7934 and byte_80F7958) and of the table index is not stated in
-  the context.
+- The meaning of the two tables (byte_80F7934 and byte_80F7958) and of the table index is not stated in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

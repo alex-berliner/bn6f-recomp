@@ -2,9 +2,8 @@ name: sub_8129C74
 address: '0x08129C74'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_advanceChipAnimStep_8129C74. Reconciles a battle object''s state
-  byte (+0x20) against a lookup and either dispatches an event via sub_811A610 or triggers sub_812B218
-  to repair it.'
+summary: 'Proposed name: battleObject_advanceChipAnimStep_8129C74. Reconciles a battle object''s state byte (+0x20)
+  against a lookup and either dispatches an event via sub_811A610 or triggers sub_812B218 to repair it.'
 interface: void sub_8129C74(void *battleObj /* r5 */)
 details: "Takes a battle object in r5. Reads byte at +0x1D and asks sub_812B318 to\nclassify it; that helper returns\
   \ a flag in r1 and a candidate state value\nin r2. Compares that value against the object's current state byte\
@@ -53,15 +52,15 @@ evidence:
   reproduce: grep -l '^08129c74 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls battleObject_advanceChipAnimFrames_812B318 first. If the state does not match
-    the result, it calls sub_812B218 to fix the object. Otherwise it writes 4 to +3 and calls sprite_setEntityAnimation
-    with an animation chosen from the kind byte at +2.
+  detail: The function calls battleObject_advanceChipAnimFrames_812B318 first. If the state does not match the result,
+    it calls sub_812B218 to fix the object. Otherwise it writes 4 to +3 and calls sprite_setEntityAnimation with
+    an animation chosen from the kind byte at +2.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8129C28 calls this routine as part of the battle object update, and the callee names show
-    frame advance and resource repair.
+  detail: sub_8129C28 calls this routine as part of the battle object update, and the callee names show frame advance
+    and resource repair.
   refs:
   - cport/src/game/asm33_81263D0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129C74|battleObject_advanceChipAnimStep_8129C74'
@@ -79,6 +78,10 @@ changes:
 - date: '2026-10-18'
   what: doc comment (symdb block) at the definition
   where: bn6f f1247f4d
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

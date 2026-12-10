@@ -49,8 +49,8 @@ evidence:
   reproduce: grep -l '^080062ec ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function is only push lr, bl sub_80062D0, bl sub_80062D6, pop pc. It adds no logic of its
-    own, so its effect is that of its two callees in sequence.
+  detail: The function is only push lr, bl sub_80062D0, bl sub_80062D6, pop pc. It adds no logic of its own, so
+    its effect is that of its two callees in sequence.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: assembly-reading
@@ -61,12 +61,12 @@ evidence:
   - cport/src/game/asm00_1_8005C04.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_pauseAndFadeOut and battle_showCommError both call it, which fits a screen fade reset
-    used during battle transitions and aborts.
+  detail: battle_pauseAndFadeOut and battle_showCommError both call it, which fits a screen fade reset used during
+    battle transitions and aborts.
   refs:
   - cport/src/game/asm00_1_8005C04.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80062EC|screenFade_resetSecondSlot_80062EC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80062EC|screenFade_resetSecondSlot_80062EC' bn6f
+    | grep -v '// symdb:'
   result: '7 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/main.s'
 changes:
 - date: '2026-10-08'
@@ -78,9 +78,14 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_8005C04.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_8005C04.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_1_8005C04.c
 coverage:
 - battle

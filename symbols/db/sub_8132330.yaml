@@ -2,8 +2,8 @@ name: sub_8132330
 address: '0x08132330'
 kind: function
 status: confirmed
-summary: 'Proposed name: menu_lookupFlagIntoField_8132330. Reads src[0x13] as an index into a u16 lookup
-  table at byte_8132340 and stores the result at dest+0xA.'
+summary: 'Proposed name: menu_lookupFlagIntoField_8132330. Reads src[0x13] as an index into a u16 lookup table at
+  byte_8132340 and stores the result at dest+0xA.'
 interface: void sub_8132330(u16 *dest /* r2 */, struct *src /* r5, byte field at +0x13 */)
 details: 'Simple shim used by the text/chatbox (likely) to translate a character''s
 
@@ -68,12 +68,12 @@ evidence:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller sub_8132310 is a state dispatcher that calls this routine as one of its handlers,
-    so this is a small state-handler step in the same menu code.
+  detail: The caller sub_8132310 is a state dispatcher that calls this routine as one of its handlers, so this is
+    a small state-handler step in the same menu code.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132330|menu_lookupFlagIntoField_8132330'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132330|menu_lookupFlagIntoField_8132330' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 changes:
 - date: '2026-10-11'
@@ -83,6 +83,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm36.c
 coverage:

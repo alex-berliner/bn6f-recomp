@@ -2,29 +2,33 @@ name: byte_817FC68
 address: '0x0817FC68'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteSheetGraphics_817FC68. Second sprite graphics block, pointed to by a 12-byte
-  sprite record together with the 0xFF00FF color key.'
+summary: 'Proposed name: spriteSheetGraphics_817FC68. Second sprite graphics block, pointed to by a 12-byte sprite
+  record together with the 0xFF00FF color key.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_8157D98 stores a pointer to this block with flag 0x3C08 and the 0xFF00FF color key, the
-    same pattern as the other sprite record.
+  detail: dword_8157D98 stores a pointer to this block with flag 0x3C08 and the 0xFF00FF color key, the same pattern
+    as the other sprite record.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_817FC68|spriteSheetGraphics_817FC68' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_817FC68|spriteSheetGraphics_817FC68' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157D98; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are small signed values with noisy tails, similar to other graphics data in the same
-    file.
+  detail: The bytes are small signed values with noisy tails, similar to other graphics data in the same file.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_817FC68|spriteSheetGraphics_817FC68)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_817FC68:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0 / .byte 0x5, 0x0, 0x0, 0x0, 0x9, 0xEE, 0xF2, 0x19, 0x0, 0x9, 0 / .byte 0xCF, 0x40, 0xE4,
-    0x6, 0xDC, 0xFF, 0x37, 0xD2, 0x13, 0 / .byte 0xF7, 0x28, 0xB6, 0x39, 0x27, 0xAE, 0x1B, 0x3, 0x8, 0x'
+  result: 'definition and first lines: byte_817FC68:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0 / .byte 0x5, 0x0, 0x0, 0x0, 0x9, 0xEE, 0xF2, 0x19, 0x0, 0x9, 0 / .byte 0xCF, 0x40, 0xE4, 0x6, 0xDC, 0xFF,
+    0x37, 0xD2, 0x13, 0 / .byte 0xF7, 0x28, 0xB6, 0x39, 0x27, 0xAE, 0x1B, 0x3, 0x8, 0x'
 open_questions:
 - Exact sprite or tile format and which sprite set it belongs to.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

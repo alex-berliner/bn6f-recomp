@@ -3,22 +3,26 @@ address: '0x08011CD6'
 kind: function
 status: probable
 summary: 'Setup step for the Slash Cross B power attack: computes its base damage with the Beast Out multiplier,
-  sets an extra damage value of 0x94, sets the difficulty tier to 0x10, sets the init flag to 0x80, clears
-  both attack boost values, and returns the next step id 0x41.'
+  sets an extra damage value of 0x94, sets the difficulty tier to 0x10, sets the init flag to 0x80, clears both
+  attack boost values, and returns the next step id 0x41.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_dispatchBPwrAtkHandler is described as the dispatcher for the B plus power attack steps,
-    which matches the name's B power attack part.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'slashcrossBPwrAtk_init_8011CD6' bn6f | grep
-    -v '// symdb:'
+  detail: battle_dispatchBPwrAtkHandler is described as the dispatcher for the B plus power attack steps, which
+    matches the name's B power attack part.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'slashcrossBPwrAtk_init_8011CD6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function passes base 0x3C and multiplier 0x14 to battle_beastPwrAtk_addScaledBase_8012642,
-    stores Damage and ExtraDamage (0x94), writes AiDifficultyTier 0x10 and InitFlag 0x80, zeroes AttackBoost2
-    and AttackBoost, and returns 0x41. This follows the same pattern as greatfireAPwrAtk_init_8011BD0.
+  detail: The function passes base 0x3C and multiplier 0x14 to battle_beastPwrAtk_addScaledBase_8012642, stores
+    Damage and ExtraDamage (0x94), writes AiDifficultyTier 0x10 and InitFlag 0x80, zeroes AttackBoost2 and AttackBoost,
+    and returns 0x41. This follows the same pattern as greatfireAPwrAtk_init_8011BD0.
 open_questions:
 - What the return value 0x41 means and what the difficulty tier 0x10 does for the attack's behaviour.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

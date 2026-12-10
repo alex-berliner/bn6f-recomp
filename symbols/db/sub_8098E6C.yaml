@@ -2,9 +2,9 @@ name: sub_8098E6C
 address: '0x08098E6C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: cross_applyEntrySettingBytes_8098E6C. Copies three per-entry setting bytes (with
-  0xFF meaning "keep current") from a 0x1C-byte-per-entry table into bytes 6-8 of the work struct reached
-  via R10+0x3C, indexed by the byte at R5+4.'
+summary: 'Proposed name: cross_applyEntrySettingBytes_8098E6C. Copies three per-entry setting bytes (with 0xFF meaning
+  "keep current") from a 0x1C-byte-per-entry table into bytes 6-8 of the work struct reached via R10+0x3C, indexed
+  by the byte at R5+4.'
 interface: 'int sub_8098E6C(void) /* in: r5 = source object/entry struct, r10 = context whose +0x3C holds the destination
   struct pointer; out: r0 = 0, r1 = entry index, r2 = 0x1C*index, NZ set from r0 */'
 details: 'Reads the entry selector byte at [R5+4] and indexes the fixed table off_8098CFC with a 0x1C-byte stride.
@@ -55,19 +55,18 @@ evidence:
   reproduce: grep -l '^08098e6c ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It shares the caller cross_loadEntryFields_8098CCC with chipApplyNaviEntry, which reads the
-    same off_8098CFC table, so the cross prefix fits. The listed callees ow_cutsceneLoadEntry and camera_setUnk0314
-    are not clearly related to it.
+  detail: It shares the caller cross_loadEntryFields_8098CCC with chipApplyNaviEntry, which reads the same off_8098CFC
+    table, so the cross prefix fits. The listed callees ow_cutsceneLoadEntry and camera_setUnk0314 are not clearly
+    related to it.
   refs:
   - cport/src/game/asm28_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098E6C|cross_applyEntrySettingBytes_8098E6C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098E6C|cross_applyEntrySettingBytes_8098E6C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It indexes off_8098CFC with the 0x1C stride from the byte at R5+4. Table bytes at +0x18, +0x19
-    and +0x1A are stored to struct bytes 6, 7 and 8 unless they equal 0xFF. It returns 0 with NZ flags
-    set.
+  detail: It indexes off_8098CFC with the 0x1C stride from the byte at R5+4. Table bytes at +0x18, +0x19 and +0x1A
+    are stored to struct bytes 6, 7 and 8 unless they equal 0xFF. It returns 0 with NZ flags set.
   refs:
   - cport/src/game/asm28_0.c
 changes:
@@ -78,6 +77,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm28_0.c
 coverage:

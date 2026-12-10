@@ -2,8 +2,8 @@ name: sub_80A5428
 address: '0x080A5428'
 kind: function
 status: confirmed
-summary: 'Proposed name: dispatchModeHandler_80A5428. Dispatches to an object''s per-mode handler chosen
-  by [r5+8], forwarding r5/r10 and returning the handler''s r2/r5/r10/r11.'
+summary: 'Proposed name: dispatchModeHandler_80A5428. Dispatches to an object''s per-mode handler chosen by [r5+8],
+  forwarding r5/r10 and returning the handler''s r2/r5/r10/r11.'
 interface: "void dispatchModeHandler_80A5428(void);\n  // in:  r5 = object pointer (mode byte at +0x8 selects handler),\
   \ r10 = opaque, lr = return\n  // out: r2, r5, r10, r11 = whatever the selected handler leaves in them\n  // clobbers:\
   \ r0,r1,r3,r4,r6,r7,r8,r9,r12, lr; flags N,Z,C,V all touched\n"
@@ -81,18 +81,18 @@ evidence:
   reproduce: grep -l '^080a5428 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads the mode byte at [r5+8], indexes the three-entry table at off_80A543C, and calls the
-    entry with an interworking call.
+  detail: It loads the mode byte at [r5+8], indexes the three-entry table at off_80A543C, and calls the entry with
+    an interworking call.
   refs:
   - cport/src/game/asm29.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: npc_clearOverworldNpcStateWord_8004702 refers to it, and its handlers include sub_80A5448 (sprite
-    setup) and sub_80A5494 (sprite_update wrapper), which fits a per-mode dispatch for overworld NPC objects.
+  detail: npc_clearOverworldNpcStateWord_8004702 refers to it, and its handlers include sub_80A5448 (sprite setup)
+    and sub_80A5494 (sprite_update wrapper), which fits a per-mode dispatch for overworld NPC objects.
   refs:
   - cport/src/game/asm29.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5428|dispatchModeHandler_80A5428' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5428|dispatchModeHandler_80A5428' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
 changes:
 - date: '2026-10-11'
@@ -102,6 +102,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm29.c
 coverage:

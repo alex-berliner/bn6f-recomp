@@ -2,8 +2,8 @@ name: sub_813DBC0
 address: '0x0813DBC0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: e_writeBre5TagBlock_813DBC0. Initialize the "BRE5" magic tag block at 0x200B1B0
-  with three u16 args and a 0x3C terminator'
+summary: 'Proposed name: e_writeBre5TagBlock_813DBC0. Initialize the "BRE5" magic tag block at 0x200B1B0 with three
+  u16 args and a 0x3C terminator'
 interface: void initEre5bBlock_813DBC0(u16 arg0, u16 arg1, u16 arg2, u16 unused_lr)
 details: "Writes a fixed buffer at dword_200B1B0 used as an in-RAM marker block:\n  +0x0 = 0x42523545 (ASCII \"\
   BRE5\", stored little-endian as 'E','5','R','B')\n  +0x4 = arg2 (u16)\n  +0x6 = arg1 (u16)\n  +0x8 = arg0 (u16)\n\
@@ -49,18 +49,18 @@ evidence:
   reproduce: grep -l '^0813dbc0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function stores the BRE5 magic dword at offset 0, three halfword arguments at offsets 4,
-    6 and 8, and 0x3C at offset 0xA, which is the layout of a tag block.
+  detail: The function stores the BRE5 magic dword at offset 0, three halfword arguments at offsets 4, 6 and 8,
+    and 0x3C at offset 0xA, which is the layout of a tag block.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_resetStateForNewBattle_803F6B0 resets eLink and battle state blocks and calls this function,
-    and e_pickBre5TagBlock reads the same BRE5 tag blocks, so the e_ prefix fits.
+  detail: battle_resetStateForNewBattle_803F6B0 resets eLink and battle state blocks and calls this function, and
+    e_pickBre5TagBlock reads the same BRE5 tag blocks, so the e_ prefix fits.
   refs:
   - cport/src/game/asm37_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813DBC0|e_writeBre5TagBlock_813DBC0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813DBC0|e_writeBre5TagBlock_813DBC0' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm37_0.s'
 changes:
 - date: '2026-10-11'
@@ -70,6 +70,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm37_0.c
 coverage:

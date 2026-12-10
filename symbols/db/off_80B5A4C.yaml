@@ -2,29 +2,34 @@ name: off_80B5A4C
 address: '0x080B5A4C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: centralAreaPointerTableB_80B5A4C. Second 16-entry pointer table of Central Area
-  data blocks, with most entries pointing to the same default block.'
+summary: 'Proposed name: centralAreaPointerTableB_80B5A4C. Second 16-entry pointer table of Central Area data blocks,
+  with most entries pointing to the same default block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only reference is a literal-pool word next to eStruct2038160_getBattleTerminate01, which
-    is an unlikely owner for this table, so the link is weak.
+  detail: The only reference is a literal-pool word next to eStruct2038160_getBattleTerminate01, which is an unlikely
+    owner for this table, so the link is weak.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B5A4C|centralAreaPointerTableB_80B5A4C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B5A4C|centralAreaPointerTableB_80B5A4C' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm01.s, bn6f/data/dat30.s; referenced from eStruct2038160_getBattleTerminate01;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'The table has the same shape as off_80B5A0C: a few distinct block pointers followed by repeated
-    pointers to byte_80B5A8C.'
+  detail: 'The table has the same shape as off_80B5A0C: a few distinct block pointers followed by repeated pointers
+    to byte_80B5A8C.'
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(off_80B5A4C|centralAreaPointerTableB_80B5A4C)::' bn6f/data/dat30.s
-  result: 'definition and first lines: off_80B5A4C:: / .word byte_80B5D48 / .word byte_80B5DCC / .word
-    byte_80B5E50 / .word byte_80B5A8C'
+  result: 'definition and first lines: off_80B5A4C:: / .word byte_80B5D48 / .word byte_80B5DCC / .word byte_80B5E50
+    / .word byte_80B5A8C'
 open_questions:
 - Why the BattleTerminate01 reader points at this table, and what index selects an entry, is unknown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

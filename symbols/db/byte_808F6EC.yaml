@@ -2,29 +2,34 @@ name: byte_808F6EC
 address: '0x0808F6EC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: weatherCompBeastOutScript_808F6EC. Mr. Weather comp cutscene that starts a beast-out
-  hit on the player and then clears the tornado-hit event flags.'
+summary: 'Proposed name: weatherCompBeastOutScript_808F6EC. Mr. Weather comp cutscene that starts a beast-out hit
+  on the player and then clears the tornado-hit event flags.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: weatherComp_pickScript_8090104 loads byte_808F6EC through off_8090198 in its branch, after setting
-    a palette index on the player navi.
+  detail: weatherComp_pickScript_8090104 loads byte_808F6EC through off_8090198 in its branch, after setting a palette
+    index on the player navi.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808F6EC|weatherCompBeastOutScript_808F6EC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808F6EC|weatherCompBeastOutScript_808F6EC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm25.s, bn6f/data/dat24.s; referenced from weatherComp_pickScript_8090104;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The script calls ow_startBeastOutHit and owPlayer_stepOnce, then clears event flags BE6 and
-    BE5, which fits the tornado-hit flag logic described in the comp's meaning.
+  detail: The script calls ow_startBeastOutHit and owPlayer_stepOnce, then clears event flags BE6 and BE5, which
+    fits the tornado-hit flag logic described in the comp's meaning.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^(byte_808F6EC|weatherCompBeastOutScript_808F6EC)::' bn6f/data/dat24.s
-  result: 'definition and first lines: byte_808F6EC:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
-    cs_nop_80377d0 / cs_enable_ow_player_wall_collision_809e248 / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731'
+  result: 'definition and first lines: byte_808F6EC:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_enable_ow_player_wall_collision_809e248 / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731'
 open_questions:
 - How the beast-out hit relates to the tornado flags is inferred, not confirmed.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

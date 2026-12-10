@@ -2,8 +2,8 @@ name: sub_813D62C
 address: '0x0813D62C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_setLinkStatusByte_813D62C. Stores an 8-bit value passed in r0 into byte 0x200BC55
-  (offset 5 of the IWRAM struct at 0x200BC50) and returns the struct''s base address in r1.'
+summary: 'Proposed name: rfu_setLinkStatusByte_813D62C. Stores an 8-bit value passed in r0 into byte 0x200BC55 (offset
+  5 of the IWRAM struct at 0x200BC50) and returns the struct''s base address in r1.'
 interface: 'u32 setByte200BC55(u8 value); /* in: r0 = value to store, lr = return address; out: r1 = struct base
   0x200BC50 */'
 details: Trivial one-byte setter. It pushes lr, loads the fixed address eS200BC50 (=0x200BC50 in IWRAM), stores
@@ -47,17 +47,17 @@ evidence:
   reproduce: grep -l '^0813d62c ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_tryInitLink writes 0 to byte 0x200BC55 through this function after a failed link initialization,
-    so the byte is part of the RFU link state.
+  detail: rfu_tryInitLink writes 0 to byte 0x200BC55 through this function after a failed link initialization, so
+    the byte is part of the RFU link state.
   refs:
   - cport/src/game/asm37_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D62C|rfu_setLinkStatusByte_813D62C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D62C|rfu_setLinkStatusByte_813D62C' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the fixed struct base, stores the low byte of r0 at offset 5, and returns
-    the base in r1. It does nothing else.
+  detail: The function loads the fixed struct base, stores the low byte of r0 at offset 5, and returns the base
+    in r1. It does nothing else.
   refs:
   - cport/src/game/asm37_0.c
 changes:
@@ -70,9 +70,14 @@ changes:
   where: bn6f 93f7a6ff
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm37_0.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm37_0.c by tools/layout.py (the regroup of
+    the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm37_0.c
 coverage:
 - battle

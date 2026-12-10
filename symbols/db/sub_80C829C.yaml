@@ -2,8 +2,8 @@ name: sub_80C829C
 address: '0x080C829C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_runOneFrameAndDestroy_80C829C. Run one frame of battle object logic
-  for the object in r5, then call its generic destructor.'
+summary: 'Proposed name: battleObject_runOneFrameAndDestroy_80C829C. Run one frame of battle object logic for the
+  object in r5, then call its generic destructor.'
 interface: 'u32 battle_stepAndDestroyObject_80C829C(void);
 
   // in:  r5 = object pointer (carried over from caller)
@@ -70,14 +70,14 @@ evidence:
   reproduce: grep -l '^080c829c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls battle_runObjects_80C8368 and then object_genericDestroy on the same object
-    in r5, with no other work in between.
+  detail: The function calls battle_runObjects_80C8368 and then object_genericDestroy on the same object in r5,
+    with no other work in between.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: t3_0x20_80C81CC uses this function as one of its three state handlers for a battle object's
-    per-frame tick, which fits a final run-then-destroy state.
+  detail: t3_0x20_80C81CC uses this function as one of its three state handlers for a battle object's per-frame
+    tick, which fits a final run-then-destroy state.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C829C|battleObject_runOneFrameAndDestroy_80C829C'
@@ -91,6 +91,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:

@@ -2,9 +2,8 @@ name: sub_801486C
 address: '0x0801486C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_stepSlotsAndCheckBeastGate_801486C. Steps the action timer in two BattleObject
-  slots, triggers beast-out when eligible, and reports whether either slot holds a pending (type-assigned-but-idle)
-  entry.'
+summary: 'Proposed name: battle_stepSlotsAndCheckBeastGate_801486C. Steps the action timer in two BattleObject slots,
+  triggers beast-out when eligible, and reports whether either slot holds a pending (type-assigned-but-idle) entry.'
 interface: void battle_stepSlotsAndCheckBeastGate_801486C(BattleSlot *slotA /* r6 */, BattleSlot *slotB /* r7 */,
   u32 *result /* r5 */)
 details: 'Each slot is read as: byte[0] = type/entry marker (0xFF = empty), byte[4] = action-running flag (0xFF
@@ -52,8 +51,8 @@ evidence:
   reproduce: grep -l '^0801486c ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_runControllerStep_801483C dispatches to this function as one of three step handlers,
-    so it is a per-frame battle controller step.
+  detail: battle_runControllerStep_801483C dispatches to this function as one of three step handlers, so it is a
+    per-frame battle controller step.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801486C|battle_stepSlotsAndCheckBeastGate_801486C'
@@ -62,8 +61,8 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: For each slot with a running action it calls sub_802DCDE to tick the action, then calls canBattleObjectBeastOut_80159C6.
-    If that gate allows it, it calls sub_8015994. The result word is set to 4 when a slot has a type but
-    no action, and to 8 otherwise.
+    If that gate allows it, it calls sub_8015994. The result word is set to 4 when a slot has a type but no action,
+    and to 8 otherwise.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 changes:
@@ -74,6 +73,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_8012BA2.c
 coverage:

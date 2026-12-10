@@ -2,9 +2,8 @@ name: sub_80173F4
 address: '0x080173F4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_flashWhiteAndDispatchPhase_80173F4. Forces every sprite into its
-  white flash palette and dispatches the battle object''s current phase handler via the jump table at
-  off_801740C.'
+summary: 'Proposed name: battleObject_flashWhiteAndDispatchPhase_80173F4. Forces every sprite into its white flash
+  palette and dispatches the battle object''s current phase handler via the jump table at off_801740C.'
 interface: void R5_battleObject (in r5); returns r5/r10 (object), r1 (handler address), r8/r9/r11/r12 untouched
   by the wrapper; nz/c/v clobbered
 details: 'Calls sprite_forceWhitePalette first, then reads the byte at oBattleObject_CurPhase off the object and
@@ -48,15 +47,14 @@ evidence:
   reproduce: grep -l '^080173f4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code calls sprite_forceWhitePalette first, then loads the byte at oBattleObject_CurPhase
-    from r5 and jumps through a four-entry table at off_801740C, which holds the handlers for phases 0,
-    4, 8 and 0xC.
+  detail: The code calls sprite_forceWhitePalette first, then loads the byte at oBattleObject_CurPhase from r5 and
+    jumps through a four-entry table at off_801740C, which holds the handlers for phases 0, 4, 8 and 0xC.
   refs:
   - cport/src/game/asm00_2_801728E.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: playerObject_update_80EA484 refers to it with the battle object in r5. That fits a per-frame
-    update that flashes and then advances the object's phase.
+  detail: playerObject_update_80EA484 refers to it with the battle object in r5. That fits a per-frame update that
+    flashes and then advances the object's phase.
   refs:
   - cport/src/game/asm00_2_801728E.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80173F4|battleObject_flashWhiteAndDispatchPhase_80173F4'
@@ -64,10 +62,9 @@ evidence:
   result: '15 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The four handlers are battle_destroyBattleObject_801741C (reset to dormant), sub_801746E (start
-    destruction sequence), battle_objectTickTimerAndSetPhaseC_80174AA (timer countdown) and battle_tickIntroState_80174BE
-    (intro ramp). Together they describe a phase-driven lifecycle, so the dispatcher fits as the entry
-    point for that lifecycle.
+  detail: The four handlers are battle_destroyBattleObject_801741C (reset to dormant), sub_801746E (start destruction
+    sequence), battle_objectTickTimerAndSetPhaseC_80174AA (timer countdown) and battle_tickIntroState_80174BE (intro
+    ramp). Together they describe a phase-driven lifecycle, so the dispatcher fits as the entry point for that lifecycle.
   refs:
   - cport/src/game/asm00_2_801728E.c
 changes:
@@ -78,6 +75,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801728E.c
 coverage:

@@ -2,8 +2,8 @@ name: sub_802BDB4
 address: '0x0802BDB4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_finishTimerWindowAndAdvanceStep_802BDB4. Runs helper sub_802C97E, then
-  stores 4 into the word at r5, likely advancing a battle state/phase counter to its next step.'
+summary: 'Proposed name: battle_finishTimerWindowAndAdvanceStep_802BDB4. Runs helper sub_802C97E, then stores 4
+  into the word at r5, likely advancing a battle state/phase counter to its next step.'
 interface: void sub_802BDB4(r4 context?, r5 outStatePtr, r10 work?); writes u32 4 to *r5; returns with NZCV set
   from r0==4 and r0-r3 clobbered (r4, r5 preserved)
 details: 'Tiny tail routine: it calls sub_802C97E (which presumably does the real work of finishing the current
@@ -52,14 +52,14 @@ evidence:
   reproduce: grep -l '^0802bdb4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Calls battle_checkTimerWindowSubstate_802C97E first, then unconditionally stores the constant
-    4 into the word at r5, which marks the end of a step.
+  detail: Calls battle_checkTimerWindowSubstate_802C97E first, then unconditionally stores the constant 4 into the
+    word at r5, which marks the end of a step.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller battle_initChipSelect_802BD60 sets up the chip-select state, so this tail is likely
-    the state advance at the end of that phase.
+  detail: The caller battle_initChipSelect_802BD60 sets up the chip-select state, so this tail is likely the state
+    advance at the end of that phase.
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802BDB4|battle_finishTimerWindowAndAdvanceStep_802BDB4'
@@ -79,9 +79,14 @@ changes:
   where: bn6f f5b08caa
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_0_80299B6.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_0_80299B6.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0_80299B6.c
 coverage:
 - battles1

@@ -2,24 +2,27 @@ name: encryption_800710a
 address: '0x0800710A'
 kind: function
 status: probable
-summary: Scans three event flag ranges and runs the pack integrity check on each set flag. It returns
-  1 if any check fails and 0 if all pass.
+summary: Scans three event flag ranges and runs the pack integrity check on each set flag. It returns 1 if any check
+  fails and 0 if all pass.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It runs three loops of 0x200 iterations, starting at event flags EVENT_2020, 0x2220 and EVENT_1E20.
-    Each iteration calls TestEventFlag, and if the flag is set it runs a check. The first two loops call
-    encryption_80070e6 and the third calls encryption_testPack_8006e84 directly. A nonzero check result
-    jumps to a path that returns 1. If no check fails, it returns 0.
+  detail: It runs three loops of 0x200 iterations, starting at event flags EVENT_2020, 0x2220 and EVENT_1E20. Each
+    iteration calls TestEventFlag, and if the flag is set it runs a check. The first two loops call encryption_80070e6
+    and the third calls encryption_testPack_8006e84 directly. A nonzero check result jumps to a path that returns
+    1. If no check fails, it returns 0.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: event_mergeFlagRegions only merges the three flag regions when this function returns zero. So
-    a failing check blocks the merge, which suggests the function is a gate that guards the merge from
-    tampered flag data.
+  detail: event_mergeFlagRegions only merges the three flag regions when this function returns zero. So a failing
+    check blocks the merge, which suggests the function is a gate that guards the merge from tampered flag data.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'encryption_800710a' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm33.s'
 open_questions:
-- What the flags in these three ranges mean in game terms, and what the caller does when the merge is
-  blocked.
+- What the flags in these three ranges mean in game terms, and what the caller does when the merge is blocked.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

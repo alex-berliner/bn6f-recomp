@@ -2,29 +2,32 @@ name: dword_8157E88
 address: '0x08157E88'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEffectPartDesc_8157E88. Small 12-byte descriptor for one part of a battle
-  effect, same layout as its neighbours but with parameter 0x3C00 and graphics pointer byte_8188D80.'
+summary: 'Proposed name: battleEffectPartDesc_8157E88. Small 12-byte descriptor for one part of a battle effect,
+  same layout as its neighbours but with parameter 0x3C00 and graphics pointer byte_8188D80.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81565C5 references it in sequence with the other descriptors. dword_81BC3A8 uses it as
-    the data pointer of a 0x800001 node, chained to byte_81BC398 and byte_81BC3B4.
+  detail: byte_81565C5 references it in sequence with the other descriptors. dword_81BC3A8 uses it as the data pointer
+    of a 0x800001 node, chained to byte_81BC398 and byte_81BC3B4.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157E88|battleEffectPartDesc_8157E88'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565C5, dword_81BC3A8; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157E88|battleEffectPartDesc_8157E88' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565C5, dword_81BC3A8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Layout is 0x3C00, a graphics pointer to byte_8188D80, and 0xFF00FF, the same shape as the other
-    records in the run.
+  detail: Layout is 0x3C00, a graphics pointer to byte_8188D80, and 0xFF00FF, the same shape as the other records
+    in the run.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157E88|battleEffectPartDesc_8157E88)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157E88:: / .word 0x3C00 / .word byte_8188D80 / .word 0xFF00FF
-    / dword_8157E94::'
+  result: 'definition and first lines: dword_8157E88:: / .word 0x3C00 / .word byte_8188D80 / .word 0xFF00FF / dword_8157E94::'
 open_questions:
 - Meaning of the 0x3C00 parameter and which graphics byte_8188D80 holds.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

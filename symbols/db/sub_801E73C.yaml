@@ -2,9 +2,8 @@ name: sub_801E73C
 address: '0x0801E73C'
 kind: function
 status: confirmed
-summary: 'Proposed name: flags_clearBit15_801E73C. Two-instruction wrapper that invokes sub_801BEC2 with
-  the constant 0x8000 (1 << 15); nothing better than "argument-8000 thunk to sub_801BEC2" can be said
-  until the callee is identified.'
+summary: 'Proposed name: flags_clearBit15_801E73C. Two-instruction wrapper that invokes sub_801BEC2 with the constant
+  0x8000 (1 << 15); nothing better than "argument-8000 thunk to sub_801BEC2" can be said until the callee is identified.'
 interface: 'void sub_801E73C(void); // in: lr (return address); out: r0 = 0x8000 (argument forwarded into sub_801BEC2),
   r1/r2 = whatever sub_801BEC2 leaves, nz/c = flags from the final ''lsl r0, r0, #0xf'', lr = 0x0801E747 (BL return
   address)'
@@ -51,18 +50,18 @@ evidence:
   reproduce: grep -l '^0801e73c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads 0x8000 into r0 and tail-calls flags_clearBits_20352C4_801BEC2, which clears
-    the mask bits in the flag word at eStruct2035280+0x44. It does nothing else.
+  detail: The function loads 0x8000 into r0 and tail-calls flags_clearBits_20352C4_801BEC2, which clears the mask
+    bits in the flag word at eStruct2035280+0x44. It does nothing else.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is dispatch_801DACC, which takes a flags argument, so this is a single-bit
-    clear step in a flag dispatch.
+  detail: Its only listed caller is dispatch_801DACC, which takes a flags argument, so this is a single-bit clear
+    step in a flag dispatch.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E73C|flags_clearBit15_801E73C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E73C|flags_clearBit15_801E73C' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 changes:
 - date: '2026-10-08'
@@ -74,9 +73,14 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - battle

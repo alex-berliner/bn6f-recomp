@@ -2,8 +2,8 @@ name: sub_814E09C
 address: '0x0814E09C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: copyConvertedWordTable_814E09C. Copies a fixed 36-word table (at off_81C0418)
-  into a caller-supplied buffer, passing each word through a converter routine before storing it.'
+summary: 'Proposed name: copyConvertedWordTable_814E09C. Copies a fixed 36-word table (at off_81C0418) into a caller-supplied
+  buffer, passing each word through a converter routine before storing it.'
 interface: void copyConvertedWordTable_814E09C(u32 *dest /* r0 */); returns via r12 (return address is stashed in
   r12 instead of using lr normally)
 details: 'Takes a destination pointer in r0, then loops exactly 0x24 (36) times over the source table whose address
@@ -56,19 +56,18 @@ evidence:
   reproduce: grep -l '^0814e09c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop runs 0x24 times over the table at battleObjectScriptOpcodeTable_81C0418. Each word
-    is passed through battleObject_validateScriptPointer_814E0B6 and stored with a post-increment store
-    to the destination.
+  detail: The loop runs 0x24 times over the table at battleObjectScriptOpcodeTable_81C0418. Each word is passed
+    through battleObject_validateScriptPointer_814E0B6 and stored with a post-increment store to the destination.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The existing description already names it copyConvertedWordTable, and the callee is a script
-    pointer validator, which matches the conversion step in the name.
+  detail: The existing description already names it copyConvertedWordTable, and the callee is a script pointer validator,
+    which matches the conversion step in the name.
   refs:
   - cport/src/game/libs.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E09C|copyConvertedWordTable_814E09C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E09C|copyConvertedWordTable_814E09C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 changes:
 - date: '2026-10-09'
@@ -80,9 +79,14 @@ changes:
   where: bn6f 0dbd5ac5
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_8.c to cport/src/game/libs.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_8.c to cport/src/game/libs.c by tools/layout.py (the regroup of the
+    model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/libs.c
 coverage:
 - battle
@@ -161,8 +165,7 @@ signature:
 stamp:
   rom: rom:ce7b420cd780f36d
   range: 0x0814E09C-0x0814E0B4
-  contract: r0 r4 r5 r6 r7 r8 r9 r10 r11 lr -> r4 r5 r7 r8 r9 r10 r11 r12; clobbers nz c v r0 r1 r2 r3
-    r6 lr
+  contract: r0 r4 r5 r6 r7 r8 r9 r10 r11 lr -> r4 r5 r7 r8 r9 r10 r11 r12; clobbers nz c v r0 r1 r2 r3 r6 lr
   callees:
     sub_814E0B6: nz c v r0 r3
   headers: de63b2394847

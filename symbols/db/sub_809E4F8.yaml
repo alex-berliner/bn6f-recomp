@@ -2,8 +2,8 @@ name: sub_809E4F8
 address: '0x0809E4F8'
 kind: function
 status: confirmed
-summary: 'Proposed name: ow_player_setupOverworldSprite_809E4F8. Draws the overworld player sprite using
-  its current animation frame.'
+summary: 'Proposed name: ow_player_setupOverworldSprite_809E4F8. Draws the overworld player sprite using its current
+  animation frame.'
 interface: void sub_809E4F8(Toolkit* r10)
 details: 'Walks Toolkit → GameState → Overworld player object pointer (R5 used as scratch).
 
@@ -58,18 +58,17 @@ evidence:
   reproduce: grep -l '^0809e4f8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00 spawns the story entry map object and centers
-    the camera on the player, so this routine is part of setting up the player on the overworld.
+  detail: owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00 spawns the story entry map object and centers the
+    camera on the player, so this routine is part of setting up the player on the overworld.
   refs:
   - cport/src/game/ow_player.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809E4F8|ow_player_setupOverworldSprite_809E4F8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809E4F8|ow_player_setupOverworldSprite_809E4F8' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm28_0.s, bn6f/asm/ow_player.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads the player object from the toolkit game state, loads sprite 0x80 with layout
-    0x18, sets the animation from the byte at +0x14, loads animation data, disables the shadow, and updates
-    the sprite.
+  detail: The routine reads the player object from the toolkit game state, loads sprite 0x80 with layout 0x18, sets
+    the animation from the byte at +0x14, loads animation data, disables the shadow, and updates the sprite.
   refs:
   - cport/src/game/ow_player.c
 changes:
@@ -80,6 +79,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/ow_player.c
 coverage:

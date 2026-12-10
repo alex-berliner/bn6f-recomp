@@ -2,31 +2,35 @@ name: byte_8021550
 address: '0x08021550'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleModeFolderSourceEight_8021550. Folder source data for a later battle mode
-  entry, read through the battle mode pointer table to build the battle folder.'
+summary: 'Proposed name: battleModeFolderSourceEight_8021550. Folder source data for a later battle mode entry,
+  read through the battle mode pointer table to build the battle folder.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battleModeFolderPtrs references this label after eight zero bytes that follow byte_8021514,
-    which places it further along the table than the first five modes.
+  detail: battleModeFolderPtrs references this label after eight zero bytes that follow byte_8021514, which places
+    it further along the table than the first five modes.
   refs:
   - bn6f/data/dat01.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8021550|battleModeFolderSourceEight_8021550'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat01.s; referenced from battleModeFolderPtrs; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8021550|battleModeFolderSourceEight_8021550' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat01.s; referenced from battleModeFolderPtrs; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block uses the same kind of byte pairs as the other folder source blocks, such as 0x3D 0x1E
-    and 0x5 0x34.
+  detail: The block uses the same kind of byte pairs as the other folder source blocks, such as 0x3D 0x1E and 0x5
+    0x34.
   refs:
   - bn6f/data/dat01.s
   reproduce: grep -n -A8 -E '^(byte_8021550|battleModeFolderSourceEight_8021550)::' bn6f/data/dat01.s
-  result: 'definition and first lines: byte_8021550:: / .byte 0x5, 0x34, 0x48, 0x34, 0x3D, 0x1E, 0x3D,
-    0x1E, 0x36 / .byte 0x16, 0x5, 0x34, 0x48, 0x34, 0x3D, 0x1E, 0x3D, 0x1E / .byte 0x36, 0x16, 0x5, 0x34,
-    0x48, 0x34, 0x3D, 0x1E, 0x3D / .byte 0x1E, 0x36, 0x16, 0x5, 0x34, 0x48, 0x34, 0x3D, 0x1E'
+  result: 'definition and first lines: byte_8021550:: / .byte 0x5, 0x34, 0x48, 0x34, 0x3D, 0x1E, 0x3D, 0x1E, 0x36
+    / .byte 0x16, 0x5, 0x34, 0x48, 0x34, 0x3D, 0x1E, 0x3D, 0x1E / .byte 0x36, 0x16, 0x5, 0x34, 0x48, 0x34, 0x3D,
+    0x1E, 0x3D / .byte 0x1E, 0x36, 0x16, 0x5, 0x34, 0x48, 0x34, 0x3D, 0x1E'
 open_questions:
-- The table index is inferred from byte counts only, so the name 'Eight' is a position guess and the mode
-  it serves is unknown.
+- The table index is inferred from byte counts only, so the name 'Eight' is a position guess and the mode it serves
+  is unknown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

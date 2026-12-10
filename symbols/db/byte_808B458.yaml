@@ -2,30 +2,35 @@ name: byte_808B458
 address: '0x0808B458'
 kind: data
 status: hypothesis
-summary: 'Proposed name: cutsceneRewardItemScript_808B458. Main cutscene body that gives the player an
-  item, sets and clears event flags, moves the overworld player, and then makes the player visible again.'
+summary: 'Proposed name: cutsceneRewardItemScript_808B458. Main cutscene body that gives the player an item, sets
+  and clears event flags, moves the overworld player, and then makes the player visible again.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_808B49E and cutscenescript_808B4A6 are short entry scripts that set chatbox flags
-    or fade the screen and then jump here, so byte_808B458 is the shared body they both lead into.
+  detail: cutscenescript_808B49E and cutscenescript_808B4A6 are short entry scripts that set chatbox flags or fade
+    the screen and then jump here, so byte_808B458 is the shared body they both lead into.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808B458|cutsceneRewardItemScript_808B458'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808B458|cutsceneRewardItemScript_808B458' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808B49E, cutscenescript_808B4A6;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The body disables the skip script, gives item 0x0D, sets and clears several named event flags,
-    and repositions and shows the overworld player, which matches a reward or story-event scene.
+  detail: The body disables the skip script, gives item 0x0D, sets and clears several named event flags, and repositions
+    and shows the overworld player, which matches a reward or story-event scene.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^(byte_808B458|cutsceneRewardItemScript_808B458)::' bn6f/data/dat23.s
-  result: 'definition and first lines: byte_808B458:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
-    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_give_item byte2=0x0D byte3=0x01'
+  result: 'definition and first lines: byte_808B458:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
+    byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_give_item byte2=0x0D byte3=0x01'
 open_questions:
-- The item given, the specific event flags, and the exact story moment are not confirmed by the context;
-  the list of seven more lines is not shown.
+- The item given, the specific event flags, and the exact story moment are not confirmed by the context; the list
+  of seven more lines is not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

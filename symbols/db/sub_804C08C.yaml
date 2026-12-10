@@ -2,10 +2,10 @@ name: sub_804C08C
 address: '0x0804C08C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleToolkit_initHud_804C08C. Initializes the battle toolkit/HUD for a request:
-  queues palette/tilemap GFX transfers into VRAM, configures the toolkit''s render info and an internal
-  palette blob, resets HUD fields on the r5 battle object, runs an optional extra setup gated by event
-  flags EVENT_4FB/EVENT_4FE, then sets the HUD phase byte and the EVENT_4FE flag.'
+summary: 'Proposed name: battleToolkit_initHud_804C08C. Initializes the battle toolkit/HUD for a request: queues
+  palette/tilemap GFX transfers into VRAM, configures the toolkit''s render info and an internal palette blob, resets
+  HUD fields on the r5 battle object, runs an optional extra setup gated by event flags EVENT_4FB/EVENT_4FE, then
+  sets the HUD phase byte and the EVENT_4FE flag.'
 interface: void battleToolkit_initHud_804C08C(void *r5_battleObj, void *r10_toolkit); // preserves r4 r5 r6 r7;
   clobbers r0 r1 r2 r3 lr + nz c v
 details: "Two queued 8-word-aligned GFX transfers are kicked off:\n  - src=byte_869D76C, dst=0x0600CC00, size=0xC0\
@@ -55,25 +55,25 @@ evidence:
   reproduce: grep -l '^0804c08c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It queues two GFX transfers, sets the render info fields at offsets 0x08, 0x14 and 0x16, writes
-    four bytes into the toolkit auxiliary buffer, sets several fields on the r5 object, and then sets
-    the HUD phase byte to 4.
+  detail: It queues two GFX transfers, sets the render info fields at offsets 0x08, 0x14 and 0x16, writes four bytes
+    into the toolkit auxiliary buffer, sets several fields on the r5 object, and then sets the HUD phase byte to
+    4.
   refs:
   - cport/src/game/asm03_2.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It tests flags 0x4FB and 0x4FE, optionally calls sub_804C2D0, always calls sub_804C144, and
-    ends by calling SetEventFlagFromImmediate and chatbox_stepIfGatesOpen_804C11C.
+  detail: It tests flags 0x4FB and 0x4FE, optionally calls sub_804C2D0, always calls sub_804C144, and ends by calling
+    SetEventFlagFromImmediate and chatbox_stepIfGatesOpen_804C11C.
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_dispatchTable_804C058 is the only listed caller and dispatches chatbox steps by toolkit
-    offset, so this is one step in that chatbox sequence.
+  detail: chatbox_dispatchTable_804C058 is the only listed caller and dispatches chatbox steps by toolkit offset,
+    so this is one step in that chatbox sequence.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C08C|battleToolkit_initHud_804C08C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C08C|battleToolkit_initHud_804C08C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-11'
@@ -83,6 +83,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_2.c
 coverage:

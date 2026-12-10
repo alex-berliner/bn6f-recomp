@@ -1,0 +1,48 @@
+name: battlePanelArtTileIds
+address: '0x086DFA98'
+kind: data
+status: probable
+summary: 'Proposed name: battlePanelArtTileIds. Table of tile ID sets for battle field panel art, one
+  32-byte set per art family, side and field row.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: drawPanel_800C01C loads this label as the base and offsets it by 0x20 steps per panel family,
+    which is the layout of a per-family tile ID table.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86DFA98|battlePanelArtTileIds' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/object.s, bn6f/data/dat38_85.s; referenced from drawPanel_800C01C,
+    draw_panel; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: draw_panel computes the entry as the base plus (art * 6 + variant * 3 + row - 1) * 0x20, which
+    matches the comment that each family holds one 32-byte tile ID set per side and field row.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is a sequence of 16-bit tilemap entries with palette and flip bits, which fits panel
+    tile IDs.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(byte_86DFA98|battlePanelArtTileIds)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: byte_86DFA98:: / .byte 0xA3, 0x10, 0xA4, 0x10, 0xA5, 0x14, 0xA4,
+    0x14, 0xA3,  / .byte 0xA6, 0x10, 0xA7, 0x10, 0xA7, 0x14, 0xA7, 0x14, 0xA6,  / .byte 0xA8, 0x10, 0xA9,
+    0x10, 0xAA, 0x14, 0xA9, 0x14, 0xA8,  / .byte 0x0, 0x0, 0xAB, 0x10, 0xAC, 0x10, 0xAD, 0x14, 0xAC, 0x'
+open_questions:
+- The exact mapping of each family index to a visual panel style is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_86DFA98 -> battlePanelArtTileIds
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_86DFA98

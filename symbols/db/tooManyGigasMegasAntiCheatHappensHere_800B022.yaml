@@ -2,30 +2,34 @@ name: tooManyGigasMegasAntiCheatHappensHere_800B022
 address: '0x0800B022'
 kind: function
 status: hypothesis
-summary: Checks whether a chip is a Mega or Giga chip that the player has already used or drawn too many
-  times, and if so, flags it so it can be replaced with an error chip.
+summary: Checks whether a chip is a Mega or Giga chip that the player has already used or drawn too many times,
+  and if so, flags it so it can be replaced with an error chip.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The chip index comes from the low 9 bits of r0. The function reads a class byte at offset 7
-    of the chip record from getChip8021DA8 and handles only classes 1 and 2. For those, it compares a
-    usage counter at dword_20367E0 indexed by class with a per-side value from GetBattleNaviStatsByte
-    at the MegaLevel offset. If the counter is above the limit, the chip is rejected.
+  detail: The chip index comes from the low 9 bits of r0. The function reads a class byte at offset 7 of the chip
+    record from getChip8021DA8 and handles only classes 1 and 2. For those, it compares a usage counter at dword_20367E0
+    indexed by class with a per-side value from GetBattleNaviStatsByte at the MegaLevel offset. If the counter is
+    above the limit, the chip is rejected.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The lifted comment says the game keeps track of how many Mega and Giga chips were used or drawn,
-    and replaces the chip with an error chip when that count is too high. Other chip indices go to validateChipCode_8006EE8,
+  detail: The lifted comment says the game keeps track of how many Mega and Giga chips were used or drawn, and replaces
+    the chip with an error chip when that count is too high. Other chip indices go to validateChipCode_8006EE8,
     and index 0x19B or above or the 0x1B type gets an extra flag value passed in.
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only caller listed is getChipID_802A54E, which fits a check run when a chip ID is resolved.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'tooManyGigasMegasAntiCheatHappensHere_800B022'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'tooManyGigasMegasAntiCheatHappensHere_800B022' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
 open_questions:
-- The final pop {r0} overwrites the return value of validateChipCode_8006EE8 with the saved battle-effects
-  flag word, so it is unclear what the function actually returns. The meaning of the 0x1B and 0x1C values
-  in the high bits of the chip word is not stated. The chip class byte at offset 7 is only inferred to
-  be Mega or Giga.
+- The final pop {r0} overwrites the return value of validateChipCode_8006EE8 with the saved battle-effects flag
+  word, so it is unclear what the function actually returns. The meaning of the 0x1B and 0x1C values in the high
+  bits of the chip word is not stated. The chip class byte at offset 7 is only inferred to be Mega or Giga.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

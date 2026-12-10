@@ -2,9 +2,8 @@ name: sub_803537C
 address: '0x0803537C'
 kind: function
 status: confirmed
-summary: 'Proposed name: map_rearmEvent28ByMapGroup_803537C. Re-arms event flag 0x28 when the player enters
-  a map whose group matches an entry in the built-in auto-increment table whose paired flag is currently
-  set.'
+summary: 'Proposed name: map_rearmEvent28ByMapGroup_803537C. Re-arms event flag 0x28 when the player enters a map
+  whose group matches an entry in the built-in auto-increment table whose paired flag is currently set.'
 interface: 'void sub_803537C(void); // implicit input: r10 = toolkit pointer; no outputs'
 details: 'Reads the current map group from the GameState pointed to by the toolkit (r10), then
 
@@ -63,18 +62,18 @@ evidence:
   reproduce: grep -l '^0803537c ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: map_8034B4C loads a map and is a caller, which fits a routine that runs when the player enters
-    a map. The two battle background setup routines also call it, so it runs on more than one load path.
+  detail: map_8034B4C loads a map and is a caller, which fits a routine that runs when the player enters a map.
+    The two battle background setup routines also call it, so it runs on more than one load path.
   refs:
   - cport/src/game/asm03_1_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803537C|map_rearmEvent28ByMapGroup_803537C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803537C|map_rearmEvent28ByMapGroup_803537C' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm21.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine clears flag 0x28 first, reads MapGroup from the GameState, then scans the word_80353B8
-    table of {map_group, flag} pairs. It sets flag 0x28 only when a group matches and TestEventFlag reports
-    its paired flag as set.
+  detail: The routine clears flag 0x28 first, reads MapGroup from the GameState, then scans the word_80353B8 table
+    of {map_group, flag} pairs. It sets flag 0x28 only when a group matches and TestEventFlag reports its paired
+    flag as set.
   refs:
   - cport/src/game/asm03_1_0.c
 changes:
@@ -85,6 +84,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_0.c
 coverage:

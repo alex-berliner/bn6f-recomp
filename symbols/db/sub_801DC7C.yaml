@@ -2,8 +2,8 @@ name: sub_801DC7C
 address: '0x0801DC7C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_statusListClaimSlot_801DC7C. Claims a slot in the four-slot battle status
-  list at 0x203EB50 for a battle object, caching its name ID and HP for the status UI.'
+summary: 'Proposed name: battle_statusListClaimSlot_801DC7C. Claims a slot in the four-slot battle status list at
+  0x203EB50 for a battle object, caching its name ID and HP for the status UI.'
 interface: '/* r0=param0, r1=param1, r5=battle object -> r0; preserves r4,r6,r7 */
 
   u32 sub_801DC7C(u8 param0, u8 param1, struct BattleObject *obj);
@@ -56,22 +56,22 @@ evidence:
   reproduce: grep -l '^0801dc7c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code scans four 0x14-byte slots at byte_203EB50 for a zero kind byte. On a fresh claim it
-    stores the object's name ID, HP, the two caller bytes, the object pointer, and a 0x0B0B0B0B stamp,
-    then pokes request bit 4 through SetRequestBits.
+  detail: The code scans four 0x14-byte slots at byte_203EB50 for a zero kind byte. On a fresh claim it stores the
+    object's name ID, HP, the two caller bytes, the object pointer, and a 0x0B0B0B0B stamp, then pokes request bit
+    4 through SetRequestBits.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battleObject_initStaticActor_80D761C sets up a new object's HP and name ID, which matches the
-    cached fields. battle_resetObjectToIdle and object_resetCollisionState are listed as clearing the
-    status entry, which is the counterpart of claiming it.
+  detail: battleObject_initStaticActor_80D761C sets up a new object's HP and name ID, which matches the cached fields.
+    battle_resetObjectToIdle and object_resetCollisionState are listed as clearing the status entry, which is the
+    counterpart of claiming it.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DC7C|battle_statusListClaimSlot_801DC7C'
-    bn6f | grep -v '// symdb:'
-  result: '39 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
-    and 1 more'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DC7C|battle_statusListClaimSlot_801DC7C' bn6f
+    | grep -v '// symdb:'
+  result: '39 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, and
+    1 more'
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_2_801B9E6.c
@@ -80,6 +80,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:

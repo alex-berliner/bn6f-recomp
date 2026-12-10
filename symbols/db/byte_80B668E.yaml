@@ -2,16 +2,16 @@ name: byte_80B668E
 address: '0x080B668E'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateRecordB_80B668E. Second of three short battle end-state records,
-  a variant of battleTerminateRecordA.'
+summary: 'Proposed name: battleTerminateRecordB_80B668E. Second of three short battle end-state records, a variant
+  of battleTerminateRecordA.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: Referenced as a .word in byte_80B63FC between byte_80B667D and byte_80B669F, with the same layout.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B668E|battleTerminateRecordB_80B668E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B668E|battleTerminateRecordB_80B668E' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B63FC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -19,10 +19,15 @@ evidence:
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B668E|battleTerminateRecordB_80B668E)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B668E:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x9D, 0x0,
-    0x11, 0x25 / .byte 0x0, 0x11, 0x36, 0xA2, 0x0, 0xF0 / byte_80B669F:: / .byte 0x0, 0x22, 0x0, 0x0,
-    0x11, 0x25, 0x57, 0x1, 0xF0'
+  result: 'definition and first lines: byte_80B668E:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x9D, 0x0, 0x11,
+    0x25 / .byte 0x0, 0x11, 0x36, 0xA2, 0x0, 0xF0 / byte_80B669F:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x57,
+    0x1, 0xF0'
 open_questions:
 - Which state or condition this variant covers is unknown from the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

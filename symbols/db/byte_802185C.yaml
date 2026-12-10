@@ -2,17 +2,17 @@ name: byte_802185C
 address: '0x0802185C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTilemapBlock_802185C. One 60-byte block of tilemap-like entries, one of
-  a sliding run of such blocks passed to the same caller pair.'
+summary: 'Proposed name: battleTilemapBlock_802185C. One 60-byte block of tilemap-like entries, one of a sliding
+  run of such blocks passed to the same caller pair.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Listed in off_802E260 (sub_802E252) and in the sub_802E284 table, always next to its neighbours
-    in a sliding window of 60-byte blocks.
+  detail: Listed in off_802E260 (sub_802E252) and in the sub_802E284 table, always next to its neighbours in a sliding
+    window of 60-byte blocks.
   refs:
   - bn6f/data/dat01.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_802185C|battleTilemapBlock_802185C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_802185C|battleTilemapBlock_802185C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat01.s; referenced from sub_802E252, sub_802E284;
     line 1 is the definition'
 - method: data-inspection
@@ -21,11 +21,15 @@ evidence:
   refs:
   - bn6f/data/dat01.s
   reproduce: grep -n -A8 -E '^(byte_802185C|battleTilemapBlock_802185C)::' bn6f/data/dat01.s
-  result: 'definition and first lines: byte_802185C:: / .byte 0x1, 0x0, 0x1, 0x0, 0x1, 0x2, 0x1, 0x2,
-    0x4, 0x34, 0x4 / .byte 0x6, 0x5, 0x6, 0x36, 0x2, 0x36, 0x2, 0x36, 0x16, 0x36, / .byte 0x47, 0x24,
-    0x47, 0x24, 0x48, 0x24, 0x48, 0x24, 0xAF,  / .byte 0x0, 0x9A, 0x0, 0x9A, 0x16, 0x9A, 0x16, 0xA3, 0x24,
-    0x'
+  result: 'definition and first lines: byte_802185C:: / .byte 0x1, 0x0, 0x1, 0x0, 0x1, 0x2, 0x1, 0x2, 0x4, 0x34,
+    0x4 / .byte 0x6, 0x5, 0x6, 0x36, 0x2, 0x36, 0x2, 0x36, 0x16, 0x36, / .byte 0x47, 0x24, 0x47, 0x24, 0x48, 0x24,
+    0x48, 0x24, 0xAF,  / .byte 0x0, 0x9A, 0x0, 0x9A, 0x16, 0x9A, 0x16, 0xA3, 0x24, 0x'
 open_questions:
 - Identical contents across blocks may be a dump artifact. The caller's game-level purpose is unknown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

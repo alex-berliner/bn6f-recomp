@@ -2,30 +2,34 @@ name: byte_80AFF5E
 address: '0x080AFF5E'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSettingsParams_80AFF5E. Small parameter block that one battle settings
-  list entry points to.'
+summary: 'Proposed name: battleSettingsParams_80AFF5E. Small parameter block that one battle settings list entry
+  points to.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Only referenced by a .word pointer in battleSettingsList0, sitting between fixed byte runs of
-    the same entry layout. The table treats it as a per-entry data pointer.
+  detail: Only referenced by a .word pointer in battleSettingsList0, sitting between fixed byte runs of the same
+    entry layout. The table treats it as a per-entry data pointer.
   refs:
   - bn6f/data/BattleSettings.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80AFF5E|battleSettingsParams_80AFF5E'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80AFF5E|battleSettingsParams_80AFF5E' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Nine bytes. The first six (0x0, 0x22, 0x0, 0x0, 0x11, 0x25) match the other blocks in this run,
-    and the last two (0x1, 0xF0) are constant. Only byte 7 changes between blocks, which suggests a per-battle
-    selector value.
+  detail: Nine bytes. The first six (0x0, 0x22, 0x0, 0x0, 0x11, 0x25) match the other blocks in this run, and the
+    last two (0x1, 0xF0) are constant. Only byte 7 changes between blocks, which suggests a per-battle selector
+    value.
   refs:
   - bn6f/data/BattleSettings.s
   reproduce: grep -n -A8 -E '^(byte_80AFF5E|battleSettingsParams_80AFF5E)::' bn6f/data/BattleSettings.s
-  result: 'definition and first lines: byte_80AFF5E:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x4A, 0x1,
-    0xF0 / byte_80AFF67:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x50, 0x1, 0xF0 / byte_80AFF70::'
+  result: 'definition and first lines: byte_80AFF5E:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x4A, 0x1, 0xF0 /
+    byte_80AFF67:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x50, 0x1, 0xF0 / byte_80AFF70::'
 open_questions:
 - What the varying seventh byte selects, and what the 0x22 and 0x11 bytes mean.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

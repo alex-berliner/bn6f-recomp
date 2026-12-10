@@ -2,29 +2,33 @@ name: off_8121A2C
 address: '0x08121A2C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: subsceneBlockListPtr_8121A2C. A single pointer word that leads to the pointer
-  table off_8121A30, part of a list of table pointers.'
+summary: 'Proposed name: subsceneBlockListPtr_8121A2C. A single pointer word that leads to the pointer table off_8121A30,
+  part of a list of table pointers.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8121198 references off_8121A2C in a run of five table pointers (off_812148C, off_8121748,
-    off_8121A2C, off_8121C40, off_8121EA4), so it is one of several sibling tables used by that function.
+  detail: sub_8121198 references off_8121A2C in a run of five table pointers (off_812148C, off_8121748, off_8121A2C,
+    off_8121C40, off_8121EA4), so it is one of several sibling tables used by that function.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8121A2C|subsceneBlockListPtr_8121A2C' bn6f
-    | grep -v '// symdb:'
-  result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat32.s; referenced from sub_8121198; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8121A2C|subsceneBlockListPtr_8121A2C' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat32.s; referenced from sub_8121198; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The entry is one word that points to off_8121A30, so it acts as an indirection rather than holding
-    data itself.
+  detail: The entry is one word that points to off_8121A30, so it acts as an indirection rather than holding data
+    itself.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(off_8121A2C|subsceneBlockListPtr_8121A2C)::' bn6f/data/dat32.s
-  result: 'definition and first lines: off_8121A2C:: / .word off_8121A30 / off_8121A30:: / .word byte_8121A6C
-    / .word byte_8121A78'
+  result: 'definition and first lines: off_8121A2C:: / .word off_8121A30 / off_8121A30:: / .word byte_8121A6C /
+    .word byte_8121A78'
 open_questions:
 - What sub_8121198 does with this table and whether the pointer chain has more levels than shown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

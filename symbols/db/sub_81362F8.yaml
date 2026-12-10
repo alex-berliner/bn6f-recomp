@@ -2,31 +2,30 @@ name: sub_81362F8
 address: '0x081362F8'
 kind: function
 status: probable
-summary: 'Proposed name: navicust_setObjPoseFromTable_81362F8. Reads a two-byte pose entry from a fixed
-  table, indexed by the object''s byte at offset 0xF, and stores it into the object''s fields at 0x28
-  and 0x2C.'
+summary: 'Proposed name: navicust_setObjPoseFromTable_81362F8. Reads a two-byte pose entry from a fixed table, indexed
+  by the object''s byte at offset 0xF, and stores it into the object''s fields at 0x28 and 0x2C.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm36.c
   reproduce: git log -1 --format=%h -S'Next sub_81362F8(' -- cport/src/game
   result: afdc958c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: All five callers are Navi Customizer scene setup, exit, cancel, or placement routines, so this
-    helper sets a board or cursor object's display state during those transitions.
+  detail: All five callers are Navi Customizer scene setup, exit, cancel, or placement routines, so this helper
+    sets a board or cursor object's display state during those transitions.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81362F8|navicust_setObjPoseFromTable_81362F8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81362F8|navicust_setObjPoseFromTable_81362F8' bn6f
+    | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads byte_8136310[obj+0xF * 2], then writes the two bytes as halfwords to obj+0x28 and obj+0x2C,
-    which is a table-driven pose or position set.
+  detail: It loads byte_8136310[obj+0xF * 2], then writes the two bytes as halfwords to obj+0x28 and obj+0x2C, which
+    is a table-driven pose or position set.
   refs:
   - cport/src/game/asm36.c
 readable_c: cport/src/game/asm36.c
@@ -34,3 +33,8 @@ open_questions:
 - The meaning of the table values and of the object fields at 0x28 and 0x2C is not in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

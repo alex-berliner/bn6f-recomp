@@ -2,8 +2,8 @@ name: sub_8109804
 address: '0x08109804'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchAttackHandler_8109804. tail-call dispatcher that jumps to one
-  of two AI-attack handlers based on a selector byte from the AI attack-vars block'
+summary: 'Proposed name: aiAttack_dispatchAttackHandler_8109804. tail-call dispatcher that jumps to one of two AI-attack
+  handlers based on a selector byte from the AI attack-vars block'
 interface: void aiAttackDispatch_8109804(u32 selector /* r0 read from stack index? effectively r0=selector, r7->attackVars
   */); inputs r5 r6 r7 lr; outputs nz c v r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr (all pass-through from the
   jumped-into handler)
@@ -62,18 +62,18 @@ evidence:
   reproduce: grep -l '^08109804 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads a byte from r7 at oAIAttackVars_HitElement, uses it as an index into a two-entry
-    table, and branches to sub_8109820 or battleObject_advanceAIStepMove_810986E.
+  detail: The function loads a byte from r7 at oAIAttackVars_HitElement, uses it as an index into a two-entry table,
+    and branches to sub_8109820 or battleObject_advanceAIStepMove_810986E.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Callers include ai_swordyBeginAttack and ai_falzarAttackSpawnStep, which are attack setup or
-    attack step functions, so this acts as the per-attack step selector.
+  detail: Callers include ai_swordyBeginAttack and ai_falzarAttackSpawnStep, which are attack setup or attack step
+    functions, so this acts as the per-attack step selector.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109804|aiAttack_dispatchAttackHandler_8109804'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109804|aiAttack_dispatchAttackHandler_8109804' bn6f
+    | grep -v '// symdb:'
   result: '17 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
 changes:
 - date: '2026-10-11'
@@ -83,6 +83,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

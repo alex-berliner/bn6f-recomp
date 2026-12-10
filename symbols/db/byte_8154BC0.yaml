@@ -2,30 +2,33 @@ name: byte_8154BC0
 address: '0x08154BC0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundPcmSampleData_8154BC0. Block of 8-bit sample-like data, probably a sound
-  waveform, reached through a pointer table'
+summary: 'Proposed name: soundPcmSampleData_8154BC0. Block of 8-bit sample-like data, probably a sound waveform,
+  reached through a pointer table'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8156711 references this block by word pointer with a parameter record, the same entry layout
-    as its other pointer entries.
+  detail: byte_8156711 references this block by word pointer with a parameter record, the same entry layout as its
+    other pointer entries.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8154BC0|soundPcmSampleData_8154BC0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8154BC0|soundPcmSampleData_8154BC0' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156711; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Values cluster around 0x7F and 0x80 with irregular swings, consistent with centred 8-bit audio
-    samples.
+  detail: Values cluster around 0x7F and 0x80 with irregular swings, consistent with centred 8-bit audio samples.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8154BC0|soundPcmSampleData_8154BC0)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8154BC0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0xFB, 0x19, 0x7F, 0x29, 0x32, 0xF2, 0x80, 0xA8, 0 / .byte 0x7F, 0x7F, 0x7F,
-    0x7F, 0x80, 0x80, 0x1E, 0x7F, 0xB3,  / .byte 0x80, 0x0, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x80, 0x80,
-    0'
+  result: 'definition and first lines: byte_8154BC0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0xFB, 0x19, 0x7F, 0x29, 0x32, 0xF2, 0x80, 0xA8, 0 / .byte 0x7F, 0x7F, 0x7F, 0x7F, 0x80, 0x80,
+    0x1E, 0x7F, 0xB3,  / .byte 0x80, 0x0, 0x7F, 0x7F, 0x7F, 0x7F, 0x7F, 0x80, 0x80, 0'
 open_questions:
 - Whether it is audio and how it differs from the other sample blocks in the same table.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

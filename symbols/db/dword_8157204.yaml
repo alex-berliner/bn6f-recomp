@@ -2,29 +2,32 @@ name: dword_8157204
 address: '0x08157204'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteGfxEntryD_8157204. One 12-byte sprite graphics record with a 0x3C08 value,
-  a pointer to graphics data at byte_81705C0, and a 0xFF00FF colour key.'
+summary: 'Proposed name: spriteGfxEntryD_8157204. One 12-byte sprite graphics record with a 0x3C08 value, a pointer
+  to graphics data at byte_81705C0, and a 0xFF00FF colour key.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this record at the end of the shared sequence, and dword_81B9134 references
-    it after a 0x800001 header word.
+  detail: byte_8155E8D lists this record at the end of the shared sequence, and dword_81B9134 references it after
+    a 0x800001 header word.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157204|spriteGfxEntryD_8157204' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9134; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157204|spriteGfxEntryD_8157204' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9134; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record uses the same value, pointer and colour key layout as the other pointer-based entries
-    in this block.
+  detail: The record uses the same value, pointer and colour key layout as the other pointer-based entries in this
+    block.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157204|spriteGfxEntryD_8157204)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157204:: / .word 0x3C08 / .word byte_81705C0 / .word 0xFF00FF
-    / byte_8157210::'
+  result: 'definition and first lines: dword_8157204:: / .word 0x3C08 / .word byte_81705C0 / .word 0xFF00FF / byte_8157210::'
 open_questions:
 - The sprite set and the reason for this entry being last in the sequence are not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

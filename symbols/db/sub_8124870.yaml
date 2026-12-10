@@ -55,15 +55,15 @@ evidence:
     '
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads two counts from the submenu struct, picks one of two tilemap sources by comparing the
-    quartered cursor count with the chip count, then calls scoreboard_buildScoreBcdTilemap_8120900 to
-    build the row into the background buffer.
+  detail: Reads two counts from the submenu struct, picks one of two tilemap sources by comparing the quartered
+    cursor count with the chip count, then calls scoreboard_buildScoreBcdTilemap_8120900 to build the row into the
+    background buffer.
   refs:
   - cport/src/game/asm33.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Called from submenu_subchip_init_8123F7C and from submenu_subchip_81242D8, which clamps the
-    cursor when the stack shrinks, so it refreshes the displayed amount after those changes.
+  detail: Called from submenu_subchip_init_8123F7C and from submenu_subchip_81242D8, which clamps the cursor when
+    the stack shrinks, so it refreshes the displayed amount after those changes.
   refs:
   - cport/src/game/asm33.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8124870|submenu_subchip_refreshAmountRow_8124870'
@@ -81,4 +81,8 @@ changes:
 - date: '2026-10-14'
   what: doc comment (symdb block) at the definition
   where: bn6f ae9cb8d5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py

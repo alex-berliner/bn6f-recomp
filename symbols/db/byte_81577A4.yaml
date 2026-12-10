@@ -2,30 +2,34 @@ name: byte_81577A4
 address: '0x081577A4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: entityDescriptorRecord_81577A4. A 12-byte descriptor record in the same pointer-table
-  run. It differs from its neighbours in its first two bytes and in one later byte. Its exact role is
-  not clear from the context.'
+summary: 'Proposed name: entityDescriptorRecord_81577A4. A 12-byte descriptor record in the same pointer-table run.
+  It differs from its neighbours in its first two bytes and in one later byte. Its exact role is not clear from
+  the context.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label in the same run of pointers, and dword_81BA770 pairs it with a
-    0x800001 header and a following pointer.
+  detail: byte_8155E8D lists this label in the same run of pointers, and dword_81BA770 pairs it with a 0x800001
+    header and a following pointer.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81577A4|entityDescriptorRecord_81577A4'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA770; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81577A4|entityDescriptorRecord_81577A4' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA770; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record starts with 0x9 instead of 0xC and has different values at bytes 3 and 4, so it may
-    hold a different kind of entry from the 0xC records around it.
+  detail: The record starts with 0x9 instead of 0xC and has different values at bytes 3 and 4, so it may hold a
+    different kind of entry from the 0xC records around it.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81577A4|entityDescriptorRecord_81577A4)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81577A4:: / .byte 0x9, 0x3C, 0x0, 0x15, 0x2, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x / byte_81577B0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_81577B9::'
+  result: 'definition and first lines: byte_81577A4:: / .byte 0x9, 0x3C, 0x0, 0x15, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x / byte_81577B0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_81577B9::'
 open_questions:
 - What the differing bytes mean, and whether this record is a different kind of entry.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

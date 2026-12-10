@@ -2,8 +2,8 @@ name: off_808417C
 address: '0x0808417C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: recordByteStagingAddr_808417C. Literal pool word holding a fixed RAM address
-  that a single byte is copied to or from.'
+summary: 'Proposed name: recordByteStagingAddr_808417C. Literal pool word holding a fixed RAM address that a single
+  byte is copied to or from.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,10 +11,10 @@ evidence:
     loads one byte from it into the record. The two functions are mirror images of each other.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_808417C|recordByteStagingAddr_808417C'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from struct_copy_80840C4, struct_copy_8084120;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_808417C|recordByteStagingAddr_808417C' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from struct_copy_80840C4, struct_copy_8084120; line
+    1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The word points to unk_2000AC0, a fixed RAM location.
@@ -26,3 +26,8 @@ open_questions:
 - What the RAM byte holds in game terms and which record it is paired with.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -1,0 +1,49 @@
+name: submenuSlotIconPalette_86C0B20
+address: '0x086C0B20'
+kind: data
+status: probable
+summary: 'Proposed name: submenuSlotIconPalette_86C0B20. Palette block for the icon of submenu slot 0,
+  one of four per-slot palette variants.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: submenu_queueSlotIcons loops four slots and copies a 0x20-word palette block into an IWRAM buffer
+    per active slot, and this label is the first entry of its four-entry table.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C0B20|submenuSlotIconPalette_86C0B20'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/data/dat38_60.s; referenced
+    from sub_811AE7C, submenu_queueSlotIcons; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_811AE7C reads the same four-entry table starting with this address, which matches the slot
+    palette use.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Each 64-byte block contains two 32-byte palette halves of 16-bit colour values, and the four
+    neighbouring blocks differ in colour, so they are per-slot variants.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86C0B20|submenuSlotIconPalette_86C0B20)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86C0B20:: / .byte 0x0, 0x0, 0x44, 0x7E, 0xE1, 0x71, 0x44,
+    0x5D, 0x7, 0x4 / .byte 0xC6, 0x18, 0x7F, 0x13, 0xDF, 0x9, 0x9D, 0x8, 0xBE, 0x / .byte 0xD4, 0x6A,
+    0x4, 0x77, 0x65, 0x61, 0xAC, 0x5D, 0x5F, 0 / .byte 0x9C, 0x26, 0x0, 0x0, 0x44, 0x7E, 0xE1, 0x71, 0x44,
+    0x'
+open_questions:
+- Which slot colour scheme this specifically encodes is not visible from the data alone.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_86C0B20 -> submenuSlotIconPalette_86C0B20
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_86C0B20

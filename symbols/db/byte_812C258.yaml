@@ -2,20 +2,24 @@ name: byte_812C258
 address: '0x0812C258'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEStructSpawnGroupA_812C258. Spawn group data for battle eStructs: 0x16
-  entries and a 0xFF end marker, passed to battle_spawnEStructGroup.'
+summary: 'Proposed name: battleEStructSpawnGroupA_812C258. Spawn group data for battle eStructs: 0x16 entries and
+  a 0xFF end marker, passed to battle_spawnEStructGroup.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_812D52E loads this address as the argument to battle_spawnEStructGroup, so the bytes are
-    a list of spawn entries for that call.
+  detail: sub_812D52E loads this address as the argument to battle_spawnEStructGroup, so the bytes are a list of
+    spawn entries for that call.
   refs:
   - bn6f/data/dat33.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812C258|battleEStructSpawnGroupA_812C258'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s; referenced from sub_812D52E; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812C258|battleEStructSpawnGroupA_812C258' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s; referenced from sub_812D52E; line 1 is the definition'
 open_questions:
 - What the 0x16 opcode and the following bytes select, and which battle situation calls sub_812D52E.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

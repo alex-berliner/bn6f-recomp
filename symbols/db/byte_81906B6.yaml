@@ -2,29 +2,34 @@ name: byte_81906B6
 address: '0x081906B6'
 kind: data
 status: hypothesis
-summary: 'Proposed name: bgmTrackChannelSetupB_81906B6. Second channel setup block of the song, with the
-  same control command layout as the first setup block but different volume and pan values.'
+summary: 'Proposed name: bgmTrackChannelSetupB_81906B6. Second channel setup block of the song, with the same control
+  command layout as the first setup block but different volume and pan values.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Listed in dword_81909A8 among the track blocks, in a position that looks like a channel header
-    for the next track.
+  detail: Listed in dword_81909A8 among the track blocks, in a position that looks like a channel header for the
+    next track.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81906B6|bgmTrackChannelSetupB_81906B6'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81906B6|bgmTrackChannelSetupB_81906B6' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81909A8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: About 33 bytes that closely mirror byte_81905AD, with a different volume byte, which suggests
-    another channel that is set up the same way.
+  detail: About 33 bytes that closely mirror byte_81905AD, with a different volume byte, which suggests another
+    channel that is set up the same way.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81906B6|bgmTrackChannelSetupB_81906B6)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81906B6:: / .byte 0xBC, 0x0, 0x81, 0xBD, 0x10, 0x81, 0xBE,
-    0x5A, 0x81 / .byte 0xBF, 0x40, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0x81 / .byte 0xC3, 0xE, 0x81, 0xC5,
-    0x0, 0x81, 0xC4, 0xA, 0x81 / .byte 0x81, 0xCD, 0x8, 0x1E, 0x81, 0x81'
+  result: 'definition and first lines: byte_81906B6:: / .byte 0xBC, 0x0, 0x81, 0xBD, 0x10, 0x81, 0xBE, 0x5A, 0x81
+    / .byte 0xBF, 0x40, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0x81 / .byte 0xC3, 0xE, 0x81, 0xC5, 0x0, 0x81, 0xC4,
+    0xA, 0x81 / .byte 0x81, 0xCD, 0x8, 0x1E, 0x81, 0x81'
 open_questions:
 - Which channel this drives is unknown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

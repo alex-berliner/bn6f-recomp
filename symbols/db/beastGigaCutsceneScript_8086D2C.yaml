@@ -1,0 +1,47 @@
+name: beastGigaCutsceneScript_8086D2C
+address: '0x08086D2C'
+kind: data
+status: probable
+summary: 'Proposed name: beastGigaCutsceneScript_8086D2C. Cutscene script for the Giga Beast start-screen
+  sequence, started at its +4 offset.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: beast_cutscene_transition passes this label plus 4 to call_StartCutscene, so the cutscene script
+    starts after a four-byte header.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8086D2C|beastGigaCutsceneScript_8086D2C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm22.s, bn6f/data/dat21.s; referenced from beast_cutscene_transition,
+    startScreen_runBeastCutscene_8086FD8; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: startScreen_runBeastCutscene_8086FD8 loads the same label plus 4 through a literal pointer for
+    the start-screen Giga Beast transition.
+  refs:
+  - bn6f/data/dat21.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is a run of cutscene script words that includes text script references and a pause,
+    which fits a cutscene script.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8086D2C|beastGigaCutsceneScript_8086D2C)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8086D2C:: / .word 0x0000043F, 0x2906003F, 0x3E1731FF, TextScriptWhoAmI,  /
+    .word 0x6DE94B08, 0x043A0808, 0xFF2A8004, 0xFF2A05F1, 0xFF2A / .word 0x043F05FF, 0x00000000 / '
+open_questions:
+- The exact role of the four-byte header and the sequence steps is not fully explained by the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_8086D2C -> beastGigaCutsceneScript_8086D2C
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8086D2C

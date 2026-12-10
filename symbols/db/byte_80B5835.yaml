@@ -2,29 +2,34 @@ name: byte_80B5835
 address: '0x080B5834'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleCentralAreaSubList_80B5835. Short record list for one Central Area setting,
-  reached through a pointer stored in the setting block.'
+summary: 'Proposed name: battleCentralAreaSubList_80B5835. Short record list for one Central Area setting, reached
+  through a pointer stored in the setting block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B50B0 references this label through a .word pointer in its third setting entry, matching
-    the sub-block pattern of the other entries.
+  detail: byte_80B50B0 references this label through a .word pointer in its third setting entry, matching the sub-block
+    pattern of the other entries.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B5835|battleCentralAreaSubList_80B5835'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B5835|battleCentralAreaSubList_80B5835' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B50B0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 17 bytes have the same 0x11-record layout ending in 0xF0 as its neighbours, so it is the
-    same kind of sub-list.
+  detail: The 17 bytes have the same 0x11-record layout ending in 0xF0 as its neighbours, so it is the same kind
+    of sub-list.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B5835|battleCentralAreaSubList_80B5835)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B5835:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x1, 0x0,
-    0x11, 0x25, / .byte 0x0, 0x11, 0x16, 0x37, 0x0, 0xF0 / byte_80B5846:: / .byte 0x0, 0x22, 0x0, 0x0,
-    0x11, 0x34, 0x13, 0x0, 0x11, 0x15'
+  result: 'definition and first lines: byte_80B5835:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x1, 0x0, 0x11, 0x25,
+    / .byte 0x0, 0x11, 0x16, 0x37, 0x0, 0xF0 / byte_80B5846:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x13, 0x0,
+    0x11, 0x15'
 open_questions:
 - The meaning of the individual records and whether each sub-list maps to a distinct area feature.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

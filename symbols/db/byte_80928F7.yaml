@@ -2,29 +2,33 @@ name: byte_80928F7
 address: '0x080928F6'
 kind: data
 status: hypothesis
-summary: 'Proposed name: cutsceneNaviChangeOwScript_80928F7. Cutscene tail that changes the navi, respawns
-  overworld NPCs, places the player, sets event C64 and starts music.'
+summary: 'Proposed name: cutsceneNaviChangeOwScript_80928F7. Cutscene tail that changes the navi, respawns overworld
+  NPCs, places the player, sets event C64 and starts music.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_8092930 sets the chatbox flags and jumps here, so this is the skip body for the cutscene
-    that uses dword_8092930.
+  detail: dword_8092930 sets the chatbox flags and jumps here, so this is the skip body for the cutscene that uses
+    dword_8092930.
   refs:
   - bn6f/data/dat26.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80928F7|cutsceneNaviChangeOwScript_80928F7'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80928F7|cutsceneNaviChangeOwScript_80928F7' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from dword_8092930; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block runs cs_change_navi_maybe with byte1=0x09, spawns OW NPC objects, makes the player
-    visible after a coordinate move, sets EVENT_C64 and calls cs_play_music.
+  detail: The block runs cs_change_navi_maybe with byte1=0x09, spawns OW NPC objects, makes the player visible after
+    a coordinate move, sets EVENT_C64 and calls cs_play_music.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^(byte_80928F7|cutsceneNaviChangeOwScript_80928F7)::' bn6f/data/dat26.s
-  result: 'definition and first lines: byte_80928F7:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
-    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_change_navi_maybe_80382fe byte1=0x09'
+  result: 'definition and first lines: byte_80928F7:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
+    byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_change_navi_maybe_80382fe byte1=0x09'
 open_questions:
-- Whether the navi change is the main point of the scene, and which cutscene uses dword_8092930, is not
-  shown.
+- Whether the navi change is the main point of the scene, and which cutscene uses dword_8092930, is not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,25 +2,28 @@ name: object_highlightPanelRegionBlue
 address: '0x0800CD20'
 kind: function
 status: probable
-summary: Blue variant of the region highlight. Without bit 0x80 in the shape it walks the offset list.
-  With that bit set it checks a 3 by 6 grid of panels and highlights the ones that pass.
+summary: Blue variant of the region highlight. Without bit 0x80 in the shape it walks the offset list. With that
+  bit set it checks a 3 by 6 grid of panels and highlights the ones that pass.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_highlightPanelForAllianceColor picks a color code of 0x82 or 0x81 by alliance and passes
-    it on. Both codes have bit 0x80 set, which selects the grid branch here.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_highlightPanelRegionBlue' bn6f | grep
-    -v '// symdb:'
+  detail: object_highlightPanelForAllianceColor picks a color code of 0x82 or 0x81 by alliance and passes it on.
+    Both codes have bit 0x80 set, which selects the grid branch here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_highlightPanelRegionBlue' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Without bit 0x80 it uses the same offset-list loop as object_highlightPanelRegion, but calls
-    object_highlightPanelBlue. With bit 0x80 it reads two words from a table at byte_8019C34 using the
-    low 7 bits of shape, then loops over columns 1 to 6 and rows 1 to 3, calling object_checkPanelParameters
-    and object_highlightPanelBlue for each panel that passes.
+  detail: Without bit 0x80 it uses the same offset-list loop as object_highlightPanelRegion, but calls object_highlightPanelBlue.
+    With bit 0x80 it reads two words from a table at byte_8019C34 using the low 7 bits of shape, then loops over
+    columns 1 to 6 and rows 1 to 3, calling object_checkPanelParameters and object_highlightPanelBlue for each panel
+    that passes.
 open_questions:
-- The meaning of the two table words and how object_checkPanelParameters uses the preserved r2 and r3
-  mask values is not clear from this context. The blue color itself is only shown by the function name
-  and the callee name.
+- The meaning of the two table words and how object_checkPanelParameters uses the preserved r2 and r3 mask values
+  is not clear from this context. The blue color itself is only shown by the function name and the callee name.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

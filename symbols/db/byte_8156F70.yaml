@@ -2,29 +2,32 @@ name: byte_8156F70
 address: '0x08156F70'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteFrameHeader_8156F70. Short 12-byte header record for a sprite animation
-  frame, listed in a frame pointer table.'
+summary: 'Proposed name: spriteFrameHeader_8156F70. Short 12-byte header record for a sprite animation frame, listed
+  in a frame pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists it among the frame records, and dword_81B8924 refers to it after the 0x800001
-    marker.
+  detail: byte_8155E8D lists it among the frame records, and dword_81B8924 refers to it after the 0x800001 marker.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156F70|spriteFrameHeader_8156F70' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8924; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156F70|spriteFrameHeader_8156F70' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8924; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12 bytes are 0x0C, 0x3C, then mostly zeros with a 0x01 near the start and 0x0F at the end.
-    This matches the layout of byte_8156F34.
+  detail: The 12 bytes are 0x0C, 0x3C, then mostly zeros with a 0x01 near the start and 0x0F at the end. This matches
+    the layout of byte_8156F34.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8156F70|spriteFrameHeader_8156F70)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8156F70:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / dword_8156F7C:: / .word 0x3C08 / .word byte_8164E0C'
+  result: 'definition and first lines: byte_8156F70:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / dword_8156F7C:: / .word 0x3C08 / .word byte_8164E0C'
 open_questions:
 - What the individual bytes control and how this record differs from byte_8156F34.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

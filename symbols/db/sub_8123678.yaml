@@ -2,9 +2,8 @@ name: sub_8123678
 address: '0x08123678'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_advanceStateIfSpriteFlagged_8123678. Runs a check (sub_81190F8 with
-  argument 0); on success sets the object''s state byte to 4 and advances the object via sub_8123D70,
-  otherwise does nothing.'
+summary: 'Proposed name: battleObject_advanceStateIfSpriteFlagged_8123678. Runs a check (sub_81190F8 with argument
+  0); on success sets the object''s state byte to 4 and advances the object via sub_8123D70, otherwise does nothing.'
 interface: void sub_8123678(r5 = object pointer); outputs r0 and flags from the last callee; preserves r4-r7
 details: Tail-call-style state handler for an object (likely an NPC or interactable) whose state machine byte lives
   at offset +3. It calls sub_81190F8 with r0 = 0, which appears to be a shared check/routine whose nonzero result
@@ -49,8 +48,8 @@ evidence:
   reproduce: grep -l '^08123678 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls sprite_testFrameParamsMaskC0_81190F8 with r0 = 0. On success it stores 4 at [r5,#3]
-    and calls sub_8123D70. On failure it returns without changes.
+  detail: It calls sprite_testFrameParamsMaskC0_81190F8 with r0 = 0. On success it stores 4 at [r5,#3] and calls
+    sub_8123D70. On failure it returns without changes.
   refs:
   - cport/src/game/asm33.c
 - method: caller-analysis
@@ -75,9 +74,14 @@ changes:
   where: bn6f 220cf4fd
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm33.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm33.c by tools/layout.py (the regroup of the
+    model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm33.c
 coverage:
 - battles1

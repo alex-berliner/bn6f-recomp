@@ -2,9 +2,9 @@ name: sub_803BAE2
 address: '0x0803BAE2'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_animPhaseToggleSpriteRecord_803BAE2. Advances a battle object''s
-  animation-phase counter (byte 0x13) and, during the low phase window [0,0x1F], rewrites the targeted
-  sprite record to either an active {0x25, 0xE6} or idle {0x9F, 0xE5} two-byte state.'
+summary: 'Proposed name: battleObject_animPhaseToggleSpriteRecord_803BAE2. Advances a battle object''s animation-phase
+  counter (byte 0x13) and, during the low phase window [0,0x1F], rewrites the targeted sprite record to either an
+  active {0x25, 0xE6} or idle {0x9F, 0xE5} two-byte state.'
 interface: "u32 animStep_803BAE2(u32 table_index /* r0 */, void *obj /* r5 */);\n    // r1 out: 0x3F when outside\
   \ the window; sub-index when record stays 0xE6;\n    //         record address when rewritten to idle.\n    //\
   \ clobbers r0, NZCV; preserves r4-r7.\n"
@@ -68,17 +68,16 @@ evidence:
   reproduce: grep -l '^0803bae2 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function increments the phase byte at object+0x13, masks it to 6 bits, and only writes when
-    the result is below 0x20. It then rewrites a two-byte record to {0x25, 0xE6} if the first byte is
-    0xE6, otherwise to {0x9F, 0xE5}. That is a toggle between active and idle sprite states driven by
-    a phase counter.
+  detail: The function increments the phase byte at object+0x13, masks it to 6 bits, and only writes when the result
+    is below 0x20. It then rewrites a two-byte record to {0x25, 0xE6} if the first byte is 0xE6, otherwise to {0x9F,
+    0xE5}. That is a toggle between active and idle sprite states driven by a phase counter.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callers are scene bootstrap and guest-system init routines (sub_803A7B8, sub_803A7EC, sub_8049F50),
-    which give no clear game-level purpose. The only callee is the internal branch target loc_803BB16,
-    so the game-level meaning rests on the assembly reading alone.
+    which give no clear game-level purpose. The only callee is the internal branch target loc_803BB16, so the game-level
+    meaning rests on the assembly reading alone.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BAE2|battleObject_animPhaseToggleSpriteRecord_803BAE2'
@@ -92,6 +91,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:

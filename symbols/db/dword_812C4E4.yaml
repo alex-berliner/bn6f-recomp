@@ -2,19 +2,24 @@ name: dword_812C4E4
 address: '0x0812C4E4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleObjectCoordLimit_812C4E4. Threshold value of 0xB560 that a battle object
-  halfword field must not exceed before the code continues.'
+summary: 'Proposed name: battleObjectCoordLimit_812C4E4. Threshold value of 0xB560 that a battle object halfword
+  field must not exceed before the code continues.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: loc_812C418 reads a halfword at offset 0xA of an object (once directly and once after adding
-    0x10), compares it with this word, and branches away when it is greater.
+  detail: loc_812C418 reads a halfword at offset 0xA of an object (once directly and once after adding 0x10), compares
+    it with this word, and branches away when it is greater.
   refs:
   - bn6f/data/dat33.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812C4E4|battleObjectCoordLimit_812C4E4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812C4E4|battleObjectCoordLimit_812C4E4' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s; referenced from loc_812C418; line 1 is the definition'
 open_questions:
 - Which field at offset 0xA this is and what game quantity 0xB560 limits.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

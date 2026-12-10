@@ -2,29 +2,32 @@ name: byte_8156DC0
 address: '0x08156DC0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: effectRecordBytes_8156DC0. A 12-byte raw-byte record like byte_8156DB4, differing
-  only in one byte (0x01 instead of 0x00 at offset 4).'
+summary: 'Proposed name: effectRecordBytes_8156DC0. A 12-byte raw-byte record like byte_8156DB4, differing only
+  in one byte (0x01 instead of 0x00 at offset 4).'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label in the same run, and dword_81B8478 references it after a 0x800001
-    header word.
+  detail: byte_8155E8D lists this label in the same run, and dword_81B8478 references it after a 0x800001 header
+    word.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156DC0|effectRecordBytes_8156DC0' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8478; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156DC0|effectRecordBytes_8156DC0' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8478; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes match byte_8156DB4 except one value, which suggests a numbered variant of the same
-    record.
+  detail: The bytes match byte_8156DB4 except one value, which suggests a numbered variant of the same record.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8156DC0|effectRecordBytes_8156DC0)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8156DC0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x2, 0x0 / dword_8156DCC:: / .word 0x3C08 / .word byte_815B024'
+  result: 'definition and first lines: byte_8156DC0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x2,
+    0x0 / dword_8156DCC:: / .word 0x3C08 / .word byte_815B024'
 open_questions:
 - What the differing byte selects and what the 0x0C, 0x3C and 0x02 bytes mean.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

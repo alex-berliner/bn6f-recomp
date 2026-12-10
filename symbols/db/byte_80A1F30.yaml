@@ -2,8 +2,8 @@ name: byte_80A1F30
 address: '0x080A1F30'
 kind: data
 status: hypothesis
-summary: 'Proposed name: effectScriptSecondaryC_80A1F30. Longer command byte stream, likely an effect
-  or animation script, used as the second pointer of the 0x142A record in a tagged table.'
+summary: 'Proposed name: effectScriptSecondaryC_80A1F30. Longer command byte stream, likely an effect or animation
+  script, used as the second pointer of the 0x142A record in a tagged table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,20 +11,25 @@ evidence:
     It is also the first pointer of the next record in the list, so it appears in two places.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1F30|effectScriptSecondaryC_80A1F30'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1F30|effectScriptSecondaryC_80A1F30' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A1E8C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is about 68 bytes and holds several repeated 0x01 0x20 0xFF command groups, which
-    is longer and more varied than the other streams.
+  detail: The block is about 68 bytes and holds several repeated 0x01 0x20 0xFF command groups, which is longer
+    and more varied than the other streams.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A1F30|effectScriptSecondaryC_80A1F30)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A1F30:: / .byte 0x1, 0x20, 0xFF, 0x1A, 0xAF, 0x0, 0x0, 0x0,
-    0x1, 0x20, / .byte 0x1A, 0xB1, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x5, 0x6B, / .byte 0x0, 0x0, 0x1, 0x20,
-    0xFF, 0x15, 0x37, 0x0, 0x0, 0x0,  / .byte 0x20, 0xFF, 0xFF, 0xF4, 0x1, 0x0, 0x0, 0x3, 0x20, 0xFF'
+  result: 'definition and first lines: byte_80A1F30:: / .byte 0x1, 0x20, 0xFF, 0x1A, 0xAF, 0x0, 0x0, 0x0, 0x1, 0x20,
+    / .byte 0x1A, 0xB1, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x5, 0x6B, / .byte 0x0, 0x0, 0x1, 0x20, 0xFF, 0x15, 0x37,
+    0x0, 0x0, 0x0,  / .byte 0x20, 0xFF, 0xFF, 0xF4, 0x1, 0x0, 0x0, 0x3, 0x20, 0xFF'
 open_questions:
 - Why this block appears in two records, and what the repeated command groups do.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -1,0 +1,43 @@
+name: battleAiVersionExtraVarTable_810D964
+address: '0x0810D964'
+kind: data
+status: probable
+summary: 'Proposed name: battleAiVersionExtraVarTable_810D964. Byte table that maps a battle object''s
+  AI version to the value stored in its extra vars.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: init_extra_vars_from_version loads oAIData_Version_16 from the object's AI data, uses it as
+    an index into this table with ldrb, and stores the result to oBattleObject_ExtraVars. The C comment
+    says it sets the first two extra vars by AI version.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810D964|battleAiVersionExtraVarTable_810D964'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s; referenced from init_extra_vars_from_version, off_810D960;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Twelve bytes, two groups of six entries (0x3 then 0x6), which fits a small per-version lookup
+    with one value per version.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -A8 -E '^(byte_810D964|battleAiVersionExtraVarTable_810D964)::' bn6f/data/dat31.s
+  result: 'definition and first lines: byte_810D964:: / .byte 0x3, 0x3, 0x3, 0x3, 0x3, 0x3, 0x6, 0x6,
+    0x6, 0x6, 0x6, / thumb_func_end battleInitObjectExtraVarsFromVersion /  / /*For debugging purposes,
+    connect comment at any range!*/'
+open_questions:
+- Why the table has 12 entries, and what the values 0x3 and 0x6 mean in game terms.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_810D964 -> battleAiVersionExtraVarTable_810D964
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_810D964

@@ -2,9 +2,9 @@ name: sub_81247EC
 address: '0x081247EC'
 kind: function
 status: confirmed
-summary: 'Proposed name: submenu_subchip_drawDescriptionLines_81247EC. Renders the six fixed help/library
-  entry description lines (text ids 0x80-0x85 of TextScript873D9FC) into RAM text buffers and pre-generates
-  their 8x1-tile VRAM tiles.'
+summary: 'Proposed name: submenu_subchip_drawDescriptionLines_81247EC. Renders the six fixed help/library entry
+  description lines (text ids 0x80-0x85 of TextScript873D9FC) into RAM text buffers and pre-generates their 8x1-tile
+  VRAM tiles.'
 interface: void sub_81247EC(void); /* inputs r10, lr (passed through to the renderer, r10 not used here); clobbers
   r0-r3, lr, flags; r4-r9 preserved; r5/r8-r12 left as renderTextGfx_8045F8C leaves them */
 details: 'Fixed six-iteration loop (i = 0..5) that calls renderTextGfx_8045F8C once per line. Per iteration it loads:
@@ -57,14 +57,13 @@ evidence:
   reproduce: grep -l '^081247ec ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Loops six times over text ids 0x80 to 0x85 from one text script bank, and for each row calls
-    renderTextGfx_8045F8C with a fixed destination buffer and screen position.
+  detail: Loops six times over text ids 0x80 to 0x85 from one text script bank, and for each row calls renderTextGfx_8045F8C
+    with a fixed destination buffer and screen position.
   refs:
   - cport/src/game/asm33.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller is submenu_subchip_init_8123F7C, so it runs as part of the sub-chip submenu
-    setup.
+  detail: Its only caller is submenu_subchip_init_8123F7C, so it runs as part of the sub-chip submenu setup.
   refs:
   - cport/src/game/asm33.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81247EC|submenu_subchip_drawDescriptionLines_81247EC'
@@ -78,6 +77,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33.c
 coverage:

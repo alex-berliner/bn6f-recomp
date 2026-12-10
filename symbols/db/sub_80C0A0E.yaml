@@ -2,9 +2,8 @@ name: sub_80C0A0E
 address: '0x080C0A0E'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_runSpawnEffectDelay_80C0A0E. Phase handler that spawns effect 0x26
-  at the object''s position, waits 5 frames, then advances the object to action 8 and clears the phase
-  state.'
+summary: 'Proposed name: battleObject_runSpawnEffectDelay_80C0A0E. Phase handler that spawns effect 0x26 at the
+  object''s position, waits 5 frames, then advances the object to action 8 and clears the phase state.'
 interface: "void sub_80C0A0E(struct BattleObject *r5);  // returns void\n  // inputs:  r5 = battle object; lr =\
   \ return address\n  // outputs: r5 unchanged (preserved)\n  // clobbers: r0-r4, lr, flags (NZCV)\n  // preserves:\
   \ r5, r6, r7\n"
@@ -52,8 +51,7 @@ evidence:
   reproduce: grep -l '^080c0a0e ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80C0912 is the battle-object phase dispatcher that tail-calls this phase handler from its
-    jump table.
+  detail: sub_80C0912 is the battle-object phase dispatcher that tail-calls this phase handler from its jump table.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0A0E|battleObject_runSpawnEffectDelay_80C0A0E'
@@ -61,16 +59,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first pass it sets a 5-tick timer, loads the object's X, Y and Z position with an offset
-    on Z, and calls spawn_t1_0x0_EffectObject with effect id 0x26. It then sets the visible flag and marks
-    the phase initialized. Later passes count the timer down and, at zero, set CurAction to 8 and clear
-    the phase.
+  detail: On the first pass it sets a 5-tick timer, loads the object's X, Y and Z position with an offset on Z,
+    and calls spawn_t1_0x0_EffectObject with effect id 0x26. It then sets the visible flag and marks the phase initialized.
+    Later passes count the timer down and, at zero, set CurAction to 8 and clear the phase.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: spawn_t1_0x0_EffectObject is the spawner called on the first pass, which fits a one-time effect
-    that runs before the object moves on.
+  detail: spawn_t1_0x0_EffectObject is the spawner called on the first pass, which fits a one-time effect that runs
+    before the object moves on.
   refs:
   - cport/src/game/asm31.c
 changes:
@@ -81,6 +78,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:

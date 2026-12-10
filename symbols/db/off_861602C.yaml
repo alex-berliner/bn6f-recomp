@@ -2,30 +2,34 @@ name: off_861602C
 address: '0x0861602C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleBgAnimDataSetB_861602C. Background animation data block for a second battle
-  background set, loaded to VRAM 0x6000020 by the background loader.'
+summary: 'Proposed name: battleBgAnimDataSetB_861602C. Background animation data block for a second battle background
+  set, loaded to VRAM 0x6000020 by the background loader.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_setupBackgroundAssets passes off_861602C with VRAM dest 0x6000020 and dword_8616264 as
-    the next source, the same pattern as set A. HomePages_LoadBGAnim loads it the same way.
+  detail: battle_setupBackgroundAssets passes off_861602C with VRAM dest 0x6000020 and dword_8616264 as the next
+    source, the same pattern as set A. HomePages_LoadBGAnim loads it the same way.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_861602C|battleBgAnimDataSetB_861602C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_861602C|battleBgAnimDataSetB_861602C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/HomePages/loader.s; referenced
     from HomePages_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block starts with a word header (0xC0, 0x18, 0), similar in shape to off_8615BA4 but with
-    a different first value, so it is a parallel data set.
+  detail: The block starts with a word header (0xC0, 0x18, 0), similar in shape to off_8615BA4 but with a different
+    first value, so it is a parallel data set.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(off_861602C|battleBgAnimDataSetB_861602C)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: off_861602C:: / .word 0xC0 / .word 0x18, 0x0 / .word 0x8, 0x22C,
-    0x300, 0x30010, 0xF0FFFF3A, 0xE001F001, 0x / .word 0xBFFF0EED, 0x1AF0EEEC, 0x1D001900, 0xBBDE00EE,
-    0xCEEE'
+  result: 'definition and first lines: off_861602C:: / .word 0xC0 / .word 0x18, 0x0 / .word 0x8, 0x22C, 0x300, 0x30010,
+    0xF0FFFF3A, 0xE001F001, 0x / .word 0xBFFF0EED, 0x1AF0EEEC, 0x1D001900, 0xBBDE00EE, 0xCEEE'
 open_questions:
 - Which background id uses set B, and what the 0xC0 header value means, are not shown in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

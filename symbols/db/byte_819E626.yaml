@@ -2,30 +2,34 @@ name: byte_819E626
 address: '0x0819E626'
 kind: data
 status: hypothesis
-summary: 'Proposed name: bgmTrackPhrase_819E626_819E626. A long music track body of note data that loops
-  back to itself through 0xB3 subroutine calls.'
+summary: 'Proposed name: bgmTrackPhrase_819E626_819E626. A long music track body of note data that loops back to
+  itself through 0xB3 subroutine calls.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Two 0xB3 calls with a .word pointer to byte_819E626 appear inside byte_819E626 itself, so it
-    calls its own start, which suggests a repeating section of a track.
+  detail: Two 0xB3 calls with a .word pointer to byte_819E626 appear inside byte_819E626 itself, so it calls its
+    own start, which suggests a repeating section of a track.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819E626|bgmTrackPhrase_819E626_819E626'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819E626|bgmTrackPhrase_819E626_819E626' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat37.s; referenced from byte_819E626; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The roughly 766 bytes are note and duration bytes in the same style as the other music blocks
-    in this file, with 0xB4 and 0xE6 opcodes mixed in.
+  detail: The roughly 766 bytes are note and duration bytes in the same style as the other music blocks in this
+    file, with 0xB4 and 0xE6 opcodes mixed in.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_819E626|bgmTrackPhrase_819E626_819E626)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_819E626:: / .byte 0xD5, 0x24, 0x50, 0xD5, 0x2E, 0x48, 0x8C,
-    0x24, 0x50 / .byte 0xD2, 0x2A, 0x48, 0x86, 0x2A, 0x34, 0x86, 0x2A, 0x3C / .byte 0x8C, 0xD5, 0x27,
-    0x48, 0xD2, 0x2A, 0x86, 0x2A, 0x34 / .byte 0x86, 0xD5, 0x24, 0x50, 0xD5, 0x2E, 0x48, 0x86, 0x24'
+  result: 'definition and first lines: byte_819E626:: / .byte 0xD5, 0x24, 0x50, 0xD5, 0x2E, 0x48, 0x8C, 0x24, 0x50
+    / .byte 0xD2, 0x2A, 0x48, 0x86, 0x2A, 0x34, 0x86, 0x2A, 0x3C / .byte 0x8C, 0xD5, 0x27, 0x48, 0xD2, 0x2A, 0x86,
+    0x2A, 0x34 / .byte 0x86, 0xD5, 0x24, 0x50, 0xD5, 0x2E, 0x48, 0x86, 0x24'
 open_questions:
-- Whether this is a single track or one section of a larger track, and what the 0xE6 and 0xE7 opcodes
-  do.
+- Whether this is a single track or one section of a larger track, and what the 0xE6 and 0xE7 opcodes do.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

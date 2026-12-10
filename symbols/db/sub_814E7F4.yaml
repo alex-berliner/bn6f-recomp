@@ -2,8 +2,8 @@ name: sub_814E7F4
 address: '0x0814E7F4'
 kind: function
 status: confirmed
-summary: 'Proposed name: audio_interpSample_814E7F4. Interpolates between two adjacent decoded audio samples,
-  blends by an 8-bit fraction, and scales by the caller struct''s amplitude field.'
+summary: 'Proposed name: audio_interpSample_814E7F4. Interpolates between two adjacent decoded audio samples, blends
+  by an 8-bit fraction, and scales by the caller struct''s amplitude field.'
 interface: u32 audio_interpSample_814E7F4(SampleStruct *struct_ptr /*r0*/, u8 sample_index /*r1*/, u8 blend_factor
   /*r2*/) /*->r0 = scaled value, r12 = struct_ptr*/
 details: "The function receives a pointer to a sample-playback struct (r0, kept in r12),\na sample-table index byte\
@@ -54,17 +54,16 @@ evidence:
   reproduce: grep -l '^0814e7f4 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers MPlayMain and ply_note are music player sequencer routines, which fits a sample
-    playback helper.
+  detail: Its callers MPlayMain and ply_note are music player sequencer routines, which fits a sample playback helper.
   refs:
   - cport/src/game/libs.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E7F4|audio_interpSample_814E7F4' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E7F4|audio_interpSample_814E7F4' bn6f | grep -v
+    '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It clamps an index to 0xB2, decodes two adjacent sample bytes from tables, blends them with
-    umul3232H32, then multiplies by the struct amplitude at offset 4.
+  detail: It clamps an index to 0xB2, decodes two adjacent sample bytes from tables, blends them with umul3232H32,
+    then multiplies by the struct amplitude at offset 4.
   refs:
   - cport/src/game/libs.c
 changes:
@@ -75,6 +74,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/libs.c
 coverage:

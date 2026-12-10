@@ -6676,7 +6676,7 @@ static void check_beast_sp_trigger(u32 toolkit)
     /* 10. Launch the Beast-area cutscene. */
     call_battle_getEnemyIndexFromMapGroup_8142080_result final_grp
         = call_battle_getEnemyIndexFromMapGroup_8142080();
-    call_StartCutscene(A_byte_8089DD8, final_grp.r0);
+    call_StartCutscene(A_beastSpTriggerCutscene_8089DD8, final_grp.r0);
 }
 
 /* battle_checkBeastSpTrigger_80A7BC0(r5 = trigger, r10 = toolkit, lr)
@@ -12755,7 +12755,7 @@ static EncounterResult try_encounter(u32 toolkit, u32 entry_r2) {
     u32 step_bucket = step_acc >> 6;
     if (step_bucket >= 0x11)
         step_bucket = 0x10;
-    u8 threshold = LD8(A_byte_8020C5C + (step_bucket << 3) + effective_class);
+    u8 threshold = LD8(A_overworldEncounterThresholdTable_8020C5C + (step_bucket << 3) + effective_class);
 
     /* Roll 0..31; the encounter fails if the roll meets the threshold. */
     u32 rng = call_GetRNG().r0;

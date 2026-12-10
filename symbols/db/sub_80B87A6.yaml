@@ -2,8 +2,8 @@ name: sub_80B87A6
 address: '0x080B87A6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_setPhaseToEight_80B87A6. Writes the constant 8 into offset +0x8
-  of the object/struct passed in r0 (a state or ID field reset to 8).'
+summary: 'Proposed name: battleObject_setPhaseToEight_80B87A6. Writes the constant 8 into offset +0x8 of the object/struct
+  passed in r0 (a state or ID field reset to 8).'
 interface: void sub_80B87A6(u32 *obj) /* r0 = object pointer; returns value 8 in r1; sets N/Z flags from 8 */
 details: 'Three-instruction setter: stores the immediate value 8 at [r0,#0x8] of the structure addressed by r0,
   leaves that same value in r1, and returns via mov pc, lr without touching any other registers. Because the value
@@ -49,18 +49,18 @@ evidence:
   reproduce: grep -l '^080b87a6 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function is a three-instruction setter that writes the immediate 8 to [r0,#0x8] and returns
-    the same value in r1.
+  detail: The function is a three-instruction setter that writes the immediate 8 to [r0,#0x8] and returns the same
+    value in r1.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_objectUpdatePhaseThenExtraVars_81159C4 checks whether the object ended at phase 8 with
-    extra vars pending, which suggests this write sets that phase value.
+  detail: battle_objectUpdatePhaseThenExtraVars_81159C4 checks whether the object ended at phase 8 with extra vars
+    pending, which suggests this write sets that phase value.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B87A6|battleObject_setPhaseToEight_80B87A6'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B87A6|battleObject_setPhaseToEight_80B87A6' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-20'
@@ -70,6 +70,10 @@ changes:
 - date: '2026-10-20'
   what: doc comment (symdb block) at the definition
   where: bn6f fd28ecf3
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:

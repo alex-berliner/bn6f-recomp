@@ -2,29 +2,34 @@ name: byte_80B62E3
 address: '0x080B62E2'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleCentralAreaCmdBlock_80B62E3. Central Area battle data block, reached through
-  a pointer tail in the Central Area record table, that sits just before the terminate state table.'
+summary: 'Proposed name: battleCentralAreaCmdBlock_80B62E3. Central Area battle data block, reached through a pointer
+  tail in the Central Area record table, that sits just before the terminate state table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B5E50 stores this block's address as a .word after a 0x30 style record, so it is the
-    payload of one Central Area entry.
+  detail: byte_80B5E50 stores this block's address as a .word after a 0x30 style record, so it is the payload of
+    one Central Area entry.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B62E3|battleCentralAreaCmdBlock_80B62E3'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B62E3|battleCentralAreaCmdBlock_80B62E3' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B5E50; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It is longer than the other blocks and ends with an extra 0x20 0x26 0x1C group before 0xF0,
-    so its command set is not the same as the blocks before it.
+  detail: It is longer than the other blocks and ends with an extra 0x20 0x26 0x1C group before 0xF0, so its command
+    set is not the same as the blocks before it.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B62E3|battleCentralAreaCmdBlock_80B62E3)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B62E3:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x55, 0x0,
-    0x11, 0x15 / .byte 0x0, 0x11, 0x36, 0x55, 0x0, 0x20, 0x26, 0x1C, 0x0, 0xF / // symdb: Proposed name:
-    battleTerminateStateTable_80B62F8.  / // symdb: hypothesis; evidence and how to reproduce it: reco'
+  result: 'definition and first lines: byte_80B62E3:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x55, 0x0, 0x11,
+    0x15 / .byte 0x0, 0x11, 0x36, 0x55, 0x0, 0x20, 0x26, 0x1C, 0x0, 0xF / // symdb: Proposed name: battleTerminateStateTable_80B62F8.  /
+    // symdb: hypothesis; evidence and how to reproduce it: reco'
 open_questions:
 - The meaning of the extra 0x20 group and the exact owner entry are not shown in the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,9 +2,9 @@ name: sub_80C5D84
 address: '0x080C5D84'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_destroyAndSpawnPanelHit_80C5D84. On battle-object destruction, spawns
-  a sword-flavor (Param1==1) or wind-flavor (Param1==2) panel-area hit using the object''s panel/element/damage
-  fields, then sets state to destroy.'
+summary: 'Proposed name: battleObject_destroyAndSpawnPanelHit_80C5D84. On battle-object destruction, spawns a sword-flavor
+  (Param1==1) or wind-flavor (Param1==2) panel-area hit using the object''s panel/element/damage fields, then sets
+  state to destroy.'
 interface: "void sub_80C5D84(void);\n    // inputs:  r4, r5 (oBattleObject*), lr\n    // outputs: r1, r5\n    //\
   \ clobbers: NZ CV, r0, r2, r3, r4, r6, lr\n"
 details: "Clears the object's collision region via object_clearCollisionRegion().\nBranches on oBattleObject_Param1:\n\
@@ -20,9 +20,9 @@ evidence:
     action 2) CurAction 4: the bomb landed on a valid solid panel and its collision hit nothing (battle_processCollisionEvent_80C5C40
     checks FlagsFromCollision first). Param1 is the low byte of AIAttackVars AttackBoost2, the chip''s attack_param_1:
     EnergBom (0x37) and MegEnBom (0x38) have 2, so a miss spawns T3 0x11 (object_spawnType17PanelHit, t3_0x11_80C67F8,
-    sub_80C681C, battle_updateTimedCollisionSpawner: 4 functions). Param1 1 (object_spawnType3PanelHit, T3 0xA) needs a
-    family-18 chip of subfamily 0, 2, 4, 5, 0xA, 0xB or 0xF with attack_param_1 1; none has (MiniBomb 0, BlkBomb 0,
-    BugBomb 0, BigBomb 3), so that branch stays open (enemy AIs that throw were not checked).'
+    sub_80C681C, battle_updateTimedCollisionSpawner: 4 functions). Param1 1 (object_spawnType3PanelHit, T3 0xA)
+    needs a family-18 chip of subfamily 0, 2, 4, 5, 0xA, 0xB or 0xF with attack_param_1 1; none has (MiniBomb 0,
+    BlkBomb 0, BugBomb 0, BigBomb 3), so that branch stays open (enemy AIs that throw were not checked).'
   refs:
   - bn6f/asm/asm31.s (off_80C5C94, ai_tieredAttackStep, off_80EB6F8)
   - tools/traces/scenarios/scn_w4b_r9_bomb.toml
@@ -63,8 +63,8 @@ evidence:
   reproduce: grep -l '^080c5d84 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_processCollisionEvent_80C5C40 handles collision hits and destroys the object when needed,
-    and this function is the destruction path that it refers to.
+  detail: battle_processCollisionEvent_80C5C40 handles collision hits and destroys the object when needed, and this
+    function is the destruction path that it refers to.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5D84|battleObject_destroyAndSpawnPanelHit_80C5D84'
@@ -72,16 +72,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The function calls object_clearCollisionRegion first, then branches on oBattleObject_Param1:
-    value 1 calls object_spawnType3PanelHit and value 2 calls object_spawnType17PanelHit, both fed with
-    the panel X/Y, element and damage fields of the object. It finishes by writing CUR_STATE_DESTROY into
-    the object''s state field.'
+  detail: 'The function calls object_clearCollisionRegion first, then branches on oBattleObject_Param1: value 1
+    calls object_spawnType3PanelHit and value 2 calls object_spawnType17PanelHit, both fed with the panel X/Y, element
+    and damage fields of the object. It finishes by writing CUR_STATE_DESTROY into the object''s state field.'
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee names object_spawnType3PanelHit and object_spawnType17PanelHit describe panel-area
-    hit spawners, which matches the sword and wind hit flavors selected by Param1.
+  detail: The callee names object_spawnType3PanelHit and object_spawnType17PanelHit describe panel-area hit spawners,
+    which matches the sword and wind hit flavors selected by Param1.
   refs:
   - cport/src/game/asm31.c
 changes:
@@ -92,6 +91,10 @@ changes:
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:

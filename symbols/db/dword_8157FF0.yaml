@@ -2,29 +2,32 @@ name: dword_8157FF0
 address: '0x08157FF0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEffectSpriteDescriptor_8157FF0. 12-byte descriptor with one graphics pointer
-  and a 0x2B value, used in the same effect sprite list.'
+summary: 'Proposed name: battleEffectSpriteDescriptor_8157FF0. 12-byte descriptor with one graphics pointer and
+  a 0x2B value, used in the same effect sprite list.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8156631 uses this label as its first entry, and dword_81BC9E8 places it after a 0x800001
-    header, which matches the other sprite descriptors.
+  detail: byte_8156631 uses this label as its first entry, and dword_81BC9E8 places it after a 0x800001 header,
+    which matches the other sprite descriptors.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157FF0|battleEffectSpriteDescriptor_8157FF0'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156631, dword_81BC9E8; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157FF0|battleEffectSpriteDescriptor_8157FF0' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156631, dword_81BC9E8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It holds a single graphics pointer (byte_81705C0) with 0xFF00FF and a 0x2B value, a shorter
-    variant of the descriptor pattern.
+  detail: It holds a single graphics pointer (byte_81705C0) with 0xFF00FF and a 0x2B value, a shorter variant of
+    the descriptor pattern.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157FF0|battleEffectSpriteDescriptor_8157FF0)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157FF0:: / .word 0x3C00 / .word byte_81705C0 / .word 0xFF002B
-    / dword_8157FFC::'
+  result: 'definition and first lines: dword_8157FF0:: / .word 0x3C00 / .word byte_81705C0 / .word 0xFF002B / dword_8157FFC::'
 open_questions:
 - Whether 0x2B is a size, an index, or a frame count.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

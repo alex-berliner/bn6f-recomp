@@ -2,9 +2,9 @@ name: sub_80C5E00
 address: '0x080C5E00'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_placeOnPanelAndSetupCollision_80C5E00. Battle object spawn initializer:
-  places the object from its panels, seeds its Timer from Param2, builds collision data, and enters the
-  running/update phase.'
+summary: 'Proposed name: battleObject_placeOnPanelAndSetupCollision_80C5E00. Battle object spawn initializer: places
+  the object from its panels, seeds its Timer from Param2, builds collision data, and enters the running/update
+  phase.'
 interface: void sub_80C5E00(struct BattleObject *r5 /* battleObject */, void *r8 /* unknown owner? */, void *r10
   /* unknown owner? */)
 details: 'Standard battle-object spawn pipeline used by one of the battle action states (likely init/state-handler
@@ -57,16 +57,16 @@ evidence:
   reproduce: grep -l '^080c5e00 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls object_setCoordinatesFromPanels, copies Param2 into the timer field, then
-    calls object_createCollisionData. If that returns nothing it calls object_freeMemory and exits. Otherwise
-    it calls object_setupCollisionData with a mode derived from Param3, object_setCollisionHitEffect,
-    object_clearCollisionRegion and object_presentCollisionData, then writes CUR_STATE_UPDATE.
+  detail: The function calls object_setCoordinatesFromPanels, copies Param2 into the timer field, then calls object_createCollisionData.
+    If that returns nothing it calls object_freeMemory and exits. Otherwise it calls object_setupCollisionData with
+    a mode derived from Param3, object_setCollisionHitEffect, object_clearCollisionRegion and object_presentCollisionData,
+    then writes CUR_STATE_UPDATE.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: t3_0x9_80C5DDC is a per-frame state handler dispatcher, so this function is one of the state
-    entries that such a dispatcher runs for a battle object.
+  detail: t3_0x9_80C5DDC is a per-frame state handler dispatcher, so this function is one of the state entries that
+    such a dispatcher runs for a battle object.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5E00|battleObject_placeOnPanelAndSetupCollision_80C5E00'
@@ -74,8 +74,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The existing entry describes this as the standard spawn pipeline for a battle object, which
-    fits the sequence of placement, collision setup and state change.
+  detail: The existing entry describes this as the standard spawn pipeline for a battle object, which fits the sequence
+    of placement, collision setup and state change.
   refs:
   - cport/src/game/asm31.c
 changes:
@@ -86,6 +86,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:

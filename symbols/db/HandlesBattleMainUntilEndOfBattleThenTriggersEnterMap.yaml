@@ -2,21 +2,20 @@ name: HandlesBattleMainUntilEndOfBattleThenTriggersEnterMap
 address: '0x08005360'
 kind: function
 status: probable
-summary: Runs one battle tick each frame. When the battle tick reports the battle has ended, it sets the
-  game state subsystem index to 0 so the next subsystem to run is the one that enters a map.
+summary: Runs one battle tick each frame. When the battle tick reports the battle has ended, it sets the game state
+  subsystem index to 0 so the next subsystem to run is the one that enters a map.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code calls battle_main_8007800 and returns early if the result is not zero (battle still
-    going). Otherwise it stores 0 into the game state subsystem index. The inline comment says this triggers
-    EnterMap through cbGameState_80050EC.
+  detail: The code calls battle_main_8007800 and returns early if the result is not zero (battle still going). Otherwise
+    it stores 0 into the game state subsystem index. The inline comment says this triggers EnterMap through cbGameState_80050EC.
   refs:
   - cport/src/game/asm00_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is cbGameState_80050EC, the top-level game state tick that runs whichever subsystem
-    handler the index selects. Writing 0 to that index therefore changes which handler runs on the next
-    frame, which matches the comment.
+  detail: The only caller is cbGameState_80050EC, the top-level game state tick that runs whichever subsystem handler
+    the index selects. Writing 0 to that index therefore changes which handler runs on the next frame, which matches
+    the comment.
   refs:
   - cport/src/game/asm00_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HandlesBattleMainUntilEndOfBattleThenTriggersEnterMap'
@@ -24,7 +23,12 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
 readable_c: cport/src/game/asm00_1.c
 open_questions:
-- Whether subsystem index 0 is really the EnterMap handler; this rests on the inline comment and is not
-  checked against the jump table here.
+- Whether subsystem index 0 is really the EnterMap handler; this rests on the inline comment and is not checked
+  against the jump table here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

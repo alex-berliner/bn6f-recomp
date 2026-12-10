@@ -54,8 +54,8 @@ evidence:
   reproduce: grep -l '^080a5494 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The body is push {lr}, bl sprite_update, pop {pc} with no register changes, so it only tail-forwards
-    to sprite_update.
+  detail: The body is push {lr}, bl sprite_update, pop {pc} with no register changes, so it only tail-forwards to
+    sprite_update.
   refs:
   - cport/src/game/asm29.c
 - method: caller-analysis
@@ -64,8 +64,8 @@ evidence:
     dispatches per-mode object handlers. Both fit a per-frame sprite update step.
   refs:
   - cport/src/game/asm29.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5494|sprite_runUpdateTrampoline_80A5494'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5494|sprite_runUpdateTrampoline_80A5494' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
 changes:
 - date: '2026-10-11'
@@ -75,6 +75,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm29.c
 coverage:

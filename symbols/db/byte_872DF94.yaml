@@ -2,31 +2,35 @@ name: byte_872DF94
 address: '0x0872DF94'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battlePwrAtkEffectTiles_872DF94. Tile graphics frame in 4bpp pixel data, one
-  of a series of blocks that the power attack press AI sequence references.'
+summary: 'Proposed name: battlePwrAtkEffectTiles_872DF94. Tile graphics frame in 4bpp pixel data, one of a series
+  of blocks that the power attack press AI sequence references.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_ai_tickPwrAtkPresses_801CC94 lists this label in a pointer table together with dword_872E094
-    through dword_872E594, so it belongs to one ordered run of tile blocks.
+  detail: battle_ai_tickPwrAtkPresses_801CC94 lists this label in a pointer table together with dword_872E094 through
+    dword_872E594, so it belongs to one ordered run of tile blocks.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872DF94|battlePwrAtkEffectTiles_872DF94'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872DF94|battlePwrAtkEffectTiles_872DF94' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s; referenced from battle_ai_tickPwrAtkPresses_801CC94;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are packed 4bpp pixel rows with mixed palette indices, which looks like 256 bytes
-    of tile graphics.
+  detail: The bytes are packed 4bpp pixel rows with mixed palette indices, which looks like 256 bytes of tile graphics.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_872DF94|battlePwrAtkEffectTiles_872DF94)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_872DF94:: / .byte 0x0, 0x11, 0x11, 0x11, 0x0, 0x11, 0xD3,
-    0xBD, 0x0, 0x1 / .byte 0xDD, 0xDD, 0x0, 0x11, 0xD3, 0xDD, 0x0, 0x31, 0xD1, 0x / .byte 0x0, 0xD1, 0xD1,
-    0xDD, 0x0, 0xD1, 0x31, 0xDD, 0x0, 0xD / .byte 0x13, 0xDD, 0x11, 0x11, 0x11, 0x11, 0x46, 0x77, 0x77, '
+  result: 'definition and first lines: byte_872DF94:: / .byte 0x0, 0x11, 0x11, 0x11, 0x0, 0x11, 0xD3, 0xBD, 0x0,
+    0x1 / .byte 0xDD, 0xDD, 0x0, 0x11, 0xD3, 0xDD, 0x0, 0x31, 0xD1, 0x / .byte 0x0, 0xD1, 0xD1, 0xDD, 0x0, 0xD1,
+    0x31, 0xDD, 0x0, 0xD / .byte 0x13, 0xDD, 0x11, 0x11, 0x11, 0x11, 0x46, 0x77, 0x77, '
 open_questions:
-- The effect this sequence depicts is not confirmed by the context; the name rests only on the AI tick
-  that uses it.
+- The effect this sequence depicts is not confirmed by the context; the name rests only on the AI tick that uses
+  it.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

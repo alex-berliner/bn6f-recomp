@@ -2,35 +2,39 @@ name: sub_802DD4A
 address: '0x0802DD4A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_checkUnk48FlagSet_802DD4A. Returns whether the AI data entry''s unk0x48 flag
-  bit 0x2000 is set for a given AI index, and 0 for index 0.'
+summary: 'Proposed name: ai_checkUnk48FlagSet_802DD4A. Returns whether the AI data entry''s unk0x48 flag bit 0x2000
+  is set for a given AI index, and 0 for index 0.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 07c94114; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 07c94114; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: git log -1 --format=%h -S'Next sub_802DD4A(' -- cport/src/game
   result: 07c94114
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function returns 0 when the index is 0. Otherwise it calls GetAIDataUnk0x48Flag, tests the
-    result against 0x2000, and returns 1 or 0. Its whole purpose is that bit test.
+  detail: The function returns 0 when the index is 0. Otherwise it calls GetAIDataUnk0x48Flag, tests the result
+    against 0x2000, and returns 1 or 0. Its whole purpose is that bit test.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller, sub_802D6C4, ticks a two-slot state machine. The flag test is therefore
-    likely a condition check inside that state machine, but the caller does not say what the flag means
-    in game terms.
+  detail: Its only listed caller, sub_802D6C4, ticks a two-slot state machine. The flag test is therefore likely
+    a condition check inside that state machine, but the caller does not say what the flag means in game terms.
   refs:
   - cport/src/game/asm03_0_80299B6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802DD4A|ai_checkUnk48FlagSet_802DD4A' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802DD4A|ai_checkUnk48FlagSet_802DD4A' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
 readable_c: cport/src/game/asm03_0_80299B6.c
 open_questions:
 - What the unk0x48 flag bit 0x2000 means in game terms, and what the AI index refers to.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

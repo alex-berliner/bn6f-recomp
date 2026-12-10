@@ -2,32 +2,35 @@ name: byte_81AF300
 address: '0x081AF300'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEffectSpriteData_81AF300. Block of effect graphics or sprite data that
-  a battle effect table points to, along with two other data blocks.'
+summary: 'Proposed name: battleEffectSpriteData_81AF300. Block of effect graphics or sprite data that a battle effect
+  table points to, along with two other data blocks.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81569A5 uses this label twice, each time as the middle pointer of a three-pointer entry
-    with an 8-byte parameter block between pointers. That layout looks like a table of effect or animation
-    entries that each load several data blobs.
+  detail: byte_81569A5 uses this label twice, each time as the middle pointer of a three-pointer entry with an 8-byte
+    parameter block between pointers. That layout looks like a table of effect or animation entries that each load
+    several data blobs.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81AF300|battleEffectSpriteData_81AF300'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81AF300|battleEffectSpriteData_81AF300' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81569A5; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The contents are dense, high-entropy bytes with no obvious text or structure, which fits compressed
-    graphics or sprite data rather than code.
+  detail: The contents are dense, high-entropy bytes with no obvious text or structure, which fits compressed graphics
+    or sprite data rather than code.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81AF300|battleEffectSpriteData_81AF300)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81AF300:: / .byte 0x0, 0x0, 0x0, 0x40, 0xAC, 0x9F, 0x6D, 0x0,
-    0xBF, 0x0, / .byte 0xC6, 0xA, 0x0, 0x0, 0x23, 0x38, 0xF, 0x9, 0xF0, 0xB3, / .byte 0x39, 0x12, 0x3A,
-    0x77, 0x55, 0xE7, 0x85, 0x8F, 0xC2,  / .byte 0xD, 0xEB, 0xB0, 0xC3, 0x46, 0x7F, 0x7F, 0x56, 0xF2,
-    0'
+  result: 'definition and first lines: byte_81AF300:: / .byte 0x0, 0x0, 0x0, 0x40, 0xAC, 0x9F, 0x6D, 0x0, 0xBF,
+    0x0, / .byte 0xC6, 0xA, 0x0, 0x0, 0x23, 0x38, 0xF, 0x9, 0xF0, 0xB3, / .byte 0x39, 0x12, 0x3A, 0x77, 0x55, 0xE7,
+    0x85, 0x8F, 0xC2,  / .byte 0xD, 0xEB, 0xB0, 0xC3, 0x46, 0x7F, 0x7F, 0x56, 0xF2, 0'
 open_questions:
-- Which effect or sprite set this is, and whether the bytes are compressed tiles, sprite frames or animation
-  data.
+- Which effect or sprite set this is, and whether the bytes are compressed tiles, sprite frames or animation data.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,31 +2,34 @@ name: byte_8156F1C
 address: '0x08156F1C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteSetupCommandList_8156F1C. 24-byte block of two short command entries ending
-  in 0x0F, similar to the other setup command list but with 0x17 operands.'
+summary: 'Proposed name: spriteSetupCommandList_8156F1C. 24-byte block of two short command entries ending in 0x0F,
+  similar to the other setup command list but with 0x17 operands.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: Same two 12-byte entry layout as byte_8156EE0, starting with 0x09 0x3C and ending with 0x0F,
-    with 0x17 in the operand position.
+  detail: Same two 12-byte entry layout as byte_8156EE0, starting with 0x09 0x3C and ending with 0x0F, with 0x17
+    in the operand position.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8156F1C|spriteSetupCommandList_8156F1C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8156F1C:: / .byte 0x9, 0x3C, 0x0, 0x17, 0x2, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x17, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_8156F34:: / .byte 0x9,
-    0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF'
+  result: 'definition and first lines: byte_8156F1C:: / .byte 0x9, 0x3C, 0x0, 0x17, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x17, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_8156F34:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0xF'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists it in the same run of records, and dword_81B884C reads it after a 0x800001
-    style header word (0xC00001 here).
+  detail: byte_8155E8D lists it in the same run of records, and dword_81B884C reads it after a 0x800001 style header
+    word (0xC00001 here).
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156F1C|spriteSetupCommandList_8156F1C'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B884C; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156F1C|spriteSetupCommandList_8156F1C' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B884C; line 1 is the definition'
 open_questions:
-- The meaning of the 0x17 operand and of the header word difference (0xC00001 versus 0x800001) is not
-  shown.
+- The meaning of the 0x17 operand and of the header word difference (0xC00001 versus 0x800001) is not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

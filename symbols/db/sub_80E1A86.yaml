@@ -2,8 +2,8 @@ name: sub_80E1A86
 address: '0x080E1A86'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_notifySpawnerIfPresent_80E1A86. Sets an object''s field at offset 8 to
-  value 8 if the object pointer is non-NULL.'
+summary: 'Proposed name: battle_notifySpawnerIfPresent_80E1A86. Sets an object''s field at offset 8 to value 8 if
+  the object pointer is non-NULL.'
 interface: void sub_80E1A86(void *r0_obj); // returns 8 in r1, clobbers nz; r0 unchanged
 details: 'Guarded setter: when r0 is non-NULL, writes the constant 8 (held in r1) to
 
@@ -56,18 +56,18 @@ evidence:
   reproduce: grep -l '^080e1a86 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_countdownNotifySourceAndDestroy flags its source object with field 8 set to 8 before
-    destroying itself, and battle_objectTimerDestroyTick and battle_objectTimerExpire signal the object
-    they were spawned from in the same way.
+  detail: battle_countdownNotifySourceAndDestroy flags its source object with field 8 set to 8 before destroying
+    itself, and battle_objectTimerDestroyTick and battle_objectTimerExpire signal the object they were spawned from
+    in the same way.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1A86|battle_notifySpawnerIfPresent_80E1A86'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1A86|battle_notifySpawnerIfPresent_80E1A86' bn6f
+    | grep -v '// symdb:'
   result: '11 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function does nothing when the pointer is zero, otherwise it stores 8 at offset 8 of the
-    object, which is a one-field flag write.
+  detail: The function does nothing when the pointer is zero, otherwise it stores 8 at offset 8 of the object, which
+    is a one-field flag write.
   refs:
   - cport/src/game/asm31_80E0F02.c
 changes:
@@ -78,6 +78,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80E0F02.c
 coverage:

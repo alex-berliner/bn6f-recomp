@@ -6,21 +6,26 @@ summary: Gives a battle object the AirShoe flag, so it can stand over holes.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads the OBJECT_FLAGS_AIRSHOE constant into r0, calls object_setFlag1 with the battle object
-    in r5, and returns. The wrapper comment says the flag lets the object stand over holes.
+  detail: It loads the OBJECT_FLAGS_AIRSHOE constant into r0, calls object_setFlag1 with the battle object in r5,
+    and returns. The wrapper comment says the flag lets the object stand over holes.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8014536 refers to it and reads navi stat byte 0x2C to choose an AI handler. The air shoe
-    is also a navi stat field (oNaviStats_AirShoes), which matches the flag name.
+  detail: sub_8014536 refers to it and reads navi stat byte 0x2C to choose an AI handler. The air shoe is also a
+    navi stat field (oNaviStats_AirShoes), which matches the flag name.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SetObjectAirshoeFlag' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 readable_c: cport/src/game/asm00_2_8012BA2.c
 open_questions:
-- It is not shown whether sub_8014536 always calls this function when the air shoe stat is set, or only
-  in certain transformation cases.
+- It is not shown whether sub_8014536 always calls this function when the air shoe stat is set, or only in certain
+  transformation cases.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

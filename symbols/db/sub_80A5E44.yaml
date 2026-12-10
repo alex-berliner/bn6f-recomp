@@ -2,8 +2,8 @@ name: sub_80A5E44
 address: '0x080A5E44'
 kind: function
 status: probable
-summary: 'Proposed name: owPlayer_faceTowardTargetObject_80A5E44. Turns the overworld player''s facing
-  direction and animation toward the position of the object passed in r5.'
+summary: 'Proposed name: owPlayer_faceTowardTargetObject_80A5E44. Turns the overworld player''s facing direction
+  and animation toward the position of the object passed in r5.'
 interface: (r5 = target object with X at +0xC and Y at +0x10) -> r0 = undefined; r4 clobbered; sets player animation
   via eStruct200ace0 and player facing direction
 details: Loads the player's overworld X/Y via ReadOWPlayerObjectCoords, subtracts them from the r5 object's X (+0xC)
@@ -33,8 +33,8 @@ evidence:
     proposal broke the naming style)'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its caller battle_aiBeastSPageStep_80A5C9C is a Beast SP text-page step, which fits the player
-    turning toward an object during a scripted page.
+  detail: Its caller battle_aiBeastSPageStep_80A5C9C is a Beast SP text-page step, which fits the player turning
+    toward an object during a scripted page.
   refs:
   - cport/src/game/asm29.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5E44|owPlayer_faceTowardTargetObject_80A5E44'
@@ -42,9 +42,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It gets the player position with ReadOWPlayerObjectCoords, subtracts it from the target X and
-    Y at +0xC and +0x10, and reduces the vector to an octant. It returns early on octant 0. Otherwise
-    it sets the animation and calls SetOWPlayerFacingDirection through the octant-indexed tables.
+  detail: It gets the player position with ReadOWPlayerObjectCoords, subtracts it from the target X and Y at +0xC
+    and +0x10, and reduces the vector to an octant. It returns early on octant 0. Otherwise it sets the animation
+    and calls SetOWPlayerFacingDirection through the octant-indexed tables.
   refs:
   - cport/src/game/asm29.c
 coverage:
@@ -58,4 +58,8 @@ changes:
 - date: '2026-10-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 960a2fd2
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py

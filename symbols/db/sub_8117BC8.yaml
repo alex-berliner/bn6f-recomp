@@ -2,8 +2,8 @@ name: sub_8117BC8
 address: '0x08117BC8'
 kind: function
 status: confirmed
-summary: 'Proposed name: object_dispatchStateHandlerByByte8_8117BC8. Thumb trampoline that jumps to one
-  of three handlers chosen by the byte at r5+8.'
+summary: 'Proposed name: object_dispatchStateHandlerByByte8_8117BC8. Thumb trampoline that jumps to one of three
+  handlers chosen by the byte at r5+8.'
 interface: 'void sub_8117BC8(struct HandlerObj *r5); /* returns: r2 r3 r5 r10 r11 */'
 details: 'Loads the dispatch table base from off_8117BD8, indexes it by the unsigned byte at
 
@@ -56,15 +56,15 @@ evidence:
   reproduce: grep -l '^08117bc8 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads a dispatch table, indexes it with the unsigned byte at r5+8, and calls the
-    selected address with lr set so that pop {pc} returns to the original caller. It is a pure dispatcher
-    with no work of its own.
+  detail: The routine loads a dispatch table, indexes it with the unsigned byte at r5+8, and calls the selected
+    address with lr set so that pop {pc} returns to the original caller. It is a pure dispatcher with no work of
+    its own.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8046450 dispatches an entity to its per-state handler through a table indexed by a state
-    byte, which matches this pattern of table dispatch on an object field.
+  detail: sub_8046450 dispatches an entity to its per-state handler through a table indexed by a state byte, which
+    matches this pattern of table dispatch on an object field.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117BC8|object_dispatchStateHandlerByByte8_8117BC8'
@@ -78,6 +78,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:

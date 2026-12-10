@@ -2,19 +2,18 @@ name: byte_8157774
 address: '0x08157774'
 kind: data
 status: hypothesis
-summary: 'Proposed name: frameTimedEntryPairData_8157774. 24-byte block with two timed entries, each starting
-  with 0x9, 0x3C and ending in a 0xF marker, part of the same sequence list.'
+summary: 'Proposed name: frameTimedEntryPairData_8157774. 24-byte block with two timed entries, each starting with
+  0x9, 0x3C and ending in a 0xF marker, part of the same sequence list.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81BA6FC uses this label as its data pointer with the 0x800001 header. It is the last listed
-    node of this group in byte_8155E8D.
+  detail: dword_81BA6FC uses this label as its data pointer with the 0x800001 header. It is the last listed node
+    of this group in byte_8155E8D.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157774|frameTimedEntryPairData_8157774'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA6FC; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157774|frameTimedEntryPairData_8157774' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA6FC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The two halves each start with 0x9, 0x3C and end with 0xF, 0x0, the same paired layout as byte_8157744
@@ -22,10 +21,15 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157774|frameTimedEntryPairData_8157774)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157774:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x1, 0x0, 0xF / .byte 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_815778C:: / .byte 0xC, 0x3C,
-    0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF'
+  result: 'definition and first lines: byte_8157774:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x1, 0x0,
+    0xF / .byte 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_815778C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0xF'
 open_questions:
 - The difference between the 0x9 and 0xC prefixes is not explained by the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

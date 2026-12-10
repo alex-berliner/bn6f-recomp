@@ -2,8 +2,8 @@ name: dword_812CD84
 address: '0x0812CD84'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEmptyIdFedb_812CD84. Word constant 0xFEDB used as an empty or unset ID
-  marker, compared against a struct halfword at offset 0xA.'
+summary: 'Proposed name: battleEmptyIdFedb_812CD84. Word constant 0xFEDB used as an empty or unset ID marker, compared
+  against a struct halfword at offset 0xA.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
@@ -11,18 +11,22 @@ evidence:
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -A8 -E '^(dword_812CD84|battleEmptyIdFedb_812CD84)::' bn6f/data/dat33.s
-  result: 'definition and first lines: dword_812CD84:: / .word 0xFEDB / thumb_func_end sub_812CC44 /  /
-    thumb_local_start'
+  result: 'definition and first lines: dword_812CD84:: / .word 0xFEDB / thumb_func_end sub_812CC44 /  / thumb_local_start'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: loc_812CBBE compares the halfword at offset 0xA, both directly and after adding 0x10 to the
-    base pointer, against this constant and branches on each result.
+  detail: loc_812CBBE compares the halfword at offset 0xA, both directly and after adding 0x10 to the base pointer,
+    against this constant and branches on each result.
   refs:
   - bn6f/data/dat33.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812CD84|battleEmptyIdFedb_812CD84' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812CD84|battleEmptyIdFedb_812CD84' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s; referenced from loc_812CBBE; line 1 is the definition'
 open_questions:
 - The struct type is not identified in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

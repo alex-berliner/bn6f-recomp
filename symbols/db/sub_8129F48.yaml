@@ -2,8 +2,8 @@ name: sub_8129F48
 address: '0x08129F48'
 kind: function
 status: confirmed
-summary: 'Proposed name: eLink_initSessionForNewUse_8129F48. Initialize the e-Link subsystem for a new
-  use and hand off to the e-Link main routine.'
+summary: 'Proposed name: eLink_initSessionForNewUse_8129F48. Initialize the e-Link subsystem for a new use and hand
+  off to the e-Link main routine.'
 interface: void sub_8129F48(struct eLinkWork *r5);
 details: 'Entry point that prepares the e-Link (link cable / wireless) session. Runs
 
@@ -68,8 +68,8 @@ evidence:
   reproduce: grep -l '^08129f48 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It writes state+2 = 4, calls the reset routine eLinkState_ResetForNewUse_803DE88, sets transfer
-    parameters through sub_803DCE8 (0x10, 3, 2, 0), and registers a buffer tagged 0x42523545 through sub_803DCD8.
+  detail: It writes state+2 = 4, calls the reset routine eLinkState_ResetForNewUse_803DE88, sets transfer parameters
+    through sub_803DCE8 (0x10, 3, 2, 0), and registers a buffer tagged 0x42523545 through sub_803DCD8.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
@@ -78,8 +78,8 @@ evidence:
     sequence.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129F48|eLink_initSessionForNewUse_8129F48'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129F48|eLink_initSessionForNewUse_8129F48' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
@@ -89,6 +89,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

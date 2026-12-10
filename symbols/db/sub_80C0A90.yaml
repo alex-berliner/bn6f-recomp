@@ -2,44 +2,47 @@ name: sub_80C0A90
 address: '0x080C0A90'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_shootAtFrontPanel_80C0A90. Acts as a shooter object: on its first
-  frame it spawns an attack object and fires at the panel in front, then on later frames it counts timers
-  and fires again.'
+summary: 'Proposed name: battleObject_shootAtFrontPanel_80C0A90. Acts as a shooter object: on its first frame it
+  spawns an attack object and fires at the panel in front, then on later frames it counts timers and fires again.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp ea6a29c6; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp ea6a29c6; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C0A90(' -- cport/src/game
   result: ea6a29c6
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first frame (PhaseInitialized == 0) it calls spawn_t1_0x5_tempAttackObject_80B8E30, sets
-    flag 0x10 on the new object, sets Timer to 10 and Timer2 to 3, then calls object_getFrontDirection
-    and sub_80C0D98 with the front panel coordinates.
+  detail: On the first frame (PhaseInitialized == 0) it calls spawn_t1_0x5_tempAttackObject_80B8E30, sets flag 0x10
+    on the new object, sets Timer to 10 and Timer2 to 3, then calls object_getFrontDirection and sub_80C0D98 with
+    the front panel coordinates.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On later frames it cycles an animation counter, plays sound 0xBF on one frame, counts Timer
-    down, and fires at the front panel again each time Timer2 is reduced. When the shots run out it sets
-    the phase to 8.
+  detail: On later frames it cycles an animation counter, plays sound 0xBF on one frame, counts Timer down, and
+    fires at the front panel again each time Timer2 is reduced. When the shots run out it sets the phase to 8.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is reached only through the phase table in sub_80C0A4C, so it is one of the phase handlers
-    of a battle object.
+  detail: It is reached only through the phase table in sub_80C0A4C, so it is one of the phase handlers of a battle
+    object.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0A90|battleObject_shootAtFrontPanel_80C0A90'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0A90|battleObject_shootAtFrontPanel_80C0A90' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The exact game role of the spawned attack object and the meaning of the value 3 or 5 in Param1 are not
-  clear from this context.
+- The exact game role of the spawned attack object and the meaning of the value 3 or 5 in Param1 are not clear from
+  this context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

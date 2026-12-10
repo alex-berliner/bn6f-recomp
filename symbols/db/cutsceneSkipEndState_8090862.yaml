@@ -1,0 +1,41 @@
+name: cutsceneSkipEndState_8090862
+address: '0x08090862'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneSkipEndState_8090862. Final overworld state a cutscene jumps to when
+  it is skipped or after its fade, which sets the player position, a pet effect and event C09.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_80908A0 is the skip script pointer that sets chatbox flags and jumps here, and cutscenescript_80908A8
+    fades the screen and jumps here as well.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8090862|cutsceneSkipEndState_8090862'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_80908A8, dword_80908A0;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body fades the screen, despawns GFX animations, spawns overworld NPC objects, places the
+    player, sets event C09 and plays a pet effect.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -n -A8 -E '^(byte_8090862|cutsceneSkipEndState_8090862)::' bn6f/data/dat25.s
+  result: 'definition and first lines: byte_8090862:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
+open_questions:
+- The exact cutscene this belongs to is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_8090862 -> cutsceneSkipEndState_8090862
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8090862

@@ -1,0 +1,41 @@
+name: compMapBgDescriptorsCentralArea_8032E7C
+address: '0x08032E7C'
+kind: data
+status: probable
+summary: 'Proposed name: compMapBgDescriptorsCentralArea_8032E7C. Map background descriptors for the Central
+  Area maps, each giving tileset, palette and tilemap pointers.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_80329C4 stores this array with the comment CENTRAL_AREA_NUM_MAPS, followed by the SEASIDE_AREA
+    and GREEN_AREA lists, so it is the Central Area entry of a set of area lists.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8032E7C|compMapBgDescriptorsCentralArea_8032E7C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/SpritePointersList.s; referenced from off_80329C4; line 1 is
+    the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: All entries share the mapBgSharedTileset_85D4E48 tileset, which suggests the area maps reuse
+    one tileset and differ by palette and tilemap.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -n -A8 -E '^(off_8032E7C|compMapBgDescriptorsCentralArea_8032E7C)::' bn6f/data/SpritePointersList.s
+  result: 'definition and first lines: off_8032E7C:: // [MapBGDescriptor; CENTRAL_AREA_NUM_MAPS] / map_bg_descriptor_struct
+    [ / tileset_ptr: mapBgSharedTileset_85D4E48, / palette_ptr: off_85D895C, / tilemap_ptr: dword_85D8B00,'
+open_questions:
+- The context does not show the in-game names of the Central Area maps.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename off_8032E7C -> compMapBgDescriptorsCentralArea_8032E7C
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- off_8032E7C

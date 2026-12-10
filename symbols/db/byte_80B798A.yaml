@@ -2,29 +2,34 @@ name: byte_80B798A
 address: '0x080B798A'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTerminateCueData_80B798A. Small byte record referenced by pointer from
-  a list of records in byte_80B7520, likely a battle end cue or sequence step.'
+summary: 'Proposed name: battleTerminateCueData_80B798A. Small byte record referenced by pointer from a list of
+  records in byte_80B7520, likely a battle end cue or sequence step.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B7520 stores this label as a .word pointer between identical 11-byte header records,
-    so it is one of several per-entry payloads in that table.
+  detail: byte_80B7520 stores this label as a .word pointer between identical 11-byte header records, so it is one
+    of several per-entry payloads in that table.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B798A|battleTerminateCueData_80B798A'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B798A|battleTerminateCueData_80B798A' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B7520; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 17 bytes are a short run of 0x11 and 0x22 opcode-like values ending in 0xF0, which suggests
-    a compact command list rather than graphics or text.
+  detail: The 17 bytes are a short run of 0x11 and 0x22 opcode-like values ending in 0xF0, which suggests a compact
+    command list rather than graphics or text.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B798A|battleTerminateCueData_80B798A)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B798A:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x62, 0x0,
-    0x11, 0x15 / .byte 0x0, 0x11, 0x26, 0x98, 0x0, 0xF0 / byte_80B799B:: / .byte 0x0, 0x22, 0x0, 0x0,
-    0x11, 0x34, 0x9F, 0x0, 0x11, 0x25'
+  result: 'definition and first lines: byte_80B798A:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x62, 0x0, 0x11,
+    0x15 / .byte 0x0, 0x11, 0x26, 0x98, 0x0, 0xF0 / byte_80B799B:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x9F,
+    0x0, 0x11, 0x25'
 open_questions:
 - What the opcodes do and which battle end event this entry drives.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

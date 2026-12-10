@@ -2,25 +2,23 @@ name: ClearAIDataUnk0x48Flag
 address: '0x0801031C'
 kind: function
 status: probable
-summary: Clears the given bits in the AI flags word of a battle object and returns the new flags and the
-  AI data pointer.
+summary: Clears the given bits in the AI flags word of a battle object and returns the new flags and the AI data
+  pointer.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The code loads the AI data pointer from the battle object in r5, ANDs the flags word at oAIData_Flags
-    with the inverted mask in r0 (bic), and stores the result back. It sets r3 to the AI data pointer
-    and r1 to the new flags.
+    with the inverted mask in r0 (bic), and stores the result back. It sets r3 to the AI data pointer and r1 to
+    the new flags.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Many callers are attack and turn routines, such as ai_beginAttack, battle_beginTurnForSide,
-    and object_aiAttackVarsExitState_8014F04. These routines are described as resetting attack or turn
-    state, which fits clearing a flag word.
+  detail: Many callers are attack and turn routines, such as ai_beginAttack, battle_beginTurnForSide, and object_aiAttackVarsExitState_8014F04.
+    These routines are described as resetting attack or turn state, which fits clearing a flag word.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ClearAIDataUnk0x48Flag' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ClearAIDataUnk0x48Flag' bn6f | grep -v '// symdb:'
   result: '46 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 readable_c: cport/src/game/asm00_2.c
 open_questions:
@@ -28,3 +26,8 @@ open_questions:
   refers to the 0x48 word, but the exact bit set by each caller is not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

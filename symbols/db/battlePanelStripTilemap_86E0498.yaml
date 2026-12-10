@@ -1,0 +1,49 @@
+name: battlePanelStripTilemap_86E0498
+address: '0x086E0498'
+kind: data
+status: probable
+summary: 'Proposed name: battlePanelStripTilemap_86E0498. Tilemap strip data for one vertical column of
+  a battle panel, used when a panel row is cleared or a panel strip is slid to the background.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_erasePanelRow loads this address with a per-side offset and writes a 5x1 strip into BG
+    tile block 2 to clear a panel row, so the data is a panel row layout source for that write.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E0498|battlePanelStripTilemap_86E0498'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/object.s, bn6f/data/dat38_85.s; referenced from battle_erasePanelRow,
+    draw_panel_strip; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: draw_panel_strip computes this address plus a side and flip offset shifted by 5 (32 bytes per
+    strip), so the 64-byte block holds two 32-byte panel strips, one per side.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are 16-bit GBA tilemap entries (for example 0x128D, 0x128E, 0x1691), grouped into
+    32-byte strips, which fits a panel strip tilemap.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(byte_86E0498|battlePanelStripTilemap_86E0498)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: byte_86E0498:: / .byte 0x8D, 0x12, 0x8E, 0x12, 0x8F, 0x12, 0x8E,
+    0x16, 0x8D / .byte 0x16, 0x90, 0x2, 0x90, 0x2, 0x90, 0x2, 0x90, 0x2 / .byte 0x90, 0x2, 0x90, 0x2,
+    0x90, 0x2, 0x90, 0x2, 0x90 / .byte 0x2, 0x90, 0x2, 0x0, 0x0, 0x91, 0x52, 0x92, 0x52'
+open_questions:
+- The erase caller describes blank tile id 0 entries, but most of this block holds non-zero tile ids,
+  so the exact role of each half is unclear.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_86E0498 -> battlePanelStripTilemap_86E0498
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_86E0498

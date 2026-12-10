@@ -2,8 +2,8 @@ name: sub_8029EF8
 address: '0x08029EF8'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_buildSelectableNaviList_8029EF8. Builds a list of selectable PET-Navi
-  candidates in the caller''s work area, skipping locked, masked, and currently-active ones.'
+summary: 'Proposed name: battle_buildSelectableNaviList_8029EF8. Builds a list of selectable PET-Navi candidates
+  in the caller''s work area, skipping locked, masked, and currently-active ones.'
 interface: "u32 sub_8029EF8(void);\n  // inputs:  R5 = pointer to caller's work buffer\n  // outputs: R0 = number\
   \ of candidates listed (also written through R5)\n  // clobbers: R0..R3, LR; preserves R4, R5, R6; flags NZCV\
   \ trashed\n  // calls: TestEventFlag (R0 = flag id), GetCurPETNaviStatsByte (R0=0, R1=0x17)\n"
@@ -55,18 +55,18 @@ evidence:
   reproduce: grep -l '^08029ef8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_initCustomScreen_8026840 is the one-time setup of the custom (chip-select) screen and
-    calls this function, which fits building a selectable list for that screen.
+  detail: battle_initCustomScreen_8026840 is the one-time setup of the custom (chip-select) screen and calls this
+    function, which fits building a selectable list for that screen.
   refs:
   - cport/src/game/asm03_0_80299B6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029EF8|battle_buildSelectableNaviList_8029EF8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029EF8|battle_buildSelectableNaviList_8029EF8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: For each of five candidates it tests a story event flag through TestEventFlag, checks a mask
-    word at dword_20349A0, and compares the active Navi from GetCurPETNaviStatsByte at byte 0x17 against
-    6 plus the index. Accepted entries are written into the caller's work area.
+  detail: For each of five candidates it tests a story event flag through TestEventFlag, checks a mask word at dword_20349A0,
+    and compares the active Navi from GetCurPETNaviStatsByte at byte 0x17 against 6 plus the index. Accepted entries
+    are written into the caller's work area.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 changes:
@@ -77,6 +77,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0_80299B6.c
 coverage:

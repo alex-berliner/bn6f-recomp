@@ -2,8 +2,8 @@ name: sub_804C844
 address: '0x0804C844'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_initBackgroundCountdown_804C844. Sets a single field (offset 0x14) of
-  the struct in r5 to 0x10, likely assigning a state, timer, or counter on a game object.'
+summary: 'Proposed name: battle_initBackgroundCountdown_804C844. Sets a single field (offset 0x14) of the struct
+  in r5 to 0x10, likely assigning a state, timer, or counter on a game object.'
 interface: 'u32 obj_setField14To16_804C844(u32 obj /* r5 */); // in: r5 (object/struct pointer), lr (return); out:
   r5 unchanged; clobbers r0, NZ flags'
 details: 'The routine is two instructions: store the constant 0x10 to [r5+0x14] and return, preserving r4-r7 and
@@ -53,18 +53,17 @@ evidence:
   reproduce: grep -l '^0804c844 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_setupBackgroundGfx queues background GFX and palette transfers, advances the setup state,
-    and initialises the battlefield tiles and SFX timer. This routine is called in that setup path and
-    sets a timer-like field.
+  detail: battle_setupBackgroundGfx queues background GFX and palette transfers, advances the setup state, and initialises
+    the battlefield tiles and SFX timer. This routine is called in that setup path and sets a timer-like field.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C844|battle_initBackgroundCountdown_804C844'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C844|battle_initBackgroundCountdown_804C844' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine is only a store of 0x10 to [r5+0x14] followed by a return with r5 unchanged. The
-    field is not named by the context, so the meaning is inferred from the caller.
+  detail: The routine is only a store of 0x10 to [r5+0x14] followed by a return with r5 unchanged. The field is
+    not named by the context, so the meaning is inferred from the caller.
   refs:
   - cport/src/game/asm03_2.c
 changes:
@@ -75,6 +74,10 @@ changes:
 - date: '2026-10-20'
   what: doc comment (symdb block) at the definition
   where: bn6f fd28ecf3
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_2.c
 coverage:

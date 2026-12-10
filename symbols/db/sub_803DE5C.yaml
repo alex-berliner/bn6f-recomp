@@ -2,8 +2,8 @@ name: sub_803DE5C
 address: '0x0803DE5C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: setFlag_200A284_803DE5C. Sets the boolean flag at EWRAM 0x200A284 to 1 (true),
-  with no other side effects.'
+summary: 'Proposed name: setFlag_200A284_803DE5C. Sets the boolean flag at EWRAM 0x200A284 to 1 (true), with no
+  other side effects.'
 interface: void setFlag_200A284(void)
 details: 'Trivial one-store routine: loads the address of unk_200A284 (a single 32-bit field in EWRAM, used as a
   boolean flag) and writes the immediate value 1 to it, then returns. It takes no input registers (only LR for the
@@ -49,18 +49,17 @@ evidence:
   reproduce: grep -l '^0803de5c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads the address of unk_200A284 and stores the value 1 into it, with no other side
-    effects.
+  detail: The routine loads the address of unk_200A284 and stores the value 1 into it, with no other side effects.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller is main_initToolkitAndOtherSubsystems, which suggests it is a one-time startup
-    switch, but the caller does not show what the flag controls.
+  detail: Its only caller is main_initToolkitAndOtherSubsystems, which suggests it is a one-time startup switch,
+    but the caller does not show what the flag controls.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DE5C|setFlag_200A284_803DE5C' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DE5C|setFlag_200A284_803DE5C' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/main.s'
 changes:
 - date: '2026-10-08'
@@ -72,9 +71,14 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_1_1.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_1_1.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battle

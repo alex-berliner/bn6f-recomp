@@ -2,8 +2,8 @@ name: sub_811A5B4
 address: '0x0811A5B4'
 kind: function
 status: confirmed
-summary: 'Proposed name: sprite_clearScaleAndUnscalable_811A5B4. Tiny trampoline that clears a sprite''s
-  scale counter and flags it unscalable.'
+summary: 'Proposed name: sprite_clearScaleAndUnscalable_811A5B4. Tiny trampoline that clears a sprite''s scale counter
+  and flags it unscalable.'
 interface: void sub_811A5B4(void) // r5 in/out, lr in; clobbers r0,r1,r2,r3, nz,cv, lr
 details: 'A two-instruction wrapper that pushes lr, tail-jumps into
 
@@ -64,12 +64,12 @@ evidence:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_811A414 refers to this function, and it dispatches per-frame battle object state, which
-    fits a helper that resets sprite scaling state.
+  detail: sub_811A414 refers to this function, and it dispatches per-frame battle object state, which fits a helper
+    that resets sprite scaling state.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A5B4|sprite_clearScaleAndUnscalable_811A5B4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A5B4|sprite_clearScaleAndUnscalable_811A5B4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-11'
@@ -79,6 +79,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:

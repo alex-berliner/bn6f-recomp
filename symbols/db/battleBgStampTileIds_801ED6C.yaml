@@ -1,0 +1,43 @@
+name: battleBgStampTileIds_801ED6C
+address: '0x0801ED6C'
+kind: data
+status: probable
+summary: 'Proposed name: battleBgStampTileIds_801ED6C. Tile ID block used to stamp the battle background
+  tileset into VRAM, with the first set of tile IDs.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_loadBgTileset_801DE82 passes this label as the tileIds argument of copy_bg_tiles (with
+    arguments 6, 0, 3, 0x12, 2), and setup_battle_background calls copy_bg_tiles with the same label,
+    so it is the stamp map for the background.
+  refs:
+  - bn6f/data/dat00.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'word_801ED6C|battleBgStampTileIds_801ED6C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat00.s; referenced from battle_loadBgTileset_801DE82,
+    setup_battle_background; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The halfwords are background tile IDs in the 0x92xx range with repeated 0x922D and 0x9222 fill
+    values, which fits a tile-ID map of a background panel.
+  refs:
+  - bn6f/data/dat00.s
+  reproduce: grep -n -A8 -E '^(word_801ED6C|battleBgStampTileIds_801ED6C)::' bn6f/data/dat00.s
+  result: 'definition and first lines: word_801ED6C:: / .hword 0x922B, 0x922D, 0x922D, 0x922D, 0x922D
+    / .hword 0x922D, 0x922D, 0x922E, 0x922F, 0x9230 / .hword 0x9231, 0x922D, 0x922D, 0x922D, 0x922D /
+    .hword 0x922D, 0x922D, 0x962B, 0x922C, 0x9222'
+open_questions:
+- Which of the two stamp maps (this one and the 0xD2xx one) applies to which battle background.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename word_801ED6C -> battleBgStampTileIds_801ED6C
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- word_801ED6C

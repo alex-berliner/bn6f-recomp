@@ -2,8 +2,8 @@ name: sub_8117764
 address: '0x08117764'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_getFixedSoundAttrValue_8117764. Trivial thunk that always returns the
-  constant 9 (with flags set from it), likely one of a family of hardcoded value getters.'
+summary: 'Proposed name: battle_getFixedSoundAttrValue_8117764. Trivial thunk that always returns the constant 9
+  (with flags set from it), likely one of a family of hardcoded value getters.'
 interface: int battle_returnConstant9_ADDRESS(void) /* returns 9; also sets N/Z from the returned value */
 details: 'Two-instruction function: loads r0 = 9 and returns to the caller via lr, so N and Z are updated from the
   value 9 (negative clear, zero clear) as a side effect. Nothing else is touched - no memory, no other registers.
@@ -54,13 +54,13 @@ evidence:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_playObjectTripleSound_81176D0 selects an object-specific attribute through one of three
-    getter routines. This function is probably one of those getters, and the constant 9 is likely its
-    fixed attribute for one object type.
+  detail: battle_playObjectTripleSound_81176D0 selects an object-specific attribute through one of three getter
+    routines. This function is probably one of those getters, and the constant 9 is likely its fixed attribute for
+    one object type.
   refs:
   - cport/src/game/asm32.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117764|battle_getFixedSoundAttrValue_8117764'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117764|battle_getFixedSoundAttrValue_8117764' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-08'
@@ -72,9 +72,14 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm32.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm32.c by tools/layout.py (the regroup of the
+    model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:
 - battles1

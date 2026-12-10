@@ -3,9 +3,8 @@ address: '0x080EB450'
 kind: function
 previous_names: []
 status: hypothesis
-summary: 'Proposed name: aiAttack_busterFireStep_80EB450. AI buster attack step: plays the buster fire/hit
-  sounds and spawns the buster shot, charge-pellet and the temporary attack object for an AttackVars-driven
-  attack.'
+summary: 'Proposed name: aiAttack_busterFireStep_80EB450. AI buster attack step: plays the buster fire/hit sounds
+  and spawns the buster shot, charge-pellet and the temporary attack object for an AttackVars-driven attack.'
 interface: (r7 = AIAttackVars*, r5 = battle object (caster), r2, r10) -> no return ; side effects spawns battle
   objects, plays SFX, mutates AIAttackVars and the caster's flag/animation
 details: "- On first entry (`AIAttackVars_Unk_01 == 0`), starts animation 0x0E, calls `sub_80EB562`, sets `OBJECT_FLAGS_UNK_BIT_22`\
@@ -48,19 +47,19 @@ evidence:
     '
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first entry it sets animation 0x0E and clears the attack var. On the timed tick it plays
-    SOUND_BUSTER_6A, then spawns objects on the front panel depending on AiDifficultyTier, with object_spawnLinkedType3
-    used for the tier 2 path.
+  detail: On the first entry it sets animation 0x0E and clears the attack var. On the timed tick it plays SOUND_BUSTER_6A,
+    then spawns objects on the front panel depending on AiDifficultyTier, with object_spawnLinkedType3 used for
+    the tier 2 path.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_aiAttackDispatch_80EB436 tail-calls this routine as one of two attack routines chosen
-    from the AI attack-vars block, so it is an attack step rather than a generic helper.
+  detail: battle_aiAttackDispatch_80EB436 tail-calls this routine as one of two attack routines chosen from the
+    AI attack-vars block, so it is an attack step rather than a generic helper.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EB450|aiAttack_busterFireStep_80EB450'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EB450|aiAttack_busterFireStep_80EB450' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - Exact AIAttackVars field meanings (`Unk_00`/`Unk_01`/`Unk_03`/`Unk_0c`/`Unk_0d`/`Unk_10`/`Unk_12`) — names in
@@ -78,4 +77,8 @@ changes:
 - date: '2026-10-14'
   what: doc comment (symdb block) at the definition
   where: bn6f ae9cb8d5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py

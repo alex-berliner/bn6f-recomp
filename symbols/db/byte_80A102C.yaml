@@ -2,8 +2,8 @@ name: byte_80A102C
 address: '0x080A102C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: mapObjectSpawnEntryA_80A102C. One 12-byte record of a spawn list, starting with
-  type byte 0x1 and two 16-bit values that look like coordinates.'
+summary: 'Proposed name: mapObjectSpawnEntryA_80A102C. One 12-byte record of a spawn list, starting with type byte
+  0x1 and two 16-bit values that look like coordinates.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,19 +11,24 @@ evidence:
     and byte_80A1050.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A102C|mapObjectSpawnEntryA_80A102C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A102C|mapObjectSpawnEntryA_80A102C' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A1010; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Fixed 12-byte layout with a small type byte, a 0x20 byte and signed 16-bit values, which fits
-    a placed object or spawn position record.
+  detail: Fixed 12-byte layout with a small type byte, a 0x20 byte and signed 16-bit values, which fits a placed
+    object or spawn position record.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A102C|mapObjectSpawnEntryA_80A102C)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A102C:: / .byte 0x1, 0x20, 0x1E, 0x0, 0xF2, 0xFF, 0x0, 0x0,
-    0x0, 0x0,  / byte_80A1038:: / .byte 0x1, 0x20, 0x62, 0x0, 0x72, 0xFF, 0x0, 0x0, 0x0, 0x0,  / byte_80A1044::'
+  result: 'definition and first lines: byte_80A102C:: / .byte 0x1, 0x20, 0x1E, 0x0, 0xF2, 0xFF, 0x0, 0x0, 0x0, 0x0,  /
+    byte_80A1038:: / .byte 0x1, 0x20, 0x62, 0x0, 0x72, 0xFF, 0x0, 0x0, 0x0, 0x0,  / byte_80A1044::'
 open_questions:
 - Which game system reads this list and what the 0x20 byte and the values mean.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

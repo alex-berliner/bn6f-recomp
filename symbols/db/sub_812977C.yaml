@@ -2,9 +2,9 @@ name: sub_812977C
 address: '0x0812977C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_releaseChipSlotsIfIdle_812977C. Commit/reset the 3-slot unk_20251A0
-  array: if any slot has a pending entry, return early; otherwise clear every slot''s pending flag, set
-  the caller''s state byte to 8, call sub_812B3FC, and clear bit 0 of the caller''s flag byte at +0x1b.'
+summary: 'Proposed name: battleObject_releaseChipSlotsIfIdle_812977C. Commit/reset the 3-slot unk_20251A0 array:
+  if any slot has a pending entry, return early; otherwise clear every slot''s pending flag, set the caller''s state
+  byte to 8, call sub_812B3FC, and clear bit 0 of the caller''s flag byte at +0x1b.'
 interface: void sub_812977C(void /* via r5 = caller struct, r10 = caller struct */);
 details: 'Operates on `unk_20251A0`, a 3-entry (0xC bytes) array of 32-bit slot pointers.
 
@@ -65,20 +65,19 @@ evidence:
   reproduce: grep -l '^0812977c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Scans the three pointers in unk_20251A0 and returns early if any target has a nonzero byte at
-    +7, which marks an in-use entry.
+  detail: Scans the three pointers in unk_20251A0 and returns early if any target has a nonzero byte at +7, which
+    marks an in-use entry.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If all entries are idle, it clears the busy bit (bit 31) on each pointer, sets the object state
-    byte at +3 to 8, calls sub_812B3FC, and clears bit 0 of the flag byte at +0x1B.
+  detail: If all entries are idle, it clears the busy bit (bit 31) on each pointer, sets the object state byte at
+    +3 to 8, calls sub_812B3FC, and clears bit 0 of the flag byte at +0x1B.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Called from sub_8129658, the battle AI sub-state dispatcher, alongside the other chip animation
-    handlers.
+  detail: Called from sub_8129658, the battle AI sub-state dispatcher, alongside the other chip animation handlers.
   refs:
   - cport/src/game/asm33_81263D0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812977C|battleObject_releaseChipSlotsIfIdle_812977C'
@@ -92,6 +91,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

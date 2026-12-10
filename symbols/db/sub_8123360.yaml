@@ -2,8 +2,8 @@ name: sub_8123360
 address: '0x08123360'
 kind: function
 status: confirmed
-summary: 'Proposed name: isPetNaviPresent_8123360. Returns whether the currently selected PET navi counts
-  as present for overworld HUD/dialogue behaviour.'
+summary: 'Proposed name: isPetNaviPresent_8123360. Returns whether the currently selected PET navi counts as present
+  for overworld HUD/dialogue behaviour.'
 interface: bool isPetNaviPresent(Toolkit* r10) -> r0; preserves r4; clobbers r0 r1 r3 lr and flags
 details: 'Reads the currently selected navi via GetCurPETNavi() (r0). A navi counts as present when one is selected
   (result != 0) OR the "navi gone" story event EVENT_172A is not set — i.e. even with no navi selected the game
@@ -54,18 +54,17 @@ evidence:
   reproduce: grep -l '^08123360 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ow_renderMapNameHudGfx and pet_menuScreenTick_8126FF0 both call it while drawing or ticking
-    PET and overworld HUD screens, which fits a presence check for the PET navi.
+  detail: ow_renderMapNameHudGfx and pet_menuScreenTick_8126FF0 both call it while drawing or ticking PET and overworld
+    HUD screens, which fits a presence check for the PET navi.
   refs:
   - cport/src/game/asm33.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123360|isPetNaviPresent_8123360' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123360|isPetNaviPresent_8123360' bn6f | grep -v
+    '// symdb:'
   result: '11 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls GetCurPETNavi and then tests story event flags 0x172A and the PET navi active flag.
-    It returns TRUE directly for map groups 0x80 and up, and otherwise returns the state of the active
-    flag.
+  detail: It calls GetCurPETNavi and then tests story event flags 0x172A and the PET navi active flag. It returns
+    TRUE directly for map groups 0x80 and up, and otherwise returns the state of the active flag.
   refs:
   - cport/src/game/asm33.c
 changes:
@@ -76,6 +75,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33.c
 coverage:

@@ -2,29 +2,34 @@ name: byte_8090EB3
 address: '0x08090EB2'
 kind: data
 status: hypothesis
-summary: 'Proposed name: cutsceneFinishScript_8090EB3. Shared ending of a cutscene that clears effects,
-  writes a game state byte, restores NPCs and the player, and sets event flag EVENT_C15.'
+summary: 'Proposed name: cutsceneFinishScript_8090EB3. Shared ending of a cutscene that clears effects, writes a
+  game state byte, restores NPCs and the player, and sets event flag EVENT_C15.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutsceneSkipChatboxScript_8090EF4 and cutscenescript_8090EFC both jump here after their own
-    setup, so this is a common tail for the cutscene.
+  detail: cutsceneSkipChatboxScript_8090EF4 and cutscenescript_8090EFC both jump here after their own setup, so
+    this is a common tail for the cutscene.
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8090EB3|cutsceneFinishScript_8090EB3'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8090EB3|cutsceneFinishScript_8090EB3' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from cutsceneSkipChatboxScript_8090EF4, cutscenescript_8090EFC;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The body disables the skip script, fades, stops graphics animations, writes a gamestate byte,
-    spawns overworld NPC objects, stops the camera script, makes the player visible and sets EVENT_C15.
+  detail: The body disables the skip script, fades, stops graphics animations, writes a gamestate byte, spawns overworld
+    NPC objects, stops the camera script, makes the player visible and sets EVENT_C15.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^(byte_8090EB3|cutsceneFinishScript_8090EB3)::' bn6f/data/dat25.s
-  result: 'definition and first lines: byte_8090EB3:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
-    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
+  result: 'definition and first lines: byte_8090EB3:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
+    byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
 open_questions:
 - The exact cutscene it ends and the meaning of the written gamestate byte.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

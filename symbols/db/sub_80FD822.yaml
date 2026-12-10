@@ -2,9 +2,8 @@ name: sub_80FD822
 address: '0x080FD822'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_chargeStepTick_80FD822. Per-frame AI tick: on the first call starts
-  a charging attack (animation + 30-frame countdown), then fires the attack every 8 frames and resets
-  when the timer expires.'
+summary: 'Proposed name: aiAttack_chargeStepTick_80FD822. Per-frame AI tick: on the first call starts a charging
+  attack (animation + 30-frame countdown), then fires the attack every 8 frames and resets when the timer expires.'
 interface: void aiChargeTick_80FD822(BattleObject* r5, AIAttackVars* r7); // clobbers r0,r1,r2,r3,lr; preserves
   r4,r6
 details: 'Walks the r7 "AIAttackVars" block on a r5 BattleObject. First entry seeds
@@ -64,18 +63,18 @@ evidence:
   reproduce: grep -l '^080fd822 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FD718 dispatches AI attack steps to this handler, so it is one of the per-step attack
-    routines and sits alongside sub_80FD7F2 with the same structure.
+  detail: sub_80FD718 dispatches AI attack steps to this handler, so it is one of the per-step attack routines and
+    sits alongside sub_80FD7F2 with the same structure.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD822|aiAttack_chargeStepTick_80FD822'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD822|aiAttack_chargeStepTick_80FD822' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first call it sets AttackElement to 4, sets CurAnim to 7 and loads the timer with 0x1E
-    (30). Later frames call sub_80FDCA4 with AttackBoost2 whenever timer bit 2 is clear, then count the
-    timer down and set HitElement to 0x14 at zero.
+  detail: On the first call it sets AttackElement to 4, sets CurAnim to 7 and loads the timer with 0x1E (30). Later
+    frames call sub_80FDCA4 with AttackBoost2 whenever timer bit 2 is clear, then count the timer down and set HitElement
+    to 0x14 at zero.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -86,6 +85,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

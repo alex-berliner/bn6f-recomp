@@ -2,27 +2,30 @@ name: copy_8002668
 address: '0x08002668'
 kind: function
 status: hypothesis
-summary: Copies two 32-byte blocks of fixed data into RAM buffers. A second entry point copies only the
-  second block.
+summary: Copies two 32-byte blocks of fixed data into RAM buffers. A second entry point copies only the second block.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The first block is copied from dword_86A5500 into chatboxTileRowScratchBuf, and the function
-    then falls through into loc_8002678. That part copies from byte_80025CC into byte_3001730. Both copies
-    are 0x20 bytes.
+  detail: The first block is copied from dword_86A5500 into chatboxTileRowScratchBuf, and the function then falls
+    through into loc_8002678. That part copies from byte_80025CC into byte_3001730. Both copies are 0x20 bytes.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A label at call_8002676 starts a second entry point. It pushes lr and goes straight to the second
-    copy, so the comment copy both or copy one variants matches the code.
+  detail: A label at call_8002676 starts a second entry point. It pushes lr and goes straight to the second copy,
+    so the comment copy both or copy one variants matches the code.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'Four callers reset or set up a scene: the overworld reset, map entry, battle start and the
-    credits overworld. This suggests the copies refill RAM buffers during scene setup. The buffer name
-    points to chat box tile data, but that is only a hint from the name.'
+  detail: 'Four callers reset or set up a scene: the overworld reset, map entry, battle start and the credits overworld.
+    This suggests the copies refill RAM buffers during scene setup. The buffer name points to chat box tile data,
+    but that is only a hint from the name.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'copy_8002668' bn6f | grep -v '// symdb:'
   result: '7 lines in 3 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm36.s'
 open_questions:
-- What the source data at dword_86A5500 and byte_80025CC holds, and whether the destination buffers are
-  really used for the chat box, is not confirmed by the context.
+- What the source data at dword_86A5500 and byte_80025CC holds, and whether the destination buffers are really used
+  for the chat box, is not confirmed by the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

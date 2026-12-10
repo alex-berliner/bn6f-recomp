@@ -2,29 +2,33 @@ name: byte_8164E0C
 address: '0x08164E0C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: gfxLoadBlob_8164E0C. Large graphics data block loaded through two load records
-  with flags 0x3C08.'
+summary: 'Proposed name: gfxLoadBlob_8164E0C. Large graphics data block loaded through two load records with flags
+  0x3C08.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_8156F7C and dword_8157B94 each reference this label after a 0x3C08 flag word and before
-    the 0xFF00FF mask, the same record layout as the other blobs.
+  detail: dword_8156F7C and dword_8157B94 each reference this label after a 0x3C08 flag word and before the 0xFF00FF
+    mask, the same record layout as the other blobs.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8164E0C|gfxLoadBlob_8164E0C' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8156F7C, dword_8157B94; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8164E0C|gfxLoadBlob_8164E0C' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8156F7C, dword_8157B94; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: About 2956 bytes with a short zero header, consistent with packed graphics data.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8164E0C|gfxLoadBlob_8164E0C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8164E0C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0xF, 0x23, 0x2A, 0x23, 0x14, 0x2, 0xF7, 0xFE / .byte 0x18, 0xF8, 0xDA,
-    0xC3, 0xC1, 0xD9, 0xFB, 0x7, 0xEE, 0 / .byte 0x18, 0x35, 0x48, 0x43, 0x2F, 0x1F, 0x1E, 0x2B, 0x38, '
+  result: 'definition and first lines: byte_8164E0C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0xF, 0x23, 0x2A, 0x23, 0x14, 0x2, 0xF7, 0xFE / .byte 0x18, 0xF8, 0xDA, 0xC3, 0xC1, 0xD9,
+    0xFB, 0x7, 0xEE, 0 / .byte 0x18, 0x35, 0x48, 0x43, 0x2F, 0x1F, 0x1E, 0x2B, 0x38, '
 open_questions:
 - The exact target, and why the two loaders use the same flag word here.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

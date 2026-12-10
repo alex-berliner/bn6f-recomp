@@ -2,31 +2,34 @@ name: byte_81B3824
 address: '0x081B3824'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEffectGraphicsSet_81B3824. Graphics or animation data block used by battle
-  effect entries in two different tables.'
+summary: 'Proposed name: battleEffectGraphicsSet_81B3824. Graphics or animation data block used by battle effect
+  entries in two different tables.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81569A5 and byte_8156CA9 both point to this label inside entries with a fixed parameter
-    block. The same pattern in two tables suggests a shared effect asset.
+  detail: byte_81569A5 and byte_8156CA9 both point to this label inside entries with a fixed parameter block. The
+    same pattern in two tables suggests a shared effect asset.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B3824|battleEffectGraphicsSet_81B3824'
-    bn6f | grep -v '// symdb:'
-  result: '4 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81569A5, byte_8156CA9; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B3824|battleEffectGraphicsSet_81B3824' bn6f |
+    grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81569A5, byte_8156CA9; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The data is dense binary with no readable structure, similar to the other effect blobs in the
-    same table, so it is probably graphics or animation data.
+  detail: The data is dense binary with no readable structure, similar to the other effect blobs in the same table,
+    so it is probably graphics or animation data.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81B3824|battleEffectGraphicsSet_81B3824)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B3824:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0,
-    0x48, 0x0,  / .byte 0x10, 0x0, 0x0, 0x0, 0x5, 0xE, 0xE, 0x2, 0xF4, 0xEE, 0 / .byte 0xFC, 0x0, 0xF8,
-    0xF7, 0x3, 0x13, 0x23, 0x2B, 0x31, 0x / .byte 0xE3, 0xE8, 0xE2, 0xD8, 0xE6, 0xD, 0x21, 0x7, 0xD3,
-    0x'
+  result: 'definition and first lines: byte_81B3824:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0, 0x48, 0x0,  /
+    .byte 0x10, 0x0, 0x0, 0x0, 0x5, 0xE, 0xE, 0x2, 0xF4, 0xEE, 0 / .byte 0xFC, 0x0, 0xF8, 0xF7, 0x3, 0x13, 0x23,
+    0x2B, 0x31, 0x / .byte 0xE3, 0xE8, 0xE2, 0xD8, 0xE6, 0xD, 0x21, 0x7, 0xD3, 0x'
 open_questions:
 - Exact asset type and which effect it belongs to are not shown by the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

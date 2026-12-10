@@ -2,42 +2,47 @@ name: sub_808A0A6
 address: '0x0808A0A6'
 kind: function
 status: probable
-summary: 'Proposed name: ow_restorePlayerToNormal_808A0A6. Returns the overworld player to normal after
-  a cutscene or beast out by restoring the sprite, clearing the state and setting the saved facing direction.'
+summary: 'Proposed name: ow_restorePlayerToNormal_808A0A6. Returns the overworld player to normal after a cutscene
+  or beast out by restoring the sprite, clearing the state and setting the saved facing direction.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat23.c, installed by recomp f8202096; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat23.c, installed by recomp f8202096; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat23.c
   reproduce: git log -1 --format=%h -S'Next sub_808A0A6(' -- cport/src/game
   result: f8202096
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The jump table off_808A048 lists this routine as one of the cutscene object handlers, which
-    suggests it runs when the scripted sequence ends.
+  detail: The jump table off_808A048 lists this routine as one of the cutscene object handlers, which suggests it
+    runs when the scripted sequence ends.
   refs:
   - cport/src/game/dat23.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808A0A6|ow_restorePlayerToNormal_808A0A6'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808A0A6|ow_restorePlayerToNormal_808A0A6' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s'
 - method: assembly-reading
   date: '2026-12-09'
   detail: It calls ow_restorePlayerSpriteAfterBeastOut, resetStruct2000aa0State_809E3B2, reqBBS_clearFlag_8140A0C
-    and SetOWPlayerFacingDirection, in that order, and uses the saved facing byte from the record returned
-    by the reset.
+    and SetOWPlayerFacingDirection, in that order, and uses the saved facing byte from the record returned by the
+    reset.
   refs:
   - cport/src/game/dat23.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Its callees are described as restoring the player sprite, clearing the beast out state and resetting
-    the tracking struct, so the routine undoes the player changes made during the sequence.
+  detail: Its callees are described as restoring the player sprite, clearing the beast out state and resetting the
+    tracking struct, so the routine undoes the player changes made during the sequence.
   refs:
   - cport/src/game/dat23.c
 readable_c: cport/src/game/dat23.c
 open_questions:
-- The exact cutscene that triggers this restore is not identified, and the reqBBS_clearFlag call is not
-  explained by the context.
+- The exact cutscene that triggers this restore is not identified, and the reqBBS_clearFlag call is not explained
+  by the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

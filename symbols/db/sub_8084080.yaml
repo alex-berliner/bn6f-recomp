@@ -2,38 +2,40 @@ name: sub_8084080
 address: '0x08084080'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_runCountdownCycleTick_8084080. Runs one frame of an object''s repeating
-  countdown, sets up the countdown when idle, and marks the object finished after the required number
-  of cycles.'
+summary: 'Proposed name: object_runCountdownCycleTick_8084080. Runs one frame of an object''s repeating countdown,
+  sets up the countdown when idle, and marks the object finished after the required number of cycles.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat21.c
   reproduce: git log -1 --format=%h -S'Next sub_8084080(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the phase byte is 0 or below it calls sub_80841F0 and loads a 0x3C frame timer. Each frame
-    it decrements the timer, and when it reaches 0 it increments a cycle count. At the required cycle
-    count it sets the phase to finished (2) and clears the count. It also decrements a side timer at offset
-    0xF.
+  detail: When the phase byte is 0 or below it calls sub_80841F0 and loads a 0x3C frame timer. Each frame it decrements
+    the timer, and when it reaches 0 it increments a cycle count. At the required cycle count it sets the phase
+    to finished (2) and clears the count. It also decrements a side timer at offset 0xF.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is the unnamed label loc_8083E98, and the callee sub_80841F0 has no described
-    meaning, so the object type is not known.
+  detail: The only caller is the unnamed label loc_8083E98, and the callee sub_80841F0 has no described meaning,
+    so the object type is not known.
   refs:
   - cport/src/game/dat21.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8084080|object_runCountdownCycleTick_8084080'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8084080|object_runCountdownCycleTick_8084080' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 readable_c: cport/src/game/dat21.c
 open_questions:
-- What the object is (a PET, chatbox, or other effect) and what sub_80841F0 sets up are not shown in the
-  context.
+- What the object is (a PET, chatbox, or other effect) and what sub_80841F0 sets up are not shown in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

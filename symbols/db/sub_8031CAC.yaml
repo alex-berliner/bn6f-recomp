@@ -2,9 +2,8 @@ name: sub_8031CAC
 address: '0x08031CAC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_testTargetRelPosHalfPlane_8031CAC. Computes the target''s relative position,
-  then runs a fixed-point half-plane (cross-area) test against a hard-coded test point/normal, and finally
-  calls sub_8031B7C.'
+summary: 'Proposed name: battle_testTargetRelPosHalfPlane_8031CAC. Computes the target''s relative position, then
+  runs a fixed-point half-plane (cross-area) test against a hard-coded test point/normal, and finally calls sub_8031B7C.'
 interface: void sub_8031CAC(void);  // clobbers r2,r3,r4,r6,r7; touches flags N,Z,C,V
 details: 'Thin wrapper that drives a single battle collision/query step: (1) battle_calcRelPosToTarget_803172E fills
   in the relative-position pair from the actor in r0 toward the current battle target. (3) It then stages constants
@@ -52,14 +51,14 @@ evidence:
   reproduce: grep -l '^08031cac ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls battle_calcRelPosToTarget_803172E first, then sets r4 = 0xE, r3 = 0x10, r5
-    = 0xE and r2 = 0 before calling math_pointCrossHalfPlaneTest_8031594.
+  detail: The function calls battle_calcRelPosToTarget_803172E first, then sets r4 = 0xE, r3 = 0x10, r5 = 0xE and
+    r2 = 0 before calling math_pointCrossHalfPlaneTest_8031594.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: checkCoordinateTrigger_8031a7a calls this function as a trigger test, and the half-plane test
-    result is the part that matters for that check.
+  detail: checkCoordinateTrigger_8031a7a calls this function as a trigger test, and the half-plane test result is
+    the part that matters for that check.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031CAC|battle_testTargetRelPosHalfPlane_8031CAC'
@@ -77,6 +76,10 @@ changes:
 - date: '2026-10-14'
   what: doc comment (symdb block) at the definition
   where: bn6f 7db59311
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0_802F2C8.c
 coverage:

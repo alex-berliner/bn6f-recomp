@@ -2,8 +2,8 @@ name: byte_812F05C
 address: '0x0812F05C'
 kind: data
 status: probable
-summary: 'Proposed name: eStructSpawnRecordsA_812F05C. Fixed table of (id, slot, param) records fed to
-  the eStruct spawner to create type-9 records.'
+summary: 'Proposed name: eStructSpawnRecordsA_812F05C. Fixed table of (id, slot, param) records fed to the eStruct
+  spawner to create type-9 records.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,20 +11,25 @@ evidence:
     which spawns the records described by the table.
   refs:
   - bn6f/data/dat35.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812F05C|eStructSpawnRecordsA_812F05C'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s; referenced from e_spawnStructsFromTable;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812F05C|eStructSpawnRecordsA_812F05C' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s; referenced from e_spawnStructsFromTable; line
+    1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 8 bytes 0x1D, 0x06, 0x02, 0x00, then 0xFF padding form one (id, slot, param) entry with
-    a terminator pattern.
+  detail: The 8 bytes 0x1D, 0x06, 0x02, 0x00, then 0xFF padding form one (id, slot, param) entry with a terminator
+    pattern.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -A8 -E '^(byte_812F05C|eStructSpawnRecordsA_812F05C)::' bn6f/data/dat35.s
-  result: 'definition and first lines: byte_812F05C:: / .byte 0x1D, 0x6, 0x2, 0x0, 0xFF, 0xFF, 0xFF, 0xFF
-    / byte_812F064:: / .byte 0x1E, 0x6, 0x0, 0x0, 0xFF, 0xFF, 0xFF, 0xFF / byte_812F06C::'
+  result: 'definition and first lines: byte_812F05C:: / .byte 0x1D, 0x6, 0x2, 0x0, 0xFF, 0xFF, 0xFF, 0xFF / byte_812F064::
+    / .byte 0x1E, 0x6, 0x0, 0x0, 0xFF, 0xFF, 0xFF, 0xFF / byte_812F06C::'
 open_questions:
 - What the id 0x1D stands for in game terms is not shown by this context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

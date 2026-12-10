@@ -2,27 +2,27 @@ name: sub_808EA78
 address: '0x0808EA78'
 kind: function
 status: hypothesis
-summary: 'Proposed name: cutscene_storeIndexedTableEntryPtr_808EA78. Looks up fixed table entry 0x15 and
-  stores the returned pointer in the object at offset 0x34.'
+summary: 'Proposed name: cutscene_storeIndexedTableEntryPtr_808EA78. Looks up fixed table entry 0x15 and stores
+  the returned pointer in the object at offset 0x34.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat24.c, installed by recomp f8202096; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat24.c, installed by recomp f8202096; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat24.c
   reproduce: git log -1 --format=%h -S'Next sub_808EA78(' -- cport/src/game
   result: f8202096
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function sets r0 to 0x15, calls getIndexed20ByteTableEntry_80355DE, and stores r0 at [r5
-    plus 0x34]. It then clears r0 and returns.
+  detail: The function sets r0 to 0x15, calls getIndexed20ByteTableEntry_80355DE, and stores r0 at [r5 plus 0x34].
+    It then clears r0 and returns.
   refs:
   - cport/src/game/dat24.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee returns a pointer into a fixed 20-byte table. The caller is a cutscene script routine,
-    which fits a cutscene object caching a table entry pointer.
+  detail: The callee returns a pointer into a fixed 20-byte table. The caller is a cutscene script routine, which
+    fits a cutscene object caching a table entry pointer.
   refs:
   - cport/src/game/dat24.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808EA78|cutscene_storeIndexedTableEntryPtr_808EA78'
@@ -33,3 +33,8 @@ open_questions:
 - The meaning of table entry 0x15 and the exact role of the object at r5 are not shown in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

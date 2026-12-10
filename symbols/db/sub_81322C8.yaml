@@ -2,8 +2,8 @@ name: sub_81322C8
 address: '0x081322C8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: menu_lookupStateTableByte_81322C8. Looks up a byte in a 4-entry table indexed
-  by offset 0x12 of the caller-supplied object.'
+summary: 'Proposed name: menu_lookupStateTableByte_81322C8. Looks up a byte in a 4-entry table indexed by offset
+  0x12 of the caller-supplied object.'
 interface: u8 lookupField0x12_81322C8(const void *r5_obj); // returns r0=table[idx], r1=table base
 details: 'Reads a single byte at +0x12 from the struct pointed to by r5, uses it as an index into a
 
@@ -62,12 +62,12 @@ evidence:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller, menu_dispatchStateHandler, reads the current menu state and dispatches
-    on it, which fits a state-indexed table lookup.
+  detail: Its only listed caller, menu_dispatchStateHandler, reads the current menu state and dispatches on it,
+    which fits a state-indexed table lookup.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322C8|menu_lookupStateTableByte_81322C8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322C8|menu_lookupStateTableByte_81322C8' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 changes:
 - date: '2026-10-11'
@@ -77,6 +77,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm36.c
 coverage:

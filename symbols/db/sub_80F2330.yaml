@@ -2,8 +2,8 @@ name: sub_80F2330
 address: '0x080F2330'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_object_updateByState_80F2330. Runs one battle object''s per-state update
-  (dispatching on its CurState byte) and then updates its sprite.'
+summary: 'Proposed name: battle_object_updateByState_80F2330. Runs one battle object''s per-state update (dispatching
+  on its CurState byte) and then updates its sprite.'
 interface: void battle_object_updateByState_80F2330() // battle object in r5; returns updated object pointer in
   r5 and pass-through r8-r12
 details: 'Reads the object''s CurState byte (oBattleObject_CurState) from the battle
@@ -75,18 +75,17 @@ evidence:
   reproduce: grep -l '^080f2330 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: t1_0x0_80B81EC is the main routine for battle object type 0. It calls this function for the
-    navi actor kind, so this function is the per-state update for navi battle objects.
+  detail: t1_0x0_80B81EC is the main routine for battle object type 0. It calls this function for the navi actor
+    kind, so this function is the per-state update for navi battle objects.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2330|battle_object_updateByState_80F2330'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2330|battle_object_updateByState_80F2330' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads CurState from the object in r5, uses it as an index into a three-entry jump table,
-    and calls the chosen handler. The handlers are the init, the main dispatch and the destroy routines.
-    It then calls object_updateSprite.
+  detail: It reads CurState from the object in r5, uses it as an index into a three-entry jump table, and calls
+    the chosen handler. The handlers are the init, the main dispatch and the destroy routines. It then calls object_updateSprite.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -97,6 +96,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

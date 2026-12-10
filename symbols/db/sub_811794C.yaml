@@ -2,9 +2,9 @@ name: sub_811794C
 address: '0x0811794C'
 kind: function
 status: confirmed
-summary: 'Proposed name: sprite_refreshAnimationAndPosition_811794C. Per-frame step for the in-battle
-  HP/shield bar UI tile: picks the tile variant from the current battle-chip art, repositions the sprite,
-  advances its frame animation, and commits the new frame.'
+summary: 'Proposed name: sprite_refreshAnimationAndPosition_811794C. Per-frame step for the in-battle HP/shield
+  bar UI tile: picks the tile variant from the current battle-chip art, repositions the sprite, advances its frame
+  animation, and commits the new frame.'
 interface: void sub_811794C(u8* state /* r5 */, struct* chipOrPanelCtx /* r7 */);  /* uses lr; clobbers r0,r1,r2,r3,r4;
   preserved r5,r6,r7; flags NZCV */
 details: "Variant selection: r4 starts as 0x23 (normal). Calls sub_8047D84 (battle-chip art resolver);\nif its first\
@@ -63,9 +63,9 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function writes an animation byte to [r5], positions the sprite with sprite_setCoordinates
-    from the object height at [r7+8], and calls sprite_setAnimation and sprite_loadAnimationData only
-    when the new index differs from [r5+5], then calls sprite_update.
+  detail: The function writes an animation byte to [r5], positions the sprite with sprite_setCoordinates from the
+    object height at [r7+8], and calls sprite_setAnimation and sprite_loadAnimationData only when the new index
+    differs from [r5+5], then calls sprite_update.
   refs:
   - cport/src/game/asm32.c
 changes:
@@ -76,6 +76,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:

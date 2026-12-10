@@ -2,14 +2,13 @@ name: sub_80988CC
 address: '0x080988CC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_attachObjectRecordTableEntry_80988CC. Points an overworld object at its entry
-  in the record table, using the object''s record index, and copies one byte from that entry into the
-  object.'
+summary: 'Proposed name: ow_attachObjectRecordTableEntry_80988CC. Points an overworld object at its entry in the
+  record table, using the object''s record index, and copies one byte from that entry into the object.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat27.c, installed by recomp f8202096; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat27.c, installed by recomp f8202096; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat27.c
   reproduce: git log -1 --format=%h -S'Next sub_80988CC(' -- cport/src/game
@@ -22,8 +21,8 @@ evidence:
   - cport/src/game/dat27.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: CutsceneScriptJackIn_8098824 refers to this function, so it sets up the object's record during
-    a cutscene jack in step. The callers do not show what the record table holds.
+  detail: CutsceneScriptJackIn_8098824 refers to this function, so it sets up the object's record during a cutscene
+    jack in step. The callers do not show what the record table holds.
   refs:
   - cport/src/game/dat27.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80988CC|ow_attachObjectRecordTableEntry_80988CC'
@@ -34,3 +33,8 @@ open_questions:
 - The meaning of the record table entries and of the copied byte at +0x10 is not in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

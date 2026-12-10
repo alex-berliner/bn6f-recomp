@@ -2,27 +2,32 @@ name: byte_81B8984
 address: '0x081B8984'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicTrackDataSlot94_81B8984. Sequenced track data stream for music slot 0x94,
-  read by the sound driver.'
+summary: 'Proposed name: musicTrackDataSlot94_81B8984. Sequenced track data stream for music slot 0x94, read by
+  the sound driver.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: dword_81B8994, the slot 0x94 header, uses byte_81B8984 as its track pointer word.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B8984|musicTrackDataSlot94_81B8984'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B8984|musicTrackDataSlot94_81B8984' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B8994; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 16 bytes are sound driver style commands (0xBC, 0xBB, 0xBD, 0xBF, 0xBE) followed by note
-    bytes and an 0xB1 end marker.
+  detail: The 16 bytes are sound driver style commands (0xBC, 0xBB, 0xBD, 0xBF, 0xBE) followed by note bytes and
+    an 0xB1 end marker.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81B8984|musicTrackDataSlot94_81B8984)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B8984:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
-    0x40, 0xBE, 0x / .byte 0xD9, 0x3C, 0x7F, 0x8A, 0xB1, 0x0 / dword_81B8994:: / .word 0x800001'
+  result: 'definition and first lines: byte_81B8984:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
+    0x / .byte 0xD9, 0x3C, 0x7F, 0x8A, 0xB1, 0x0 / dword_81B8994:: / .word 0x800001'
 open_questions:
 - Exact command meanings and which instrument or track each command sets.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

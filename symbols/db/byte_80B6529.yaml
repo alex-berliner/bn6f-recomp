@@ -2,29 +2,33 @@ name: byte_80B6529
 address: '0x080B6528'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSettingsRecord_80B6529. One battle settings record in the default list
-  used by the second battle settings table.'
+summary: 'Proposed name: battleSettingsRecord_80B6529. One battle settings record in the default list used by the
+  second battle settings table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B6338 stores this address as a .word entry in the same default list, at its own slot
-    in the table.
+  detail: byte_80B6338 stores this address as a .word entry in the same default list, at its own slot in the table.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B6529|battleSettingsRecord_80B6529'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B6529|battleSettingsRecord_80B6529' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B6338; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record is 17 bytes with the 0x0 0x22 0x0 0x0 header, three 0x11 marked groups and the 0xF0
-    terminator, matching the layout of the other long records in the list.
+  detail: The record is 17 bytes with the 0x0 0x22 0x0 0x0 header, three 0x11 marked groups and the 0xF0 terminator,
+    matching the layout of the other long records in the list.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B6529|battleSettingsRecord_80B6529)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B6529:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x2, 0x0,
-    0x11, 0x35, / .byte 0x0, 0x11, 0x26, 0x9D, 0x0, 0xF0 / byte_80B653A:: / .byte 0x0, 0x22, 0x0, 0x0,
-    0x11, 0x14, 0x73, 0x0, 0x11, 0x36'
+  result: 'definition and first lines: byte_80B6529:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x2, 0x0, 0x11, 0x35,
+    / .byte 0x0, 0x11, 0x26, 0x9D, 0x0, 0xF0 / byte_80B653A:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x73, 0x0,
+    0x11, 0x36'
 open_questions:
 - The meaning of the three 0x11 groups and their values is not known.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

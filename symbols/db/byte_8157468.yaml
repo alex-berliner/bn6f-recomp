@@ -2,31 +2,35 @@ name: byte_8157468
 address: '0x08157468'
 kind: data
 status: hypothesis
-summary: 'Proposed name: libInfoGlyphEntry_8157468. One 12-byte record in a long indexed run of similar
-  records, probably an entry of the library info glyph table.'
+summary: 'Proposed name: libInfoGlyphEntry_8157468. One 12-byte record in a long indexed run of similar records,
+  probably an entry of the library info glyph table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label in a run of consecutive record pointers, and the note there proposes
-    a libInfoGlyphTableC name for the whole run. dword_81B99DC points to it after a 0x800001 marker, alongside
-    two other pointers, so it is used as a record inside a larger structure.
+  detail: byte_8155E8D lists this label in a run of consecutive record pointers, and the note there proposes a libInfoGlyphTableC
+    name for the whole run. dword_81B99DC points to it after a 0x800001 marker, alongside two other pointers, so
+    it is used as a record inside a larger structure.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157468|libInfoGlyphEntry_8157468' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B99DC; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157468|libInfoGlyphEntry_8157468' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B99DC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12 bytes are 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0, which matches
-    its neighbours in the same run.
+  detail: The 12 bytes are 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0, which matches its neighbours
+    in the same run.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157468|libInfoGlyphEntry_8157468)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157468:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / byte_8157474:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8157480::'
+  result: 'definition and first lines: byte_8157468:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / byte_8157474:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8157480::'
 open_questions:
-- The game meaning of the glyph table is only proposed in a note. The byte values are not explained by
-  the context, so the record's role is unconfirmed.
+- The game meaning of the glyph table is only proposed in a note. The byte values are not explained by the context,
+  so the record's role is unconfirmed.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

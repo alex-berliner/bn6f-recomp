@@ -2,9 +2,8 @@ name: sub_80FEA3C
 address: '0x080FEA3C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_circusManReadDifficultyTriple_80FEA3C. Fetches three related values from a
-  small constant table at byte_80FEA68 (offsets 0, 4 and 8) through the getter sub_800FE28 and returns
-  them in r0-r2.'
+summary: 'Proposed name: ai_circusManReadDifficultyTriple_80FEA3C. Fetches three related values from a small constant
+  table at byte_80FEA68 (offsets 0, 4 and 8) through the getter sub_800FE28 and returns them in r0-r2.'
 interface: int getRelatedParamTriple(int context /* r5 */) -> returns three values in r0, r1, r2; clobbers flags
   and lr
 details: 'Loads the address of the byte table byte_80FEA68 (0x080FEA68) and calls sub_800FE28 three times, once
@@ -62,8 +61,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls sub_800FE28 three times on table offsets 0, 4 and 8 of byte_80FEA68, passing r5 through
-    each time. sub_800FE28 is a difficulty tier table lookup, so the three results are tier-indexed values.
+  detail: It calls sub_800FE28 three times on table offsets 0, 4 and 8 of byte_80FEA68, passing r5 through each
+    time. sub_800FE28 is a difficulty tier table lookup, so the three results are tier-indexed values.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -74,6 +73,10 @@ changes:
 - date: '2026-10-20'
   what: doc comment (symdb block) at the definition
   where: bn6f d0391176
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

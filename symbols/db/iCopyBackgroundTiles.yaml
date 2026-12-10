@@ -2,22 +2,27 @@ name: iCopyBackgroundTiles
 address: '0x03005E80'
 kind: function
 status: probable
-summary: Copies a rectangle of tile IDs into one 32 by 32 background tile map block, used to draw battlefield
-  panel graphics onto the BG layers.
+summary: Copies a rectangle of tile IDs into one 32 by 32 background tile map block, used to draw battlefield panel
+  graphics onto the BG layers.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The loop copies j_size by i_size halfwords from the source buffer at r3 into the block at oToolkit_iBGTileIdBlocks_Ptr.
-    Each block is 2048 bytes, indexed as 64 times the row plus 2 times the column, which matches a 32
-    by 32 grid of 16-bit tile IDs. Out-of-range coordinates are skipped by a mask test.
+    Each block is 2048 bytes, indexed as 64 times the row plus 2 times the column, which matches a 32 by 32 grid
+    of 16-bit tile IDs. Out-of-range coordinates are skipped by a mask test.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: drawPanel_800C01C draws one 5 by 3 panel block from a tile-set family, and CopyBackgroundTiles
-    wraps this routine, so the copied data is battlefield panel art for the background layers.
+  detail: drawPanel_800C01C draws one 5 by 3 panel block from a tile-set family, and CopyBackgroundTiles wraps this
+    routine, so the copied data is battlefield panel art for the background layers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'iCopyBackgroundTiles' bn6f | grep -v '// symdb:'
   result: '7 lines in 3 files: bn6f/asm/asm00_0.s, bn6f/asm/asm38.s, bn6f/asm/object.s'
 open_questions:
-- The source buffer in r3 is supplied by the caller and its contents are not shown here. The exact mapping
-  from the block index in r2 to a specific BG layer is only stated in the code comment, not verified.
+- The source buffer in r3 is supplied by the caller and its contents are not shown here. The exact mapping from
+  the block index in r2 to a specific BG layer is only stated in the code comment, not verified.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

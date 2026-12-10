@@ -2,25 +2,29 @@ name: music_80005F2
 address: '0x080005F2'
 kind: function
 status: probable
-summary: Stores a background music id in the game state and starts that track. Id 0x63 goes through the
-  sound task dispatcher, and any other id goes through the m4a path.
+summary: Stores a background music id in the game state and starts that track. Id 0x63 goes through the sound task
+  dispatcher, and any other id goes through the m4a path.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It writes the incoming byte in r0 to the BGMusicIndicator field of the game state object, which
-    records which music is wanted.
+  detail: It writes the incoming byte in r0 to the BGMusicIndicator field of the game state object, which records
+    which music is wanted.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It compares r0 with 0x63. On a match it calls sound_dispatchTask_8000630, otherwise it calls
-    m4a_800061E. Both callees are thin wrappers that hand work to the sound engine.
+  detail: It compares r0 with 0x63. On a match it calls sound_dispatchTask_8000630, otherwise it calls m4a_800061E.
+    Both callees are thin wrappers that hand work to the sound engine.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callers are the title screen, the logo screen, battle scene setup, text scene setup (which
-    starts track 0x22) and a related setup routine. Most of them pass 0x63 and start their scene's music
-    this way.
+  detail: The callers are the title screen, the logo screen, battle scene setup, text scene setup (which starts
+    track 0x22) and a related setup routine. Most of them pass 0x63 and start their scene's music this way.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'music_80005F2' bn6f | grep -v '// symdb:'
   result: '9 lines in 3 files: bn6f/asm/asm00_0.s, bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s'
 open_questions:
 - Why track 0x63 needs its own dispatch path rather than the m4a path is not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

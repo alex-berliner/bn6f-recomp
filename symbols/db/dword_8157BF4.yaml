@@ -2,35 +2,37 @@ name: dword_8157BF4
 address: '0x08157BF4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: gfxDescriptorRecordA_8157BF4. 12-byte descriptor holding a 0x3C00 value, a pointer
-  to graphics data at byte_8176F70, and a 0xFF00FF mask or colour value.'
+summary: 'Proposed name: gfxDescriptorRecordA_8157BF4. 12-byte descriptor holding a 0x3C00 value, a pointer to graphics
+  data at byte_8176F70, and a 0xFF00FF mask or colour value.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_815652D lists dword_8157BF4 as the second of four 4-word link records, so it is one entry
-    in a chain of descriptors.
+  detail: byte_815652D lists dword_8157BF4 as the second of four 4-word link records, so it is one entry in a chain
+    of descriptors.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157BF4|gfxDescriptorRecordA_8157BF4'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBA60; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157BF4|gfxDescriptorRecordA_8157BF4' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBA60; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81BBA60 uses 0x800001 as a header followed by a pointer to dword_8157BF4, matching the
-    same header-plus-pointer pattern seen in other data tables.
+  detail: dword_81BBA60 uses 0x800001 as a header followed by a pointer to dword_8157BF4, matching the same header-plus-pointer
+    pattern seen in other data tables.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record is 0x3C00, byte_8176F70, 0xFF00FF, which points to graphics data and carries a mask-like
-    constant.
+  detail: The record is 0x3C00, byte_8176F70, 0xFF00FF, which points to graphics data and carries a mask-like constant.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157BF4|gfxDescriptorRecordA_8157BF4)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157BF4:: / .word 0x3C00 / .word byte_8176F70 / .word 0xFF00FF
-    / dword_8157C00::'
+  result: 'definition and first lines: dword_8157BF4:: / .word 0x3C00 / .word byte_8176F70 / .word 0xFF00FF / dword_8157C00::'
 open_questions:
 - The exact meaning of 0x3C00 and 0xFF00FF is not shown by the uses.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

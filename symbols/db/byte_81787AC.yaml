@@ -2,31 +2,35 @@ name: byte_81787AC
 address: '0x081787AC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSpriteGraphicsBlock_81787AC. Large block of high-entropy bytes, most likely
-  sprite tile graphics or compressed sprite graphics used by battle sprites.'
+summary: 'Proposed name: battleSpriteGraphicsBlock_81787AC. Large block of high-entropy bytes, most likely sprite
+  tile graphics or compressed sprite graphics used by battle sprites.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Two sprite records (dword_81574F8 and dword_8157960) point at this block with a 0xFF00FF value,
-    which fits a sprite graphics reference.
+  detail: Two sprite records (dword_81574F8 and dword_8157960) point at this block with a 0xFF00FF value, which
+    fits a sprite graphics reference.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81787AC|battleSpriteGraphicsBlock_81787AC'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81574F8, dword_8157960; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81787AC|battleSpriteGraphicsBlock_81787AC' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81574F8, dword_8157960; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The data has no clear structure, no smooth curves and no repeated patterns, which matches packed
-    tile pixels or compressed data.
+  detail: The data has no clear structure, no smooth curves and no repeated patterns, which matches packed tile
+    pixels or compressed data.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81787AC|battleSpriteGraphicsBlock_81787AC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81787AC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0xFE, 0x11, 0xC, 0xB0, 0x21, 0x36, 0xA9, 0x7 / .byte 0xA9, 0xFD, 0x3F,
-    0xA4, 0x39, 0x0, 0xAF, 0x65, 0xA9, 0 / .byte 0x4A, 0xEE, 0xD6, 0x53, 0x82, 0x61, 0xD2, 0xDA, 0x59, '
+  result: 'definition and first lines: byte_81787AC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0xFE, 0x11, 0xC, 0xB0, 0x21, 0x36, 0xA9, 0x7 / .byte 0xA9, 0xFD, 0x3F, 0xA4, 0x39, 0x0,
+    0xAF, 0x65, 0xA9, 0 / .byte 0x4A, 0xEE, 0xD6, 0x53, 0x82, 0x61, 0xD2, 0xDA, 0x59, '
 open_questions:
-- Whether the block is raw 4bpp tiles or compressed data that needs a decompressor, and which sprite it
-  belongs to.
+- Whether the block is raw 4bpp tiles or compressed data that needs a decompressor, and which sprite it belongs
+  to.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

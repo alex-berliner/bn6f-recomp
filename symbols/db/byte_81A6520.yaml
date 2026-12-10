@@ -2,30 +2,34 @@ name: byte_81A6520
 address: '0x081A6520'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicTrackSequence_81A6520. Command stream for one track of a second music song,
-  the first track after the shared instrument pointer.'
+summary: 'Proposed name: musicTrackSequence_81A6520. Command stream for one track of a second music song, the first
+  track after the shared instrument pointer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81A67C8 lists byte_81A6520 right after the shared instrument pointer dword_81568BC, so
-    it is one of that song's track streams.
+  detail: dword_81A67C8 lists byte_81A6520 right after the shared instrument pointer dword_81568BC, so it is one
+    of that song's track streams.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A6520|musicTrackSequence_81A6520' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A6520|musicTrackSequence_81A6520' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81A67C8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Its bytes are short command values with repeated 0xB0 filler runs and a closing 0xB1 byte, the
-    same shape as the other track streams in this block.
+  detail: Its bytes are short command values with repeated 0xB0 filler runs and a closing 0xB1 byte, the same shape
+    as the other track streams in this block.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81A6520|musicTrackSequence_81A6520)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81A6520:: / .byte 0xBC, 0x0, 0xBB, 0x48, 0x81, 0xBD, 0x2,
-    0x81, 0xBE, 0x / .byte 0x81, 0xBF, 0x0, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0 / .byte 0xC3, 0xE, 0x81,
-    0xC5, 0x0, 0x81, 0xC4, 0x7, 0x81, 0x8 / .byte 0xCD, 0x8, 0x28, 0x81, 0x81, 0xD5, 0x53, 0x64, 0x86,
-    0'
+  result: 'definition and first lines: byte_81A6520:: / .byte 0xBC, 0x0, 0xBB, 0x48, 0x81, 0xBD, 0x2, 0x81, 0xBE,
+    0x / .byte 0x81, 0xBF, 0x0, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0 / .byte 0xC3, 0xE, 0x81, 0xC5, 0x0, 0x81,
+    0xC4, 0x7, 0x81, 0x8 / .byte 0xCD, 0x8, 0x28, 0x81, 0x81, 0xD5, 0x53, 0x64, 0x86, 0'
 open_questions:
 - Which song this belongs to and the exact command meanings.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

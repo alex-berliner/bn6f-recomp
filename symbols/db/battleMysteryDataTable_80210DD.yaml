@@ -1,0 +1,44 @@
+name: battleMysteryDataTable_80210DD
+address: '0x080210DC'
+kind: data
+status: probable
+summary: 'Proposed name: battleMysteryDataTable_80210DD. Table of 16-byte battle-start data rows, one
+  per navi index, read when the battle is set up.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: nullsub_28 multiplies a row index by 0x10 and adds the base, then reads at a field offset (0x29
+    and oNaviStats_NaviIndex), so the table has 16-byte rows indexed by a navi or battle setup value.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80210DD|battleMysteryDataTable_80210DD'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat01.s; referenced from nullsub_28; line
+    1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is laid out as repeating 15 or 16 byte groups with values like 0x32, 0x64, 0x4B and
+    0x7D, which look like stored parameters rather than code.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -n -A8 -E '^(byte_80210DD|battleMysteryDataTable_80210DD)::' bn6f/data/dat01.s
+  result: 'definition and first lines: byte_80210DD:: / .byte 0x32, 0x0, 0x0, 0x0, 0x0, 0x0, 0x5, 0x1,
+    0x0, 0x1, 0xF / .byte 0xFF, 0x32, 0x0, 0x1, 0x0, 0x0, 0x0, 0x5, 0x1, 0x0, 0x / .byte 0x8, 0xFF, 0x64,
+    0x0, 0x1, 0x0, 0x0, 0x0, 0x5, 0x1, 0x / .byte 0x0, 0x8, 0xFF, 0x4B, 0x0, 0x0, 0x0, 0x0, 0x0, 0x5,
+    0x'
+open_questions:
+- The symdb note calls this battle-start mystery data with 8 u16 per row. The exact field meanings are
+  not confirmed from the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_80210DD -> battleMysteryDataTable_80210DD
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_80210DD

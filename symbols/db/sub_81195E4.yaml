@@ -2,8 +2,8 @@ name: sub_81195E4
 address: '0x081195E4'
 kind: function
 status: confirmed
-summary: 'Proposed name: clearObjectTileBlocks_81195E4. Zeros the header and body tile blocks of an object''s
-  tiles in `vObjectTiles`, sized 0xA00 and 0x780 bytes, preserving the caller''s r0.'
+summary: 'Proposed name: clearObjectTileBlocks_81195E4. Zeros the header and body tile blocks of an object''s tiles
+  in `vObjectTiles`, sized 0xA00 and 0x780 bytes, preserving the caller''s r0.'
 interface: void clearObjectTileBlocks_81195E4(void /* r5 = object, r0 preserved, r1/r2/lr/NZCV clobbered */);
 details: "Uses r5 as a pointer to an object/entity structure. Reads `r5+5` as an index\ninto the descriptor table\
   \ at `off_8119128`, where each entry is a pointer to\na small descriptor struct:\n  - desc->+0 : header tile-block\
@@ -54,13 +54,13 @@ evidence:
     redraws panel graphics, so clearing the object's tile sheets fits both setup and refresh.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81195E4|clearObjectTileBlocks_81195E4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81195E4|clearObjectTileBlocks_81195E4' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads byte +5 of the object as an index into a descriptor table, computes two tile addresses
-    in vObjectTiles, and calls ZeroFillByEightWords for 0xA00 and 0x780 bytes.
+  detail: It reads byte +5 of the object as an index into a descriptor table, computes two tile addresses in vObjectTiles,
+    and calls ZeroFillByEightWords for 0xA00 and 0x780 bytes.
   refs:
   - cport/src/game/asm32_8119438.c
 changes:
@@ -71,6 +71,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:

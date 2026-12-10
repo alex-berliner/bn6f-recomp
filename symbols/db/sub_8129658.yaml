@@ -2,8 +2,8 @@ name: sub_8129658
 address: '0x08129658'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_dispatchAiSubState_8129658. Dispatches the battle AI''s current sub-state
-  to one of seven handlers, then fires event 0xE.'
+summary: 'Proposed name: battle_dispatchAiSubState_8129658. Dispatches the battle AI''s current sub-state to one
+  of seven handlers, then fires event 0xE.'
 interface: "void sub_8129658(void);\n  // uses: r4 r5 r6 r7 r10 in; r5 r8 r9 r10 r11 r12 out\n  // clobbers: r0\
   \ r1 r2 r3 r4 r6 r7 lr, flags nz c v\n"
 details: 'Reads the battle-AI object''s current state byte at r5+3 (already pre-shifted
@@ -69,19 +69,19 @@ evidence:
   reproduce: grep -l '^08129658 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads a state byte at r5+3, uses it as an index into a table of seven Thumb handler
-    addresses, calls the selected handler, then calls battle_runFrameUpdate with r0 = 0xE.
+  detail: The routine reads a state byte at r5+3, uses it as an index into a table of seven Thumb handler addresses,
+    calls the selected handler, then calls battle_runFrameUpdate with r0 = 0xE.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The seven handlers it can reach (sub_812968C, sub_81296A0, sub_81296D8, battle_object_advanceState3_8129738,
-    battle_runSubsystemSlice_81297C0 and others) are state steps that advance a chatbox or battle object,
-    so the routine is a state dispatcher.
+    battle_runSubsystemSlice_81297C0 and others) are state steps that advance a chatbox or battle object, so the
+    routine is a state dispatcher.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129658|battle_dispatchAiSubState_8129658'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129658|battle_dispatchAiSubState_8129658' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
@@ -91,6 +91,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

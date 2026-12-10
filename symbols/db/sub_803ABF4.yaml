@@ -2,8 +2,8 @@ name: sub_803ABF4
 address: '0x0803ABF4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_playCursorMoveSfxAndMarkSlot_803ABF4. Plays the cursor/grid-slide sound
-  effect (SFX SOUND_CUR_MOVE_80) and writes 0x3F to the panel-slot byte at r5+8 to mark it filled.'
+summary: 'Proposed name: battle_playCursorMoveSfxAndMarkSlot_803ABF4. Plays the cursor/grid-slide sound effect (SFX
+  SOUND_CUR_MOVE_80) and writes 0x3F to the panel-slot byte at r5+8 to mark it filled.'
 interface: 'void sub_803ABF4(void); // inputs: r5 (panel-slot pointer), r2, lr; outputs: r5, r10; clobbers NZCV,
   r0, lr'
 details: 'Calls PlaySoundEffect with sound ID 0x80 (SOUND_CUR_MOVE_80) - the cursor/grid-cell move SFX
@@ -57,14 +57,13 @@ evidence:
   reproduce: grep -l '^0803abf4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls PlaySoundEffect with SOUND_CUR_MOVE_80, then writes 0x3F to offset 8 of the structure
-    in r5.
+  detail: It calls PlaySoundEffect with SOUND_CUR_MOVE_80, then writes 0x3F to offset 8 of the structure in r5.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: submenu_chipSelectFrameUpdate, a per-frame chip-select menu update, refers to it, which fits
-    a cursor move on a grid in a menu.
+  detail: submenu_chipSelectFrameUpdate, a per-frame chip-select menu update, refers to it, which fits a cursor
+    move on a grid in a menu.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803ABF4|battle_playCursorMoveSfxAndMarkSlot_803ABF4'
@@ -78,6 +77,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:

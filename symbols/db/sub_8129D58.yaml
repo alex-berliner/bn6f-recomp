@@ -2,8 +2,8 @@ name: sub_8129D58
 address: '0x08129D58'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_stepChipAnimAndReset_8129D58. Chip-use object idle step: if a busy-check
-  flag is clear, reset the object into its initial chip-use state.'
+summary: 'Proposed name: battleObject_stepChipAnimAndReset_8129D58. Chip-use object idle step: if a busy-check flag
+  is clear, reset the object into its initial chip-use state.'
 interface: void sub_8129D58(u16/*unused*/ unused, u32* obj /* r5 */);
 details: "Reads obj->field_0x20 and forwards it to sub_812B318, which appears to\nreturn a \"still busy?\" flag.\
   \ When that returns 0 the object is fully\nre-initialised:\n  obj[0x02]   = 8\n  obj[0x03]   = 0\n  obj[0x1D]\
@@ -50,15 +50,15 @@ evidence:
   reproduce: grep -l '^08129d58 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Calls battleObject_advanceChipAnimFrames_812B318 with the byte at [r5+0x20]. If the result is
-    non-zero it returns early. Otherwise it writes 3 to [+0x1d], 8 to [+2], and 0 to [+3] and [+0x13],
-    which is the reset to the initial state.
+  detail: Calls battleObject_advanceChipAnimFrames_812B318 with the byte at [r5+0x20]. If the result is non-zero
+    it returns early. Otherwise it writes 3 to [+0x1d], 8 to [+2], and 0 to [+3] and [+0x13], which is the reset
+    to the initial state.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller sub_8129C28 selects per-step handlers by the state byte at [r5+3], so this is one
-    of those step handlers that runs each frame while a chip animation plays.
+  detail: The caller sub_8129C28 selects per-step handlers by the state byte at [r5+3], so this is one of those
+    step handlers that runs each frame while a chip animation plays.
   refs:
   - cport/src/game/asm33_81263D0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129D58|battleObject_stepChipAnimAndReset_8129D58'
@@ -72,6 +72,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

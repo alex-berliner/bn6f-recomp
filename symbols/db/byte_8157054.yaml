@@ -2,29 +2,33 @@ name: byte_8157054
 address: '0x08157054'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundScriptPair_8157054. Sound script of two 12-byte command groups, one after
-  the other, referenced from a sound script table.'
+summary: 'Proposed name: soundScriptPair_8157054. Sound script of two 12-byte command groups, one after the other,
+  referenced from a sound script table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D includes byte_8157054 in the pointer run, and dword_81B8C24 uses it after a 0xA00001
-    header word.
+  detail: byte_8155E8D includes byte_8157054 in the pointer run, and dword_81B8C24 uses it after a 0xA00001 header
+    word.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157054|soundScriptPair_8157054' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8C24; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157054|soundScriptPair_8157054' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8C24; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 24 bytes hold two 0x9, 0x3C command groups, so it is a longer script than the 12-byte entries
-    beside it.
+  detail: The 24 bytes hold two 0x9, 0x3C command groups, so it is a longer script than the 12-byte entries beside
+    it.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157054|soundScriptPair_8157054)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157054:: / .byte 0x9, 0x3C, 0x0, 0x15, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x14, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / dword_815706C:: / .word 0x3C08'
+  result: 'definition and first lines: byte_8157054:: / .byte 0x9, 0x3C, 0x0, 0x15, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x14, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / dword_815706C:: / .word 0x3C08'
 open_questions:
 - Whether the two groups play in sequence or on separate channels is not known from the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

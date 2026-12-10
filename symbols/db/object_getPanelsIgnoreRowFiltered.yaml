@@ -2,25 +2,29 @@ name: object_getPanelsIgnoreRowFiltered
 address: '0x0800CF70'
 kind: function
 status: probable
-summary: Lists panels across rows 1 to 3 that pass a panel flag check, skipping one excluded column, and
-  writes them into a packed byte buffer. Returns how many were written.
+summary: Lists panels across rows 1 to 3 that pass a panel flag check, skipping one excluded column, and writes
+  them into a packed byte buffer. Returns how many were written.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The outer loop runs the first value over 1 to 6 and skips the value equal to r4. The inner loop
-    runs r1 over 1 to 3, so all three rows are checked for each column. Passing panels are packed as r0
-    | (r1 << 4) and stored at [r7 + count].
+  detail: The outer loop runs the first value over 1 to 6 and skips the value equal to r4. The inner loop runs r1
+    over 1 to 3, so all three rows are checked for each column. Passing panels are packed as r0 | (r1 << 4) and
+    stored at [r7 + count].
 - method: caller-analysis
   date: '2026-12-09'
-  detail: nav_pickAdjacentPanel_80FE5EE is the only caller. Its description says it falls back to this
-    row-filtered list when picking a passable adjacent panel, which fits a candidate list built from all
-    rows.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getPanelsIgnoreRowFiltered' bn6f | grep
-    -v '// symdb:'
+  detail: nav_pickAdjacentPanel_80FE5EE is the only caller. Its description says it falls back to this row-filtered
+    list when picking a passable adjacent panel, which fits a candidate list built from all rows.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getPanelsIgnoreRowFiltered' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
 open_questions:
-- The name says 'IgnoreRow', but the code iterates every row and excludes a value that is compared to
-  the column loop. Whether r4 is really a column, and whether the name refers to the row axis being unfiltered,
-  is not confirmed. The meaning of r7 is also unknown.
+- The name says 'IgnoreRow', but the code iterates every row and excludes a value that is compared to the column
+  loop. Whether r4 is really a column, and whether the name refers to the row axis being unfiltered, is not confirmed.
+  The meaning of r7 is also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

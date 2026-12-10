@@ -2,9 +2,9 @@ name: sub_80E1AB4
 address: '0x080E1AB4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_initSpriteOnActionEnter_80E1AB4. Initialize a battle object''s sprite
-  when it transitions into its action state (set position, load tile/animation 0x0E, palette 0, sync flip,
-  mark phase as update).'
+summary: 'Proposed name: battleObject_initSpriteOnActionEnter_80E1AB4. Initialize a battle object''s sprite when
+  it transitions into its action state (set position, load tile/animation 0x0E, palette 0, sync flip, mark phase
+  as update).'
 interface: void sub_80E1AB4(BattleObject *r5);  // r5 = battle object pointer (in/out, preserved)
 details: "Called as the action-state initialization thunk for a battle object. Sequence:\n  1) Snap the object's\
   \ sprite position to its current panel coordinates via object_setCoordinatesFromPanels.\n  2) Clear the object's\
@@ -54,8 +54,8 @@ evidence:
   reproduce: grep -l '^080e1ab4 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: t4_0x12_80E1A90 is a per-state dispatcher for battle objects that runs state-specific handlers,
-    so this function acts as one of those state handlers, here the entry or init state.
+  detail: t4_0x12_80E1A90 is a per-state dispatcher for battle objects that runs state-specific handlers, so this
+    function acts as one of those state handlers, here the entry or init state.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1AB4|battleObject_initSpriteOnActionEnter_80E1AB4'
@@ -64,8 +64,8 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function calls object_setCoordinatesFromPanels, sprite_load, sprite_loadAnimationData, sprite_noShadow,
-    sprite_setAnimation, sprite_setPalette and sprite_setFlip, then writes the CUR_STATE_UPDATE phase.
-    That is the standard setup sequence for putting an object's sprite on the field.
+    sprite_setAnimation, sprite_setPalette and sprite_setFlip, then writes the CUR_STATE_UPDATE phase. That is the
+    standard setup sequence for putting an object's sprite on the field.
   refs:
   - cport/src/game/asm31_80E0F02.c
 changes:
@@ -76,6 +76,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80E0F02.c
 coverage:

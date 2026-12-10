@@ -7,24 +7,29 @@ summary: 'Proposed name: cutsceneEarlyExitIfFlagClear_8082E51. Early exit path f
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_8082E18 and cutscenescript_8082E3C both branch to this label when EVENT_4E3 is
-    clear, so it is the shared bail-out for that check.
+  detail: cutscenescript_8082E18 and cutscenescript_8082E3C both branch to this label when EVENT_4E3 is clear, so
+    it is the shared bail-out for that check.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8082E51|cutsceneEarlyExitIfFlagClear_8082E51'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8082E51|cutsceneEarlyExitIfFlagClear_8082E51' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8082E18, cutscenescript_8082E3C;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The body is a short pause followed by cs_cutscene_end and map reload padding, which fits a scene
-    that stops early without playing its full sequence.
+  detail: The body is a short pause followed by cs_cutscene_end and map reload padding, which fits a scene that
+    stops early without playing its full sequence.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^(byte_8082E51|cutsceneEarlyExitIfFlagClear_8082E51)::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_8082E51:: / cs_pause byte1=0xFF byte2=0x1E / cs_cutscene_end
-    / cs_end_for_map_reload_maybe_8037c64 / cs_end_for_map_reload_maybe_8037c64'
+  result: 'definition and first lines: byte_8082E51:: / cs_pause byte1=0xFF byte2=0x1E / cs_cutscene_end / cs_end_for_map_reload_maybe_8037c64
+    / cs_end_for_map_reload_maybe_8037c64'
 open_questions:
 - What EVENT_4E3 gates in the game is not known from this context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,24 +2,28 @@ name: tomahawkmanBPwrAtk_init_8012258
 address: '0x08012258'
 kind: function
 status: probable
-summary: 'Sets up the start of a Tomahawkman B+power attack: it looks up a scaled base damage for this
-  attack and fills in the attack''s extra damage, flags, and timers, then returns the next step id 9.'
+summary: 'Sets up the start of a Tomahawkman B+power attack: it looks up a scaled base damage for this attack and
+  fills in the attack''s extra damage, flags, and timers, then returns the next step id 9.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function passes table index 0x0C and the object's alliance to battle_beastPwrAtk_addScaledBaseFromIndex_8010D04,
-    stores the result as Damage, then writes fixed values for ExtraDamage (0x8A), InitFlag (4), AttackBoost2
-    (0x1E), and TimerOrCycles (0x1E).
+    stores the result as Damage, then writes fixed values for ExtraDamage (0x8A), InitFlag (4), AttackBoost2 (0x1E),
+    and TimerOrCycles (0x1E).
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_dispatchBPwrAtkHandler picks this handler by attack step id from a jump table, so this
-    is one step of a B+power attack sequence. The Tomahawkman part of the name comes only from the function
-    name, not from the code.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'tomahawkmanBPwrAtk_init_8012258' bn6f | grep
-    -v '// symdb:'
+  detail: battle_dispatchBPwrAtkHandler picks this handler by attack step id from a jump table, so this is one step
+    of a B+power attack sequence. The Tomahawkman part of the name comes only from the function name, not from the
+    code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'tomahawkmanBPwrAtk_init_8012258' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 open_questions:
 - What the return value 9 selects as the next step, and whether table index 0x0C is specifically the Tomahawkman
   entry.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

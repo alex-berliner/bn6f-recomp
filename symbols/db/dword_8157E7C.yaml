@@ -2,31 +2,33 @@ name: dword_8157E7C
 address: '0x08157E7C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEffectPartDesc_8157E7C. Small 12-byte descriptor for one part of a battle
-  effect: a parameter word, a pointer to graphics data, and a 0xFF00FF mask value.'
+summary: 'Proposed name: battleEffectPartDesc_8157E7C. Small 12-byte descriptor for one part of a battle effect:
+  a parameter word, a pointer to graphics data, and a 0xFF00FF mask value.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81565C5 lists this record among consecutive records via .word references, so it is one
-    entry of a table of such descriptors. dword_81BC38C references it as a 0x800001 node's data pointer,
-    next to a 28-byte node chain (byte_81BC37C, byte_81BC398).
+  detail: byte_81565C5 lists this record among consecutive records via .word references, so it is one entry of a
+    table of such descriptors. dword_81BC38C references it as a 0x800001 node's data pointer, next to a 28-byte
+    node chain (byte_81BC37C, byte_81BC398).
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157E7C|battleEffectPartDesc_8157E7C'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565C5, dword_81BC38C; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157E7C|battleEffectPartDesc_8157E7C' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565C5, dword_81BC38C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Contents are 0x3C08, a pointer to byte_818887C, and 0xFF00FF. The second word is a pointer to
-    graphics data and the last word looks like a color key or mask.
+  detail: Contents are 0x3C08, a pointer to byte_818887C, and 0xFF00FF. The second word is a pointer to graphics
+    data and the last word looks like a color key or mask.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157E7C|battleEffectPartDesc_8157E7C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157E7C:: / .word 0x3C08 / .word byte_818887C / .word 0xFF00FF
-    / dword_8157E88::'
+  result: 'definition and first lines: dword_8157E7C:: / .word 0x3C08 / .word byte_818887C / .word 0xFF00FF / dword_8157E88::'
 open_questions:
-- What the 0x3C08 word controls, and whether the record is a sprite part, a palette/tile load, or an animation
-  step.
+- What the 0x3C08 word controls, and whether the record is a sprite part, a palette/tile load, or an animation step.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

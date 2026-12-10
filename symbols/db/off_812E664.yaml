@@ -2,19 +2,24 @@ name: off_812E664
 address: '0x0812E664'
 kind: data
 status: probable
-summary: 'Proposed name: altStateDispatchTablePtr_812E664. Pointer cell to a second handler table that
-  sub_812E650 indexes by a byte state value.'
+summary: 'Proposed name: altStateDispatchTablePtr_812E664. Pointer cell to a second handler table that sub_812E650
+  indexes by a byte state value.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'sub_812E650 uses the same pattern as sub_812E584: it loads this word, reads a byte at offset
-    0xc from r5, and indexes the table it points to.'
+  detail: 'sub_812E650 uses the same pattern as sub_812E584: it loads this word, reads a byte at offset 0xc from
+    r5, and indexes the table it points to.'
   refs:
   - bn6f/data/dat34.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812E664|altStateDispatchTablePtr_812E664'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812E664|altStateDispatchTablePtr_812E664' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat34.s; referenced from sub_812E650; line 1 is the definition'
 open_questions:
 - How this table differs in purpose from the one used by sub_812E584 is unknown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

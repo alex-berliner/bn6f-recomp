@@ -2,29 +2,34 @@ name: byte_80A21C0
 address: '0x080A21C0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: cutsceneLongScript_80A21C0. Longer script block of about 68 bytes, made of 4-byte
-  commands, in the keyed script table.'
+summary: 'Proposed name: cutsceneLongScript_80A21C0. Longer script block of about 68 bytes, made of 4-byte commands,
+  in the keyed script table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A211C references this block as the third word of a record with ID 0x14420005, so it
-    is a keyed script entry alongside the shorter blocks.
+  detail: dword_80A211C references this block as the third word of a record with ID 0x14420005, so it is a keyed
+    script entry alongside the shorter blocks.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A21C0|cutsceneLongScript_80A21C0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A21C0|cutsceneLongScript_80A21C0' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A211C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: About 68 bytes of repeated 0x20 0xFF command headers, several with 0xFFFF arguments, suggest
-    a longer multi-step sequence.
+  detail: About 68 bytes of repeated 0x20 0xFF command headers, several with 0xFFFF arguments, suggest a longer
+    multi-step sequence.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A21C0|cutsceneLongScript_80A21C0)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A21C0:: / .byte 0x1, 0x20, 0xFF, 0xC, 0x2, 0x0, 0x0, 0x0,
-    0x1, 0x20, 0 / .byte 0x6, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x12, 0x44, 0x0,  / .byte 0x1, 0x20, 0xFF,
-    0x15, 0x9D, 0x0, 0x0, 0x0, 0x3, 0x20, / .byte 0xF4, 0x1, 0x0, 0x0, 0x3, 0x20, 0xFF, 0xFF, 0x98, 0x3,'
+  result: 'definition and first lines: byte_80A21C0:: / .byte 0x1, 0x20, 0xFF, 0xC, 0x2, 0x0, 0x0, 0x0, 0x1, 0x20,
+    0 / .byte 0x6, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x12, 0x44, 0x0,  / .byte 0x1, 0x20, 0xFF, 0x15, 0x9D, 0x0, 0x0,
+    0x0, 0x3, 0x20, / .byte 0xF4, 0x1, 0x0, 0x0, 0x3, 0x20, 0xFF, 0xFF, 0x98, 0x3,'
 open_questions:
 - The meaning of the 0xFFFF argument commands and the overall sequence purpose are not known.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

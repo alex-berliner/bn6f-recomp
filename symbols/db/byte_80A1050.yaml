@@ -2,17 +2,16 @@ name: byte_80A1050
 address: '0x080A1050'
 kind: data
 status: hypothesis
-summary: 'Proposed name: mapObjectSpawnEntryD_80A1050. A 12-byte spawn record with type byte 0x1 and mixed
-  16-bit values, the last entry before dword_80A105C.'
+summary: 'Proposed name: mapObjectSpawnEntryD_80A1050. A 12-byte spawn record with type byte 0x1 and mixed 16-bit
+  values, the last entry before dword_80A105C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced from dword_80A1010 as one pointer entry, followed by a zero word that ends the list
-    segment.
+  detail: Referenced from dword_80A1010 as one pointer entry, followed by a zero word that ends the list segment.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1050|mapObjectSpawnEntryD_80A1050'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1050|mapObjectSpawnEntryD_80A1050' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A1010; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -20,9 +19,14 @@ evidence:
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A1050|mapObjectSpawnEntryD_80A1050)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A1050:: / .byte 0x1, 0x20, 0xFF, 0x5, 0x3C, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0 / dword_80A105C:: / .word 0x15D80001 / .word byte_80A1078'
+  result: 'definition and first lines: byte_80A1050:: / .byte 0x1, 0x20, 0xFF, 0x5, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0 / dword_80A105C:: / .word 0x15D80001 / .word byte_80A1078'
 open_questions:
 - Meaning of the value fields and whether this record is an object, event or trigger.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

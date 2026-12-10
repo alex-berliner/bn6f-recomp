@@ -2,31 +2,33 @@ name: byte_8156EB0
 address: '0x08156EB0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundSelectAnimFrame_8156EB0. 12-byte animation record for the sound menu selection
-  (confirm) effect, from the same table as the cursor records.'
+summary: 'Proposed name: soundSelectAnimFrame_8156EB0. 12-byte animation record for the sound menu selection (confirm)
+  effect, from the same table as the cursor records.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: SoundSelect82_81B8724 uses byte_8156EB0 with a 0x00700001 header and byte_81B86F4, then follows
-    with byte_81B8730 and a run of bytes. The routine name suggests a selection effect rather than cursor
-    movement.
+  detail: SoundSelect82_81B8724 uses byte_8156EB0 with a 0x00700001 header and byte_81B86F4, then follows with byte_81B8730
+    and a run of bytes. The routine name suggests a selection effect rather than cursor movement.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156EB0|soundSelectAnimFrame_8156EB0'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from SoundSelect82_81B8724, byte_8155E8D;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156EB0|soundSelectAnimFrame_8156EB0' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from SoundSelect82_81B8724, byte_8155E8D; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Record has the same 12-byte shape as the cursor records. It is listed in byte_8155E8D with its
-    neighbours.
+  detail: Record has the same 12-byte shape as the cursor records. It is listed in byte_8155E8D with its neighbours.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8156EB0|soundSelectAnimFrame_8156EB0)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8156EB0:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / byte_8156EBC:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8156EC8::'
+  result: 'definition and first lines: byte_8156EB0:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / byte_8156EBC:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8156EC8::'
 open_questions:
-- Whether this record is a true select-effect frame or a shared step reused by the select routine is not
-  shown.
+- Whether this record is a true select-effect frame or a shared step reused by the select routine is not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,31 +2,35 @@ name: byte_80213E8
 address: '0x080213E8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: folderGiftChipListB_80213E8. Chip list data used when handing chips to the player''s
-  folder, one of four folder lists selected by takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C.'
+summary: 'Proposed name: folderGiftChipListB_80213E8. Chip list data used when handing chips to the player''s folder,
+  one of four folder lists selected by takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C builds a FolderTable of four pointers,
-    and this block is the second entry, so it is one of several chip lists for folder giving.
+  detail: takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C builds a FolderTable of four pointers, and this
+    block is the second entry, so it is one of several chip lists for folder giving.
   refs:
   - bn6f/data/dat01.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80213E8|folderGiftChipListB_80213E8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80213E8|folderGiftChipListB_80213E8' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat01.s; referenced from takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is a run of byte pairs such as (1, 0), (1, 2), (2, 0x16) and (0x37, 0x14), which looks
-    like chip id and a second field per record.
+  detail: The block is a run of byte pairs such as (1, 0), (1, 2), (2, 0x16) and (0x37, 0x14), which looks like
+    chip id and a second field per record.
   refs:
   - bn6f/data/dat01.s
   reproduce: grep -n -A8 -E '^(byte_80213E8|folderGiftChipListB_80213E8)::' bn6f/data/dat01.s
-  result: 'definition and first lines: byte_80213E8:: / .byte 0x1, 0x0, 0x1, 0x2, 0x1, 0x4, 0x1, 0x34,
-    0x2, 0x16, 0x / .byte 0x6, 0x6, 0x6, 0x6, 0x6, 0x6, 0x37, 0x14, 0x37, 0x14,  / .byte 0x47, 0x24, 0x47,
-    0x24, 0x47, 0x24, 0x48, 0x24, 0x48,  / .byte 0x5A, 0x34, 0x5A, 0x34, 0x9C, 0x4, 0x9C, 0x4, 0x9C, 0x'
+  result: 'definition and first lines: byte_80213E8:: / .byte 0x1, 0x0, 0x1, 0x2, 0x1, 0x4, 0x1, 0x34, 0x2, 0x16,
+    0x / .byte 0x6, 0x6, 0x6, 0x6, 0x6, 0x6, 0x37, 0x14, 0x37, 0x14,  / .byte 0x47, 0x24, 0x47, 0x24, 0x47, 0x24,
+    0x48, 0x24, 0x48,  / .byte 0x5A, 0x34, 0x5A, 0x34, 0x9C, 0x4, 0x9C, 0x4, 0x9C, 0x'
 open_questions:
-- The meaning of the second byte in each pair and the exact trigger for this list are not shown in the
-  context.
+- The meaning of the second byte in each pair and the exact trigger for this list are not shown in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,30 +2,34 @@ name: initMinigameEffect_8003a64
 address: '0x08003A64'
 kind: function
 status: probable
-summary: Starts a minigame effect. It clears the effect block at eStruct2001010, stores the effect index
-  from r0, copies two fields from that effect's 16-byte table entry, and sets the active flags to 1. Returns
-  r0 = 1 and r1 = 0x10.
+summary: Starts a minigame effect. It clears the effect block at eStruct2001010, stores the effect index from r0,
+  copies two fields from that effect's 16-byte table entry, and sets the active flags to 1. Returns r0 = 1 and r1
+  = 0x10.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Zero-fills 0x48 bytes at eStruct2001010 through ZeroFillByWord, then stores the argument byte
-    at +1. It reads the table at off_80039F8 indexed by that byte times 0x10, copies the word at entry+8
-    to +4 and the byte at entry+0xC to +2, and writes 1 to the bytes at +0 and +3.
+  detail: Zero-fills 0x48 bytes at eStruct2001010 through ZeroFillByWord, then stores the argument byte at +1. It
+    reads the table at off_80039F8 indexed by that byte times 0x10, copies the word at entry+8 to +4 and the byte
+    at entry+0xC to +2, and writes 1 to the bytes at +0 and +3.
   refs:
   - cport/src/game/asm00_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: MapScriptCutsceneCmd_init_minigame_effect calls it from a map-script command that reads an effect
-    ID operand, which fits a script command that starts an effect. e_resetEffectStruct calls it to select
-    effect type 5, which matches the index argument.
+  detail: MapScriptCutsceneCmd_init_minigame_effect calls it from a map-script command that reads an effect ID operand,
+    which fits a script command that starts an effect. e_resetEffectStruct calls it to select effect type 5, which
+    matches the index argument.
   refs:
   - cport/src/game/asm00_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'initMinigameEffect_8003a64' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'initMinigameEffect_8003a64' bn6f | grep -v '// symdb:'
   result: '7 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm37_1.s, bn6f/asm/chatbox.s, bn6f/asm/map_script_cutscene.s'
 readable_c: cport/src/game/asm00_1.c
 open_questions:
-- What the bytes at +0 and +3 of the effect block mean, and what the table fields at entry+8 and entry+0xC
-  hold. The table at off_80039F8 is not described in the context.
+- What the bytes at +0 and +3 of the effect block mean, and what the table fields at entry+8 and entry+0xC hold.
+  The table at off_80039F8 is not described in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: sub_811CC26
 address: '0x0811CC26'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_setStatusBit1AndCount_811CC26. Sets bit 1 (0x02) on the status byte
-  pointed to by r5 and calls the sub_811CC60 helper with argument 2, then returns 1.'
+summary: 'Proposed name: battleObject_setStatusBit1AndCount_811CC26. Sets bit 1 (0x02) on the status byte pointed
+  to by r5 and calls the sub_811CC60 helper with argument 2, then returns 1.'
 interface: int sub_811CC26(void *statusByte /* r5 */); // returns 1 always, r1 and flags clobbered
 details: Reads the byte at [r5], ORs in 0x02 (bit 1, likely an "active"/"processed" marker), and stores it back.
   It then invokes sub_811CC60 with r0 = 2, which presumably propagates the same state value (2) to some shared subsystem
@@ -46,14 +46,14 @@ evidence:
   reproduce: grep -l '^0811cc26 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function ORs 0x02 into the byte at [r5], calls counter_addU32_r5Plus0C_811CC60 with r0 =
-    2, and returns 1 in r0.
+  detail: The function ORs 0x02 into the byte at [r5], calls counter_addU32_r5Plus0C_811CC60 with r0 = 2, and returns
+    1 in r0.
   refs:
   - cport/src/game/asm32_811CAEC.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_811CA94 lists this routine as the fifth entry of its seven-entry state handler table, and
-    the handler returns 1, which ends the loop in sub_811CA94.
+  detail: sub_811CA94 lists this routine as the fifth entry of its seven-entry state handler table, and the handler
+    returns 1, which ends the loop in sub_811CA94.
   refs:
   - cport/src/game/asm32_811CAEC.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CC26|battleObject_setStatusBit1AndCount_811CC26'
@@ -69,9 +69,14 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm32_811CAEC.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm32_811CAEC.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_811CAEC.c
 coverage:
 - maps

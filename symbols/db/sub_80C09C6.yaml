@@ -2,9 +2,9 @@ name: sub_80C09C6
 address: '0x080C09C6'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_runBounceStep_80C09C6. Per-frame bounce updater for a battle object:
-  flips Z velocity, snaps to a stored panel on first tick, integrates Z height each frame, snaps to ground
-  and sets phase = 0x10 when landing, and otherwise ticks a phase timer that drives sub_80C0DC2.'
+summary: 'Proposed name: battleObject_runBounceStep_80C09C6. Per-frame bounce updater for a battle object: flips
+  Z velocity, snaps to a stored panel on first tick, integrates Z height each frame, snaps to ground and sets phase
+  = 0x10 when landing, and otherwise ticks a phase timer that drives sub_80C0DC2.'
 interface: void object_updateBounce(u32 obj /* r5 in/out */); // r5 preserved across call (sub_80C0DC2 may swap
   to a different object pointer)
 details: "Battle object is passed in r5. Uses oBattleObject_PhaseInitialized (byte), oBattleObject_ZVelocity (32-bit\
@@ -58,25 +58,25 @@ evidence:
   reproduce: grep -l '^080c09c6 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80C0912 is the battle-object phase dispatcher, so this is a phase handler for an object
-    in a bounce state.
+  detail: sub_80C0912 is the battle-object phase dispatcher, so this is a phase handler for an object in a bounce
+    state.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C09C6|battleObject_runBounceStep_80C09C6'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C09C6|battleObject_runBounceStep_80C09C6' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first tick it negates the Z velocity, copies the stored panel into the panel position,
-    and calls object_setCoordinatesFromPanels. Later ticks add the Z velocity to the height. When the
-    height reaches ground it snaps Z to zero and sets the phase to 0x10. Otherwise it counts the timer
-    down and calls sub_80C0DC2 when the timer expires.
+  detail: On the first tick it negates the Z velocity, copies the stored panel into the panel position, and calls
+    object_setCoordinatesFromPanels. Later ticks add the Z velocity to the height. When the height reaches ground
+    it snaps Z to zero and sets the phase to 0x10. Otherwise it counts the timer down and calls sub_80C0DC2 when
+    the timer expires.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: object_setCoordinatesFromPanels recomputes the pixel position from panel coordinates, which
-    fits the panel snap on the first tick.
+  detail: object_setCoordinatesFromPanels recomputes the pixel position from panel coordinates, which fits the panel
+    snap on the first tick.
   refs:
   - cport/src/game/asm31.c
 changes:
@@ -87,6 +87,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:

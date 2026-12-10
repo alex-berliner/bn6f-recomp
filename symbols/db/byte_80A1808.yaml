@@ -2,28 +2,33 @@ name: byte_80A1808
 address: '0x080A1808'
 kind: data
 status: hypothesis
-summary: 'Proposed name: objectPlacementRecord_80A1808. one 12-byte object placement record pointed to
-  from the objectPlacementGroup at dword_80A17EC'
+summary: 'Proposed name: objectPlacementRecord_80A1808. one 12-byte object placement record pointed to from the
+  objectPlacementGroup at dword_80A17EC'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced from dword_80A17EC as the first pointer after the 0x16340001 header. Its use is the
-    same as the other records in that group.
+  detail: Referenced from dword_80A17EC as the first pointer after the 0x16340001 header. Its use is the same as
+    the other records in that group.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1808|objectPlacementRecord_80A1808'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1808|objectPlacementRecord_80A1808' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A17EC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Bytes 0x1, 0x20, 0xE8, 0x0, 0xF8, 0xFF and zeros. The first byte and the 0x20 flag match the
-    sibling records, and the signed-looking values fit a position offset.
+  detail: Bytes 0x1, 0x20, 0xE8, 0x0, 0xF8, 0xFF and zeros. The first byte and the 0x20 flag match the sibling records,
+    and the signed-looking values fit a position offset.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A1808|objectPlacementRecord_80A1808)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A1808:: / .byte 0x1, 0x20, 0xE8, 0x0, 0xF8, 0xFF, 0x0, 0x0,
-    0x0, 0x0,  / byte_80A1814:: / .byte 0x1, 0x20, 0x6, 0x0, 0xD8, 0xFE, 0x0, 0x0, 0x0, 0x0, 0 / byte_80A1820::'
+  result: 'definition and first lines: byte_80A1808:: / .byte 0x1, 0x20, 0xE8, 0x0, 0xF8, 0xFF, 0x0, 0x0, 0x0, 0x0,  /
+    byte_80A1814:: / .byte 0x1, 0x20, 0x6, 0x0, 0xD8, 0xFE, 0x0, 0x0, 0x0, 0x0, 0 / byte_80A1820::'
 open_questions:
 - Exact field meanings and the object or area this record places.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

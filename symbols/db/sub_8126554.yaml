@@ -2,9 +2,9 @@ name: sub_8126554
 address: '0x08126554'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_queueFixedAnimOamSize60_8126554. Thin wrapper that loads a fixed argument
-  set (90, 32, 60, 12, two data-table pointers and the flag word 0x40000000) and tail-invokes sub_8126570,
-  passing its results straight back.'
+summary: 'Proposed name: battle_queueFixedAnimOamSize60_8126554. Thin wrapper that loads a fixed argument set (90,
+  32, 60, 12, two data-table pointers and the flag word 0x40000000) and tail-invokes sub_8126570, passing its results
+  straight back.'
 interface: void sub_8126554(void) -> (r1, r2, r3, C, V from sub_8126570); reads r4, r5, r10 as inputs to sub_8126570
   unchanged; preserves r4-r7
 details: This is a pure argument-setup shim. It sets r0=0x5A (90), r1=0x20 (32), r2=0x3C (60), r3=0xC (12), r4=&byte_8124A84,
@@ -50,20 +50,20 @@ evidence:
   reproduce: grep -l '^08126554 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads r0-r3 with 0x5A, 0x20, 0x3C, 0x0C and the same fixed table and flag values
-    as its sibling wrappers, then calls battle_queueAnimatedOamEntry and pops r4-r7. It differs from the
-    other two only in the third argument.
+  detail: The routine loads r0-r3 with 0x5A, 0x20, 0x3C, 0x0C and the same fixed table and flag values as its sibling
+    wrappers, then calls battle_queueAnimatedOamEntry and pops r4-r7. It differs from the other two only in the
+    third argument.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from battle_runIntro_812508C_812509C and from battle_transitionTick_8125170, which
-    drives a battle visual transition. Both are scene-level callers that would queue an overlay element
-    during a transition or intro.
+  detail: It is called from battle_runIntro_812508C_812509C and from battle_transitionTick_8125170, which drives
+    a battle visual transition. Both are scene-level callers that would queue an overlay element during a transition
+    or intro.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126554|battle_queueFixedAnimOamSize60_8126554'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126554|battle_queueFixedAnimOamSize60_8126554' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-09'
@@ -75,9 +75,14 @@ changes:
   where: bn6f 0dbd5ac5
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm33_81263D0.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm33_81263D0.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - story2

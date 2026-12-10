@@ -2,29 +2,34 @@ name: byte_80A01F0
 address: '0x080A01F0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: sceneObjectScriptBlock_80A01F0. Block of small tagged command records, probably
-  per-object script data for a scene, reached through a pointer in the table dword_80A0130.'
+summary: 'Proposed name: sceneObjectScriptBlock_80A01F0. Block of small tagged command records, probably per-object
+  script data for a scene, reached through a pointer in the table dword_80A0130.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A0130 stores byte_80A01F0 as one pointer word next to byte_80A0188 and a 0x15030005
-    id, so it is a pointer inside a record table, not code that reads it directly.
+  detail: dword_80A0130 stores byte_80A01F0 as one pointer word next to byte_80A0188 and a 0x15030005 id, so it
+    is a pointer inside a record table, not code that reads it directly.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A01F0|sceneObjectScriptBlock_80A01F0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A01F0|sceneObjectScriptBlock_80A01F0' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A0130; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is a run of records that each start with 0x01 0x20 or 0x03 0x20 followed by 0xFF and
-    a small value, a repeated tagged-command shape that suggests script or animation commands.
+  detail: The block is a run of records that each start with 0x01 0x20 or 0x03 0x20 followed by 0xFF and a small
+    value, a repeated tagged-command shape that suggests script or animation commands.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A01F0|sceneObjectScriptBlock_80A01F0)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A01F0:: / .byte 0x1, 0x20, 0xFF, 0x12, 0x1E, 0x0, 0x0, 0x0,
-    0x1, 0x20, / .byte 0x1A, 0x47, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0xB, 0x2,  / .byte 0x0, 0x0, 0x1, 0x20,
-    0xFF, 0xC, 0x13, 0x0, 0x0, 0x0, 0 / .byte 0x20, 0xFF, 0xFF, 0xF4, 0x1, 0x0, 0x0, 0x3, 0x20, 0xFF'
+  result: 'definition and first lines: byte_80A01F0:: / .byte 0x1, 0x20, 0xFF, 0x12, 0x1E, 0x0, 0x0, 0x0, 0x1, 0x20,
+    / .byte 0x1A, 0x47, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0xB, 0x2,  / .byte 0x0, 0x0, 0x1, 0x20, 0xFF, 0xC, 0x13,
+    0x0, 0x0, 0x0, 0 / .byte 0x20, 0xFF, 0xFF, 0xF4, 0x1, 0x0, 0x0, 0x3, 0x20, 0xFF'
 open_questions:
 - The exact command format and which game object or scene uses this block are not shown in the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

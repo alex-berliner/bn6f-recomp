@@ -2,21 +2,26 @@ name: object_setAttack0
 address: '0x08011680'
 kind: function
 status: probable
-summary: Puts a battle object into a chosen action state, resets its phase, and clears the AI attack vars
-  slot (attack slot value 0).
+summary: Puts a battle object into a chosen action state, resets its phase, and clears the AI attack vars slot (attack
+  slot value 0).
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Sets r2 to 0 and branches to the shared body loc_8011698, which stores r0 as the battle object's
-    CurAction, clears CurPhaseAndPhaseInitialized, and writes r2 into AIAttackVars_Unk_1c.
+  detail: Sets r2 to 0 and branches to the shared body loc_8011698, which stores r0 as the battle object's CurAction,
+    clears CurPhaseAndPhaseInitialized, and writes r2 into AIAttackVars_Unk_1c.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_initAttackState is said to queue attack 0x2B through object_setAttack0, so the first
-    argument (r0) is the action value and the function sets the object's current attack action.
+  detail: object_initAttackState is said to queue attack 0x2B through object_setAttack0, so the first argument (r0)
+    is the action value and the function sets the object's current attack action.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_setAttack0' bn6f | grep -v '// symdb:'
-  result: '213 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
-    and 1 more'
+  result: '213 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, and
+    1 more'
 open_questions:
 - What the action value 0x2B stands for in game terms, and what the slot value 0 means for the attack.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

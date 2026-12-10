@@ -2,29 +2,34 @@ name: byte_819E924
 address: '0x0819E924'
 kind: data
 status: hypothesis
-summary: 'Proposed name: bgmTrackDataB_819E924. Full background music track data, a second entry in the
-  music track pointer table.'
+summary: 'Proposed name: bgmTrackDataB_819E924. Full background music track data, a second entry in the music track
+  pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_819EC5C lists this label between byte_819E4CE and byte_819EB25, so it is one of the song
-    track entries in that table.
+  detail: dword_819EC5C lists this label between byte_819E4CE and byte_819EB25, so it is one of the song track entries
+    in that table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819E924|bgmTrackDataB_819E924' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819E924|bgmTrackDataB_819E924' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_819EC5C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The data opens with the same 0xBC, 0xBD, 0xBE, 0xBF, 0xC0 setup pattern as the other track entries,
-    then note and rest commands. At 513 bytes it is the longest track in the table.
+  detail: The data opens with the same 0xBC, 0xBD, 0xBE, 0xBF, 0xC0 setup pattern as the other track entries, then
+    note and rest commands. At 513 bytes it is the longest track in the table.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_819E924|bgmTrackDataB_819E924)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_819E924:: / .byte 0xBC, 0x0, 0xBD, 0x27, 0x81, 0xBE, 0x44,
-    0x81, 0xBF / .byte 0x64, 0x81, 0xC0, 0x40, 0x89, 0xEB, 0x41, 0x64, 0x9C / .byte 0xE7, 0x38, 0x98,
-    0x3A, 0x98, 0xDB, 0x3B, 0x64, 0x8C / .byte 0xEB, 0x41, 0x9C, 0xF3, 0x3F, 0xA0, 0xB4, 0x8C, 0xEB'
+  result: 'definition and first lines: byte_819E924:: / .byte 0xBC, 0x0, 0xBD, 0x27, 0x81, 0xBE, 0x44, 0x81, 0xBF
+    / .byte 0x64, 0x81, 0xC0, 0x40, 0x89, 0xEB, 0x41, 0x64, 0x9C / .byte 0xE7, 0x38, 0x98, 0x3A, 0x98, 0xDB, 0x3B,
+    0x64, 0x8C / .byte 0xEB, 0x41, 0x9C, 0xF3, 0x3F, 0xA0, 0xB4, 0x8C, 0xEB'
 open_questions:
 - Which song uses this track and the role of its channel setup bytes.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

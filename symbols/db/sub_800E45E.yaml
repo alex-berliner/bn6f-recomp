@@ -2,9 +2,8 @@ name: sub_800E45E
 address: '0x0800E45E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_objectResolveContactOffsetEnabled_800E45E. One-line wrapper that tail-calls
-  sub_800E468 with r0 set to 1 (a "true"/enable-style argument); purpose in game terms unknown until sub_800E468
-  is identified.'
+summary: 'Proposed name: battle_objectResolveContactOffsetEnabled_800E45E. One-line wrapper that tail-calls sub_800E468
+  with r0 set to 1 (a "true"/enable-style argument); purpose in game terms unknown until sub_800E468 is identified.'
 interface: void sub_800E45E(void) // no meaningful inputs in r0; tail-calls sub_800E468(1); caller-visible r0-r5,
   r8-r12, lr and carry come back from the callee
 details: 'Trivial thunk: pushes lr, sets r0 = 1, then bl sub_800E468 and pops pc, so the
@@ -60,14 +59,14 @@ evidence:
   reproduce: grep -l '^0800e45e ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function only loads r0 with 1 and tail-calls battle_objectResolveContactOffset_800E468,
-    so it is a thunk that fixes the first argument.
+  detail: The function only loads r0 with 1 and tail-calls battle_objectResolveContactOffset_800E468, so it is a
+    thunk that fixes the first argument.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its two callers, battleAdvanceObjectPhase_8016D08 and battleObject_initMoveStep_80178D4, both
-    run during the per-object panel-movement step, which matches a contact-offset resolve step.
+  detail: Its two callers, battleAdvanceObjectPhase_8016D08 and battleObject_initMoveStep_80178D4, both run during
+    the per-object panel-movement step, which matches a contact-offset resolve step.
   refs:
   - cport/src/game/object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800E45E|battle_objectResolveContactOffsetEnabled_800E45E'
@@ -90,6 +89,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/object.c
 coverage:

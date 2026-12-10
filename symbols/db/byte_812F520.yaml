@@ -2,28 +2,32 @@ name: byte_812F520
 address: '0x0812F520'
 kind: data
 status: hypothesis
-summary: 'Proposed name: resetIdSentinelPair_812F520. Two halfword sentinel values, 0xFEDC and 0xFEDB,
-  written into struct fields as a reset or unset marker.'
+summary: 'Proposed name: resetIdSentinelPair_812F520. Two halfword sentinel values, 0xFEDC and 0xFEDB, written into
+  struct fields as a reset or unset marker.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: In loc_812F466 the first word is loaded and stored into fields at offsets 0x2a and 0xa or 0x8,
-    which is the write side of an initialisation or reset. The same loaded value is used for several fields.
+  detail: In loc_812F466 the first word is loaded and stored into fields at offsets 0x2a and 0xa or 0x8, which is
+    the write side of an initialisation or reset. The same loaded value is used for several fields.
   refs:
   - bn6f/data/dat35.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812F520|resetIdSentinelPair_812F520' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812F520|resetIdSentinelPair_812F520' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s; referenced from loc_812F466; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 8 bytes hold 0xFEDC then 0xFEDB as two little-endian words, a paired pair of distinct sentinel
-    values.
+  detail: The 8 bytes hold 0xFEDC then 0xFEDB as two little-endian words, a paired pair of distinct sentinel values.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -A8 -E '^(byte_812F520|resetIdSentinelPair_812F520)::' bn6f/data/dat35.s
-  result: 'definition and first lines: byte_812F520:: / .byte 0xDC, 0xFE, 0x0, 0x0, 0xDB, 0xFE, 0x0, 0x0
-    / dword_812F528:: / .word 0x8003 / dword_812F52C::'
+  result: 'definition and first lines: byte_812F520:: / .byte 0xDC, 0xFE, 0x0, 0x0, 0xDB, 0xFE, 0x0, 0x0 / dword_812F528::
+    / .word 0x8003 / dword_812F52C::'
 open_questions:
 - Which struct the fields belong to, and why two different sentinel values are used.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

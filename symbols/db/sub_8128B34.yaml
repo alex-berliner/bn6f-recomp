@@ -2,8 +2,8 @@ name: sub_8128B34
 address: '0x08128B34'
 kind: function
 status: confirmed
-summary: 'Proposed name: sprite_copyStagingTilesToBg_8128B34. Copies the 23x8 tile ID block at unk_201C040
-  into background tile block 2 at column 4, row 3.'
+summary: 'Proposed name: sprite_copyStagingTilesToBg_8128B34. Copies the 23x8 tile ID block at unk_201C040 into
+  background tile block 2 at column 4, row 3.'
 interface: void sub_8128B34(void);  // (no register args; uses r10/lr only as caller convention)
 details: 'Thin wrapper around CopyBackgroundTiles. Loads arguments from literals and
 
@@ -66,12 +66,12 @@ evidence:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from sub_8128750, which initialises a screen, and from sub_81287B4, a battle scene
-    step dispatcher. Both fit a step that uploads prepared tile data to the background.
+  detail: It is called from sub_8128750, which initialises a screen, and from sub_81287B4, a battle scene step dispatcher.
+    Both fit a step that uploads prepared tile data to the background.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128B34|sprite_copyStagingTilesToBg_8128B34'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128B34|sprite_copyStagingTilesToBg_8128B34' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
@@ -85,6 +85,10 @@ changes:
 - date: '2026-10-20'
   what: doc comment (symdb block) at the definition
   where: bn6f 9c527435
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

@@ -2,9 +2,9 @@ name: sub_80C0DB0
 address: '0x080C0DB0'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_applyWobbleColorShader_80C0DB0. Applies a colour-shading palette
-  to the current battle-object''s sprite, selecting an entry from a packed shader table via the object''s
-  Unk_19 byte as a hashed index.'
+summary: 'Proposed name: battleObject_applyWobbleColorShader_80C0DB0. Applies a colour-shading palette to the current
+  battle-object''s sprite, selecting an entry from a packed shader table via the object''s Unk_19 byte as a hashed
+  index.'
 interface: void sub_80C0DB0(u32 battleObject* r5, lr return); clobbers nz,c/v,r0,r1,r3,lr
 details: 'Reads the single-byte field oBattleObject_Unk_19 from the battle-object struct pointed at by r5
 
@@ -63,14 +63,14 @@ evidence:
   reproduce: grep -l '^080c0db0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code reads the byte oBattleObject_WobbleOrEffectTimer, multiplies it by 33 and then by 32
-    with the timer added (a multiply by 1057), and passes the result to sprite_setColorShader.
+  detail: The code reads the byte oBattleObject_WobbleOrEffectTimer, multiplies it by 33 and then by 32 with the
+    timer added (a multiply by 1057), and passes the result to sprite_setColorShader.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller sub_80C0840 dispatches per-action updates and then refreshes the sprite, which fits
-    a per-frame color effect applied to the object's sprite.
+  detail: The caller sub_80C0840 dispatches per-action updates and then refreshes the sprite, which fits a per-frame
+    color effect applied to the object's sprite.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0DB0|battleObject_applyWobbleColorShader_80C0DB0'
@@ -84,6 +84,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:

@@ -2,29 +2,32 @@ name: byte_812DABC
 address: '0x0812DABC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: submenuInitEntryRecordA_812DABC. First of a pair of 8-byte entry records loaded
-  by the submenu setup code, selected with the value 9 in r1.'
+summary: 'Proposed name: submenuInitEntryRecordA_812DABC. First of a pair of 8-byte entry records loaded by the
+  submenu setup code, selected with the value 9 in r1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'sub_812EB92 loads this address through off_812EBB0 with mov r1, #9 and mov r2, #0x44 just before
-    branching to the shared path. The record is one of two alternatives chosen by a flag.'
+  detail: 'sub_812EB92 loads this address through off_812EBB0 with mov r1, #9 and mov r2, #0x44 just before branching
+    to the shared path. The record is one of two alternatives chosen by a flag.'
   refs:
   - bn6f/data/dat34.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812DABC|submenuInitEntryRecordA_812DABC'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s; referenced from sub_812EB92; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812DABC|submenuInitEntryRecordA_812DABC' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s; referenced from sub_812EB92; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record is 0x27, 0x09, 0x00 followed by 0xFF padding, a fixed-size record format shared with
-    its neighbours.
+  detail: The record is 0x27, 0x09, 0x00 followed by 0xFF padding, a fixed-size record format shared with its neighbours.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -A8 -E '^(byte_812DABC|submenuInitEntryRecordA_812DABC)::' bn6f/data/dat34.s
-  result: 'definition and first lines: byte_812DABC:: / .byte 0x27, 0x9, 0x0, 0xFF, 0xFF, 0xFF, 0xFF,
-    0xFF / byte_812DAC4:: / .byte 0x27, 0x0, 0x1, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF / byte_812DACC::'
+  result: 'definition and first lines: byte_812DABC:: / .byte 0x27, 0x9, 0x0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF / byte_812DAC4::
+    / .byte 0x27, 0x0, 0x1, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF / byte_812DACC::'
 open_questions:
 - The meaning of the 0x27 opcode-like first byte and of the record fields is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

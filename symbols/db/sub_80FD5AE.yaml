@@ -2,8 +2,8 @@ name: sub_80FD5AE
 address: '0x080FD5AE'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchCommandHandler_80FD5AE. AI attack command dispatcher that tails
-  into one of six handlers chosen by a byte in the attack variable block pointed to by r7.'
+summary: 'Proposed name: aiAttack_dispatchCommandHandler_80FD5AE. AI attack command dispatcher that tails into one
+  of six handlers chosen by a byte in the attack variable block pointed to by r7.'
 interface: '// Inputs:  r7 = AI attack variable block pointer
 
   //          r3, r5, r6, r10 = passed through to the selected handler
@@ -78,15 +78,14 @@ evidence:
   reproduce: grep -l '^080fd5ae ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the byte at oAIAttackVars_HitElement and uses it as a raw byte offset into
-    the six-entry handler table at off_80FD5C0, then calls the handler through mov lr, pc and bx r1.
+  detail: The function loads the byte at oAIAttackVars_HitElement and uses it as a raw byte offset into the six-entry
+    handler table at off_80FD5C0, then calls the handler through mov lr, pc and bx r1.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller is sub_80FCFD2. The callees sub_80FD638, sub_80FD664, sub_80FD682, sub_80FD6A6
-    and sub_80FD6F4 are attack step handlers that wind up, tick timers, or launch hits, so this function
-    acts as their dispatcher.
+  detail: Its only caller is sub_80FCFD2. The callees sub_80FD638, sub_80FD664, sub_80FD682, sub_80FD6A6 and sub_80FD6F4
+    are attack step handlers that wind up, tick timers, or launch hits, so this function acts as their dispatcher.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD5AE|aiAttack_dispatchCommandHandler_80FD5AE'
@@ -100,6 +99,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

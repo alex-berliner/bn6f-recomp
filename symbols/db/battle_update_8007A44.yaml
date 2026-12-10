@@ -2,42 +2,46 @@ name: battle_update_8007A44
 address: '0x08007A44'
 kind: function
 status: probable
-summary: Runs one frame of battle logic. It handles the battle state checks, runs the handler for the
-  current battle mode, then updates objects, panels, chips and sprites, and renders them.
+summary: Runs one frame of battle logic. It handles the battle state checks, runs the handler for the current battle
+  mode, then updates objects, panels, chips and sprites, and renders them.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_main_8007800 is described as the per-frame battle tick that dispatches to the active
-    state handler. This function is the body that runs on each of those ticks.
+  detail: battle_main_8007800 is described as the per-frame battle tick that dispatches to the active state handler.
+    This function is the body that runs on each of those ticks.
   refs:
   - cport/src/game/asm00_1_8005C04.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battle_update_8007A44' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It first reads a state byte through eStruct203F7D8_getUnk01. If the value is 4, it may set the
-    battle index to 0xc or 0x10, or call setTwoStructs_800A840 with phase 9. Otherwise it calls eStruct200BC30_dispatchStateHandler_801FEEE,
-    and if bit 3 of the result is clear, it checks eStruct2038160_getBattleTerminate01 and may end the
-    battle with a phase value.
+  detail: It first reads a state byte through eStruct203F7D8_getUnk01. If the value is 4, it may set the battle
+    index to 0xc or 0x10, or call setTwoStructs_800A840 with phase 9. Otherwise it calls eStruct200BC30_dispatchStateHandler_801FEEE,
+    and if bit 3 of the result is clear, it checks eStruct2038160_getBattleTerminate01 and may end the battle with
+    a phase value.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the battle continues, it indexes a jump table with GetBattleMode and calls the handler
-    for that mode. The symdb note says entry 6 is sub_800961C, the Virus Battle handler, which is marked
-    probable.
+  detail: When the battle continues, it indexes a jump table with GetBattleMode and calls the handler for that mode.
+    The symdb note says entry 6 is sub_800961C, the Virus Battle handler, which is marked probable.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the game is not paused and time is not stopped, it advances two counters in the battle state,
-    one wrapping at 0x14 and one at 0xb4. The function then runs a long list of per-frame updates (objects,
-    camera, panels, chips, damage chips, sprites, OAM) and returns.
+  detail: If the game is not paused and time is not stopped, it advances two counters in the battle state, one wrapping
+    at 0x14 and one at 0xb4. The function then runs a long list of per-frame updates (objects, camera, panels, chips,
+    damage chips, sprites, OAM) and returns.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 readable_c: cport/src/game/asm00_1_8005C04.c
 open_questions:
-- What the state index values (2, 4, 8, 9, 0xc, 0x10) mean in game terms, and what the two wrapping counters
-  track, are not shown in the context.
+- What the state index values (2, 4, 8, 9, 0xc, 0x10) mean in game terms, and what the two wrapping counters track,
+  are not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

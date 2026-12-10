@@ -2,29 +2,34 @@ name: byte_8085FFF
 address: '0x08085FFE'
 kind: data
 status: hypothesis
-summary: 'Proposed name: cutsceneWarpEvent535Script_8085FFF. Cutscene tail that fades out, sets the EVENT_535
-  flag, plays a pet effect, and warps the player to another map.'
+summary: 'Proposed name: cutsceneWarpEvent535Script_8085FFF. Cutscene tail that fades out, sets the EVENT_535 flag,
+  plays a pet effect, and warps the player to another map.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The script sets screen fade, moves the overworld player, sets event flag EVENT_535, plays a
-    pet effect, and calls a warp command with a target at unk_808605C.
+  detail: The script sets screen fade, moves the overworld player, sets event flag EVENT_535, plays a pet effect,
+    and calls a warp command with a target at unk_808605C.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^(byte_8085FFF|cutsceneWarpEvent535Script_8085FFF)::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_8085FFF:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
-    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_write_gamestate_byte byte1=0x06 byte2=0x16'
+  result: 'definition and first lines: byte_8085FFF:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
+    byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_write_gamestate_byte byte1=0x06 byte2=0x16'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Two entry scripts, cutscenescript_808603A and cutscenescript_8086042, both jump into this block
-    after a chatbox flag set or a fade, so it is a shared ending for that scene.
+  detail: Two entry scripts, cutscenescript_808603A and cutscenescript_8086042, both jump into this block after
+    a chatbox flag set or a fade, so it is a shared ending for that scene.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8085FFF|cutsceneWarpEvent535Script_8085FFF'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8085FFF|cutsceneWarpEvent535Script_8085FFF' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_808603A, cutscenescript_8086042;
     line 1 is the definition'
 open_questions:
 - What the scene is and what EVENT_535 represents in game terms.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

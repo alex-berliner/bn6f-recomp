@@ -2,29 +2,33 @@ name: BGScrollCB_BG1FastLeftScroll
 address: '0x08001A58'
 kind: function
 status: probable
-summary: Scrolls the battle background (BG1) quickly to the left by subtracting 8 from the shared counter
-  each call, which is about half a pixel per frame.
+summary: Scrolls the battle background (BG1) quickly to the left by subtracting 8 from the shared counter each call,
+  which is about half a pixel per frame.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine subtracts 8 from the shared counter, stores it back, shifts it right by 4 and writes
-    the result to the BG1 X scroll offset. Compared with the slow right routine, which adds 1, the step
-    is 8 times larger and goes in the opposite direction.
+  detail: The routine subtracts 8 from the shared counter, stores it back, shifts it right by 4 and writes the result
+    to the BG1 X scroll offset. Compared with the slow right routine, which adds 1, the step is 8 times larger and
+    goes in the opposite direction.
   refs:
   - cport/src/game/asm00_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_setupBackgroundAssets installs the BG scroll callbacks for the battle background, and
-    this is one of them, so it is a per-frame background scroll option for battles.
+  detail: battle_setupBackgroundAssets installs the BG scroll callbacks for the battle background, and this is one
+    of them, so it is a per-frame background scroll option for battles.
   refs:
   - cport/src/game/asm00_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG1FastLeftScroll' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG1FastLeftScroll' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm21.s'
 readable_c: cport/src/game/asm00_0.c
 open_questions:
-- The context does not show which battles use this routine. Both the slow right routine and this one write
-  the same shared counter, so the two cannot be used together without the scroll position jumping. Whether
-  that ever happens is not shown.
+- The context does not show which battles use this routine. Both the slow right routine and this one write the same
+  shared counter, so the two cannot be used together without the scroll position jumping. Whether that ever happens
+  is not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

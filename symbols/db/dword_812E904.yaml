@@ -2,8 +2,8 @@ name: dword_812E904
 address: '0x0812E904'
 kind: data
 status: hypothesis
-summary: 'Proposed name: searchNotFoundSentinel_812E904. Word value 0xFFFFFFFF, the not-found return value
-  from sub_81323B0. Callers leave the search when the result matches it.'
+summary: 'Proposed name: searchNotFoundSentinel_812E904. Word value 0xFFFFFFFF, the not-found return value from
+  sub_81323B0. Callers leave the search when the result matches it.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
@@ -11,19 +11,23 @@ evidence:
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -A8 -E '^(dword_812E904|searchNotFoundSentinel_812E904)::' bn6f/data/dat34.s
-  result: 'definition and first lines: dword_812E904:: / .word 0xFFFFFFFF / byte_812E908:: / .byte 0xDC,
-    0xFE, 0x0, 0x0, 0xDB, 0xFE, 0x0, 0x0 / thumb_func_end sub_812E898'
+  result: 'definition and first lines: dword_812E904:: / .word 0xFFFFFFFF / byte_812E908:: / .byte 0xDC, 0xFE, 0x0,
+    0x0, 0xDB, 0xFE, 0x0, 0x0 / thumb_func_end sub_812E898'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: loc_812E73E and loc_812E81E both call sub_81323B0, copy the result to r4, compare it with this
-    word and branch out on equality, which is the same pattern as in loc_812E398 and loc_812E504.
+  detail: loc_812E73E and loc_812E81E both call sub_81323B0, copy the result to r4, compare it with this word and
+    branch out on equality, which is the same pattern as in loc_812E398 and loc_812E504.
   refs:
   - bn6f/data/dat34.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812E904|searchNotFoundSentinel_812E904'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat34.s; referenced from loc_812E73E, loc_812E81E; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812E904|searchNotFoundSentinel_812E904' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s; referenced from loc_812E73E, loc_812E81E; line 1 is the definition'
 open_questions:
 - The exact search that sub_81323B0 performs and the targets locret_812E7F0 and loc_812E894.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

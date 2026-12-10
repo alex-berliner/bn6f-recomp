@@ -144,7 +144,7 @@ static void call_state_handler(u32 handler, u32 script_id, u32 ai_data) {
 static void run_ai_script_state(u32 object) {
     u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
     u32 script_id = LD8(ai_data + AI_STATE_OFFSET + oAIState_ScriptId);
-    u32 handler = LD32(A_off_810D148 + script_id);
+    u32 handler = LD32(A_aiScriptStateHandlerTable_810D148 + script_id);
 
     call_state_handler(handler, script_id, ai_data);
 }
@@ -261,7 +261,7 @@ static VersionExtraVars init_extra_vars_from_version(u32 object) {
     u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
 
     result.version = LD8(aiData + oAIData_Version_16);
-    result.table = A_byte_810D964;
+    result.table = A_battleAiVersionExtraVarTable_810D964;
 
     ST32(battleObject + oBattleObject_ExtraVars, LD8(result.table + result.version));
 

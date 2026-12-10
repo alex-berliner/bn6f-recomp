@@ -2,29 +2,34 @@ name: byte_80B2287
 address: '0x080B2286'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSetupRecord_80B2287. Short fixed-format data record of setup bytes, pointed
-  to from a table in byte_80B1FDC.'
+summary: 'Proposed name: battleSetupRecord_80B2287. Short fixed-format data record of setup bytes, pointed to from
+  a table in byte_80B1FDC.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B1FDC holds a .word entry that points to this record, in a repeated group of entries
-    with the same surrounding bytes.
+  detail: byte_80B1FDC holds a .word entry that points to this record, in a repeated group of entries with the same
+    surrounding bytes.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B2287|battleSetupRecord_80B2287' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B2287|battleSetupRecord_80B2287' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B1FDC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record starts with 0x0 0x22 0x0 0x0, has several 0x11 triplets, and ends with 0xF0, which
-    looks like a small command list rather than pixel or tile data.
+  detail: The record starts with 0x0 0x22 0x0 0x0, has several 0x11 triplets, and ends with 0xF0, which looks like
+    a small command list rather than pixel or tile data.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B2287|battleSetupRecord_80B2287)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B2287:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x7, 0x0,
-    0x11, 0x25, / .byte 0x11, 0x36, 0x55, 0x0, 0xF0 / byte_80B2298:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11,
-    0x15, 0x4F, 0x0, 0x11, 0x35'
+  result: 'definition and first lines: byte_80B2287:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x7, 0x0, 0x11, 0x25,
+    / .byte 0x11, 0x36, 0x55, 0x0, 0xF0 / byte_80B2298:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x4F, 0x0, 0x11,
+    0x35'
 open_questions:
 - The game meaning of the 0x11 triplets and the 0xF0 terminator is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

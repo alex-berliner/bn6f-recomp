@@ -2,29 +2,32 @@ name: dword_812E258
 address: '0x0812E258'
 kind: data
 status: hypothesis
-summary: 'Proposed name: lookupNotFoundSentinel_812E258. Word value 0xFFFFFFFF that a lookup result is
-  compared against to detect a miss.'
+summary: 'Proposed name: lookupNotFoundSentinel_812E258. Word value 0xFFFFFFFF that a lookup result is compared
+  against to detect a miss.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The label holds a single word 0xFFFFFFFF, the same sentinel pattern as the other lookup labels
-    in this file.
+  detail: The label holds a single word 0xFFFFFFFF, the same sentinel pattern as the other lookup labels in this
+    file.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -A8 -E '^(dword_812E258|lookupNotFoundSentinel_812E258)::' bn6f/data/dat34.s
-  result: 'definition and first lines: dword_812E258:: / .word 0xFFFFFFFF / dword_812E25C:: / .word 0xFEDC
-    / dword_812E260::'
+  result: 'definition and first lines: dword_812E258:: / .word 0xFFFFFFFF / dword_812E25C:: / .word 0xFEDC / dword_812E260::'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: In loc_812DFFC and loc_812E134, the return value of sub_81323B0 is compared with this word,
-    and the branch targets differ between the two callers.
+  detail: In loc_812DFFC and loc_812E134, the return value of sub_81323B0 is compared with this word, and the branch
+    targets differ between the two callers.
   refs:
   - bn6f/data/dat34.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812E258|lookupNotFoundSentinel_812E258'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat34.s; referenced from loc_812DFFC, loc_812E134; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812E258|lookupNotFoundSentinel_812E258' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s; referenced from loc_812DFFC, loc_812E134; line 1 is the definition'
 open_questions:
 - Why the two callers branch on opposite conditions (beq in one, bne in the other).
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

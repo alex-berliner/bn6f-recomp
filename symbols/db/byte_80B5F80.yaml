@@ -2,29 +2,34 @@ name: byte_80B5F80
 address: '0x080B5F80'
 kind: data
 status: hypothesis
-summary: 'Proposed name: objSetupScript_80B5F80. Short byte script of setup entries for one object, pointed
-  to from the object record table.'
+summary: 'Proposed name: objSetupScript_80B5F80. Short byte script of setup entries for one object, pointed to from
+  the object record table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B5A8C references this block through a .word pointer in an object record, and that record's
-    neighbour uses a different entry layout, so these blocks are per-object data.
+  detail: byte_80B5A8C references this block through a .word pointer in an object record, and that record's neighbour
+    uses a different entry layout, so these blocks are per-object data.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B5F80|objSetupScript_80B5F80' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B5F80|objSetupScript_80B5F80' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B5A8C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block has the 0x11 group pattern and a 0x20/0x15/0x1A tail before the 0xF0 terminator, which
-    suggests a few extra operands.
+  detail: The block has the 0x11 group pattern and a 0x20/0x15/0x1A tail before the 0xF0 terminator, which suggests
+    a few extra operands.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B5F80|objSetupScript_80B5F80)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B5F80:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x7, 0x0,
-    0x11, 0x35, / .byte 0x20, 0x15, 0x1A, 0x0, 0xF0 / byte_80B5F91:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11,
-    0x15, 0x7, 0x0, 0x11, 0x35,'
+  result: 'definition and first lines: byte_80B5F80:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x7, 0x0, 0x11, 0x35,
+    / .byte 0x20, 0x15, 0x1A, 0x0, 0xF0 / byte_80B5F91:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x7, 0x0, 0x11,
+    0x35,'
 open_questions:
 - Why the tail uses 0x20 and 0x15 where the other blocks do not, and what those bytes do.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

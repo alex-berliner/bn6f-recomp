@@ -2,8 +2,8 @@ name: sub_811A414
 address: '0x0811A414'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_objDispatchStateHandler_811A414. Dispatches a battle object''s per-frame
-  state to one of three handlers based on its state byte.'
+summary: 'Proposed name: battle_objDispatchStateHandler_811A414. Dispatches a battle object''s per-frame state to
+  one of three handlers based on its state byte.'
 interface: "/* @r5: battle object base; @r10: caller-saved scratch (passed through)\n   State byte is read from\
   \ (r5 + 8); used as offset into off_811A428\n   (states stored pre-multiplied by 4).\n   On entry r0 = handler\
   \ (with Thumb bit set), r1 = raw state byte.\n   Returns r2, r3, r5, r10, r11 from the chosen handler. */\nvoid\
@@ -51,18 +51,18 @@ evidence:
   reproduce: grep -l '^0811a414 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads the state byte at r5+8, indexes a three-entry table of Thumb handler pointers, and calls
-    the chosen handler with mov lr, pc; bx r0.
+  detail: Reads the state byte at r5+8, indexes a three-entry table of Thumb handler pointers, and calls the chosen
+    handler with mov lr, pc; bx r0.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8046450 is a similar per-state dispatcher that indexes a table by an entity state field,
-    so this function follows the same pattern.
+  detail: sub_8046450 is a similar per-state dispatcher that indexes a table by an entity state field, so this function
+    follows the same pattern.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A414|battle_objDispatchStateHandler_811A414'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A414|battle_objDispatchStateHandler_811A414' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-11'
@@ -72,6 +72,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:

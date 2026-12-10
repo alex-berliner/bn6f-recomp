@@ -2,28 +2,30 @@ name: dword_8157B94
 address: '0x08157B94'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteDescGfxEntry_8157B94. Descriptor word group for another sprite or graphics
-  block, pointing at its graphics data with a 0xFF00FF key colour.'
+summary: 'Proposed name: spriteDescGfxEntry_8157B94. Descriptor word group for another sprite or graphics block,
+  pointing at its graphics data with a 0xFF00FF key colour.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'Same layout as dword_8157B88: a 0x3C08 value, a pointer to byte_8164E0C, and the 0xFF00FF colour
-    value.'
+  detail: 'Same layout as dword_8157B88: a 0x3C08 value, a pointer to byte_8164E0C, and the 0xFF00FF colour value.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157B94|spriteDescGfxEntry_8157B94)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157B94:: / .word 0x3C08 / .word byte_8164E0C / .word 0xFF00FF
-    / byte_8157BA0::'
+  result: 'definition and first lines: dword_8157B94:: / .word 0x3C08 / .word byte_8164E0C / .word 0xFF00FF / byte_8157BA0::'
 - method: caller-analysis
   date: '2026-12-09'
   detail: pt_8156514 includes it as an entry, and dword_81BB91C uses it with the 0x800001 header pattern.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157B94|spriteDescGfxEntry_8157B94' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BB91C, pt_8156514; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157B94|spriteDescGfxEntry_8157B94' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BB91C, pt_8156514; line 1 is the definition'
 open_questions:
 - The exact role of the 0x3C08 value and which graphics set byte_8164E0C belongs to.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

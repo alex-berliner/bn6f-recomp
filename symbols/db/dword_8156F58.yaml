@@ -2,30 +2,31 @@ name: dword_8156F58
 address: '0x08156F58'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteFrameGfxEntry_8156F58. Frame graphics entry: a 0x3C00 value, a pointer
-  to graphics data at byte_8161670, and the 0xFF00FF color key.'
+summary: 'Proposed name: spriteFrameGfxEntry_8156F58. Frame graphics entry: a 0x3C00 value, a pointer to graphics
+  data at byte_8161670, and the 0xFF00FF color key.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists it among the frame records, and dword_81B88E0 refers to it after the 0x800001
-    marker.
+  detail: byte_8155E8D lists it among the frame records, and dword_81B88E0 refers to it after the 0x800001 marker.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156F58|spriteFrameGfxEntry_8156F58'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B88E0; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156F58|spriteFrameGfxEntry_8156F58' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B88E0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Same layout as the other entries. It shares the graphics pointer byte_8161670 with dword_8156F40,
-    differing only in the leading word (0x3C00 instead of 0x3C08).
+  detail: Same layout as the other entries. It shares the graphics pointer byte_8161670 with dword_8156F40, differing
+    only in the leading word (0x3C00 instead of 0x3C08).
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8156F58|spriteFrameGfxEntry_8156F58)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8156F58:: / .word 0x3C00 / .word byte_8161670 / .word 0xFF00FF
-    / dword_8156F64::'
+  result: 'definition and first lines: dword_8156F58:: / .word 0x3C00 / .word byte_8161670 / .word 0xFF00FF / dword_8156F64::'
 open_questions:
-- Why the leading word differs from dword_8156F40 (0x3C00 vs 0x3C08) when the graphics pointer is the
-  same.
+- Why the leading word differs from dword_8156F40 (0x3C00 vs 0x3C08) when the graphics pointer is the same.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

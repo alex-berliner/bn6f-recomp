@@ -2,9 +2,8 @@ name: sub_81279A8
 address: '0x081279A8'
 kind: function
 status: confirmed
-summary: 'Proposed name: story_checkEventGate_81279A8. Returns 1 if all gated story-event flags are satisfied
-  (or none are outstanding); returns 0 as soon as an unset event with the 0x80 ''blocking'' attribute
-  is found.'
+summary: 'Proposed name: story_checkEventGate_81279A8. Returns 1 if all gated story-event flags are satisfied (or
+  none are outstanding); returns 0 as soon as an unset event with the 0x80 ''blocking'' attribute is found.'
 interface: u32 story_checkEventGate(void) /* r0 = 0 or 1; nz reflect r0; r4–r7 preserved; clobbers r0–r3, lr */
 details: 'Reads entry count from dword_2001140. Iterates i = 0..count-1 over byte_2006530 (story-progress table).
 
@@ -57,17 +56,17 @@ evidence:
   reproduce: grep -l '^081279a8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller, sub_80AA322, is a per-frame update for an overworld NPC bound to a cutscene,
-    which picks a mode based on cutscene readiness. That fits a yes or no gate check on story progress.
+  detail: The only caller, sub_80AA322, is a per-frame update for an overworld NPC bound to a cutscene, which picks
+    a mode based on cutscene readiness. That fits a yes or no gate check on story progress.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81279A8|story_checkEventGate_81279A8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81279A8|story_checkEventGate_81279A8' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm29.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function walks the story-progress byte table, tests each event flag with TestEventFlag,
-    and returns 0 when an unset event has attribute bit 0x80. It returns 1 otherwise.
+  detail: The function walks the story-progress byte table, tests each event flag with TestEventFlag, and returns
+    0 when an unset event has attribute bit 0x80. It returns 1 otherwise.
   refs:
   - cport/src/game/asm33_81263D0.c
 changes:
@@ -78,6 +77,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

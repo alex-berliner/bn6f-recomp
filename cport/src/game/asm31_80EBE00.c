@@ -5733,7 +5733,7 @@ static bool find_charge_slot(u32 obj, u32 *slot, u32 *limit) {
             return false;
         if ((s32)team < (s32)LD32(A_byte_8021300))
             return false;
-        charge_limit = LD8(A_byte_802136D + team);
+        charge_limit = LD8(A_powerChargeLimitTable_802136D + team);
     } else {
         u32 gate_b = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_aiHandleChipsAndFlinchZ_80F0608(NAVI_STAT_FLINCH_GATE, obj).r0;
         if (gate_b != ALLIANCE_TEAM_CHECK && gate_b != 0x11)

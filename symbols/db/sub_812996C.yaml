@@ -2,9 +2,9 @@ name: sub_812996C
 address: '0x0812996C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_releaseChipSlotsIfReady_812996C. Walks a 3-slot pointer table in
-  unk_20251A0; if all entries have a clear byte at offset +7, strips the high bit from every slot, marks
-  the object state byte to 8, calls sub_812B3CC, and clears bit 0 of the object''s 0x1B status byte.'
+summary: 'Proposed name: battleObject_releaseChipSlotsIfReady_812996C. Walks a 3-slot pointer table in unk_20251A0;
+  if all entries have a clear byte at offset +7, strips the high bit from every slot, marks the object state byte
+  to 8, calls sub_812B3CC, and clears bit 0 of the object''s 0x1B status byte.'
 interface: void sub_812996C(u32 r4 /*preserved table base*/, u32 r5 obj, u32 r10 /*carry in*/) -> r4=r4, r5=obj,
   r6=loop offset (0..0xC)
 details: 'Operates on the 3-slot pointer table at unk_20251A0 (three u32s, total 0xC bytes).
@@ -62,15 +62,15 @@ evidence:
   reproduce: grep -l '^0812996c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The first loop checks byte +7 of each slot pointer after clearing bit 31. If any is nonzero,
-    the function exits early. Otherwise the second loop clears bit 31 from every slot, stores 8 at obj+3,
-    and calls sub_812B3CC, then clears bit 0 of obj+0x1B.
+  detail: The first loop checks byte +7 of each slot pointer after clearing bit 31. If any is nonzero, the function
+    exits early. Otherwise the second loop clears bit 31 from every slot, stores 8 at obj+3, and calls sub_812B3CC,
+    then clears bit 0 of obj+0x1B.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: sub_812B3CC looks up a chatbox script from the battle object message id and runs it, so the
-    call after the release step reads as showing a message once the slots are done.
+  detail: sub_812B3CC looks up a chatbox script from the battle object message id and runs it, so the call after
+    the release step reads as showing a message once the slots are done.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
@@ -89,6 +89,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

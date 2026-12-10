@@ -2,13 +2,13 @@ name: sub_8123D70
 address: '0x08123D70'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_refreshSlotForStatusIndex_8123D70. Reads a status-based index, looks
-  up a word from a two-entry table, and refreshes a spawn slot with it while keeping r5 unchanged.'
+summary: 'Proposed name: battleObject_refreshSlotForStatusIndex_8123D70. Reads a status-based index, looks up a
+  word from a two-entry table, and refreshes a spawn slot with it while keeping r5 unchanged.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm33.c, installed by recomp afdc958c; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm33.c, installed by recomp afdc958c; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm33.c
   reproduce: git log -1 --format=%h -S'Next sub_8123D70(' -- cport/src/game
@@ -16,15 +16,14 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function calls sub_8123E08 to get an index, reads a word from the two-entry table at byte_8123D90
-    using that index, then calls sub_8123D98 with fixed arguments (r2=0x20, r3=0x12, r6=0x40000000) and
-    returns r5 unchanged.
+    using that index, then calls sub_8123D98 with fixed arguments (r2=0x20, r3=0x12, r6=0x40000000) and returns
+    r5 unchanged.
   refs:
   - cport/src/game/asm33.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8123678 calls it after a check succeeds and then sets the object state to 4. sub_8123574
-    drives a battle object into mode 2 through a similar setup chain, so this is a per-object step that
-    updates a spawn slot.
+  detail: sub_8123678 calls it after a check succeeds and then sets the object state to 4. sub_8123574 drives a
+    battle object into mode 2 through a similar setup chain, so this is a per-object step that updates a spawn slot.
   refs:
   - cport/src/game/asm33.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123D70|battleObject_refreshSlotForStatusIndex_8123D70'
@@ -32,13 +31,18 @@ evidence:
   result: '5 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: sub_8123E08 tests a bit in a per-index status byte, so the index selects between two spawn variants
-    based on object status.
+  detail: sub_8123E08 tests a bit in a per-index status byte, so the index selects between two spawn variants based
+    on object status.
   refs:
   - cport/src/game/asm33.c
 readable_c: cport/src/game/asm33.c
 open_questions:
-- The meaning of the status bit tested by sub_8123E08 and of the table entries at byte_8123D90 is not
-  known from the context.
+- The meaning of the status bit tested by sub_8123E08 and of the table entries at byte_8123D90 is not known from
+  the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: sub_814EAF0
 address: '0x0814EAF0'
 kind: function
 status: confirmed
-summary: 'Proposed name: sound_resetTaggedSequenceStep_814EAF0. Initializes a tagged message/script-sequence
-  object with a new step pointer and active state'
+summary: 'Proposed name: sound_resetTaggedSequenceStep_814EAF0. Initializes a tagged message/script-sequence object
+  with a new step pointer and active state'
 interface: void sub_814EAF0(void *msgObj /* r0 */, u16 value /* r1 */); outputs r1 (0x7FFFFFFF on tag match else
   masked value), r2 = msgObj, r3 = tag word; clobbers nz c v r0; preserves lr (via push {lr})
 details: "Reads a 4-byte type tag at offset 0x34 of the object and compares against the constant\n0x68736D53 (\"\
@@ -51,19 +51,18 @@ evidence:
   reproduce: grep -l '^0814eaf0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine checks a 4-byte tag at offset 0x34 against 0x68736D53. Only on a match does it store
-    the 16-bit value at offsets 0x24 and 0x26, set the state at 0x28 to 2, and clear bit 31 of the word
-    at offset 4.
+  detail: The routine checks a 4-byte tag at offset 0x34 against 0x68736D53. Only on a match does it store the 16-bit
+    value at offsets 0x24 and 0x26, set the state at 0x28 to 2, and clear bit 31 of the word at offset 4.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both callers, sound_80006A2 and sound_8000822, are sound routines that play background music,
-    so this is a helper in the music sequencing code.
+  detail: Both callers, sound_80006A2 and sound_8000822, are sound routines that play background music, so this
+    is a helper in the music sequencing code.
   refs:
   - cport/src/game/libs.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814EAF0|sound_resetTaggedSequenceStep_814EAF0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814EAF0|sound_resetTaggedSequenceStep_814EAF0' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/libs.s'
 changes:
 - date: '2026-10-11'
@@ -73,6 +72,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/libs.c
 coverage:

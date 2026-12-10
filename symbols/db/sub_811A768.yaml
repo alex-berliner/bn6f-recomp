@@ -56,19 +56,18 @@ evidence:
   reproduce: grep -l '^0811a768 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls sprite_addCoordinates with a zero y offset, reads the new X with sprite_getCoordinates,
-    and compares it to -48. Below that bound it writes 8 to the object at +8 and returns 0, otherwise
-    it returns 1.
+  detail: It calls sprite_addCoordinates with a zero y offset, reads the new X with sprite_getCoordinates, and compares
+    it to -48. Below that bound it writes 8 to the object at +8 and returns 0, otherwise it returns 1.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller, battleObject_advanceChipAnimFrames_812B318, runs per battle object each
-    frame, which suggests a per-frame movement step with an off-screen check.
+  detail: Its only listed caller, battleObject_advanceChipAnimFrames_812B318, runs per battle object each frame,
+    which suggests a per-frame movement step with an off-screen check.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A768|sprite_stepLeftCheckOffscreen_811A768'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A768|sprite_stepLeftCheckOffscreen_811A768' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-11'
@@ -78,6 +77,10 @@ changes:
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:

@@ -2,9 +2,9 @@ name: sub_800A86E
 address: '0x0800A86E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_scanAliveActorSlots_800A86E. Iterates the battle state''s 8 "alive battle
-  actor" slots, reading each occupied actor''s AI-data unk_0e byte and HP, but writes nothing back , an
-  apparent leftover/stub whose only visible effect is the last slot''s values left in registers.'
+summary: 'Proposed name: battle_scanAliveActorSlots_800A86E. Iterates the battle state''s 8 "alive battle actor"
+  slots, reading each occupied actor''s AI-data unk_0e byte and HP, but writes nothing back , an apparent leftover/stub
+  whose only visible effect is the last slot''s values left in registers.'
 interface: 'in: r10 = toolkit (battle state read via oToolkit_BattleStatePtr), r2 = fallback AI-data pointer (kept
   if no slot is occupied); out: r0 = oAIData_Unk_0e of the last occupied slot''s actor, r1 = its HP (skipped when
   unk_0e == 0xFF), r2 = AI-data pointer of last occupied slot (or incoming r2), r3 = raw contents of the last slot
@@ -56,13 +56,13 @@ evidence:
     so it runs as part of the regular battle update.
   refs:
   - cport/src/game/asm00_1_800801C.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A86E|battle_scanAliveActorSlots_800A86E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A86E|battle_scanAliveActorSlots_800A86E' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads the alive-actor array from the battle state, reads each non-null actor's AI data byte
-    and HP halfword, and performs no stores to memory.
+  detail: It loads the alive-actor array from the battle state, reads each non-null actor's AI data byte and HP
+    halfword, and performs no stores to memory.
   refs:
   - cport/src/game/asm00_1_800801C.c
 changes:
@@ -75,9 +75,14 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_800801C.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_800801C.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_1_800801C.c
 coverage:
 - battle

@@ -2,9 +2,8 @@ name: sub_802C6EC
 address: '0x0802C6EC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_drawCounterDigitsToRow_802C6EC. Renders a 0-11 counter value as digit
-  glyphs (values over 10 clamped and shown as a single special "11" glyph) and blits it into a UI row
-  buffer.'
+summary: 'Proposed name: battle_drawCounterDigitsToRow_802C6EC. Renders a 0-11 counter value as digit glyphs (values
+  over 10 clamped and shown as a single special "11" glyph) and blits it into a UI row buffer.'
 interface: void sub_802C6EC(u32 value /* r0, 0..11 */); callers see r5-r7 back but these are incidental (r7 is whatever
   blitTileBlockToRowBuffer_802C4B6 leaves), r4 preserved, flags clobbered
 details: 'Builds a 5-slot scratch tile row on the guest stack (sp lowered by 0x1C; +0x14 spills the clamped value,
@@ -56,24 +55,24 @@ evidence:
   reproduce: grep -l '^0802c6ec ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function clamps the value to 11, pre-fills five tile slots with a blank tile pair, then
-    writes digit glyphs right to left. Values of 11 or more use a single glyph from a bank offset by 0x1000.
+  detail: The function clamps the value to 11, pre-fills five tile slots with a blank tile pair, then writes digit
+    glyphs right to left. Values of 11 or more use a single glyph from a bank offset by 0x1000.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Values below 11 are converted to packed BCD and split into nibbles, which index the digit glyph
-    sheet. The finished row is passed to blitTileBlockToRowBuffer_802C4B6 as a 16 by 6 block.
+  detail: Values below 11 are converted to packed BCD and split into nibbles, which index the digit glyph sheet.
+    The finished row is passed to blitTileBlockToRowBuffer_802C4B6 as a 16 by 6 block.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller, sub_802BE36, is a per-frame tick for a battle object that bumps a progress
-    counter and refreshes the object display, which fits a counter being drawn on screen.
+  detail: Its only listed caller, sub_802BE36, is a per-frame tick for a battle object that bumps a progress counter
+    and refreshes the object display, which fits a counter being drawn on screen.
   refs:
   - cport/src/game/asm03_0_80299B6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802C6EC|battle_drawCounterDigitsToRow_802C6EC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802C6EC|battle_drawCounterDigitsToRow_802C6EC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 changes:
 - date: '2026-10-12'
@@ -83,6 +82,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0_80299B6.c
 coverage:

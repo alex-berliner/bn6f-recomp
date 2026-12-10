@@ -1,0 +1,43 @@
+name: chipImageGfx_871E6B4
+address: '0x0871E6B4'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageGfx_871E6B4. Pixel graphics for one battle chip, used as the chip image
+  in the chip data table and shown with a palette chosen by that entry.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ChipDataArr_8021DA8 uses this label as chip_image_ptr, paired with chipIconTiles_872BE14 and
+    a chip_palette_ptr in each entry.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_871E6B4|chipImageGfx_871E6B4' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is a run of packed byte pairs such as 0xBB, 0xCC and 0x1D, 0x22, which fits 4bpp-style
+    pixel data.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_871E6B4|chipImageGfx_871E6B4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_871E6B4:: / .byte 0xCC, 0xCC, 0xCC, 0xCC, 0xBB, 0xBB, 0xBB,
+    0xBB, 0xBB / .byte 0xBB, 0xBB, 0xBB, 0xCC, 0xCC, 0xCC, 0xBC, 0xBB, 0xBB / .byte 0xBB, 0xBB, 0xCC,
+    0xCC, 0xCC, 0xCC, 0xBB, 0xBB, 0xBB / .byte 0xBB, 0xCB, 0xCC, 0xCC, 0xBC, 0xCC, 0xCC, 0xCC, 0xCC'
+open_questions:
+- The chip ID and exact image size are not in the context. Both references use the same image with two
+  different palettes.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_871E6B4 -> chipImageGfx_871E6B4
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_871E6B4

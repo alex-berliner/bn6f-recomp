@@ -2,29 +2,31 @@ name: byte_80B4722
 address: '0x080B4722'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleObjectScript_80B4722. Short bytecode script for an object, ending in a
-  0xF0 terminator; pointed to from a table entry.'
+summary: 'Proposed name: battleObjectScript_80B4722. Short bytecode script for an object, ending in a 0xF0 terminator;
+  pointed to from a table entry.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 13 bytes are 0x11 command groups followed by a 0xF0 end byte, matching the other scripts
-    in this block.
+  detail: The 13 bytes are 0x11 command groups followed by a 0xF0 end byte, matching the other scripts in this block.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B4722|battleObjectScript_80B4722)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B4722:: / .byte 0x0, 0x21, 0x0, 0x0, 0x11, 0x15, 0xA3, 0x0,
-    0x11, 0x35 / .byte 0x0, 0xF0 / byte_80B472F:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0xA3, 0x0,
-    0x11, 0x26'
+  result: 'definition and first lines: byte_80B4722:: / .byte 0x0, 0x21, 0x0, 0x0, 0x11, 0x15, 0xA3, 0x0, 0x11,
+    0x35 / .byte 0x0, 0xF0 / byte_80B472F:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0xA3, 0x0, 0x11, 0x26'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is referenced as a .word inside byte_80B42AC, the table that holds one script pointer per
-    record.
+  detail: It is referenced as a .word inside byte_80B42AC, the table that holds one script pointer per record.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4722|battleObjectScript_80B4722' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4722|battleObjectScript_80B4722' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B42AC; line 1 is the definition'
 open_questions:
 - The subsystem and the meaning of the argument bytes are not shown in the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

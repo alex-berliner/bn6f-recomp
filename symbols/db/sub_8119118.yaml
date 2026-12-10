@@ -3,8 +3,7 @@ address: '0x08119118'
 kind: function
 status: hypothesis
 summary: 'Proposed name: petNaviMenu_setLookedUpEntryState_8119118. Looks up a global struct via getStructFrom2008450
-  and, if present, writes 8 into its byte at offset 8 (a small "kick"/state set, possibly used after a
-  mini-game/event).'
+  and, if present, writes 8 into its byte at offset 8 (a small "kick"/state set, possibly used after a mini-game/event).'
 interface: 'void sub_8119118(void);  // r0 in (forwarded to getStructFrom2008450), no return value
 
   '
@@ -59,14 +58,14 @@ evidence:
   reproduce: grep -l '^08119118 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls getStructFrom2008450, branches past the store if the lookup fails (Z flag
-    set), and otherwise writes the constant 8 to byte offset 8 of the returned struct.
+  detail: The function calls getStructFrom2008450, branches past the store if the lookup fails (Z flag set), and
+    otherwise writes the constant 8 to byte offset 8 of the returned struct.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: petNaviMenuFrame_812368C is the PET navi sub-menu per-frame handler and calls this routine,
-    which suggests the write marks a PET menu entry as selected or sent.
+  detail: petNaviMenuFrame_812368C is the PET navi sub-menu per-frame handler and calls this routine, which suggests
+    the write marks a PET menu entry as selected or sent.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119118|petNaviMenu_setLookedUpEntryState_8119118'
@@ -80,6 +79,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:

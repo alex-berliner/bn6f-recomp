@@ -2,8 +2,8 @@ name: loc_802FDB4
 address: '0x0802FDB4'
 kind: function
 status: probable
-summary: 'Proposed name: start_screen_resetSpritePoolFromTable1_802FDB4. Second entry of sub_802FDB0:
-  resets the sprite layer lists and pool from layout table 1.'
+summary: 'Proposed name: start_screen_resetSpritePoolFromTable1_802FDB4. Second entry of sub_802FDB0: resets the
+  sprite layer lists and pool from layout table 1.'
 interface: void loc_802FDB4(void); leaves r3 = end of the table walked
 evidence:
 - method: assembly-reading
@@ -22,8 +22,9 @@ evidence:
     and calls the typed function `start_screen_init_sprite_pool`.'
   refs:
   - cport/src/game/start_screen.c
-  reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/subsys_prompt.py asm03_0/start_802F544 --file start_screen.c --skip dead_802FA44
-    --entries startscreen_render_802F544 sub_802FDB0 copyObjAttributesToIWRAM_802FE0C > build/repro/prompt.txt
+  reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/subsys_prompt.py
+    asm03_0/start_802F544 --file start_screen.c --skip dead_802FA44 --entries startscreen_render_802F544 sub_802FDB0
+    copyObjAttributesToIWRAM_802FE0C > build/repro/prompt.txt
 
     python3 build/archive-2026-12/tools/sig/convert.py opencode/deepseek-v4-pro build/repro/prompt.txt build/repro/start_screen.c   #
     then the repair: build/archive-2026-12/tools/sig/pilot/repair1.txt'
@@ -33,8 +34,8 @@ evidence:
     calls, on random inputs, and on a state sweep: the 40 captured calls of startscreen_render_802F544 with the
     state bytes (JumpTableOff_00/01), LogoShowTimer and the cursor set to every valid value (tools/sig/state_sweep.py),
     so every state handler runs from real memory.'
-  reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -S ../build-snapshots/startscreen_render_802F544
-    startscreen_render_802F544)
+  reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; (cd cport && BN6F_ROM=../bn6f/bn6f.gba
+    build-host/difftest -S ../build-snapshots/startscreen_render_802F544 startscreen_render_802F544)
 
     python3 build/archive-2026-12/tools/sig/state_sweep.py build-snapshots/startscreen_render_802F544 build/repro/sweep/startscreen_render_802F544
     ''0200AD10:1=0|4|8|12'' ''0200AD11:1=0|4|8|12|16'' ''0200AD14:2=0|1|300|2569|2570'' ''0200AD18:1=0|1|2''
@@ -64,15 +65,15 @@ evidence:
   result: 16/16 routes identical (tools/wf/wf/routes.py, incl. title_mash_a), and beastsp (220000 frames) identical
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The label loads 4 into r0 and falls into the shared body at loc_802FDB6. That body uses the
-    offset to pick table entry 1 (byte_802FD90) and runs the same clearing steps as sub_802FDB0. The readable
-    C wrapper calls start_screen_init_sprite_pool(4).
+  detail: The label loads 4 into r0 and falls into the shared body at loc_802FDB6. That body uses the offset to
+    pick table entry 1 (byte_802FD90) and runs the same clearing steps as sub_802FDB0. The readable C wrapper calls
+    start_screen_init_sprite_pool(4).
   refs:
   - cport/src/game/start_screen.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The existing entry for sub_802FDB0 describes this label as the second entry reading table 1.
-    The caller sub_8005F78 runs two memory clearing helpers in sequence, which fits a reset path.
+  detail: The existing entry for sub_802FDB0 describes this label as the second entry reading table 1. The caller
+    sub_8005F78 runs two memory clearing helpers in sequence, which fits a reset path.
   refs:
   - cport/src/game/start_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_802FDB4|start_screen_resetSpritePoolFromTable1_802FDB4'
@@ -90,6 +91,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/start_screen.c
 signature:
   c: void loc_802FDB4(void)
@@ -105,8 +110,9 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read nothing; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
-  reproduce: git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/bounds.py && python3 build/archive-2026-12/tools/sig/derive.py && python3 build/archive-2026-12/tools/sig/ask.py run && python3
-    build/archive-2026-12/tools/sig/ask.py merge
+  reproduce: git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/bounds.py
+    && python3 build/archive-2026-12/tools/sig/derive.py && python3 build/archive-2026-12/tools/sig/ask.py run &&
+    python3 build/archive-2026-12/tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: unknown

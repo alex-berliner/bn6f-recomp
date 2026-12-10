@@ -2,9 +2,9 @@ name: sub_8129758
 address: '0x08129758'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickChipAnimStep_8129758. Dispatches on an entity''s 0x1D byte:
-  consults sub_812B318 for an action and an optional follow-up, and on action 3 transitions the entity
-  into state 0x14 then triggers sub_811A610(0, 0).'
+summary: 'Proposed name: battleObject_tickChipAnimStep_8129758. Dispatches on an entity''s 0x1D byte: consults sub_812B318
+  for an action and an optional follow-up, and on action 3 transitions the entity into state 0x14 then triggers
+  sub_811A610(0, 0).'
 interface: void sub_8129758(void *entity /* r5 */);
 details: 'Reads a byte at entity+0x1D and passes it to sub_812B318. sub_812B318 returns
 
@@ -63,24 +63,24 @@ evidence:
   reproduce: grep -l '^08129758 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads the animation argument at entity+0x1D and calls battleObject_advanceChipAnimFrames_812B318,
-    keeping the returned step in r4.
+  detail: Reads the animation argument at entity+0x1D and calls battleObject_advanceChipAnimFrames_812B318, keeping
+    the returned step in r4.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the step equals 3, it writes state 0x14 to entity+3 and calls sprite_setEntityAnimation
-    with animation 0.
+  detail: When the step equals 3, it writes state 0x14 to entity+3 and calls sprite_setEntityAnimation with animation
+    0.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Called from sub_8129658, the battle AI sub-state dispatcher, and its callee is named for advancing
-    chip animation frames.
+  detail: Called from sub_8129658, the battle AI sub-state dispatcher, and its callee is named for advancing chip
+    animation frames.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129758|battleObject_tickChipAnimStep_8129758'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129758|battleObject_tickChipAnimStep_8129758' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-11'
@@ -98,6 +98,10 @@ changes:
 - date: '2026-10-18'
   what: doc comment (symdb block) at the definition
   where: bn6f f1247f4d
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

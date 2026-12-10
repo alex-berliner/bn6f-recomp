@@ -2,29 +2,34 @@ name: object_highlightCurrentCollisionPanels
 address: '0x0800CCBE'
 kind: function
 status: probable
-summary: Highlights the panels under a battle object's collision footprint, using its panel position,
-  region shape and alliance flipped by its direction.
+summary: Highlights the panels under a battle object's collision footprint, using its panel position, region shape
+  and alliance flipped by its direction.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Loads the collision data pointer from the object, reads PanelX, PanelY and Region from it, XORs
-    the alliance byte with the DirectionFlip byte, then calls object_highlightPanelRegion with those four
-    values. The C wrapper matches this.
+  detail: Loads the collision data pointer from the object, reads PanelX, PanelY and Region from it, XORs the alliance
+    byte with the DirectionFlip byte, then calls object_highlightPanelRegion with those four values. The C wrapper
+    matches this.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_BDT_update_80c94bc is described as highlighting the active collision panels, and it calls
-    this function. Other callers (object_runCollisionState_80D1D14, snakearm_hitUpdate) refresh collision
-    panels in the same per-frame flow.
+  detail: battle_BDT_update_80c94bc is described as highlighting the active collision panels, and it calls this
+    function. Other callers (object_runCollisionState_80D1D14, snakearm_hitUpdate) refresh collision panels in the
+    same per-frame flow.
   refs:
   - cport/src/game/object.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_highlightCurrentCollisionPanels' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_highlightCurrentCollisionPanels' bn6f | grep -v
+    '// symdb:'
   result: '17 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
 readable_c: cport/src/game/object.c
 open_questions:
-- The meaning of the alliance XOR flip bit as a highlight variant is inferred from the code only. The
-  exact highlight colors are not shown.
+- The meaning of the alliance XOR flip bit as a highlight variant is inferred from the code only. The exact highlight
+  colors are not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

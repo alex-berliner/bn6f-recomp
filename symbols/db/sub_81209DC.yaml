@@ -2,8 +2,8 @@ name: sub_81209DC
 address: '0x081209DC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_pickElementAndBias_81209DC. Selects a random battle element ID from a
-  category-specific pool and returns a bias modifier byte drawn from a weighted lookup table.'
+summary: 'Proposed name: battle_pickElementAndBias_81209DC. Selects a random battle element ID from a category-specific
+  pool and returns a bias modifier byte drawn from a weighted lookup table.'
 interface: 'u32 battle_pickElementAndBias_81209DC(u32 category /*r0*/); /* out: r0 = element ID (low byte), r1 =
   bias value 0..0x13; preserves r6,r7; clobbers r2,r3,lr,NZCV */'
 details: 'Reads a per-category range count from a three-entry ROM table at 0x8120A14 ({0x44, 0x60, 0x44}). Draws
@@ -55,19 +55,19 @@ evidence:
   reproduce: grep -l '^081209dc ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'Three callers use it: battle_initBattleStateBuffer_800B144 sets up battle state at the start
-    of a battle, battle_tutorialStepCheckChipSelection runs a tutorial step, and submenu_linkResultHandler
-    handles link results. These fit a battle-setup or randomized-selection role.'
+  detail: 'Three callers use it: battle_initBattleStateBuffer_800B144 sets up battle state at the start of a battle,
+    battle_tutorialStepCheckChipSelection runs a tutorial step, and submenu_linkResultHandler handles link results.
+    These fit a battle-setup or randomized-selection role.'
   refs:
   - cport/src/game/asm32_811CAEC.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81209DC|battle_pickElementAndBias_81209DC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81209DC|battle_pickElementAndBias_81209DC' bn6f |
+    grep -v '// symdb:'
   result: '7 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads a range from a three-entry ROM table, rolls an offset with the secondary RNG, adds
-    0x60 for categories 2 and above, then uses the primary RNG mod 21 to index a 21-byte bias table. It
-    returns the element ID in r0 and the bias in r1.
+  detail: It reads a range from a three-entry ROM table, rolls an offset with the secondary RNG, adds 0x60 for categories
+    2 and above, then uses the primary RNG mod 21 to index a 21-byte bias table. It returns the element ID in r0
+    and the bias in r1.
   refs:
   - cport/src/game/asm32_811CAEC.c
 changes:
@@ -78,6 +78,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_811CAEC.c
 coverage:

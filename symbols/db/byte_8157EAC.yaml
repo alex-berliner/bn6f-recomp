@@ -2,29 +2,33 @@ name: byte_8157EAC
 address: '0x08157EAC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEffectPartParams_8157EAC. 12-byte parameter block for a battle effect part,
-  holding small byte values with 0x3C and 0x0F in it, not a graphics descriptor.'
+summary: 'Proposed name: battleEffectPartParams_8157EAC. 12-byte parameter block for a battle effect part, holding
+  small byte values with 0x3C and 0x0F in it, not a graphics descriptor.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81565C5 references it right after the descriptor run, and dword_81BC414 uses it as the
-    data pointer of a 0x800001 node, so it is an entry of the same effect table.
+  detail: byte_81565C5 references it right after the descriptor run, and dword_81BC414 uses it as the data pointer
+    of a 0x800001 node, so it is an entry of the same effect table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157EAC|battleEffectPartParams_8157EAC'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565C5, dword_81BC414; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157EAC|battleEffectPartParams_8157EAC' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565C5, dword_81BC414; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Bytes are 0x0C, 0x3C, 0x00, 0x00, 0x01, 0x00 and so on, ending in 0x0F, 0x00. It has no pointers,
-    so it reads as plain parameters rather than a descriptor.
+  detail: Bytes are 0x0C, 0x3C, 0x00, 0x00, 0x01, 0x00 and so on, ending in 0x0F, 0x00. It has no pointers, so it
+    reads as plain parameters rather than a descriptor.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157EAC|battleEffectPartParams_8157EAC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157EAC:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / byte_8157EB8:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8157EC4::'
+  result: 'definition and first lines: byte_8157EAC:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / byte_8157EB8:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8157EC4::'
 open_questions:
 - What the individual byte fields mean and whether 0x01 and 0x0F are flags, counts or timing values.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

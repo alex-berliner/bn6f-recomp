@@ -2,8 +2,8 @@ name: sub_811A640
 address: '0x0811A640'
 kind: function
 status: confirmed
-summary: 'Proposed name: submenu_dispatchInputAction_811A640. Dispatches submenu input to the action handler
-  matching the current selection (with a special case for d-pad up).'
+summary: 'Proposed name: submenu_dispatchInputAction_811A640. Dispatches submenu input to the action handler matching
+  the current selection (with a special case for d-pad up).'
 interface: 'void sub_811A640(void);
 
   // inputs:  r5 (submenu entity), r10, lr (return)
@@ -66,18 +66,17 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: It reads the pressed direction at sSubmenu+1, compares it with 0x1C to call submenu_showChapterBlurbEntry,
-    and otherwise indexes dword_811A66C by the highlighted row at sSubmenu+2 and calls the handler found
-    there.
+    and otherwise indexes dword_811A66C by the highlighted row at sSubmenu+2 and calls the handler found there.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_811A434 calls it while setting up submenu slot icons, and the handlers it dispatches to
-    are all submenu-prefixed or submenu-related routines.
+  detail: sub_811A434 calls it while setting up submenu slot icons, and the handlers it dispatches to are all submenu-prefixed
+    or submenu-related routines.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A640|submenu_dispatchInputAction_811A640'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A640|submenu_dispatchInputAction_811A640' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-12'
@@ -87,6 +86,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:

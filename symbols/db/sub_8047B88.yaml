@@ -2,9 +2,9 @@ name: sub_8047B88
 address: '0x08047B88'
 kind: function
 status: confirmed
-summary: 'Proposed name: shop_buildFilteredList_8047B88. Builds the filtered, deduplicated list of purchasable
-  items for the active shop context (regular shop or PET-navi shop) into the shared display buffer at
-  0x2019A00 and returns the valid slot count.'
+summary: 'Proposed name: shop_buildFilteredList_8047B88. Builds the filtered, deduplicated list of purchasable items
+  for the active shop context (regular shop or PET-navi shop) into the shared display buffer at 0x2019A00 and returns
+  the valid slot count.'
 interface: u32 shop_buildFilteredList_8047B88(u32 modeData /* r0 */, u32 modeContext /* r5, deref at +0x1c */, u32
   toolkit /* r10 */) -> u32 count /* r0 */; r4-r7 preserved; nzc flags clobbered
 details: "Zero-fills 128 bytes (16 × 8-byte item slots) at byte_2019A00, then branches on mode\n(field 0 of the\
@@ -54,24 +54,23 @@ evidence:
   reproduce: grep -l '^08047b88 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'Four callers are shop functions: shop_initScreen_8046D4C builds the purchasable list during
-    setup, and shopBuyMenu_updateFrame_8047134 rebuilds it each frame to draw the five-row list.'
+  detail: 'Four callers are shop functions: shop_initScreen_8046D4C builds the purchasable list during setup, and
+    shopBuyMenu_updateFrame_8047134 rebuilds it each frame to draw the five-row list.'
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047B88|shop_buildFilteredList_8047B88'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047B88|shop_buildFilteredList_8047B88' bn6f | grep
+    -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It zero-fills 128 bytes at byte_2019A00 (16 slots of 8 bytes), then walks a source list of item
-    entries, skipping entries with zero type or stock and duplicates, and checks each with sub_8047CB0
-    and GetCurPETNavi.
+  detail: It zero-fills 128 bytes at byte_2019A00 (16 slots of 8 bytes), then walks a source list of item entries,
+    skipping entries with zero type or stock and duplicates, and checks each with sub_8047CB0 and GetCurPETNavi.
   refs:
   - cport/src/game/asm03_2.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A second branch (mode 2) walks byte_201AE00 through sub_8047CA8 and decrements a stock count
-    when the item number matches, and it returns the count of nonzero slots in both branches.
+  detail: A second branch (mode 2) walks byte_201AE00 through sub_8047CA8 and decrements a stock count when the
+    item number matches, and it returns the count of nonzero slots in both branches.
   refs:
   - cport/src/game/asm03_2.c
 changes:
@@ -82,6 +81,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_2.c
 coverage:

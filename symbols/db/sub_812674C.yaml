@@ -2,9 +2,8 @@ name: sub_812674C
 address: '0x0812674C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_queueIntroRevealOamEntries_812674C. Progressively blits a two-part tile
-  graphic (left 15 tiles, right 16 tiles) into a buffer, revealing more of it as an animation step counter
-  advances.'
+summary: 'Proposed name: battle_queueIntroRevealOamEntries_812674C. Progressively blits a two-part tile graphic
+  (left 15 tiles, right 16 tiles) into a buffer, revealing more of it as an animation step counter advances.'
 interface: void sub_812674C(void *state /* r5 */, void *unused /* r10 */) — returns sub_8126570's r3 passthrough
   value in r3; r4-r7 are restored, flags clobbered
 details: 'Takes a state struct in r5 whose byte at +0xD is the reveal step counter and whose byte at +0xE is the
@@ -55,8 +54,8 @@ evidence:
   reproduce: grep -l '^0812674c ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_drawIntroScene calls this routine each frame while it blits the progressive intro tile
-    graphic, so the routine belongs to the battle intro draw path.
+  detail: battle_drawIntroScene calls this routine each frame while it blits the progressive intro tile graphic,
+    so the routine belongs to the battle intro draw path.
   refs:
   - cport/src/game/asm33_81263D0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812674C|battle_queueIntroRevealOamEntries_812674C'
@@ -64,15 +63,15 @@ evidence:
   result: '12 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine branches on the reveal counter at +0xD, queues a left-part entry at x=0x58 with
-    a 0x10000000 attribute, then compares a lookup value against the limit at +0xE to decide whether to
-    queue the right-part entry at x=0xE2.
+  detail: The routine branches on the reveal counter at +0xD, queues a left-part entry at x=0x58 with a 0x10000000
+    attribute, then compares a lookup value against the limit at +0xE to decide whether to queue the right-part
+    entry at x=0xE2.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Each queue step goes through battle_queueAnimatedOamEntry, which queues one animated sprite
-    OAM entry, so the routine only builds the entry list.
+  detail: Each queue step goes through battle_queueAnimatedOamEntry, which queues one animated sprite OAM entry,
+    so the routine only builds the entry list.
   refs:
   - cport/src/game/asm33_81263D0.c
 changes:
@@ -83,6 +82,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

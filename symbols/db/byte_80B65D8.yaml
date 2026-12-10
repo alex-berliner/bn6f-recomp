@@ -2,29 +2,33 @@ name: byte_80B65D8
 address: '0x080B65D8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: objectCommandScript_80B65D8. Command script block of 17 bytes, one of a series
-  that a shared table in byte_80B63FC points to by address.'
+summary: 'Proposed name: objectCommandScript_80B65D8. Command script block of 17 bytes, one of a series that a shared
+  table in byte_80B63FC points to by address.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B63FC holds a .word pointer to this block in the same record pattern as the other entries
-    of the series.
+  detail: byte_80B63FC holds a .word pointer to this block in the same record pattern as the other entries of the
+    series.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B65D8|objectCommandScript_80B65D8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B65D8|objectCommandScript_80B65D8' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B63FC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block has the shared 0x0, 0x22, 0x0, 0x0, 0x11 opening and the 0xF0 terminator found across
-    the series.
+  detail: The block has the shared 0x0, 0x22, 0x0, 0x0, 0x11 opening and the 0xF0 terminator found across the series.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B65D8|objectCommandScript_80B65D8)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B65D8:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x73, 0x0,
-    0x11, 0x36 / .byte 0x0, 0x30, 0x24, 0x0, 0x0, 0xF0 / byte_80B65E9:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11,
-    0x34, 0x2, 0x0, 0x11, 0x15,'
+  result: 'definition and first lines: byte_80B65D8:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x73, 0x0, 0x11,
+    0x36 / .byte 0x0, 0x30, 0x24, 0x0, 0x0, 0xF0 / byte_80B65E9:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x2,
+    0x0, 0x11, 0x15,'
 open_questions:
 - The meaning of the opcodes and the object or screen that runs this script.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -1,0 +1,42 @@
+name: cutsceneCameraScrollScript_808B334
+address: '0x0808B334'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneCameraScrollScript_808B334. Camera script that performs a simple scroll
+  of the cutscene camera and ends.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_808B348 runs it twice with cs_run_cutscene_camera_script, each time after waiting
+    for the chatbox and then waiting for the camera script to finish, which fits a scroll that is played
+    in sequence with dialogue.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808B334|cutsceneCameraScrollScript_808B334'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808B348; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body is one ccs_simple_scroll with four parameters followed by ccs_end, so it is a scroll
+    move rather than a position set.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^(byte_808B334|cutsceneCameraScrollScript_808B334)::' bn6f/data/dat23.s
+  result: 'definition and first lines: byte_808B334:: / ccs_simple_scroll hword1=0x00D4 hword3=0x0100
+    hword5=0x0000  / ccs_end /  / ccs_808B33E:'
+open_questions:
+- The scroll direction and target are encoded in the parameters and are not decoded here.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_808B334 -> cutsceneCameraScrollScript_808B334
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_808B334

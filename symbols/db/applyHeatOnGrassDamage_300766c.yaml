@@ -2,24 +2,28 @@ name: applyHeatOnGrassDamage_300766c
 address: '0x0300766C'
 kind: function
 status: probable
-summary: Returns the attacker's self damage only when a heat attack lands on a grass panel. The panel
-  is the one under the defending object. For any other element or panel type it returns 0.
+summary: Returns the attacker's self damage only when a heat attack lands on a grass panel. The panel is the one
+  under the defending object. For any other element or panel type it returns 0.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the panel type at the defender's PanelX and PanelY through _object_getPanelDataOffset.
-    It then checks the attacker's PrimaryElement against ELEM_HEAT and the panel type against 6, which
-    the source comments call grass. Only when both match does it return the attacker's SelfDamage halfword,
-    and every other path returns 0.
+  detail: It reads the panel type at the defender's PanelX and PanelY through _object_getPanelDataOffset. It then
+    checks the attacker's PrimaryElement against ELEM_HEAT and the panel type against 6, which the source comments
+    call grass. Only when both match does it return the attacker's SelfDamage halfword, and every other path returns
+    0.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_processCollisionHit calls it while applying a collision hit, and sub_3007692 calls it
-    too. Both are hit-handling code, which fits a damage value being added to the hit result.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'applyHeatOnGrassDamage_300766c' bn6f | grep
-    -v '// symdb:'
+  detail: battle_processCollisionHit calls it while applying a collision hit, and sub_3007692 calls it too. Both
+    are hit-handling code, which fits a damage value being added to the hit result.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'applyHeatOnGrassDamage_300766c' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm38.s'
 open_questions:
-- The context does not show how battle_processCollisionHit uses the returned value. The code also has
-  an unreachable ldrh after a branch, which looks like a leftover path and has no effect on the result.
+- The context does not show how battle_processCollisionHit uses the returned value. The code also has an unreachable
+  ldrh after a branch, which looks like a leftover path and has no effect on the result.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

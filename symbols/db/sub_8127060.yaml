@@ -2,9 +2,9 @@ name: sub_8127060
 address: '0x08127060'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_petNaviDisplayDrawRowTiles_8127060. Draws the background tiles for one
-  folder-list row (folder-name banner plus four icon strips) onto tile-block 1, with icon horizontal positions
-  offset by the row descriptor''s column byte.'
+summary: 'Proposed name: battle_petNaviDisplayDrawRowTiles_8127060. Draws the background tiles for one folder-list
+  row (folder-name banner plus four icon strips) onto tile-block 1, with icon horizontal positions offset by the
+  row descriptor''s column byte.'
 interface: 'void sub_8127060(void);  // in: r5 = row-descriptor record pointer, r10 preserved; out: r5, r7 preserved;
   clobbers r0-r3, lr, n/z/c/v'
 details: "Copies five 16-color background tile regions into VRAM tile-block 1 via CopyBackgroundTiles (j, i, which_tile_block_32x32=1,\
@@ -52,8 +52,8 @@ evidence:
   reproduce: grep -l '^08127060 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both battle_petNaviDisplayInit_8126B6C and battle_petNaviDisplayUpdate_8126CC0 call this routine,
-    so it is part of the PET Navi display scene.
+  detail: Both battle_petNaviDisplayInit_8126B6C and battle_petNaviDisplayUpdate_8126CC0 call this routine, so it
+    is part of the PET Navi display scene.
   refs:
   - cport/src/game/asm33_81263D0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127060|battle_petNaviDisplayDrawRowTiles_8127060'
@@ -61,14 +61,13 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The routine makes five CopyBackgroundTiles calls: one 30x20 banner at (0,0), then four icon
-    strips whose x position adds the signed byte at offset 0xD of the row record.'
+  detail: 'The routine makes five CopyBackgroundTiles calls: one 30x20 banner at (0,0), then four icon strips whose
+    x position adds the signed byte at offset 0xD of the row record.'
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine only copies tiles into tile block 1 and does not change any state, which fits a
-    draw helper.
+  detail: The routine only copies tiles into tile block 1 and does not change any state, which fits a draw helper.
   refs:
   - cport/src/game/asm33_81263D0.c
 changes:
@@ -79,6 +78,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

@@ -2,29 +2,34 @@ name: byte_80B5656
 address: '0x080B5656'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleAreaLayoutLongBlock_80B5656. Longer 21-byte data block of battle area layout
-  settings, pointed to by the area settings table at byte_80B4E64.'
+summary: 'Proposed name: battleAreaLayoutLongBlock_80B5656. Longer 21-byte data block of battle area layout settings,
+  pointed to by the area settings table at byte_80B4E64.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B4E64 stores this label as the pointer field of one of its eleven-byte area records,
-    so it is per-area data for battle settings.
+  detail: byte_80B4E64 stores this label as the pointer field of one of its eleven-byte area records, so it is per-area
+    data for battle settings.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B5656|battleAreaLayoutLongBlock_80B5656'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B5656|battleAreaLayoutLongBlock_80B5656' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B4E64; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is 21 bytes, ends with 0xF0 like the other blocks, and repeats the 0x11 marker byte
-    in a fixed pattern, which suggests a list of small entries.
+  detail: The block is 21 bytes, ends with 0xF0 like the other blocks, and repeats the 0x11 marker byte in a fixed
+    pattern, which suggests a list of small entries.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B5656|battleAreaLayoutLongBlock_80B5656)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B5656:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x2B, 0x0,
-    0x11, 0x15 / .byte 0x0, 0x11, 0x36, 0x2B, 0x0, 0x20, 0x14, 0xC, 0x0, 0xF0 / byte_80B566B:: / .byte
-    0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x3D, 0x0, 0x11, 0x15'
+  result: 'definition and first lines: byte_80B5656:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x2B, 0x0, 0x11,
+    0x15 / .byte 0x0, 0x11, 0x36, 0x2B, 0x0, 0x20, 0x14, 0xC, 0x0, 0xF0 / byte_80B566B:: / .byte 0x0, 0x22, 0x0,
+    0x0, 0x11, 0x34, 0x3D, 0x0, 0x11, 0x15'
 open_questions:
 - Exact meaning of the entries (panel, object, or tile placement) is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

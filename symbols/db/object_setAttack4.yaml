@@ -2,13 +2,13 @@ name: object_setAttack4
 address: '0x08011690'
 kind: function
 status: probable
-summary: 'Starts a new attack on a battle object: stores the action byte passed in r0, resets the phase,
-  clears the hit element, writes 4 into the AI attack var Unk_1c, and clears the power attack state.'
+summary: 'Starts a new attack on a battle object: stores the action byte passed in r0, resets the phase, clears
+  the hit element, writes 4 into the AI attack var Unk_1c, and clears the power attack state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The entry sets r2 to 4 and jumps to loc_8011698. That block stores r0 into oBattleObject_CurAction,
-    zeroes the phase and hit element fields, stores r2 into oAIAttackVars_Unk_1c, and calls ai_clearPwrAtkStateFromBattleObject_801011A.
+  detail: The entry sets r2 to 4 and jumps to loc_8011698. That block stores r0 into oBattleObject_CurAction, zeroes
+    the phase and hit element fields, stores r2 into oAIAttackVars_Unk_1c, and calls ai_clearPwrAtkStateFromBattleObject_801011A.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Seven callers are listed, including aiAttack_startAttack, aiAttack_startBoostedAttack and ai_selectAttackBranch.
@@ -16,7 +16,12 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_setAttack4' bn6f | grep -v '// symdb:'
   result: '32 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 open_questions:
-- The number 4 is stored in Unk_1c, not in the action byte. The callers' r0 values are not shown, so the
-  attack chosen per caller is unknown.
+- The number 4 is stored in Unk_1c, not in the action byte. The callers' r0 values are not shown, so the attack
+  chosen per caller is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

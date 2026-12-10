@@ -2,30 +2,35 @@ name: byte_87F96F4
 address: '0x087F96F4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: paletteAnimCycleFrame_87F96F4. One 32-byte frame of a looping palette animation
-  sequence, shown with a 7-frame delay and copied into a palette slot.'
+summary: 'Proposed name: paletteAnimCycleFrame_87F96F4. One 32-byte frame of a looping palette animation sequence,
+  shown with a 7-frame delay and copied into a palette slot.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: resetPaletteScratch_802F2C8 sets up a gfx_anim_pal_copy into byte_3001B00 (index 0x08) and then
-    lists this address as a gfx_anim_data_ptr entry with delay 0x07, in a sequence that ends in gfx_anim_loop.
+  detail: resetPaletteScratch_802F2C8 sets up a gfx_anim_pal_copy into byte_3001B00 (index 0x08) and then lists
+    this address as a gfx_anim_data_ptr entry with delay 0x07, in a sequence that ends in gfx_anim_loop.
   refs:
   - bn6f/data/dat38_99.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F96F4|paletteAnimCycleFrame_87F96F4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F96F4|paletteAnimCycleFrame_87F96F4' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_99.s; referenced from resetPaletteScratch_802F2C8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes follow a repeating pattern of small values with bits set at fixed positions, which
-    looks like frame data rather than a fixed table.
+  detail: The bytes follow a repeating pattern of small values with bits set at fixed positions, which looks like
+    frame data rather than a fixed table.
   refs:
   - bn6f/data/dat38_99.s
   reproduce: grep -n -A8 -E '^(byte_87F96F4|paletteAnimCycleFrame_87F96F4)::' bn6f/data/dat38_99.s
-  result: 'definition and first lines: byte_87F96F4:: / .byte 0x0, 0x0, 0x4, 0x0, 0x80, 0x0, 0x0, 0x10,
-    0x84, 0x0, 0 / .byte 0x10, 0x84, 0x10, 0x0, 0x0, 0x4, 0x0, 0x80, 0x0, 0x0,  / .byte 0x4, 0x10, 0x80,
-    0x10, 0x84, 0x10 / byte_87F9714::'
+  result: 'definition and first lines: byte_87F96F4:: / .byte 0x0, 0x0, 0x4, 0x0, 0x80, 0x0, 0x0, 0x10, 0x84, 0x0,
+    0 / .byte 0x10, 0x84, 0x10, 0x0, 0x0, 0x4, 0x0, 0x80, 0x0, 0x0,  / .byte 0x4, 0x10, 0x80, 0x10, 0x84, 0x10 /
+    byte_87F9714::'
 open_questions:
 - Whether this frame set is a separate animation from the first group, and what the bit pattern selects.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

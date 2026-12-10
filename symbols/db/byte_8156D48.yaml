@@ -2,29 +2,34 @@ name: byte_8156D48
 address: '0x08156D48'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundSelectFrameRecord_8156D48. One 12-byte record of the sound select screen''s
-  frame data, reached through a pointer in a header block.'
+summary: 'Proposed name: soundSelectFrameRecord_8156D48. One 12-byte record of the sound select screen''s frame
+  data, reached through a pointer in a header block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: SoundSelect67_81B8298 stores a 0x700001 word followed by a pointer to byte_8156D48, so the record
-    belongs to a sound select structure. byte_8155E8D lists it as one of five overlapping 12-byte records.
+  detail: SoundSelect67_81B8298 stores a 0x700001 word followed by a pointer to byte_8156D48, so the record belongs
+    to a sound select structure. byte_8155E8D lists it as one of five overlapping 12-byte records.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156D48|soundSelectFrameRecord_8156D48'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from SoundSelect67_81B8298, byte_8155E8D;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156D48|soundSelectFrameRecord_8156D48' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from SoundSelect67_81B8298, byte_8155E8D; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record starts with 0x09 0x3C, the same header pattern as its neighbours, which suggests
-    a repeated record format.
+  detail: The record starts with 0x09 0x3C, the same header pattern as its neighbours, which suggests a repeated
+    record format.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8156D48|soundSelectFrameRecord_8156D48)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8156D48:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
-    0x0, 0x1, 0x0 / byte_8156D54:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0 / byte_8156D60::'
+  result: 'definition and first lines: byte_8156D48:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x1,
+    0x0 / byte_8156D54:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0 / byte_8156D60::'
 open_questions:
 - What the 0x3C and 0x1F/0x0F fields control (duration, position or mask) is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,9 +2,9 @@ name: sub_811F214
 address: '0x0811F214'
 kind: function
 status: hypothesis
-summary: 'Proposed name: naviSelect_queueFixedOamEntries_811F214. Iterates a built-in three-entry table
-  and passes each (word0, word1) pair to sub_802FE28 with fixed arguments (0, 1), most likely registering
-  three related display/animation entries.'
+summary: 'Proposed name: naviSelect_queueFixedOamEntries_811F214. Iterates a built-in three-entry table and passes
+  each (word0, word1) pair to sub_802FE28 with fixed arguments (0, 1), most likely registering three related display/animation
+  entries.'
 interface: void runEntryTableTriple_811F214(void)
 details: 'No-argument, no-result helper. It walks a three-entry, eight-bytes-per-entry table stored right after
   the function''s literal pool (dword_811F234). Every entry shares the same word0 (0x80804076) while word1 steps
@@ -54,8 +54,8 @@ evidence:
   reproduce: grep -l '^0811f214 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both naviSelect_SetupBackgrounds_811EF0C and initPetSelectScreen_811EF28 call this routine while
-    setting up the PET and navi select screen, so it belongs to that screen's setup.
+  detail: Both naviSelect_SetupBackgrounds_811EF0C and initPetSelectScreen_811EF28 call this routine while setting
+    up the PET and navi select screen, so it belongs to that screen's setup.
   refs:
   - cport/src/game/asm32_811CAEC.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811F214|naviSelect_queueFixedOamEntries_811F214'
@@ -84,6 +84,10 @@ changes:
 - date: '2026-10-14'
   what: doc comment (symdb block) at the definition
   where: bn6f 68d712e5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_811CAEC.c
 coverage:

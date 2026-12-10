@@ -2,27 +2,26 @@ name: sub_803EA98
 address: '0x0803EA98'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_resetScratchBuffersAndState_803EA98. Clears the battle scratch buffers,
-  zeroes the 0x20-halfword scratch struct, and sets a fixed initial value in dword_200F444.'
+summary: 'Proposed name: battle_resetScratchBuffersAndState_803EA98. Clears the battle scratch buffers, zeroes the
+  0x20-halfword scratch struct, and sets a fixed initial value in dword_200F444.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm03_1_1.c, installed by recomp d7d53ba2; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_1_1.c, installed by recomp d7d53ba2; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: git log -1 --format=%h -S'Next sub_803EA98(' -- cport/src/game
   result: d7d53ba2
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls battle_clearScratchBuffers_803EFCC, then ZeroFillByHalfword on eStruct200F360
-    with size 0x20, then stores 0xA6C0 into dword_200F444. It is a reset routine for scratch state.
+  detail: The function calls battle_clearScratchBuffers_803EFCC, then ZeroFillByHalfword on eStruct200F360 with
+    size 0x20, then stores 0xA6C0 into dword_200F444. It is a reset routine for scratch state.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller is sub_803EA78, a mode dispatcher, so the surrounding purpose is not clear from
-    the context.
+  detail: Its only caller is sub_803EA78, a mode dispatcher, so the surrounding purpose is not clear from the context.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EA98|battle_resetScratchBuffersAndState_803EA98'
@@ -30,7 +29,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 readable_c: cport/src/game/asm03_1_1.c
 open_questions:
-- It is unclear whether eStruct200F360 and dword_200F444 belong to battle or to link state, since the
-  only caller is a link-side dispatcher.
+- It is unclear whether eStruct200F360 and dword_200F444 belong to battle or to link state, since the only caller
+  is a link-side dispatcher.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

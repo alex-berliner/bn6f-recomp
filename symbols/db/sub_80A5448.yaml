@@ -2,8 +2,8 @@ name: sub_80A5448
 address: '0x080A5448'
 kind: function
 status: confirmed
-summary: 'Proposed name: ow_setupSpriteFromMapEntry_80A5448. Initialize a battle cursor sprite: tag it
-  as state type 3, load its graphics and idle animation, then enter the per-frame cursor handler.'
+summary: 'Proposed name: ow_setupSpriteFromMapEntry_80A5448. Initialize a battle cursor sprite: tag it as state
+  type 3, load its graphics and idle animation, then enter the per-frame cursor handler.'
 interface: void cursor_sprite_init_80A5448(struct sprite_state *r5 /* state */, void *r10 /* caller context */);
   clobbers r0-r3, r7, lr, N Z C V; r5 preserved; returns via tail-call to sub_80A5494
 details: 'r5 points to a sprite state structure. Writes 3 to byte 0x00 (marks sprite
@@ -77,19 +77,19 @@ evidence:
   reproduce: grep -l '^080a5448 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It writes state type 3 to the object, reads two halfword values from a map entry pair into position
-    fields, loads sprite tiles, sets the animation, disables the shadow and sets priority 2, then sets
-    state 4 and calls sub_80A5494.
+  detail: It writes state type 3 to the object, reads two halfword values from a map entry pair into position fields,
+    loads sprite tiles, sets the animation, disables the shadow and sets priority 2, then sets state 4 and calls
+    sub_80A5494.
   refs:
   - cport/src/game/asm29.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is a mode handler reached through sub_80A5428, and lookupMapEntryPair_80A54A4 resolves its
-    data from the current map context, which points to overworld NPC setup rather than battle.
+  detail: It is a mode handler reached through sub_80A5428, and lookupMapEntryPair_80A54A4 resolves its data from
+    the current map context, which points to overworld NPC setup rather than battle.
   refs:
   - cport/src/game/asm29.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5448|ow_setupSpriteFromMapEntry_80A5448'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5448|ow_setupSpriteFromMapEntry_80A5448' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 changes:
 - date: '2026-10-11'
@@ -99,6 +99,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm29.c
 coverage:

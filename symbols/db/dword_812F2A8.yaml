@@ -2,28 +2,32 @@ name: dword_812F2A8
 address: '0x0812F2A8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: entryFieldUpperLimit_812F2A8. Threshold 0x8003 compared with a halfword read
-  at offset 0xA of a struct. Values above it take the bgt exit path in loc_812F1E2.'
+summary: 'Proposed name: entryFieldUpperLimit_812F2A8. Threshold 0x8003 compared with a halfword read at offset
+  0xA of a struct. Values above it take the bgt exit path in loc_812F1E2.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: In loc_812F1E2 a halfword at [struct,#0xa] is compared with this word using bgt, twice, once
-    directly and once after adding 0x10 to the base. The check is a range or validity test on that field.
+  detail: In loc_812F1E2 a halfword at [struct,#0xa] is compared with this word using bgt, twice, once directly
+    and once after adding 0x10 to the base. The check is a range or validity test on that field.
   refs:
   - bn6f/data/dat35.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812F2A8|entryFieldUpperLimit_812F2A8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812F2A8|entryFieldUpperLimit_812F2A8' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s; referenced from loc_812F1E2; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The value 0x8003 is above the signed halfword range midpoint, and the sentinel 0xFEDC used elsewhere
-    in this file is greater than it, so the threshold may separate normal values from sentinel values.
+  detail: The value 0x8003 is above the signed halfword range midpoint, and the sentinel 0xFEDC used elsewhere in
+    this file is greater than it, so the threshold may separate normal values from sentinel values.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -A8 -E '^(dword_812F2A8|entryFieldUpperLimit_812F2A8)::' bn6f/data/dat35.s
-  result: 'definition and first lines: dword_812F2A8:: / .word 0x8003 / thumb_func_end sub_812F190 /  /
-    thumb_local_start'
+  result: 'definition and first lines: dword_812F2A8:: / .word 0x8003 / thumb_func_end sub_812F190 /  / thumb_local_start'
 open_questions:
 - What the field at offset 0xA holds, and what the bgt branch target does.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -3633,12 +3633,12 @@ static inline call_object_getPanelParameters_result_sub_80C913C call_object_getP
 }
 
 typedef struct { u32 r0, r2, r3; } call_sub_800AE54_result;
-/* register form: generated wrapper: sub_800AE54 has no typed C interface yet */
+/* register form: generated wrapper: battle_findStateEntryByTagBytes_800AE54 has no typed C interface yet */
 static inline call_sub_800AE54_result call_sub_800AE54(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
-    GUEST_CALL(sub_800AE54);
+    GUEST_CALL(battle_findStateEntryByTagBytes_800AE54);
     return (call_sub_800AE54_result){ R0, R2, R3 };
 }
 
@@ -3682,14 +3682,14 @@ Next sub_80C913C(void) {
 /* ── sub_80C9184 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4, r5, r6, r7; } call_sub_8003374_result;
-/* register form: generated wrapper: sub_8003374 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnType3AndLink_8003374 has no typed C interface yet */
 static inline call_sub_8003374_result call_sub_8003374(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
-    GUEST_CALL(sub_8003374);
+    GUEST_CALL(battleObject_spawnType3AndLink_8003374);
     return (call_sub_8003374_result){ R3, R4, R5, R6, R7 };
 }
 
@@ -3699,7 +3699,7 @@ typedef struct {
     u32 r5;
 } SpawnCopyResult;
 
-/* Spawns a battle object (type 0x28) with sub_8003374. If it returns an object, copy the panel
+/* Spawns a battle object (type 0x28) with battleObject_spawnType3AndLink_8003374. If it returns an object, copy the panel
  * position, the damage/stamina counter disabler and the alliance/direction word from the source
  * object onto the new one. The disabler comes from the spawn call's r6, not the entry r6.
  * On a null result nothing is written; r1 comes back as panel_x and r5 as the source. */

@@ -2,32 +2,35 @@ name: byte_8156FAC
 address: '0x08156FAC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundUnkDescriptorData_8156FAC. 24-byte data block of small byte values, read
-  by the sound routine SoundUnk95_81B89D8 and listed among the sound descriptors.'
+summary: 'Proposed name: soundUnkDescriptorData_8156FAC. 24-byte data block of small byte values, read by the sound
+  routine SoundUnk95_81B89D8 and listed among the sound descriptors.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: SoundUnk95_81B89D8 references this block directly, between a RomStructLike header and two other
-    pointers, so it is treated as sound-side data. byte_8155E8D lists it in the same run as the descriptor
-    records.
+  detail: SoundUnk95_81B89D8 references this block directly, between a RomStructLike header and two other pointers,
+    so it is treated as sound-side data. byte_8155E8D lists it in the same run as the descriptor records.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156FAC|soundUnkDescriptorData_8156FAC'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from SoundUnk95_81B89D8, byte_8155E8D; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156FAC|soundUnkDescriptorData_8156FAC' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from SoundUnk95_81B89D8, byte_8155E8D; line 1 is the
+    definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are mostly zero with 0x01 and 0x3C values near the start and a 0x02 near the end,
-    which looks like a small parameter block rather than pointers or text.
+  detail: The bytes are mostly zero with 0x01 and 0x3C values near the start and a 0x02 near the end, which looks
+    like a small parameter block rather than pointers or text.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8156FAC|soundUnkDescriptorData_8156FAC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8156FAC:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x1, 0x0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0 / byte_8156FC4:: / .byte 0x1, 0x3C,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x2, 0x0'
+  result: 'definition and first lines: byte_8156FAC:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1,
+    0x0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0 / byte_8156FC4:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x2, 0x0'
 open_questions:
-- The exact meaning of the 0x3C and 0x01 values, and what SoundUnk95 does with the block, is not shown
-  here.
+- The exact meaning of the 0x3C and 0x01 values, and what SoundUnk95 does with the block, is not shown here.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,9 +2,8 @@ name: sub_814E758
 address: '0x0814E758'
 kind: function
 status: confirmed
-summary: 'Proposed name: snd_dispatchChannelNote_814E758. Advances a sound channel''s script stream to
-  read the next target pitch, then scans the channel''s active-note list to mark the first matching unplayed
-  note as dispatched.'
+summary: 'Proposed name: snd_dispatchChannelNote_814E758. Advances a sound channel''s script stream to read the
+  next target pitch, then scans the channel''s active-note list to mark the first matching unplayed note as dispatched.'
 interface: void snd_dispatchChannelNote_814E758(/* r1 = */ uint32_t chan);  /* r4, r5 preserved; clobbers r0-r3,
   flags */
 details: 'Reads the byte at *(chan+0x40) (script read pointer). If that byte < 0x80 it is treated as a new pitch:
@@ -58,13 +57,13 @@ evidence:
     is a sound driver init routine that refers to it.
   refs:
   - cport/src/game/libs.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E758|snd_dispatchChannelNote_814E758'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E758|snd_dispatchChannelNote_814E758' bn6f | grep
+    -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The body advances a stream pointer at chan+0x40, stores or reuses a pitch byte at chan+5, then
-    walks the note list at chan+0x20 to set the played bit on a matching note.
+  detail: The body advances a stream pointer at chan+0x40, stores or reuses a pitch byte at chan+5, then walks the
+    note list at chan+0x20 to set the played bit on a matching note.
   refs:
   - cport/src/game/libs.c
 changes:
@@ -75,6 +74,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/libs.c
 coverage:

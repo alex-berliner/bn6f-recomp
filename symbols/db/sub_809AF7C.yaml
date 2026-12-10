@@ -2,10 +2,9 @@ name: sub_809AF7C
 address: '0x0809AF7C'
 kind: function
 status: confirmed
-summary: 'Proposed name: owPlayer_prepareCopyBotScene_809AF7C. Selects a CopyBot tutorial cutscene entry
-  from a per-map table (picking the "pre-CopyBot" variant if the CopyBot event flag is unset), stores
-  it on the work struct, then warps and poses the overworld player to that entry''s coordinates/facing/anim
-  and clears the Navi palette.'
+summary: 'Proposed name: owPlayer_prepareCopyBotScene_809AF7C. Selects a CopyBot tutorial cutscene entry from a
+  per-map table (picking the "pre-CopyBot" variant if the CopyBot event flag is unset), stores it on the work struct,
+  then warps and poses the overworld player to that entry''s coordinates/facing/anim and clears the Navi palette.'
 interface: void owPlayer_prepareCopyBotScene_809AF7C(struct work *r5, struct r10_state *r10);  // returns nz via
   r0=0
 details: '- Table at byte_809ADB4 holds 0x3C-byte entries; chosen by the byte at r10+0x3C +0x12 (a per-map scene
@@ -65,24 +64,24 @@ evidence:
   reproduce: grep -l '^0809af7c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function indexes byte_809ADB4 by the form byte at player+0x12 using 0x3C-byte entries. It
-    tests EVENT_COPYBOT_ACTIVE and adds 0x10 to pick the tutorial variant when the flag is clear.
+  detail: The function indexes byte_809ADB4 by the form byte at player+0x12 using 0x3C-byte entries. It tests EVENT_COPYBOT_ACTIVE
+    and adds 0x10 to pick the tutorial variant when the flag is clear.
   refs:
   - cport/src/game/asm28_0.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It stores the chosen entry at out+0x34, then calls the coordinate setter, the facing setter,
-    the fixed animation setter, and the Navi palette reset using fields from that entry.
+  detail: It stores the chosen entry at out+0x34, then calls the coordinate setter, the facing setter, the fixed
+    animation setter, and the Navi palette reset using fields from that entry.
   refs:
   - cport/src/game/asm28_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The existing description for this function already names it owPlayer_prepareCopyBotScene, and
-    the callees are all overworld player setters, which fits the name.
+  detail: The existing description for this function already names it owPlayer_prepareCopyBotScene, and the callees
+    are all overworld player setters, which fits the name.
   refs:
   - cport/src/game/asm28_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809AF7C|owPlayer_prepareCopyBotScene_809AF7C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809AF7C|owPlayer_prepareCopyBotScene_809AF7C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 changes:
 - date: '2026-10-11'
@@ -92,6 +91,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm28_0.c
 coverage:

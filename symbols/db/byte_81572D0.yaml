@@ -8,25 +8,29 @@ evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is the third entry in the run inside byte_8155E8D and is followed by a 0x0 word and dword_81572E8.
-    In dword_81B93CC it is used as a word next to a 0x800001 flag and the byte_81B9398 pointer, so it
-    is referenced as one record in the same structure.
+    In dword_81B93CC it is used as a word next to a 0x800001 flag and the byte_81B9398 pointer, so it is referenced
+    as one record in the same structure.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81572D0|libInfoGlyphBytes_81572D0' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B93CC; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81572D0|libInfoGlyphBytes_81572D0' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B93CC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 24 bytes contain repeated 0x0C, 0x3C and 0x0F values and several zeros, with a 0x01 in the
-    middle. This looks like a compact set of small fields rather than a pointer.
+  detail: The 24 bytes contain repeated 0x0C, 0x3C and 0x0F values and several zeros, with a 0x01 in the middle.
+    This looks like a compact set of small fields rather than a pointer.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81572D0|libInfoGlyphBytes_81572D0)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81572D0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / dword_81572E8:: / .word 0x3C00'
+  result: 'definition and first lines: byte_81572D0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / dword_81572E8:: / .word 0x3C00'
 open_questions:
-- The field meanings of the individual bytes are not shown. It is not clear whether the 0x3C and 0x0F
-  values are a size, a palette index or a flag set.
+- The field meanings of the individual bytes are not shown. It is not clear whether the 0x3C and 0x0F values are
+  a size, a palette index or a flag set.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

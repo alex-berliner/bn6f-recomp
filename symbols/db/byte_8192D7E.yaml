@@ -2,30 +2,34 @@ name: byte_8192D7E
 address: '0x08192D7E'
 kind: data
 status: hypothesis
-summary: 'Proposed name: bgmTrackRepeatedRiff_8192D7E. Repeating note pattern of a background music track,
-  about 323 bytes, reached by a jump from another section.'
+summary: 'Proposed name: bgmTrackRepeatedRiff_8192D7E. Repeating note pattern of a background music track, about
+  323 bytes, reached by a jump from another section.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8192EC1 reaches it through a 0xB2 jump command with its word address, so it is a branch
-    target inside a music sequence.
+  detail: byte_8192EC1 reaches it through a 0xB2 jump command with its word address, so it is a branch target inside
+    a music sequence.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8192D7E|bgmTrackRepeatedRiff_8192D7E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8192D7E|bgmTrackRepeatedRiff_8192D7E' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8192EC1; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes repeat the same groups of notes and short rests (0x78, 0x98, 0xD5, 0x92 as separators),
-    which suggests a riff or ostinato that loops within the song.
+  detail: The bytes repeat the same groups of notes and short rests (0x78, 0x98, 0xD5, 0x92 as separators), which
+    suggests a riff or ostinato that loops within the song.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8192D7E|bgmTrackRepeatedRiff_8192D7E)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8192D7E:: / .byte 0xD5, 0x30, 0x78, 0x8C, 0x37, 0x86, 0x3C,
-    0x8C, 0x3C / .byte 0x3C, 0x86, 0x30, 0x78, 0x98, 0xD5, 0x92, 0xD5, 0x86 / .byte 0x3C, 0x8C, 0x37,
-    0x8C, 0x3E, 0x86, 0x43, 0x8C, 0x43 / .byte 0x3C, 0x86, 0x37, 0x78, 0x98, 0xD5, 0x92, 0xD5, 0x86'
+  result: 'definition and first lines: byte_8192D7E:: / .byte 0xD5, 0x30, 0x78, 0x8C, 0x37, 0x86, 0x3C, 0x8C, 0x3C
+    / .byte 0x3C, 0x86, 0x30, 0x78, 0x98, 0xD5, 0x92, 0xD5, 0x86 / .byte 0x3C, 0x8C, 0x37, 0x8C, 0x3E, 0x86, 0x43,
+    0x8C, 0x43 / .byte 0x3C, 0x86, 0x37, 0x78, 0x98, 0xD5, 0x92, 0xD5, 0x86'
 open_questions:
-- Whether the repeated groups are a melody loop or an accompaniment figure, and which track it belongs
-  to.
+- Whether the repeated groups are a melody loop or an accompaniment figure, and which track it belongs to.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

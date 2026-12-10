@@ -2,17 +2,17 @@ name: dword_8195B40
 address: '0x08195B40'
 kind: data
 status: probable
-summary: 'Proposed name: soundMusicSongHeader_8195B40. Song entry for the music table: a header word followed
-  by pointers to the song''s track data.'
+summary: 'Proposed name: soundMusicSongHeader_8195B40. Song entry for the music table: a header word followed by
+  pointers to the song''s track data.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sound_MusicTable lists dword_8195B40 as one song entry (index 0x0C), followed by the 0x001F001F
-    pair used by every other entry in that table.
+  detail: sound_MusicTable lists dword_8195B40 as one song entry (index 0x0C), followed by the 0x001F001F pair used
+    by every other entry in that table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8195B40|soundMusicSongHeader_8195B40'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8195B40|soundMusicSongHeader_8195B40' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -21,9 +21,14 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8195B40|soundMusicSongHeader_8195B40)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8195B40:: / .word 0xA8140005 / .word dword_81568BC / .word
-    byte_819566C / .word byte_819580C'
+  result: 'definition and first lines: dword_8195B40:: / .word 0xA8140005 / .word dword_81568BC / .word byte_819566C
+    / .word byte_819580C'
 open_questions:
 - The meaning of the 0x001F001F pair and of the header word's fields is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

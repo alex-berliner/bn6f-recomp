@@ -2,8 +2,8 @@ name: sub_80FD27A
 address: '0x080FD27A'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiBlastMan_getStatePtrByObjectFlag_80FD27A. Returns the address of a battle-object
-  state table, optionally advanced by a 0x3C-byte header when flag bit ''0xA000'' is set on the object.'
+summary: 'Proposed name: aiBlastMan_getStatePtrByObjectFlag_80FD27A. Returns the address of a battle-object state
+  table, optionally advanced by a 0x3C-byte header when flag bit ''0xA000'' is set on the object.'
 interface: 'u32 battle_getStatePtr_80FD27A(void); // inputs: r5, lr; outputs: r0; clobbers flags(nzcv), r1, r2,
   lr; preserves r4'
 details: 'Loads a small descriptor (dword_80FD298 = 0xC12183C) and calls sub_800FE28 to dereference/obtain a pointer
@@ -57,8 +57,8 @@ evidence:
   reproduce: grep -l '^080fd27a ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is sub_80FD158, the BlastMan AI step that rolls for an attack, so this
-    is a helper inside the BlastMan AI.
+  detail: Its only listed caller is sub_80FD158, the BlastMan AI step that rolls for an attack, so this is a helper
+    inside the BlastMan AI.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD27A|aiBlastMan_getStatePtrByObjectFlag_80FD27A'
@@ -66,8 +66,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It fetches a base pointer through sub_800FE28 using a fixed descriptor, calls object_getFlag,
-    tests mask 0xA000, and adds 0x3C to the pointer when the mask is set.
+  detail: It fetches a base pointer through sub_800FE28 using a fixed descriptor, calls object_getFlag, tests mask
+    0xA000, and adds 0x3C to the pointer when the mask is set.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -78,6 +78,10 @@ changes:
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

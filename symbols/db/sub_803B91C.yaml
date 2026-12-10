@@ -43,20 +43,19 @@ evidence:
   result: the body read as described above
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function multiplies the index by 12, reads five argument bytes and one pointer from the
-    table, and tail-calls sub_8001890 with them. That callee is described as blitting a rectangle of BG
-    tile ids into a toolkit tile-id block.
+  detail: The function multiplies the index by 12, reads five argument bytes and one pointer from the table, and
+    tail-calls sub_8001890 with them. That callee is described as blitting a rectangle of BG tile ids into a toolkit
+    tile-id block.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Callers such as t3_loadToolkitBgTile10 and chatbox_screenWipeStep load a numbered table entry
-    (entry 6 and entry 10 are named in their descriptions) and fill the toolkit BG layers, which matches
-    a table-driven blit.
+  detail: Callers such as t3_loadToolkitBgTile10 and chatbox_screenWipeStep load a numbered table entry (entry 6
+    and entry 10 are named in their descriptions) and fill the toolkit BG layers, which matches a table-driven blit.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803B91C|toolkit_blitBgTileTableEntry_803B91C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803B91C|toolkit_blitBgTileTableEntry_803B91C' bn6f
+    | grep -v '// symdb:'
   result: '21 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 open_questions:
 - The semantic role of each table entry (BG block index / tile offset / pal bank) is not directly visible; only
@@ -68,6 +67,10 @@ changes:
 - date: '2026-10-14'
   what: doc comment (symdb block) at the definition
   where: bn6f 0673b3be
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 stamp:
   rom: rom:f76770cdc6f4f645

@@ -956,7 +956,7 @@ Next screenFade_InitFadeBlock_800634C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8006366 ── */
+/* ── screenFade_advanceAndRepaint_8006366 ── */
 /* Field layout of one entry in the eScreenFade array (the fade this routine steps). */
 #define oScreenFade_Started     0x2   /* u8  - latched on the first update; the countdown starts the frame after */
 #define oScreenFade_Step        0x4   /* u16 - amount taken off Counter on each update */
@@ -969,11 +969,11 @@ Next screenFade_InitFadeBlock_800634C(void) {
 #define oScreenFade_RepaintArg1 0x18  /* u16 - extra argument of the first repaint call */
 #define oScreenFade_RepaintArg2 0x1C  /* u16 - extra argument of the second repaint call */
 
-/* register form: calls sub_8002378 outside this file, which has no typed C interface yet.
+/* register form: calls palette_fillSoftwareSlot_8002378 outside this file, which has no typed C interface yet.
  * The grey colour travels in r1 and again in r6 (the original parks a copy in r6 across
  * the call); r4 and r6 are saved and restored so the update as a whole leaves them as it
  * found them, the way the original's push/pop does.  Whatever the callee leaves in r2/r3
- * stays there: on this path those are sub_8006366's results. */
+ * stays there: on this path those are screenFade_advanceAndRepaint_8006366's results. */
 static void repaint_fade_palette(u16 id, u32 color, u16 arg, u32 slot, u32 palette) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
@@ -983,7 +983,7 @@ static void repaint_fade_palette(u16 id, u32 color, u16 arg, u32 slot, u32 palet
     R3 = slot;
     R4 = palette;
     R6 = color;
-    GUEST_CALL(sub_8002378);
+    GUEST_CALL(palette_fillSoftwareSlot_8002378);
     R4 = saved_r4;
     R6 = saved_r6;
 }
@@ -991,7 +991,7 @@ static void repaint_fade_palette(u16 id, u32 color, u16 arg, u32 slot, u32 palet
 /* register form: calls screenFade_StopAndFreePalettes_8006330 outside this file, which has
  * no typed C interface yet.  The original reaches the call with r1..r4 = new counter, end
  * counter, old Started flag, 1; the callee passes r3 (and r4) straight through, so r3 must
- * hold the old flag here — it is one of sub_8006366's results.  r4 is restored afterwards
+ * hold the old flag here — it is one of screenFade_advanceAndRepaint_8006366's results.  r4 is restored afterwards
  * as the original's pop does; the callee's r2 leftover is left in place as the other result. */
 static void stop_screen_fade(u32 fade_offset, u16 counter, u16 end_counter, u8 started) {
     u32 saved_r4 = R4;
@@ -1046,26 +1046,26 @@ static void screen_fade_update(u32 fade) {
                          LD32(fade + oScreenFade_Palette2));
 }
 
-/* sub_8006366(r5 = fade entry): per-frame update of one screen fade.
+/* screenFade_advanceAndRepaint_8006366(r5 = fade entry): per-frame update of one screen fade.
  * r2/r3 end up holding what the last callee leaves behind (on the stop path r3 carries the
  * old Started flag through the callee), and r4/r5 keep their incoming values, so there
  * are no register results for the adapter to write. */
-Next sub_8006366(void) {
+Next screenFade_advanceAndRepaint_8006366(void) {
     screen_fade_update(R5);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800647C ── */
+/* ── screenFade_stepGrayTwoSlots_800647C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r5, r6, r7; bool z, n, c, v; } call_sub_8002378_result;
-/* register form: generated wrapper: sub_8002378 has no typed C interface yet */
+/* register form: generated wrapper: palette_fillSoftwareSlot_8002378 has no typed C interface yet */
 static inline call_sub_8002378_result call_sub_8002378(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
-    GUEST_CALL(sub_8002378);
+    GUEST_CALL(palette_fillSoftwareSlot_8002378);
     return (call_sub_8002378_result){ R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -1074,7 +1074,7 @@ enum {
     FADE_ACTIVE    = 0x03,  /* u8: cleared once the level reaches its limit */
     FADE_STEP      = 0x04,  /* u16: added to the level on each update */
     FADE_LEVEL     = 0x06,  /* u16: current level, in 1/16ths of a color step */
-    FADE_ARG0      = 0x08,  /* u16: first argument of both sub_8002378 calls */
+    FADE_ARG0      = 0x08,  /* u16: first argument of both palette_fillSoftwareSlot_8002378 calls */
     FADE_LIMIT     = 0x0A,  /* u16: level at which the fade ends */
     FADE_SLOT      = 0x0C,  /* u8: base of the two slot numbers */
     FADE_FIRST_R4  = 0x10,  /* u32 */
@@ -1084,7 +1084,7 @@ enum {
 };
 
 /* Advance the fade by one step (stopping at its limit), then pass the matching
- * gray color to sub_8002378 for the two slots at FADE_SLOT + 0x12 and + 0x13.
+ * gray color to palette_fillSoftwareSlot_8002378 for the two slots at FADE_SLOT + 0x12 and + 0x13.
  * Returns saved_r4 unchanged, since the calls overwrite r4 and the original restores it. */
 static u32 step_gray_fade(u32 fade, u32 saved_r4) {
     u32 level = LD16(fade + FADE_LEVEL) + LD16(fade + FADE_STEP);
@@ -1114,8 +1114,8 @@ static u32 step_gray_fade(u32 fade, u32 saved_r4) {
     return saved_r4;
 }
 
-/* sub_800647C(r5 = fade state); r0-r3 and the flags are left as the last call leaves them */
-Next sub_800647C(void) {
+/* screenFade_stepGrayTwoSlots_800647C(r5 = fade state); r0-r3 and the flags are left as the last call leaves them */
+Next screenFade_stepGrayTwoSlots_800647C(void) {
     R4 = step_gray_fade(R5, R4);
     RETURN_TO_CALLER();
 }
@@ -1135,13 +1135,13 @@ Next sub_800647C(void) {
  *   +0x10 u32 / +0x18 u16  description of the first palette slot to repaint
  *   +0x14 u32 / +0x1C u16  description of the second palette slot to repaint
  *
- * After the position is updated and the palettes repainted via sub_8002378
+ * After the position is updated and the palettes repainted via palette_fillSoftwareSlot_8002378
  * (slots base+0x12 and base+0x13), one of the two handlers in the table at
  * off_8006510 is invoked: e_stepColorCycle while the fade is still running
  * (table index 0), sub_8006580 once it finished (table index 4).
  */
 
-/* register form: calls sub_8002378 outside this file, which has no typed C interface yet.
+/* register form: calls palette_fillSoftwareSlot_8002378 outside this file, which has no typed C interface yet.
  * Besides its five arguments, the original keeps the fade color in r6 and the
  * handler-table index in r7 live across this call, so set those too. */
 static void set_palette_color(u32 arg0, u32 color, u32 arg2, u32 slot, u32 arg4, u32 index) {
@@ -1152,13 +1152,13 @@ static void set_palette_color(u32 arg0, u32 color, u32 arg2, u32 slot, u32 arg4,
     R4 = arg4;
     R6 = color;
     R7 = index;
-    GUEST_CALL(sub_8002378);
+    GUEST_CALL(palette_fillSoftwareSlot_8002378);
 }
 
 /* register form: calls e_stepColorCycle outside this file, which has no typed C interface yet.
  * The original reaches it through the table at off_8006510 and enters it with the
- * fetched table entry in r0; r1-r7 still hold the values set up for sub_8002378
- * (r3 deliberately keeps whatever sub_8002378 left behind, as in the original). */
+ * fetched table entry in r0; r1-r7 still hold the values set up for palette_fillSoftwareSlot_8002378
+ * (r3 deliberately keeps whatever palette_fillSoftwareSlot_8002378 left behind, as in the original). */
 static void call_fade_step_handler(u32 handler) {
     R0 = handler;
     GUEST_CALL(e_stepColorCycle);
@@ -1217,14 +1217,14 @@ Next fade_tick_80064BE(void) {
 /* ── e_stepColorCycle ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r5, r6, r7; } call_sub_8002378_result_e_stepColorCycle;
-/* register form: generated wrapper: sub_8002378 has no typed C interface yet */
+/* register form: generated wrapper: palette_fillSoftwareSlot_8002378 has no typed C interface yet */
 static inline call_sub_8002378_result_e_stepColorCycle call_sub_8002378_e_stepColorCycle(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
-    GUEST_CALL(sub_8002378);
+    GUEST_CALL(palette_fillSoftwareSlot_8002378);
     return (call_sub_8002378_result_e_stepColorCycle){ R3, R5, R6, R7 };
 }
 
@@ -3033,7 +3033,7 @@ Next battle_main_8007800(void) {
     switch (stateByte) {
     case 0x00: GUEST_CALL(battle_finishBattle_8007850);           break;
     case 0x04: GUEST_CALL(battle_update_8007A44); break;
-    case 0x08: GUEST_CALL(sub_8007B80);           break;
+    case 0x08: GUEST_CALL(battle_dispatchStateHandler_8007B80);           break;
     case 0x0C: GUEST_CALL(battle_runFrame);           break;
     case 0x10: GUEST_CALL(sub_8007F4E);           break;
     default: break; /* 0x14: handler was removed from the ROM */
@@ -4072,7 +4072,7 @@ Next battle_update_8007A44(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8007B80 ── */
+/* ── battle_dispatchStateHandler_8007B80 ── */
 /* Dispatch the current battle-state phase handler via the two-entry jump
  * table at off_8007B94.  The byte at BattleState::index_01 (offset 1)
  * selects:  0 → battle_runFrame_8007B9C,  4 → battle_state_tick_8007CA0.
@@ -4088,8 +4088,8 @@ static void battle_state_dispatch(u32 self) {
     GUEST_CALL_ADDR(handler);
 }
 
-/* sub_8007B80(r5 = *BattleState) -> (r5 r6 r7 r8 r9 r10 r11 r12 after handler) */
-Next sub_8007B80(void) {
+/* battle_dispatchStateHandler_8007B80(r5 = *BattleState) -> (r5 r6 r7 r8 r9 r10 r11 r12 after handler) */
+Next battle_dispatchStateHandler_8007B80(void) {
     battle_state_dispatch(R5);
     RETURN_TO_CALLER();
 }

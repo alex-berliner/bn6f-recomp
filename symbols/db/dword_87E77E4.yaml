@@ -2,8 +2,8 @@ name: dword_87E77E4
 address: '0x087E77E4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: reqBBSBoardAnimTiles_87E77E4. Third of four consecutive 4bpp tile blocks for
-  the request board, copied to VRAM by reqBBS_vram_813E6D0, probably another animation frame.'
+summary: 'Proposed name: reqBBSBoardAnimTiles_87E77E4. Third of four consecutive 4bpp tile blocks for the request
+  board, copied to VRAM by reqBBS_vram_813E6D0, probably another animation frame.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,21 +11,26 @@ evidence:
     loads it into VRAM with the same parameters as the other blocks.
   refs:
   - bn6f/data/dat38_92.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E77E4|reqBBSBoardAnimTiles_87E77E4'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_draw_813E224,
-    reqBBS_vram_813E6D0; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E77E4|reqBBSBoardAnimTiles_87E77E4' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_draw_813E224, reqBBS_vram_813E6D0;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block has the same packed 4bpp layout as the other three and differs only in pixel values,
-    which suggests a set of related frames.
+  detail: The block has the same packed 4bpp layout as the other three and differs only in pixel values, which suggests
+    a set of related frames.
   refs:
   - bn6f/data/dat38_92.s
   reproduce: grep -n -A8 -E '^(dword_87E77E4|reqBBSBoardAnimTiles_87E77E4)::' bn6f/data/dat38_92.s
-  result: 'definition and first lines: dword_87E77E4:: / .word 0x25090000, 0x4AB74B1B, 0x577D24D4, 0x10DF4AB7,
-    0x3D89 / .word 0x5DA03BDF, 0x3E71284, 0x7BFE3BF2, 0x25090000, 0x4AB74 / .word 0x4F5D24D4, 0x10DF4AB7,
-    0x3D89739C, 0x5DA03BDF, 0x3E71 / .word 0x7BFE3BF2, 0x77FD0000, 0x433C2E14, 0x22DD24D4, 0x10DF'
+  result: 'definition and first lines: dword_87E77E4:: / .word 0x25090000, 0x4AB74B1B, 0x577D24D4, 0x10DF4AB7, 0x3D89
+    / .word 0x5DA03BDF, 0x3E71284, 0x7BFE3BF2, 0x25090000, 0x4AB74 / .word 0x4F5D24D4, 0x10DF4AB7, 0x3D89739C, 0x5DA03BDF,
+    0x3E71 / .word 0x7BFE3BF2, 0x77FD0000, 0x433C2E14, 0x22DD24D4, 0x10DF'
 open_questions:
 - Exact role within the frame sequence and the board element it draws.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

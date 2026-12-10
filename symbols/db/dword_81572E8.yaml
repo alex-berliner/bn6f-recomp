@@ -2,35 +2,38 @@ name: dword_81572E8
 address: '0x081572E8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: libInfoRecordPtrEntry_81572E8. One 12-byte entry in a long indexed record run,
-  holding a pointer to another data block along with two fixed words.'
+summary: 'Proposed name: libInfoRecordPtrEntry_81572E8. One 12-byte entry in a long indexed record run, holding
+  a pointer to another data block along with two fixed words.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label in a run of same-format indexed records, so it is one entry of
-    that table rather than standalone data.
+  detail: byte_8155E8D lists this label in a run of same-format indexed records, so it is one entry of that table
+    rather than standalone data.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81572E8|libInfoRecordPtrEntry_81572E8'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B93F0; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81572E8|libInfoRecordPtrEntry_81572E8' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B93F0; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81B93F0 begins with a 0x800001 word and then points at dword_81572E8, which suggests a
-    header plus pointer list that refers into this record run.
+  detail: dword_81B93F0 begins with a 0x800001 word and then points at dword_81572E8, which suggests a header plus
+    pointer list that refers into this record run.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-09'
-  detail: The entry is a 0x3C00 word, a pointer to byte_8168AE0, and a 0xFF00FF word, so it mixes a pointer
-    with constant fields.
+  detail: The entry is a 0x3C00 word, a pointer to byte_8168AE0, and a 0xFF00FF word, so it mixes a pointer with
+    constant fields.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81572E8|libInfoRecordPtrEntry_81572E8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81572E8:: / .word 0x3C00 / .word byte_8168AE0 / .word 0xFF00FF
-    / byte_81572F4::'
+  result: 'definition and first lines: dword_81572E8:: / .word 0x3C00 / .word byte_8168AE0 / .word 0xFF00FF / byte_81572F4::'
 open_questions:
 - What the 0x3C00 and 0xFF00FF fields select, and what byte_8168AE0 points to, is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,29 +2,33 @@ name: byte_81A4951
 address: '0x081A4950'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundMusicPhrasePattern_81A4951. Sound data block, likely a reusable music phrase
-  that other music tracks call, based on its repeated call-style bytes.'
+summary: 'Proposed name: soundMusicPhrasePattern_81A4951. Sound data block, likely a reusable music phrase that
+  other music tracks call, based on its repeated call-style bytes.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is made of short command-like bytes, and it ends with a word that points back to its
-    own start, which looks like a loop or call back into the same pattern. Its only reference is that
-    self-pointer.
+  detail: The block is made of short command-like bytes, and it ends with a word that points back to its own start,
+    which looks like a loop or call back into the same pattern. Its only reference is that self-pointer.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81A4951|soundMusicPhrasePattern_81A4951)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81A4951:: / .byte 0xD5, 0x27, 0x34, 0xD2, 0x2A, 0x28, 0x86,
-    0xD5, 0x23 / .byte 0x50, 0xD2, 0x2A, 0x3C, 0x86, 0xD5, 0x23, 0x50, 0xE5 / .byte 0x31, 0x98, 0xD5,
-    0x27, 0x34, 0xD2, 0x2A, 0x48, 0x86 / .byte 0x2A, 0x3C, 0x86, 0xD5, 0x23, 0x50, 0xD2, 0x2A, 0x28'
+  result: 'definition and first lines: byte_81A4951:: / .byte 0xD5, 0x27, 0x34, 0xD2, 0x2A, 0x28, 0x86, 0xD5, 0x23
+    / .byte 0x50, 0xD2, 0x2A, 0x3C, 0x86, 0xD5, 0x23, 0x50, 0xE5 / .byte 0x31, 0x98, 0xD5, 0x27, 0x34, 0xD2, 0x2A,
+    0x48, 0x86 / .byte 0x2A, 0x3C, 0x86, 0xD5, 0x23, 0x50, 0xD2, 0x2A, 0x28'
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of byte_81A4951 in byte_81A4951.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A4951|soundMusicPhrasePattern_81A4951'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A4951|soundMusicPhrasePattern_81A4951' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81A4951; line 1 is the definition'
 open_questions:
 - Which track or song calls this phrase is not shown in the context, so its exact role is unconfirmed.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

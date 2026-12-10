@@ -2,8 +2,8 @@ name: sub_811B314
 address: '0x0811B314'
 kind: function
 status: confirmed
-summary: 'Proposed name: sprite_startAnimNoShadow_811B314. Starts a requested animation on an object''s
-  sprite and hides its shadow, unless the sprite''s state byte has the 0x08 flag set.'
+summary: 'Proposed name: sprite_startAnimNoShadow_811B314. Starts a requested animation on an object''s sprite and
+  hides its shadow, unless the sprite''s state byte has the 0x08 flag set.'
 interface: void sprite_startAnimNoShadow_811B314(u32 objectId /* r0 */, u32 animId /* r1 */);
 details: 'Takes an object id in r0 and an animation id in r1 (stashed in r4). Looks the object up in the sprite/entity
   list rooted at 2008450 via getStructFrom2008450, which returns the sprite struct in r1 and signals "not found"
@@ -54,18 +54,18 @@ evidence:
   reproduce: grep -l '^0811b314 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function looks up a sprite struct, returns early if the lookup fails or the first byte has
-    bit 0x08 set, then calls sprite_setAnimation, sprite_loadAnimationData and sprite_noShadow in turn.
+  detail: The function looks up a sprite struct, returns early if the lookup fails or the first byte has bit 0x08
+    set, then calls sprite_setAnimation, sprite_loadAnimationData and sprite_noShadow in turn.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8123574 drives a battle object into a new mode while a fade or sfx runs, which fits starting
-    an animation on an object's sprite as part of that step.
+  detail: sub_8123574 drives a battle object into a new mode while a fade or sfx runs, which fits starting an animation
+    on an object's sprite as part of that step.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B314|sprite_startAnimNoShadow_811B314'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B314|sprite_startAnimNoShadow_811B314' bn6f |
+    grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
@@ -75,6 +75,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:

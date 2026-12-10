@@ -3,8 +3,8 @@ address: '0x08126524'
 kind: function
 status: hypothesis
 summary: 'Proposed name: battle_queueFixedAnimOamSize40_8126524. Parameterless wrapper that invokes sub_8126570
-  with a fixed argument set (a 40x12 rect at x=90, y=32, two data pointers, and flag 0x40000000); game
-  meaning unknown until sub_8126570 is identified.'
+  with a fixed argument set (a 40x12 rect at x=90, y=32, two data pointers, and flag 0x40000000); game meaning unknown
+  until sub_8126570 is identified.'
 interface: void sub_8126524(void); // no meaningful inputs; r2/r3 are callee leftovers that callers of this wrapper
   see as outputs
 details: 'Thin trampoline: sets r0-r3 to the constants 0x5A (90), 0x20 (32), 0x28 (40), 0x0C (12),
@@ -62,19 +62,18 @@ evidence:
   reproduce: grep -l '^08126524 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads r0-r3 with 0x5A, 0x20, 0x28, 0x0C, sets the same fixed table and flag values
-    as its sibling wrappers, and calls battle_queueAnimatedOamEntry, then pops the saved registers.
+  detail: The routine loads r0-r3 with 0x5A, 0x20, 0x28, 0x0C, sets the same fixed table and flag values as its
+    sibling wrappers, and calls battle_queueAnimatedOamEntry, then pops the saved registers.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from sprite_stage2InitBattleState_8124E7C, a sprite initialization step, and from
-    battle_drawIntroScene, which also queues an OAM entry. This fits a one-shot queue call used during
-    battle setup or the intro draw.
+  detail: It is called from sprite_stage2InitBattleState_8124E7C, a sprite initialization step, and from battle_drawIntroScene,
+    which also queues an OAM entry. This fits a one-shot queue call used during battle setup or the intro draw.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126524|battle_queueFixedAnimOamSize40_8126524'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126524|battle_queueFixedAnimOamSize40_8126524' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-09'
@@ -86,9 +85,14 @@ changes:
   where: bn6f 0dbd5ac5
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm33_81263D0.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm33_81263D0.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - story2

@@ -2,31 +2,31 @@ name: sub_80F82E2
 address: '0x080F82E2'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_pickTargetPanelValue_80F82E2. Works out the target panel value for an
-  enemy attack from the facing direction and the target panel, with a fallback of 6 or 1 by alliance.'
+summary: 'Proposed name: aiAttack_pickTargetPanelValue_80F82E2. Works out the target panel value for an enemy attack
+  from the facing direction and the target panel, with a fallback of 6 or 1 by alliance.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: git log -1 --format=%h -S'Next sub_80F82E2(' -- cport/src/game
   result: f78f8d01
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller, ai_stepChargeAttack, is the enemy AI charge-then-fire state machine, so the
-    returned panel value is the target panel used when the attack fires.
+  detail: Its only caller, ai_stepChargeAttack, is the enemy AI charge-then-fire state machine, so the returned
+    panel value is the target panel used when the attack fires.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F82E2|aiAttack_pickTargetPanelValue_80F82E2'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F82E2|aiAttack_pickTargetPanelValue_80F82E2' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the attack target object from AIAttackVars, takes the target panel byte, and combines
-    the battle object's panel X with its facing direction. If the product is not positive it returns the
-    target panel, otherwise 6 for alliance 0 and 1 for others.
+  detail: It reads the attack target object from AIAttackVars, takes the target panel byte, and combines the battle
+    object's panel X with its facing direction. If the product is not positive it returns the target panel, otherwise
+    6 for alliance 0 and 1 for others.
   refs:
   - cport/src/game/asm31_80EBE00.c
 readable_c: cport/src/game/asm31_80EBE00.c
@@ -34,3 +34,8 @@ open_questions:
 - The exact meaning of the 6 and 1 fallback values is not stated in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

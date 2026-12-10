@@ -2,8 +2,8 @@ name: sub_814E9F0
 address: '0x0814E9F0'
 kind: function
 status: confirmed
-summary: 'Proposed name: sound_stopMusicIfSongPlaying_814E9F0. Restart a BGM track on its music player
-  if it is the track currently playing.'
+summary: 'Proposed name: sound_stopMusicIfSongPlaying_814E9F0. Restart a BGM track on its music player if it is
+  the track currently playing.'
 interface: void sub_814E9F0(u16 songId);  // preserves r4-r6, r7-r12, lr; clobbers r0, r1, r2, r3, r10, nzcv
 details: 'Looks up `songId` (low halfword, scaled by 8) in `sound_MusicTable` to get
 
@@ -60,24 +60,24 @@ evidence:
   reproduce: grep -l '^0814e9f0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine maps the song id to a music table entry, finds the gMPlayTable player for it, and
-    compares the player's current song header with the entry's header. Only on a match does it call sound_musicPlayerSetStopFlag_814F1E8.
+  detail: The routine maps the song id to a music table entry, finds the gMPlayTable player for it, and compares
+    the player's current song header with the entry's header. Only on a match does it call sound_musicPlayerSetStopFlag_814F1E8.
   refs:
   - cport/src/game/libs.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee's own description says it sets the stop flag on a music player and tears down the
-    channel. That matches a stop action rather than a restart.
+  detail: The callee's own description says it sets the stop flag on a music player and tears down the channel.
+    That matches a stop action rather than a restart.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are sound_80006A2, which plays a BGM track and records the song id, and two other
-    sound routines, so it belongs to the music playback subsystem.
+  detail: Its callers are sound_80006A2, which plays a BGM track and records the song id, and two other sound routines,
+    so it belongs to the music playback subsystem.
   refs:
   - cport/src/game/libs.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E9F0|sound_stopMusicIfSongPlaying_814E9F0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E9F0|sound_stopMusicIfSongPlaying_814E9F0' bn6f
+    | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/libs.s'
 changes:
 - date: '2026-10-12'
@@ -87,6 +87,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/libs.c
 coverage:

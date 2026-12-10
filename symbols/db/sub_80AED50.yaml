@@ -2,8 +2,8 @@ name: sub_80AED50
 address: '0x080AED50'
 kind: function
 status: confirmed
-summary: 'Proposed name: resolveEnemyAiRecord_80AED50. Resolves an enemy index to a per-version AI data
-  record via a two-level (actor_type → ai_index) table.'
+summary: 'Proposed name: resolveEnemyAiRecord_80AED50. Resolves an enemy index to a per-version AI data record via
+  a two-level (actor_type → ai_index) table.'
 interface: 'u32 resolveEnemyAiRecord_80AED50(u16 enemy_idx); // in: r0 = enemy_idx; out: r0 = AI record pointer,
   r2 = ai_index*4, r3 = version*0x20'
 details: "Calls GetVerActorTyAndAIIdx_80182B4 to map enemy_idx → { version(u8), actor_type(u8), ai_index(u8) }.\n\
@@ -53,19 +53,18 @@ evidence:
   reproduce: grep -l '^080aed50 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls GetVerActorTyAndAIIdx_80182B4 to get the version, actor type and AI index,
-    then walks the two-level table at off_80AED74 by actor type and AI index and adds version * 0x20 to
-    reach the record.
+  detail: The function calls GetVerActorTyAndAIIdx_80182B4 to get the version, actor type and AI index, then walks
+    the two-level table at off_80AED74 by actor type and AI index and adds version * 0x20 to reach the record.
   refs:
   - cport/src/game/asm30_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_rollRandomItemDrops_80AA88C uses it at enemy spawn to read each alive opponent's held-chip
-    table, so the returned record is the enemy's AI data.
+  detail: battle_rollRandomItemDrops_80AA88C uses it at enemy spawn to read each alive opponent's held-chip table,
+    so the returned record is the enemy's AI data.
   refs:
   - cport/src/game/asm30_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AED50|resolveEnemyAiRecord_80AED50' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AED50|resolveEnemyAiRecord_80AED50' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm29.s, bn6f/asm/asm30_0.s'
 changes:
 - date: '2026-10-11'
@@ -75,6 +74,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm30_0.c
 coverage:

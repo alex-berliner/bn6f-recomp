@@ -2,21 +2,21 @@ name: sub_80822B8
 address: '0x080822B8'
 kind: function
 status: probable
-summary: 'Proposed name: cutscene_storeTableEntry2Ptr_80822B8. Looks up entry 2 of the 20-byte table and
-  stores its first word at offset 0x34 of the work struct, leaving the other two values in r1 and r2.'
+summary: 'Proposed name: cutscene_storeTableEntry2Ptr_80822B8. Looks up entry 2 of the 20-byte table and stores
+  its first word at offset 0x34 of the work struct, leaving the other two values in r1 and r2.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat21.c
   reproduce: git log -1 --format=%h -S'Next sub_80822B8(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The code is the same as sub_80818C8 except it passes index 2 instead of 0, and it stores the
-    result at [r5, #0x34].'
+  detail: 'The code is the same as sub_80818C8 except it passes index 2 instead of 0, and it stores the result at
+    [r5, #0x34].'
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
@@ -24,11 +24,16 @@ evidence:
   detail: The only caller is cutscenescript_8082273, which uses the same table-lookup pattern as cutscenescript_8081853.
   refs:
   - cport/src/game/dat21.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80822B8|cutscene_storeTableEntry2Ptr_80822B8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80822B8|cutscene_storeTableEntry2Ptr_80822B8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 readable_c: cport/src/game/dat21.c
 open_questions:
 - The meaning of table entry 2 and the purpose of the work struct at r5 are not given in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

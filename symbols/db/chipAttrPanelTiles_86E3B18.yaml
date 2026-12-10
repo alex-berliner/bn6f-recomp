@@ -1,0 +1,48 @@
+name: chipAttrPanelTiles_86E3B18
+address: '0x086E3B18'
+kind: data
+status: probable
+summary: 'Proposed name: chipAttrPanelTiles_86E3B18. Per-attribute 12-byte graphics chunks copied into
+  VRAM for chip panels and the custom chip preview, indexed by attribute id.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: load_chip_panel_gfx queues a 12-byte transfer from attr * 0xC plus this table, so each attribute
+    selects a 12-byte entry.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E3B18|chipAttrPanelTiles_86E3B18' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_85.s; referenced from battle_drawCustomChipPreview,
+    load_chip_panel_gfx; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_drawCustomChipPreview computes attr * 12 and adds this table's address before copying,
+    the same indexing as load_chip_panel_gfx.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The table is a run of packed 4bpp-looking words, consistent with small tile graphics rather
+    than code or text.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(dword_86E3B18|chipAttrPanelTiles_86E3B18)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86E3B18:: / .word 0x14A556B6, 0x27F3DCF, 0x24DD24D4, 0x14A556B6,
+    0x7FBD3 / .word 0x7E0B56B6, 0x14A556B6, 0x27F3DCF, 0x17DF0000, 0x14A55 / .word 0x2F263DCF, 0x0 / .word
+    0x14A556B6, 0x3DCF, 0x2F2613F5, 0x14A556B6, 0x7FBD3DCF'
+open_questions:
+- Which exact attribute values map to which panel shapes, and what the 12 bytes depict.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename dword_86E3B18 -> chipAttrPanelTiles_86E3B18
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_86E3B18

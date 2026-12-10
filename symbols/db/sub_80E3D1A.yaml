@@ -2,10 +2,9 @@ name: sub_80E3D1A
 address: '0x080E3D1A'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_objectCheckPanelSideAndMark_80E3D1A. Converts a pixel coordinate to a
-  panel position, reads that panel''s parameter bits, and sets a battle object''s ExtraVars+8 flag to
-  1 when the panel type matches the object''s alliance (normal panels for player-side, dark panels for
-  enemies).'
+summary: 'Proposed name: battle_objectCheckPanelSideAndMark_80E3D1A. Converts a pixel coordinate to a panel position,
+  reads that panel''s parameter bits, and sets a battle object''s ExtraVars+8 flag to 1 when the panel type matches
+  the object''s alliance (normal panels for player-side, dark panels for enemies).'
 interface: int sub_80E3D1A(int x, int y, struct BattleObject* object /* r5, preserved */); returns x and y unchanged
   in r0/r1; also returns the alliance byte in r2; flags clobbered.
 details: 'Preserves r0, r1, r5 via push {r0,r1,lr} / pop {r0,r1,pc}. Calls convertXYToPanelXY_800E258 to turn pixel
@@ -53,15 +52,15 @@ evidence:
   reproduce: grep -l '^080e3d1a ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine converts (x, y) to a panel with convertXYToPanelXY_800E258, reads the panel parameters
-    with object_getPanelParameters, then tests bit 0x4000000 for alliance 0 or bit 0x8000000 otherwise.
-    A match stores 1 into ExtraVars+8.
+  detail: The routine converts (x, y) to a panel with convertXYToPanelXY_800E258, reads the panel parameters with
+    object_getPanelParameters, then tests bit 0x4000000 for alliance 0 or bit 0x8000000 otherwise. A match stores
+    1 into ExtraVars+8.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_objectUpdatePosAndRunAction_80E3BEA calls it once per position update, so it acts as
-    a per-frame panel check on the moving object.
+  detail: battle_objectUpdatePosAndRunAction_80E3BEA calls it once per position update, so it acts as a per-frame
+    panel check on the moving object.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3D1A|battle_objectCheckPanelSideAndMark_80E3D1A'
@@ -75,6 +74,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80E0F02.c
 coverage:

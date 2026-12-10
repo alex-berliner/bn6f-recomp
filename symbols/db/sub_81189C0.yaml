@@ -2,22 +2,21 @@ name: sub_81189C0
 address: '0x081189C0'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_beastSpStartLinkedRecordEase_81189C0. Marks a BeastSP record active,
-  eases its linked record toward the slot, and stores whether easing is still in progress in the menu
-  state.'
+summary: 'Proposed name: battleObject_beastSpStartLinkedRecordEase_81189C0. Marks a BeastSP record active, eases
+  its linked record toward the slot, and stores whether easing is still in progress in the menu state.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d5; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d5; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm32.c
   reproduce: git log -1 --format=%h -S'Next sub_81189C0(' -- cport/src/game
   result: 21a582d5
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is battleObject_dispatchSpriteUpdate_8118874, a BeastSP sprite update
-    dispatcher, so this routine is one of its BeastSP sprite routines.
+  detail: The only listed caller is battleObject_dispatchSpriteUpdate_8118874, a BeastSP sprite update dispatcher,
+    so this routine is one of its BeastSP sprite routines.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81189C0|battleObject_beastSpStartLinkedRecordEase_81189C0'
@@ -25,9 +24,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It writes 1 to the record byte at r5, calls submenu_easeLinkedRecordToSlot_8118AB0, and writes
-    0 or 1 to menu+0xD depending on whether the Z flag is set. The callee description says it returns
-    Z when the coordinates have reached their targets.
+  detail: It writes 1 to the record byte at r5, calls submenu_easeLinkedRecordToSlot_8118AB0, and writes 0 or 1
+    to menu+0xD depending on whether the Z flag is set. The callee description says it returns Z when the coordinates
+    have reached their targets.
   refs:
   - cport/src/game/asm32.c
 readable_c: cport/src/game/asm32.c
@@ -35,3 +34,8 @@ open_questions:
 - The exact meaning of the byte at menu+0xD for its readers is not shown in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

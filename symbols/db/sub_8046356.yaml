@@ -53,19 +53,19 @@ evidence:
   reproduce: grep -l '^08046356 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads a packed bit position from its state block, ORs a shifted mask into 12 row
-    words spaced by a stride, then increments a step byte and rewrites the packed position as stride *
-    14 * 8 * counter. That is a per-step reveal of a bitmap.
+  detail: The routine reads a packed bit position from its state block, ORs a shifted mask into 12 row words spaced
+    by a stride, then increments a step byte and rewrites the packed position as stride * 14 * 8 * counter. That
+    is a per-step reveal of a bitmap.
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_804634C is a thin trampoline that calls this routine, so it is a step entry point reached
-    from a wrapper rather than a one-off helper.
+  detail: sub_804634C is a thin trampoline that calls this routine, so it is a step entry point reached from a wrapper
+    rather than a one-off helper.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046356|bitmapRevealStep_8046356' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046356|bitmapRevealStep_8046356' bn6f | grep -v
+    '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-12'
@@ -75,6 +75,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_2.c
 coverage:

@@ -3,8 +3,8 @@ address: '0x080FDAC4'
 kind: function
 previous_names: []
 status: probable
-summary: 'Proposed name: aiBlastMan_pickTargetPanel_80FDAC4. BlastMan panel picker (second): candidate
-  list then one GetPositiveSignedRNG % count roll (svc 6).'
+summary: 'Proposed name: aiBlastMan_pickTargetPanel_80FDAC4. BlastMan panel picker (second): candidate list then
+  one GetPositiveSignedRNG % count roll (svc 6).'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -13,19 +13,19 @@ evidence:
   result: bl GetPositiveSignedRNG / svc 6 at body lines 77-79
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FD158 is the BlastMan AI step that decides whether to attack, and this function is the
-    second panel picker it relies on. The existing entry describes it as a BlastMan panel picker.
+  detail: sub_80FD158 is the BlastMan AI step that decides whether to attack, and this function is the second panel
+    picker it relies on. The existing entry describes it as a BlastMan panel picker.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDAC4|aiBlastMan_pickTargetPanel_80FDAC4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDAC4|aiBlastMan_pickTargetPanel_80FDAC4' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reserves the object's own panel, builds a list of valid panels from the alliance
-    table through object_checkPanelParameters and object_getPanelsInColumnFiltered, picks one entry with
-    GetPositiveSignedRNG modulo the count, and then calls object_removePanelReserve on its own panel.
-    If no candidate exists, it falls back to the object's own panel.
+  detail: The function reserves the object's own panel, builds a list of valid panels from the alliance table through
+    object_checkPanelParameters and object_getPanelsInColumnFiltered, picks one entry with GetPositiveSignedRNG
+    modulo the count, and then calls object_removePanelReserve on its own panel. If no candidate exists, it falls
+    back to the object's own panel.
   refs:
   - cport/src/game/asm31_80EBE00.c
 refs:
@@ -57,4 +57,8 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f c60545b6
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py

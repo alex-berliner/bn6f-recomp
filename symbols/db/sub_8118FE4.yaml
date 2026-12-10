@@ -2,9 +2,8 @@ name: sub_8118FE4
 address: '0x08118FE4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickStateAndRefreshAnim_8118FE4. Per-frame update for a battle object:
-  dispatches a state handler by the +9 state byte, then reloads the sprite animation if the graphic id
-  (+4) changed.'
+summary: 'Proposed name: battleObject_tickStateAndRefreshAnim_8118FE4. Per-frame update for a battle object: dispatches
+  a state handler by the +9 state byte, then reloads the sprite animation if the graphic id (+4) changed.'
 interface: void sub_8118FE4(battle_obj* r5, ctx* r10) — uses r11 as scratch/likeness link; dispatch handlers may
   tail-call further code
 details: 'Reads the object''s state byte at r5+9 and dispatches through a 2-entry table: state 0 -> battle_dispatchEventScript_8119018
@@ -54,8 +53,8 @@ evidence:
   reproduce: grep -l '^08118fe4 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller sprite_dispatchUpdate_8118FC0 runs a per-object update and then advances the animation,
-    which matches this per-frame routine.
+  detail: The caller sprite_dispatchUpdate_8118FC0 runs a per-object update and then advances the animation, which
+    matches this per-frame routine.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118FE4|battleObject_tickStateAndRefreshAnim_8118FE4'
@@ -63,9 +62,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls a state handler chosen by the byte at +9 from a two-entry table, then compares the
-    requested id at +4 with the cached id at +0xC. On a change it stores the new id and calls sprite_setAnimation,
-    sprite_loadAnimationData, sprite_noShadow and sub_81190E0.
+  detail: It calls a state handler chosen by the byte at +9 from a two-entry table, then compares the requested
+    id at +4 with the cached id at +0xC. On a change it stores the new id and calls sprite_setAnimation, sprite_loadAnimationData,
+    sprite_noShadow and sub_81190E0.
   refs:
   - cport/src/game/asm32.c
 changes:
@@ -76,6 +75,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:

@@ -2,34 +2,39 @@ name: sub_810CF40
 address: '0x0810CF40'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_getPanelPos_810CF40. Returns the panel column and row a battle object
-  currently stands on.'
+summary: 'Proposed name: battleObject_getPanelPos_810CF40. Returns the panel column and row a battle object currently
+  stands on.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat31.c, installed by recomp 21a582d5; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat31.c, installed by recomp 21a582d5; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat31.c
   reproduce: git log -1 --format=%h -S'Next sub_810CF40(' -- cport/src/game
   result: 21a582d5
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function only loads the PanelX and PanelY byte fields of the object in r5 and returns them
-    in r0 and r1, with no other work.
+  detail: The function only loads the PanelX and PanelY byte fields of the object in r5 and returns them in r0 and
+    r1, with no other work.
   refs:
   - cport/src/game/dat31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is referenced from off_810CFEC, a table that has no description, so the caller context is
-    thin, but the read-only panel lookup is clear from the code itself.
+  detail: It is referenced from off_810CFEC, a table that has no description, so the caller context is thin, but
+    the read-only panel lookup is clear from the code itself.
   refs:
   - cport/src/game/dat31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810CF40|battleObject_getPanelPos_810CF40'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810CF40|battleObject_getPanelPos_810CF40' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat31.s'
 readable_c: cport/src/game/dat31.c
 open_questions:
 - Which routines in off_810CFEC consume the returned panel coordinates.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: byte_8081DAC
 address: '0x08081DAC'
 kind: data
 status: probable
-summary: 'Proposed name: firstDaySchoolWakeUpCameraScript_8081DAC. Camera script for the first-day-of-school
-  wake-up cutscene that sets a camera position and then ends.'
+summary: 'Proposed name: firstDaySchoolWakeUpCameraScript_8081DAC. Camera script for the first-day-of-school wake-up
+  cutscene that sets a camera position and then ends.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -21,9 +21,14 @@ evidence:
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^(byte_8081DAC|firstDaySchoolWakeUpCameraScript_8081DAC)::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_8081DAC:: / ccs_set_camera_pos hword1=0xFF80 hword3=0x0100
-    hword5=0x0000 / ccs_end /  / byte_8081DB4::'
+  result: 'definition and first lines: byte_8081DAC:: / ccs_set_camera_pos hword1=0xFF80 hword3=0x0100 hword5=0x0000
+    / ccs_end /  / byte_8081DB4::'
 open_questions:
 - The exact framing the camera is meant to show is not stated in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

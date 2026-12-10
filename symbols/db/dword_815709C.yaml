@@ -2,31 +2,34 @@ name: dword_815709C
 address: '0x0815709C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundMusicTrackRecord_815709C. One 12-byte music track record, here linked to
-  the header for music track 0xA5.'
+summary: 'Proposed name: soundMusicTrackRecord_815709C. One 12-byte music track record, here linked to the header
+  for music track 0xA5.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81B8CB4 is the song header for music track 0xA5 in the sound music table and stores a
-    pointer to dword_815709C, so this record supplies the data for that track.
+  detail: dword_81B8CB4 is the song header for music track 0xA5 in the sound music table and stores a pointer to
+    dword_815709C, so this record supplies the data for that track.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_815709C|soundMusicTrackRecord_815709C'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8CB4; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_815709C|soundMusicTrackRecord_815709C' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8CB4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record has the same layout as the neighbouring entries (0x3C08, a pointer to byte_81698C8,
-    0xFF00FF) and is part of the indexed run in byte_8155E8D.
+  detail: The record has the same layout as the neighbouring entries (0x3C08, a pointer to byte_81698C8, 0xFF00FF)
+    and is part of the indexed run in byte_8155E8D.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_815709C|soundMusicTrackRecord_815709C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_815709C:: / .word 0x3C08 / .word byte_81698C8 / .word 0xFF00FF
-    / byte_81570A8::'
+  result: 'definition and first lines: dword_815709C:: / .word 0x3C08 / .word byte_81698C8 / .word 0xFF00FF / byte_81570A8::'
 open_questions:
-- Whether the record is used by the song header only or also by a part header is not shown. The target
-  byte_81698C8 is unidentified. The existing proposal of libInfoGlyphTableC_8155E8D for the surrounding
-  table conflicts with these music uses and was not adopted here.
+- Whether the record is used by the song header only or also by a part header is not shown. The target byte_81698C8
+  is unidentified. The existing proposal of libInfoGlyphTableC_8155E8D for the surrounding table conflicts with
+  these music uses and was not adopted here.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

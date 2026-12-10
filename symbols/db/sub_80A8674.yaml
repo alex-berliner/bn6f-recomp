@@ -2,21 +2,21 @@ name: sub_80A8674
 address: '0x080A8674'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_beastSp_initSprite_80A8674. Sets up the beast SP object: loads its
-  sprite and animation, turns off the shadow, sets its state to 4 and runs the first battle update.'
+summary: 'Proposed name: battleObject_beastSp_initSprite_80A8674. Sets up the beast SP object: loads its sprite
+  and animation, turns off the shadow, sets its state to 4 and runs the first battle update.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm29.c, installed by recomp ea6a29c6; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp ea6a29c6; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm29.c
   reproduce: git log -1 --format=%h -S'Next sub_80A8674(' -- cport/src/game
   result: ea6a29c6
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is battleObject_dispatchUpdateByCurAction_80A8654, a per-action battle
-    object dispatcher, so this is a one-time setup path for a battle object of the beast SP kind.
+  detail: Its only listed caller is battleObject_dispatchUpdateByCurAction_80A8654, a per-action battle object dispatcher,
+    so this is a one-time setup path for a battle object of the beast SP kind.
   refs:
   - cport/src/game/asm29.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8674|battleObject_beastSp_initSprite_80A8674'
@@ -24,9 +24,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls beastSP_initOrUpdate, then sprite_load with gfx 0x80, palette 0x10 and sprite 0x27,
-    starts animation 0, loads animation data, disables the shadow, writes 4 to the state byte at +8, clears
-    the word at +0x24, and finishes with battle_beastSP_updateOrInit.
+  detail: It calls beastSP_initOrUpdate, then sprite_load with gfx 0x80, palette 0x10 and sprite 0x27, starts animation
+    0, loads animation data, disables the shadow, writes 4 to the state byte at +8, clears the word at +0x24, and
+    finishes with battle_beastSP_updateOrInit.
   refs:
   - cport/src/game/asm29.c
 readable_c: cport/src/game/asm29.c
@@ -34,3 +34,8 @@ open_questions:
 - The exact game-side meaning of the state value 4 is not given in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

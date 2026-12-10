@@ -2,9 +2,8 @@ name: sub_812AEE0
 address: '0x0812AEE0'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_object_updateDispatcher_812AEE0. Per-frame battle object update dispatcher
-  that selects an update handler by the object''s type byte and runs it, then chains a shared post-update
-  routine.'
+summary: 'Proposed name: battle_object_updateDispatcher_812AEE0. Per-frame battle object update dispatcher that
+  selects an update handler by the object''s type byte and runs it, then chains a shared post-update routine.'
 interface: 'void battle_object_updateDispatcher_(void);
 
   // inputs: r5 = battle object ptr; r6, r10 = caller-set context (passed through unchanged)
@@ -71,18 +70,18 @@ evidence:
   reproduce: grep -l '^0812aee0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads byte 2 of the object in r5, uses it as an index into the table at off_812AEF8,
-    calls the selected handler with mov lr, pc and bx r0, then tail-calls battle_stepWaitForStateRunUpdate.
+  detail: The function loads byte 2 of the object in r5, uses it as an index into the table at off_812AEF8, calls
+    the selected handler with mov lr, pc and bx r0, then tail-calls battle_stepWaitForStateRunUpdate.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its existing entry already gives the interface name battle_object_updateDispatcher_, and the
-    readable C describes it as a battle object update dispatcher.
+  detail: Its existing entry already gives the interface name battle_object_updateDispatcher_, and the readable
+    C describes it as a battle object update dispatcher.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AEE0|battle_object_updateDispatcher_812AEE0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AEE0|battle_object_updateDispatcher_812AEE0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-11'
@@ -96,6 +95,10 @@ changes:
 - date: '2026-10-18'
   what: doc comment (symdb block) at the definition
   where: bn6f d20a8fa3
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

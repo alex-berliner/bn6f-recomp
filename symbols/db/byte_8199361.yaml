@@ -2,8 +2,8 @@ name: byte_8199361
 address: '0x08199360'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundMusicTrackSeqB_8199361. Note and command sequence for a second music track,
-  with a self-referencing loop pointer.'
+summary: 'Proposed name: soundMusicTrackSeqB_8199361. Note and command sequence for a second music track, with a
+  self-referencing loop pointer.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
@@ -12,19 +12,24 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8199361|soundMusicTrackSeqB_8199361)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8199361:: / .byte 0xD5, 0x34, 0x70, 0x9C, 0xD5, 0xA4, 0xB4,
-    0xB3, 0x61 / .byte 0x93, 0x19, 0x8, 0xB3, 0x61, 0x93, 0x19, 0x8, 0xBF / .byte 0x14, 0xD5, 0x34, 0x70,
-    0x9C, 0xD5, 0xA4, 0xB3, 0x61 / .byte 0x93, 0x19, 0x8, 0xB3'
+  result: 'definition and first lines: byte_8199361:: / .byte 0xD5, 0x34, 0x70, 0x9C, 0xD5, 0xA4, 0xB4, 0xB3, 0x61
+    / .byte 0x93, 0x19, 0x8, 0xB3, 0x61, 0x93, 0x19, 0x8, 0xBF / .byte 0x14, 0xD5, 0x34, 0x70, 0x9C, 0xD5, 0xA4,
+    0xB3, 0x61 / .byte 0x93, 0x19, 0x8, 0xB3'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only reference is inside its own block. It is listed as a track pointer right after byte_8199343
-    in the song table dword_8199420.
+  detail: Its only reference is inside its own block. It is listed as a track pointer right after byte_8199343 in
+    the song table dword_8199420.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8199361|soundMusicTrackSeqB_8199361' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8199361|soundMusicTrackSeqB_8199361' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8199361; line 1 is the definition'
 open_questions:
 - Which track role this sequence plays in the song is not shown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

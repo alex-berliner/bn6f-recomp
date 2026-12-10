@@ -2,29 +2,34 @@ name: byte_81596B0
 address: '0x081596B0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundTypeParamBlock_81596B0. Parameter block of about 240 bytes used as the data
-  pointer of a sound type record.'
+summary: 'Proposed name: soundTypeParamBlock_81596B0. Parameter block of about 240 bytes used as the data pointer
+  of a sound type record.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_8156D30 stores this label as its data pointer, between the value 0x3C08 and the mask 0xFF00FF.
-    That is the shape of a sound type record with a count, a data pointer and mask words.
+  detail: dword_8156D30 stores this label as its data pointer, between the value 0x3C08 and the mask 0xFF00FF. That
+    is the shape of a sound type record with a count, a data pointer and mask words.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81596B0|soundTypeParamBlock_81596B0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81596B0|soundTypeParamBlock_81596B0' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8156D30; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block holds small signed values and one embedded word pointer to byte_8191E1C, which suggests
-    parameter or table data rather than raw samples.
+  detail: The block holds small signed values and one embedded word pointer to byte_8191E1C, which suggests parameter
+    or table data rather than raw samples.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81596B0|soundTypeParamBlock_81596B0)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81596B0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x8, 0xF, 0x10, 0x11, 0xC, 0x6, 0xFC, 0 / .byte 0xAD, 0xAA, 0x59,
-    0x6A, 0x1C, 0x47, 0xA, 0x1E, 0xF6, 0 / .byte 0xA8, 0x6, 0x7F, 0x1A, 0x3F, 0x17, 0x16, 0x6, 0xF7, 0x'
+  result: 'definition and first lines: byte_81596B0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x0, 0x8, 0xF, 0x10, 0x11, 0xC, 0x6, 0xFC, 0 / .byte 0xAD, 0xAA, 0x59, 0x6A, 0x1C, 0x47,
+    0xA, 0x1E, 0xF6, 0 / .byte 0xA8, 0x6, 0x7F, 0x1A, 0x3F, 0x17, 0x16, 0x6, 0xF7, 0x'
 open_questions:
 - The meaning of the individual parameter fields and the role of the embedded pointer.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

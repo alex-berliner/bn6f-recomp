@@ -2,8 +2,8 @@ name: sub_81296A0
 address: '0x081296A0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_tickPhase4_81296A0. Chatbox phase-4 tick handler that advances the chatbox
-  state on flag 0x8, otherwise triggers a screen fade when both flags 0x20 and 0x110 are set.'
+summary: 'Proposed name: chatbox_tickPhase4_81296A0. Chatbox phase-4 tick handler that advances the chatbox state
+  on flag 0x8, otherwise triggers a screen fade when both flags 0x20 and 0x110 are set.'
 interface: void chatbox_tickPhase4_81296A0(void);  /* r4/r5/r10 in; r4/r5/r6 out; clobbers r0-r3, lr, flags; preserves
   r6, r7 */
 details: 'Polls chatbox_mask_eFlags2009F38 with flag 0x8; if set, writes 0x08 to chatbox state byte at r5+3 and
@@ -62,19 +62,18 @@ evidence:
   result: 'scn_w4m_comm: sub_8129EE4, battle_frameUpdateAndStopRfuAfterFade, battle_endBattleSave only here'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine tests chatbox flag 0x8 and, if set, writes 8 to r5+3 and calls sub_812B3FC. Otherwise
-    it tests flags 0x20 and 0x110 and, if both are set, writes 0x20 to r5+2 and calls SetScreenFade(0xC,
-    0x10).
+  detail: The routine tests chatbox flag 0x8 and, if set, writes 8 to r5+3 and calls sub_812B3FC. Otherwise it tests
+    flags 0x20 and 0x110 and, if both are set, writes 0x20 to r5+2 and calls SetScreenFade(0xC, 0x10).
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8129658 calls it as the phase-4 state handler of the chatbox, and it reads the same chatbox
-    flag word that chatbox_mask_eFlags2009F38 reads.
+  detail: sub_8129658 calls it as the phase-4 state handler of the chatbox, and it reads the same chatbox flag word
+    that chatbox_mask_eFlags2009F38 reads.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81296A0|chatbox_tickPhase4_81296A0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81296A0|chatbox_tickPhase4_81296A0' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-11'
@@ -84,6 +83,10 @@ changes:
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

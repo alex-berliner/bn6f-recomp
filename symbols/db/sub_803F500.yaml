@@ -2,8 +2,8 @@ name: sub_803F500
 address: '0x0803F500'
 kind: function
 status: hypothesis
-summary: 'Proposed name: map_setTimerTo180Frames_803F500. Writes the constant 0xB4 (180, likely a frame
-  count of 3 seconds) into the halfword at 0x200AD06, probably (re)starting or resetting a global timer.'
+summary: 'Proposed name: map_setTimerTo180Frames_803F500. Writes the constant 0xB4 (180, likely a frame count of
+  3 seconds) into the halfword at 0x200AD06, probably (re)starting or resetting a global timer.'
 interface: void setTimerTo180Frames(void)
 details: 'A tiny leaf helper: it stores the immediate 0xB4 (180) as a 16-bit value into word_200AD06 (the halfword
   at word_200AD04+2) and returns. No other state is touched and no value is returned; r0, r1 and the NZ flags are
@@ -48,18 +48,17 @@ evidence:
   reproduce: grep -l '^0803f500 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: EnterMap, the map-entry routine that prepares the overworld, is the only listed caller, so this
-    helper runs as part of map setup and resets a timer for that stage.
+  detail: EnterMap, the map-entry routine that prepares the overworld, is the only listed caller, so this helper
+    runs as part of map setup and resets a timer for that stage.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F500|map_setTimerTo180Frames_803F500'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F500|map_setTimerTo180Frames_803F500' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function is a leaf that stores the immediate 0xB4 (180) with strh into the halfword at word_200AD06
-    and returns. It touches no other state. The earlier description reads the value as 180 frames at 60
-    fps.
+    and returns. It touches no other state. The earlier description reads the value as 180 frames at 60 fps.
   refs:
   - cport/src/game/asm03_1_1.c
 changes:
@@ -72,9 +71,14 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_1_1.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_1_1.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battle

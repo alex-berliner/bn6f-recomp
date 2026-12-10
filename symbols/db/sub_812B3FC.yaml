@@ -2,8 +2,8 @@ name: sub_812B3FC
 address: '0x0812B3FC'
 kind: function
 status: confirmed
-summary: 'Proposed name: chatbox_runTableScriptFromObj_812B3FC. Runs a chatbox script line whose ID is
-  looked up from a small table using a field in the R5 struct.'
+summary: 'Proposed name: chatbox_runTableScriptFromObj_812B3FC. Runs a chatbox script line whose ID is looked up
+  from a small table using a field in the R5 struct.'
 interface: 'void sub_812B3FC(void);  /* reads: r5 (struct), r10; writes: r2,r3,r4,r5,r6,r7,lr; clobbers: r0,r1,N,Z;
   preserves: r6,r7 */'
 details: 'Pulls a byte at offset 0xE from the struct pointed to by r5 (an "index" / line-id field), uses
@@ -63,13 +63,13 @@ evidence:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: t1_waitObjectsDoneThenChatbox and object_allClearedRunScriptFade both run a chatbox line after
-    the 3-slot object list clears, and sub_812977C sets the state byte to 8 before calling it. sub_81296A0
-    and sub_81296D8 are chatbox and submenu handlers that use it for the same purpose.
+  detail: t1_waitObjectsDoneThenChatbox and object_allClearedRunScriptFade both run a chatbox line after the 3-slot
+    object list clears, and sub_812977C sets the state byte to 8 before calling it. sub_81296A0 and sub_81296D8
+    are chatbox and submenu handlers that use it for the same purpose.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B3FC|chatbox_runTableScriptFromObj_812B3FC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B3FC|chatbox_runTableScriptFromObj_812B3FC' bn6f
+    | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
@@ -79,6 +79,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

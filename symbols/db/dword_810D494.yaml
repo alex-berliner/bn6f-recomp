@@ -2,19 +2,24 @@ name: dword_810D494
 address: '0x0810D494'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTargetCountFilterWord_810D494. Packed constant that filters which battle
-  objects are counted as attack targets.'
+summary: 'Proposed name: battleTargetCountFilterWord_810D494. Packed constant that filters which battle objects
+  are counted as attack targets.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_810D476 loads this 0x2D00FF00 value into r4 right before it reads the object's alliance
-    byte, which suggests a packed filter or comparison word used while counting targets.
+  detail: sub_810D476 loads this 0x2D00FF00 value into r4 right before it reads the object's alliance byte, which
+    suggests a packed filter or comparison word used while counting targets.
   refs:
   - bn6f/data/dat31.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_810D494|battleTargetCountFilterWord_810D494'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_810D494|battleTargetCountFilterWord_810D494' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat31.s; referenced from sub_810D476; line 1 is the definition'
 open_questions:
 - The bit fields of 0x2D00FF00 and how r4 is compared against objects are not visible in the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

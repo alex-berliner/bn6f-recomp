@@ -1,0 +1,41 @@
+name: chipImageTiles_8707734
+address: '0x08707734'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageTiles_8707734. Tile graphics for one battle chip picture, selected through
+  the chip_image_ptr field of the chip table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced twice in ChipDataArr_8021DA8 as chip_image_ptr, paired with its own icon and palette
+    pointers.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8707734|chipImageTiles_8707734' bn6f |
+    grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Packed pixel-pair bytes in the 4bpp style of the other chip image blocks, about 1344 bytes long.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8707734|chipImageTiles_8707734)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8707734:: / .byte 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC,
+    0xCC, 0xCC / .byte 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC / .byte 0xFC, 0xFF, 0xCC,
+    0xCC, 0xFC, 0xEF, 0xCC, 0xCC, 0xCC / .byte 0xEF, 0xCC, 0xFC, 0xCF, 0xFF, 0xCC, 0xCC, 0xCC, 0xCC'
+open_questions:
+- The exact tile dimensions and why two table entries share this image are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_8707734 -> chipImageTiles_8707734
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8707734

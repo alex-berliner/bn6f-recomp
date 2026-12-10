@@ -2,9 +2,8 @@ name: sub_81337C4
 address: '0x081337C4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchSubmenuFolderEditState_81337C4. Folder-edit menu state machine
-  dispatcher - reads the current step from [r5+3] and tail-jumps to the matching handler from a 4-entry
-  table.'
+summary: 'Proposed name: battleObject_dispatchSubmenuFolderEditState_81337C4. Folder-edit menu state machine dispatcher
+  - reads the current step from [r5+3] and tail-jumps to the matching handler from a 4-entry table.'
 interface: 'void sub_81337C4(void) /* in: r2,r4,r5(struct ptr),r6,r7,r8,r10; out: r5,r8,r9,r10,r11,r12; clobbers
   r0-r4,r6,r7,lr,NZCV */'
 details: 'Pure trampoline for the folder-edit menu. Loads the current state byte from offset +3 of the menu context
@@ -54,9 +53,8 @@ evidence:
   reproduce: grep -l '^081337c4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads the byte at [r5+3], indexes a four-entry table of handler pointers, and calls
-    the chosen handler with mov lr, pc and bx r0, then pops pc. It is a pure trampoline with no logic
-    of its own.
+  detail: The routine reads the byte at [r5+3], indexes a four-entry table of handler pointers, and calls the chosen
+    handler with mov lr, pc and bx r0, then pops pc. It is a pure trampoline with no logic of its own.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
@@ -76,6 +74,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm36.c
 coverage:

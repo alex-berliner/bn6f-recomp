@@ -2,8 +2,8 @@ name: sub_80FD4E8
 address: '0x080FD4E8'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_tryMoveToTargetPanel_80FD4E8. AI attack-move step for a battle object:
-  queries per-alliance movement target, commits future panel on success, otherwise writes fail timers.'
+summary: 'Proposed name: aiAttack_tryMoveToTargetPanel_80FD4E8. AI attack-move step for a battle object: queries
+  per-alliance movement target, commits future panel on success, otherwise writes fail timers.'
 interface: void sub_80FD4E8(u32 /* r5 */ battleObject, u32 /* r7 */ aiAttackVars) /* clobbers r0-r4,r6-r12,lr; flags
   NZCV */
 details: "Called with the battle object in r5 and its AI attack-state vars in r7.\n1. Calls object_canMove(battleObject);\
@@ -57,18 +57,18 @@ evidence:
   reproduce: grep -l '^080fd4e8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FD4C8 dispatches to this routine as one of the enemy attack states, so it is the movement
-    step of that attack.
+  detail: sub_80FD4C8 dispatches to this routine as one of the enemy attack states, so it is the movement step of
+    that attack.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD4E8|aiAttack_tryMoveToTargetPanel_80FD4E8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD4E8|aiAttack_tryMoveToTargetPanel_80FD4E8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It checks object_canMove first, then calls an indirect target-search routine, stores the returned
-    panel X and Y into the object, calls object_reservePanel and object_setFlag1, and sets the animation
-    and timers on success.
+  detail: It checks object_canMove first, then calls an indirect target-search routine, stores the returned panel
+    X and Y into the object, calls object_reservePanel and object_setFlag1, and sets the animation and timers on
+    success.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -79,6 +79,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

@@ -2,9 +2,9 @@ name: sub_800A954
 address: '0x0800A954'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_initIdListStructPair_800A954. Runs the same per-buffer routine (sub_800A964)
-  over two adjacent work areas at byte_20349C0 and byte_2034A10, likely stepping two sprite/object state
-  buffers each frame.'
+summary: 'Proposed name: battle_initIdListStructPair_800A954. Runs the same per-buffer routine (sub_800A964) over
+  two adjacent work areas at byte_20349C0 and byte_2034A10, likely stepping two sprite/object state buffers each
+  frame.'
 interface: void sub_800A954(void); /* r2, r3, r4 pass through untouched; r0/r1/lr clobbered, flags clobbered */
 details: Trivial wrapper that tail-sequences two calls to sub_800A964, first with r0 = byte_20349C0, then r0 = byte_2034A10.
   The two buffers sit 0x50 bytes apart in IWRAM, so they are likely two instances of the same fixed-size struct
@@ -49,17 +49,16 @@ evidence:
   reproduce: grep -l '^0800a954 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from initBattleStructsAndVram_80071D4, so it runs as part of battle structure and
-    VRAM setup.
+  detail: It is called from initBattleStructsAndVram_80071D4, so it runs as part of battle structure and VRAM setup.
   refs:
   - cport/src/game/asm00_1_800801C.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A954|battle_initIdListStructPair_800A954'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A954|battle_initIdListStructPair_800A954' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls initIdListStruct_800A964 twice, once for byte_20349C0 and once for byte_2034A10, which
-    are two buffers 0x50 bytes apart, and it passes no other state through.
+  detail: It calls initIdListStruct_800A964 twice, once for byte_20349C0 and once for byte_2034A10, which are two
+    buffers 0x50 bytes apart, and it passes no other state through.
   refs:
   - cport/src/game/asm00_1_800801C.c
 changes:
@@ -72,9 +71,14 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_800801C.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_800801C.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_1_800801C.c
 coverage:
 - battle

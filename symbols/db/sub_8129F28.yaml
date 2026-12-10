@@ -2,8 +2,8 @@ name: sub_8129F28
 address: '0x08129F28'
 kind: function
 status: confirmed
-summary: 'Proposed name: object_drawByKindThenCommit_8129F28. Draws one battle/sprite object by dispatching
-  on the record''s kind byte, then commits the sprite to OAM if its visibility flag is set.'
+summary: 'Proposed name: object_drawByKindThenCommit_8129F28. Draws one battle/sprite object by dispatching on the
+  record''s kind byte, then commits the sprite to OAM if its visibility flag is set.'
 interface: '// r5 = record pointer; other live regs (r2,r3,r4,r6,r8,r9,r10,r11,r12) passed
 
   // through to the per-kind handler.
@@ -80,18 +80,17 @@ evidence:
   reproduce: grep -l '^08129f28 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8129F04 dispatches an eStruct entity to its step handler, so this function is one of the
-    per-frame draw steps reached from that dispatcher.
+  detail: sub_8129F04 dispatches an eStruct entity to its step handler, so this function is one of the per-frame
+    draw steps reached from that dispatcher.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129F28|object_drawByKindThenCommit_8129F28'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129F28|object_drawByKindThenCommit_8129F28' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads a byte at record+2, indexes the two-entry jump table at off_8129F40, calls the handler,
-    then tail-calls sprite_drawIfFlagSet_812B504, which draws the sprite only when its visibility bit
-    is set.
+  detail: It loads a byte at record+2, indexes the two-entry jump table at off_8129F40, calls the handler, then
+    tail-calls sprite_drawIfFlagSet_812B504, which draws the sprite only when its visibility bit is set.
   refs:
   - cport/src/game/asm33_81263D0.c
 changes:
@@ -102,6 +101,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

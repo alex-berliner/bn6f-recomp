@@ -2,36 +2,40 @@ name: sub_8084214
 address: '0x08084214'
 kind: function
 status: probable
-summary: 'Proposed name: ow_placeObjectNextToPlayer_8084214. Places an overworld object one step away
-  from the player, on the side set by its direction byte, and stores the result in its X and Y fields.'
+summary: 'Proposed name: ow_placeObjectNextToPlayer_8084214. Places an overworld object one step away from the player,
+  on the side set by its direction byte, and stores the result in its X and Y fields.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat21.c
   reproduce: git log -1 --format=%h -S'Next sub_8084214(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls ReadOWPlayerObjectCoords to get the player position, then picks one of four
-    directions from the byte at object+5 and adds or subtracts 0xC8 in 16.16 fixed point. It stores the
-    results at object+0x18 and object+0x1C.
+  detail: The function calls ReadOWPlayerObjectCoords to get the player position, then picks one of four directions
+    from the byte at object+5 and adds or subtracts 0xC8 in 16.16 fixed point. It stores the results at object+0x18
+    and object+0x1C.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is loc_8083E6C, which calls this routine directly. The context gives
-    no further detail on that caller's purpose.
+  detail: The only listed caller is loc_8083E6C, which calls this routine directly. The context gives no further
+    detail on that caller's purpose.
   refs:
   - cport/src/game/dat21.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8084214|ow_placeObjectNextToPlayer_8084214'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8084214|ow_placeObjectNextToPlayer_8084214' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 readable_c: cport/src/game/dat21.c
 open_questions:
-- Which overworld object type uses this placement, and what the direction byte means in the game's own
-  terms.
+- Which overworld object type uses this placement, and what the direction byte means in the game's own terms.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

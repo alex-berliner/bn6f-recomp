@@ -2,10 +2,10 @@ name: sub_800BDD0
 address: '0x0800BDD0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tryStartAttackSetup_800BDD0. Battle-object phase step: when an action
-  slot''s Unk_30 is in the 0xDD..0x118 window and the cross-team table lookup yields 0xBA, run the panel-targeted
-  sub-animation (sub_800B884) and a panel-XY helper (sub_800ABC6) and set phase to 4; otherwise just bump
-  CurAction by 4 and zero the phase field.'
+summary: 'Proposed name: battleObject_tryStartAttackSetup_800BDD0. Battle-object phase step: when an action slot''s
+  Unk_30 is in the 0xDD..0x118 window and the cross-team table lookup yields 0xBA, run the panel-targeted sub-animation
+  (sub_800B884) and a panel-XY helper (sub_800ABC6) and set phase to 4; otherwise just bump CurAction by 4 and zero
+  the phase field.'
 interface: "void sub_800BDD0(void);          // r5 = battle object base, r10 = ?, lr = return\n                \
   \                 // clobbers r0,r1,r2,r3,lr and nz,cv; preserves r4,r5,r6,r7,r10\n"
 details: "Operates on a battle object via r5 (oBattleObject_* layout).\n- Reads Unk_30 (u16 at +0x30) and checks\
@@ -55,15 +55,15 @@ evidence:
   reproduce: grep -l '^0800bdd0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code tests whether ChipID minus 0xDD is at most 0x3B, reads the table entry for the opposite
-    alliance, and compares it to 0xBA. On success it calls object_setBattleEffectParam2_800B884 and sub_800ABC6
-    with the panel coordinates and stores phase 4. On failure it adds 4 to CurAction and zeroes the phase.
+  detail: The code tests whether ChipID minus 0xDD is at most 0x3B, reads the table entry for the opposite alliance,
+    and compares it to 0xBA. On success it calls object_setBattleEffectParam2_800B884 and sub_800ABC6 with the panel
+    coordinates and stores phase 4. On failure it adds 4 to CurAction and zeroes the phase.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is reached only through the phase dispatcher sub_800BDB2 as the phase 0 handler, so it is
-    the entry step of a battle object's attack sequence.
+  detail: It is reached only through the phase dispatcher sub_800BDB2 as the phase 0 handler, so it is the entry
+    step of a battle object's attack sequence.
   refs:
   - cport/src/game/object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800BDD0|battleObject_tryStartAttackSetup_800BDD0'
@@ -81,6 +81,10 @@ changes:
 - date: '2026-10-14'
   what: doc comment (symdb block) at the definition
   where: bn6f 13ab054c
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/object.c
 coverage:

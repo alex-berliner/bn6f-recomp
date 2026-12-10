@@ -2,8 +2,8 @@ name: sub_812AEFC
 address: '0x0812AEFC'
 kind: function
 status: confirmed
-summary: 'Proposed name: chatbox_checkMaskPollInputs_812AEFC. Polls two chatbox eFlags (0x80 and 0x8);
-  calls sub_8132614 unless eFlag 0x80 is set and eFlag 0x8 is clear.'
+summary: 'Proposed name: chatbox_checkMaskPollInputs_812AEFC. Polls two chatbox eFlags (0x80 and 0x8); calls sub_8132614
+  unless eFlag 0x80 is set and eFlag 0x8 is clear.'
 interface: void chatbox_checkMaskPollInputs_812AEFC(void)
 details: 'Pushes {lr}, tests chatbox eFlag 0x80 via chatbox_mask_eFlags2009F38. If that flag is clear,
 
@@ -60,18 +60,18 @@ evidence:
   reproduce: grep -l '^0812aefc ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It tests flag 0x80 with chatbox_mask_eFlags2009F38. If that flag is clear it calls sub_8132614.
-    If it is set, it tests flag 0x08 and calls sub_8132614 only when that flag is set.
+  detail: It tests flag 0x80 with chatbox_mask_eFlags2009F38. If that flag is clear it calls sub_8132614. If it
+    is set, it tests flag 0x08 and calls sub_8132614 only when that flag is set.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_812AEE0 is its only listed caller, and the existing entry names it as a chatbox poll with
-    interface chatbox_checkMaskPollInputs_812AEFC.
+  detail: sub_812AEE0 is its only listed caller, and the existing entry names it as a chatbox poll with interface
+    chatbox_checkMaskPollInputs_812AEFC.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AEFC|chatbox_checkMaskPollInputs_812AEFC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AEFC|chatbox_checkMaskPollInputs_812AEFC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
@@ -81,6 +81,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

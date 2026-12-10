@@ -2,8 +2,8 @@ name: sub_803A878
 address: '0x0803A878'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_markTurnCompleted_803A878. Marks a battle object''s turn as completed
-  and resets its command/action state.'
+summary: 'Proposed name: battle_markTurnCompleted_803A878. Marks a battle object''s turn as completed and resets
+  its command/action state.'
 interface: void sub_803A878(void *battle_obj); // r5 in -> r0 out (nz, value 4)
 details: "Operates on a battle object passed implicitly in r5. Writes three byte fields:\n- [r5+0x1F] := 1   (turnActed\
   \ flag - marks that this combatant has already\n                  taken its turn this round, preventing another\
@@ -54,13 +54,13 @@ evidence:
     also reaches it on a menu select. Both fit an end-of-turn step.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A878|battle_markTurnCompleted_803A878'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A878|battle_markTurnCompleted_803A878' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine sets the turn-acted byte at +0x1F to 1, clears the command byte at +0x1D, and sets
-    the state byte at +0x02 to 4. It has no callees.
+  detail: The routine sets the turn-acted byte at +0x1F to 1, clears the command byte at +0x1D, and sets the state
+    byte at +0x02 to 4. It has no callees.
   refs:
   - cport/src/game/asm03_1_1.c
 changes:
@@ -71,6 +71,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:

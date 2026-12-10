@@ -2,10 +2,9 @@ name: sub_8133EC0
 address: '0x08133EC0'
 kind: function
 status: confirmed
-summary: 'Proposed name: screen_initData_8133EC0. Initializes a screen''s runtime data: resolves a relocation
-  table for dynamic asset pointers, decompresses and copies static graphics/sprite data to VRAM and work
-  RAM, loads a compressed text-script pointer table, and blits two background tile maps into tile block
-  1.'
+summary: 'Proposed name: screen_initData_8133EC0. Initializes a screen''s runtime data: resolves a relocation table
+  for dynamic asset pointers, decompresses and copies static graphics/sprite data to VRAM and work RAM, loads a
+  compressed text-script pointer table, and blits two background tile maps into tile block 1.'
 interface: 'void screen_initData_8133EC0(void);
 
   /* Reads: r10 (caller convention, unused in body). Returns with r4-r7 preserved (push/pop). */
@@ -65,18 +64,17 @@ evidence:
   reproduce: grep -l '^08133ec0 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller, battle_initChipSelectFromOverlay_8133228, sets up the chip-select screen, so
-    this function is the screen's data loader called during that setup.
+  detail: Its only caller, battle_initChipSelectFromOverlay_8133228, sets up the chip-select screen, so this function
+    is the screen's data loader called during that setup.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8133EC0|screen_initData_8133EC0' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8133EC0|screen_initData_8133EC0' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It resolves keyed table entries into a relocation table, runs decompAndCopyData on it and on
-    a static init table, loads the script text table, and calls CopyBackgroundTiles twice for tile block
-    1.
+  detail: It resolves keyed table entries into a relocation table, runs decompAndCopyData on it and on a static
+    init table, loads the script text table, and calls CopyBackgroundTiles twice for tile block 1.
   refs:
   - cport/src/game/asm36.c
 changes:
@@ -87,6 +85,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm36.c
 coverage:

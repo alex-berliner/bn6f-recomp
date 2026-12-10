@@ -2,9 +2,9 @@ name: sub_80429D8
 address: '0x080429D8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_advanceTextScriptStep_80429D8. Advances the chatbox''s script cursor
-  by a row-aligned half-width offset, bumps an internal data pointer by an 8-byte aligned slot, and steps
-  the caller''s row iterator forward by 3; returns 1.'
+summary: 'Proposed name: chatbox_advanceTextScriptStep_80429D8. Advances the chatbox''s script cursor by a row-aligned
+  half-width offset, bumps an internal data pointer by an 8-byte aligned slot, and steps the caller''s row iterator
+  forward by 3; returns 1.'
 interface: void sub_80429D8(u8* r4_rowIter, ChatboxState* r5_chatbox); /* returns 1 in r0, nz/c/v clobbered, r6/r7
   preserved; passes r2=step, r3=half+cursor, r4+=3, r8=half */
 details: 'Operates entirely on a chatbox-state struct passed in r5. Reads the 0-based
@@ -76,18 +76,18 @@ evidence:
   reproduce: grep -l '^080429d8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller is chatbox_F7_move, the chatbox state-machine dispatcher, so it runs as one
-    state step of the chatbox text flow.
+  detail: Its only caller is chatbox_F7_move, the chatbox state-machine dispatcher, so it runs as one state step
+    of the chatbox text flow.
   refs:
   - cport/src/game/chatbox.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80429D8|chatbox_advanceTextScriptStep_80429D8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80429D8|chatbox_advanceTextScriptStep_80429D8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads a line-count byte from the script pointer at +2, computes a half-width offset from
-    that line index, stores the result plus the current character index into the chatbox slot at +0x94,
-    and advances the script pointer by 3 bytes.
+  detail: It reads a line-count byte from the script pointer at +2, computes a half-width offset from that line
+    index, stores the result plus the current character index into the chatbox slot at +0x94, and advances the script
+    pointer by 3 bytes.
   refs:
   - cport/src/game/chatbox.c
 changes:
@@ -98,6 +98,10 @@ changes:
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/chatbox.c
 coverage:

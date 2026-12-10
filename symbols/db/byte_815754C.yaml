@@ -2,31 +2,33 @@ name: byte_815754C
 address: '0x0815754C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteDescriptorSmallA_815754C. A 12-byte sprite descriptor record that sits
-  in a fixed sequence of similar records and is also used in a 0x800001-tagged record block.'
+summary: 'Proposed name: spriteDescriptorSmallA_815754C. A 12-byte sprite descriptor record that sits in a fixed
+  sequence of similar records and is also used in a 0x800001-tagged record block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label as one of five consecutive 12-byte entries, and dword_81B9E4C
-    points to it right after a 0x800001 header word, so it is a record in a repeated table rather than
-    free data.
+  detail: byte_8155E8D lists this label as one of five consecutive 12-byte entries, and dword_81B9E4C points to
+    it right after a 0x800001 header word, so it is a record in a repeated table rather than free data.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815754C|spriteDescriptorSmallA_815754C'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9E4C; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815754C|spriteDescriptorSmallA_815754C' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9E4C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are 0xC, 0x3C, then small values, with 0x3C repeated in the other records, which suggests
-    a size or frame field in a fixed-layout descriptor.
+  detail: The bytes are 0xC, 0x3C, then small values, with 0x3C repeated in the other records, which suggests a
+    size or frame field in a fixed-layout descriptor.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815754C|spriteDescriptorSmallA_815754C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815754C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x3, 0x0 / dword_8157558:: / .word 0x3C00 / .word byte_8175DBC'
+  result: 'definition and first lines: byte_815754C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x3,
+    0x0 / dword_8157558:: / .word 0x3C00 / .word byte_8175DBC'
 open_questions:
-- No using function is named in the context, so the game-level role (which sprites or objects it describes)
-  is unknown.
+- No using function is named in the context, so the game-level role (which sprites or objects it describes) is unknown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

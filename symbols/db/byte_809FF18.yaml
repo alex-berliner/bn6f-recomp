@@ -2,28 +2,32 @@ name: byte_809FF18
 address: '0x0809FF18'
 kind: data
 status: hypothesis
-summary: 'Proposed name: mysteryDataBluePlacements_809FF18. Placement record for the blue mystery data
-  entry, with a type byte, a value of 32, and two coordinate-like halfwords.'
+summary: 'Proposed name: mysteryDataBluePlacements_809FF18. Placement record for the blue mystery data entry, with
+  a type byte, a value of 32, and two coordinate-like halfwords.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_809FEE4 stores byte_809FF18 as placements_ptr, so the data describes where the mystery
-    data is placed.
+  detail: dword_809FEE4 stores byte_809FF18 as placements_ptr, so the data describes where the mystery data is placed.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_809FF18|mysteryDataBluePlacements_809FF18'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_809FF18|mysteryDataBluePlacements_809FF18' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat28.s; referenced from dword_809FEE4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are 1, 32, then halfwords 386 and 138 and a zero, which look like a placement record
-    but the field meanings are not named.
+  detail: The bytes are 1, 32, then halfwords 386 and 138 and a zero, which look like a placement record but the
+    field meanings are not named.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_809FF18|mysteryDataBluePlacements_809FF18)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_809FF18:: / .byte 1, 32 / .hword 386, 138, 0 / .byte 0 / .balign
-    4, 0'
+  result: 'definition and first lines: byte_809FF18:: / .byte 1, 32 / .hword 386, 138, 0 / .byte 0 / .balign 4,
+    0'
 open_questions:
 - Whether 386 and 138 are map coordinates or screen positions is unknown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

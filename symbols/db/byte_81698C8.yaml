@@ -2,30 +2,33 @@ name: byte_81698C8
 address: '0x081698C8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundPcmSampleBlock_81698C8. Sound sample data block that a sound script parameter
-  record points to, most likely PCM or waveform samples.'
+summary: 'Proposed name: soundPcmSampleBlock_81698C8. Sound sample data block that a sound script parameter record
+  points to, most likely PCM or waveform samples.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_815709C references this block through the same three-word record (0x3C08, this label,
-    0xFF00FF).
+  detail: dword_815709C references this block through the same three-word record (0x3C08, this label, 0xFF00FF).
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81698C8|soundPcmSampleBlock_81698C8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81698C8|soundPcmSampleBlock_81698C8' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_815709C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The contents are a short run of signed-looking sample values with the common 0x40 0xA4 header,
-    similar to the other blocks in the sequence.
+  detail: The contents are a short run of signed-looking sample values with the common 0x40 0xA4 header, similar
+    to the other blocks in the sequence.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81698C8|soundPcmSampleBlock_81698C8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81698C8:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0xFE, 0x14, 0x51, 0x1A, 0xF5, 0x94, 0xB1, 0x / .byte 0x4A, 0x1A, 0x2D,
-    0x6E, 0xD4, 0xA7, 0xDD, 0x79, 0x1D,  / .byte 0x5, 0xD0, 0x14, 0xFC, 0xF, 0xB, 0xC, 0xD, 0x35, 0x72,'
+  result: 'definition and first lines: byte_81698C8:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0xFE, 0x14, 0x51, 0x1A, 0xF5, 0x94, 0xB1, 0x / .byte 0x4A, 0x1A, 0x2D, 0x6E, 0xD4, 0xA7,
+    0xDD, 0x79, 0x1D,  / .byte 0x5, 0xD0, 0x14, 0xFC, 0xF, 0xB, 0xC, 0xD, 0x35, 0x72,'
 open_questions:
-- Sample format and playback details are unknown, and the block is shorter than the others, so its role
-  may differ.
+- Sample format and playback details are unknown, and the block is shorter than the others, so its role may differ.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

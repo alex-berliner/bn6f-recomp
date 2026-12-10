@@ -2,29 +2,34 @@ name: byte_8199465
 address: '0x08199464'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundMusicMainTrack_8199465. Long music track sequence, the largest block in
-  this music data area.'
+summary: 'Proposed name: soundMusicMainTrack_8199465. Long music track sequence, the largest block in this music
+  data area.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: At about 998 bytes it is much longer than the other blocks here, and it has repeated note and
-    command patterns with 0xBF and 0xD5 controls, which suggests a full track.
+  detail: At about 998 bytes it is much longer than the other blocks here, and it has repeated note and command
+    patterns with 0xBF and 0xD5 controls, which suggests a full track.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8199465|soundMusicMainTrack_8199465)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8199465:: / .byte 0xBD, 0x4, 0xD5, 0x4C, 0x5C, 0x8C, 0x4C,
-    0x28, 0x8C / .byte 0x51, 0x5C, 0x8C, 0x56, 0x8B, 0xBF, 0x7F, 0x81, 0xD5 / .byte 0x4C, 0x8C, 0x4C,
-    0x28, 0x8C, 0x51, 0x5C, 0x8C, 0xD5 / .byte 0x54, 0x5C, 0x8B, 0xBF, 0x0, 0x81, 0xD5, 0x4C, 0x8C'
+  result: 'definition and first lines: byte_8199465:: / .byte 0xBD, 0x4, 0xD5, 0x4C, 0x5C, 0x8C, 0x4C, 0x28, 0x8C
+    / .byte 0x51, 0x5C, 0x8C, 0x56, 0x8B, 0xBF, 0x7F, 0x81, 0xD5 / .byte 0x4C, 0x8C, 0x4C, 0x28, 0x8C, 0x51, 0x5C,
+    0x8C, 0xD5 / .byte 0x54, 0x5C, 0x8B, 0xBF, 0x0, 0x81, 0xD5, 0x4C, 0x8C'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only reference is a .word from a later block of 0xB0 values, outside this label, and the
-    block that uses it is not named in the context.
+  detail: Its only reference is a .word from a later block of 0xB0 values, outside this label, and the block that
+    uses it is not named in the context.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8199465|soundMusicMainTrack_8199465' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8199465|soundMusicMainTrack_8199465' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8199465; line 1 is the definition'
 open_questions:
 - Which song uses this track, and whether the 0xB0 block that points to it is a track list, is not shown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

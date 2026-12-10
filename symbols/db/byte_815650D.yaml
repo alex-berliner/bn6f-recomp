@@ -2,13 +2,13 @@ name: byte_815650D
 address: '0x0815650C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: libInfoPointerRecord_815650D. Short descriptor record with the same 3-byte header
-  and a single pointer to byte_8157B64.'
+summary: 'Proposed name: libInfoPointerRecord_815650D. Short descriptor record with the same 3-byte header and a
+  single pointer to byte_8157B64.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: Uses the same header as byte_81564F5 (0x7B, 0x15, 0x08) followed by one word pointer, so it
-    is a smaller variant of the same record type.
+  detail: Uses the same header as byte_81564F5 (0x7B, 0x15, 0x08) followed by one word pointer, so it is a smaller
+    variant of the same record type.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815650D|libInfoPointerRecord_815650D)::' bn6f/data/dat37.s
@@ -19,11 +19,15 @@ evidence:
   detail: LibInfoText_aSramV113_1 lists it between byte_81564F5 and byte_815652D in the pointer table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815650D|libInfoPointerRecord_815650D'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from LibInfoText_aSramV113_1; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815650D|libInfoPointerRecord_815650D' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from LibInfoText_aSramV113_1; line 1 is the definition'
 open_questions:
 - Whether the header bytes select a variant, and what byte_8157B64 contains, are not shown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

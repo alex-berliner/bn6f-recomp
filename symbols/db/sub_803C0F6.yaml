@@ -2,8 +2,8 @@ name: sub_803C0F6
 address: '0x0803C0F6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_copyTextAndBlankTail_803C0F6. Copies a chat/text region with an offset
-  and rewrites trailing 0x00/0xE5 two-byte units to 0xE5 0xE5 until the previous 0xE6 marker.'
+summary: 'Proposed name: chatbox_copyTextAndBlankTail_803C0F6. Copies a chat/text region with an offset and rewrites
+  trailing 0x00/0xE5 two-byte units to 0xE5 0xE5 until the previous 0xE6 marker.'
 interface: void sub_803C0F6(u8 *src, u8 *dest, int count, int offset)
 details: 'Copies `count` bytes from (r0 + r5) to (r1 + r5) via CopyBytes, then scans
 
@@ -70,18 +70,18 @@ evidence:
   reproduce: grep -l '^0803c0f6 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls CopyBytes on the source and destination offsets, then scans forward for the
-    0xE6 end marker and rewrites trailing 0x00 or 0xE5 pairs to 0xE5 0xE5.
+  detail: The function calls CopyBytes on the source and destination offsets, then scans forward for the 0xE6 end
+    marker and rewrites trailing 0x00 or 0xE5 pairs to 0xE5 0xE5.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both callers are menu handlers that show dialog text for the pet accessory jack-in, which fits
-    copying a text line and padding it with blanks.
+  detail: Both callers are menu handlers that show dialog text for the pet accessory jack-in, which fits copying
+    a text line and padding it with blanks.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C0F6|chatbox_copyTextAndBlankTail_803C0F6'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C0F6|chatbox_copyTextAndBlankTail_803C0F6' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
 changes:
 - date: '2026-10-11'
@@ -91,6 +91,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:

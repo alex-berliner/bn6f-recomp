@@ -2,8 +2,8 @@ name: sub_811F6E0
 address: '0x0811F6E0'
 kind: function
 status: confirmed
-summary: 'Proposed name: petMenu_openSubmenuAndSaveMapGroup_811F6E0. Opens the PET submenu by zeroing
-  its 0x80-byte buffer, writing default entries, and stashing the current map group for later restoration.'
+summary: 'Proposed name: petMenu_openSubmenuAndSaveMapGroup_811F6E0. Opens the PET submenu by zeroing its 0x80-byte
+  buffer, writing default entries, and stashing the current map group for later restoration.'
 interface: 'void sub_811F6E0(void);  // inputs: r10 (toolkit pointer), lr (return); outputs: r4, r5 (preserved);
   clobbers: nz,c,v, r0, r1, lr; preserved: r2, r3'
 details: 'Reads the PET submenu buffer pointer from the toolkit struct at oToolkit_SubmenuPtr,
@@ -61,20 +61,20 @@ evidence:
   reproduce: grep -l '^0811f6e0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads the submenu buffer pointer from the toolkit, calls ZeroFillByWord on 0x80 bytes of
-    it, then writes 0x10 to byte 0 and 1 to byte 0xD.
+  detail: It loads the submenu buffer pointer from the toolkit, calls ZeroFillByWord on 0x80 bytes of it, then writes
+    0x10 to byte 0 and 1 to byte 0xD.
   refs:
   - cport/src/game/asm32_811CAEC.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It copies the halfword at the game state map group field into the last map group field, which
-    fits a save step before the submenu changes the map.
+  detail: It copies the halfword at the game state map group field into the last map group field, which fits a save
+    step before the submenu changes the map.
   refs:
   - cport/src/game/asm32_811CAEC.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is mainState_runFrame_8005814, the main loop dispatcher, so the caller
-    gives no direct clue beyond the existing description.
+  detail: The only listed caller is mainState_runFrame_8005814, the main loop dispatcher, so the caller gives no
+    direct clue beyond the existing description.
   refs:
   - cport/src/game/asm32_811CAEC.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811F6E0|petMenu_openSubmenuAndSaveMapGroup_811F6E0'
@@ -88,6 +88,10 @@ changes:
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_811CAEC.c
 coverage:

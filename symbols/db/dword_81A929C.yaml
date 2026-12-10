@@ -2,28 +2,33 @@ name: dword_81A929C
 address: '0x081A929C'
 kind: data
 status: probable
-summary: 'Proposed name: musicSongTrackTable_81A929C. Pointer table listing the track sequences of one
-  music song, headed by a setup word and pointing to each track''s byte stream.'
+summary: 'Proposed name: musicSongTrackTable_81A929C. Pointer table listing the track sequences of one music song,
+  headed by a setup word and pointing to each track''s byte stream.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sound_MusicTable uses dword_81A929C as the song entry at index 0x23 (0x118), so it is the song-level
-    table that the music player reads.
+  detail: sound_MusicTable uses dword_81A929C as the song entry at index 0x23 (0x118), so it is the song-level table
+    that the music player reads.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81A929C|musicSongTrackTable_81A929C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81A929C|musicSongTrackTable_81A929C' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The table starts with a header word 0xA8140006 and then holds word pointers to byte streams
-    (byte_81A856C, byte_81A893E, byte_81A8B3C and so on), one per track.
+  detail: The table starts with a header word 0xA8140006 and then holds word pointers to byte streams (byte_81A856C,
+    byte_81A893E, byte_81A8B3C and so on), one per track.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81A929C|musicSongTrackTable_81A929C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81A929C:: / .word 0xA8140006 / .word dword_81568BC / .word
-    byte_81A856C / .word byte_81A893E'
+  result: 'definition and first lines: dword_81A929C:: / .word 0xA8140006 / .word dword_81568BC / .word byte_81A856C
+    / .word byte_81A893E'
 open_questions:
 - Which song this is, and whether the same header format is shared with the other song tables.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

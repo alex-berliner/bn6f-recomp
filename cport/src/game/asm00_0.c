@@ -1947,7 +1947,7 @@ Next GetMaxAndCurHPForCurPETNavi_80010D4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80010EC ── */
+/* ── pet_clampNaviStatToCap_80010EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsHword_result;
 /* register form: generated wrapper: GetCurPETNaviStatsHword has no typed C interface yet */
@@ -1978,8 +1978,8 @@ static void cap_navi_stat_and_store(u32 navi, u32 value) {
     call_SetCurPETNaviStatsHword(navi, 0x40, value);
 }
 
-/* sub_80010EC(r0 = navi, r1 = value) */
-Next sub_80010EC(void) {
+/* pet_clampNaviStatToCap_80010EC(r0 = navi, r1 = value) */
+Next pet_clampNaviStatToCap_80010EC(void) {
     cap_navi_stat_and_store(R0, R1);
     RETURN_TO_CALLER();
 }
@@ -4040,7 +4040,7 @@ Next buildGFXAnimFrame_8001CFC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8001D64 ── */
+/* ── gfx_copy32ByteBlock_8001D64 ── */
 /* Copy eight consecutive 32-bit words from src to dst, one word at a time.
  * Each word is read before it is written, as in the original, so overlapping
  * blocks behave the same. Leaves r0 clobbered, which callers ignore. */
@@ -4050,8 +4050,8 @@ static void copy_words_8(u32 src, u32 dst) {
     }
 }
 
-/* sub_8001D64(r4 = src, r5 = dst); returns via lr */
-Next sub_8001D64(void) {
+/* gfx_copy32ByteBlock_8001D64(r4 = src, r5 = dst); returns via lr */
+Next gfx_copy32ByteBlock_8001D64(void) {
     copy_words_8(R4, R5);
     RETURN_TO_CALLER();
 }
@@ -4072,21 +4072,21 @@ Next copyStruct_64bytes_8002000(void) {
 /* ── sprite_gfxAnimState_GotoNext_8002310 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r5, r6; bool z, n, c, v; } call_sub_8002378_result;
-/* register form: generated wrapper: sub_8002378 has no typed C interface yet */
+/* register form: generated wrapper: palette_fillSoftwareSlot_8002378 has no typed C interface yet */
 static inline call_sub_8002378_result call_sub_8002378(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
-    GUEST_CALL(sub_8002378);
+    GUEST_CALL(palette_fillSoftwareSlot_8002378);
     return (call_sub_8002378_result){ R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* sprite_gfxAnimState_GotoNext_8002310: advance a GFX animation state to its next step.
  * The next-step value comes from the GFXAnimDataNext block (top bit cleared) and is
- * passed to sub_8002378 together with fields of the anim state.
- * sub_8002378 leaves r4 holding the Param1 value, so the caller's r4 is passed in and
+ * passed to palette_fillSoftwareSlot_8002378 together with fields of the anim state.
+ * palette_fillSoftwareSlot_8002378 leaves r4 holding the Param1 value, so the caller's r4 is passed in and
  * returned unchanged for the adapter to restore. */
 static u32 gfxAnimState_gotoNext(u32 animDataNext, u32 animState, u32 savedR4) {
     /* ParamNext sits at offset 0 of GFXAnimDataNext; the top bit is masked off */
@@ -4164,8 +4164,8 @@ Next zeroFill_e20097A0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8002378 ── */
-/* sub_8002378: set one palette slot of ePalette20097a0.
+/* ── palette_fillSoftwareSlot_8002378 ── */
+/* palette_fillSoftwareSlot_8002378: set one palette slot of ePalette20097a0.
  * Writes priority, source, color count and palette pointer into the slot, and
  * activates it only when both source and color count are nonzero. Returns the new
  * ActiveFlag value (1 if activated, else 0). */
@@ -4184,11 +4184,11 @@ static u32 set_palette_slot(u32 slot, u32 priority, u32 source, u32 color_count,
     return active;
 }
 
-/* sub_8002378(r0 = priority, r1 = source, r2 = color count, r3 = slot, r4 = palette ptr) -> r3
+/* palette_fillSoftwareSlot_8002378(r0 = priority, r1 = source, r2 = color count, r3 = slot, r4 = palette ptr) -> r3
  * The original's "add r7, r7, r3" is flag-setting, so C and V come from A_ePalette20097a0 +
  * slot * Size. The later tst/mov set N and Z: N is always 0, Z is set when the slot was not
  * activated. Set C/V first, then N/Z, so the final flags match the original. */
-Next sub_8002378(void) {
+Next palette_fillSoftwareSlot_8002378(void) {
     SET_FLAGS_ADD(A_ePalette20097a0, R3 * oPalette20097a0_Size);
     R3 = set_palette_slot(R3, R0, R1, R2, R4);
     SET_FLAGS_NZ(R3);

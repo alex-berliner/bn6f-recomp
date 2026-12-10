@@ -2,30 +2,33 @@ name: byte_8157234
 address: '0x08157234'
 kind: data
 status: hypothesis
-summary: 'Proposed name: libInfoGlyphRecordTail_8157234. A 24-byte block of two indexed records from the
-  glyph info run, paired with the ID word 0x980001.'
+summary: 'Proposed name: libInfoGlyphRecordTail_8157234. A 24-byte block of two indexed records from the glyph info
+  run, paired with the ID word 0x980001.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this block between byte_815721C and dword_815724C in the same indexed run.
-    dword_81B91D8 pairs it with the ID word 0x980001, which differs from the 0x8000 prefix of the earlier
-    entries.
+  detail: byte_8155E8D lists this block between byte_815721C and dword_815724C in the same indexed run. dword_81B91D8
+    pairs it with the ID word 0x980001, which differs from the 0x8000 prefix of the earlier entries.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157234|libInfoGlyphRecordTail_8157234'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B91D8; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157234|libInfoGlyphRecordTail_8157234' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B91D8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 24 bytes hold two records starting with 0x0C and 0x3C, with 0x01 and 0x0F appearing at fixed
-    offsets, so the record layout matches the neighbouring blocks.
+  detail: The 24 bytes hold two records starting with 0x0C and 0x3C, with 0x01 and 0x0F appearing at fixed offsets,
+    so the record layout matches the neighbouring blocks.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157234|libInfoGlyphRecordTail_8157234)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157234:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / dword_815724C:: / .word 0x3C08'
+  result: 'definition and first lines: byte_8157234:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / dword_815724C:: / .word 0x3C08'
 open_questions:
 - Why the ID prefix changes from 0x80 to 0x98, and what the 0x0F and 0x01 fields represent.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

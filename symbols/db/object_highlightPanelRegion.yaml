@@ -2,15 +2,15 @@ name: object_highlightPanelRegion
 address: '0x0800CCD4'
 kind: function
 status: probable
-summary: Highlights a shape of panels around a point, where the shape is a list of signed offsets that
-  is mirrored by the facing direction.
+summary: Highlights a shape of panels around a point, where the shape is a list of signed offsets that is mirrored
+  by the facing direction.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Splits the flip argument into a low byte and a high part, calls object_getFlipDirection to get
-    a -1 or 1 multiplier, then reads a list from PanelOffsetListsPointerTable indexed by shape. Each signed
-    dx byte is scaled by the multiplier and each dy byte is added to the panel y. object_highlightPanel
-    is called for each pair until the 0x7F terminator.
+  detail: Splits the flip argument into a low byte and a high part, calls object_getFlipDirection to get a -1 or
+    1 multiplier, then reads a list from PanelOffsetListsPointerTable indexed by shape. Each signed dx byte is scaled
+    by the multiplier and each dy byte is added to the panel y. object_highlightPanel is called for each pair until
+    the 0x7F terminator.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
@@ -19,11 +19,15 @@ evidence:
     and others) use it to highlight panels, which fits a region highlight helper.
   refs:
   - cport/src/game/object.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_highlightPanelRegion' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_highlightPanelRegion' bn6f | grep -v '// symdb:'
   result: '49 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
 readable_c: cport/src/game/object.c
 open_questions:
 - The contents of the offset lists and which shape numbers the game uses are not shown in this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

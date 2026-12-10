@@ -2,11 +2,11 @@ name: sub_80A4ACC
 address: '0x080A4ACC'
 kind: function
 status: probable
-summary: 'Proposed name: ow_explosionSpawnerTick_80A4ACC. Story-explosion map object update (map object
-  types 1 / 0x1E / 0x1F family): burns 1-2 primary RNG draws per explosion puff.'
-details: 'Per-frame update for an explosion map object: counts down the object''s timer at +0x24 and draws
-  from the primary RNG as each puff spawns, 1-2 draws per puff. About 47 cutscenes in bn6f/data/dat21-27.s
-  spawn these objects, so cutscene-heavy story routes advance the primary stream irregularly.'
+summary: 'Proposed name: ow_explosionSpawnerTick_80A4ACC. Story-explosion map object update (map object types 1
+  / 0x1E / 0x1F family): burns 1-2 primary RNG draws per explosion puff.'
+details: 'Per-frame update for an explosion map object: counts down the object''s timer at +0x24 and draws from
+  the primary RNG as each puff spawns, 1-2 draws per puff. About 47 cutscenes in bn6f/data/dat21-27.s spawn these
+  objects, so cutscene-heavy story routes advance the primary stream irregularly.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -15,34 +15,38 @@ evidence:
   - bn6f/asm/asm29.s
   - bn6f/data/dat21.s
   - docs/vidsync/BN6F_SYMBOLS.md
-  reproduce: awk 'index($0,"sub_80A4ACC:")==1{f=1} f{print} f&&/thumb_func_end/{exit}'
-    bn6f/asm/asm29.s | grep -c GetPositiveSignedRNG
-  result: '2 GetPositiveSignedRNG calls in the body (asm29.s:213 and 220; the timer at +0x24 is reloaded from byte [r5,#5] before the draws)'
+  reproduce: awk 'index($0,"sub_80A4ACC:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm29.s | grep -c
+    GetPositiveSignedRNG
+  result: 2 GetPositiveSignedRNG calls in the body (asm29.s:213 and 220; the timer at +0x24 is reloaded from byte
+    [r5,#5] before the draws)
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function counts down the timer at +0x24 and reloads it from +0x05 when it runs out. On reload
-    it picks a coordinate table from the byte at +0x07, adds random offsets from GetPositiveSignedRNG,
-    and calls SpawnOverworldMapObject with object ID 0x140000.
+  detail: The function counts down the timer at +0x24 and reloads it from +0x05 when it runs out. On reload it picks
+    a coordinate table from the byte at +0x07, adds random offsets from GetPositiveSignedRNG, and calls SpawnOverworldMapObject
+    with object ID 0x140000.
   refs:
   - cport/src/game/asm29.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A second countdown at +0x28 reloads from +0x06, and when that reload is non-zero the function
-    calls PlaySoundEffect with the bomb hit sound ID. This matches the existing summary of puffs and explosion
-    sound.
+  detail: A second countdown at +0x28 reloads from +0x06, and when that reload is non-zero the function calls PlaySoundEffect
+    with the bomb hit sound ID. This matches the existing summary of puffs and explosion sound.
   refs:
   - cport/src/game/asm29.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is reached through battle_dispatchState4Handler_80A4A98, which dispatches the per-frame handler
-    for state 4, and battle_objectEnterState4LatchTilePos_80A4AB8 sets that state, so it runs as an object
-    state handler.
+  detail: It is reached through battle_dispatchState4Handler_80A4A98, which dispatches the per-frame handler for
+    state 4, and battle_objectEnterState4LatchTilePos_80A4AB8 sets that state, so it runs as an object state handler.
   refs:
   - cport/src/game/asm29.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A4ACC|ow_explosionSpawnerTick_80A4ACC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A4ACC|ow_explosionSpawnerTick_80A4ACC' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
 related:
 - ePrimaryRngSeed
 sources:
 - vidsync docs/vidsync/BN6F_SYMBOLS.md
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

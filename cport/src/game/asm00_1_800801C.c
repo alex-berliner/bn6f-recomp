@@ -422,7 +422,7 @@ Next sub_80083E4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800840C ── */
+/* ── battle_introControllerTick_800840C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r5, r6, r7; } call_sub_80147E4_result;
 /* register form: generated wrapper: sub_80147E4 has no typed C interface yet */
@@ -499,7 +499,7 @@ static void battle_controller_tick(u32 obj)
     }
 }
 
-Next sub_800840C(void) {
+Next battle_introControllerTick_800840C(void) {
     battle_controller_tick(R5);
     RETURN_TO_CALLER();
 }
@@ -817,13 +817,13 @@ static void run_state_phase_handler(u32 table_offset)
     switch (table_offset) {
     case 0x00: GUEST_CALL(battle_runBattleIntroSpawnStep_80091F0); break;
     case 0x04: GUEST_CALL(battle_dispatchStatePhase_80092A0); break;
-    case 0x08: GUEST_CALL(sub_8009338); break;
+    case 0x08: GUEST_CALL(battle_endSequenceTickAndAdvance_8009338); break;
     case 0x0C: GUEST_CALL(battle_stepRunAndDecideResult_800938A); break;
     case 0x10: GUEST_CALL(battle_DispatchStatePhase_800945C); break;
     case 0x14: GUEST_CALL(battle_initFadeToBattleResult_80094DA); break;
     case 0x18: GUEST_CALL(battle_tutFullSynchroTextStep); break;
     case 0x1C: GUEST_CALL(battle_dadCybeastTutStep_8009552); break;
-    case 0x20: GUEST_CALL(sub_8009594); break;
+    case 0x20: GUEST_CALL(battle_playShukoTutorialThenAdvance_8009594); break;
     case 0x24: GUEST_CALL(battle_stateNaviCommErrorMsg); break;
     default: break; /* out of range: never happens, the index is always 0..9 * 4 */
     }
@@ -1295,7 +1295,7 @@ Next battle_phaseDelayToState8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8009338 ── */
+/* ── battle_endSequenceTickAndAdvance_8009338 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; } call_setBattleStateUnk11Flag_800A9CA_result;
 /* register form: generated wrapper: setBattleStateUnk11Flag_800A9CA has no typed C interface yet */
@@ -1385,8 +1385,8 @@ static void battle_sub_phase_step(u32 state, u32 r2, u32 r4, u32 r6, u32 r7) {
     ST16(state + oBattleState_StatePhaseAndInitFlag, 0);
 }
 
-/* sub_8009338: r5 = battle state; r2 r4 r6 r7 passed through to the sub-phase update. */
-Next sub_8009338(void) {
+/* battle_endSequenceTickAndAdvance_8009338: r5 = battle state; r2 r4 r6 r7 passed through to the sub-phase update. */
+Next battle_endSequenceTickAndAdvance_8009338(void) {
     battle_sub_phase_step(R5, R2, R4, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -1637,9 +1637,9 @@ static inline void call_battle_resetLinkSyncFlags_800B460(void) {
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_800B444_result;
-/* register form: generated wrapper: sub_800B444 has no typed C interface yet */
+/* register form: generated wrapper: battle_restoreLinkResultRecords_800B444 has no typed C interface yet */
 static inline call_sub_800B444_result call_sub_800B444(void) {
-    GUEST_CALL(sub_800B444);
+    GUEST_CALL(battle_restoreLinkResultRecords_800B444);
     return (call_sub_800B444_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -2017,7 +2017,7 @@ Next battle_dadCybeastTutStep_8009552(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8009594 ── */
+/* ── battle_playShukoTutorialThenAdvance_8009594 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_sub_8009594;
 /* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
@@ -2042,7 +2042,7 @@ static inline u32 call_GetBattleEffects_sub_8009594(void) {
     return R0;
 }
 
-/* sub_8009594: battle sub-phase init. r5 = battle state pointer, r2 = value to keep on early exit.
+/* battle_playShukoTutorialThenAdvance_8009594: battle sub-phase init. r5 = battle state pointer, r2 = value to keep on early exit.
  * First call: play the Shuko cross tutorial text once and mark the flag as done (4).
  * Later calls: wait until the chatbox is free, then choose the next state index from the
  * battle effects (0x10, or 0x14 if effect bit 1 is clear) and reset the phase/init halfword.
@@ -2067,7 +2067,7 @@ static u32 battle_sub_phase_init(u32 battle, u32 r2_entry) {
     return next_index;
 }
 
-Next sub_8009594(void) {
+Next battle_playShukoTutorialThenAdvance_8009594(void) {
     R2 = battle_sub_phase_init(R5, R2);
     RETURN_TO_CALLER();
 }
@@ -4457,7 +4457,7 @@ Next zeroFill_800AB70(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800AC20 ── */
+/* ── battle_computeBustingLevelScore_800AC20 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
 static inline u32 call_battle_getStateUnk40_800A704(void) {
@@ -4657,8 +4657,8 @@ static BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 toolki
     return res;
 }
 
-/* sub_800AC20(r0 = battle kind, r1 = alliance, r10 = toolkit) -> r0 = score 1..11 */
-Next sub_800AC20(void) {
+/* battle_computeBustingLevelScore_800AC20(r0 = battle kind, r1 = alliance, r10 = toolkit) -> r0 = score 1..11 */
+Next battle_computeBustingLevelScore_800AC20(void) {
     BattleScoreResult res = compute_battle_score(R0, R1, R10, R6);
     R0 = res.score;
     R2 = res.r2;
@@ -4728,7 +4728,7 @@ Next battle_bumpTimerAndReloadSubcount_800AE44(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800AE54 ── */
+/* ── battle_findStateEntryByTagBytes_800AE54 ── */
 /* Battle-state entry lookup.
  *
  * The table at dword_800AE8C has one 2-byte record per index: a byte offset
@@ -4772,8 +4772,8 @@ static BattleEntryScan find_battle_entry(u32 tag_a, u32 tag_b, u32 table_index, 
     return scan;
 }
 
-/* sub_800AE54(r0 = tag_a, r1 = tag_b, r2 = table index, r10 = toolkit) -> r0, r2, r3 */
-Next sub_800AE54(void) {
+/* battle_findStateEntryByTagBytes_800AE54(r0 = tag_a, r1 = tag_b, r2 = table index, r10 = toolkit) -> r0, r2, r3 */
+Next battle_findStateEntryByTagBytes_800AE54(void) {
     BattleEntryScan scan = find_battle_entry(R0, R1, R2, R10);
     R0 = scan.found;
     R2 = scan.remaining;
@@ -4850,7 +4850,7 @@ Next handleVariableDamageChip_800AEE8(void) {
 }
 
 /* ── battle_bustingLevelCategoryForEffect_800AF84 ── */
-/* battle_bustingLevelCategoryForEffect_800AF84: choose a battle-mode pair and hand it to sub_800AC20.
+/* battle_bustingLevelCategoryForEffect_800AF84: choose a battle-mode pair and hand it to battle_computeBustingLevelScore_800AC20.
  *
  *   If battle effect bit 3 (0x8) is clear:
  *     mode = effect bit 0 (0 or 1), arg1 = 0, r3 = 1, r2 = raw effects value.
@@ -4859,7 +4859,7 @@ Next handleVariableDamageChip_800AEE8(void) {
  *     flipped, unless battle_getStateByteNibbles_800A832 returned 1.
  *
  * r4-r7 and r10 pass through untouched; everything else is whatever
- * sub_800AC20 leaves behind. */
+ * battle_computeBustingLevelScore_800AC20 leaves behind. */
 Next battle_bustingLevelCategoryForEffect_800AF84(void) {
     GUEST_CALL(GetBattleEffects);
     u32 effects = R0;
@@ -4884,7 +4884,7 @@ Next battle_bustingLevelCategoryForEffect_800AF84(void) {
         R3 = 1;
     }
 
-    GUEST_CALL(sub_800AC20);
+    GUEST_CALL(battle_computeBustingLevelScore_800AC20);
     RETURN_TO_CALLER();
 }
 
@@ -5541,11 +5541,11 @@ Next sub_800B428(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800B444 ── */
-/* sub_800B444: reload the two saved 12-byte blocks into the working battle
+/* ── battle_restoreLinkResultRecords_800B444 ── */
+/* battle_restoreLinkResultRecords_800B444: reload the two saved 12-byte blocks into the working battle
  * data area (byte_203F4A4 -> unk_2035260 and eBattleLinkPacketEnemy -> unk_203526C),
  * then run battle_syncEffectSlotBetweenBuffers_802C9EA to act on the restored data. */
-Next sub_800B444(void) {
+Next battle_restoreLinkResultRecords_800B444(void) {
     /* first block: 3 words */
     R0 = A_byte_203F4A4;
     R1 = A_unk_2035260;

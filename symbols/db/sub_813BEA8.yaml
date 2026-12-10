@@ -2,9 +2,8 @@ name: sub_813BEA8
 address: '0x0813BEA8'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_naviCustCountDistinctColours_813BEA8. NaviCust colour count: the distinct
-  colours (entry byte 3) of the placed programs; 5 colours add 1 to bug counter 0xB, more add 2 to counter
-  0xC.'
+summary: 'Proposed name: battle_naviCustCountDistinctColours_813BEA8. NaviCust colour count: the distinct colours
+  (entry byte 3) of the placed programs; 5 colours add 1 to bug counter 0xB, more add 2 to counter 0xC.'
 interface: void sub_813BEA8(void /* r10 = toolkit ptr */); /* r7 preserved; clobbers r0/r2, NZCV */
 details: 'Zero-fills the 0x31-byte scratch buffer at byte_2006D30 with 0xFF (the
 
@@ -77,9 +76,9 @@ evidence:
   reproduce: grep -l '^0813bea8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_initState_813BBD4 rebuilds the NaviCust state, zeroing the bug counters and then filling
-    them from the board and placed programs. This function is one of those steps and updates the bug counters
-    at offsets 0xB and 0xC.
+  detail: battle_initState_813BBD4 rebuilds the NaviCust state, zeroing the bug counters and then filling them from
+    the board and placed programs. This function is one of those steps and updates the bug counters at offsets 0xB
+    and 0xC.
   refs:
   - cport/src/game/asm37_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BEA8|battle_naviCustCountDistinctColours_813BEA8'
@@ -87,9 +86,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It fills a 0x31-byte buffer with 0xFF using ByteFill, then reads byte 3 of each live entry's
-    info structure and appends each new value to the buffer. If more than four distinct values are found,
-    it adds 1 to counter 0xB for exactly five, or 2 to counter 0xC for more.
+  detail: It fills a 0x31-byte buffer with 0xFF using ByteFill, then reads byte 3 of each live entry's info structure
+    and appends each new value to the buffer. If more than four distinct values are found, it adds 1 to counter
+    0xB for exactly five, or 2 to counter 0xC for more.
   refs:
   - cport/src/game/asm37_0.c
 changes:
@@ -104,6 +103,10 @@ changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm37_0.c
 coverage:

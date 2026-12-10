@@ -2,8 +2,8 @@ name: byte_8157594
 address: '0x08157594'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteDescriptorTailD_8157594. A 12-byte sprite descriptor record that closes
-  this group of records in the table.'
+summary: 'Proposed name: spriteDescriptorTailD_8157594. A 12-byte sprite descriptor record that closes this group
+  of records in the table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,20 +11,24 @@ evidence:
     uses it after a 0x800001 header.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157594|spriteDescriptorTailD_8157594'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9FA8; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157594|spriteDescriptorTailD_8157594' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9FA8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes 0x9, 0x3C, 0x0, 0x0, 0x2 use the same 12-byte layout as the other descriptors, with
-    a different first byte.
+  detail: The bytes 0x9, 0x3C, 0x0, 0x0, 0x2 use the same 12-byte layout as the other descriptors, with a different
+    first byte.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157594|spriteDescriptorTailD_8157594)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157594:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
-    0x1, 0x3, 0x0 / byte_81575A0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x2, 0x0 / byte_81575AC::'
+  result: 'definition and first lines: byte_8157594:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x1, 0x3,
+    0x0 / byte_81575A0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x2, 0x0 / byte_81575AC::'
 open_questions:
 - Why the first byte differs from the other records (0x9 instead of 0xC) and what it selects is unknown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

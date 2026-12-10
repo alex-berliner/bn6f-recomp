@@ -2,8 +2,8 @@ name: sub_800FF5E
 address: '0x0800FF5E'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_refreshNaviAiDataFromStats_800FF5E. Refreshes the battling Navi''s AI data
-  block (B-button, attack powers, BeastOut power) from the alliance''s navi-stats table each turn/setup.'
+summary: 'Proposed name: ai_refreshNaviAiDataFromStats_800FF5E. Refreshes the battling Navi''s AI data block (B-button,
+  attack powers, BeastOut power) from the alliance''s navi-stats table each turn/setup.'
 interface: void sub_800FF5E(void /* battle object in r5 */); /* clobbers r0,r1,r2,lr; flags NZCV; preserves r4,r6
   */
 details: "Operates on the live battle object passed in r5. Pulls oBattleObject_AIDataPtr and refills\nthe AI data\
@@ -51,19 +51,19 @@ evidence:
   reproduce: grep -l '^0800ff5e ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads AIDataPtr from the battle object in r5, returns early if stat 0x2C is nonzero,
-    and then stores stats 0x44 or 0xFF, 4, 5, 0x39 and 7 into the AI data fields. It also writes 0xFF
-    to the BeastOut attack power field.
+  detail: The function reads AIDataPtr from the battle object in r5, returns early if stat 0x2C is nonzero, and
+    then stores stats 0x44 or 0xFF, 4, 5, 0x39 and 7 into the AI data fields. It also writes 0xFF to the BeastOut
+    attack power field.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is battleObject_applyStatusEffectOnTurnEnd_80139F6, which runs at turn
-    end on the navi's battle object. That fits a per-turn refresh of AI data from stats.
+  detail: The only listed caller is battleObject_applyStatusEffectOnTurnEnd_80139F6, which runs at turn end on the
+    navi's battle object. That fits a per-turn refresh of AI data from stats.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800FF5E|ai_refreshNaviAiDataFromStats_800FF5E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800FF5E|ai_refreshNaviAiDataFromStats_800FF5E' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 changes:
 - date: '2026-10-11'
@@ -73,6 +73,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2.c
 coverage:

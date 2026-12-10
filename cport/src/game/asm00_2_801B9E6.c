@@ -2983,7 +2983,7 @@ static u32 load_beast_outform_gfx(u32 object_id, u32 r4, u32 r5, u32 r6) {
     /* Queue tile and palette GFX only if the form index differs from object_id */
     u32 current_form = LD8(r5 + 0x15);
     if (object_id != current_form) {
-        u32 tile_src = A_byte_872D094 + palette_idx * 0x100;
+        u32 tile_src = A_beastOutFormTiles_872D094 + palette_idx * 0x100;
         /* 0x100 bytes of tile data -> VRAM 0x6017680 */
         (void)call_QueueEightWordAlignedGFXTransfer_battleObject_loadBeastOutFormGfx_801CC34(tile_src, 0x6017680, 0x100);
         /* 0x80 bytes of sprite palette -> VRAM just past the tile block */
@@ -3008,8 +3008,8 @@ static u32 load_beast_outform_gfx(u32 object_id, u32 r4, u32 r5, u32 r6) {
     (void)old_flag;
     ST8(new_r5 + 0x10, anim_sub);
 
-    /* Queue the emotion palette GFX: 0x20 bytes at dword_872D694 + idx*0x40 + sub*0x20 */
-    u32 pal_src = A_dword_872D694 + palette_idx * 0x40 + anim_sub * 0x20;
+    /* Queue the emotion palette GFX: 0x20 bytes at beastOutEmotionPaletteGfx_872D694 + idx*0x40 + sub*0x20 */
+    u32 pal_src = A_beastOutEmotionPaletteGfx_872D694 + palette_idx * 0x40 + anim_sub * 0x20;
     (void)call_QueueEightWordAlignedGFXTransfer_battleObject_loadBeastOutFormGfx_801CC34(pal_src, A_byte_30016D0, 0x20);
 
     /* Return the original object_id (the pop {r0,…} restored it from the stack) */
@@ -4338,7 +4338,7 @@ static void set_flag_bits(u32 mask) {
 /* Load a 32-byte GFX chunk into VRAM, stamp background tiles, and enable flag bit 4. */
 static void setup_battle_background(void) {
     queue_gfx_transfer_sub_801DDF6(A_dword_86E1C78, A_iGfxTransferBuffer, 0x20);
-    copy_bg_tiles(6, 0, 3, A_word_801ED6C, 0x12, 2);
+    copy_bg_tiles(6, 0, 3, A_battleBgStampTileIds_801ED6C, 0x12, 2);
     set_flag_bits(0x10); /* 1 << 4 */
 }
 
@@ -4401,7 +4401,7 @@ static void load_background_tileset(u32 scene) {
     call_QueueEightWordAlignedGFXTransfer(src, A_iGfxTransferBuffer, 0x20);
 
     /* Blit a 6×2 grid of 32×32 tile blocks into VRAM block 3. */
-    call_CopyBackgroundTiles_sub_801DE82(6, 0, 3, A_word_801EDB4, 0x12, 2);
+    call_CopyBackgroundTiles_sub_801DE82(6, 0, 3, A_battleBgStampTileIdsAlt_801EDB4, 0x12, 2);
 
     /* Record that tileset page 17 has been loaded. */
     call_flagSetBits_eStruct2035280_801BEB8_sub_801DE82(1u << 0x11);
@@ -6157,7 +6157,7 @@ Next setByteFieldCapped99_801E828(void) {
 
 /* External data symbols */
 #define NULL_TILE_MARKER       A_byte_801FDC0
-#define DIGIT_TILE_TABLE       A_off_801FD64
+#define DIGIT_TILE_TABLE       A_digitTileGfxTable
 #define FIXED_BG_SRC           A_beastOutPaletteSet_86F2900
 #define FIXED_BG_DST           A_gfxIWRAMTransferBuffer
 
@@ -6531,7 +6531,7 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_sub_801EA34 call_Queu
  * and each higher digit goes one tile to the left. */
 static void queue_four_digit_gfx(u32 dest, u32 packed_digits) {
     for (int i = 0; i < DIGIT_COUNT; i++) {
-        u32 glyph = LD32(A_off_801FD90 + (packed_digits & 0xF) * 4);
+        u32 glyph = LD32(A_fourDigitGlyphGfxTable_801FD90 + (packed_digits & 0xF) * 4);
 
         call_QueueEightWordAlignedGFXTransfer_sub_801EA34(glyph, dest, TILE_BYTES);
         call_QueueEightWordAlignedGFXTransfer_sub_801EA34(glyph + TILE_BYTES, dest + TILE_ROW_BYTES, TILE_BYTES);

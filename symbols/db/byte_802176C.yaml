@@ -2,31 +2,35 @@ name: byte_802176C
 address: '0x0802176C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTileIndexTable_802176C. Copy of a 60-byte tile index block that sub_802E284
-  selects from a five-entry pointer window, probably one frame of battle tile data.'
+summary: 'Proposed name: battleTileIndexTable_802176C. Copy of a 60-byte tile index block that sub_802E284 selects
+  from a five-entry pointer window, probably one frame of battle tile data.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_802E284 references this label in a sliding five-pointer window with byte_80216F4, byte_8021730,
-    byte_80217A8, byte_80217E4 and byte_8021820, which suggests it is picked by a frame or step index.
+  detail: sub_802E284 references this label in a sliding five-pointer window with byte_80216F4, byte_8021730, byte_80217A8,
+    byte_80217E4 and byte_8021820, which suggests it is picked by a frame or step index.
   refs:
   - bn6f/data/dat01.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_802176C|battleTileIndexTable_802176C'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat01.s; referenced from sub_802E284; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_802176C|battleTileIndexTable_802176C' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat01.s; referenced from sub_802E284; line 1 is the
+    definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The contents are identical to the neighbouring blocks, so the same 60-byte paired-value pattern
-    is used, not a distinct table.
+  detail: The contents are identical to the neighbouring blocks, so the same 60-byte paired-value pattern is used,
+    not a distinct table.
   refs:
   - bn6f/data/dat01.s
   reproduce: grep -n -A8 -E '^(byte_802176C|battleTileIndexTable_802176C)::' bn6f/data/dat01.s
-  result: 'definition and first lines: byte_802176C:: / .byte 0x1, 0x0, 0x1, 0x0, 0x1, 0x2, 0x1, 0x2,
-    0x4, 0x34, 0x4 / .byte 0x6, 0x5, 0x6, 0x36, 0x2, 0x36, 0x2, 0x36, 0x16, 0x36, / .byte 0x47, 0x24,
-    0x47, 0x24, 0x48, 0x24, 0x48, 0x24, 0xAF,  / .byte 0x0, 0x9A, 0x0, 0x9A, 0x16, 0x9A, 0x16, 0xA3, 0x24,
-    0x'
+  result: 'definition and first lines: byte_802176C:: / .byte 0x1, 0x0, 0x1, 0x0, 0x1, 0x2, 0x1, 0x2, 0x4, 0x34,
+    0x4 / .byte 0x6, 0x5, 0x6, 0x36, 0x2, 0x36, 0x2, 0x36, 0x16, 0x36, / .byte 0x47, 0x24, 0x47, 0x24, 0x48, 0x24,
+    0x48, 0x24, 0xAF,  / .byte 0x0, 0x9A, 0x0, 0x9A, 0x16, 0x9A, 0x16, 0xA3, 0x24, 0x'
 open_questions:
 - Which subsystem uses these values and what the paired bytes mean.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

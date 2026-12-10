@@ -1,0 +1,41 @@
+name: cutsceneCameraShakeLoop_808BC84
+address: '0x0808BC84'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneCameraShakeLoop_808BC84. Looping cutscene script that repeatedly shakes
+  the camera, waiting between shakes, and runs as its own process.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_808BB8C starts it with cs_spawn_cutscene_process after waiting for a variable,
+    so it runs in the background while the main cutscene continues.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808BC84|cutsceneCameraShakeLoop_808BC84'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat23.s; referenced from byte_808BC84, cutscenescript_808BB8C;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body is cs_do_camera_shake, a short pause, and a jump back to its own start, which is an
+    endless shake loop that only stops when the process is killed.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^(byte_808BC84|cutsceneCameraShakeLoop_808BC84)::' bn6f/data/dat23.s
+  result: 'definition and first lines: byte_808BC84:: / cs_do_camera_shake byte1=0x01 byte2=0x06 byte3=0x00
+    / cs_pause byte1=0xFF byte2=0x06 / cs_jump destination1=byte_808BC84 / '
+open_questions:
+- The meaning of the shake parameters and the event that ends the loop are not in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_808BC84 -> cutsceneCameraShakeLoop_808BC84
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_808BC84

@@ -2,9 +2,8 @@ name: sub_8119ACC
 address: '0x08119ACC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_dispatchPetIconByState_8119ACC. Tail-dispatch helper that calls one of
-  three per-object state handlers selected by a state byte, then returns the handler''s result straight
-  to its own caller.'
+summary: 'Proposed name: sprite_dispatchPetIconByState_8119ACC. Tail-dispatch helper that calls one of three per-object
+  state handlers selected by a state byte, then returns the handler''s result straight to its own caller.'
 interface: void sub_8119ACC(Object* r5 /* object with u8 state at +8 */) — tail-calls the selected handler and returns
   whatever it returns (r0-r3 and flags pass through)
 details: 'Tiny trampoline/dispatcher. It loads the byte at [r5+8] (a state or mode field on the
@@ -70,20 +69,20 @@ evidence:
   reproduce: grep -l '^08119acc ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the byte at [r5+8] and uses it as an offset into a three-entry table (off_8119AE0).
-    Selectors 0, 4 and 8 jump to buildPetStatusIconSprite_8119AEC, sprite_applyComputedPaletteAndUpdate_8119BD0
-    and sub_8119BE0. It is a tail dispatcher.
+  detail: It reads the byte at [r5+8] and uses it as an offset into a three-entry table (off_8119AE0). Selectors
+    0, 4 and 8 jump to buildPetStatusIconSprite_8119AEC, sprite_applyComputedPaletteAndUpdate_8119BD0 and sub_8119BE0.
+    It is a tail dispatcher.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callee buildPetStatusIconSprite_8119AEC builds a PET-Navi status icon sprite, and sprite_applyComputedPaletteAndUpdate_8119BD0
-    updates a sprite palette. The caller sub_8046450 is a generic per-state entity dispatcher, so this
-    routine selects the icon state handler.
+    updates a sprite palette. The caller sub_8046450 is a generic per-state entity dispatcher, so this routine selects
+    the icon state handler.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119ACC|sprite_dispatchPetIconByState_8119ACC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119ACC|sprite_dispatchPetIconByState_8119ACC' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-09'
@@ -95,9 +94,14 @@ changes:
   where: bn6f 0dbd5ac5
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm32_8119438.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm32_8119438.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:
 - story2

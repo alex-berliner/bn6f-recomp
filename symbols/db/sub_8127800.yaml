@@ -2,8 +2,8 @@ name: sub_8127800
 address: '0x08127800'
 kind: function
 status: confirmed
-summary: 'Proposed name: checkStoryFlagPair_8127800. Scans 13 paired event flags; sets EVENT_F7 if any
-  pair has either flag set.'
+summary: 'Proposed name: checkStoryFlagPair_8127800. Scans 13 paired event flags; sets EVENT_F7 if any pair has
+  either flag set.'
 interface: void checkStoryFlagPair_8127800(void /* uses r10, lr trivially */)
 details: "Iterates two parallel 13-entry flag tables (group_a at 0x8127834, group_b at 0x812787C)\nwith stride 4\
   \ (u32 entries). For each index i, it tests group_a[i] via TestEventFlag;\nif set, or if group_b[i] is set (tested\
@@ -53,18 +53,18 @@ evidence:
   reproduce: grep -l '^08127800 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop walks two parallel 13-entry tables with stride 4, calls TestEventFlag on each entry,
-    and on a hit calls SetEventFlagFromImmediate with EVENT_F7 and returns.
+  detail: The loop walks two parallel 13-entry tables with stride 4, calls TestEventFlag on each entry, and on a
+    hit calls SetEventFlagFromImmediate with EVENT_F7 and returns.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller battle_petNaviDisplayInit_8126B6C is the PET Navi display setup, and this routine
-    only reads and sets event flags, so it works as a gate check run during setup.
+  detail: The caller battle_petNaviDisplayInit_8126B6C is the PET Navi display setup, and this routine only reads
+    and sets event flags, so it works as a gate check run during setup.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127800|checkStoryFlagPair_8127800' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127800|checkStoryFlagPair_8127800' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-11'
@@ -74,6 +74,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

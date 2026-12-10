@@ -31,14 +31,14 @@ evidence:
     proposal broke the naming style)'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It saves r1 and r2, calls sub_809FADE to get the address of a halfword entry from the offset,
-    then stores r1 at [r0] and r2 at [r0+1]. It returns with the entry address in r0.
+  detail: It saves r1 and r2, calls sub_809FADE to get the address of a halfword entry from the offset, then stores
+    r1 at [r0] and r2 at [r0+1]. It returns with the entry address in r0.
   refs:
   - cport/src/game/asm28_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both callers, mysteryData_processMapGroups_809F9DC and clearMysteryDataEventFlags_809FB04, handle
-    mystery data map entries and event flags, which fits writing a flag value for an entry.
+  detail: Both callers, mysteryData_processMapGroups_809F9DC and clearMysteryDataEventFlags_809FB04, handle mystery
+    data map entries and event flags, which fits writing a flag value for an entry.
   refs:
   - cport/src/game/asm28_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FACE|mysteryData_writeFlagPairAtOffset_809FACE'
@@ -74,4 +74,8 @@ changes:
 - date: '2026-10-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 960a2fd2
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py

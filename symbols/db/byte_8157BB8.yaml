@@ -2,8 +2,8 @@ name: byte_8157BB8
 address: '0x08157BB8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteAnimFrameData_8157BB8. Short byte record of animation frame values, used
-  as a sequence entry for a sprite.'
+summary: 'Proposed name: spriteAnimFrameData_8157BB8. Short byte record of animation frame values, used as a sequence
+  entry for a sprite.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
@@ -11,19 +11,23 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157BB8|spriteAnimFrameData_8157BB8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157BB8:: / .byte 0x9, 0x3C, 0x0, 0x17, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x / byte_8157BC4:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / .byte
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0'
+  result: 'definition and first lines: byte_8157BB8:: / .byte 0x9, 0x3C, 0x0, 0x17, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x / byte_8157BC4:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / .byte 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x1, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-09'
   detail: pt_8156514 lists it as an entry, and dword_81BB98C references it after the 0x800001 header.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157BB8|spriteAnimFrameData_8157BB8' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BB98C, pt_8156514; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157BB8|spriteAnimFrameData_8157BB8' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BB98C, pt_8156514; line 1 is the definition'
 open_questions:
 - Whether this is a shorter variant of the same frame data or a separate record type.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

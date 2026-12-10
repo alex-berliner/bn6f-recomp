@@ -2,8 +2,8 @@ name: sub_8116924
 address: '0x08116924'
 kind: function
 status: confirmed
-summary: 'Proposed name: petMenu_dispatchObjectState_8116924. Per-frame dispatcher for a pet-menu object,
-  calling one of three state handlers (init/update/other) based on the state byte at object+8.'
+summary: 'Proposed name: petMenu_dispatchObjectState_8116924. Per-frame dispatcher for a pet-menu object, calling
+  one of three state handlers (init/update/other) based on the state byte at object+8.'
 interface: 'void sub_8116924(u32 /* r5 */ petMenu_object); // out: r2,r3,r5,r10,r11 from handler; flags from handler'
 details: "Trampoline: pushes only lr, reads the state byte from [r5+8] (the\npet-menu object's state field), uses\
   \ it as an index into a 3-entry\nhandler table at off_8116938, loads the handler address, sets lr=pc\nand `bx\
@@ -50,19 +50,19 @@ evidence:
   reproduce: grep -l '^08116924 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the state byte at object plus 8, uses it as an index into a three-entry handler
-    table, and branches to the handler. The three handlers are init, update, and one more state.
+  detail: The function reads the state byte at object plus 8, uses it as an index into a three-entry handler table,
+    and branches to the handler. The three handlers are init, update, and one more state.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callees petMenu_initSprite_8116944 and petMenu_updateObject_81169B0 both act on pet menu
-    objects, which confirms the pet menu context. sub_8046450 is a generic per-state dispatcher, which
-    matches this trampoline pattern.
+  detail: The callees petMenu_initSprite_8116944 and petMenu_updateObject_81169B0 both act on pet menu objects,
+    which confirms the pet menu context. sub_8046450 is a generic per-state dispatcher, which matches this trampoline
+    pattern.
   refs:
   - cport/src/game/asm32.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116924|petMenu_dispatchObjectState_8116924'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116924|petMenu_dispatchObjectState_8116924' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-12'
@@ -72,6 +72,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:

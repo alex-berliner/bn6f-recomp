@@ -2,36 +2,41 @@ name: sub_810D7E4
 address: '0x0810D7E4'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_runCurrentStep_810D7E4. Runs the current step of an AI attack by looking
-  up its handler from a table indexed by the attack''s stored step byte.'
+summary: 'Proposed name: aiAttack_runCurrentStep_810D7E4. Runs the current step of an AI attack by looking up its
+  handler from a table indexed by the attack''s stored step byte.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat31.c, installed by recomp 21a582d5; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat31.c, installed by recomp 21a582d5; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat31.c
   reproduce: git log -1 --format=%h -S'Next sub_810D7E4(' -- cport/src/game
   result: 21a582d5
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads the HitElement byte from the AI attack vars (r7), uses it as an offset into
-    the 4-entry pointer table at off_810D7F8, and calls the selected handler with mov lr, pc and bx r1.
-    The handlers include an attack tick, a charge-and-shoot step, and an exit-after-delay step.
+  detail: The routine loads the HitElement byte from the AI attack vars (r7), uses it as an offset into the 4-entry
+    pointer table at off_810D7F8, and calls the selected handler with mov lr, pc and bx r1. The handlers include
+    an attack tick, a charge-and-shoot step, and an exit-after-delay step.
   refs:
   - cport/src/game/dat31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_810D910 refers to this routine and to the same step table, so it is the per-tick attack
-    dispatcher for the AI attack block.
+  detail: off_810D910 refers to this routine and to the same step table, so it is the per-tick attack dispatcher
+    for the AI attack block.
   refs:
   - cport/src/game/dat31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D7E4|aiAttack_runCurrentStep_810D7E4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D7E4|aiAttack_runCurrentStep_810D7E4' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 readable_c: cport/src/game/dat31.c
 open_questions:
-- The exact meaning of the HitElement field name is not confirmed by the context, and the individual handler
-  behaviors are only named, not read.
+- The exact meaning of the HitElement field name is not confirmed by the context, and the individual handler behaviors
+  are only named, not read.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

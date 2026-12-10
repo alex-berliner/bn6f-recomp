@@ -2,9 +2,8 @@ name: sub_803AED8
 address: '0x0803AED8'
 kind: function
 status: confirmed
-summary: 'Proposed name: playCurMoveSfxAndMarkObject_803AED8. Plays the cursor-move SFX (SOUND_CUR_MOVE_80)
-  and marks the object as having already triggered its movement-cursor SFX this step by writing 0x3F to
-  its byte flag.'
+summary: 'Proposed name: playCurMoveSfxAndMarkObject_803AED8. Plays the cursor-move SFX (SOUND_CUR_MOVE_80) and
+  marks the object as having already triggered its movement-cursor SFX this step by writing 0x3F to its byte flag.'
 interface: void playCurMoveSfx_803AED8(struct Obj* r5, uint32_t r2, uint32_t lr); flags clobbered (NZCV), r5 and
   r10 preserved; sets r0 (sound id) for PlaySoundEffect, lr clobbered by bl.
 details: 'Calls GameSoundEffect with sound id SOUND_CUR_MOVE_80 (the standard cursor/movement tick sound). Then
@@ -50,18 +49,18 @@ evidence:
   reproduce: grep -l '^0803aed8 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads SOUND_CUR_MOVE_80 into r0, calls PlaySoundEffect, then stores 0x3F at [r5,#8]
-    before returning.
+  detail: The function loads SOUND_CUR_MOVE_80 into r0, calls PlaySoundEffect, then stores 0x3F at [r5,#8] before
+    returning.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are the guest-library chip-select frame update and the chip-select submenu state
-    machine, both of which handle cursor movement, which fits a cursor-move sound.
+  detail: Its callers are the guest-library chip-select frame update and the chip-select submenu state machine,
+    both of which handle cursor movement, which fits a cursor-move sound.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803AED8|playCurMoveSfxAndMarkObject_803AED8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803AED8|playCurMoveSfxAndMarkObject_803AED8' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-11'
@@ -71,6 +70,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:

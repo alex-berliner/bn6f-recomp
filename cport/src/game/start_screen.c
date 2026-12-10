@@ -813,7 +813,7 @@ static void start_screen_init_gfx_base(void) {
 
 /* copyBGTiles_802FD3C */
 static void start_screen_copy_bg_tiles(void) {
-    call_CopyBackgroundTiles(0, 0, 1, A_byte_87F8EB0, 0x20, 0x14);
+    call_CopyBackgroundTiles(0, 0, 1, A_startScreenBgTileMap_87F8EB0, 0x20, 0x14);
 }
 
 /* sub_802FD54 */

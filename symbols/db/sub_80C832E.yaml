@@ -2,9 +2,8 @@ name: sub_80C832E
 address: '0x080C832E'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_scanPanelsAhead_80C832E. Walks up to N panels in a battle object''s
-  facing direction from its own panel, populating a per-distance target list (obj+0x60) for each in-bounds
-  panel found.'
+summary: 'Proposed name: battleObject_scanPanelsAhead_80C832E. Walks up to N panels in a battle object''s facing
+  direction from its own panel, populating a per-distance target list (obj+0x60) for each in-bounds panel found.'
 interface: void sub_80C832E(u32 r0_panelCount, u32 r3_unused, oBattleObject* r5_obj); clobbers r0-r2, lr, N Z C
   V; preserves r4, r5 (re-read), r6, r7; r0, r1, r2, r3, r5 out values are scratch/unchanged respectively per contract
 details: 'For distance = 1..r0_panelCount, computes (panelX, panelY) = obj''s own
@@ -64,21 +63,19 @@ evidence:
   reproduce: grep -l '^080c832e ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop computes each panel as the object's own panel plus facing direction times the step
-    count, then calls object_isValidPanel and breaks on the first invalid panel. Valid panels are passed
-    to sub_80E1B1E, and each result is written to a 4-byte slot at obj+0x60 plus (step minus 1) times
-    4.
+  detail: The loop computes each panel as the object's own panel plus facing direction times the step count, then
+    calls object_isValidPanel and breaks on the first invalid panel. Valid panels are passed to sub_80E1B1E, and
+    each result is written to a 4-byte slot at obj+0x60 plus (step minus 1) times 4.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battleObject_runPhase4AndDestroy_80C8268 calls this function in its phase-4 handler. Its neighbour
-    sub_80C82D0 also walks the grid ahead of the object with object_getFrontDirection, so the pattern
-    is a forward panel sweep.
+  detail: battleObject_runPhase4AndDestroy_80C8268 calls this function in its phase-4 handler. Its neighbour sub_80C82D0
+    also walks the grid ahead of the object with object_getFrontDirection, so the pattern is a forward panel sweep.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C832E|battleObject_scanPanelsAhead_80C832E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C832E|battleObject_scanPanelsAhead_80C832E' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
@@ -88,6 +85,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:

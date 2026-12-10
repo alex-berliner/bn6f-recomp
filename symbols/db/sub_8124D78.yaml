@@ -2,9 +2,9 @@ name: sub_8124D78
 address: '0x08124D78'
 kind: function
 status: confirmed
-summary: 'Proposed name: sprite_initForBattleEntry_8124D78. Initialises a battle sprite: resets its animation
-  controller, enables entity tick, copies current pose into prev-frame slots for interpolation, launches
-  entry animation (type 0xA), configures two pose slots, then finalises.'
+summary: 'Proposed name: sprite_initForBattleEntry_8124D78. Initialises a battle sprite: resets its animation controller,
+  enables entity tick, copies current pose into prev-frame slots for interpolation, launches entry animation (type
+  0xA), configures two pose slots, then finalises.'
 interface: 'void sprite_initForBattleEntry_8124D78(uint32_t r5 /* battle-sprite base */); outputs: c, v, r1, r2,
   r3, r5, r7, r8, r9, r10, r11, r12; clobbers: nz, r0, r4; preserves r5, r6.'
 details: "Operates on the battle-sprite struct whose base is passed in r5. Steps: (1) sub_8126818(r0=0, r5=base)\
@@ -54,25 +54,25 @@ evidence:
   reproduce: grep -l '^08124d78 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Sets byte 1 at +0x0D as an active flag, copies the +0x1E and +0x22 halfwords into the +0x20
-    and +0x24 slots, then calls menu_tickInput_81255F8 with r0 = 0xA, which is the entry animation type
-    named in the existing description.
+  detail: Sets byte 1 at +0x0D as an active flag, copies the +0x1E and +0x22 halfwords into the +0x20 and +0x24
+    slots, then calls menu_tickInput_81255F8 with r0 = 0xA, which is the entry animation type named in the existing
+    description.
   refs:
   - cport/src/game/asm33.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Ends by queuing a battle OAM entry with sprite_queueBattleOamEntry, so the sprite is made visible
-    after its setup.
+  detail: Ends by queuing a battle OAM entry with sprite_queueBattleOamEntry, so the sprite is made visible after
+    its setup.
   refs:
   - cport/src/game/asm33.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is sub_8124C30, a battle-phase dispatcher, which fits a one-time setup
-    step run when a sprite enters the battle.
+  detail: The only listed caller is sub_8124C30, a battle-phase dispatcher, which fits a one-time setup step run
+    when a sprite enters the battle.
   refs:
   - cport/src/game/asm33.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8124D78|sprite_initForBattleEntry_8124D78'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8124D78|sprite_initForBattleEntry_8124D78' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
@@ -82,6 +82,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33.c
 coverage:

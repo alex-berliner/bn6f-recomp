@@ -2,16 +2,16 @@ name: byte_80B46E6
 address: '0x080B46E6'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleFrameCommandScript_80B46E6. Command script referenced by the second record
-  table, same format as its neighbours.'
+summary: 'Proposed name: battleFrameCommandScript_80B46E6. Command script referenced by the second record table,
+  same format as its neighbours.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: Referenced by .word from byte_80B4268 at line 2006.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B46E6|battleFrameCommandScript_80B46E6'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B46E6|battleFrameCommandScript_80B46E6' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B4268; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -19,10 +19,14 @@ evidence:
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B46E6|battleFrameCommandScript_80B46E6)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B46E6:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x2, 0x0,
-    0x11, 0x26, / .byte 0xF0 / byte_80B46F3:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x2, 0x0, 0x11,
-    0x34,'
+  result: 'definition and first lines: byte_80B46E6:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x2, 0x0, 0x11, 0x26,
+    / .byte 0xF0 / byte_80B46F3:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x2, 0x0, 0x11, 0x34,'
 open_questions:
 - The exact function of each command is unknown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

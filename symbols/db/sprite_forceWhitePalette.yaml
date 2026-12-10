@@ -6,19 +6,23 @@ summary: Sets the palette bank of a battle object's sprite to 0xF, which is used
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads 0xF0 into r1 and branches to sprite_setFinalPalette, which clears the 0xF0 bits of
-    the OAM attributes byte and ORs in r1, so the palette bank field becomes 0xF.
+  detail: It loads 0xF0 into r1 and branches to sprite_setFinalPalette, which clears the 0xF0 bits of the OAM attributes
+    byte and ORs in r1, so the palette bank field becomes 0xF.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Several callers are described as flashing the object white (the AI forward charge, the white-flash
-    attack update, the damage handlers, and the transformation attack). That matches the name, though
-    the palette data that makes bank 0xF white is not in the context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_forceWhitePalette' bn6f | grep -v '//
-    symdb:'
-  result: '50 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm29.s, bn6f/asm/asm31.s,
-    and 1 more'
+  detail: Several callers are described as flashing the object white (the AI forward charge, the white-flash attack
+    update, the damage handlers, and the transformation attack). That matches the name, though the palette data
+    that makes bank 0xF white is not in the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_forceWhitePalette' bn6f | grep -v '// symdb:'
+  result: '50 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm29.s, bn6f/asm/asm31.s, and
+    1 more'
 open_questions:
-- The context does not include the palette data, so it is not confirmed that bank 0xF is white. The callers
-  only say the object flashes white.
+- The context does not include the palette data, so it is not confirmed that bank 0xF is white. The callers only
+  say the object flashes white.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,9 +2,9 @@ name: sub_8098E24
 address: '0x08098E24'
 kind: function
 status: confirmed
-summary: 'Proposed name: chipApplyNaviEntry_8098E24. Resolves the current chip-use record''s Navi index
-  into the behaviour lookup table at off_8098CFC, copies overlay bytes and a conditional sprite flag into
-  the battle object, then fires any encoded event-flag set/clear.'
+summary: 'Proposed name: chipApplyNaviEntry_8098E24. Resolves the current chip-use record''s Navi index into the
+  behaviour lookup table at off_8098CFC, copies overlay bytes and a conditional sprite flag into the battle object,
+  then fires any encoded event-flag set/clear.'
 interface: void chipApplyNaviEntry_8098E24(chipUse_t *r5 /* chip-use record with navi index at +4 */, battleToolkit_t
   *r10 /* toolkit with inner battle object at +0x3C */)
 details: 'Reads byte at chip_use+4 as a Navi index, multiplies by 0x1C (28-byte stride) to locate an entry in off_8098CFC,
@@ -49,18 +49,17 @@ evidence:
   reproduce: grep -l '^08098e24 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The existing interface line already names this function chipApplyNaviEntry_8098E24. It is called
-    from cross_loadEntryFields_8098CCC, which loads Cross System entry fields.
+  detail: The existing interface line already names this function chipApplyNaviEntry_8098E24. It is called from
+    cross_loadEntryFields_8098CCC, which loads Cross System entry fields.
   refs:
   - cport/src/game/asm28_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098E24|chipApplyNaviEntry_8098E24' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098E24|chipApplyNaviEntry_8098E24' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code indexes a 0x1C-byte table by the Navi index at chip_use+4. It copies two overlay bytes,
-    optionally writes the battle object's inner struct, and calls SetEventFlag and ClearEventFlag from
-    the entry's 16-bit fields.
+  detail: The code indexes a 0x1C-byte table by the Navi index at chip_use+4. It copies two overlay bytes, optionally
+    writes the battle object's inner struct, and calls SetEventFlag and ClearEventFlag from the entry's 16-bit fields.
   refs:
   - cport/src/game/asm28_0.c
 changes:
@@ -71,6 +70,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm28_0.c
 coverage:

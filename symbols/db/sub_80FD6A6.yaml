@@ -2,8 +2,8 @@ name: sub_80FD6A6
 address: '0x080FD6A6'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_windupAndFireAtFrontPanel_80FD6A6. Battle AI attack step machine , winds
-  up the attack then launches a hit at the panel in front of the object.'
+summary: 'Proposed name: aiAttack_windupAndFireAtFrontPanel_80FD6A6. Battle AI attack step machine , winds up the
+  attack then launches a hit at the panel in front of the object.'
 interface: void sub_80FD6A6(u32 r1, u32 r3 /*ctx?*/, BattleObject* r5, AIAttackVars* r7) -> r1, r5
 details: 'Operates on a battle object''s AI attack variables (r7 -> AIAttackVars) and the object itself (r5).
 
@@ -73,9 +73,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The first tick sets animation 5 and arms a 0x18-tick timer. When the timer expires, it reads
-    the front direction, takes the panel position, and calls sub_80C81A6 to spawn the attack projectile,
-    which is described as spawning a battle projectile at a given panel.
+  detail: The first tick sets animation 5 and arms a 0x18-tick timer. When the timer expires, it reads the front
+    direction, takes the panel position, and calls sub_80C81A6 to spawn the attack projectile, which is described
+    as spawning a battle projectile at a given panel.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -86,6 +86,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

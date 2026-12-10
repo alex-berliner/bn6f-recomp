@@ -2,36 +2,39 @@ name: main_
 address: '0x080002BC'
 kind: function
 status: probable
-summary: 'The main game loop. It runs setup once, then repeats each frame: it waits for vblank, flushes
-  graphics and sound queues, advances the frame counter, runs the current game subsystem from a jump table,
-  and handles transitions and screen fades.'
+summary: 'The main game loop. It runs setup once, then repeats each frame: it waits for vblank, flushes graphics
+  and sound queues, advances the frame counter, runs the current game subsystem from a jump table, and handles transitions
+  and screen fades.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'Setup runs once before the loop: main_initToolkitAndOtherSubsystems, SeedRNG and clear_e200AD04
-    are called, then the logo screen is initialized. The loop label main_gameRoutine is reached at the
-    end of each pass with a branch back.'
+  detail: 'Setup runs once before the loop: main_initToolkitAndOtherSubsystems, SeedRNG and clear_e200AD04 are called,
+    then the logo screen is initialized. The loop label main_gameRoutine is reached at the end of each pass with
+    a branch back.'
 - method: assembly-reading
   date: '2026-12-09'
   detail: Each pass waits on the LCD status and frame routines (main_pollGeneralLCDStatus_STAT_LYC_, main_awaitFrame),
-    then drains the sound request queue, runs the BG scroll callback, flushes display registers and OAM,
-    processes the GFX transfer queue and palettes, and updates the joypad.
+    then drains the sound request queue, runs the BG scroll callback, flushes display registers and OAM, processes
+    the GFX transfer queue and palettes, and updates the joypad.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The frame counter at the toolkit's CurFramePtr is incremented, then the current subsystem is
-    called through main_subsystemJumpTable, indexed by the toolkit's MainJumptableIndexPtr byte. The table
-    holds about 20 screen handlers such as the start screen, Chip Trader, Shop, Sub Menu, and Email Menu.
+  detail: The frame counter at the toolkit's CurFramePtr is incremented, then the current subsystem is called through
+    main_subsystemJumpTable, indexed by the toolkit's MainJumptableIndexPtr byte. The table holds about 20 screen
+    handlers such as the start screen, Chip Trader, Shop, Sub Menu, and Email Menu.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: main_static_screen_fade_8000454 is a caller of main_initToolkitAndOtherSubsystems, which the
-    loop body uses for reboot setup. Its description, a soft reset during a fade, fits the loop's per-frame
-    fade step.
+  detail: main_static_screen_fade_8000454 is a caller of main_initToolkitAndOtherSubsystems, which the loop body
+    uses for reboot setup. Its description, a soft reset during a fade, fits the loop's per-frame fade step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'main_' bn6f | grep -v '// symdb:'
   result: '11 lines in 6 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_0.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm32.s,
     and 2 more'
 open_questions:
-- No caller of main_ is listed, so the entry path from start_80002A8 is not shown. The individual subsystem
-  handlers in the jump table are only known by name, so the full set of game screens is not documented
-  here.
+- No caller of main_ is listed, so the entry path from start_80002A8 is not shown. The individual subsystem handlers
+  in the jump table are only known by name, so the full set of game screens is not documented here.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

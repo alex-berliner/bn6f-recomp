@@ -2,10 +2,9 @@ name: sub_8129808
 address: '0x08129808'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickChipAnimState_8129808. Battle object hook that reads the +0x1D
-  state index, queries sub_812B318 (with an optional sub_812B318-cleanup call when sub_812B318 returns
-  non-zero in r1), and when the cached r2 result equals 3 sets the object''s +3 state byte to 4 and invokes
-  sub_811A610(1, 0).'
+summary: 'Proposed name: battleObject_tickChipAnimState_8129808. Battle object hook that reads the +0x1D state index,
+  queries sub_812B318 (with an optional sub_812B318-cleanup call when sub_812B318 returns non-zero in r1), and when
+  the cached r2 result equals 3 sets the object''s +3 state byte to 4 and invokes sub_811A610(1, 0).'
 interface: void sub_8129808(struct BattleObject* obj /* r5 */);  /* clobbers r0-r3, lr, N Z C V; preserves r4-r7
   */
 details: "Called from outside (the save comment in the C is misleading; the actual callee is sub_812B318,\nnot sub_812B318).\n\
@@ -54,20 +53,18 @@ evidence:
   reproduce: grep -l '^08129808 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads the byte at obj+0x1D and passes it to battleObject_advanceChipAnimFrames_812B318. If the
-    returned state equals 3, it writes 4 to the object's +3 state byte and calls sprite_setEntityAnimation(1,
-    0).
+  detail: Reads the byte at obj+0x1D and passes it to battleObject_advanceChipAnimFrames_812B318. If the returned
+    state equals 3, it writes 4 to the object's +3 state byte and calls sprite_setEntityAnimation(1, 0).
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee name battleObject_advanceChipAnimFrames_812B318 describes a per-object frame advance,
-    and sub_81297DC dispatches to this function from the same state byte, which fits a per-frame chip
-    animation tick.
+  detail: The callee name battleObject_advanceChipAnimFrames_812B318 describes a per-object frame advance, and sub_81297DC
+    dispatches to this function from the same state byte, which fits a per-frame chip animation tick.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129808|battleObject_tickChipAnimState_8129808'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129808|battleObject_tickChipAnimState_8129808' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-11'
@@ -85,6 +82,10 @@ changes:
 - date: '2026-10-18'
   what: doc comment (symdb block) at the definition
   where: bn6f f1247f4d
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

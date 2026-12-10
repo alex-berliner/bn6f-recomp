@@ -153,7 +153,7 @@ static u32 start_bbs_encounter(u32 object, u32 target) {
 
     /* Look up the four battle parameters for this map group's enemy */
     u32 enemyIndex = call_battle_getEnemyIndexFromMapGroup_8142080().r0;
-    u32 entry = A_byte_8089F10 + enemyIndex * ENCOUNTER_PARAMS_ENTRY_SIZE;
+    u32 entry = A_bbsEncounterParamsTable_8089F10 + enemyIndex * ENCOUNTER_PARAMS_ENTRY_SIZE;
     u32 param0 = LD32(entry);
     u32 param1 = LD32(entry + 4);
     u32 param2 = LD32(entry + 8);

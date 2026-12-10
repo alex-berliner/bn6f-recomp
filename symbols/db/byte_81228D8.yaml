@@ -2,29 +2,32 @@ name: byte_81228D8
 address: '0x081228D8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSetupRecordD_81228D8. Fourth record in the setup record list, with the
-  largest leading value of the group, 1000.'
+summary: 'Proposed name: battleSetupRecordD_81228D8. Fourth record in the setup record list, with the largest leading
+  value of the group, 1000.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: Listed as the sixth entry of off_812261C, after byte_8122894 and before off_812291C's neighbours.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81228D8|battleSetupRecordD_81228D8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81228D8|battleSetupRecordD_81228D8' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_812261C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Leading value 0xE8 0x03 (1000). It uses the same larger layout as byte_8122894 and ends with
-    0xFFFFFFFF.
+  detail: Leading value 0xE8 0x03 (1000). It uses the same larger layout as byte_8122894 and ends with 0xFFFFFFFF.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_81228D8|battleSetupRecordD_81228D8)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_81228D8:: / .byte 0x0, 0x0, 0x0, 0x0, 0xE8, 0x3, 0x0, 0x0,
-    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x4, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0,
-    0x0, 0x2, 0x0, 0x0, 0x0, 0x1C, 0x0, 0x0 / .byte 0x20, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x8, 0x0,
-    0x0'
+  result: 'definition and first lines: byte_81228D8:: / .byte 0x0, 0x0, 0x0, 0x0, 0xE8, 0x3, 0x0, 0x0, 0x4, 0x0,
+    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x4, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0,
+    0x0, 0x1C, 0x0, 0x0 / .byte 0x20, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x8, 0x0, 0x0'
 open_questions:
 - What the leading value represents and why it reaches 1000 here.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

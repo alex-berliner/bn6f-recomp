@@ -14,15 +14,14 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: It calls object_getPanelsInColumnIgnoreRowFiltered and, if that finds nothing, object_getPanelsInColumnFiltered.
-    It then draws a random index with GetPositiveSignedRNG and SWI 6 modulo the count, and returns the
-    packed list byte split into low 3 bits and high nibble.
+    It then draws a random index with GetPositiveSignedRNG and SWI 6 modulo the count, and returns the packed list
+    byte split into low 3 bits and high nibble.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'Three CircusMan AI routines reference it: ai_circusManAttackInit and sub_80FEB64 both set up
-    attack state, and ai_circusManLoadAttackParams stores attack data, so it is a CircusMan targeting
-    helper.'
+  detail: 'Three CircusMan AI routines reference it: ai_circusManAttackInit and sub_80FEB64 both set up attack state,
+    and ai_circusManLoadAttackParams stores attack data, so it is a CircusMan targeting helper.'
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF614|ai_circusManPickRandomColumnPanel_80FF614'
@@ -39,6 +38,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f c60545b6
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 signature:
   c: U32Pair sub_80FF614(u8 r2, T1BattleObject *r5)

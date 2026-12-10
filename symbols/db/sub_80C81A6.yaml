@@ -2,8 +2,8 @@ name: sub_80C81A6
 address: '0x080C81A6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnProjectileAtPanel_80C81A6. Spawns a battle projectile (type
-  0x1F) at the given panel, inheriting element, damage counter and alliance/flip from the source object.'
+summary: 'Proposed name: battleObject_spawnProjectileAtPanel_80C81A6. Spawns a battle projectile (type 0x1F) at
+  the given panel, inheriting element, damage counter and alliance/flip from the source object.'
 interface: void battleSpawnProjectile_80C81A6(u8 panelX /* r0 */, u8 panelY /* r1 */, u8 element /* r2 */, struct
   BattleObject* spawned /* r5 out */, struct BattleObject* source /* r5 in */, u32 damageCounter /* r6 */);  clobbers
   r0,r2,r3,lr; preserves r4,r6,r7; NZCV clobbered; r1 returns 0x10 on success else original r0
@@ -51,8 +51,8 @@ evidence:
   reproduce: grep -l '^080c81a6 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FD6A6 is a battle AI attack step machine that launches a hit at the panel in front of
-    the object, which matches spawning a projectile at a panel from a source object.
+  detail: sub_80FD6A6 is a battle AI attack step machine that launches a hit at the panel in front of the object,
+    which matches spawning a projectile at a panel from a source object.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C81A6|battleObject_spawnProjectileAtPanel_80C81A6'
@@ -60,9 +60,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls object_spawnType3 with spawn type 0x1F, then on success writes panel X, panel
-    Y, element and damage counter into the new object, copies the AllianceAndDirectionFlip halfword from
-    the source, and sets flag bit 0x10.
+  detail: The function calls object_spawnType3 with spawn type 0x1F, then on success writes panel X, panel Y, element
+    and damage counter into the new object, copies the AllianceAndDirectionFlip halfword from the source, and sets
+    flag bit 0x10.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 changes:
@@ -73,6 +73,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:

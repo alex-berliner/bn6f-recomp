@@ -2,29 +2,33 @@ name: byte_8157180
 address: '0x08157180'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteRecordBytesA_8157180. 12-byte record of raw bytes with 0x3C as the second
-  byte and 0x0F as the last, placed between the word records of the same table.'
+summary: 'Proposed name: spriteRecordBytesA_8157180. 12-byte record of raw bytes with 0x3C as the second byte and
+  0x0F as the last, placed between the word records of the same table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label between two word records, and dword_81B8FAC uses it after a 0x800001
-    header, so it is one entry of the same table.
+  detail: byte_8155E8D lists this label between two word records, and dword_81B8FAC uses it after a 0x800001 header,
+    so it is one entry of the same table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157180|spriteRecordBytesA_8157180' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8FAC; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157180|spriteRecordBytesA_8157180' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8FAC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are 0x0C, 0x3C, then zeros, then 0x0F and 0x00. This is a different layout from the
-    word records, so it is likely a packed variant of the same record kind.
+  detail: The bytes are 0x0C, 0x3C, then zeros, then 0x0F and 0x00. This is a different layout from the word records,
+    so it is likely a packed variant of the same record kind.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157180|spriteRecordBytesA_8157180)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157180:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / dword_815718C:: / .word 0x3C00 / .word byte_816CD6C'
+  result: 'definition and first lines: byte_8157180:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / dword_815718C:: / .word 0x3C00 / .word byte_816CD6C'
 open_questions:
 - What the 0x0C, 0x3C and 0x0F byte fields mean.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

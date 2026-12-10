@@ -2,8 +2,8 @@ name: sub_80CC9FC
 address: '0x080CC9FC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnLinkedEffect_80CC9FC. Spawn a battle sub-object of type 0x44
-  linked to a parent battle object, inheriting panel coords, element, damage/state, and packed extra vars.'
+summary: 'Proposed name: battleObject_spawnLinkedEffect_80CC9FC. Spawn a battle sub-object of type 0x44 linked to
+  a parent battle object, inheriting panel coords, element, damage/state, and packed extra vars.'
 interface: '// r0..r3 = seeds (panelX, panelY, element, scratch); r5 = parent battle object;
 
   // r6 = damage/stamina damage word to copy; r7 = 4 packed bytes for ExtraVars[0..3];
@@ -67,23 +67,23 @@ evidence:
   reproduce: grep -l '^080cc9fc ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80C82D0 calls this function repeatedly to place ahead-pointing panel effects at successive
-    panels in the object's facing direction, so this function spawns one such linked effect per call.
+  detail: sub_80C82D0 calls this function repeatedly to place ahead-pointing panel effects at successive panels
+    in the object's facing direction, so this function spawns one such linked effect per call.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC9FC|battleObject_spawnLinkedEffect_80CC9FC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC9FC|battleObject_spawnLinkedEffect_80CC9FC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls object_spawnType3 with type 0x44, then copies PanelX, PanelY, Element and damage from
-    the arguments into the new object, and stores the parent in oBattleObject_RelatedObject1Ptr.
+  detail: It calls object_spawnType3 with type 0x44, then copies PanelX, PanelY, Element and damage from the arguments
+    into the new object, and stores the parent in oBattleObject_RelatedObject1Ptr.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It copies the parent's AllianceAndDirectionFlip halfword and unpacks the four bytes of r7 into
-    ExtraVars[0..3]. It also sets bit 0x10 in the new object's header flags.
+  detail: It copies the parent's AllianceAndDirectionFlip halfword and unpacks the four bytes of r7 into ExtraVars[0..3].
+    It also sets bit 0x10 in the new object's header flags.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 changes:
@@ -94,6 +94,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:

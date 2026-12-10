@@ -2,30 +2,33 @@ name: byte_80B07A2
 address: '0x080B07A2'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSettingsEntryData_80B07A2. Per-battle setup block of 17 bytes, pointed
-  to by one row of the battle settings list.'
+summary: 'Proposed name: battleSettingsEntryData_80B07A2. Per-battle setup block of 17 bytes, pointed to by one
+  row of the battle settings list.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battleSettingsList0 points to this block from its row at line 528, so it belongs to one battle
-    setting record.
+  detail: battleSettingsList0 points to this block from its row at line 528, so it belongs to one battle setting
+    record.
   refs:
   - bn6f/data/BattleSettings.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B07A2|battleSettingsEntryData_80B07A2'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B07A2|battleSettingsEntryData_80B07A2' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Uses the same 0x0, 0x22, 0x11 group and 0xF0 pattern as the neighbouring blocks in the same
-    region.
+  detail: Uses the same 0x0, 0x22, 0x11 group and 0xF0 pattern as the neighbouring blocks in the same region.
   refs:
   - bn6f/data/BattleSettings.s
   reproduce: grep -n -A8 -E '^(byte_80B07A2|battleSettingsEntryData_80B07A2)::' bn6f/data/BattleSettings.s
-  result: 'definition and first lines: byte_80B07A2:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x4C, 0x0,
-    0x11, 0x16 / .byte 0x0, 0x11, 0x36, 0x9A, 0x0, 0xF0 / byte_80B07B3:: / .byte 0x0, 0x22, 0x0, 0x0,
-    0x11, 0x24, 0xE, 0x0, 0x11, 0x15,'
+  result: 'definition and first lines: byte_80B07A2:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x4C, 0x0, 0x11,
+    0x16 / .byte 0x0, 0x11, 0x36, 0x9A, 0x0, 0xF0 / byte_80B07B3:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0xE,
+    0x0, 0x11, 0x15,'
 open_questions:
 - The game meaning of the parameter bytes is not known from this context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

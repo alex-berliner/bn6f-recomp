@@ -2,18 +2,18 @@ name: start_dead_8000268
 address: '0x08000268'
 kind: function
 status: hypothesis
-summary: Small return trampoline that calls start_clearIrqEnableBits with the incoming r0 value and then
-  returns to its caller.
+summary: Small return trampoline that calls start_clearIrqEnableBits with the incoming r0 value and then returns
+  to its caller.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function has the same shape as start_dead_800025C but calls start_clearIrqEnableBits through
-    the literal at off_8000278. Its r0 value is passed through. The callee is described as clearing selected
-    interrupt sources in the IE register while keeping interrupts globally disabled out of the picture.
+  detail: The function has the same shape as start_dead_800025C but calls start_clearIrqEnableBits through the literal
+    at off_8000278. Its r0 value is passed through. The callee is described as clearing selected interrupt sources
+    in the IE register while keeping interrupts globally disabled out of the picture.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The literal pool just before off_8000278 holds the irq_enableBits address. That entry belongs
-    to the previous function, so it is layout only and this function does not call irq_enableBits.
+  detail: The literal pool just before off_8000278 holds the irq_enableBits address. That entry belongs to the previous
+    function, so it is layout only and this function does not call irq_enableBits.
 - method: caller-analysis
   date: '2026-12-09'
   detail: No callers or referrers are listed. The start_dead prefix suggests the function is unused.
@@ -23,3 +23,8 @@ open_questions:
 - Which interrupt sources callers would clear through r0, and whether any code uses this wrapper at all.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

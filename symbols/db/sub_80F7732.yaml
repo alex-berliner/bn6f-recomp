@@ -2,8 +2,8 @@ name: sub_80F7732
 address: '0x080F7732'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_spoutmanReadTierTableByte_80F7732. Zero-argument thunk that invokes sub_800FE28
-  with a fixed 4-byte parameter block (0x1212181E) and the caller''s r5, returning the callee''s r0.'
+summary: 'Proposed name: ai_spoutmanReadTierTableByte_80F7732. Zero-argument thunk that invokes sub_800FE28 with
+  a fixed 4-byte parameter block (0x1212181E) and the caller''s r5, returning the callee''s r0.'
 interface: u32 sub_80F7732(u32 r5 /* passed through to sub_800FE28 */)
 details: 'Tail-less wrapper: pushes lr, loads r0 with the address of the constant dword_80F7740
 
@@ -60,23 +60,23 @@ evidence:
   reproduce: grep -l '^080f7732 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is ai_spoutmanInitAttack, which records the AI tier at the start of SpoutMan's
-    attack. This wrapper sits on the path that supplies that tier.
+  detail: The only caller is ai_spoutmanInitAttack, which records the AI tier at the start of SpoutMan's attack.
+    This wrapper sits on the path that supplies that tier.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7732|ai_spoutmanReadTierTableByte_80F7732'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7732|ai_spoutmanReadTierTableByte_80F7732' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The wrapper loads a fixed dword (0x1212181E) and calls sub_800FE28 with the caller's r5 passed
-    through, returning only the callee's r0.
+  detail: The wrapper loads a fixed dword (0x1212181E) and calls sub_800FE28 with the caller's r5 passed through,
+    returning only the callee's r0.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_800FE28 has a proposed name indicating it reads one byte from the AI difficulty tier table,
-    indexed by the caller's index value.
+  detail: sub_800FE28 has a proposed name indicating it reads one byte from the AI difficulty tier table, indexed
+    by the caller's index value.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -87,6 +87,10 @@ changes:
 - date: '2026-10-20'
   what: doc comment (symdb block) at the definition
   where: bn6f d0391176
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

@@ -2,23 +2,27 @@ name: object_breakPanelLoud
 address: '0x0800CB44'
 kind: function
 status: hypothesis
-summary: Breaks a cracked battle panel with a loud crumble, setting its state to a broken type and playing
-  sound 0xDA, and returns 1; returns 0 if the panel is missing or not flagged with bit 0x10.
+summary: Breaks a cracked battle panel with a loud crumble, setting its state to a broken type and playing sound
+  0xDA, and returns 1; returns 0 if the panel is missing or not flagged with bit 0x10.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It gets the panel data pointer, requires flag bit 0x10 to be set, and then either sets Type
-    and Animation to 1 or, when a mask in 0xF880080 is set, sets them to 3 and sets bit 0x40. Both branches
-    call PlaySoundEffect with 0xDA and return 1.
+  detail: It gets the panel data pointer, requires flag bit 0x10 to be set, and then either sets Type and Animation
+    to 1 or, when a mask in 0xF880080 is set, sets them to 3 and sets bit 0x40. Both branches call PlaySoundEffect
+    with 0xDA and return 1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller object_breakPanelAttackStep is a one-shot battle attack step that crumbles its panel.
-    That fits this routine being the panel-breaking action, though the caller's own notes only describe
-    it loosely.
+  detail: The caller object_breakPanelAttackStep is a one-shot battle attack step that crumbles its panel. That
+    fits this routine being the panel-breaking action, though the caller's own notes only describe it loosely.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_breakPanelLoud' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
 open_questions:
-- The meanings of flag bits 0x10, 0x40 and the 0xF880080 mask, and of Type values 1 and 3, are not known
-  from this context. The name 'Loud' is inferred from the sound effect call.
+- The meanings of flag bits 0x10, 0x40 and the 0xF880080 mask, and of Type values 1 and 3, are not known from this
+  context. The name 'Loud' is inferred from the sound effect call.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: sub_8120618
 address: '0x08120618'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_decodePanelTiles_8120618. Converts a range of 0x20-byte battle-grid panel
-  entries into packed BCD tilemap words for display.'
+summary: 'Proposed name: battle_decodePanelTiles_8120618. Converts a range of 0x20-byte battle-grid panel entries
+  into packed BCD tilemap words for display.'
 interface: void battle_decodePanelTiles_8120618(u32 firstIndex /*r0*/, u32 tableBase /*r1*/, u32 dst /*r2*/, u32
   tileSrcBase /*r3*/, u32 count /*r5*/); // clobbers r0-r3, nzcv; preserves r4-r7
 details: 'Iterates `count` panels starting at `firstIndex` in the 0x20-byte-stride table at `tableBase`. For each
@@ -52,18 +52,18 @@ evidence:
   reproduce: grep -l '^08120618 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are battle_renderChipPackScreenTilemap and battleObject_drawFolderEditScreenGfx_8134310,
-    which both render tilemap sections, and menuCopyBackgroundTiles_804A7C0, which copies background tiles.
+  detail: Its callers are battle_renderChipPackScreenTilemap and battleObject_drawFolderEditScreenGfx_8134310, which
+    both render tilemap sections, and menuCopyBackgroundTiles_804A7C0, which copies background tiles.
   refs:
   - cport/src/game/asm32_811CAEC.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8120618|battle_decodePanelTiles_8120618'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8120618|battle_decodePanelTiles_8120618' bn6f | grep
+    -v '// symdb:'
   result: '6 lines in 4 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/asm/asm34.s, bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loops over 0x20-byte entries, skips inactive panels by checking bits 7 and up of the flag
-    at +0x1C, clamps the value at +0x14 to 99, and divides by 10 with SVC 6 to get tens and ones tile
-    offsets. It writes two packed words per entry.
+  detail: It loops over 0x20-byte entries, skips inactive panels by checking bits 7 and up of the flag at +0x1C,
+    clamps the value at +0x14 to 99, and divides by 10 with SVC 6 to get tens and ones tile offsets. It writes two
+    packed words per entry.
   refs:
   - cport/src/game/asm32_811CAEC.c
 changes:
@@ -74,6 +74,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_811CAEC.c
 coverage:

@@ -2,29 +2,32 @@ name: byte_8090BE0
 address: '0x08090BE0'
 kind: data
 status: probable
-summary: 'Proposed name: cutsceneCamPosScriptTownB_8090BE0. Camera script that sets a second fixed camera
-  position for a later cutscene in the same sequence.'
+summary: 'Proposed name: cutsceneCamPosScriptTownB_8090BE0. Camera script that sets a second fixed camera position
+  for a later cutscene in the same sequence.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_8090C04 runs it as a camera script after pausing, playing the pet effect and
-    spawning NPCs from a list.
+  detail: cutscenescript_8090C04 runs it as a camera script after pausing, playing the pet effect and spawning NPCs
+    from a list.
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8090BE0|cutsceneCamPosScriptTownB_8090BE0'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_8090C04; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8090BE0|cutsceneCamPosScriptTownB_8090BE0' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_8090C04; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The script holds one ccs_set_camera_pos with different fixed coordinates and a third value,
-    then ccs_end.
+  detail: The script holds one ccs_set_camera_pos with different fixed coordinates and a third value, then ccs_end.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^(byte_8090BE0|cutsceneCamPosScriptTownB_8090BE0)::' bn6f/data/dat25.s
-  result: 'definition and first lines: byte_8090BE0:: / ccs_set_camera_pos hword1=0xFAE0 hword3=0xF940
-    hword5=0x0800 / ccs_end /  / byte_8090BE8::'
+  result: 'definition and first lines: byte_8090BE0:: / ccs_set_camera_pos hword1=0xFAE0 hword3=0xF940 hword5=0x0800
+    / ccs_end /  / byte_8090BE8::'
 open_questions:
 - The scene it frames is not described in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

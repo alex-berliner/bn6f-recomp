@@ -2,28 +2,33 @@ name: byte_818E905
 address: '0x0818E904'
 kind: data
 status: hypothesis
-summary: 'Proposed name: songTitleTrackRepeat_818E905. Music track for the song title screen, about 99
-  bytes, which loops on itself and calls the short phrase at byte_818E8FD.'
+summary: 'Proposed name: songTitleTrackRepeat_818E905. Music track for the song title screen, about 99 bytes, which
+  loops on itself and calls the short phrase at byte_818E8FD.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The track contains a word pointing to byte_818E905 (a self loop) and a word pointing to byte_818E8FD
-    (a sub-phrase call).
+  detail: The track contains a word pointing to byte_818E905 (a self loop) and a word pointing to byte_818E8FD (a
+    sub-phrase call).
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_818E905|songTitleTrackRepeat_818E905)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_818E905:: / .byte 0x8C, 0xBF, 0x7F, 0xFF, 0x37, 0x74, 0xAC,
-    0xB4, 0x8C / .byte 0xBF, 0x0, 0xFF, 0x35, 0xAC, 0xB3 / .word byte_818E905 / .byte 0x8C, 0xBD, 0x1B,
-    0xAC, 0xB0, 0x86, 0xBF, 0x40, 0x86'
+  result: 'definition and first lines: byte_818E905:: / .byte 0x8C, 0xBF, 0x7F, 0xFF, 0x37, 0x74, 0xAC, 0xB4, 0x8C
+    / .byte 0xBF, 0x0, 0xFF, 0x35, 0xAC, 0xB3 / .word byte_818E905 / .byte 0x8C, 0xBD, 0x1B, 0xAC, 0xB0, 0x86, 0xBF,
+    0x40, 0x86'
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of byte_818E905 in byte_818E905.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818E905|songTitleTrackRepeat_818E905'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818E905|songTitleTrackRepeat_818E905' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_818E905; line 1 is the definition'
 open_questions:
 - The name reflects the loop pattern only. Its position in the title screen song is not confirmed.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

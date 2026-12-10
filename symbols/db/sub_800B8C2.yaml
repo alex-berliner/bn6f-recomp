@@ -2,8 +2,8 @@ name: sub_800B8C2
 address: '0x0800B8C2'
 kind: function
 status: hypothesis
-summary: 'Proposed name: entryTable_isSlotIdMatch_800B8C2. Looks up some per-slot/state structure for
-  the given index and returns whether its first byte equals that index.'
+summary: 'Proposed name: entryTable_isSlotIdMatch_800B8C2. Looks up some per-slot/state structure for the given
+  index and returns whether its first byte equals that index.'
 interface: 'int sub_800B8C2(u32 slot); // in: r0=slot/index; out: r0=1 if *ptr==slot else 0, r2=slot (copy of the
   argument); clobbers r1, flags'
 details: 'Saves r0 on the stack, calls sub_800BF5C(r0) (which returns a pointer in r0),
@@ -63,19 +63,18 @@ evidence:
   reproduce: grep -l '^0800b8c2 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls byte_203CF00_getEntryPtr_800BF5C with the slot, loads the byte at offset
-    0 of the returned pointer, and returns 1 only if it equals the original slot argument.
+  detail: The function calls byte_203CF00_getEntryPtr_800BF5C with the slot, loads the byte at offset 0 of the returned
+    pointer, and returns 1 only if it equals the original slot argument.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callers object_drawChipName, battle_chipUseStep and battleObject_stepSnakeArm_800BA8A all
-    handle chip use or battle object state, so the check probably asks whether a slot currently owns a
-    chip or action.
+  detail: The callers object_drawChipName, battle_chipUseStep and battleObject_stepSnakeArm_800BA8A all handle chip
+    use or battle object state, so the check probably asks whether a slot currently owns a chip or action.
   refs:
   - cport/src/game/object.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B8C2|entryTable_isSlotIdMatch_800B8C2'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B8C2|entryTable_isSlotIdMatch_800B8C2' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/object.s'
 changes:
 - date: '2026-10-08'
@@ -87,9 +86,14 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_4.c to cport/src/game/object.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_4.c to cport/src/game/object.c by tools/layout.py (the regroup of
+    the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/object.c
 coverage:
 - chips

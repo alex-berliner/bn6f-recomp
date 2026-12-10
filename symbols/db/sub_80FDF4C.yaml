@@ -2,8 +2,8 @@ name: sub_80FDF4C
 address: '0x080FDF4C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_lookupDifficultyTierEntry_80FDF4C. One-line thunk that hands the address of
-  a static work area (dword_80FDF5C) to sub_800FE28 and returns its results.'
+summary: 'Proposed name: ai_lookupDifficultyTierEntry_80FDF4C. One-line thunk that hands the address of a static
+  work area (dword_80FDF5C) to sub_800FE28 and returns its results.'
 interface: void sub_80FDF4C(void) -> returns r0 and r2 set by sub_800FE28; r5 is also live on entry and presumably
   consumed by the callee; flags clobbered
 details: 'The function is a bare wrapper: it pushes lr, loads the fixed address
@@ -55,18 +55,18 @@ evidence:
   reproduce: grep -l '^080fdf4c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function only loads the address of dword_80FDF5C into r0, calls sub_800FE28, and returns.
-    It adds no logic of its own.
+  detail: The function only loads the address of dword_80FDF5C into r0, calls sub_800FE28, and returns. It adds
+    no logic of its own.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from sub_80FDE04, a DiveMan AI step that checks a state byte and rolls for an attack.
-    Its callee sub_800FE28 is described as a difficulty tier table lookup.
+  detail: It is called from sub_80FDE04, a DiveMan AI step that checks a state byte and rolls for an attack. Its
+    callee sub_800FE28 is described as a difficulty tier table lookup.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDF4C|ai_lookupDifficultyTierEntry_80FDF4C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDF4C|ai_lookupDifficultyTierEntry_80FDF4C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-09'
@@ -78,9 +78,14 @@ changes:
   where: bn6f 220cf4fd
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_9.c to cport/src/game/asm31_80EBE00.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_9.c to cport/src/game/asm31_80EBE00.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battle

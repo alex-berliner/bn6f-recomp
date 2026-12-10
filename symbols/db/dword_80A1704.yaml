@@ -2,28 +2,33 @@ name: dword_80A1704
 address: '0x080A1704'
 kind: data
 status: hypothesis
-summary: 'Proposed name: overlayObjectDescriptor_80A1704. Second overlay object header record: ID word
-  0x162C0001 followed by pointers to two 12-byte parameter blocks and a zero terminator.'
+summary: 'Proposed name: overlayObjectDescriptor_80A1704. Second overlay object header record: ID word 0x162C0001
+  followed by pointers to two 12-byte parameter blocks and a zero terminator.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The layout matches dword_80A16DC (ID word, two block pointers, 0 terminator). Only the ID changes,
-    from 0x162A0001 to 0x162C0001.
+  detail: The layout matches dword_80A16DC (ID word, two block pointers, 0 terminator). Only the ID changes, from
+    0x162A0001 to 0x162C0001.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(dword_80A1704|overlayObjectDescriptor_80A1704)::' bn6f/data/dat28.s
-  result: 'definition and first lines: dword_80A1704:: / .word 0x162C0001 / .word byte_80A1714 / .word
-    byte_80A1720 / .word 0x0'
+  result: 'definition and first lines: dword_80A1704:: / .word 0x162C0001 / .word byte_80A1714 / .word byte_80A1720
+    / .word 0x0'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80A1540 lists dword_80A1704 next to dword_80A16DC and dword_80A1778, so it is one more entry
-    of the same table.
+  detail: off_80A1540 lists dword_80A1704 next to dword_80A16DC and dword_80A1778, so it is one more entry of the
+    same table.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A1704|overlayObjectDescriptor_80A1704'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A1704|overlayObjectDescriptor_80A1704' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from off_80A1540; line 1 is the definition'
 open_questions:
 - What the ID words signify and how the game selects between entries.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

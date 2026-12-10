@@ -2,30 +2,33 @@ name: byte_8157E4C
 address: '0x08157E4C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: objectSpriteDescriptorC_8157E4C. Third 24-byte sprite descriptor record in the
-  same group, identical in layout to objectSpriteDescriptorB.'
+summary: 'Proposed name: objectSpriteDescriptorC_8157E4C. Third 24-byte sprite descriptor record in the same group,
+  identical in layout to objectSpriteDescriptorB.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81565A5 lists this record last in the group, after byte_8157E34. dword_81BC31C uses it
-    as the first pointer after a 0x800002 header, the same pattern as the other two tables.
+  detail: byte_81565A5 lists this record last in the group, after byte_8157E34. dword_81BC31C uses it as the first
+    pointer after a 0x800002 header, the same pattern as the other two tables.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157E4C|objectSpriteDescriptorC_8157E4C'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565A5, dword_81BC31C; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157E4C|objectSpriteDescriptorC_8157E4C' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565A5, dword_81BC31C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record is byte-for-byte the same layout as byte_8157E34, with a pointer to byte_817980C
-    and the 0xFF00FF value, so it is probably a second variant of the same descriptor.
+  detail: The record is byte-for-byte the same layout as byte_8157E34, with a pointer to byte_817980C and the 0xFF00FF
+    value, so it is probably a second variant of the same descriptor.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157E4C|objectSpriteDescriptorC_8157E4C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157E4C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / .byte 0x0, 0x0 / .word byte_817980C / .word 0xFF00FF'
+  result: 'definition and first lines: byte_8157E4C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / .byte 0x0, 0x0 / .word byte_817980C / .word 0xFF00FF'
 open_questions:
-- Why two identical records exist (one per table) and how the game chooses between them is not shown in
-  the context.
+- Why two identical records exist (one per table) and how the game chooses between them is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

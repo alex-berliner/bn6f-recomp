@@ -2,30 +2,33 @@ name: byte_8157F84
 address: '0x08157F84'
 kind: data
 status: hypothesis
-summary: 'Proposed name: animFrameTimingRecord_8157F84. Small 12-byte record with timing-style values
-  (0x3C, 0xF) that a table of pointer pairs points to.'
+summary: 'Proposed name: animFrameTimingRecord_8157F84. Small 12-byte record with timing-style values (0x3C, 0xF)
+  that a table of pointer pairs points to.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81565F5 lists this label as the third word of a four-word group next to other dat37 records,
-    and dword_81BC7CC uses it as the second pointer after a 0x800001 header word, a pattern that suggests
-    a list entry.
+  detail: byte_81565F5 lists this label as the third word of a four-word group next to other dat37 records, and
+    dword_81BC7CC uses it as the second pointer after a 0x800001 header word, a pattern that suggests a list entry.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157F84|animFrameTimingRecord_8157F84'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565F5, dword_81BC7CC; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157F84|animFrameTimingRecord_8157F84' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565F5, dword_81BC7CC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12 bytes hold 0x3C and 0xF values next to small counters, which fits frame or timing parameters
-    rather than pixel data.
+  detail: The 12 bytes hold 0x3C and 0xF values next to small counters, which fits frame or timing parameters rather
+    than pixel data.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157F84|animFrameTimingRecord_8157F84)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157F84:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / byte_8157F90:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8157F9C::'
+  result: 'definition and first lines: byte_8157F84:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / byte_8157F90:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8157F9C::'
 open_questions:
 - Exact field meanings and whether 0x3C is a duration or a coordinate.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

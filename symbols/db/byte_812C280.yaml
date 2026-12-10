@@ -2,8 +2,8 @@ name: byte_812C280
 address: '0x0812C280'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEStructRecordTableB_812C280. Record table of eStruct id, slot and parameter
-  values, read by the table pair spawner.'
+summary: 'Proposed name: battleEStructRecordTableB_812C280. Record table of eStruct id, slot and parameter values,
+  read by the table pair spawner.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,11 +11,16 @@ evidence:
     so it is one of the two hardcoded record tables.
   refs:
   - bn6f/data/dat33.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812C280|battleEStructRecordTableB_812C280'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812C280|battleEStructRecordTableB_812C280' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s; referenced from battle_spawnEStructsFromTablePair;
     line 1 is the definition'
 open_questions:
 - Which eStruct id 0x1E is and why this table is paired with byte_812C278.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

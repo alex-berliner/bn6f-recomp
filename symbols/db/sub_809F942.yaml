@@ -2,9 +2,9 @@ name: sub_809F942
 address: '0x0809F942'
 kind: function
 status: confirmed
-summary: 'Proposed name: npc_checkProximityDiamond_809F942. Scans the NPC proximity list for the first
-  NPC inside the player''s asymmetric collision diamond (same Z-plane, diamond bounds on dx−dy and dx+dy)
-  and stores its pointer as the current interaction target; short-circuits when event 0x1708 is set.'
+summary: 'Proposed name: npc_checkProximityDiamond_809F942. Scans the NPC proximity list for the first NPC inside
+  the player''s asymmetric collision diamond (same Z-plane, diamond bounds on dx−dy and dx+dy) and stores its pointer
+  as the current interaction target; short-circuits when event 0x1708 is set.'
 interface: 'npc_checkProximityDiamond_809F942(toolkit: u32 /* r10 */) -> r3; outputs r4, r6 (preserved); clobbers
   r0-r2, r5, r7, flags; returns 0 when no NPC is in range'
 details: 'Resolves the overworld player object via toolkit→gameState→player. Reads a proximity-NPC count from byte_2000210[0]
@@ -52,9 +52,9 @@ evidence:
   reproduce: grep -l '^0809f942 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop walks the NPC pointer list at byte_2000210+0x10, skips NPCs whose z-plane at +0x2C
-    differs from the player's at +0x24, and tests dx-dy and dx+dy against fixed bounds (0x24 and -0x38
-    for the difference, 0x1C for the sum). A hit is stored at byte_2000210+8.
+  detail: The loop walks the NPC pointer list at byte_2000210+0x10, skips NPCs whose z-plane at +0x2C differs from
+    the player's at +0x24, and tests dx-dy and dx+dy against fixed bounds (0x24 and -0x38 for the difference, 0x1C
+    for the sum). A hit is stored at byte_2000210+8.
   refs:
   - cport/src/game/npc.c
 - method: assembly-reading
@@ -65,12 +65,12 @@ evidence:
   - cport/src/game/npc.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The per-frame overworld tick gamestate_OnMapUpdate_8005268 is the only caller, which fits a
-    routine that resolves interactions each frame.
+  detail: The per-frame overworld tick gamestate_OnMapUpdate_8005268 is the only caller, which fits a routine that
+    resolves interactions each frame.
   refs:
   - cport/src/game/npc.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809F942|npc_checkProximityDiamond_809F942'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809F942|npc_checkProximityDiamond_809F942' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/npc.s'
 changes:
 - date: '2026-10-12'
@@ -80,6 +80,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/npc.c
 coverage:

@@ -2,9 +2,9 @@ name: sub_803C0BE
 address: '0x0803C0BE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_reclaimFreeListTail_803C0BE. Walks a 2-byte-per-entry list to its first
-  0xE6 terminator and, if that terminator lies past the used range, rewrites trailing free slots (0x00
-  or 0xE5 entries) into 0xE5 0xE5 pairs.'
+summary: 'Proposed name: chatbox_reclaimFreeListTail_803C0BE. Walks a 2-byte-per-entry list to its first 0xE6 terminator
+  and, if that terminator lies past the used range, rewrites trailing free slots (0x00 or 0xE5 entries) into 0xE5
+  0xE5 pairs.'
 interface: "void sub_803C0BE(u32 countOffset /*r0*/, u32 listOffset /*r1*/,\n                 struct* base /*r5*/,\
   \ ...);\n/* out: r1 = address of the last 0xE5/0xE5 slot written (or original listOffset\n   if nothing was written);\
   \ r3 = base + listOffset;\n   flags NZ/C/V set from terminator/entry byte compares; r4-r7 preserved. */\n"
@@ -54,23 +54,23 @@ evidence:
   reproduce: grep -l '^0803c0be ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_stackPop pops an entry, frees it with 0x00 0xE5, and then calls this function to compact
-    trailing free slots, which matches the reclaim behaviour.
+  detail: chatbox_stackPop pops an entry, frees it with 0x00 0xE5, and then calls this function to compact trailing
+    free slots, which matches the reclaim behaviour.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C0BE|chatbox_reclaimFreeListTail_803C0BE'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C0BE|chatbox_reclaimFreeListTail_803C0BE' bn6f
+    | grep -v '// symdb:'
   result: '12 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_initStateAndModule and battle_setupBegin call it while repairing list state before setup,
-    so the function acts as a shared list cleanup step.
+  detail: battle_initStateAndModule and battle_setupBegin call it while repairing list state before setup, so the
+    function acts as a shared list cleanup step.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It scans a 2-byte entry list to the 0xE6 terminator, then walks backward writing 0xE5 0xE5 over
-    0x00 or 0xE5 entries until it meets an occupied slot or the count limit.
+  detail: It scans a 2-byte entry list to the 0xE6 terminator, then walks backward writing 0xE5 0xE5 over 0x00 or
+    0xE5 entries until it meets an occupied slot or the count limit.
   refs:
   - cport/src/game/asm03_1_1.c
 changes:
@@ -81,6 +81,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:

@@ -2,9 +2,9 @@ name: sub_8119C94
 address: '0x08119C94'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_petNaviGetOffsetPair_8119C94. Returns a per-navi (x, y) offset pair from
-  a lookup table, selected by the navi currently equipped in the PET (navi 0 additionally switches entry
-  sets based on its stats byte 0x17 and EVENT_163).'
+summary: 'Proposed name: battle_petNaviGetOffsetPair_8119C94. Returns a per-navi (x, y) offset pair from a lookup
+  table, selected by the navi currently equipped in the PET (navi 0 additionally switches entry sets based on its
+  stats byte 0x17 and EVENT_163).'
 interface: int sub_8119C94(void); returns r0 = x (s16), r1 = y (s16); reads r10/lr context via GetCurPETNavi
 details: 'Calls GetCurPETNavi to get the navi id currently equipped in the PET. If the id is non-zero, the table
   entry index is 0xB + navi_id, so entries 0xB.. onward are one-per-navi offsets. If the id is 0, the function instead
@@ -56,24 +56,23 @@ evidence:
   reproduce: grep -l '^08119c94 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_petNaviDisplayInit_8126B6C sets up the PET Navi display scene, which needs a per-navi
-    position offset. This function is one of its callees and supplies that offset pair.
+  detail: battle_petNaviDisplayInit_8126B6C sets up the PET Navi display scene, which needs a per-navi position
+    offset. This function is one of its callees and supplies that offset pair.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119C94|battle_petNaviGetOffsetPair_8119C94'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119C94|battle_petNaviGetOffsetPair_8119C94' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls GetCurPETNavi, and if the id is non-zero it indexes the table at 0xB + id. The (x,
-    y) halfword pair is read from table entry index times 4 and the entry after it. The result is returned
-    in r0 and r1.
+  detail: It calls GetCurPETNavi, and if the id is non-zero it indexes the table at 0xB + id. The (x, y) halfword
+    pair is read from table entry index times 4 and the entry after it. The result is returned in r0 and r1.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the equipped id is zero, it uses the navi stats byte at field 0x17 and adds 0x17 when EVENT_163
-    is set. This is a variant selection for navi 0.
+  detail: When the equipped id is zero, it uses the navi stats byte at field 0x17 and adds 0x17 when EVENT_163 is
+    set. This is a variant selection for navi 0.
   refs:
   - cport/src/game/asm32_8119438.c
 changes:
@@ -84,6 +83,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:

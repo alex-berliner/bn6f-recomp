@@ -2,8 +2,8 @@ name: byte_808E181
 address: '0x0808E180'
 kind: data
 status: hypothesis
-summary: 'Proposed name: cutsceneSetEventA23Script_808E181. Cutscene body that sets EVENT_A23 and gamestate
-  byte 0x45 only if EVENT_A1C, A1E, A20 and A22 are all set. Otherwise it jumps past those writes.'
+summary: 'Proposed name: cutsceneSetEventA23Script_808E181. Cutscene body that sets EVENT_A23 and gamestate byte
+  0x45 only if EVENT_A1C, A1E, A20 and A22 are all set. Otherwise it jumps past those writes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,21 +11,24 @@ evidence:
     for this scene.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808E181|cutsceneSetEventA23Script_808E181'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808E1DC; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808E181|cutsceneSetEventA23Script_808E181' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808E1DC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Four flag checks each jump to cutscenescript_808E1B2 when a flag is clear, and the final writes
-    set gamestate 0x45 and EVENT_A23 once all four pass.
+  detail: Four flag checks each jump to cutscenescript_808E1B2 when a flag is clear, and the final writes set gamestate
+    0x45 and EVENT_A23 once all four pass.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^(byte_808E181|cutsceneSetEventA23Script_808E181)::' bn6f/data/dat24.s
-  result: 'definition and first lines: byte_808E181:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
-    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_jump_if_flag_clear byte1=0xFF event16_2=EVENT_A1C
-    destina'
+  result: 'definition and first lines: byte_808E181:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
+    byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_jump_if_flag_clear byte1=0xFF event16_2=EVENT_A1C destina'
 open_questions:
 - The meaning of gamestate byte 0x45 and of the event flags is not shown in this context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,30 +2,32 @@ name: byte_8097B1E
 address: '0x08097B1E'
 kind: data
 status: probable
-summary: 'Proposed name: cutsceneVar4BranchPlayerMove_8097B1E. Cutscene branch taken when script variable
-  4 equals 1, which moves the player to a set offset and then joins the common ending.'
+summary: 'Proposed name: cutsceneVar4BranchPlayerMove_8097B1E. Cutscene branch taken when script variable 4 equals
+  1, which moves the player to a set offset and then joins the common ending.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_8097AE8 jumps here with cs_jump_if_var_equal on byte1=0x04 and byte2=0x01, which
-    selects this branch.
+  detail: cutscenescript_8097AE8 jumps here with cs_jump_if_var_equal on byte1=0x04 and byte2=0x01, which selects
+    this branch.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8097B1E|cutsceneVar4BranchPlayerMove_8097B1E'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8097AE8; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8097B1E|cutsceneVar4BranchPlayerMove_8097B1E' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8097AE8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The body is a cs_ow_player_coord_special that sets the player coordinates and then a cs_jump
-    to cutscenescript_8097B37.
+  detail: The body is a cs_ow_player_coord_special that sets the player coordinates and then a cs_jump to cutscenescript_8097B37.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^(byte_8097B1E|cutsceneVar4BranchPlayerMove_8097B1E)::' bn6f/data/dat27.s
-  result: 'definition and first lines: byte_8097B1E:: / cs_ow_player_coord_special byte1=0x04 byte2=0xFF
-    byte3=0x01  / cs_jump destination1=cutscenescript_8097B37 /  / cutscenescript_8097B2D:'
+  result: 'definition and first lines: byte_8097B1E:: / cs_ow_player_coord_special byte1=0x04 byte2=0xFF byte3=0x01  /
+    cs_jump destination1=cutscenescript_8097B37 /  / cutscenescript_8097B2D:'
 open_questions:
-- The meaning of the special player coordinate opcode arguments and the overall scene are not clear from
-  the context.
+- The meaning of the special player coordinate opcode arguments and the overall scene are not clear from the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

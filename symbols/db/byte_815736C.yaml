@@ -2,30 +2,33 @@ name: byte_815736C
 address: '0x0815736C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEffectParamBlock_815736C. small 24-byte parameter record for a battle effect,
-  one of a run of five records in one table'
+summary: 'Proposed name: battleEffectParamBlock_815736C. small 24-byte parameter record for a battle effect, one
+  of a run of five records in one table'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label as the third of five consecutive word references, and dword_81B95CC
-    pairs it with a 0x800001 header and a neighbouring block.
+  detail: byte_8155E8D lists this label as the third of five consecutive word references, and dword_81B95CC pairs
+    it with a 0x800001 header and a neighbouring block.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815736C|battleEffectParamBlock_815736C'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B95CC; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815736C|battleEffectParamBlock_815736C' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B95CC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are small 0x3C-tagged fields with a few zero and count-like values, which suggests
-    a packed parameter record rather than graphics or code.
+  detail: The bytes are small 0x3C-tagged fields with a few zero and count-like values, which suggests a packed
+    parameter record rather than graphics or code.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815736C|battleEffectParamBlock_815736C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815736C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x2, 0x0 / .byte 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0 / dword_8157384:: / .word 0x3C0B'
+  result: 'definition and first lines: byte_815736C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x2,
+    0x0 / .byte 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0 / dword_8157384:: / .word 0x3C0B'
 open_questions:
-- What the individual fields control, and what the 0x800001 header in dword_81B95CC means, is not shown
-  in the context.
+- What the individual fields control, and what the 0x800001 header in dword_81B95CC means, is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

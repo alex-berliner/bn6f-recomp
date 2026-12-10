@@ -2,29 +2,34 @@ name: byte_80B41A3
 address: '0x080B41A2'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleObjectScript_80B41A3. Short 0xF0-terminated byte script, probably the object
-  or sprite setup for one entry of a second table.'
+summary: 'Proposed name: battleObjectScript_80B41A3. Short 0xF0-terminated byte script, probably the object or sprite
+  setup for one entry of a second table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced by a .word pointer inside byte_80B3DCC (line 1757), in a record with the same field
-    layout as the other entries in that section.
+  detail: Referenced by a .word pointer inside byte_80B3DCC (line 1757), in a record with the same field layout
+    as the other entries in that section.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B41A3|battleObjectScript_80B41A3' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B41A3|battleObjectScript_80B41A3' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B3DCC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Starts with 0x22, has 0x11 groups and ends with 0xF0, the same bytecode-like pattern as the
-    scripts in the first section.
+  detail: Starts with 0x22, has 0x11 groups and ends with 0xF0, the same bytecode-like pattern as the scripts in
+    the first section.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B41A3|battleObjectScript_80B41A3)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B41A3:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x7F, 0x0,
-    0x11, 0x34 / .byte 0x0, 0x11, 0x26, 0x67, 0x0, 0xF0 / byte_80B41B4:: / .byte 0x0, 0x22, 0x0, 0x0,
-    0x11, 0x24, 0x67, 0x0, 0x11, 0x15'
+  result: 'definition and first lines: byte_80B41A3:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x7F, 0x0, 0x11,
+    0x34 / .byte 0x0, 0x11, 0x26, 0x67, 0x0, 0xF0 / byte_80B41B4:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x67,
+    0x0, 0x11, 0x15'
 open_questions:
 - The reader of this script is not in the context, so the game-level purpose is unconfirmed.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

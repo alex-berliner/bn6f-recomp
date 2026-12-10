@@ -2,21 +2,21 @@ name: sub_80CE7C4
 address: '0x080CE7C4'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_stepXVelocityOrDestroy_80CE7C4. Moves a battle object along its
-  X velocity while it stands on a valid panel, otherwise clears its collision and marks it for destruction.'
+summary: 'Proposed name: battleObject_stepXVelocityOrDestroy_80CE7C4. Moves a battle object along its X velocity
+  while it stands on a valid panel, otherwise clears its collision and marks it for destruction.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp f8202096; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp f8202096; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80CE7C4(' -- cport/src/game
   result: f8202096
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_destroyStep_80CE782 is a battle object destruction step that tears down collision data,
-    so this routine fits as the per-frame movement or teardown path it uses.
+  detail: object_destroyStep_80CE782 is a battle object destruction step that tears down collision data, so this
+    routine fits as the per-frame movement or teardown path it uses.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE7C4|battleObject_stepXVelocityOrDestroy_80CE7C4'
@@ -25,13 +25,17 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The routine checks object_isCurrentPanelValid. If the panel is invalid, it calls object_clearCollisionRegion,
-    sets the destroy state and action 2. Otherwise it adds XVelocity to X and refreshes panel and collision
-    data.
+    sets the destroy state and action 2. Otherwise it adds XVelocity to X and refreshes panel and collision data.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact call site in object_destroyStep_80CE782 is not shown, so the broader phase that calls this
-  routine is unconfirmed.
+- The exact call site in object_destroyStep_80CE782 is not shown, so the broader phase that calls this routine is
+  unconfirmed.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

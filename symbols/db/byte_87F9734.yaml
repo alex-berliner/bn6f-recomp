@@ -2,8 +2,8 @@ name: byte_87F9734
 address: '0x087F9734'
 kind: data
 status: hypothesis
-summary: 'Proposed name: paletteAnimBlankFrame_87F9734. A 32-byte all-zero frame in a palette animation
-  sequence, used as a blank or cleared step.'
+summary: 'Proposed name: paletteAnimBlankFrame_87F9734. A 32-byte all-zero frame in a palette animation sequence,
+  used as a blank or cleared step.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
@@ -11,21 +11,25 @@ evidence:
   refs:
   - bn6f/data/dat38_99.s
   reproduce: grep -n -A8 -E '^(byte_87F9734|paletteAnimBlankFrame_87F9734)::' bn6f/data/dat38_99.s
-  result: 'definition and first lines: byte_87F9734:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / byte_87F9754:: / .byte
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
+  result: 'definition and first lines: byte_87F9734:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / byte_87F9754:: / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: resetPaletteScratch_802F2C8 references this address with delay 0x07 in its animation runs, the
-    first of which feeds a gfx_anim_pal_copy for unk_3001B20-style palette data and the other ends in
-    gfx_anim_loop.
+  detail: resetPaletteScratch_802F2C8 references this address with delay 0x07 in its animation runs, the first of
+    which feeds a gfx_anim_pal_copy for unk_3001B20-style palette data and the other ends in gfx_anim_loop.
   refs:
   - bn6f/data/dat38_99.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F9734|paletteAnimBlankFrame_87F9734'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F9734|paletteAnimBlankFrame_87F9734' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_99.s; referenced from resetPaletteScratch_802F2C8;
     line 1 is the definition'
 open_questions:
 - Whether this blank frame is used only as padding in the sequence or as a real clear step.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

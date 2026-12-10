@@ -1,0 +1,42 @@
+name: mapSpriteFontTiles_86C0D20
+address: '0x086C0D20'
+kind: data
+status: probable
+summary: 'Proposed name: mapSpriteFontTiles_86C0D20. 4bpp sprite and font tile graphics loaded into VRAM
+  for the current map group.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The words are nibble patterns such as 0x55555000 and 0x99999500 with runs of zero padding, which
+    is 4bpp tile pixel data.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_86C0D20|mapSpriteFontTiles_86C0D20)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_86C0D20:: / .word 0x55555000, 0x99999500, 0x9AAAAA50, 0x99113550,
+    0x6691 / .word 0x88695AA5, 0x58795555, 0x857A5A95, 0x5555, 0x59999 / .word 0x5AAAAA, 0x521119, 0x5A11A6,
+    0x591A65, 0x591A78 / .word 0x591A78, 0x77A15AA5, 0xAA113550, 0xA1111250, 0x999A12'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: load_map_gfx queues this label as source for a 0x100-byte transfer into VRAM 0x6017200, and
+    its comment says it loads the sprite and font set for the current map group.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86C0D20|mapSpriteFontTiles_86C0D20' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from gfxTransfer_8033978,
+    load_map_gfx; line 1 is the definition'
+open_questions:
+- Why only 0x100 bytes of the 384-byte label are transferred, and what the rest is used for.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename dword_86C0D20 -> mapSpriteFontTiles_86C0D20
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_86C0D20

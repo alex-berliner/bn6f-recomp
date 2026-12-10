@@ -1,0 +1,41 @@
+name: battleCentralAreaBlockE_80B5DCC
+address: '0x080B5DCC'
+kind: data
+status: probable
+summary: 'Proposed name: battleCentralAreaBlockE_80B5DCC. Per-entry Central Area data block with the same
+  0x30 variant record layout and pointer tails. Its leading IDs run from 0x00 up to 0x41.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Pointed to by off_80B5A0C and off_80B5A4C, next to byte_80B5D48 and byte_80B5E50, as one of
+    the sibling blocks in the same pointer table.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B5DCC|battleCentralAreaBlockE_80B5DCC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B5A0C, off_80B5A4C; line 1 is
+    the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Same record layout as byte_80B5D48, with a slightly different leading ID range.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B5DCC|battleCentralAreaBlockE_80B5DCC)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B5DCC:: / .byte 0x0, 0x30, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
+    0xE2, 0x49 / .byte 0x0 / .word byte_80B6200 / .byte 0x0, 0x30, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49'
+open_questions:
+- The reason for splitting these blocks by ID range is not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_80B5DCC -> battleCentralAreaBlockE_80B5DCC
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_80B5DCC

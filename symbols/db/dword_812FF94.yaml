@@ -2,20 +2,24 @@ name: dword_812FF94
 address: '0x0812FF94'
 kind: data
 status: hypothesis
-summary: 'Proposed name: invalidResultSentinel_812FF94. The constant -1 (0xFFFFFFFF), used as a sentinel
-  that a result from sub_81323B0 is compared against.'
+summary: 'Proposed name: invalidResultSentinel_812FF94. The constant -1 (0xFFFFFFFF), used as a sentinel that a
+  result from sub_81323B0 is compared against.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both loc_812FE3A and loc_812FF1A call sub_81323B0, keep its return value in r4, load this word
-    and branch away when they are equal. That pattern fits a not-found or invalid return value.
+  detail: Both loc_812FE3A and loc_812FF1A call sub_81323B0, keep its return value in r4, load this word and branch
+    away when they are equal. That pattern fits a not-found or invalid return value.
   refs:
   - bn6f/data/dat35.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812FF94|invalidResultSentinel_812FF94'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat35.s; referenced from loc_812FE3A, loc_812FF1A; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812FF94|invalidResultSentinel_812FF94' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s; referenced from loc_812FE3A, loc_812FF1A; line 1 is the definition'
 open_questions:
 - What sub_81323B0 returns and what the two branch targets do.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,30 +2,34 @@ name: byte_80B6016
 address: '0x080B6016'
 kind: data
 status: hypothesis
-summary: 'Proposed name: cutsceneCommandScript_80B6016. Short byte-coded command script with the same
-  0x22 header and 0xF0 terminator as its sibling scripts.'
+summary: 'Proposed name: cutsceneCommandScript_80B6016. Short byte-coded command script with the same 0x22 header
+  and 0xF0 terminator as its sibling scripts.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B5B80 references this label through a .word pointer in one of its records, next to the
-    other scripts in the same table.
+  detail: byte_80B5B80 references this label through a .word pointer in one of its records, next to the other scripts
+    in the same table.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B6016|cutsceneCommandScript_80B6016'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B6016|cutsceneCommandScript_80B6016' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B5B80; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Same 0x00, 0x22 header and repeated 0x11 groups ending in 0xF0 as the neighbouring blobs, so
-    it is the same kind of data.
+  detail: Same 0x00, 0x22 header and repeated 0x11 groups ending in 0xF0 as the neighbouring blobs, so it is the
+    same kind of data.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B6016|cutsceneCommandScript_80B6016)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B6016:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x7, 0x0,
-    0x11, 0x25, / .byte 0x0, 0x11, 0x36, 0x7, 0x0, 0xF0 / byte_80B6027:: / .byte 0x0, 0x22, 0x0, 0x0,
-    0x11, 0x15, 0x4F, 0x0, 0x11, 0x36'
+  result: 'definition and first lines: byte_80B6016:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x7, 0x0, 0x11, 0x25,
+    / .byte 0x0, 0x11, 0x36, 0x7, 0x0, 0xF0 / byte_80B6027:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x4F, 0x0,
+    0x11, 0x36'
 open_questions:
-- Which in-game event or sequence this particular script drives, and what the individual argument bytes
-  mean.
+- Which in-game event or sequence this particular script drives, and what the individual argument bytes mean.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

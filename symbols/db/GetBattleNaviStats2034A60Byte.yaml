@@ -2,22 +2,25 @@ name: GetBattleNaviStats2034A60Byte
 address: '0x0801382E'
 kind: function
 status: probable
-summary: Returns one byte from a NaviStats record in the 2034A60 battle-side table, at the offset given
-  in r1.
+summary: Returns one byte from a NaviStats record in the 2034A60 battle-side table, at the offset given in r1.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function saves r1 into r6, calls GetBattleNaviStats2034A60Addr for a base address in r0,
-    then loads one byte from [r0 + r6]. The Byte suffix matches the ldrb.
+  detail: The function saves r1 into r6, calls GetBattleNaviStats2034A60Addr for a base address in r0, then loads
+    one byte from [r0 + r6]. The Byte suffix matches the ldrb.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_initNaviFromStats initializes a navi battle actor from its selected NaviStats entry,
-    and its context mentions reading the 2034A60 snapshot. A byte getter for that table fits this use.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetBattleNaviStats2034A60Byte' bn6f | grep
-    -v '// symdb:'
+  detail: battle_initNaviFromStats initializes a navi battle actor from its selected NaviStats entry, and its context
+    mentions reading the 2034A60 snapshot. A byte getter for that table fits this use.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetBattleNaviStats2034A60Byte' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
 open_questions:
-- Like the 203CB10 variant, the record index passed to the Addr routine comes from r0 on entry, which
-  this function does not set. The caller's exact argument and the field it reads are not shown.
+- Like the 203CB10 variant, the record index passed to the Addr routine comes from r0 on entry, which this function
+  does not set. The caller's exact argument and the field it reads are not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

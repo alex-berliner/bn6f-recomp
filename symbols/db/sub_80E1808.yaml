@@ -2,9 +2,9 @@ name: sub_80E1808
 address: '0x080E1808'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchAction_80E1808. Dispatches a battle object''s current action
-  (CurAction) through a 5-handler table (dim screen, two generic object routines, the dim-battle handler,
-  undim screen), tail-calling the chosen handler with the caller''s live register file intact.'
+summary: 'Proposed name: battleObject_dispatchAction_80E1808. Dispatches a battle object''s current action (CurAction)
+  through a 5-handler table (dim screen, two generic object routines, the dim-battle handler, undim screen), tail-calling
+  the chosen handler with the caller''s live register file intact.'
 interface: "void battleObject_dispatchAction_80E1808(u32 r2, u32 r3, u32 r4, void* r5_obj,\n    u32 r6, u32 r7,\
   \ u32 r10);\n// r0 passed in = r5_obj->CurAction, r1 = handler addr from table\n// returns in r5/r8-r12; clobbers\
   \ nzcv, r0-r4, r6-r7, lr\n"
@@ -52,23 +52,23 @@ evidence:
   reproduce: grep -l '^080e1808 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its caller t4_0x10_80E17E8 dispatches a state handler through a table indexed by CurState, so
-    this function is the same kind of table dispatch on the action byte.
+  detail: Its caller t4_0x10_80E17E8 dispatches a state handler through a table indexed by CurState, so this function
+    is the same kind of table dispatch on the action byte.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1808|battleObject_dispatchAction_80E1808'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1808|battleObject_dispatchAction_80E1808' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads CurAction from the object in r5, indexes the table at off_80E181C, and tail-calls the
-    handler with the register state intact.
+  detail: It loads CurAction from the object in r5, indexes the table at off_80E181C, and tail-calls the handler
+    with the register state intact.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The table entries are object_dimScreen, sub_800BDB2, battleObject_stepSnakeArm_800BA8A, sub_80E1830
-    and object_undimScreen, which are all object action handlers.
+  detail: The table entries are object_dimScreen, sub_800BDB2, battleObject_stepSnakeArm_800BA8A, sub_80E1830 and
+    object_undimScreen, which are all object action handlers.
   refs:
   - cport/src/game/asm31_80E0F02.c
 changes:
@@ -79,6 +79,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80E0F02.c
 coverage:

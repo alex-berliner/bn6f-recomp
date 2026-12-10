@@ -2,31 +2,30 @@ name: sub_808FA84
 address: '0x0808FA84'
 kind: function
 status: hypothesis
-summary: 'Proposed name: busStation_runBusRideVariant1_808FA84. Entry point that runs the shared bus ride
-  routine with variant 1.'
+summary: 'Proposed name: busStation_runBusRideVariant1_808FA84. Entry point that runs the shared bus ride routine
+  with variant 1.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm25.c, installed by recomp d7d53ba2; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm25.c, installed by recomp d7d53ba2; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm25.c
   reproduce: git log -1 --format=%h -S'Next sub_808FA84(' -- cport/src/game
   result: d7d53ba2
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller busStation_runBusMoveSequence_controller_808F900 is the per-frame controller for
-    the bus-ride cutscene state machine at the bus station. This function is one of its bus-ride entry
-    points.
+  detail: The caller busStation_runBusMoveSequence_controller_808F900 is the per-frame controller for the bus-ride
+    cutscene state machine at the bus station. This function is one of its bus-ride entry points.
   refs:
   - cport/src/game/asm25.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808FA84|busStation_runBusRideVariant1_808FA84'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808FA84|busStation_runBusRideVariant1_808FA84' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm25.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function pushes r4-r7 and lr, sets r0 to 1, and branches to the shared body loc_808FA90.
-    The variant number selects the behaviour inside that body.
+  detail: The function pushes r4-r7 and lr, sets r0 to 1, and branches to the shared body loc_808FA90. The variant
+    number selects the behaviour inside that body.
   refs:
   - cport/src/game/asm25.c
 readable_c: cport/src/game/asm25.c
@@ -34,3 +33,8 @@ open_questions:
 - The body loc_808FA90 is not shown, so what variant 1 does inside the ride sequence is unknown.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

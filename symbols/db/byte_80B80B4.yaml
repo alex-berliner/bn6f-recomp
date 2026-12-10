@@ -2,29 +2,34 @@ name: byte_80B80B4
 address: '0x080B80B4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSpriteAnimScriptA_80B80B4. Small sprite animation script (command bytes
-  ending in 0xF0) that one entry of a battle sprite table points to.'
+summary: 'Proposed name: battleSpriteAnimScriptA_80B80B4. Small sprite animation script (command bytes ending in
+  0xF0) that one entry of a battle sprite table points to.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced by a .word pointer inside the table byte_80B7B14, which holds several similar records,
-    each with a pointer to one of these blocks.
+  detail: Referenced by a .word pointer inside the table byte_80B7B14, which holds several similar records, each
+    with a pointer to one of these blocks.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B80B4|battleSpriteAnimScriptA_80B80B4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B80B4|battleSpriteAnimScriptA_80B80B4' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B7B14; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Starts with 0x00, 0x22 and repeats 0x11-prefixed groups before an 0xF0 terminator, a pattern
-    more like a command script than plain graphics data.
+  detail: Starts with 0x00, 0x22 and repeats 0x11-prefixed groups before an 0xF0 terminator, a pattern more like
+    a command script than plain graphics data.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B80B4|battleSpriteAnimScriptA_80B80B4)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B80B4:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x43, 0x0,
-    0x11, 0x25 / .byte 0x0, 0x11, 0x36, 0x48, 0x0, 0xF0 / byte_80B80C5:: / .byte 0x0, 0x22, 0x0, 0x0,
-    0x11, 0x14, 0x5B, 0x0, 0x11, 0x25'
+  result: 'definition and first lines: byte_80B80B4:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x43, 0x0, 0x11,
+    0x25 / .byte 0x0, 0x11, 0x36, 0x48, 0x0, 0xF0 / byte_80B80C5:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x5B,
+    0x0, 0x11, 0x25'
 open_questions:
 - Exact command set and whether these drive sprite frames, positions or effects is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: sub_811CA94
 address: '0x0811CA94'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_runStateMachineTick_811CA94. Drives a battle object''s 7-state dispatch
-  loop, then sets flag bit 1 based on a 0x1150 timer threshold and refreshes the sprite.'
+summary: 'Proposed name: battleObject_runStateMachineTick_811CA94. Drives a battle object''s 7-state dispatch loop,
+  then sets flag bit 1 based on a 0x1150 timer threshold and refreshes the sprite.'
 interface: void sub_811CA94(void *r5 /* battle object */); // uses nz flags from sub_811CC68 each step, loops while
   handler leaves NZ, then returns
 details: 'Acts as the per-tick state-machine runner for a battle object. Each iteration calls sub_811CC68 to fetch
@@ -55,8 +55,8 @@ evidence:
   reproduce: grep -l '^0811ca94 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop repeats while the handler leaves the Z flag clear. After the loop it clears or sets
-    bit 1 of the flags byte depending on whether the u16 timer at +0x1A reaches 0x1150, then calls sprite_update.
+  detail: The loop repeats while the handler leaves the Z flag clear. After the loop it clears or sets bit 1 of
+    the flags byte depending on whether the u16 timer at +0x1A reaches 0x1150, then calls sprite_update.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
@@ -80,6 +80,10 @@ changes:
 - date: '2026-10-15'
   what: doc comment (symdb block) at the definition
   where: bn6f 6c88d7da
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:

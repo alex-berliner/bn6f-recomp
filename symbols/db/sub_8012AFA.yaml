@@ -2,9 +2,9 @@ name: sub_8012AFA
 address: '0x08012AFA'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_isPowerAttackChipArmed_8012AFA. Tests whether the battle object''s current
-  chip is a qualifying power-attack chip with its trigger armed (special navi/form only, chip kind 4 with
-  the right trait bits, plus an AI-state/button check unless force-armed).'
+summary: 'Proposed name: battle_isPowerAttackChipArmed_8012AFA. Tests whether the battle object''s current chip
+  is a qualifying power-attack chip with its trigger armed (special navi/form only, chip kind 4 with the right trait
+  bits, plus an AI-state/button check unless force-armed).'
 interface: u8 sub_8012AFA(u32 battleObject, u8 forceArmed, u32 ownerObject) -> u8; r0/r1/r5 in, r0 out, r2 clobbered
   by tst-mask writes, r6/r7 preserved
 details: 'Reads the navi id and form from the battle object via
@@ -78,19 +78,18 @@ evidence:
   reproduce: grep -l '^08012afa ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_aiClassifyChipCategory_8012A38 calls it while sorting the selected chip into AI categories,
-    including the 'power-attack armed' category, so the function answers the armed-power-attack question
-    for the caller.
+  detail: battle_aiClassifyChipCategory_8012A38 calls it while sorting the selected chip into AI categories, including
+    the 'power-attack armed' category, so the function answers the armed-power-attack question for the caller.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012AFA|battle_isPowerAttackChipArmed_8012AFA'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012AFA|battle_isPowerAttackChipArmed_8012AFA' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the navi id and form through GetBattleNaviStatsByte_AllianceFromBattleObject, only
-    accepts ids 7 or 0x13, fetches the chip with getChip8021DA8, and tests trait bits and chip kind 4.
-    Unless the force flag is set, it also checks the owner's AI power-attack state and button.
+  detail: It reads the navi id and form through GetBattleNaviStatsByte_AllianceFromBattleObject, only accepts ids
+    7 or 0x13, fetches the chip with getChip8021DA8, and tests trait bits and chip kind 4. Unless the force flag
+    is set, it also checks the owner's AI power-attack state and button.
   refs:
   - cport/src/game/asm00_2.c
 changes:
@@ -101,6 +100,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2.c
 coverage:

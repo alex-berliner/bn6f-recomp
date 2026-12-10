@@ -2,29 +2,32 @@ name: byte_81577B0
 address: '0x081577B0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: entityDescriptorRecord_81577B0. A 9-byte descriptor record in the same pointer-table
-  run. Its exact role is not clear from the context.'
+summary: 'Proposed name: entityDescriptorRecord_81577B0. A 9-byte descriptor record in the same pointer-table run.
+  Its exact role is not clear from the context.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label in the same sequence of pointers, and dword_81BA7B0 pairs it with
-    a 0x800001 header and a following pointer.
+  detail: byte_8155E8D lists this label in the same sequence of pointers, and dword_81BA7B0 pairs it with a 0x800001
+    header and a following pointer.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81577B0|entityDescriptorRecord_81577B0'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA7B0; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81577B0|entityDescriptorRecord_81577B0' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA7B0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record is shorter than its neighbours, about 9 bytes, and starts with 0xC and 0x3C like
-    the others.
+  detail: The record is shorter than its neighbours, about 9 bytes, and starts with 0xC and 0x3C like the others.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81577B0|entityDescriptorRecord_81577B0)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81577B0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0 / byte_81577B9:: / .byte 0x0, 0xF, 0x0 / byte_81577BC::'
+  result: 'definition and first lines: byte_81577B0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_81577B9::
+    / .byte 0x0, 0xF, 0x0 / byte_81577BC::'
 open_questions:
 - Why this record is shorter than the 12-byte records around it, and what its bytes encode.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,9 +2,8 @@ name: sub_80FD638
 address: '0x080FD638'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_tickWindupAndCommitPanel_80FD638. Battle AI attack wind-up: decrements
-  a per-attack timer, then commits the reserved target panel, snaps the attacker onto it, and arms the
-  recovery/cooldown state.'
+summary: 'Proposed name: aiAttack_tickWindupAndCommitPanel_80FD638. Battle AI attack wind-up: decrements a per-attack
+  timer, then commits the reserved target panel, snaps the attacker onto it, and arms the recovery/cooldown state.'
 interface: void sub_80FD638(battleObject* r5, aiAttackVars* r7); /* clobbers r0,r1,r2,r3,lr; NZCV */
 details: 'Reads/writes the battle-object struct (r5) and the per-attack AI vars (r7).
 
@@ -69,8 +68,8 @@ evidence:
   reproduce: grep -l '^080fd638 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FD5AE dispatches to this function as one of its attack handlers, which fits a per-frame
-    step of an attack sequence.
+  detail: sub_80FD5AE dispatches to this function as one of its attack handlers, which fits a per-frame step of
+    an attack sequence.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD638|aiAttack_tickWindupAndCommitPanel_80FD638'
@@ -78,9 +77,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It decrements StepTimer and returns while it stays positive. At zero it sets CurAnim 3, copies
-    FuturePanelX/Y into PanelX/Y, and calls object_removePanelReserve, object_setCoordinatesFromPanels,
-    and object_updateCollisionPanels. It then resets StepTimer to 4 and HitElement to 8.
+  detail: It decrements StepTimer and returns while it stays positive. At zero it sets CurAnim 3, copies FuturePanelX/Y
+    into PanelX/Y, and calls object_removePanelReserve, object_setCoordinatesFromPanels, and object_updateCollisionPanels.
+    It then resets StepTimer to 4 and HitElement to 8.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -91,6 +90,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

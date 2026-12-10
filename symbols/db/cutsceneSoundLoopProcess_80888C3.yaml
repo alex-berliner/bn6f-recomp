@@ -1,0 +1,41 @@
+name: cutsceneSoundLoopProcess_80888C3
+address: '0x080888C2'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneSoundLoopProcess_80888C3. Cutscene process that loops a sound effect
+  while a Home Pages scene runs.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8088708 spawns this label as a cutscene process and then waits on a variable, so the loop
+    runs alongside the scene.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80888C3|cutsceneSoundLoopProcess_80888C3'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat22.s; referenced from byte_8088708, byte_80888C3; line 1 is
+    the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body plays sound 0x019A, pauses, and jumps back to itself, an endless sound loop like the
+    other loop process.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^(byte_80888C3|cutsceneSoundLoopProcess_80888C3)::' bn6f/data/dat22.s
+  result: 'definition and first lines: byte_80888C3:: / cs_play_sound hword1=0x019A / cs_pause byte1=0xFF
+    byte2=0x10 / cs_jump destination1=byte_80888C3 / '
+open_questions:
+- Which Home Pages event the sound accompanies is not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_80888C3 -> cutsceneSoundLoopProcess_80888C3
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_80888C3

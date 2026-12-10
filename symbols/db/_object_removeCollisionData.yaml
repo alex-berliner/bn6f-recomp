@@ -2,31 +2,34 @@ name: _object_removeCollisionData
 address: '0x03007550'
 kind: function
 status: probable
-summary: Clears an object's collision footprint off the battle panels. It either walks the object's footprint
-  list or, when the region flag 0x80 is set, scans the whole 6x3 grid. For each valid panel it clears
-  the collision bit, then refreshes the panel parameters, relinks the collision data, and applies element
-  panel rules.
+summary: Clears an object's collision footprint off the battle panels. It either walks the object's footprint list
+  or, when the region flag 0x80 is set, scans the whole 6x3 grid. For each valid panel it clears the collision bit,
+  then refreshes the panel parameters, relinks the collision data, and applies element panel rules.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is the THUMB trampoline object_removeCollisionData, which tail-calls
-    this ARM routine to tear down an object's collision data. That matches the name.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' '_object_removeCollisionData' bn6f | grep -v
-    '// symdb:'
+  detail: The only listed caller is the THUMB trampoline object_removeCollisionData, which tail-calls this ARM routine
+    to tear down an object's collision data. That matches the name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' '_object_removeCollisionData' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm38.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Without the 0x80 flag, the code reads a footprint offset list from PanelOffsetListsPointerTable,
-    flips it with object_getFlipDirection, and checks each entry with object_isValidPanel. The 0x7F value
-    ends the list. With the 0x80 flag, it loops over columns 1 to 6 and rows 1 to 3 and calls object_testAndClearCollisionIndexBit
+  detail: Without the 0x80 flag, the code reads a footprint offset list from PanelOffsetListsPointerTable, flips
+    it with object_getFlipDirection, and checks each entry with object_isValidPanel. The 0x7F value ends the list.
+    With the 0x80 flag, it loops over columns 1 to 6 and rows 1 to 3 and calls object_testAndClearCollisionIndexBit
     directly.
 - method: assembly-reading
   date: '2026-12-09'
   detail: For each valid panel the routine calls object_testAndClearCollisionIndexBit, then _object_updatePanelParameters,
-    object_linkCollisionData, and object_applyElementPanelRules_3007708, in that order. The bit is only
-    cleared when it was set, since the next step is guarded by the result of that test.
+    object_linkCollisionData, and object_applyElementPanelRules_3007708, in that order. The bit is only cleared
+    when it was set, since the next step is guarded by the result of that test.
 open_questions:
-- The routine relinks and reapplies rules after clearing, so it is unclear whether the object is ever
-  put back on the panels here. The meaning of the 0x80 region flag is not stated in the context.
+- The routine relinks and reapplies rules after clearing, so it is unclear whether the object is ever put back on
+  the panels here. The meaning of the 0x80 region flag is not stated in the context.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

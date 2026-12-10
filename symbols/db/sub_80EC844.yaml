@@ -2,9 +2,9 @@ name: sub_80EC844
 address: '0x080EC844'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_finishAndBumpAlliance_80EC844. AI attack handler that looks up a u16
-  from a table indexed by oAIAttackVars_Unk_03, optionally applies it via sub_800E2FC, then saturating-adds
-  5 to the battle object''s alliance byte and exits the attack state.'
+summary: 'Proposed name: aiAttack_finishAndBumpAlliance_80EC844. AI attack handler that looks up a u16 from a table
+  indexed by oAIAttackVars_Unk_03, optionally applies it via sub_800E2FC, then saturating-adds 5 to the battle object''s
+  alliance byte and exits the attack state.'
 interface: 'void aiAttack_addSaturatedByte_80EC844(void); // r5=battle object*, r6/r7=AI vars*, r10=?, lr=return;
   preserves r4/r5/r10; clobbers r0/r1/r2/r3/r6/r7/lr + nzcv
 
@@ -62,20 +62,18 @@ evidence:
   reproduce: grep -l '^080ec844 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads a u16 amount from a table indexed by the AI difficulty tier byte, passes it
-    to battleObject_applyHPAndHandleSpecial_800E2FC, then adds 5 to the alliance byte with saturation
-    via tableAddSaturatedByte_800AB46.
+  detail: The routine reads a u16 amount from a table indexed by the AI difficulty tier byte, passes it to battleObject_applyHPAndHandleSpecial_800E2FC,
+    then adds 5 to the alliance byte with saturation via tableAddSaturatedByte_800AB46.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It ends by calling object_exitAttackState, so it is the closing step of an attack rather than
-    a mid-attack state. Its callees show HP application and a saturating counter, which fits an attack
-    finishing with a bonus.
+  detail: It ends by calling object_exitAttackState, so it is the closing step of an attack rather than a mid-attack
+    state. Its callees show HP application and a saturating counter, which fits an attack finishing with a bonus.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC844|aiAttack_finishAndBumpAlliance_80EC844'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC844|aiAttack_finishAndBumpAlliance_80EC844' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
@@ -89,6 +87,10 @@ changes:
 - date: '2026-10-14'
   what: doc comment (symdb block) at the definition
   where: bn6f 391e53d9
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

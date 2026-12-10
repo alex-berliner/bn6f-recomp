@@ -2,21 +2,26 @@ name: off_810D3B8
 address: '0x0810D3B8'
 kind: data
 status: probable
-summary: 'Proposed name: aiDifficultyAttackHandlers_810D3B8. Table of six routine pointers, one per AI
-  difficulty tier, that the attack code calls through.'
+summary: 'Proposed name: aiDifficultyAttackHandlers_810D3B8. Table of six routine pointers, one per AI difficulty
+  tier, that the attack code calls through.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The tier value from oAIAttackVars_AiDifficultyTier is shifted left by 2 and used to index this
-    table, then the loaded pointer is called with mov lr, pc. Each entry is a Thumb routine address, so
-    the table selects an attack handler by difficulty.
+  detail: The tier value from oAIAttackVars_AiDifficultyTier is shifted left by 2 and used to index this table,
+    then the loaded pointer is called with mov lr, pc. Each entry is a Thumb routine address, so the table selects
+    an attack handler by difficulty.
   refs:
   - bn6f/data/dat31.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810D3B8|aiDifficultyAttackHandlers_810D3B8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810D3B8|aiDifficultyAttackHandlers_810D3B8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s; referenced from off_810D3B4; line 1 is the definition'
 open_questions:
-- The table is only reached through the pointer at off_810D3B4, and the individual handlers (sub_810D3EA,
-  sub_810D414, and others) are not described in the context.
+- The table is only reached through the pointer at off_810D3B4, and the individual handlers (sub_810D3EA, sub_810D414,
+  and others) are not described in the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

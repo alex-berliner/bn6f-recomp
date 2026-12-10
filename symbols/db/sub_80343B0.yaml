@@ -2,9 +2,8 @@ name: sub_80343B0
 address: '0x080343B0'
 kind: function
 status: confirmed
-summary: 'Proposed name: ow_worldMapAnimTableAdvance_80343B0. Per-frame advance of the world-map animation
-  table, queueing its row palette and restamping the 32x20 BG tile block before ticking entities and draining
-  queued GFX.'
+summary: 'Proposed name: ow_worldMapAnimTableAdvance_80343B0. Per-frame advance of the world-map animation table,
+  queueing its row palette and restamping the 32x20 BG tile block before ticking entities and draining queued GFX.'
 interface: void sub_80343B0(void);  // r5 = state (row table + frame counter); r10 passed through; clobbers r0-r3,
   r8, r9, r11, r12, lr, NZCV; preserves r4, r5, r6, r7
 details: "Drives a small per-frame animation table rooted at off_8034400. State layout:\n  state+3  (u8)  current\
@@ -54,24 +53,24 @@ evidence:
   reproduce: grep -l '^080343b0 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ow_worldMapTick calls this function and its description says it advances the maps animation
-    table each frame, which matches the row counter logic seen here.
+  detail: ow_worldMapTick calls this function and its description says it advances the maps animation table each
+    frame, which matches the row counter logic seen here.
   refs:
   - cport/src/game/asm03_1_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80343B0|ow_worldMapAnimTableAdvance_80343B0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80343B0|ow_worldMapAnimTableAdvance_80343B0' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_1_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code reads a frames-remaining counter at state+6 and a row offset at state+3, decrements
-    the counter, and advances to the next 12-byte row when it expires. It then queues a palette, copies
-    a 32x20 tile block, and calls the entity update routines.
+  detail: The code reads a frames-remaining counter at state+6 and a row offset at state+3, decrements the counter,
+    and advances to the next 12-byte row when it expires. It then queues a palette, copies a 32x20 tile block, and
+    calls the entity update routines.
   refs:
   - cport/src/game/asm03_1_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callees QueueWordAlignedGFXTransfer and CopyBackgroundTiles are GFX and background helpers,
-    which fit a per-frame visual refresh of the map.
+  detail: The callees QueueWordAlignedGFXTransfer and CopyBackgroundTiles are GFX and background helpers, which
+    fit a per-frame visual refresh of the map.
   refs:
   - cport/src/game/asm03_1_0.c
 changes:
@@ -82,6 +81,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_0.c
 coverage:

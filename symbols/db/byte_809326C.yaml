@@ -2,31 +2,34 @@ name: byte_809326C
 address: '0x0809326C'
 kind: data
 status: probable
-summary: 'Proposed name: groundmanStartCutscene. Cutscene script that starts the GroundMan minigame. It
-  locks the player, loads the GroundMan text archive, then branches on a variable to one of two follow-up
-  cutscenes.'
+summary: 'Proposed name: groundmanStartCutscene. Cutscene script that starts the GroundMan minigame. It locks the
+  player, loads the GroundMan text archive, then branches on a variable to one of two follow-up cutscenes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ow_groundmanStartCutscene loads this script's address from a pointer table and passes it to
-    StartCutscene, selecting it by map index from GetGroundmanMinigameMapIndex.
+  detail: ow_groundmanStartCutscene loads this script's address from a pointer table and passes it to StartCutscene,
+    selecting it by map index from GetGroundmanMinigameMapIndex.
   refs:
   - bn6f/data/dat26.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_809326C|groundmanStartCutscene' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_809326C|groundmanStartCutscene' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/data/dat26.s; referenced from ow_groundmanStartCutscene;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The script body locks the player, decompresses TextScriptGroundmanMinigame, and jumps on variable
-    0x04 to cutscenescript_8093282 or cutscenescript_809328D.
+  detail: The script body locks the player, decompresses TextScriptGroundmanMinigame, and jumps on variable 0x04
+    to cutscenescript_8093282 or cutscenescript_809328D.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^(byte_809326C|groundmanStartCutscene)::' bn6f/data/dat26.s
-  result: 'definition and first lines: byte_809326C:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
-    cs_nop_80377d0 / cs_decomp_text_archive ptr1=TextScriptGroundmanMinigame / cs_jump_if_var_equal byte1=0x04
-    byte2=0x00 destination3=cuts'
+  result: 'definition and first lines: byte_809326C:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_decomp_text_archive ptr1=TextScriptGroundmanMinigame / cs_jump_if_var_equal byte1=0x04 byte2=0x00 destination3=cuts'
 open_questions:
 - Exactly what the two branch targets show to the player is not in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -1311,7 +1311,7 @@ static u32 check_secret_code(u32 code_slot, u32 progress, u32 toolkit) {
         return progress;
 
     /* Each code slot has a row of 10 button steps. */
-    u32 row = A_byte_813B522 + (code_slot >> 2) * 10;
+    u32 row = A_beastSpSecretCodeTable_813B522 + (code_slot >> 2) * 10;
     if (progress == 10)
         return progress;
 

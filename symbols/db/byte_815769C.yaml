@@ -2,31 +2,34 @@ name: byte_815769C
 address: '0x0815769C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteEffectRecord_815769C. One 12-byte record of a sprite effect entry, likely
-  one frame or state of an animated effect.'
+summary: 'Proposed name: spriteEffectRecord_815769C. One 12-byte record of a sprite effect entry, likely one frame
+  or state of an animated effect.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Listed as an element of the pointer table byte_8155E8D, and also referenced from the 0x800001
-    header block at dword_81BA3B0, which suggests a per-entry record used by a sprite or effect loader.
-    No using function is given, so the game-level role is unconfirmed.
+  detail: Listed as an element of the pointer table byte_8155E8D, and also referenced from the 0x800001 header block
+    at dword_81BA3B0, which suggests a per-entry record used by a sprite or effect loader. No using function is
+    given, so the game-level role is unconfirmed.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815769C|spriteEffectRecord_815769C' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA3B0; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815769C|spriteEffectRecord_815769C' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA3B0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'Twelve bytes: a leading 0x9 byte, then 0x3C, then small flag bytes and a 0xF byte at the end.
-    The pattern matches the neighbouring records.'
+  detail: 'Twelve bytes: a leading 0x9 byte, then 0x3C, then small flag bytes and a 0xF byte at the end. The pattern
+    matches the neighbouring records.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815769C|spriteEffectRecord_815769C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815769C:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0xF / byte_81576A8:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_81576B4::'
+  result: 'definition and first lines: byte_815769C:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xF / byte_81576A8:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_81576B4::'
 open_questions:
-- Which function reads these records, and whether 0x3C and 0xF are timing or size fields is not shown
-  in the context.
+- Which function reads these records, and whether 0x3C and 0xF are timing or size fields is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

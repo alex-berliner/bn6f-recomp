@@ -2,8 +2,8 @@ name: sub_8046DF8
 address: '0x08046DF8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: shop_runBuyMenuFrameUpdate_8046DF8. Runs two update passes in sequence (sub_8047950
-  then sub_8047134) and always returns 0.'
+summary: 'Proposed name: shop_runBuyMenuFrameUpdate_8046DF8. Runs two update passes in sequence (sub_8047950 then
+  sub_8047134) and always returns 0.'
 interface: void sub_8046DF8(void) /* no inputs; returns r0 = 0 with N/Z set from it */
 details: Tiny wrapper that tail-chains two calls — first sub_8047950, then sub_8047134 — with no arguments of its
   own and no use of callee results, then loads r0 = 0 and returns. Since it only forwards control to the two workers
@@ -47,17 +47,17 @@ evidence:
   reproduce: grep -l '^08046df8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller is ShopControl, the shop state machine dispatcher, so this wrapper is likely one
-    per-frame step of the shop phase.
+  detail: The caller is ShopControl, the shop state machine dispatcher, so this wrapper is likely one per-frame
+    step of the shop phase.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046DF8|shop_runBuyMenuFrameUpdate_8046DF8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046DF8|shop_runBuyMenuFrameUpdate_8046DF8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function tail-calls battleMenu_navigate_8047950 and then shopBuyMenu_updateFrame_8047134,
-    discards their results, and returns r0 = 0.
+  detail: The function tail-calls battleMenu_navigate_8047950 and then shopBuyMenu_updateFrame_8047134, discards
+    their results, and returns r0 = 0.
   refs:
   - cport/src/game/asm03_2.c
 changes:
@@ -81,6 +81,10 @@ changes:
 - date: '2026-10-14'
   what: doc comment (symdb block) at the definition
   where: bn6f 68d712e5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_2.c
 coverage:

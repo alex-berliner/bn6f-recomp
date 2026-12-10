@@ -2,29 +2,32 @@ name: dword_8158050
 address: '0x08158050'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spritePartDescriptor_8158050. Three-word descriptor for a sprite part: a 0x3C00
-  word, a pointer to graphics byte_81776F8, and a 0xFF00FF mask word.'
+summary: 'Proposed name: spritePartDescriptor_8158050. Three-word descriptor for a sprite part: a 0x3C00 word, a
+  pointer to graphics byte_81776F8, and a 0xFF00FF mask word.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8156645 uses dword_8158050 in its pointer run, after dword_8158044 and before dword_815805C.
-    dword_81BCB4C uses it as the data pointer after a 0x800001 header, alongside byte_81BCB28.
+  detail: byte_8156645 uses dword_8158050 in its pointer run, after dword_8158044 and before dword_815805C. dword_81BCB4C
+    uses it as the data pointer after a 0x800001 header, alongside byte_81BCB28.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8158050|spritePartDescriptor_8158050'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156645, dword_81BCB4C; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8158050|spritePartDescriptor_8158050' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156645, dword_81BCB4C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record has the same three-word layout and the same graphics pointer as dword_8158044, so
-    it is a sibling record in the same part set.
+  detail: The record has the same three-word layout and the same graphics pointer as dword_8158044, so it is a sibling
+    record in the same part set.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8158050|spritePartDescriptor_8158050)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8158050:: / .word 0x3C00 / .word byte_81776F8 / .word 0xFF00FF
-    / dword_815805C::'
+  result: 'definition and first lines: dword_8158050:: / .word 0x3C00 / .word byte_81776F8 / .word 0xFF00FF / dword_815805C::'
 open_questions:
 - Why two adjacent descriptors point to the same graphics block, and what separates them in use.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

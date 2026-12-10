@@ -2,29 +2,32 @@ name: dword_812E260
 address: '0x0812E260'
 kind: data
 status: hypothesis
-summary: 'Proposed name: unsetIdSentinelFedb_812E260. Halfword sentinel 0xFEDB, one step below the 0xFEDC
-  marker, used as another unset value for the field at offset 0xa.'
+summary: 'Proposed name: unsetIdSentinelFedb_812E260. Halfword sentinel 0xFEDB, one step below the 0xFEDC marker,
+  used as another unset value for the field at offset 0xa.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The word holds 0xFEDB, a near-identical marker to 0xFEDC, which suggests a second distinct unset
-    or state value.
+  detail: The word holds 0xFEDB, a near-identical marker to 0xFEDC, which suggests a second distinct unset or state
+    value.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -A8 -E '^(dword_812E260|unsetIdSentinelFedb_812E260)::' bn6f/data/dat34.s
-  result: 'definition and first lines: dword_812E260:: / .word 0xFEDB / thumb_func_end sub_812E08C /  /
-    thumb_local_start'
+  result: 'definition and first lines: dword_812E260:: / .word 0xFEDB / thumb_func_end sub_812E08C /  / thumb_local_start'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: loc_812E116 stores this value into the halfword at offset 0xa. loc_812E152 loads the same field
-    and branches to loc_812E184 when it equals this value, so the value marks a specific state.
+  detail: loc_812E116 stores this value into the halfword at offset 0xa. loc_812E152 loads the same field and branches
+    to loc_812E184 when it equals this value, so the value marks a specific state.
   refs:
   - bn6f/data/dat34.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812E260|unsetIdSentinelFedb_812E260'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat34.s; referenced from loc_812E116, loc_812E152; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812E260|unsetIdSentinelFedb_812E260' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s; referenced from loc_812E116, loc_812E152; line 1 is the definition'
 open_questions:
 - Why two near-identical sentinels are used, and what state 0xFEDB stands for compared with 0xFEDC.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

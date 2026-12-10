@@ -2,30 +2,33 @@ name: byte_81A9337
 address: '0x081A9336'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicTrackSequence_81A9337. Music track data: a longer stream of note and setup
-  commands for one track, with a looping section that jumps back to its own start.'
+summary: 'Proposed name: musicTrackSequence_81A9337. Music track data: a longer stream of note and setup commands
+  for one track, with a looping section that jumps back to its own start.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The stream uses the same command codes as the other track streams (0xBF, 0xB9, 0xD2, 0x64, 0x83
-    and so on) and contains a .word pointer to byte_81A9337 itself, which is a loop back to the start
-    of the track.
+  detail: The stream uses the same command codes as the other track streams (0xBF, 0xB9, 0xD2, 0x64, 0x83 and so
+    on) and contains a .word pointer to byte_81A9337 itself, which is a loop back to the start of the track.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81A9337|musicTrackSequence_81A9337)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81A9337:: / .byte 0xBF, 0x7F, 0xB9, 0x0, 0x0, 0x2, 0xD2, 0x2F,
-    0x64, 0x8 / .byte 0x2F, 0x34, 0x83, 0x33, 0x64, 0x83, 0x33, 0x34, 0x83,  / .byte 0x64, 0x83, 0x36,
-    0x34, 0x83, 0x39, 0x64, 0x83, 0x39,  / .byte 0x83, 0xBF, 0x0, 0xD2, 0x3B, 0x64, 0x83, 0x3B, 0x34,
-    0'
+  result: 'definition and first lines: byte_81A9337:: / .byte 0xBF, 0x7F, 0xB9, 0x0, 0x0, 0x2, 0xD2, 0x2F, 0x64,
+    0x8 / .byte 0x2F, 0x34, 0x83, 0x33, 0x64, 0x83, 0x33, 0x34, 0x83,  / .byte 0x64, 0x83, 0x36, 0x34, 0x83, 0x39,
+    0x64, 0x83, 0x39,  / .byte 0x83, 0xBF, 0x0, 0xD2, 0x3B, 0x64, 0x83, 0x3B, 0x34, 0'
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of byte_81A9337 in byte_81A9337.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A9337|musicTrackSequence_81A9337' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A9337|musicTrackSequence_81A9337' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81A9337; line 1 is the definition'
 open_questions:
 - Which song and track this belongs to, since no table in the context lists it directly.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

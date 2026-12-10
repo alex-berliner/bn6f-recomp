@@ -2,30 +2,34 @@ name: byte_817C1FC
 address: '0x0817C1FC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSpriteGfxSetE_817C1FC. Second graphics record of the battle sprite run,
-  pointed to by a 0x3C08 flag word.'
+summary: 'Proposed name: battleSpriteGfxSetE_817C1FC. Second graphics record of the battle sprite run, pointed to
+  by a 0x3C08 flag word.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_8157C6C is the second record in the run, with a 0x3C08 flag word, a pointer to this block
-    and the 0xFF00FF value, so it is a sprite graphics block of the same kind as its neighbours.
+  detail: dword_8157C6C is the second record in the run, with a 0x3C08 flag word, a pointer to this block and the
+    0xFF00FF value, so it is a sprite graphics block of the same kind as its neighbours.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_817C1FC|battleSpriteGfxSetE_817C1FC' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_817C1FC|battleSpriteGfxSetE_817C1FC' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157C6C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block opens with the usual 0x40 and 0xA4 header bytes, then has a short run of readable-looking
-    bytes before dense data, which fits a compressed sprite graphic with a small embedded header.
+  detail: The block opens with the usual 0x40 and 0xA4 header bytes, then has a short run of readable-looking bytes
+    before dense data, which fits a compressed sprite graphic with a small embedded header.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_817C1FC|battleSpriteGfxSetE_817C1FC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_817C1FC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x0, 0xFE, 0x1, 0x0, 0xFE, 0x0, 0x0, 0x / .byte 0x0, 0xFE, 0x0,
-    0x0, 0x1, 0xFC, 0xFE, 0x0, 0x0, 0x1, 0 / .byte 0x2, 0x0, 0xFD, 0xFD, 0x0, 0x0, 0xFD, 0x0, 0xFC, 0xFC,'
+  result: 'definition and first lines: byte_817C1FC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x0, 0x0, 0xFE, 0x1, 0x0, 0xFE, 0x0, 0x0, 0x / .byte 0x0, 0xFE, 0x0, 0x0, 0x1, 0xFC, 0xFE,
+    0x0, 0x0, 0x1, 0 / .byte 0x2, 0x0, 0xFD, 0xFD, 0x0, 0x0, 0xFD, 0x0, 0xFC, 0xFC,'
 open_questions:
-- Whether the short readable-looking run is a string or just coincidental byte values, and which sprite
-  it draws.
+- Whether the short readable-looking run is a string or just coincidental byte values, and which sprite it draws.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,21 +2,21 @@ name: sub_8136B74
 address: '0x08136B74'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_beastOutTimerCallHandler_8136B74. Looks up a table byte from the object''s
-  +0xF field and makes a fixed sub-call, as part of the Beast Out timer teardown path'
+summary: 'Proposed name: battle_beastOutTimerCallHandler_8136B74. Looks up a table byte from the object''s +0xF
+  field and makes a fixed sub-call, as part of the Beast Out timer teardown path'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm36.c
   reproduce: git log -1 --format=%h -S'Next sub_8136B74(' -- cport/src/game
   result: afdc958c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_beastOutTimerTick calls this function, and its description says the tick tears down beast-out
-    state when the timer expires, so this routine is one step of that teardown.
+  detail: battle_beastOutTimerTick calls this function, and its description says the tick tears down beast-out state
+    when the timer expires, so this routine is one step of that teardown.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8136B74|battle_beastOutTimerCallHandler_8136B74'
@@ -24,14 +24,18 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads a byte at object+0xF, indexes a byte table, and calls sub_3005EBA with fixed
-    arguments (0, table value, 3, 0, 0x20, 3). The callee is a thin adapter, so the exact effect is not
-    visible here.
+  detail: The function reads a byte at object+0xF, indexes a byte table, and calls sub_3005EBA with fixed arguments
+    (0, table value, 3, 0, 0x20, 3). The callee is a thin adapter, so the exact effect is not visible here.
   refs:
   - cport/src/game/asm36.c
 readable_c: cport/src/game/asm36.c
 open_questions:
-- The meaning of the table, the object's +0xF field, and sub_3005EBA's effect are not in the context,
-  so the specific action is unknown.
+- The meaning of the table, the object's +0xF field, and sub_3005EBA's effect are not in the context, so the specific
+  action is unknown.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

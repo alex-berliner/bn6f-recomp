@@ -2,27 +2,32 @@ name: dword_81B85AC
 address: '0x081B85AC'
 kind: data
 status: probable
-summary: 'Proposed name: soundSongHeader_81B85AC. Header of the music song at table index 0x79, holding
-  a flag word, a voice or instrument table pointer, and a pointer to its track.'
+summary: 'Proposed name: soundSongHeader_81B85AC. Header of the music song at table index 0x79, holding a flag word,
+  a voice or instrument table pointer, and a pointer to its track.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: sound_MusicTable has this label as the entry for index 0x79 (0x3C8), with a value pair of 0x00170017.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B85AC|soundSongHeader_81B85AC' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B85AC|soundSongHeader_81B85AC' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The words are a flag value 0x800001, a pointer to dword_8156E38, and one track pointer, matching
-    the song header layout of the neighbouring entry.
+  detail: The words are a flag value 0x800001, a pointer to dword_8156E38, and one track pointer, matching the song
+    header layout of the neighbouring entry.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81B85AC|soundSongHeader_81B85AC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81B85AC:: / .word 0x800001 / .word dword_8156E38 / .word
-    byte_81B859C / byte_81B85B8::'
+  result: 'definition and first lines: dword_81B85AC:: / .word 0x800001 / .word dword_8156E38 / .word byte_81B859C
+    / byte_81B85B8::'
 open_questions:
 - Meaning of the 0x800001 flag word and what dword_8156E38 points to.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

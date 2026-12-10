@@ -1,0 +1,42 @@
+name: chipImageTiles_87119F4
+address: '0x087119F4'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageTiles_87119F4. Pixel graphic for one chip, stored alongside its icon
+  and palette in the chip data table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Used as chip_image_ptr in two entries of ChipDataArr_8021DA8, each paired with a chip_icon_ptr
+    and a chip_palette_ptr.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87119F4|chipImageTiles_87119F4' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 1344 bytes of packed nibble pixel values, consistent with 4bpp tile graphics rather than
+    a palette or a table of pointers.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_87119F4|chipImageTiles_87119F4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_87119F4:: / .byte 0xFF, 0xFF, 0xFF, 0xEF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xBB / .byte 0xFF, 0xFE, 0xEF, 0xBF, 0xBB, 0xEF, 0xEF, 0xFF, 0xBB / .byte 0xBB, 0xEB, 0xFF,
+    0xBF, 0xBB, 0xBB, 0xEF, 0xEF, 0xBB / .byte 0xBB, 0xFE, 0xEE, 0xBD, 0xBB, 0xEF, 0xEF, 0xED, 0xDD'
+open_questions:
+- Which chip this image belongs to and why two entries share it.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_87119F4 -> chipImageTiles_87119F4
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_87119F4

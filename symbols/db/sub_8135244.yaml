@@ -2,9 +2,8 @@ name: sub_8135244
 address: '0x08135244'
 kind: function
 status: confirmed
-summary: 'Proposed name: tickDualTimer_8135244. Decrements a two-stage frame timer on a per-tick basis,
-  ticking the primary counter at +0x2A first and falling through to the secondary counter at +0x2E once
-  it expires.'
+summary: 'Proposed name: tickDualTimer_8135244. Decrements a two-stage frame timer on a per-tick basis, ticking
+  the primary counter at +0x2A first and falling through to the secondary counter at +0x2E once it expires.'
 interface: void tickDualTimer_8135244(void *timerObj) /* r5 in; r0-r2 preserved */
 details: 'Operates on a small timer object whose pointer is supplied in r5. Each call loads
 
@@ -61,19 +60,19 @@ evidence:
   reproduce: grep -l '^08135244 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads the 16-bit value at +0x2A, decrements and stores it if it was non-zero, and
-    otherwise falls through to decrement the value at +0x2E. It preserves r0-r2 and lr.
+  detail: The routine loads the 16-bit value at +0x2A, decrements and stores it if it was non-zero, and otherwise
+    falls through to decrement the value at +0x2E. It preserves r0-r2 and lr.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The listed caller sub_8134ADC works on a folder edit menu, and folder_moveChipEntry handles
-    chip moves in the folder UI. Both are consistent with a small per-tick menu or animation timer, but
-    neither caller shows the timer's exact use.
+  detail: The listed caller sub_8134ADC works on a folder edit menu, and folder_moveChipEntry handles chip moves
+    in the folder UI. Both are consistent with a small per-tick menu or animation timer, but neither caller shows
+    the timer's exact use.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135244|tickDualTimer_8135244' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135244|tickDualTimer_8135244' bn6f | grep -v '//
+    symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm36.s'
 changes:
 - date: '2026-10-12'
@@ -83,6 +82,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm36.c
 coverage:

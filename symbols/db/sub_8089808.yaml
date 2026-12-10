@@ -2,28 +2,28 @@ name: sub_8089808
 address: '0x08089808'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_startFadeIfNoneActive_8089808. Starts a screen fade and queues AI
-  data if no fade is running, then sets the object state to 0x28.'
+summary: 'Proposed name: battleObject_startFadeIfNoneActive_8089808. Starts a screen fade and queues AI data if
+  no fade is running, then sets the object state to 0x28.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm23.c, installed by recomp d7d53ba2; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm23.c, installed by recomp d7d53ba2; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm23.c
   reproduce: git log -1 --format=%h -S'Next sub_8089808(' -- cport/src/game
   result: d7d53ba2
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Calls IsScreenFadeActive and returns early if the zero flag is set, meaning a fade is already
-    running. Otherwise it calls SetScreenFade with arguments 0 and 0x10, calls ai_setAIDataUnk18_8089CB0
-    with 5, and writes 0x28 to the object state byte.
+  detail: Calls IsScreenFadeActive and returns early if the zero flag is set, meaning a fade is already running.
+    Otherwise it calls SetScreenFade with arguments 0 and 0x10, calls ai_setAIDataUnk18_8089CB0 with 5, and writes
+    0x28 to the object state byte.
   refs:
   - cport/src/game/asm23.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is dispatched from battleObject_runUpdateJumpTable_80895A8 as a state handler, which places
-    it in the battle object state machine.
+  detail: It is dispatched from battleObject_runUpdateJumpTable_80895A8 as a state handler, which places it in the
+    battle object state machine.
   refs:
   - cport/src/game/asm23.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089808|battleObject_startFadeIfNoneActive_8089808'
@@ -34,3 +34,8 @@ open_questions:
 - Whether the fade is in or out, and what AI data unit 0x18 with type 5 does, are not stated in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

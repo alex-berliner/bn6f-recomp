@@ -66,19 +66,18 @@ evidence:
   reproduce: grep -l '^0800c6f0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Loops over panel slots 1 to 3 through object_getPanelDataOffset, compares the alliance byte
-    with the status byte, and builds two counts and two bitmasks from the mismatches and the flag test
-    against 0x0F880080.
+  detail: Loops over panel slots 1 to 3 through object_getPanelDataOffset, compares the alliance byte with the status
+    byte, and builds two counts and two bitmasks from the mismatches and the flag test against 0x0F880080.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_updatePanels_800C746 calls it during the per-frame panel update, which fits a count of
-    ally or mismatched panels on an object.
+  detail: battle_updatePanels_800C746 calls it during the per-frame panel update, which fits a count of ally or
+    mismatched panels on an object.
   refs:
   - cport/src/game/object.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800C6F0|object_countAllyPanels_800C6F0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800C6F0|object_countAllyPanels_800C6F0' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/object.s'
 changes:
 - date: '2026-10-11'
@@ -88,6 +87,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/object.c
 coverage:

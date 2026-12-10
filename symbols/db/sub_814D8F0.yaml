@@ -2,29 +2,27 @@ name: sub_814D8F0
 address: '0x0814D8F0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: save_dispatchStackCopiedRoutine_814D8F0. Copies a block of its own code into
-  a stack buffer, slows the GamePak wait states, and runs the copy through the RFU callback dispatcher'
+summary: 'Proposed name: save_dispatchStackCopiedRoutine_814D8F0. Copies a block of its own code into a stack buffer,
+  slows the GamePak wait states, and runs the copy through the RFU callback dispatcher'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/libs.c, installed by recomp 51c76471; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/libs.c, installed by recomp 51c76471; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/libs.c
   reproduce: git log -1 --format=%h -S'Next sub_814D8F0(' -- cport/src/game
   result: 51c76471
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine sets the low two bits of GamePakWaitstateControl to 3, copies a span of Thumb code
-    to the stack with a halfword loop, then branches to rfu_dispatchCallFromCallback with the stack copy
-    address in r3.
+  detail: The routine sets the low two bits of GamePakWaitstateControl to 3, copies a span of Thumb code to the
+    stack with a halfword loop, then branches to rfu_dispatchCallFromCallback with the stack copy address in r3.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are the save/toolkit work area initialiser and the title-screen data verifier, which
-    both deal with persistent save state. That fits a routine that runs flash or SRAM access code from
-    RAM.
+  detail: Its callers are the save/toolkit work area initialiser and the title-screen data verifier, which both
+    deal with persistent save state. That fits a routine that runs flash or SRAM access code from RAM.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814D8F0|save_dispatchStackCopiedRoutine_814D8F0'
@@ -32,13 +30,18 @@ evidence:
   result: '9 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Its sibling sub_814D9C4 uses the same copy-to-stack and waitstate pattern, so the two form a
-    pair of helpers for running code outside the cartridge.
+  detail: Its sibling sub_814D9C4 uses the same copy-to-stack and waitstate pattern, so the two form a pair of helpers
+    for running code outside the cartridge.
   refs:
   - cport/src/game/libs.c
 readable_c: cport/src/game/libs.c
 open_questions:
-- The callee rfu_dispatchCallFromCallback is named for RFU, so it is unclear which operation the copied
-  block performs. The exact save operation is not shown in the context.
+- The callee rfu_dispatchCallFromCallback is named for RFU, so it is unclear which operation the copied block performs.
+  The exact save operation is not shown in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: sub_8006580
 address: '0x08006580'
 kind: function
 status: confirmed
-summary: 'Proposed name: effectTransformTeardown_8006580. Tears down the cross-over/transform overlay
-  effect, freeing its two BG palettes and clearing the render-info bits it set up.'
+summary: 'Proposed name: effectTransformTeardown_8006580. Tears down the cross-over/transform overlay effect, freeing
+  its two BG palettes and clearing the render-info bits it set up.'
 interface: 'void effectTransformTeardown_8006580(struct EffectState* r5, struct Toolkit* r10) -> r2 = 0x40
 
   '
@@ -63,18 +63,18 @@ evidence:
   reproduce: grep -l '^08006580 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls Terminate_ePalette20097a0_Transform for palettes 0x14 and 0x15, clears the
-    effect global state, and clears the 0x40 effect window bit from the toolkit render info fields.
+  detail: The function calls Terminate_ePalette20097a0_Transform for palettes 0x14 and 0x15, clears the effect global
+    state, and clears the 0x40 effect window bit from the toolkit render info fields.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The referrer fade_tick_80064BE advances a palette color fade, which fits a teardown step in
-    the transform effect's palette handling.
+  detail: The referrer fade_tick_80064BE advances a palette color fade, which fits a teardown step in the transform
+    effect's palette handling.
   refs:
   - cport/src/game/asm00_1_8005C04.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006580|effectTransformTeardown_8006580'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006580|effectTransformTeardown_8006580' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 changes:
 - date: '2026-10-11'
@@ -84,6 +84,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_1_8005C04.c
 coverage:

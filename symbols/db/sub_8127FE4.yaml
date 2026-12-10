@@ -2,9 +2,8 @@ name: sub_8127FE4
 address: '0x08127FE4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_queueOamFromFields_8127FE4. Thin wrapper that sets up registers (object
-  pointer fields, table base, count) and forwards an object''s initialization/dispatch to the large sub_811FA98
-  helper.'
+summary: 'Proposed name: object_queueOamFromFields_8127FE4. Thin wrapper that sets up registers (object pointer
+  fields, table base, count) and forwards an object''s initialization/dispatch to the large sub_811FA98 helper.'
 interface: 'void sub_8127FE4(struct Object *obj /* r5 */);
 
   // inputs:  r5 = object pointer, r4/r6/r7 carried in by caller and not consumed
@@ -71,19 +70,18 @@ evidence:
   reproduce: grep -l '^08127fe4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The wrapper reads the halfword fields at obj+0x1E and obj+0x24, sets fixed values for r0, r1,
-    r4, r6 and r7, then tail-calls object_computeAndQueueOamEntry_811FA98. Its only real input is the
-    object pointer.
+  detail: The wrapper reads the halfword fields at obj+0x1E and obj+0x24, sets fixed values for r0, r1, r4, r6 and
+    r7, then tail-calls object_computeAndQueueOamEntry_811FA98. Its only real input is the object pointer.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are sub_8127ACC (email menu state) and scene_updateClosing_8127C64 (ending cutscene),
-    so it is a small presentation helper used by menu and cutscene code, not by the battle core.
+  detail: Its callers are sub_8127ACC (email menu state) and scene_updateClosing_8127C64 (ending cutscene), so it
+    is a small presentation helper used by menu and cutscene code, not by the battle core.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127FE4|object_queueOamFromFields_8127FE4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127FE4|object_queueOamFromFields_8127FE4' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-11'
@@ -97,6 +95,10 @@ changes:
 - date: '2026-10-14'
   what: doc comment (symdb block) at the definition
   where: bn6f 12fbd516
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

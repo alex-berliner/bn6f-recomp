@@ -2,21 +2,21 @@ name: sub_80F7FA2
 address: '0x080F7FA2'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_startOrTickAttackTimer_80F7FA2. Starts an AI attack step when the element
-  is zero, otherwise counts the attack timer down and sets the hit element when it runs out'
+summary: 'Proposed name: aiAttack_startOrTickAttackTimer_80F7FA2. Starts an AI attack step when the element is zero,
+  otherwise counts the attack timer down and sets the hit element when it runs out'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: git log -1 --format=%h -S'Next sub_80F7FA2(' -- cport/src/game
   result: f78f8d01
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ai_attackDispatchStep_80F7EA6 is the attack step dispatcher that selects this routine from its
-    jump table, which fits a step handler.
+  detail: ai_attackDispatchStep_80F7EA6 is the attack step dispatcher that selects this routine from its jump table,
+    which fits a step handler.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7FA2|aiAttack_startOrTickAttackTimer_80F7FA2'
@@ -24,13 +24,17 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When AttackElement is zero it sets the element to 4 and StepTimer to 0x14 and returns. Otherwise
-    it decrements StepTimer and, when it reaches zero or below, stores 0x10 into HitElement.
+  detail: When AttackElement is zero it sets the element to 4 and StepTimer to 0x14 and returns. Otherwise it decrements
+    StepTimer and, when it reaches zero or below, stores 0x10 into HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
 readable_c: cport/src/game/asm31_80EBE00.c
 open_questions:
-- The callees are not listed, and the meaning of the 0x10 hit element value and the 0x14 timer length
-  is not established.
+- The callees are not listed, and the meaning of the 0x10 hit element value and the 0x14 timer length is not established.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

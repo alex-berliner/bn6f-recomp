@@ -2,8 +2,8 @@ name: sub_80498D4
 address: '0x080498D4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_workInit_80498D4. Initializes a battle work structure (clears byte at
-  +8, writes 0x24 marker at +1) before handing it to battle_moduleInit_803A820 to fill in.'
+summary: 'Proposed name: battle_workInit_80498D4. Initializes a battle work structure (clears byte at +8, writes
+  0x24 marker at +1) before handing it to battle_moduleInit_803A820 to fill in.'
 interface: 'void battle_workInit_80498D4(u32 r5 /* work struct */); out: r3, r8-r12, C, V (preserved by caller convention:
   r4-r7, r12; clobbered: r0-r2, lr, N, Z)'
 details: 'Takes a battle work structure pointer in r5 (r10 also passed through unchanged). Clears the state/flags
@@ -47,18 +47,18 @@ evidence:
   reproduce: grep -l '^080498d4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It stores 0 at [r5+8], stores 0x24 at [r5+1], then tail-calls battle_moduleInit_803A820 with
-    the same pointer.
+  detail: It stores 0 at [r5+8], stores 0x24 at [r5+1], then tail-calls battle_moduleInit_803A820 with the same
+    pointer.
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is sub_804971C, and its single callee is battle_moduleInit_803A820, which
-    fills in the rest of the structure.
+  detail: Its only listed caller is sub_804971C, and its single callee is battle_moduleInit_803A820, which fills
+    in the rest of the structure.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80498D4|battle_workInit_80498D4' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80498D4|battle_workInit_80498D4' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-11'
@@ -68,6 +68,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_2.c
 coverage:

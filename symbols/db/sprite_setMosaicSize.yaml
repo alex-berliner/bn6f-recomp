@@ -2,28 +2,32 @@ name: sprite_setMosaicSize
 address: '0x08002EF6'
 kind: function
 status: probable
-summary: Turns the mosaic effect on for one object's sprite and sets its mosaic width and height, or turns
-  it off when the size is zero.
+summary: Turns the mosaic effect on for one object's sprite and sets its mosaic width and height, or turns it off
+  when the size is zero.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The width in r0 and the height in r1 are packed into one byte (height shifted left 4, OR'd with
-    width), then shifted into the high byte of the render info mosaic field. The sprite flag bit 0x10
-    is set in the object's sprite flags, which turns mosaic on. A zero size jumps to sprite_clearMosaic
-    instead.
+  detail: The width in r0 and the height in r1 are packed into one byte (height shifted left 4, OR'd with width),
+    then shifted into the high byte of the render info mosaic field. The sprite flag bit 0x10 is set in the object's
+    sprite flags, which turns mosaic on. A zero size jumps to sprite_clearMosaic instead.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_object_tickHitFlashAlpha_801641A and battle_tickIntroState_80174BE both ramp mosaic over
-    time, which fits a call that sets a changing mosaic size. NPCCommand_set_mosaic is a script command
-    that applies the same effect.
+  detail: battle_object_tickHitFlashAlpha_801641A and battle_tickIntroState_80174BE both ramp mosaic over time,
+    which fits a call that sets a changing mosaic size. NPCCommand_set_mosaic is a script command that applies the
+    same effect.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_setMosaicSize' bn6f | grep -v '// symdb:'
   result: '7 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm29.s, bn6f/asm/npc.s, bn6f/asm/sprite.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The entry at loc_8002F02 tests r2 and calls sprite_clearMosaic when it is zero, so the shared
-    tail handles both enabling and disabling the effect.
+  detail: The entry at loc_8002F02 tests r2 and calls sprite_clearMosaic when it is zero, so the shared tail handles
+    both enabling and disabling the effect.
 open_questions:
-- The exact units of the width and height values are not shown in the context, and it is unclear whether
-  the high byte of the render info field is the object mosaic register.
+- The exact units of the width and height values are not shown in the context, and it is unclear whether the high
+  byte of the render info field is the object mosaic register.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

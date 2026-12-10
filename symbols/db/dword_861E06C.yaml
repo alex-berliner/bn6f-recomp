@@ -2,29 +2,33 @@ name: dword_861E06C
 address: '0x0861E06C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteSetOffsetTable_861E06C. Offset-based sprite data block that one entry of
-  the sprite pointer list refers to.'
+summary: 'Proposed name: spriteSetOffsetTable_861E06C. Offset-based sprite data block that one entry of the sprite
+  pointer list refers to.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80335C8 lists this label among its sprite pointers, next to byte_861D4D8 and dword_861E6D4,
-    so it is one of a set of sprite data blocks.
+  detail: off_80335C8 lists this label among its sprite pointers, next to byte_861D4D8 and dword_861E6D4, so it
+    is one of a set of sprite data blocks.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_861E06C|spriteSetOffsetTable_861E06C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_861E06C|spriteSetOffsetTable_861E06C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_80335C8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The first words (0x0, 0x3D0, 0x534, 0x598) are increasing offsets, which suggests an index table
-    into a larger sprite blob.
+  detail: The first words (0x0, 0x3D0, 0x534, 0x598) are increasing offsets, which suggests an index table into
+    a larger sprite blob.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_861E06C|spriteSetOffsetTable_861E06C)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_861E06C:: / .word 0x0 / .word 0x3D0 / .word 0x534 / .word
-    0x598'
+  result: 'definition and first lines: dword_861E06C:: / .word 0x0 / .word 0x3D0 / .word 0x534 / .word 0x598'
 open_questions:
 - Which map or area uses this sprite set, and what the record format is.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

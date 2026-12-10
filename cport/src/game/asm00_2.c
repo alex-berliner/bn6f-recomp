@@ -3043,7 +3043,7 @@ static u32 cross_navi_table_byte(u32 object) {
 
     /* Table row is 11 bytes per first lookup, column is the second lookup. */
     u32 second = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_getCrossNaviTableByte_8010332(0x2B, object).r0;
-    return LD8(A_byte_8020FE0 + 11 * first + second);
+    return LD8(A_crossNaviByteTable_8020FE0 + 11 * first + second);
 }
 
 /* battle_getCrossNaviTableByte_8010332: r5 = battle object -> r0 = table byte */

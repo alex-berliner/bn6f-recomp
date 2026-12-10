@@ -2,29 +2,33 @@ name: byte_80B597E
 address: '0x080B597E'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleCentralAreaEntry_80B597E. Entry record referenced by the Central Area table,
-  with area ID bytes and an 0xF0 end marker.'
+summary: 'Proposed name: battleCentralAreaEntry_80B597E. Entry record referenced by the Central Area table, with
+  area ID bytes and an 0xF0 end marker.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B5238 stores this label as a .word pointer after a 0x99 lead-in, so it is one of the
-    table's referenced entries.
+  detail: byte_80B5238 stores this label as a .word pointer after a 0x99 lead-in, so it is one of the table's referenced
+    entries.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B597E|battleCentralAreaEntry_80B597E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B597E|battleCentralAreaEntry_80B597E' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B5238; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block has the same opening 0x00, 0x22 and closing 0xF0 bytes as the neighbouring entries
-    in this run.
+  detail: The block has the same opening 0x00, 0x22 and closing 0xF0 bytes as the neighbouring entries in this run.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B597E|battleCentralAreaEntry_80B597E)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B597E:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x13, 0x0,
-    0x11, 0x25 / .byte 0x0, 0x11, 0x36, 0x85, 0x0, 0xF0 / byte_80B598F:: / .byte 0x0, 0x22, 0x0, 0x0,
-    0x11, 0x34, 0x13, 0x0, 0x11, 0x15'
+  result: 'definition and first lines: byte_80B597E:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x13, 0x0, 0x11,
+    0x25 / .byte 0x0, 0x11, 0x36, 0x85, 0x0, 0xF0 / byte_80B598F:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x13,
+    0x0, 0x11, 0x15'
 open_questions:
 - Whether the 0x85 and 0x9D values are references to other data or plain flags.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: sub_803BEC0
 address: '0x0803BEC0'
 kind: function
 status: confirmed
-summary: 'Proposed name: chatbox_buildTextRecordTable_803BEC0. Expand a static table of text-script word
-  indexes into per-byte 8-byte command records in a RAM buffer.'
+summary: 'Proposed name: chatbox_buildTextRecordTable_803BEC0. Expand a static table of text-script word indexes
+  into per-byte 8-byte command records in a RAM buffer.'
 interface: void sub_803BEC0(void /* reads off_803BF18 list, TextScript87E36F8, writes unk_2024A00 buffer, returns
   via lr with r4-r7 preserved */);
 details: "Iterates an entry table at off_803BF18 (pairs of (output_ptr in unk_2024A00, word_index))\nuntil an output_ptr\
@@ -52,23 +52,23 @@ evidence:
   reproduce: grep -l '^0803bec0 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_expandWordTable is a thin wrapper that calls this function to expand word-index tables,
-    so the function builds the text record table that the chatbox uses.
+  detail: chatbox_expandWordTable is a thin wrapper that calls this function to expand word-index tables, so the
+    function builds the text record table that the chatbox uses.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BEC0|chatbox_buildTextRecordTable_803BEC0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BEC0|chatbox_buildTextRecordTable_803BEC0' bn6f
+    | grep -v '// symdb:'
   result: '10 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: init_textScene and chatbox_initNewScreen_8049E28 both set up the chatbox and text-script buffer,
-    which matches a one-time table build during screen setup.
+  detail: init_textScene and chatbox_initNewScreen_8049E28 both set up the chatbox and text-script buffer, which
+    matches a one-time table build during screen setup.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop walks an entry table of (output pointer, word index) pairs and emits 0x0002 records
-    per script byte, ending each script at the 0xE6 end marker.
+  detail: The loop walks an entry table of (output pointer, word index) pairs and emits 0x0002 records per script
+    byte, ending each script at the 0xE6 end marker.
   refs:
   - cport/src/game/asm03_1_1.c
 changes:
@@ -79,6 +79,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:

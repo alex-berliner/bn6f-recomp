@@ -2,22 +2,26 @@ name: _object_getPanelDataOffset
 address: '0x03007958'
 kind: function
 status: probable
-summary: Returns the address of the panel data entry for a battle panel at a given column and row, or
-  0 if the position is off the grid.
+summary: Returns the address of the panel data entry for a battle panel at a given column and row, or 0 if the position
+  is off the grid.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code accepts x in 1 to 6 and y in 1 to 3, and returns 0 for anything else. For valid input
-    it computes (y*8 + x) * 32 and adds the base address ePanelData, so each panel gets a 32-byte record.
+  detail: The code accepts x in 1 to 6 and y in 1 to 3, and returns 0 for anything else. For valid input it computes
+    (y*8 + x) * 32 and adds the base address ePanelData, so each panel gets a 32-byte record.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Six functions call it, including _object_setPanelType, _object_updatePanelParameters, and object_applyElementPanelRules_3007708.
     These all handle panel state, which fits a helper that looks up a panel record by grid position.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' '_object_getPanelDataOffset' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' '_object_getPanelDataOffset' bn6f | grep -v '// symdb:'
   result: '10 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/object.s'
 open_questions:
-- The base table ePanelData is not documented here, and the exact meaning of the 1-based coordinates is
-  inferred from the range checks.
+- The base table ePanelData is not documented here, and the exact meaning of the 1-based coordinates is inferred
+  from the range checks.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

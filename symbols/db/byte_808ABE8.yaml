@@ -2,31 +2,35 @@ name: byte_808ABE8
 address: '0x0808ABE8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: cutsceneSkipFinishScript_808ABE8. Common finish script that a skipped text cutscene
-  jumps to. It ends the cutscene by setting flags, clearing animations, respawning NPC objects and making
-  the player visible again.'
+summary: 'Proposed name: cutsceneSkipFinishScript_808ABE8. Common finish script that a skipped text cutscene jumps
+  to. It ends the cutscene by setting flags, clearing animations, respawning NPC objects and making the player visible
+  again.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutsceneSkipScriptChatbox_808AC2A sets chatbox flags and then jumps here, and byte_808AC32 fades
-    the screen and also jumps here. Both are skip paths for a cutscene with text.
+  detail: cutsceneSkipScriptChatbox_808AC2A sets chatbox flags and then jumps here, and byte_808AC32 fades the screen
+    and also jumps here. Both are skip paths for a cutscene with text.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808ABE8|cutsceneSkipFinishScript_808ABE8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808ABE8|cutsceneSkipFinishScript_808ABE8' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s; referenced from byte_808AC32, cutsceneSkipScriptChatbox_808AC2A;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The script disables the skip script, fades the screen, sets event flag 0x87 and 0x80F, stops
-    gfx animations, respawns map NPC objects, stops the camera script, and restores the player sprite
-    and position.
+  detail: The script disables the skip script, fades the screen, sets event flag 0x87 and 0x80F, stops gfx animations,
+    respawns map NPC objects, stops the camera script, and restores the player sprite and position.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^(byte_808ABE8|cutsceneSkipFinishScript_808ABE8)::' bn6f/data/dat23.s
-  result: 'definition and first lines: byte_808ABE8:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
-    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_87'
+  result: 'definition and first lines: byte_808ABE8:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
+    byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_87'
 open_questions:
 - The name of the specific cutscene this finishes is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

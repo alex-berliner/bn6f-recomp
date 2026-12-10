@@ -1,0 +1,41 @@
+name: cutsceneShakeSoundLoop_8098B7A
+address: '0x08098B7A'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneShakeSoundLoop_8098B7A. Looping background process that repeatedly shakes
+  the camera and plays sound effect 0xE3.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: CutsceneScript_8098b1c spawns it as a cutscene process while other cutscene steps run, so it
+    acts as an ongoing effect rather than a one-shot step.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8098B7A|cutsceneShakeSoundLoop_8098B7A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from CutsceneScript_8098b1c, byte_8098B7A;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body is cs_do_camera_shake, cs_play_sound with 0x00E3, a 0x20 frame pause, and a jump back
+    to itself, which makes it an endless loop.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^(byte_8098B7A|cutsceneShakeSoundLoop_8098B7A)::' bn6f/data/dat27.s
+  result: 'definition and first lines: byte_8098B7A:: / cs_do_camera_shake byte1=0x01 byte2=0x20 byte3=0x00
+    / cs_play_sound hword1=0x00E3 / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=byte_8098B7A'
+open_questions:
+- The stop condition for this loop is not visible; the process is probably killed by the spawning cutscene.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_8098B7A -> cutsceneShakeSoundLoop_8098B7A
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8098B7A

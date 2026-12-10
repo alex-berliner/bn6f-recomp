@@ -2,27 +2,31 @@ name: subsystem_launchReqBBS
 address: '0x08005D08'
 kind: function
 status: hypothesis
-summary: Sets up a request (BBS) text entry, saves the current map group, stores the player's position,
-  fades the screen out, and then switches the game to the overworld scene step.
+summary: Sets up a request (BBS) text entry, saves the current map group, stores the player's position, fades the
+  screen out, and then switches the game to the overworld scene step.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_80425C0 passes a request in r4 and is the only known caller, so the function is part
-    of the chatbox request flow.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'subsystem_launchReqBBS' bn6f | grep -v '//
-    symdb:'
+  detail: chatbox_80425C0 passes a request in r4 and is the only known caller, so the function is part of the chatbox
+    request flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'subsystem_launchReqBBS' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls reqBBS_init_s_2005780 first, which returns the request text pointers, then copies MapGroup
-    to LastMapGroup and calls updatePlayerGameState_800107A, which saves the player position.
+  detail: It calls reqBBS_init_s_2005780 first, which returns the request text pointers, then copies MapGroup to
+    LastMapGroup and calls updatePlayerGameState_800107A, which saves the player position.
 - method: assembly-reading
   date: '2026-12-09'
   detail: It writes 0x30 to SubsystemIndex. The inline comment says this triggers gamestate_runOverworldSceneStep_80055CE,
     so the function appears to hand control back to the overworld, not to a separate BBS screen.
 open_questions:
-- The name suggests it opens a BBS screen, but the code ends by starting the overworld step. Need to confirm
-  whether the BBS text is shown on the overworld or whether the name should change. Also unclear what
-  the request argument in r4 contains.
+- The name suggests it opens a BBS screen, but the code ends by starting the overworld step. Need to confirm whether
+  the BBS text is shown on the overworld or whether the name should change. Also unclear what the request argument
+  in r4 contains.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

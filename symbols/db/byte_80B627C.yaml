@@ -2,13 +2,13 @@ name: byte_80B627C
 address: '0x080B627C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleCentralAreaBlockFSubData_80B627C. Small record pointed to by a Central
-  Area block F entry, holding a short sequence of tagged values ending in 0xF0.'
+summary: 'Proposed name: battleCentralAreaBlockFSubData_80B627C. Small record pointed to by a Central Area block
+  F entry, holding a short sequence of tagged values ending in 0xF0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B5E50 stores .word byte_80B627C as a pointer tail in a 0x30 variant record, so this record
-    belongs to the block F layout.
+  detail: byte_80B5E50 stores .word byte_80B627C as a pointer tail in a 0x30 variant record, so this record belongs
+    to the block F layout.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B627C|battleCentralAreaBlockFSubData_80B627C'
@@ -16,15 +16,19 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B5E50; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 13 bytes follow the same 0x22 and 0x11 tag pattern and close with 0xF0, like the other pointer
-    targets in this group.
+  detail: The 13 bytes follow the same 0x22 and 0x11 tag pattern and close with 0xF0, like the other pointer targets
+    in this group.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B627C|battleCentralAreaBlockFSubData_80B627C)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B627C:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x7, 0x0,
-    0x11, 0x26, / .byte 0x0, 0xF0 / byte_80B6289:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x4F, 0x0,
-    0x11, 0x16'
+  result: 'definition and first lines: byte_80B627C:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x7, 0x0, 0x11, 0x26,
+    / .byte 0x0, 0xF0 / byte_80B6289:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x4F, 0x0, 0x11, 0x16'
 open_questions:
 - The meaning of the tagged values is not shown by the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: sub_80FD718
 address: '0x080FD718'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchCurrentStep_80FD718. Dispatches the current AI attack-script
-  step (indexed by `AIAttackVars+0x00`) to one of seven thumb handlers.'
+summary: 'Proposed name: aiAttack_dispatchCurrentStep_80FD718. Dispatches the current AI attack-script step (indexed
+  by `AIAttackVars+0x00`) to one of seven thumb handlers.'
 interface: 'void aiAttackStepDispatch(void); // sets r0 from r7->field_0x00 and tail-calls handler from off_80FD72C[step]
 
   // register-form: caller passes r3, r5, r6, r10; handler runs with that and r1=table entry; clobbers r0,r2,r3,r4,r5,r6,r8-r12,lr
@@ -63,17 +63,17 @@ evidence:
   reproduce: grep -l '^080fd718 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FCFD2 calls this function, and the seven callees are all AI attack step handlers that
-    share the AIAttackVars block, so this is the step router for that attack script.
+  detail: sub_80FCFD2 calls this function, and the seven callees are all AI attack step handlers that share the
+    AIAttackVars block, so this is the step router for that attack script.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD718|aiAttack_dispatchCurrentStep_80FD718'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD718|aiAttack_dispatchCurrentStep_80FD718' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads the byte at oAIAttackVars_HitElement, uses it as an index into a 7-entry table of Thumb
-    handler addresses, and calls the selected entry with mov lr,pc and bx r1.
+  detail: It loads the byte at oAIAttackVars_HitElement, uses it as an index into a 7-entry table of Thumb handler
+    addresses, and calls the selected entry with mov lr,pc and bx r1.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -84,6 +84,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

@@ -2,28 +2,33 @@ name: byte_8193C06
 address: '0x08193C06'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicTrackPattern_8193C06. Short repeating note phrase in the music data, used
-  as a call target by the following section.'
+summary: 'Proposed name: musicTrackPattern_8193C06. Short repeating note phrase in the music data, used as a call
+  target by the following section.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8193C49 calls it twice with the 0xB3 call opcode and a word address, so it is a shared
-    phrase used in several places.
+  detail: byte_8193C49 calls it twice with the 0xB3 call opcode and a word address, so it is a shared phrase used
+    in several places.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8193C06|musicTrackPattern_8193C06' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8193C06|musicTrackPattern_8193C06' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8193C49; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Only about 20 bytes of repeating 0x2A and 0x34 to 0x48 pitch values with 0x8C durations, ending
-    in 0xB4. This is a short, repeating accompaniment figure.
+  detail: Only about 20 bytes of repeating 0x2A and 0x34 to 0x48 pitch values with 0x8C durations, ending in 0xB4.
+    This is a short, repeating accompaniment figure.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8193C06|musicTrackPattern_8193C06)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8193C06:: / .byte 0xD2, 0x2A, 0x34, 0x8C, 0x2A, 0x48, 0x8C,
-    0x2A, 0x34 / .byte 0x8C, 0x2A, 0x48, 0x8C, 0x2A, 0x34, 0x8C, 0x2A, 0x48 / .byte 0x8C, 0xB4 / byte_8193C1A::'
+  result: 'definition and first lines: byte_8193C06:: / .byte 0xD2, 0x2A, 0x34, 0x8C, 0x2A, 0x48, 0x8C, 0x2A, 0x34
+    / .byte 0x8C, 0x2A, 0x48, 0x8C, 0x2A, 0x34, 0x8C, 0x2A, 0x48 / .byte 0x8C, 0xB4 / byte_8193C1A::'
 open_questions:
 - Which instrument or song plays this phrase.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

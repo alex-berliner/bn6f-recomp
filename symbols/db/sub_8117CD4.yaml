@@ -2,9 +2,9 @@ name: sub_8117CD4
 address: '0x08117CD4'
 kind: function
 status: confirmed
-summary: 'Proposed name: submenu_drawCursorHighlight_8117CD4. Draws the menu cursor/highlight sprite for
-  the active menu, sliding it horizontally with the menu''s scroll value and picking a highlighted tile
-  variant when the selection matches the current entry.'
+summary: 'Proposed name: submenu_drawCursorHighlight_8117CD4. Draws the menu cursor/highlight sprite for the active
+  menu, sliding it horizontally with the menu''s scroll value and picking a highlighted tile variant when the selection
+  matches the current entry.'
 interface: void sub_8117CD4(void); // reads no incoming registers (only lr); returns sub_812068C's r0-r3 and flags
 details: "Chooses which menu state block to read: if the shared submenu is open\n(submenu_isOpen_81355D8, Z flag\
   \ set on yes) it uses sSubmenu, otherwise it\nasks sub_81312F4 for the current menu object and uses the pointer\
@@ -54,19 +54,19 @@ evidence:
   reproduce: grep -l '^08117cd4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine picks the submenu state block (sSubmenu, or the pointer from sub_81312F4 when no
-    submenu is open), reads the cursor index at +0x17, the scroll offset at +0x18, and the entry index
-    at +0x1E, then passes a position and a tile mode to sub_812068C.
+  detail: The routine picks the submenu state block (sSubmenu, or the pointer from sub_81312F4 when no submenu is
+    open), reads the cursor index at +0x17, the scroll offset at +0x18, and the entry index at +0x1E, then passes
+    a position and a tile mode to sub_812068C.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: submenu_updateCursorSprite calls this routine as its per-frame cursor redraw, which fits a cursor
-    drawing role.
+  detail: submenu_updateCursorSprite calls this routine as its per-frame cursor redraw, which fits a cursor drawing
+    role.
   refs:
   - cport/src/game/asm32.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117CD4|submenu_drawCursorHighlight_8117CD4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117CD4|submenu_drawCursorHighlight_8117CD4' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-12'
@@ -76,6 +76,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:

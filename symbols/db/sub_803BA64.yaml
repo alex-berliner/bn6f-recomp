@@ -2,8 +2,8 @@ name: sub_803BA64
 address: '0x0803BA64'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_copyScriptStandardFrame_803BA64. Thin wrapper around sub_803BA84 that
-  forwards a constant (0x30, 0x50, 0x20, 0x10) argument tuple.'
+summary: 'Proposed name: chatbox_copyScriptStandardFrame_803BA64. Thin wrapper around sub_803BA84 that forwards
+  a constant (0x30, 0x50, 0x20, 0x10) argument tuple.'
 interface: void sub_803BA64(void);  // r5 in; r1,r2,r3,r5 out; r0,lr,nzcv clobbered; r4,r6,r7 preserved
 details: 'A four-instruction wrapper: sets r0..r3 to fixed constants 0x30/0x50/0x20/0x10 and tail-calls
 
@@ -60,8 +60,8 @@ evidence:
   reproduce: grep -l '^0803ba64 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The wrapper only loads four constants into r0 to r3 and calls chatbox_copyScriptExpandEndMarkers,
-    with no other work.
+  detail: The wrapper only loads four constants into r0 to r3 and calls chatbox_copyScriptExpandEndMarkers, with
+    no other work.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
@@ -85,6 +85,10 @@ changes:
 - date: '2026-10-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 58027fff
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:

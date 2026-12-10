@@ -2,8 +2,8 @@ name: sub_8006910
 address: '0x08006910'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sys_setBusyFlagByte20081B0_8006910. Sets the single-byte flag at 20081B0 to 0x80,
-  marking some subsystem (likely input/menu state) as busy or locked.'
+summary: 'Proposed name: sys_setBusyFlagByte20081B0_8006910. Sets the single-byte flag at 20081B0 to 0x80, marking
+  some subsystem (likely input/menu state) as busy or locked.'
 interface: void sub_8006910(void); // effectively; callers observe r0=0x80, r1=&byte_20081B0, and NZ flags (set,
   positive)
 details: 'Trivial setter: loads the address of the byte at EWRAM 0x20081B0 into r1, sets
@@ -59,18 +59,17 @@ evidence:
   reproduce: grep -l '^08006910 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function stores the single byte 0x80 at byte_20081B0 and does nothing else, so it is a pure
-    flag setter.
+  detail: The function stores the single byte 0x80 at byte_20081B0 and does nothing else, so it is a pure flag setter.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are the warp arrival setup, the start screen reset, and the main init routine, which
-    are all points where the game is changing state and may need to block input or other work.
+  detail: Its callers are the warp arrival setup, the start screen reset, and the main init routine, which are all
+    points where the game is changing state and may need to block input or other work.
   refs:
   - cport/src/game/asm00_1_8005C04.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006910|sys_setBusyFlagByte20081B0_8006910'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006910|sys_setBusyFlagByte20081B0_8006910' bn6f
+    | grep -v '// symdb:'
   result: '8 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s, bn6f/asm/asm03_1_1.s, bn6f/asm/main.s'
 changes:
 - date: '2026-10-08'
@@ -82,9 +81,14 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_8005C04.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_8005C04.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_1_8005C04.c
 coverage:
 - battle

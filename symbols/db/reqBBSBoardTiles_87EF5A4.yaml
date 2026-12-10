@@ -1,0 +1,42 @@
+name: reqBBSBoardTiles_87EF5A4
+address: '0x087EF5A4'
+kind: data
+status: probable
+summary: 'Proposed name: reqBBSBoardTiles_87EF5A4. Tile graphics for the request board scene, 640 bytes
+  of 4bpp data loaded into VRAM at 0x06001000 during scene setup.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: reqBBS_vram_813E6D0 and reqBBS_813FDA8 both copy this block to VRAM 0x06001000 with size 0x280.
+    reqBBS_813FDA8 is the scene load for the BBS request board, so these are the board's own tiles.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87EF5A4|reqBBSBoardTiles_87EF5A4' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_813FDA8,
+    reqBBS_vram_813E6D0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is 640 bytes of packed 4bpp pixel data, and the next label in the file is reqBBSBoardPalette,
+    which fits a tileset paired with a palette.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -n -A8 -E '^(dword_87EF5A4|reqBBSBoardTiles_87EF5A4)::' bn6f/data/dat38_92.s
+  result: 'definition and first lines: dword_87EF5A4:: / .word 0x0, 0x0 / .word 0x77000000, 0x77777000,
+    0x77777777, 0x77777777, 0xAA7A / .word 0x4A4A4AA7, 0x0, 0x0 / .word 0x77, 0x77777, 0x77777777, 0x77777777,
+    0x7A777A7A'
+open_questions:
+- Which parts of the board are drawn with these tiles.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename dword_87EF5A4 -> reqBBSBoardTiles_87EF5A4
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_87EF5A4

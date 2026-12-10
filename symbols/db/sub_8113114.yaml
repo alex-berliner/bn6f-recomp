@@ -2,8 +2,8 @@ name: sub_8113114
 address: '0x08113114'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_clearRelatedObject1Ptr_8113114. Clears BattleObject''s RelatedObject1Ptr
-  to 0; the AIData version bit read on entry is unused.'
+summary: 'Proposed name: battleObject_clearRelatedObject1Ptr_8113114. Clears BattleObject''s RelatedObject1Ptr to
+  0; the AIData version bit read on entry is unused.'
 interface: 'void sub_8113114(AIData *r4 /*version read*/, BattleObject *r5 /*written*/);
 
   // inputs: r4, r5, lr
@@ -62,14 +62,14 @@ evidence:
   reproduce: grep -l '^08113114 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function stores 0 to the BattleObject RelatedObject1Ptr field. The AIData version bit it
-    reads has no effect on the result, so the function is a plain field clear.
+  detail: The function stores 0 to the BattleObject RelatedObject1Ptr field. The AIData version bit it reads has
+    no effect on the result, so the function is a plain field clear.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from sub_81130F0, a per-frame battle object tick that then runs the battle object
-    state dispatcher. Clearing the related pointer fits as a reset step before the state update.
+  detail: It is called from sub_81130F0, a per-frame battle object tick that then runs the battle object state dispatcher.
+    Clearing the related pointer fits as a reset step before the state update.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113114|battleObject_clearRelatedObject1Ptr_8113114'
@@ -83,6 +83,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:

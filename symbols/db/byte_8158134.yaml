@@ -2,23 +2,22 @@ name: byte_8158134
 address: '0x08158134'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteFrameRecordA_8158134. Small five-byte record, likely one frame or sprite
-  entry, referenced from a record table and from a second table at dword_81BCEAC.'
+summary: 'Proposed name: spriteFrameRecordA_8158134. Small five-byte record, likely one frame or sprite entry, referenced
+  from a record table and from a second table at dword_81BCEAC.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8156689 stores this label as a word between two sibling record labels, so it is one entry
-    in a sequence of similar records.
+  detail: byte_8156689 stores this label as a word between two sibling record labels, so it is one entry in a sequence
+    of similar records.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8158134|spriteFrameRecordA_8158134' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156689, dword_81BCEAC; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8158134|spriteFrameRecordA_8158134' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156689, dword_81BCEAC; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81BCEAC stores it next to a 0x400001 header word, which suggests a separately indexed
-    set of records that shares this data.
+  detail: dword_81BCEAC stores it next to a 0x400001 header word, which suggests a separately indexed set of records
+    that shares this data.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
@@ -27,9 +26,14 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8158134|spriteFrameRecordA_8158134)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8158134:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0 / byte_8158139::
-    / .byte 0x0, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0 / byte_8158140::'
+  result: 'definition and first lines: byte_8158134:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0 / byte_8158139:: / .byte
+    0x0, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0 / byte_8158140::'
 open_questions:
 - What the 0x3C and 0x0C bytes mean, and which object type this record describes.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

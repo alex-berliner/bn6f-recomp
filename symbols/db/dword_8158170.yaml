@@ -2,18 +2,17 @@ name: dword_8158170
 address: '0x08158170'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteFramePaletteRefsA_8158170. Entry holding a pointer to graphics data and
-  a 0xFF00FF word, which looks like a magenta transparency key used with sprite palettes.'
+summary: 'Proposed name: spriteFramePaletteRefsA_8158170. Entry holding a pointer to graphics data and a 0xFF00FF
+  word, which looks like a magenta transparency key used with sprite palettes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: byte_815669D places it between dword_8158164 and dword_815817C in one table run.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8158170|spriteFramePaletteRefsA_8158170'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815669D, dword_81BCF64; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8158170|spriteFramePaletteRefsA_8158170' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815669D, dword_81BCF64; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
   detail: dword_81BCF64 stores it with a 0x800001 header and a link to the next block.
@@ -26,9 +25,13 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8158170|spriteFramePaletteRefsA_8158170)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8158170:: / .word 0x3C00 / .word byte_8184CC4 / .word 0xFF00FF
-    / dword_815817C::'
+  result: 'definition and first lines: dword_8158170:: / .word 0x3C00 / .word byte_8184CC4 / .word 0xFF00FF / dword_815817C::'
 open_questions:
 - Whether byte_8184CC4 is pixel data or a palette, and what the 0x3C00 word controls.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: sub_80428EC
 address: '0x080428EC'
 kind: function
 status: confirmed
-summary: 'Proposed name: chatbox_copyCursorEntryAndAdvance_80428EC. Copies a cursor index and adjacent
-  byte from a script entry into the chatbox struct and advances the script pointer by 4 bytes.'
+summary: 'Proposed name: chatbox_copyCursorEntryAndAdvance_80428EC. Copies a cursor index and adjacent byte from
+  a script entry into the chatbox struct and advances the script pointer by 4 bytes.'
 interface: void sub_80428EC(struct ScriptEntry* r4, struct Chatbox* r5); returns 1 in r0; clobbers r1,nz,cv; reads/writes
   R4,R5,R0
 details: 'Reads two bytes from the script/source pointer at offsets +2 and +3 (the cursor index and an
@@ -55,14 +55,14 @@ evidence:
   reproduce: grep -l '^080428ec ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads bytes 2 and 3 of the entry and stores them to the chatbox cursor index and cursor X fields,
-    then adds 4 to the entry pointer and returns 1.
+  detail: Reads bytes 2 and 3 of the entry and stores them to the chatbox cursor index and cursor X fields, then
+    adds 4 to the entry pointer and returns 1.
   refs:
   - cport/src/game/chatbox.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_F7_move is the chatbox state dispatcher and refers to this function, so it is part of
-    the chatbox state handling.
+  detail: chatbox_F7_move is the chatbox state dispatcher and refers to this function, so it is part of the chatbox
+    state handling.
   refs:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80428EC|chatbox_copyCursorEntryAndAdvance_80428EC'
@@ -76,6 +76,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/chatbox.c
 coverage:

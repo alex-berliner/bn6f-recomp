@@ -47,8 +47,8 @@ evidence:
   reproduce: grep -l '^08049d42 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Loads the byte at offset 2 of word_2001800, then runs tst r0, r0 so the caller can branch on
-    it. It is a pure getter.
+  detail: Loads the byte at offset 2 of word_2001800, then runs tst r0, r0 so the caller can branch on it. It is
+    a pure getter.
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
@@ -57,8 +57,8 @@ evidence:
     which tears down the scene. The byte is read to decide the next step.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D42|chatbox_readStateFlagByte_8049D42'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D42|chatbox_readStateFlagByte_8049D42' bn6f |
+    grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-11'
@@ -68,6 +68,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_2.c
 coverage:

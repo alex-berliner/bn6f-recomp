@@ -2,8 +2,8 @@ name: sub_80C9184
 address: '0x080C9184'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_allocChildObject_80C9184. Allocate a 0x28-byte battle object and initialise
-  it at the given panel with damage and copied alliance/flip from a source object.'
+summary: 'Proposed name: battle_allocChildObject_80C9184. Allocate a 0x28-byte battle object and initialise it at
+  the given panel with damage and copied alliance/flip from a source object.'
 interface: "u32 battle_allocChildObject_80C9184(u8 panelX, u8 panelY, u32 source, u32 damage /* r6 */);\n  // args:\
   \ r0=panelX, r1=panelY, r5=source object, r6=damage/counter-disabler\n  // returns r0 = new object pointer (0\
   \ on pool exhaustion), r1 = copied alliance/flip halfword (or unchanged panelX on failure)\n  // preserved: r4,\
@@ -54,18 +54,17 @@ evidence:
   reproduce: grep -l '^080c9184 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80ECA50 is the AI buster-shot state machine that spawns a damage projectile forward, which
-    matches a child object created at a panel with a damage value.
+  detail: sub_80ECA50 is the AI buster-shot state machine that spawns a damage projectile forward, which matches
+    a child object created at a panel with a damage value.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C9184|battle_allocChildObject_80C9184'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C9184|battle_allocChildObject_80C9184' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls sub_8003374 with size 0x28, and only if the result is non-null it stores
-    the panel X and Y, the damage field, and copies the alliance and direction halfword from the source
-    object.
+  detail: The function calls sub_8003374 with size 0x28, and only if the result is non-null it stores the panel
+    X and Y, the damage field, and copies the alliance and direction halfword from the source object.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 changes:
@@ -76,6 +75,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:

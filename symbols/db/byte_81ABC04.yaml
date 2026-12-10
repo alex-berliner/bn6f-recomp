@@ -2,31 +2,34 @@ name: byte_81ABC04
 address: '0x081ABC04'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundInstrumentWaveformA_81ABC04. Raw sampled waveform data (signed 8-bit style
-  samples) for a sound instrument in the sound bank.'
+summary: 'Proposed name: soundInstrumentWaveformA_81ABC04. Raw sampled waveform data (signed 8-bit style samples)
+  for a sound instrument in the sound bank.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: byte_8156711 holds 8-byte records ending in 0x3C (60, a middle C root key in common sampled-instrument
-    tables) followed by a .word pointer to this label, which fits an instrument entry pointing at its
-    sample.
+    tables) followed by a .word pointer to this label, which fits an instrument entry pointing at its sample.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81ABC04|soundInstrumentWaveformA_81ABC04'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81ABC04|soundInstrumentWaveformA_81ABC04' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156711; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The contents are mostly values near 0x00, 0x7F, 0x80 and 0xFF with smooth changes, the shape
-    of an 8-bit signed audio waveform rather than code.
+  detail: The contents are mostly values near 0x00, 0x7F, 0x80 and 0xFF with smooth changes, the shape of an 8-bit
+    signed audio waveform rather than code.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81ABC04|soundInstrumentWaveformA_81ABC04)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81ABC04:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
-    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0xFA, 0xEC, 0xF6, 0xEA, 0x11, 0xEB, 0x7 / .byte 0xA9, 0x5, 0xF4,
-    0x2E, 0x3E, 0x7F, 0x7F, 0x7F, 0x35, 0 / .byte 0xBA, 0xF2, 0xED, 0x66, 0x38, 0x7F, 0x39, 0xB, 0x55,
-    0'
+  result: 'definition and first lines: byte_81ABC04:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
+    0x / .byte 0x0, 0x0, 0x0, 0xFA, 0xEC, 0xF6, 0xEA, 0x11, 0xEB, 0x7 / .byte 0xA9, 0x5, 0xF4, 0x2E, 0x3E, 0x7F,
+    0x7F, 0x7F, 0x35, 0 / .byte 0xBA, 0xF2, 0xED, 0x66, 0x38, 0x7F, 0x39, 0xB, 0x55, 0'
 open_questions:
 - The sample rate, loop points and which sound it plays are not shown in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

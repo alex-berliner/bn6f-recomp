@@ -2,30 +2,35 @@ name: byte_87F93F4
 address: '0x087F93F4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: paletteAnimFrameList_87F93F4. Palette animation frame list (32 bytes) used as
-  a gfx_anim_data pointer when palette animation state is reset.'
+summary: 'Proposed name: paletteAnimFrameList_87F93F4. Palette animation frame list (32 bytes) used as a gfx_anim_data
+  pointer when palette animation state is reset.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: resetPaletteScratch_802F2C8 passes this label as gfx_anim_data_ptr with delay 0x07 in the same
-    sequence as byte_87F93D4 and byte_87F9414.
+  detail: resetPaletteScratch_802F2C8 passes this label as gfx_anim_data_ptr with delay 0x07 in the same sequence
+    as byte_87F93D4 and byte_87F9414.
   refs:
   - bn6f/data/dat38_99.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F93F4|paletteAnimFrameList_87F93F4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F93F4|paletteAnimFrameList_87F93F4' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_99.s; referenced from resetPaletteScratch_802F2C8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 32 bytes are short 2-byte entries with small values, similar in shape to the neighbouring
-    animation lists.
+  detail: The 32 bytes are short 2-byte entries with small values, similar in shape to the neighbouring animation
+    lists.
   refs:
   - bn6f/data/dat38_99.s
   reproduce: grep -n -A8 -E '^(byte_87F93F4|paletteAnimFrameList_87F93F4)::' bn6f/data/dat38_99.s
-  result: 'definition and first lines: byte_87F93F4:: / .byte 0x9F, 0x74, 0x95, 0x14, 0x73, 0x14, 0xB1,
-    0x14, 0x71 / .byte 0x14, 0x90, 0x10, 0x8F, 0x30, 0x6F, 0x10, 0x32, 0x29 / .byte 0xF1, 0x20, 0x4D,
-    0x10, 0x8C, 0x10, 0x6C, 0x24, 0x4B / .byte 0xC, 0x4A, 0xC, 0xD6, 0x3D'
+  result: 'definition and first lines: byte_87F93F4:: / .byte 0x9F, 0x74, 0x95, 0x14, 0x73, 0x14, 0xB1, 0x14, 0x71
+    / .byte 0x14, 0x90, 0x10, 0x8F, 0x30, 0x6F, 0x10, 0x32, 0x29 / .byte 0xF1, 0x20, 0x4D, 0x10, 0x8C, 0x10, 0x6C,
+    0x24, 0x4B / .byte 0xC, 0x4A, 0xC, 0xD6, 0x3D'
 open_questions:
 - The exact byte layout of each animation step and which palette rows it drives are not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

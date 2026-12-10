@@ -2,29 +2,33 @@ name: off_861578C
 address: '0x0861578C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleBackgroundAnimOffsets_861578C. Small offset table that indexes the background
-  animation script.'
+summary: 'Proposed name: battleBackgroundAnimOffsets_861578C. Small offset table that indexes the background animation
+  script.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both callers pass this label immediately before the animation script label dword_861595C, so
-    it likely points into that script.
+  detail: Both callers pass this label immediately before the animation script label dword_861595C, so it likely
+    points into that script.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_861578C|battleBackgroundAnimOffsets_861578C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_861578C|battleBackgroundAnimOffsets_861578C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/HomePages/loader.s; referenced
     from HomePages_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It contains a 0xB8 header and values such as 0x1CC and 0x2E0, which look like offsets rather
-    than pixel or colour data.
+  detail: It contains a 0xB8 header and values such as 0x1CC and 0x2E0, which look like offsets rather than pixel
+    or colour data.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(off_861578C|battleBackgroundAnimOffsets_861578C)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: off_861578C:: / .word 0xB8 / .word 0x18, 0x0, 0x0 / .word 0x1CC
-    / .word 0x2E0'
+  result: 'definition and first lines: off_861578C:: / .word 0xB8 / .word 0x18, 0x0, 0x0 / .word 0x1CC / .word 0x2E0'
 open_questions:
 - Whether the values are offsets into dword_861595C or into another block, and what the 0x18 entry counts.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

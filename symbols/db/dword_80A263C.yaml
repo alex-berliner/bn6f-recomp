@@ -2,28 +2,33 @@ name: dword_80A263C
 address: '0x080A263C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: mapEventSequenceTable_80A263C. Table of three-word entries (an ID word followed
-  by two pointers to small event data blocks), selected by the entry at off_80A25F8.'
+summary: 'Proposed name: mapEventSequenceTable_80A263C. Table of three-word entries (an ID word followed by two
+  pointers to small event data blocks), selected by the entry at off_80A25F8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80A25F8 holds the pointer to this table directly after a short header, and that header is
-    used by the 0x94 and 0x95 entries of the surrounding table, which suggests a per-ID lookup.
+  detail: off_80A25F8 holds the pointer to this table directly after a short header, and that header is used by
+    the 0x94 and 0x95 entries of the surrounding table, which suggests a per-ID lookup.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A263C|mapEventSequenceTable_80A263C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A263C|mapEventSequenceTable_80A263C' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from off_80A25F8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Entries repeat a 0x1480xxxx to 0x1484xxxx ID word followed by two pointers to byte blocks, so
-    each record is a fixed three-word unit.
+  detail: Entries repeat a 0x1480xxxx to 0x1484xxxx ID word followed by two pointers to byte blocks, so each record
+    is a fixed three-word unit.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(dword_80A263C|mapEventSequenceTable_80A263C)::' bn6f/data/dat28.s
-  result: 'definition and first lines: dword_80A263C:: / .word 0x14800001 / .word byte_80A267C / .word
-    byte_80A26C8 / .word 0x14810103'
+  result: 'definition and first lines: dword_80A263C:: / .word 0x14800001 / .word byte_80A267C / .word byte_80A26C8
+    / .word 0x14810103'
 open_questions:
 - The reading function and the exact meaning of the ID word are not in the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

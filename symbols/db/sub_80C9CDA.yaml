@@ -2,8 +2,8 @@ name: sub_80C9CDA
 address: '0x080C9CDA'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_spawnAndInitObject2F_80C9CDA. Spawns a battle object of spawn type 0x2F
-  via object_spawnType3 and, if one was created, finishes it with BasicBattleObjectInitialize.'
+summary: 'Proposed name: battle_spawnAndInitObject2F_80C9CDA. Spawns a battle object of spawn type 0x2F via object_spawnType3
+  and, if one was created, finishes it with BasicBattleObjectInitialize.'
 interface: void battle_spawnAndInitObject2F(in u32 r0, in u32 r1, in u32 r2, in u32 r3, in u32 r4, in u32 r6; out
   u32 r1, out u32 r2, out u32 r5; clobbers r0, r3, lr, flags)
 details: 'A thin battle-side spawn wrapper. It pushes r0-r2/r5, sets r0 = 0x2F (spawn
@@ -75,18 +75,18 @@ evidence:
   reproduce: grep -l '^080c9cda ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It sets r0 to 0x2F and calls object_spawnType3 with the caller's r1 to r4 passed through, then
-    branches on the spawn result and calls BasicBattleObjectInitialize only when the spawn produced something.
+  detail: It sets r0 to 0x2F and calls object_spawnType3 with the caller's r1 to r4 passed through, then branches
+    on the spawn result and calls BasicBattleObjectInitialize only when the spawn produced something.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_objectCountdownFireAttackTick_80C9CA2 and battle_object_aiSnakeArmUpdate_80ED154 both
-    call it, and both are battle object attack or AI routines that create a helper object.
+  detail: battle_objectCountdownFireAttackTick_80C9CA2 and battle_object_aiSnakeArmUpdate_80ED154 both call it,
+    and both are battle object attack or AI routines that create a helper object.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C9CDA|battle_spawnAndInitObject2F_80C9CDA'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C9CDA|battle_spawnAndInitObject2F_80C9CDA' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
@@ -96,6 +96,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:

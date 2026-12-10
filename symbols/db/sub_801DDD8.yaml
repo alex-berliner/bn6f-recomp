@@ -2,9 +2,8 @@ name: sub_801DDD8
 address: '0x0801DDD8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_setupTextWindowClearFlag_801DDD8. Small wrapper that issues one fixed
-  chatbox/window setup call with hardcoded dimensions (6, 0, 3, 0, 18, 2) and then a follow-up animate/wait
-  call (0x10, 4).'
+summary: 'Proposed name: battle_setupTextWindowClearFlag_801DDD8. Small wrapper that issues one fixed chatbox/window
+  setup call with hardcoded dimensions (6, 0, 3, 0, 18, 2) and then a follow-up animate/wait call (0x10, 4).'
 interface: void sub_801DDD8(void); // caller's r4/r5 are used as scratch and restored; returns whatever r0-r3 and
   NZCV the second callee leaves
 details: 'No parameters of its own: the function just pushes r4/r5/lr, overwrites r4 and r5 with call arguments
@@ -54,15 +53,14 @@ evidence:
   reproduce: grep -l '^0801ddd8 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls call_sub_3005EBA with fixed arguments (6, 0, 3, 0, 0x12, 2), which look like
-    a window or textbox descriptor. It then calls flags_clearBits_20352C4_801BEC2 with mask 0x10 to clear
-    one flag bit.
+  detail: The function calls call_sub_3005EBA with fixed arguments (6, 0, 3, 0, 0x12, 2), which look like a window
+    or textbox descriptor. It then calls flags_clearBits_20352C4_801BEC2 with mask 0x10 to clear one flag bit.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is dispatch_801DACC, which is itself unnamed, so the context does not
-    show the game-level situation that triggers this setup.
+  detail: The only listed caller is dispatch_801DACC, which is itself unnamed, so the context does not show the
+    game-level situation that triggers this setup.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DDD8|battle_setupTextWindowClearFlag_801DDD8'
@@ -78,9 +76,14 @@ changes:
   where: bn6f 0dbd5ac5
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - battle

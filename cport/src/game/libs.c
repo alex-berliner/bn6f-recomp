@@ -4805,7 +4805,7 @@ freq_write:
             ST8(stereo_addr, vol_en);
 
             if (ch == 3) {
-                ST8(nr_b, LD8(A_byte_81C067C + LD8(ptr + CH_ENV_VOL)));
+                ST8(nr_b, LD8(A_gbWaveVolumeCodeTable_81C067C + LD8(ptr + CH_ENV_VOL)));
                 if (LD8(ptr + CH_VOLUME) & 0x80) {
                     ST8(nr_a, 0x80);
                     ST8(nr_d, LD8(ptr + CH_VOLUME));
@@ -5046,7 +5046,7 @@ static u32 dispatch_ply_xcmd(u32 object, u32 return_lr) {
     ST32(object + 0x40, script_ptr + 1);
 
     /* Look up the handler for this command. */
-    u32 table_entry = A_off_81C06C0 + (command << 2);
+    u32 table_entry = A_mplayCommandHandlerTable_81C06C0 + (command << 2);
     u32 handler = LD32(table_entry);
 
     /* Run the handler with the object as its argument. */

@@ -2,8 +2,8 @@ name: sub_80478B8
 address: '0x080478B8'
 kind: function
 status: confirmed
-summary: 'Proposed name: initChapterSlots_80478B8. Initializes four chapter/area state slots (0-3) via
-  sub_8046696 during chapter setup.'
+summary: 'Proposed name: initChapterSlots_80478B8. Initializes four chapter/area state slots (0-3) via sub_8046696
+  during chapter setup.'
 interface: 'void initChapterSlots_80478B8(void); // inputs: lr (return address); outputs: r2,r5,r7 (preserved);
   clobbers nz,c,v,r0,r1,r3,lr'
 details: 'Called once per chapter/area load. Calls sub_8046696 four times in sequence with the slot index in r0
@@ -49,24 +49,23 @@ evidence:
   reproduce: grep -l '^080478b8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The existing entry names this function initChapterSlots and describes it as chapter setup, and
-    the caller ow_runEventStepFromStateTable runs scripted overworld event steps that would need such
-    setup.
+  detail: The existing entry names this function initChapterSlots and describes it as chapter setup, and the caller
+    ow_runEventStepFromStateTable runs scripted overworld event steps that would need such setup.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80478B8|initChapterSlots_80478B8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80478B8|initChapterSlots_80478B8' bn6f | grep -v
+    '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The body is four calls to sub_8046696 with slot indexes 0, 1, 2 and 3, then a return, so it
-    does nothing except apply that routine to every slot.
+  detail: The body is four calls to sub_8046696 with slot indexes 0, 1, 2 and 3, then a return, so it does nothing
+    except apply that routine to every slot.
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee sub_8046696 clears the first byte of an entry in the eStructArr2008450 array and
-    marks its sprite unscalable, which is consistent with resetting slots.
+  detail: The callee sub_8046696 clears the first byte of an entry in the eStructArr2008450 array and marks its
+    sprite unscalable, which is consistent with resetting slots.
   refs:
   - cport/src/game/asm03_2.c
 changes:
@@ -77,6 +76,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_2.c
 coverage:

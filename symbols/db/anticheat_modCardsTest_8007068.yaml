@@ -2,27 +2,31 @@ name: anticheat_modCardsTest_8007068
 address: '0x08007068'
 kind: function
 status: hypothesis
-summary: Checks one stored mod-card byte against an expected value. It returns 0 when they match and 1
-  when they differ, which points to a tamper check.
+summary: Checks one stored mod-card byte against an expected value. It returns 0 when they match and 1 when they
+  differ, which points to a tamper check.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls encryption_800708c with the index in r0 and gets back an offset. It reads
-    a byte from byte_2000670 at that offset, XORs it with 0x8d, and compares the result with a byte from
-    the buffer at oToolkit_Unk2005038_Ptr at the same index.
+  detail: The function calls encryption_800708c with the index in r0 and gets back an offset. It reads a byte from
+    byte_2000670 at that offset, XORs it with 0x8d, and compares the result with a byte from the buffer at oToolkit_Unk2005038_Ptr
+    at the same index.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On a mismatch it sets r0 to 1. On a match r0 keeps the value from the call, so the return value
-    is a pass or fail flag.
+  detail: On a mismatch it sets r0 to 1. On a match r0 keeps the value from the call, so the return value is a pass
+    or fail flag.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: No callers are listed, so the game context that triggers this check is unknown. The name suggests
-    a test of mod card data, which matches the comparison, but the caller is not known.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'anticheat_modCardsTest_8007068' bn6f | grep
-    -v '// symdb:'
+  detail: No callers are listed, so the game context that triggers this check is unknown. The name suggests a test
+    of mod card data, which matches the comparison, but the caller is not known.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'anticheat_modCardsTest_8007068' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 open_questions:
-- Which code calls this test, what happens on a failed result, and whether oToolkit_Unk2005038 really
-  holds mod card data.
+- Which code calls this test, what happens on a failed result, and whether oToolkit_Unk2005038 really holds mod
+  card data.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

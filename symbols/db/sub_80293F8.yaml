@@ -2,9 +2,9 @@ name: sub_80293F8
 address: '0x080293F8'
 kind: function
 status: confirmed
-summary: 'Proposed name: custom_resetSelectedChipState_80293F8. Walks the player''s selected-chip list
-  and resets each active chip''s in-flight state (clears firing flag, writes -1 sentinel to hit counter,
-  decrements battle-state active-chip count).'
+summary: 'Proposed name: custom_resetSelectedChipState_80293F8. Walks the player''s selected-chip list and resets
+  each active chip''s in-flight state (clears firing flag, writes -1 sentinel to hit counter, decrements battle-state
+  active-chip count).'
 interface: void custom_resetSelectedChipState_80293F8(u32 r5 /* chip-select HUD base (oS20364C0) */, u32 r10 /*
   toolkit base (oToolkit_BattleStatePtr) */)
 details: "Reads oS20364C0_NumChipsSelected (byte at +0x20364C0) as a loop count; iterates starting at\nchip-select\
@@ -55,24 +55,24 @@ evidence:
   reproduce: grep -l '^080293f8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: custMenuPressOK_8028D3A runs the chosen action when OK is pressed in the Custom Screen menu,
-    so this reset fits a step taken when the custom selection is confirmed.
+  detail: custMenuPressOK_8028D3A runs the chosen action when OK is pressed in the Custom Screen menu, so this reset
+    fits a step taken when the custom selection is confirmed.
   refs:
   - cport/src/game/asm03_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80293F8|custom_resetSelectedChipState_80293F8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80293F8|custom_resetSelectedChipState_80293F8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop reads the selected chip count and chip IDs from the chip-select HUD, resolves each
-    through getLocOfActiveChips_8027E1C, clears the bit-0 firing flag, writes the -1 sentinel to the hit
-    counter, and decrements the battle-state active-chip count at offset 0x45.
+  detail: The loop reads the selected chip count and chip IDs from the chip-select HUD, resolves each through getLocOfActiveChips_8027E1C,
+    clears the bit-0 firing flag, writes the -1 sentinel to the hit counter, and decrements the battle-state active-chip
+    count at offset 0x45.
   refs:
   - cport/src/game/asm03_0.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: For linked chips (type 2) it checks GetBattleMode for standard mode before following the link,
-    so the reset depends on the battle mode.
+  detail: For linked chips (type 2) it checks GetBattleMode for standard mode before following the link, so the
+    reset depends on the battle mode.
   refs:
   - cport/src/game/asm03_0.c
 changes:
@@ -83,6 +83,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0.c
 coverage:

@@ -2,29 +2,34 @@ name: byte_8190249
 address: '0x08190248'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicTrackSeqMain_8190249. Main sequence block of a music track, which calls
-  the other parts and loops back on itself.'
+summary: 'Proposed name: musicTrackSeqMain_8190249. Main sequence block of a music track, which calls the other
+  parts and loops back on itself.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8190249 contains a word pointer back to its own start, which looks like a loop or jump
-    command, and it also embeds a pointer to byte_819022E.
+  detail: byte_8190249 contains a word pointer back to its own start, which looks like a loop or jump command, and
+    it also embeds a pointer to byte_819022E.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8190249|musicTrackSeqMain_8190249' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8190249|musicTrackSeqMain_8190249' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8190249; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: About 259 bytes of sequencer-style commands arranged in repeating groups, with no code-like
-    structure, placed directly before the track pointer table dword_819034C.
+  detail: About 259 bytes of sequencer-style commands arranged in repeating groups, with no code-like structure,
+    placed directly before the track pointer table dword_819034C.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8190249|musicTrackSeqMain_8190249)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8190249:: / .byte 0x8B, 0xBF, 0x7F, 0x81, 0xEC, 0x37, 0x64,
-    0x9D, 0xD7 / .byte 0x37, 0x28, 0x87, 0xBF, 0x0, 0x81, 0xDB, 0x37, 0x64 / .byte 0x8C, 0xD7, 0x37, 0x28,
-    0x88, 0xDB, 0x37, 0x64, 0x8C / .byte 0xD7, 0x37, 0x28, 0x84, 0xB4, 0x8B, 0xBF, 0x7F, 0x81'
+  result: 'definition and first lines: byte_8190249:: / .byte 0x8B, 0xBF, 0x7F, 0x81, 0xEC, 0x37, 0x64, 0x9D, 0xD7
+    / .byte 0x37, 0x28, 0x87, 0xBF, 0x0, 0x81, 0xDB, 0x37, 0x64 / .byte 0x8C, 0xD7, 0x37, 0x28, 0x88, 0xDB, 0x37,
+    0x64, 0x8C / .byte 0xD7, 0x37, 0x28, 0x84, 0xB4, 0x8B, 0xBF, 0x7F, 0x81'
 open_questions:
 - Which track this block belongs to and what the loop command's operand encodes.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

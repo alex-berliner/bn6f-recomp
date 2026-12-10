@@ -2,8 +2,8 @@ name: sub_812968C
 address: '0x0812968C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_waitFadeThenAdvance_812968C. On screen-fade-complete, clears chatbox
-  flag 0x40 and sets the calling struct''s state byte to 4.'
+summary: 'Proposed name: chatbox_waitFadeThenAdvance_812968C. On screen-fade-complete, clears chatbox flag 0x40
+  and sets the calling struct''s state byte to 4.'
 interface: 'void sub_812968C(void); /* in: r5 (struct ptr), lr; out: none; clobbers nz,c,v,r0,r1,r3,lr; preserves
   r2 */'
 details: 'Hook-style callback driven off the IsScreenFadeActive poll. If the screen fade is still active
@@ -59,18 +59,18 @@ evidence:
   reproduce: grep -l '^0812968c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine calls IsScreenFadeActive and returns early if the fade is still active. Otherwise
-    it calls chatbox_clear_eFlags2009F38 with 0x40 and stores 4 at r5+3.
+  detail: The routine calls IsScreenFadeActive and returns early if the fade is still active. Otherwise it calls
+    chatbox_clear_eFlags2009F38 with 0x40 and stores 4 at r5+3.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8129658 calls it as one of the state handlers, so it is a polled step in the chatbox state
-    sequence that waits on the fade.
+  detail: sub_8129658 calls it as one of the state handlers, so it is a polled step in the chatbox state sequence
+    that waits on the fade.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812968C|chatbox_waitFadeThenAdvance_812968C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812968C|chatbox_waitFadeThenAdvance_812968C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-11'
@@ -80,6 +80,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

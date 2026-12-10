@@ -6,23 +6,27 @@ summary: 'Proposed name: musicSong0DTrackTable. Song header and track pointer ta
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sound_MusicTable references this label at the 0x68 (0x0D) entry, so it is the data for that
-    song.
+  detail: sound_MusicTable references this label at the 0x68 (0x0D) entry, so it is the data for that song.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8196220|musicSong0DTrackTable' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8196220|musicSong0DTrackTable' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It starts with a header word (0xA8140006) followed by word pointers to track and voice data,
-    which matches a GBA music song header with its track list.
+  detail: It starts with a header word (0xA8140006) followed by word pointers to track and voice data, which matches
+    a GBA music song header with its track list.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8196220|musicSong0DTrackTable)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8196220:: / .word 0xA8140006 / .word dword_81568BC / .word
-    byte_8195B5C / .word byte_8195D30'
+  result: 'definition and first lines: dword_8196220:: / .word 0xA8140006 / .word dword_81568BC / .word byte_8195B5C
+    / .word byte_8195D30'
 open_questions:
 - Exact meaning of each header byte and of the first pointer (dword_81568BC).
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

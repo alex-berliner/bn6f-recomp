@@ -1,0 +1,44 @@
+name: battleBgStampTileIdsAlt_801EDB4
+address: '0x0801EDB4'
+kind: data
+status: probable
+summary: 'Proposed name: battleBgStampTileIdsAlt_801EDB4. Second battle background tile ID block, with
+  0xD2xx tile IDs in its border, used for the alternate background stamp.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_loadBgTileset_801DE82 uses this label as the tileIds argument of copy_bg_tiles, next
+    to word_801ED6C, and load_background_tileset passes it to call_CopyBackgroundTiles_sub_801DE82 with
+    the same 6, 0, 3, 0x12, 2 arguments.
+  refs:
+  - bn6f/data/dat00.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'word_801EDB4|battleBgStampTileIdsAlt_801EDB4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat00.s; referenced from battle_loadBgTileset_801DE82,
+    load_background_tileset; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block has the same shape as word_801ED6C (same 0x9222 interior) but uses 0xD2xx tile IDs
+    at the edges, so it is a parallel stamp map.
+  refs:
+  - bn6f/data/dat00.s
+  reproduce: grep -n -A8 -E '^(word_801EDB4|battleBgStampTileIdsAlt_801EDB4)::' bn6f/data/dat00.s
+  result: 'definition and first lines: word_801EDB4:: / .hword 0xD23E, 0xD242, 0xD22D, 0xD22D, 0xD22D
+    / .hword 0xD22D, 0xD244, 0xD245, 0xD246, 0xD247 / .hword 0xD248, 0xD249, 0xD22D, 0xD22D, 0xD22D /
+    .hword 0xD22D, 0xD243, 0xD240, 0xD23F, 0x9222'
+open_questions:
+- The selection rule between the two maps, which load_background_tileset picks by a page byte in the scene
+  struct.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename word_801EDB4 -> battleBgStampTileIdsAlt_801EDB4
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- word_801EDB4

@@ -2,8 +2,8 @@ name: sub_8109794
 address: '0x08109794'
 kind: function
 status: confirmed
-summary: 'Proposed name: object_crackPanelIfAllowed_8109794. Object handler that cracks the tile under
-  an object if the panel parameters allow it.'
+summary: 'Proposed name: object_crackPanelIfAllowed_8109794. Object handler that cracks the tile under an object
+  if the panel parameters allow it.'
 interface: void sub_8109794(u32 r0_lo, u32 r1_hi /* = object handle */); clobbers r0 (NZCV), preserves r4 r5 r6
   r7 r10, returns via pop {pc}.
 details: 'Pushes the incoming r0/r1 object handle onto the stack, calls object_getPanelParameters, then pops the
@@ -60,8 +60,8 @@ evidence:
     all break or crack panels under battle objects, which matches a guarded crack step.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109794|object_crackPanelIfAllowed_8109794'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109794|object_crackPanelIfAllowed_8109794' bn6f
+    | grep -v '// symdb:'
   result: '9 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-12'
@@ -71,6 +71,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

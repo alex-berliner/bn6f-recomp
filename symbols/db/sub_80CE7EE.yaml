@@ -2,28 +2,28 @@ name: sub_80CE7EE
 address: '0x080CE7EE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_placeType51FromCaller_80CE7EE. Spawns a type 0x51 battle object
-  and copies the caller''s panel position, extra value and alliance direction flip into it.'
+summary: 'Proposed name: battleObject_placeType51FromCaller_80CE7EE. Spawns a type 0x51 battle object and copies
+  the caller''s panel position, extra value and alliance direction flip into it.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp f8202096; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp f8202096; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80CE7EE(' -- cport/src/game
   result: f8202096
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine calls object_spawnType3 with type 0x51. If the spawn returns a non-null object,
-    it writes ExtraVars, PanelX, PanelY, Element 2, the damage counter disabler, and copies AllianceAndDirectionFlip
-    from the caller object.
+  detail: The routine calls object_spawnType3 with type 0x51. If the spawn returns a non-null object, it writes
+    ExtraVars, PanelX, PanelY, Element 2, the damage counter disabler, and copies AllianceAndDirectionFlip from
+    the caller object.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only referrer is sub_810A4D0, which has no description, so the surrounding behaviour that
-    triggers this placement is only weakly known.
+  detail: The only referrer is sub_810A4D0, which has no description, so the surrounding behaviour that triggers
+    this placement is only weakly known.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE7EE|battleObject_placeType51FromCaller_80CE7EE'
@@ -34,3 +34,8 @@ open_questions:
 - The meaning of type 0x51 and the role of the caller sub_810A4D0 are not stated in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

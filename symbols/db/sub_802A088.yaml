@@ -2,28 +2,27 @@ name: sub_802A088
 address: '0x0802A088'
 kind: function
 status: probable
-summary: 'Proposed name: battle_loadPlayerEmotionStatusGfx_802A088. Loads the graphic for the player''s
-  current emotion and stores its handle in the status block'
+summary: 'Proposed name: battle_loadPlayerEmotionStatusGfx_802A088. Loads the graphic for the player''s current
+  emotion and stores its handle in the status block'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 9a15a716; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 9a15a716; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: git log -1 --format=%h -S'Next sub_802A088(' -- cport/src/game
   result: 9a15a716
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads the emotion from one of two battle emotion getters, adds 0xC to the graphic index when
-    the emotion is 0xB or higher, calls sub_801E660 to load the graphic, then stores the returned handle
-    at status+0x4C.
+  detail: Reads the emotion from one of two battle emotion getters, adds 0xC to the graphic index when the emotion
+    is 0xB or higher, calls sub_801E660 to load the graphic, then stores the returned handle at status+0x4C.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is battle_customScreenConfirmSelectedChip, which fits a custom-screen
-    step that refreshes the player's emotion graphic.
+  detail: The only listed caller is battle_customScreenConfirmSelectedChip, which fits a custom-screen step that
+    refreshes the player's emotion graphic.
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A088|battle_loadPlayerEmotionStatusGfx_802A088'
@@ -31,7 +30,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 readable_c: cport/src/game/asm03_0_80299B6.c
 open_questions:
-- The exact role of sub_801E660 (the graphic loader) is not described, and the meaning of the alliance
-  byte is not confirmed.
+- The exact role of sub_801E660 (the graphic loader) is not described, and the meaning of the alliance byte is not
+  confirmed.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

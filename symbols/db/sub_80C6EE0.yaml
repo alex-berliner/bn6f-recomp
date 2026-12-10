@@ -2,30 +2,29 @@ name: sub_80C6EE0
 address: '0x080C6EE0'
 kind: function
 status: probable
-summary: 'Proposed name: battle_spawnLinkedObjectOnPanel_80C6EE0. Spawns a linked battle object on a panel,
-  tying it to the source object and copying its alliance and direction.'
+summary: 'Proposed name: battle_spawnLinkedObjectOnPanel_80C6EE0. Spawns a linked battle object on a panel, tying
+  it to the source object and copying its alliance and direction.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80C6EE0(' -- cport/src/game
   result: ea6a29c6
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls object_spawnType3 with type 0x17, then on success writes panel X, panel Y,
-    element, a counter-disabler value and a link pointer to the source object into the new object. It
-    also copies the source's AllianceAndDirectionFlip and sets OBJECT_FLAG_LINKED in the new object's
-    flags.
+  detail: The function calls object_spawnType3 with type 0x17, then on success writes panel X, panel Y, element,
+    a counter-disabler value and a link pointer to the source object into the new object. It also copies the source's
+    AllianceAndDirectionFlip and sets OBJECT_FLAG_LINKED in the new object's flags.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_runColumnAttackPhase is an attack phase handler that fires a column-wide attack, and
-    sub_80F7DBA works on the battle object and AI attack variables. Both fit a routine that places an
-    attack object on a panel and links it to the attacker.
+  detail: battle_runColumnAttackPhase is an attack phase handler that fires a column-wide attack, and sub_80F7DBA
+    works on the battle object and AI attack variables. Both fit a routine that places an attack object on a panel
+    and links it to the attacker.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C6EE0|battle_spawnLinkedObjectOnPanel_80C6EE0'
@@ -33,7 +32,12 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact gameplay role of the type-0x17 object is not stated in the context, so the name only covers
-  the spawn and linking behavior.
+- The exact gameplay role of the type-0x17 object is not stated in the context, so the name only covers the spawn
+  and linking behavior.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

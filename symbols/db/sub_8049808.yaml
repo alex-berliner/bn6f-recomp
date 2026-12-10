@@ -2,9 +2,9 @@ name: sub_8049808
 address: '0x08049808'
 kind: function
 status: hypothesis
-summary: 'Proposed name: submenu_runChipSelectAndDispatch_8049808. Thumb-side jump-table dispatcher that
-  calls sub_803AFC2(0), tail-dispatches on its nonzero return through a 5-entry Thumb function table,
-  and otherwise falls through to sub_803A7B8 + sub_803BC7C(0).'
+summary: 'Proposed name: submenu_runChipSelectAndDispatch_8049808. Thumb-side jump-table dispatcher that calls sub_803AFC2(0),
+  tail-dispatches on its nonzero return through a 5-entry Thumb function table, and otherwise falls through to sub_803A7B8
+  + sub_803BC7C(0).'
 interface: void sub_8049808(void); // r2/r4/r5/r10/lr caller-saved; r4-r7 preserved; c/v out, n/z clobbered
 details: 'r0 is forced to 0 before calling sub_803AFC2 (a guest-side query). On a nonzero index it is used as a
   1..5 dispatch into dword_804982C, whose entries are Thumb-function addresses stored as +1 (so `bx r0` correctly
@@ -53,8 +53,8 @@ evidence:
   reproduce: grep -l '^08049808 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls submenu_chipSelectCursorMove, indexes the dword table at dword_804982C by the returned
-    button value, and calls that handler only when the Z flag is clear, then calls sub_803A7B8 and sub_803BC7C(0).
+  detail: It calls submenu_chipSelectCursorMove, indexes the dword table at dword_804982C by the returned button
+    value, and calls that handler only when the Z flag is clear, then calls sub_803A7B8 and sub_803BC7C(0).
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
@@ -78,6 +78,10 @@ changes:
 - date: '2026-10-18'
   what: doc comment (symdb block) at the definition
   where: bn6f 8c4ba561
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_2.c
 coverage:

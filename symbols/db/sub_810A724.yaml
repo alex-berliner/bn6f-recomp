@@ -3,9 +3,9 @@ address: '0x0810A724'
 kind: function
 previous_names: []
 status: probable
-summary: 'Proposed name: aiPiranha_pickRandomValidPanel_810A724. Piranha panel picker: validates the candidate
-  panel (GetAllianceDependentPanelParamArgs + object_checkPanelParameters, object_reservePanel), then
-  rolls GetPositiveSignedRNG % count over the valid panels (svc 6).'
+summary: 'Proposed name: aiPiranha_pickRandomValidPanel_810A724. Piranha panel picker: validates the candidate panel
+  (GetAllianceDependentPanelParamArgs + object_checkPanelParameters, object_reservePanel), then rolls GetPositiveSignedRNG
+  % count over the valid panels (svc 6).'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -17,14 +17,13 @@ evidence:
   detail: The existing description calls this the piranha panel picker, and sub_810A610 is its caller.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A724|aiPiranha_pickRandomValidPanel_810A724'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A724|aiPiranha_pickRandomValidPanel_810A724' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loops over the unoccupied rows and tests each panel with object_checkPanelParameters, collects
-    valid ones into a stack buffer, then takes a random index from GetPositiveSignedRNG with svc 6 to
-    choose one.
+  detail: It loops over the unoccupied rows and tests each panel with object_checkPanelParameters, collects valid
+    ones into a stack buffer, then takes a random index from GetPositiveSignedRNG with svc 6 to choose one.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
@@ -43,4 +42,8 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f af907472
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py

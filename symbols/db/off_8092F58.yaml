@@ -2,20 +2,25 @@ name: off_8092F58
 address: '0x08092F58'
 kind: data
 status: hypothesis
-summary: 'Proposed name: owPlayerFacingAnimTableRef_8092F58. Pointer word to the table of animation IDs
-  chosen by overworld player facing direction.'
+summary: 'Proposed name: owPlayerFacingAnimTableRef_8092F58. Pointer word to the table of animation IDs chosen by
+  overworld player facing direction.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8092F1E gets the player facing direction, loads this pointer, reads a byte at the direction
-    index, and passes it to owPlayer_setS200ace0_fixedAnimationSelect_809e13c. The pointer is a base for
-    facing-indexed animation selection.
+  detail: sub_8092F1E gets the player facing direction, loads this pointer, reads a byte at the direction index,
+    and passes it to owPlayer_setS200ace0_fixedAnimationSelect_809e13c. The pointer is a base for facing-indexed
+    animation selection.
   refs:
   - bn6f/data/dat26.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8092F58|owPlayerFacingAnimTableRef_8092F58'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8092F58|owPlayerFacingAnimTableRef_8092F58' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from sub_8092F1E; line 1 is the definition'
 open_questions:
 - Whether the facing index is 0 to 3 and which animation set the IDs belong to are not confirmed.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

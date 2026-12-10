@@ -2,25 +2,27 @@ name: subsystem_launchBBS
 address: '0x08005CE8'
 kind: function
 status: probable
-summary: Prepares a switch into the BBS subsystem. It calls reqBBS, saves the current map group as the
-  last map group, saves the player position, starts a screen fade, and sets the game state subsystem index
-  to 0x1C.
+summary: Prepares a switch into the BBS subsystem. It calls reqBBS, saves the current map group as the last map
+  group, saves the player position, starts a screen fade, and sets the game state subsystem index to 0x1C.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: 'The function stores the current map group into the last map group field, calls updatePlayerGameState_800107A,
-    calls SetScreenFade with arguments 0xC and 0x10, then writes 0x1C to the game state subsystem index.
-    The index write is the handoff: the next tick runs subsystem 0x1C, which the inline comment links
-    to sub_800555A.'
+    calls SetScreenFade with arguments 0xC and 0x10, then writes 0x1C to the game state subsystem index. The index
+    write is the handoff: the next tick runs subsystem 0x1C, which the inline comment links to sub_800555A.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_8042580 is the only listed caller and calls this function, which suggests a menu or
-    chatbox option that opens BBS. The listed callees are a BBS request, a position save, and a fade,
-    which all fit a screen transition.
+  detail: chatbox_8042580 is the only listed caller and calls this function, which suggests a menu or chatbox option
+    that opens BBS. The listed callees are a BBS request, a position save, and a fade, which all fit a screen transition.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'subsystem_launchBBS' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/chatbox.s'
 open_questions:
-- What BBS stands for in this game, what reqBBS_813E07C does with its argument, and what subsystem 0x1C
-  does once it runs (the comment only names sub_800555A).
+- What BBS stands for in this game, what reqBBS_813E07C does with its argument, and what subsystem 0x1C does once
+  it runs (the comment only names sub_800555A).
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

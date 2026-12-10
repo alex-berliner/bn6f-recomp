@@ -2,26 +2,30 @@ name: main_static_8000570
 address: '0x08000570'
 kind: function
 status: probable
-summary: Startup routine that brings up the sound engine and hooks its per-frame timer interrupt, then
-  sets the LCD line interrupt for scanline 80.
+summary: Startup routine that brings up the sound engine and hooks its per-frame timer interrupt, then sets the
+  LCD line interrupt for scanline 80.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from main_initToolkitAndOtherSubsystems, so it runs once during boot, before any
-    scene starts.
+  detail: It is called from main_initToolkitAndOtherSubsystems, so it runs once during boot, before any scene starts.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'main_static_8000570' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/main.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls m4aSoundInit, writes the sound control value 0x93040d through sound_setM4AControl_814EE2C,
-    and installs sound_vcountCallback as the handler for interrupt slot 8 with SetInterruptCallback.
+  detail: It calls m4aSoundInit, writes the sound control value 0x93040d through sound_setM4AControl_814EE2C, and
+    installs sound_vcountCallback as the handler for interrupt slot 8 with SetInterruptCallback.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'It edits the LCD status register: the low byte is kept, bit 5 (the VCount interrupt enable)
-    is set, and the high byte is set to 0x50, which is the scanline compare value 80. So the VCount interrupt
-    fires on line 80, which drives the sound callback.'
+  detail: 'It edits the LCD status register: the low byte is kept, bit 5 (the VCount interrupt enable) is set, and
+    the high byte is set to 0x50, which is the scanline compare value 80. So the VCount interrupt fires on line
+    80, which drives the sound callback.'
 open_questions:
-- The exact meaning of interrupt slot 8 is not confirmed in the context, though the callback name suggests
-  the VCount path.
+- The exact meaning of interrupt slot 8 is not confirmed in the context, though the callback name suggests the VCount
+  path.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

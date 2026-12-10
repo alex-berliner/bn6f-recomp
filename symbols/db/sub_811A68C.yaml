@@ -2,8 +2,8 @@ name: sub_811A68C
 address: '0x0811A68C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: emailLookupByIndex_811A68C. Looks up a 3-byte ID in a small table by caller-supplied
-  index and dispatches to sub_811A718 (likely an e-mail/message slot resolver).'
+summary: 'Proposed name: emailLookupByIndex_811A68C. Looks up a 3-byte ID in a small table by caller-supplied index
+  and dispatches to sub_811A718 (likely an e-mail/message slot resolver).'
 interface: void emailLookupByIndex_811A68C(u32 index_byte in r1); clobbers r0,r1,r2,r3,r4,r12,lr,NZCV; preserves
   r5-r9; sets r10,r11 (return via pop {pc}).
 details: 'Function is a thin dispatch: it loads an unsigned byte from a 3-byte table at 0x0811a69c (dword = 0x151413,
@@ -53,18 +53,18 @@ evidence:
   reproduce: grep -l '^0811a68c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads a byte from dword_811A69C at index r1 and tail-calls sub_811A718 with that byte in
-    r0 and the index preserved.
+  detail: It loads a byte from dword_811A69C at index r1 and tail-calls sub_811A718 with that byte in r0 and the
+    index preserved.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_811A640 dispatches to it as one of the submenu handlers, and sub_811A718 is documented as
-    rendering a chapter blurb, which conflicts with the email wording of the earlier name.
+  detail: sub_811A640 dispatches to it as one of the submenu handlers, and sub_811A718 is documented as rendering
+    a chapter blurb, which conflicts with the email wording of the earlier name.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A68C|emailLookupByIndex_811A68C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A68C|emailLookupByIndex_811A68C' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-11'
@@ -74,6 +74,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:

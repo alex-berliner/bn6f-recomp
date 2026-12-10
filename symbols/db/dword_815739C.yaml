@@ -2,28 +2,31 @@ name: dword_815739C
 address: '0x0815739C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEffectGraphicsRefB_815739C. second graphics reference record in the effect
-  table, same layout as battleEffectGraphicsRef'
+summary: 'Proposed name: battleEffectGraphicsRefB_815739C. second graphics reference record in the effect table,
+  same layout as battleEffectGraphicsRef'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'The record has the same shape as dword_8157384: a 0x3C0B tag, a pointer to byte_81581B8, and
-    a 0xF0000 value.'
+  detail: 'The record has the same shape as dword_8157384: a 0x3C0B tag, a pointer to byte_81581B8, and a 0xF0000
+    value.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_815739C|battleEffectGraphicsRefB_815739C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_815739C:: / .word 0x3C0B / .word byte_81581B8 / .word 0xF0000
-    / byte_81573A8::'
+  result: 'definition and first lines: dword_815739C:: / .word 0x3C0B / .word byte_81581B8 / .word 0xF0000 / byte_81573A8::'
 - method: caller-analysis
   date: '2026-12-09'
   detail: byte_8155E8D references it in sequence, and dword_81B964C uses it after a 0x800001 header.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_815739C|battleEffectGraphicsRefB_815739C'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B964C; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_815739C|battleEffectGraphicsRefB_815739C' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B964C; line 1 is the definition'
 open_questions:
 - Why the same graphics pointer appears twice in the run is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

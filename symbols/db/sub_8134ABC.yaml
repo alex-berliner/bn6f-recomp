@@ -2,31 +2,30 @@ name: sub_8134ABC
 address: '0x08134ABC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: folderEdit_recordTimingPair_8134ABC. Stores the folder edit state and a timing
-  pair into the object, using the alternate pair when the state is 1, and writes their sum into a slot.'
+summary: 'Proposed name: folderEdit_recordTimingPair_8134ABC. Stores the folder edit state and a timing pair into
+  the object, using the alternate pair when the state is 1, and writes their sum into a slot.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm36.c
   reproduce: git log -1 --format=%h -S'Next sub_8134ABC(' -- cport/src/game
   result: afdc958c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is folderEdit_AConfirmPress_8134A3C, a folder edit A-button handler,
-    so the prefix folderEdit_ fits the subsystem.
+  detail: Its only listed caller is folderEdit_AConfirmPress_8134A3C, a folder edit A-button handler, so the prefix
+    folderEdit_ fits the subsystem.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134ABC|folderEdit_recordTimingPair_8134ABC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134ABC|folderEdit_recordTimingPair_8134ABC' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads two halfwords from +0x2A/+0x2E, or from +0x20/+0x24 when state is 1, stores the state
-    at +0x40, stores the pair at +0x3C/+0x3E, and writes first plus second into the slot at slot_offset
-    + 2.
+  detail: It loads two halfwords from +0x2A/+0x2E, or from +0x20/+0x24 when state is 1, stores the state at +0x40,
+    stores the pair at +0x3C/+0x3E, and writes first plus second into the slot at slot_offset + 2.
   refs:
   - cport/src/game/asm36.c
 readable_c: cport/src/game/asm36.c
@@ -34,3 +33,8 @@ open_questions:
 - What the timing values represent in game terms is not shown in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

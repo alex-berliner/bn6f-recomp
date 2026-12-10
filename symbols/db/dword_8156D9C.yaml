@@ -2,29 +2,32 @@ name: dword_8156D9C
 address: '0x08156D9C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: effectRecord_8156D9C. A 12-byte record with a 0x3C08 header word, a pointer to
-  byte_8159F0C and a 0xFF00FF word, one entry in a run of similar records.'
+summary: 'Proposed name: effectRecord_8156D9C. A 12-byte record with a 0x3C08 header word, a pointer to byte_8159F0C
+  and a 0xFF00FF word, one entry in a run of similar records.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label in a consecutive run of similar 12-byte records, and dword_81B841C
-    references it right after a 0xA00001 header word, which suggests a descriptor the header points at.
+  detail: byte_8155E8D lists this label in a consecutive run of similar 12-byte records, and dword_81B841C references
+    it right after a 0xA00001 header word, which suggests a descriptor the header points at.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156D9C|effectRecord_8156D9C' bn6f |
-    grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B841C; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156D9C|effectRecord_8156D9C' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B841C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'The record has the same shape as its neighbours: a 0x3C08 word, a pointer to another data block
-    and a 0xFF00FF word.'
+  detail: 'The record has the same shape as its neighbours: a 0x3C08 word, a pointer to another data block and a
+    0xFF00FF word.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8156D9C|effectRecord_8156D9C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8156D9C:: / .word 0x3C08 / .word byte_8159F0C / .word 0xFF00FF
-    / dword_8156DA8::'
+  result: 'definition and first lines: dword_8156D9C:: / .word 0x3C08 / .word byte_8159F0C / .word 0xFF00FF / dword_8156DA8::'
 open_questions:
 - What the 0x3C08 and 0xFF00FF words encode, and what the pointed-to block (byte_8159F0C) holds.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

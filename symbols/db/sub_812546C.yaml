@@ -2,8 +2,8 @@ name: sub_812546C
 address: '0x0812546C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_drawBgTileRows_812546C. Draws a multi-row 32x32 background tile graphic
-  for a battle-scene object, selecting an alternate tile set for the bottom rows when a flag is set.'
+summary: 'Proposed name: battle_drawBgTileRows_812546C. Draws a multi-row 32x32 background tile graphic for a battle-scene
+  object, selecting an alternate tile set for the bottom rows when a flag is set.'
 interface: void battle_drawBgTileRows(u32 bgObj /*r5*/) — outputs r3, r4, r6, r7 from the last CopyBackgroundTiles
   call; r5 and r6 preserved.
 details: 'Reads the base tile index at bgObj+0x74 and a mode flag at bgObj+0x64. Unconditionally copies three rows
@@ -50,18 +50,18 @@ evidence:
   reproduce: grep -l '^0812546c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads a base tile index at obj+0x74 and calls CopyBackgroundTiles five times at
-    fixed row offsets. Rows 3 and 4 depend on a flag at obj+0x64, which selects one of two tile-ID tables.
+  detail: The function reads a base tile index at obj+0x74 and calls CopyBackgroundTiles five times at fixed row
+    offsets. Rows 3 and 4 depend on a flag at obj+0x64, which selects one of two tile-ID tables.
   refs:
   - cport/src/game/asm33.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_init_8124B5C and battle_runTransition_8125444 both call it. Both are battle setup or
-    transition routines, which fits redrawing a battle background.
+  detail: battle_init_8124B5C and battle_runTransition_8125444 both call it. Both are battle setup or transition
+    routines, which fits redrawing a battle background.
   refs:
   - cport/src/game/asm33.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812546C|battle_drawBgTileRows_812546C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812546C|battle_drawBgTileRows_812546C' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 changes:
 - date: '2026-10-12'
@@ -71,6 +71,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33.c
 coverage:

@@ -2,9 +2,9 @@ name: sub_801746E
 address: '0x0801746E'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_beginDestructionSequence_801746E. Starts a battle object''s destruction
-  sequence (sets anim 2, clears paired object and AI scratch, plays sound 0x6C, spawns two effect objects
-  at the object''s position, and arms a 21-frame countdown into phase 8); no-op while time stop is active.'
+summary: 'Proposed name: battleObject_beginDestructionSequence_801746E. Starts a battle object''s destruction sequence
+  (sets anim 2, clears paired object and AI scratch, plays sound 0x6C, spawns two effect objects at the object''s
+  position, and arms a 21-frame countdown into phase 8); no-op while time stop is active.'
 interface: void sub_801746E(u32 /*r5*/ obj) -> r1 (callee return), r5 (does r10 hold?); clobbers r0 r2 r3 r4 lr;
   flags NZCV affected. Inputs via r5 (obj) and lr.
 details: "Battle-time helper gated by battle_isTimeStop (early return via pop {pc} when nonzero). When\nnot time-stopped\
@@ -54,22 +54,20 @@ evidence:
   reproduce: grep -l '^0801746e ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Returns early when battle_isTimeStop reports a nonzero result. Otherwise it writes animation
-    2, clears the related object pointer and PreventAnim, and clears the AI script offset and temp attack
-    pointer.
+  detail: Returns early when battle_isTimeStop reports a nonzero result. Otherwise it writes animation 2, clears
+    the related object pointer and PreventAnim, and clears the AI script offset and temp attack pointer.
   refs:
   - cport/src/game/asm00_2_801728E.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It plays sound 0x6C, calls spawn_t1_0x0_EffectObject twice using the object's position words,
-    then sets Timer to 0x15 and the phase to 8. Together these describe a removal or defeat effect that
-    ends in a later phase.
+  detail: It plays sound 0x6C, calls spawn_t1_0x0_EffectObject twice using the object's position words, then sets
+    Timer to 0x15 and the phase to 8. Together these describe a removal or defeat effect that ends in a later phase.
   refs:
   - cport/src/game/asm00_2_801728E.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller, sub_80173F4, dispatches the object's current phase handler through a
-    jump table, which fits a phase-driven sequence that this function starts.
+  detail: Its only listed caller, sub_80173F4, dispatches the object's current phase handler through a jump table,
+    which fits a phase-driven sequence that this function starts.
   refs:
   - cport/src/game/asm00_2_801728E.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801746E|battleObject_beginDestructionSequence_801746E'
@@ -83,6 +81,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801728E.c
 coverage:

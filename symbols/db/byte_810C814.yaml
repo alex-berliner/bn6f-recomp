@@ -2,13 +2,13 @@ name: byte_810C814
 address: '0x0810C814'
 kind: data
 status: hypothesis
-summary: 'Proposed name: aiVersionedShiftTableA_810C814. Six byte entries, all 0x78, indexed by AI version.
-  The value is used as a shift amount or scale.'
+summary: 'Proposed name: aiVersionedShiftTableA_810C814. Six byte entries, all 0x78, indexed by AI version. The
+  value is used as a shift amount or scale.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The table holds six identical bytes of 0x78. Its only use is an indexed byte load followed by
-    lsl r0, r2, which suggests a shift amount.
+  detail: The table holds six identical bytes of 0x78. Its only use is an indexed byte load followed by lsl r0,
+    r2, which suggests a shift amount.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^(byte_810C814|aiVersionedShiftTableA_810C814)::' bn6f/data/dat31.s
@@ -19,10 +19,15 @@ evidence:
   detail: Uses of byte_810C814 in off_810C80C.
   refs:
   - bn6f/data/dat31.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810C814|aiVersionedShiftTableA_810C814'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810C814|aiVersionedShiftTableA_810C814' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s; referenced from off_810C80C; line 1 is the definition'
 open_questions:
 - The exact role of the value is not established.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

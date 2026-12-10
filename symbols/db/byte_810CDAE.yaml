@@ -2,29 +2,34 @@ name: byte_810CDAE
 address: '0x0810CDAE'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleAiAttackDamageTable_810CDAE. Table of attack parameter values for the AI,
-  indexed by a shared index and stored both as a timer or cycle count and as damage.'
+summary: 'Proposed name: battleAiAttackDamageTable_810CDAE. Table of attack parameter values for the AI, indexed
+  by a shared index and stored both as a timer or cycle count and as damage.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The entry at off_810D000 points to this table next to byte_810CDA2, and the loaded values are
-    stored to oAIAttackVars_TimerOrCycles and oAIAttackVars_Damage.
+  detail: The entry at off_810D000 points to this table next to byte_810CDA2, and the loaded values are stored to
+    oAIAttackVars_TimerOrCycles and oAIAttackVars_Damage.
   refs:
   - bn6f/data/dat31.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810CDAE|battleAiAttackDamageTable_810CDAE'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810CDAE|battleAiAttackDamageTable_810CDAE' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s; referenced from off_810D000; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Values such as 0x14, 0x1E, 0x32, 0x50, 0x5A, 0x64, 0x78 are the range of typical damage numbers,
-    which supports a damage reading.
+  detail: Values such as 0x14, 0x1E, 0x32, 0x50, 0x5A, 0x64, 0x78 are the range of typical damage numbers, which
+    supports a damage reading.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^(byte_810CDAE|battleAiAttackDamageTable_810CDAE)::' bn6f/data/dat31.s
-  result: 'definition and first lines: byte_810CDAE:: / .byte 0x14, 0x1E, 0x32, 0x50, 0x1E, 0x5A, 0x78,
-    0x0, 0x78 / .byte 0x0, 0x64, 0x0, 0x64, 0x0, 0x50, 0x0, 0x50, 0x0 / thumb_func_end sub_810CD38 / '
+  result: 'definition and first lines: byte_810CDAE:: / .byte 0x14, 0x1E, 0x32, 0x50, 0x1E, 0x5A, 0x78, 0x0, 0x78
+    / .byte 0x0, 0x64, 0x0, 0x64, 0x0, 0x50, 0x0, 0x50, 0x0 / thumb_func_end sub_810CD38 / '
 open_questions:
-- Which attack each index corresponds to, and whether the values are damage or timer counts, is not clear
-  from the context alone.
+- Which attack each index corresponds to, and whether the values are damage or timer counts, is not clear from the
+  context alone.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

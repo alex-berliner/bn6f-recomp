@@ -2,17 +2,17 @@ name: byte_808A3BB
 address: '0x0808A3BA'
 kind: data
 status: probable
-summary: 'Proposed name: cyberAcademyEntrySkipScript_808A3BB. Short skip script for the Cyber Academy
-  entry cutscene that sets chatbox flags and jumps to the shared tail script.'
+summary: 'Proposed name: cyberAcademyEntrySkipScript_808A3BB. Short skip script for the Cyber Academy entry cutscene
+  that sets chatbox flags and jumps to the shared tail script.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Used inside byte_808A220 as the argument to cs_set_cutscene_skip_script, so it runs when the
-    player skips that entry cutscene.
+  detail: Used inside byte_808A220 as the argument to cs_set_cutscene_skip_script, so it runs when the player skips
+    that entry cutscene.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808A3BB|cyberAcademyEntrySkipScript_808A3BB'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808A3BB|cyberAcademyEntrySkipScript_808A3BB' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from byte_808A220; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -26,3 +26,8 @@ open_questions:
 - The shared target cutscenescript_808A375 is not named in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

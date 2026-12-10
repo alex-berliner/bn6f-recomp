@@ -2,9 +2,8 @@ name: sub_803128E
 address: '0x0803128E'
 kind: function
 status: confirmed
-summary: 'Proposed name: camera_panOnScrollLineTest_803128E. Resolves the player/camera pose, optionally
-  pans the camera by half the right-pose delta, and flags the result by ORing 3 into the r12 camera-state
-  word.'
+summary: 'Proposed name: camera_panOnScrollLineTest_803128E. Resolves the player/camera pose, optionally pans the
+  camera by half the right-pose delta, and flags the result by ORing 3 into the r12 camera-state word.'
 interface: void sub_803128E(u32 r0, u32 r1, u32 r2, u32 r5, u32* r12 /* in/out */)
 details: 'Saves the live inputs (r0, r1, r2, r5) and the camera-state word in r12 across callees.
 
@@ -63,19 +62,19 @@ evidence:
   reproduce: grep -l '^0803128e ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Calls sub_8031122 for a probe point, then math_pointLeftOfLineTest_80315DC against a fixed line.
-    If the result is nonzero, it runs battle_scrollHitTestLineVsWedge_8030F7C, shifts the outputs right
-    by one (halving them), and calls camera_moveByDelta_80310B0.
+  detail: Calls sub_8031122 for a probe point, then math_pointLeftOfLineTest_80315DC against a fixed line. If the
+    result is nonzero, it runs battle_scrollHitTestLineVsWedge_8030F7C, shifts the outputs right by one (halving
+    them), and calls camera_moveByDelta_80310B0.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its listed caller is checkCollision_8030b6a, which fits a collision-time camera adjustment.
-    The existing summary also describes it as a conditional camera pan.
+  detail: Its listed caller is checkCollision_8030b6a, which fits a collision-time camera adjustment. The existing
+    summary also describes it as a conditional camera pan.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803128E|camera_panOnScrollLineTest_803128E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803128E|camera_panOnScrollLineTest_803128E' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 changes:
 - date: '2026-10-12'
@@ -85,6 +84,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0_802F2C8.c
 coverage:

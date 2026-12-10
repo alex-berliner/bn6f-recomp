@@ -2,29 +2,33 @@ name: byte_80A0704
 address: '0x080A0704'
 kind: data
 status: hypothesis
-summary: 'Proposed name: internetMysteryDataEventList_80A0704. A 68-byte list of 12-byte event entries
-  for the mystery data, used through the dword table at 80A0688.'
+summary: 'Proposed name: internetMysteryDataEventList_80A0704. A 68-byte list of 12-byte event entries for the mystery
+  data, used through the dword table at 80A0688.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced from dword_80A0688 as a pointer inside one entry that also holds ids 0x15320005 and
-    0x15330005.
+  detail: Referenced from dword_80A0688 as a pointer inside one entry that also holds ids 0x15320005 and 0x15330005.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0704|internetMysteryDataEventList_80A0704'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0704|internetMysteryDataEventList_80A0704' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A0688; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Consists of five 12-byte entries with type bytes 1, 1, 3, 3, 5 and a 0x20 flag, ending with
-    a zero record. This looks like a list of commands or events.
+  detail: Consists of five 12-byte entries with type bytes 1, 1, 3, 3, 5 and a 0x20 flag, ending with a zero record.
+    This looks like a list of commands or events.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A0704|internetMysteryDataEventList_80A0704)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A0704:: / .byte 0x1, 0x20, 0xFF, 0x7, 0xB3, 0x0, 0x0, 0x0,
-    0x1, 0x20,  / .byte 0xA, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x1A, 0x44, 0x0,  / .byte 0x1, 0x20, 0xFF,
-    0xE, 0x4C, 0x0, 0x0, 0x0, 0x3, 0x20,  / .byte 0xE8, 0x3, 0x0, 0x0, 0x3, 0x20, 0xFF, 0xFF, 0xE2, 0x4,'
+  result: 'definition and first lines: byte_80A0704:: / .byte 0x1, 0x20, 0xFF, 0x7, 0xB3, 0x0, 0x0, 0x0, 0x1, 0x20,  /
+    .byte 0xA, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x1A, 0x44, 0x0,  / .byte 0x1, 0x20, 0xFF, 0xE, 0x4C, 0x0, 0x0, 0x0,
+    0x3, 0x20,  / .byte 0xE8, 0x3, 0x0, 0x0, 0x3, 0x20, 0xFF, 0xFF, 0xE2, 0x4,'
 open_questions:
 - What the type bytes mean and what the command list does when run.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

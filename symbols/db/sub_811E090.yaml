@@ -3,9 +3,9 @@ address: '0x0811E090'
 kind: function
 previous_names: []
 status: hypothesis
-summary: 'Proposed name: battle_beastOut_setFlagPlaceAndUpdateSprite_811E090. Beast-out battle object
-  per-frame hook: toggles a flag bit on the object''s header flags based on its element, then sets sprite
-  coords to (0xbc, 0xa) and runs sprite_update.'
+summary: 'Proposed name: battle_beastOut_setFlagPlaceAndUpdateSprite_811E090. Beast-out battle object per-frame
+  hook: toggles a flag bit on the object''s header flags based on its element, then sets sprite coords to (0xbc,
+  0xa) and runs sprite_update.'
 interface: (r5 = battleObjectPtr, r6 = AIDataPtr) -> r5 = battleObjectPtr ; side effects write to *(r5+0), sprite
   coords and sprite state via r5
 details: "- Reads byte [r5] into r4 (object header flags at offset 0).\n  - Reads byte [r6+0xe] (AIData.Element\
@@ -38,9 +38,9 @@ evidence:
   result: beastsp
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_beastOutInitSprite_811E048 chains into this routine as the Beast-out per-frame sprite
-    update hook, and battle_dispatchObjectState_811E024 dispatches object states, so this is a state handler
-    for Beast-out battle objects.
+  detail: battle_beastOutInitSprite_811E048 chains into this routine as the Beast-out per-frame sprite update hook,
+    and battle_dispatchObjectState_811E024 dispatches object states, so this is a state handler for Beast-out battle
+    objects.
   refs:
   - cport/src/game/asm32_811CAEC.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E090|battle_beastOut_setFlagPlaceAndUpdateSprite_811E090'
@@ -64,4 +64,8 @@ changes:
 - date: '2026-10-14'
   what: doc comment (symdb block) at the definition
   where: bn6f 90fa2c5c
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: sub_801DB78
 address: '0x0801DB78'
 kind: function
 status: hypothesis
-summary: 'Proposed name: flags_setBitMaskTwo_801DB78. One-line tail-call wrapper that invokes sub_801BEB8
-  with the constant argument 2.'
+summary: 'Proposed name: flags_setBitMaskTwo_801DB78. One-line tail-call wrapper that invokes sub_801BEB8 with the
+  constant argument 2.'
 interface: void sub_801DB78(void) -> returns whatever sub_801BEB8 returns in r0-r2, with N/Z/C as left by sub_801BEB8;
   callers read r0, r1, r2, NZ, C and lr, and pass no registers in.
 details: 'Trivial thunk: pushes lr, builds the constant 2 in r0 (mov r0,#1; lsl r0,#1 —
@@ -93,12 +93,12 @@ evidence:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dispatch_801DA48 calls this wrapper with a routine bit mask, so this is the set-side counterpart
-    of the clear wrappers sub_801DB54 and sub_801DB6C.
+  detail: dispatch_801DA48 calls this wrapper with a routine bit mask, so this is the set-side counterpart of the
+    clear wrappers sub_801DB54 and sub_801DB6C.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DB78|flags_setBitMaskTwo_801DB78' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DB78|flags_setBitMaskTwo_801DB78' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 changes:
 - date: '2026-10-08'
@@ -110,13 +110,18 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-06'
   what: readable C fixed to leave v as the original does (tools/abi/preserves.py)
   where: cport/src/game/asm00_2_801B9E6.c (uncommitted)
   tool: by hand (Claude)
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - battle

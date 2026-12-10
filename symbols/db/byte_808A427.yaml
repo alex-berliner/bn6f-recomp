@@ -2,29 +2,32 @@ name: byte_808A427
 address: '0x0808A426'
 kind: data
 status: hypothesis
-summary: 'Proposed name: cutsceneEventFlagSequence_808A427. Cutscene tail that disables skip, fades the
-  screen, sets story event flags, moves the overworld player and spawns NPCs from the map.'
+summary: 'Proposed name: cutsceneEventFlagSequence_808A427. Cutscene tail that disables skip, fades the screen,
+  sets story event flags, moves the overworld player and spawns NPCs from the map.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced from cutscenescript_808A468 as a sub-script, so it is a later part of a longer overworld
-    cutscene.
+  detail: Referenced from cutscenescript_808A468 as a sub-script, so it is a later part of a longer overworld cutscene.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808A427|cutsceneEventFlagSequence_808A427'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808A468; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808A427|cutsceneEventFlagSequence_808A427' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808A468; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It sets EVENT_35 and EVENT_805, writes a gamestate byte, moves the player to fixed coordinates
-    and restores the player sprite, which suggests a scripted event that changes story state.
+  detail: It sets EVENT_35 and EVENT_805, writes a gamestate byte, moves the player to fixed coordinates and restores
+    the player sprite, which suggests a scripted event that changes story state.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^(byte_808A427|cutsceneEventFlagSequence_808A427)::' bn6f/data/dat23.s
-  result: 'definition and first lines: byte_808A427:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
-    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_35'
+  result: 'definition and first lines: byte_808A427:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
+    byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_35'
 open_questions:
 - The specific story event and map are not identified in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -1,0 +1,42 @@
+name: battleEffectGfxBanks_86E1238
+address: '0x086E1238'
+kind: data
+status: probable
+summary: 'Proposed name: battleEffectGfxBanks_86E1238. Table of battle effect tile graphics blocks, one
+  per gfx bank, loaded into OBJ VRAM during an active battle effect.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_802899C shifts the object's gfx bank index left by 6, adds it to this label, and queues
+    a 0x200-byte block to VRAM 0x6016CC0.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E1238|battleEffectGfxBanks_86E1238'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_85.s; referenced from call_fifo_pushRecord16_8009FF8_sub_802899C,
+    sub_802899C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is 4bpp tile pixel words in fixed-size groups, consistent with an indexed table of
+    effect tile blocks.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(dword_86E1238|battleEffectGfxBanks_86E1238)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86E1238:: / .word 0x0, 0x0, 0x0 / .word 0xAAAAA000, 0xFFECCA00,
+    0xFEBCA00, 0xFEBCA00, 0xFEFFF0 / .word 0x0, 0x0, 0x0 / .word 0xAAAAAAAA, 0xFFFFFFFF, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0'
+open_questions:
+- Exact block layout (the 0x40 stride against the 0x200 transfer size) and which effects use each bank.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename dword_86E1238 -> battleEffectGfxBanks_86E1238
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_86E1238

@@ -2,9 +2,8 @@ name: sub_801E8CC
 address: '0x0801E8CC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chip_renderEntryAndDecrementCounter_801E8CC. Calls a helper with r4 = 0, then
-  if the caller''s value was 0x50 and a flag byte in the r5 struct is set, subtracts 0x10 from a counter
-  byte in that struct.'
+summary: 'Proposed name: chip_renderEntryAndDecrementCounter_801E8CC. Calls a helper with r4 = 0, then if the caller''s
+  value was 0x50 and a flag byte in the r5 struct is set, subtracts 0x10 from a counter byte in that struct.'
 interface: 'void condDecrementByte2By10h(u32 value /*r0*/, State* state /*r5*/); value must already be in r0 and
   the struct pointer in r5 by the caller (Thumb ABI: r5 is callee-saved, so this is an internal helper relying on
   r5 being live). Returns r0 and flags encoding which branch was taken.'
@@ -52,15 +51,14 @@ evidence:
   reproduce: grep -l '^0801e8cc ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls chip_renderListEntry with r4 set to 0, then checks whether the entry code
-    passed in r0 equals 0x50. If so and the byte at +0xC is nonzero, it subtracts 0x10 from the byte at
-    +2.
+  detail: The function calls chip_renderListEntry with r4 set to 0, then checks whether the entry code passed in
+    r0 equals 0x50. If so and the byte at +0xC is nonzero, it subtracts 0x10 from the byte at +2.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is sub_801E914, and its only listed callee is chip_renderListEntry, which
-    builds the display line for one chip entry. The chip_ prefix follows from that callee.
+  detail: Its only listed caller is sub_801E914, and its only listed callee is chip_renderListEntry, which builds
+    the display line for one chip entry. The chip_ prefix follows from that callee.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E8CC|chip_renderEntryAndDecrementCounter_801E8CC'
@@ -76,9 +74,14 @@ changes:
   where: bn6f 0dbd5ac5
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - chips

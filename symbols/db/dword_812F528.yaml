@@ -2,28 +2,32 @@ name: dword_812F528
 address: '0x0812F528'
 kind: data
 status: hypothesis
-summary: 'Proposed name: entryFieldUpperLimit_812F528. Threshold 0x8003 compared with a halfword at offset
-  0xA of a struct. Values above it take a bgt exit path.'
+summary: 'Proposed name: entryFieldUpperLimit_812F528. Threshold 0x8003 compared with a halfword at offset 0xA of
+  a struct. Values above it take a bgt exit path.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: In loc_812F31C and loc_812F4E6 a halfword at [r0,#0xa] is compared with this word using bgt,
-    and the greater case branches away. This matches the same check as dword_812F2A8.
+  detail: In loc_812F31C and loc_812F4E6 a halfword at [r0,#0xa] is compared with this word using bgt, and the greater
+    case branches away. This matches the same check as dword_812F2A8.
   refs:
   - bn6f/data/dat35.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812F528|entryFieldUpperLimit_812F528'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat35.s; referenced from loc_812F31C, loc_812F4E6; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812F528|entryFieldUpperLimit_812F528' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s; referenced from loc_812F31C, loc_812F4E6; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The word is 0x8003, the same value as dword_812F2A8, so both are probably the same shared threshold.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -A8 -E '^(dword_812F528|entryFieldUpperLimit_812F528)::' bn6f/data/dat35.s
-  result: 'definition and first lines: dword_812F528:: / .word 0x8003 / dword_812F52C:: / .word 0x3 /
-    thumb_func_end sub_812F494'
+  result: 'definition and first lines: dword_812F528:: / .word 0x8003 / dword_812F52C:: / .word 0x3 / thumb_func_end
+    sub_812F494'
 open_questions:
 - Whether this is the same shared constant as dword_812F2A8 or a separate one, and what the field means.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,20 +2,25 @@ name: object_setAttack2
 address: '0x08011688'
 kind: function
 status: probable
-summary: Sets the battle object's current action and the attack slot to value 2, resetting phase and hit
-  element, as a chip attack setup step.
+summary: Sets the battle object's current action and the attack slot to value 2, resetting phase and hit element,
+  as a chip attack setup step.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Sets r2 to 2 and branches to the shared routine loc_8011698, which writes the action, clears
-    the phase and hit element, sets the slot byte, and calls ai_clearPwrAtkStateFromBattleObject_801011A.
+  detail: Sets r2 to 2 and branches to the shared routine loc_8011698, which writes the action, clears the phase
+    and hit element, sets the slot byte, and calls ai_clearPwrAtkStateFromBattleObject_801011A.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: playerAI_tryExecuteAttackChip_800FB54 and ai_tryUseChipAttack both use it while firing or choosing
-    a chip attack, which fits a chip attack setup step.
+  detail: playerAI_tryExecuteAttackChip_800FB54 and ai_tryUseChipAttack both use it while firing or choosing a chip
+    attack, which fits a chip attack setup step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_setAttack2' bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 open_questions:
 - Exactly which chip attack type value 2 corresponds to.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

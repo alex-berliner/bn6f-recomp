@@ -2,8 +2,8 @@ name: sub_8047790
 address: '0x08047790'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chipList_drawRowStrip_8047790. draws the row''s 7-tile strip and publishes the
-  entry''s value halfword'
+summary: 'Proposed name: chipList_drawRowStrip_8047790. draws the row''s 7-tile strip and publishes the entry''s
+  value halfword'
 interface: 'static void draw_chip_row_strip(u32 slot, u32 value, u32 has_code, u32 chip, u32 palette, u32 menu,
   u32 toolkit); adapter: in r0 = slot, r1 = the entry''s value halfword, r2 = has-code, r3 = chip id, r4 = palette,
   r5 = screen state, r7 kept, r10 = toolkit; out r0/r5/r7 restored, r2/r4 keep the render''s leftovers'
@@ -53,24 +53,23 @@ evidence:
   reproduce: grep -l '^08047790 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller drawChipListFiveRows_8047594 draws five rows of a chip list with name, code letter
-    and value strip, and this function is the per-row strip step.
+  detail: The caller drawChipListFiveRows_8047594 draws five rows of a chip list with name, code letter and value
+    strip, and this function is the per-row strip step.
   refs:
   - cport/src/game/routine_8047594.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047790|chipList_drawRowStrip_8047790'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047790|chipList_drawRowStrip_8047790' bn6f | grep
+    -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It stores the entry value at the toolkit's +8 field after scaling it through sub_8047CDC, then
-    selects a glyph (0x0D, 0x0F, 0x10 or 0x11) by view mode and calls renderTextGfx_8045F8C to draw 7
-    tiles.
+  detail: It stores the entry value at the toolkit's +8 field after scaling it through sub_8047CDC, then selects
+    a glyph (0x0D, 0x0F, 0x10 or 0x11) by view mode and calls renderTextGfx_8045F8C to draw 7 tiles.
   refs:
   - cport/src/game/routine_8047594.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: In view 2 it tests a chip's event flag with TestEventFlag and draws a blank glyph when the flag
-    is clear, which fits a shop or list display rule for locked chips.
+  detail: In view 2 it tests a chip's event flag with TestEventFlag and draws a blank glyph when the flag is clear,
+    which fits a shop or list display rule for locked chips.
   refs:
   - cport/src/game/routine_8047594.c
 changes:
@@ -81,6 +80,10 @@ changes:
 - date: '2026-10-09'
   what: doc comment (symdb block) at the definition
   where: bn6f b4efc2ab
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/routine_8047594.c
 coverage:

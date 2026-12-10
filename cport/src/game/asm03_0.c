@@ -4670,9 +4670,9 @@ static chip_panel_regs load_chip_panel_gfx(u32 chipArg, u32 entryR4, u32 entryR5
     /* Tiles selected by the attribute index */
     u32 flagsMasked = LD8(chip + CHIP_PANEL_OFF_FLAGS) & 0x12;
     u32 attr = LD8(chip + CHIP_PANEL_OFF_ATTR);
-    call_QueueEightWordAlignedGFXTransfer_battleObject_loadChipPanelGfx_80284E2(attr * 0x80 + A_dword_86E3598,
+    call_QueueEightWordAlignedGFXTransfer_battleObject_loadChipPanelGfx_80284E2(attr * 0x80 + A_chipPanelGfxVariants_86E3598,
                                           CHIP_PANEL_ATTR_VRAM_B, 0x80);
-    call_QueueWordAlignedGFXTransfer(attr * 0xC + A_dword_86E3B18, A_unk_3001AD4, 0xC);
+    call_QueueWordAlignedGFXTransfer(attr * 0xC + A_chipAttrPanelTiles_86E3B18, A_unk_3001AD4, 0xC);
 
     /* Power digits: the nibbles to draw (lowest first) and how many */
     u32 nibbles = 0;
@@ -5116,7 +5116,7 @@ static inline call_fifo_pushRecord16_8009FF8_result_sub_802899C call_fifo_pushRe
 #define FRAME_INDEX_MASK       0x7
 #define FRAME_BANK_BIT         0x8
 #define FRAME_BANK_SHIFT       6
-#define TILE_SRC_BASE          A_dword_86E1238
+#define TILE_SRC_BASE          A_battleEffectGfxBanks_86E1238
 #define TILE_VRAM_DEST         0x6016CC0
 #define TILE_UPLOAD_SIZE       0x200
 #define FIFO_RECORD_ADDR       0x80020064

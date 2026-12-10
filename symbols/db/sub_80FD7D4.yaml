@@ -2,9 +2,9 @@ name: sub_80FD7D4
 address: '0x080FD7D4'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_tickStepTimerAndFinish_80FD7D4. Ticks down an AI attack-related counter
-  on the battle object; on expiry, clears the 0x40 object flag, sets the "currently moving" flag, and
-  resets a sibling AI attack variable to 0xC.'
+summary: 'Proposed name: aiAttack_tickStepTimerAndFinish_80FD7D4. Ticks down an AI attack-related counter on the
+  battle object; on expiry, clears the 0x40 object flag, sets the "currently moving" flag, and resets a sibling
+  AI attack variable to 0xC.'
 interface: void aiAttack_tickTimerOrFinish_80FD7D4(u32 r5, BattleObject* r7); /* clobbers r0,r2,lr; out r1; NZCV
   */
 details: 'Reads the u16 counter at `r7 + oAIAttackVars_Unk_10`, decrements it, stores back, and checks the
@@ -66,8 +66,8 @@ evidence:
   reproduce: grep -l '^080fd7d4 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FD718 dispatches AI attack script steps through AIAttackVars+0x00, so this routine is
-    one of the step handlers that drives an attack's timing.
+  detail: sub_80FD718 dispatches AI attack script steps through AIAttackVars+0x00, so this routine is one of the
+    step handlers that drives an attack's timing.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD7D4|aiAttack_tickStepTimerAndFinish_80FD7D4'
@@ -75,9 +75,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine decrements the u16 timer at AIAttackVars+StepTimer and returns early while it stays
-    above zero. On expiry it calls object_clearFlag(0x40), object_setFlag1(currently-moving bit), and
-    writes 0x0C to the hit element field.
+  detail: The routine decrements the u16 timer at AIAttackVars+StepTimer and returns early while it stays above
+    zero. On expiry it calls object_clearFlag(0x40), object_setFlag1(currently-moving bit), and writes 0x0C to the
+    hit element field.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -88,6 +88,10 @@ changes:
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

@@ -2,36 +2,40 @@ name: sprite_setAlpha
 address: '0x08002C7E'
 kind: function
 status: probable
-summary: Sets an object's sprite flag bits 2-3 from a given value and writes an alpha level into the toolkit's
-  alpha block for the blend effect.
+summary: Sets an object's sprite flag bits 2-3 from a given value and writes an alpha level into the toolkit's alpha
+  block for the blend effect.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function updates the object's sprite flags in the same way as the object-window functions,
-    but takes the new bits from r2. It then loads a pointer from the toolkit at oToolkit_Unk2009740_Ptr
-    and writes the alpha value into byte 2 of that block. It writes the negated value of (alpha minus
-    0x10) into byte 3, and it clears byte 0 and sets byte 1 to 0x3F. The routine returns 0x3F in r0.
+  detail: The function updates the object's sprite flags in the same way as the object-window functions, but takes
+    the new bits from r2. It then loads a pointer from the toolkit at oToolkit_Unk2009740_Ptr and writes the alpha
+    value into byte 2 of that block. It writes the negated value of (alpha minus 0x10) into byte 3, and it clears
+    byte 0 and sets byte 1 to 0x3F. The routine returns 0x3F in r0.
   refs:
   - cport/src/game/sprite.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Many callers are functions that copy visual state from a related object onto a battle object
-    each frame, including color shader, palette, flip and alpha. Those callers pass the alpha value in,
-    which fits this function setting a fade level for the sprite.
+  detail: Many callers are functions that copy visual state from a related object onto a battle object each frame,
+    including color shader, palette, flip and alpha. Those callers pass the alpha value in, which fits this function
+    setting a fade level for the sprite.
   refs:
   - cport/src/game/sprite.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_setAlpha' bn6f | grep -v '// symdb:'
   result: '32 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/sprite.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed callee, sprite_setAlpha_8002c7a, is described as setting alpha blending and
-    programming the global blend coefficients from an alpha level. That is consistent with the alpha block
-    written here.
+  detail: The only listed callee, sprite_setAlpha_8002c7a, is described as setting alpha blending and programming
+    the global blend coefficients from an alpha level. That is consistent with the alpha block written here.
   refs:
   - cport/src/game/sprite.c
 readable_c: cport/src/game/sprite.c
 open_questions:
-- The meaning of bytes 2 and 3 in the toolkit alpha block is not given in the context. The formula for
-  the negated value is taken from the code, but the hardware effect is not confirmed.
+- The meaning of bytes 2 and 3 in the toolkit alpha block is not given in the context. The formula for the negated
+  value is taken from the code, but the hardware effect is not confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

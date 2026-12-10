@@ -1,0 +1,48 @@
+name: mplayCommandHandlerTable_81C06C0
+address: '0x081C06C0'
+kind: data
+status: probable
+summary: 'Proposed name: mplayCommandHandlerTable_81C06C0. Jump table of music player track command handlers,
+  indexed by the command byte read from a track''s script.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: m4a_plyXcmdDispatch_814FD54 reads the next command byte from the track script, shifts it left
+    by 2 and adds the table address, then branches to the handler stored there.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_81C06C0|mplayCommandHandlerTable_81C06C0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s; referenced from dispatch_ply_xcmd,
+    m4a_plyXcmdDispatch_814FD54; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dispatch_ply_xcmd computes the entry as off_81C06C0 plus command times 4, which confirms the
+    4-byte entries are indexed by command number.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The table is a list of .word entries pointing to Thumb sub_814FD74 through sub_814FE60 handler
+    routines, with the same handler address reused at the first and fourth entries.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(off_81C06C0|mplayCommandHandlerTable_81C06C0)::' bn6f/data/dat37.s
+  result: 'definition and first lines: off_81C06C0:: / .word sub_814FD74+1 / .word sub_814FD88+1 / .word
+    sub_814FDD0+1 / .word sub_814FD74+1'
+open_questions:
+- The individual command meanings are not known from this context, so the name only states the dispatch
+  role.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename off_81C06C0 -> mplayCommandHandlerTable_81C06C0
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- off_81C06C0

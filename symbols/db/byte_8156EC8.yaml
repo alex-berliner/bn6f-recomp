@@ -2,30 +2,33 @@ name: byte_8156EC8
 address: '0x08156EC8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundMenuAnimEndFrame_8156EC8. Final 12-byte sound menu animation record, possibly
-  the end or closing frame of a sequence.'
+summary: 'Proposed name: soundMenuAnimEndFrame_8156EC8. Final 12-byte sound menu animation record, possibly the
+  end or closing frame of a sequence.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: Unlike the other records, byte 0 is 0x9 and byte 5 and byte 9 are 0x1 and 0x1, so it looks like
-    a different kind of frame. It is the last record listed in byte_8155E8D before dword_8156ED4.
+  detail: Unlike the other records, byte 0 is 0x9 and byte 5 and byte 9 are 0x1 and 0x1, so it looks like a different
+    kind of frame. It is the last record listed in byte_8155E8D before dword_8156ED4.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8156EC8|soundMenuAnimEndFrame_8156EC8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8156EC8:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
-    0x0, 0x1, 0x0 / dword_8156ED4:: / .word 0x3C08 / .word byte_815F4B4'
+  result: 'definition and first lines: byte_8156EC8:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x1,
+    0x0 / dword_8156ED4:: / .word 0x3C08 / .word byte_815F4B4'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is paired with header 0x00E00001 in dword_81B876C, a different header value from the 0x700001
-    used by the other records, which suggests a separate animation kind.
+  detail: It is paired with header 0x00E00001 in dword_81B876C, a different header value from the 0x700001 used
+    by the other records, which suggests a separate animation kind.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156EC8|soundMenuAnimEndFrame_8156EC8'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B876C; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156EC8|soundMenuAnimEndFrame_8156EC8' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B876C; line 1 is the definition'
 open_questions:
-- The end-frame meaning is a guess based on its position and different header. The context does not confirm
-  it.
+- The end-frame meaning is a guess based on its position and different header. The context does not confirm it.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

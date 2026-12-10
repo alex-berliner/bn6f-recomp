@@ -2,21 +2,25 @@ name: dword_812C4D8
 address: '0x0812C4D8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleNoResultSentinel_812C4D8. The value 0xFFFFFFFF used as a not-found or empty
-  result when comparing against a lookup return.'
+summary: 'Proposed name: battleNoResultSentinel_812C4D8. The value 0xFFFFFFFF used as a not-found or empty result
+  when comparing against a lookup return.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both loc_812C34E and loc_812C3FC call sub_81323B0, compare its result with this word, and branch
-    to a skip path on equality, so the word acts as a sentinel meaning no valid result.
+  detail: Both loc_812C34E and loc_812C3FC call sub_81323B0, compare its result with this word, and branch to a
+    skip path on equality, so the word acts as a sentinel meaning no valid result.
   refs:
   - bn6f/data/dat33.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812C4D8|battleNoResultSentinel_812C4D8'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat33.s; referenced from loc_812C34E, loc_812C3FC; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812C4D8|battleNoResultSentinel_812C4D8' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s; referenced from loc_812C34E, loc_812C3FC; line 1 is the definition'
 open_questions:
-- What sub_81323B0 returns and what the skipped path does. The symdb note about a 0xFEDC and 0xFEDB pair
-  does not match this word, so it is not used here.
+- What sub_81323B0 returns and what the skipped path does. The symdb note about a 0xFEDC and 0xFEDB pair does not
+  match this word, so it is not used here.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

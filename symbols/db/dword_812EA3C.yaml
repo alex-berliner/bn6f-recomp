@@ -2,17 +2,17 @@ name: dword_812EA3C
 address: '0x0812EA3C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleRenderInfoInitValue_812EA3C. Initial 16-bit value written into the render
-  info structure during the render setup.'
+summary: 'Proposed name: battleRenderInfoInitValue_812EA3C. Initial 16-bit value written into the render info structure
+  during the render setup.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_812E9AC loads the render info pointer from oToolkit_RenderInfoPtr, loads this word, stores
-    its halfword at offset 0 and then clears r1, so it is an initial value for that structure.
+  detail: sub_812E9AC loads the render info pointer from oToolkit_RenderInfoPtr, loads this word, stores its halfword
+    at offset 0 and then clears r1, so it is an initial value for that structure.
   refs:
   - bn6f/data/dat34.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812EA3C|battleRenderInfoInitValue_812EA3C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812EA3C|battleRenderInfoInitValue_812EA3C' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat34.s; referenced from sub_812E9AC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -20,10 +20,14 @@ evidence:
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -A8 -E '^(dword_812EA3C|battleRenderInfoInitValue_812EA3C)::' bn6f/data/dat34.s
-  result: 'definition and first lines: dword_812EA3C:: / .word 0xBF40 / off_812EA40:: / .word dword_8129180
-    / thumb_func_end sub_812E9AC'
+  result: 'definition and first lines: dword_812EA3C:: / .word 0xBF40 / off_812EA40:: / .word dword_8129180 / thumb_func_end
+    sub_812E9AC'
 open_questions:
-- The field meaning of the render info structure at offset 0 and the purpose of 0xBF40 are not shown in
-  the context.
+- The field meaning of the render info structure at offset 0 and the purpose of 0xBF40 are not shown in the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

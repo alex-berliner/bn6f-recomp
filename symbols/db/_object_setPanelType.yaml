@@ -2,22 +2,27 @@ name: _object_setPanelType
 address: '0x030079A4'
 kind: function
 status: probable
-summary: Changes the type of the panel under a battle object, and for certain types it also sets a fixed
-  status flag word. Then it refreshes the panel parameters.
+summary: Changes the type of the panel under a battle object, and for certain types it also sets a fixed status
+  flag word. Then it refreshes the panel parameters.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It looks up the panel record with _object_getPanelDataOffset. If the record's type byte is nonzero,
-    it stores the new type from r2 at the type offset. For types 9 to 12 it also writes 0x708 to the status
-    flags field, then calls _object_updatePanelParameters with the object and its arguments.
+  detail: It looks up the panel record with _object_getPanelDataOffset. If the record's type byte is nonzero, it
+    stores the new type from r2 at the type offset. For types 9 to 12 it also writes 0x708 to the status flags field,
+    then calls _object_updatePanelParameters with the object and its arguments.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from sub_3007460 and object_applyElementPanelRules_3007708, which apply element
-    and panel rules when a battle object moves or steps off a panel. That fits a setter used for panel
-    changes such as turning grass or cracked panels into broken ones.
+  detail: It is called from sub_3007460 and object_applyElementPanelRules_3007708, which apply element and panel
+    rules when a battle object moves or steps off a panel. That fits a setter used for panel changes such as turning
+    grass or cracked panels into broken ones.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' '_object_setPanelType' bn6f | grep -v '// symdb:'
   result: '9 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/object.s'
 open_questions:
 - The meaning of the 0x708 flag value and of the type range 9 to 12 is not known from this code alone.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

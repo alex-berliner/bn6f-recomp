@@ -2,20 +2,24 @@ name: dword_808F210
 address: '0x0808F210'
 kind: data
 status: hypothesis
-summary: 'Proposed name: cutsceneSkipScriptA_808F210. Skip script pointer block for a cutscene that is
-  set with cs_set_cutscene_skip_script, run when the player skips the scene.'
+summary: 'Proposed name: cutsceneSkipScriptA_808F210. Skip script pointer block for a cutscene that is set with
+  cs_set_cutscene_skip_script, run when the player skips the scene.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_808F1A4 passes dword_808F210 as the ptr1 of cs_set_cutscene_skip_script right
-    after a screen fade and before a text script runs, so it is the skip target for that cutscene.
+  detail: cutscenescript_808F1A4 passes dword_808F210 as the ptr1 of cs_set_cutscene_skip_script right after a screen
+    fade and before a text script runs, so it is the skip target for that cutscene.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_808F210|cutsceneSkipScriptA_808F210'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808F1A4; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_808F210|cutsceneSkipScriptA_808F210' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808F1A4; line 1 is the definition'
 open_questions:
 - The exact cutscene it belongs to is not clear from this use alone.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

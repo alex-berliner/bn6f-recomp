@@ -2,28 +2,31 @@ name: byte_80A1044
 address: '0x080A1044'
 kind: data
 status: hypothesis
-summary: 'Proposed name: mapObjectSpawnEntryC_80A1044. A 12-byte spawn record with type byte 0x8 and a
-  few negative-looking values, differing from the 0x1 records around it.'
+summary: 'Proposed name: mapObjectSpawnEntryC_80A1044. A 12-byte spawn record with type byte 0x8 and a few negative-looking
+  values, differing from the 0x1 records around it.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced once from dword_80A1010, sitting between byte_80A1038 and byte_80A1050 in the pointer
-    list.
+  detail: Referenced once from dword_80A1010, sitting between byte_80A1038 and byte_80A1050 in the pointer list.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1044|mapObjectSpawnEntryC_80A1044'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1044|mapObjectSpawnEntryC_80A1044' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A1010; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The leading byte is 0x8 where the neighbours use 0x1, suggesting a different record kind in
-    the same list.
+  detail: The leading byte is 0x8 where the neighbours use 0x1, suggesting a different record kind in the same list.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A1044|mapObjectSpawnEntryC_80A1044)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A1044:: / .byte 0x8, 0x20, 0xFF, 0xFF, 0x70, 0x0, 0x0, 0x0,
-    0x0, 0x0,  / byte_80A1050:: / .byte 0x1, 0x20, 0xFF, 0x5, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / dword_80A105C::'
+  result: 'definition and first lines: byte_80A1044:: / .byte 0x8, 0x20, 0xFF, 0xFF, 0x70, 0x0, 0x0, 0x0, 0x0, 0x0,  /
+    byte_80A1050:: / .byte 0x1, 0x20, 0xFF, 0x5, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / dword_80A105C::'
 open_questions:
 - Why the type byte differs and what kind of object it places.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

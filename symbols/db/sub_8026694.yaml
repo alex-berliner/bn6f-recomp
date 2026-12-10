@@ -57,8 +57,8 @@ evidence:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its caller battle_beastJumpLockOn_8026554 dispatches Beast Out jump lock-on checks by id, which
-    suggests this wrapper is one of the variants used for that purpose.
+  detail: Its caller battle_beastJumpLockOn_8026554 dispatches Beast Out jump lock-on checks by id, which suggests
+    this wrapper is one of the variants used for that purpose.
   refs:
   - cport/src/game/asm03_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026694|battle_runFixedFacingOffsetCheck_8026694'
@@ -72,6 +72,10 @@ changes:
 - date: '2026-10-20'
   what: doc comment (symdb block) at the definition
   where: bn6f fd28ecf3
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0.c
 coverage:

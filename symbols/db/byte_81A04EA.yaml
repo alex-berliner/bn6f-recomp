@@ -2,29 +2,34 @@ name: byte_81A04EA
 address: '0x081A04EA'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicSequenceLoopChunk_81A04EA. Music sequence chunk of a song track that loops
-  back to its own start.'
+summary: 'Proposed name: musicSequenceLoopChunk_81A04EA. Music sequence chunk of a song track that loops back to
+  its own start.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Inside byte_81A04EA a word refers to byte_81A04EA itself, which is a jump or loop target within
-    the sequence rather than a table entry.
+  detail: Inside byte_81A04EA a word refers to byte_81A04EA itself, which is a jump or loop target within the sequence
+    rather than a table entry.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A04EA|musicSequenceLoopChunk_81A04EA'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A04EA|musicSequenceLoopChunk_81A04EA' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81A04EA; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are note and command opcodes like the other sequence labels in this block, placed
-    between byte_81A02A0 and byte_81A064C.
+  detail: The bytes are note and command opcodes like the other sequence labels in this block, placed between byte_81A02A0
+    and byte_81A064C.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81A04EA|musicSequenceLoopChunk_81A04EA)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81A04EA:: / .byte 0xD2, 0x3D, 0x64, 0x83, 0x3D, 0x34, 0x83,
-    0x3F, 0x64 / .byte 0x83, 0x3F, 0x34, 0x82, 0xBF, 0x0, 0x81, 0xDB, 0x44 / .byte 0x64, 0x8C, 0xD5, 0x44,
-    0x34, 0x85, 0xBF, 0x7F, 0x81 / .byte 0xDB, 0x42, 0x64, 0x8C, 0xD5, 0x42, 0x34, 0x85, 0xBF'
+  result: 'definition and first lines: byte_81A04EA:: / .byte 0xD2, 0x3D, 0x64, 0x83, 0x3D, 0x34, 0x83, 0x3F, 0x64
+    / .byte 0x83, 0x3F, 0x34, 0x82, 0xBF, 0x0, 0x81, 0xDB, 0x44 / .byte 0x64, 0x8C, 0xD5, 0x44, 0x34, 0x85, 0xBF,
+    0x7F, 0x81 / .byte 0xDB, 0x42, 0x64, 0x8C, 0xD5, 0x42, 0x34, 0x85, 0xBF'
 open_questions:
 - Whether it is looped in the song or used as a repeated pattern is not shown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

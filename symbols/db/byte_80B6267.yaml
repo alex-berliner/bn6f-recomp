@@ -2,13 +2,13 @@ name: byte_80B6267
 address: '0x080B6266'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleCentralAreaBlockESubData_80B6267. Longer record pointed to by a Central
-  Area block E entry, holding tagged values ending in 0xF0 and a 0x20 entry.'
+summary: 'Proposed name: battleCentralAreaBlockESubData_80B6267. Longer record pointed to by a Central Area block
+  E entry, holding tagged values ending in 0xF0 and a 0x20 entry.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B5DCC uses .word byte_80B6267 as the pointer tail of an entry, followed by a .word 0xFF
-    and a pointer to byte_80B5E50, so it sits at the boundary between the E and F blocks.
+  detail: byte_80B5DCC uses .word byte_80B6267 as the pointer tail of an entry, followed by a .word 0xFF and a pointer
+    to byte_80B5E50, so it sits at the boundary between the E and F blocks.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B6267|battleCentralAreaBlockESubData_80B6267'
@@ -20,11 +20,15 @@ evidence:
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B6267|battleCentralAreaBlockESubData_80B6267)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B6267:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x55, 0x0,
-    0x11, 0x15 / .byte 0x0, 0x11, 0x35, 0x4F, 0x0, 0x20, 0x26, 0x1C, 0x0, 0xF / byte_80B627C:: / .byte
-    0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x7, 0x0, 0x11, 0x26,'
+  result: 'definition and first lines: byte_80B6267:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x55, 0x0, 0x11,
+    0x15 / .byte 0x0, 0x11, 0x35, 0x4F, 0x0, 0x20, 0x26, 0x1C, 0x0, 0xF / byte_80B627C:: / .byte 0x0, 0x22, 0x0,
+    0x0, 0x11, 0x34, 0x7, 0x0, 0x11, 0x26,'
 open_questions:
-- Whether the 0x20 0x26 0x1C run is a separate sub-record or a field of this record is unclear from the
-  context.
+- Whether the 0x20 0x26 0x1C run is a separate sub-record or a field of this record is unclear from the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

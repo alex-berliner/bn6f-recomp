@@ -2,9 +2,9 @@ name: sub_80E18F8
 address: '0x080E18F8'
 kind: function
 status: confirmed
-summary: 'Proposed name: runBattleObjectPhaseTimer_80E18F8. Drives a battle object''s per-phase countdown:
-  on the first tick it signals a related object and arms a 30-frame timer; when the timer expires it ends
-  the object''s current action and resets the phase state.'
+summary: 'Proposed name: runBattleObjectPhaseTimer_80E18F8. Drives a battle object''s per-phase countdown: on the
+  first tick it signals a related object and arms a 30-frame timer; when the timer expires it ends the object''s
+  current action and resets the phase state.'
 interface: void runBattleObjectPhaseTimer_80E18F8(void /* r5 = oBattleObject */); /* preserves r4-r7, returns r5;
   clobbers r0-r3, lr, nzcv */
 details: "Operates on the battle object pointed to by r5.\n- If oBattleObject_PhaseInitialized is zero, it inspects\
@@ -52,18 +52,18 @@ evidence:
   reproduce: grep -l '^080e18f8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80E1830 dispatches per-phase handlers by CurPhase, and this function is one of them. An
-    existing interface line already names this function runBattleObjectPhaseTimer.
+  detail: sub_80E1830 dispatches per-phase handlers by CurPhase, and this function is one of them. An existing interface
+    line already names this function runBattleObjectPhaseTimer.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E18F8|runBattleObjectPhaseTimer_80E18F8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E18F8|runBattleObjectPhaseTimer_80E18F8' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On first entry it ends the phase at once if the wobble or effect byte is 0 or 0x17. Otherwise
-    it calls sub_80E1332 with argument 0, seeds the timer with 0x1E, and sets PhaseInitialized to 4. When
-    the timer runs out it writes 0x10 to CurAction and clears the phase field.
+  detail: On first entry it ends the phase at once if the wobble or effect byte is 0 or 0x17. Otherwise it calls
+    sub_80E1332 with argument 0, seeds the timer with 0x1E, and sets PhaseInitialized to 4. When the timer runs
+    out it writes 0x10 to CurAction and clears the phase field.
   refs:
   - cport/src/game/asm31_80E0F02.c
 changes:
@@ -74,6 +74,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80E0F02.c
 coverage:

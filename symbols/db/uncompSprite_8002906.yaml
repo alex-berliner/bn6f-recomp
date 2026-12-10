@@ -2,29 +2,34 @@ name: uncompSprite_8002906
 address: '0x08002906'
 kind: function
 status: probable
-summary: Loads a list of sprite load entries, decompressing each compressed sprite into a shared area
-  and recording it in a 12-slot cache.
+summary: Loads a list of sprite load entries, decompressing each compressed sprite into a shared area and recording
+  it in a 12-slot cache.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The list is read until type 0xFF. Each entry's sprite pointer is found in SpritePointersList,
-    the top bit (compressed flag) is cleared, and the LZ77 header size is read from the first word.
+  detail: The list is read until type 0xFF. Each entry's sprite pointer is found in SpritePointersList, the top
+    bit (compressed flag) is cleared, and the LZ77 header size is read from the first word.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Before decompressing, the code checks that the cache count is below 12 and that the destination
-    stays under 0x2040000. It then calls SWI_LZ77UnCompReadNormalWrite8bit into the next free area and
-    stores the slot id and data pointer in the cache at byte_200DCA0. The next free pointer is advanced
-    by the decompressed size. Failure goes to loc_800297C.
+  detail: Before decompressing, the code checks that the cache count is below 12 and that the destination stays
+    under 0x2040000. It then calls SWI_LZ77UnCompReadNormalWrite8bit into the next free area and stores the slot
+    id and data pointer in the cache at byte_200DCA0. The next free pointer is advanced by the decompressed size.
+    Failure goes to loc_800297C.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Several map group entry functions and the overworld NPC group spawn call this function, which
-    fits loading map or NPC sprite resources before entering an area.
+  detail: Several map group entry functions and the overworld NPC group spawn call this function, which fits loading
+    map or NPC sprite resources before entering an area.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'uncompSprite_8002906' bn6f | grep -v '// symdb:'
   result: '27 lines in 25 files: bn6f/asm/asm36.s, bn6f/asm/sprite.s, bn6f/include/rom_structs/MapObjectData.inc,
     bn6f/maps/ACDCTown/loader.s, and 21 more'
 open_questions:
-- The cache slot id is stored as the type shifted left by 8 plus the index, but the reason for the 0x2040000
-  limit (compared with 0x2033000 in decompSprites_80029A8) is not clear. The function does not skip sprites
-  already in the cache.
+- The cache slot id is stored as the type shifted left by 8 plus the index, but the reason for the 0x2040000 limit
+  (compared with 0x2033000 in decompSprites_80029A8) is not clear. The function does not skip sprites already in
+  the cache.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,20 +2,24 @@ name: off_810D3B4
 address: '0x0810D3B4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: aiDifficultyTierTablePtr_810D3B4. Pointer to the table of AI handlers, one per
-  difficulty tier, that sub_810D378 calls.'
+summary: 'Proposed name: aiDifficultyTierTablePtr_810D3B4. Pointer to the table of AI handlers, one per difficulty
+  tier, that sub_810D378 calls.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_810D378 loads the AI difficulty tier, shifts it left by 2 to index 4-byte entries, reads
-    a handler address from this table, and calls it with mov lr, pc.
+  detail: sub_810D378 loads the AI difficulty tier, shifts it left by 2 to index 4-byte entries, reads a handler
+    address from this table, and calls it with mov lr, pc.
   refs:
   - bn6f/data/dat31.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810D3B4|aiDifficultyTierTablePtr_810D3B4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810D3B4|aiDifficultyTierTablePtr_810D3B4' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat31.s; referenced from sub_810D378; line 1 is the definition'
 open_questions:
-- The contents of the table this pointer leads to, and what each tier changes in the AI, are not shown
-  in the context.
+- The contents of the table this pointer leads to, and what each tier changes in the AI, are not shown in the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

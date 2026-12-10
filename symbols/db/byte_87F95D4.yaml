@@ -2,31 +2,35 @@ name: byte_87F95D4
 address: '0x087F95D4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: paletteAnimCycleFrame_87F95D4. One 32-byte frame of a looping palette animation
-  sequence, stepped through with a 7-frame delay.'
+summary: 'Proposed name: paletteAnimCycleFrame_87F95D4. One 32-byte frame of a looping palette animation sequence,
+  stepped through with a 7-frame delay.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: resetPaletteScratch_802F2C8 lists this address as a gfx_anim_data_ptr entry with delay 0x07,
-    inside a run of frames that ends in gfx_anim_loop, so it is one step of a looping animation sequence.
+  detail: resetPaletteScratch_802F2C8 lists this address as a gfx_anim_data_ptr entry with delay 0x07, inside a
+    run of frames that ends in gfx_anim_loop, so it is one step of a looping animation sequence.
   refs:
   - bn6f/data/dat38_99.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F95D4|paletteAnimCycleFrame_87F95D4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F95D4|paletteAnimCycleFrame_87F95D4' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_99.s; referenced from resetPaletteScratch_802F2C8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 32 bytes are a short, irregular list of small values with no clear pattern, consistent with
-    frame data for a palette or graphics animation, but the exact encoding is not confirmed.
+  detail: The 32 bytes are a short, irregular list of small values with no clear pattern, consistent with frame
+    data for a palette or graphics animation, but the exact encoding is not confirmed.
   refs:
   - bn6f/data/dat38_99.s
   reproduce: grep -n -A8 -E '^(byte_87F95D4|paletteAnimCycleFrame_87F95D4)::' bn6f/data/dat38_99.s
-  result: 'definition and first lines: byte_87F95D4:: / .byte 0xEF, 0x10, 0xCF, 0x18, 0xAE, 0x10, 0xAB,
-    0x10, 0xCB / .byte 0x14, 0xA9, 0x10, 0x67, 0xC, 0xF1, 0x54, 0xF, 0x51 / .byte 0x8F, 0x51, 0x90, 0x4D,
-    0xB1, 0x49, 0x6E, 0x45, 0x8F / .byte 0x41, 0x2C, 0x45, 0x9, 0x49'
+  result: 'definition and first lines: byte_87F95D4:: / .byte 0xEF, 0x10, 0xCF, 0x18, 0xAE, 0x10, 0xAB, 0x10, 0xCB
+    / .byte 0x14, 0xA9, 0x10, 0x67, 0xC, 0xF1, 0x54, 0xF, 0x51 / .byte 0x8F, 0x51, 0x90, 0x4D, 0xB1, 0x49, 0x6E,
+    0x45, 0x8F / .byte 0x41, 0x2C, 0x45, 0x9, 0x49'
 open_questions:
-- Which object or screen uses this sequence, and whether the bytes are palette colours or index and offset
-  values.
+- Which object or screen uses this sequence, and whether the bytes are palette colours or index and offset values.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

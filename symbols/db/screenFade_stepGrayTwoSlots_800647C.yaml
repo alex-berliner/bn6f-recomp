@@ -1,0 +1,175 @@
+name: screenFade_stepGrayTwoSlots_800647C
+address: '0x0800647C'
+kind: function
+previous_names:
+- sub_800647C
+status: probable
+summary: 'Proposed name: screenFade_stepGrayTwoSlots_800647C. Step an effect counter (+6 by +4, up to
+  the limit at +0xA, clearing byte 3 when reached) and apply its grey shade through two sub_8002378 calls.'
+interface: (r5 = effect work area)
+evidence:
+- method: assembly-reading
+  date: '2026-10-08'
+  detail: Read the routine against the draft's description.
+  refs:
+  - bn6f/asm/asm00_1.s:6721
+- method: readable-c
+  date: '2026-10-08'
+  detail: Drafted by Hyper GLM-5.3 Flash (tools/convert/farm.py, batch 3), accepted by the farm's checks
+    (captured calls + random inputs), then reviewed against the assembly and integrated by Claude.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+- method: difftest
+  date: '2026-10-08'
+  detail: Readable vs lifted on random inputs.
+  reproduce: 'make -C cport/host
+
+    (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -n 2000 sub_800647C)'
+  result: 'ok: 2000 trials, 0 failures, 1183 out-of-domain'
+- method: difftest
+  date: '2026-10-08'
+  detail: Readable vs lifted on calls captured from the original (tools/convert/capture.sh on the recorded
+    routes).
+  reproduce: 'tools/convert/capture.sh build/repro/snaps tools/traces/story1.trace 0 9700 40 sub_800647C
+
+    (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -S ../build/repro/snaps/sub_800647C sub_800647C)'
+  result: 'ok: 40 snapshots, 40 runs, 0 failures, 0 out-of-domain'
+- method: cpu-oracle
+  date: '2026-10-08'
+  detail: Original (mGBA) vs readable version from real game states.
+  reproduce: '# base states: any calls captured from the original, e.g.
+
+    tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 TestEventFlag setBGTileIdsBlocks1And2_8030628
+
+    python3 tools/verify/oracle.py --base build/repro/snaps --states 24 --out build/repro/oracle sub_800647C
+
+    cat build/repro/oracle/report.txt   # ok / fail / ood per function'
+  result: ok=10 fail=0 ood=14 (24 states)
+- method: lockstep
+  date: '2026-10-08'
+  detail: Identical to the original at every checkpoint on all 8 recorded routes; battle sweep 116/116.
+  reproduce: 'make -C cport
+
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/battles1.trace 20111
+
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/battle.trace 20000
+
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/menus2.trace 23042
+
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story1.trace 9700
+
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story2.trace 33546
+
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/story3.trace 17576
+
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/title_mash_a.trace 8000
+
+    tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/wander.trace 8000
+
+    JOBS=6 tools/battlesweep.sh cport/build/bn6f_lifted.gba'
+  result: 8/8 routes OK, 116/116 battles at recomp b86ffb0 (2026-10-08)
+- method: coverage
+  date: '2026-10-08'
+  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3,
+    wander; lockstep checks it there.'
+  reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
+
+    # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine adds the step value to the level and clamps it at the limit, clearing the active
+    byte when the limit is reached.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It converts the level to a grey colour by shifting it into the three colour fields, then calls
+    sub_8002378 twice for the slots at base +0x12 and +0x13, the same pattern as sub_8006366.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8006444 calls it, and resetGameStateToOpening_8005F84 refers to it, which places it in the
+    same screen fade family as sub_8006366.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800647C|screenFade_stepGrayTwoSlots_800647C'
+    bn6f | grep -v '// symdb:'
+  result: '19 lines in 1 files: bn6f/asm/asm00_1.s'
+changes:
+- date: '2026-10-08'
+  what: readable C replacement in cport/src/game/leaves_misc.c
+  where: recomp b86ffb0
+  tool: tools/convert/farm.py + review; verified as in evidence
+- date: '2026-10-08'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d722c690
+  tool: tools/symdoc.py
+- date: '2026-10-10'
+  what: moved from cport/src/game/leaves_misc.c to cport/src/game/asm00_1_8005C04.c by tools/layout.py
+    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  where: recomp 6836d6c
+  tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename sub_800647C -> screenFade_stepGrayTwoSlots_800647C
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm00_1_8005C04.c
+coverage:
+- battle
+- battles1
+- battlesweep
+- chips
+- fuzz
+- maps
+- menus2
+- story1
+- story2
+- story3
+- wander
+related:
+- sub_8002378
+open_questions:
+- What effect is this (which caller)?
+sources:
+- Claude Code session 2026-10-08
+signature:
+  c: U32Pair sub_800647C(ScreenFade *r5)
+  params:
+  - reg: r5
+    type: ScreenFade *
+    name: r5
+  ret:
+    reg: r0:r1
+    type: u64 (r0, r1)
+  keep:
+  - r2
+  - r3
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read r5; result r0:r1'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
+  - 'r5: captures: 40 calls, struct eScreenFade'
+  - 'result: captures at exit: r0 int 0x8, 0xc'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:8bf204dbb794ac21
+  range: 0x0800647C-0x080064BE
+  contract: r5 lr -> nz c v r0 r1 r2 r3 r4 r5 lr; clobbers -
+  callees:
+    sub_8002378: nz c v r3 r5 r6 r7
+  headers: 0a7890a14914
+  lifter: 70c8d832ffcf
+  prompt: legacy
+  model: hyper/glm-5.3-flash
+  run: farm.py batch 3
+  body: 1deee1484cf59109
+  installed: b86ffb0
+  stamped: '2026-10-12'

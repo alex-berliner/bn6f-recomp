@@ -2,22 +2,22 @@ name: dword_81B85D4
 address: '0x081B85D4'
 kind: data
 status: probable
-summary: 'Proposed name: musicSongHeader_81B85D4. Song header record for one background music track, listed
-  in the music table near IDs 0x79 to 0x7C; it points at the sound data and the track stream.'
+summary: 'Proposed name: musicSongHeader_81B85D4. Song header record for one background music track, listed in the
+  music table near IDs 0x79 to 0x7C; it points at the sound data and the track stream.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sound_MusicTable has a .word entry that points directly to this label along with a pair of tempo
-    or volume style parameters (0x000B000B), so it is the per-song record the music table dispatches to.
+  detail: sound_MusicTable has a .word entry that points directly to this label along with a pair of tempo or volume
+    style parameters (0x000B000B), so it is the per-song record the music table dispatches to.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B85D4|musicSongHeader_81B85D4' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B85D4|musicSongHeader_81B85D4' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'The record is three words: a 0x700001 header word, a pointer to a sound-data block in the 0x8156xxx
-    range, and a pointer to the track stream byte_81B85B8.'
+  detail: 'The record is three words: a 0x700001 header word, a pointer to a sound-data block in the 0x8156xxx range,
+    and a pointer to the track stream byte_81B85B8.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81B85D4|musicSongHeader_81B85D4)::' bn6f/data/dat37.s
@@ -27,3 +27,8 @@ open_questions:
 - The exact song ID and the meaning of 0x700001 and the parameter pair are not confirmed.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

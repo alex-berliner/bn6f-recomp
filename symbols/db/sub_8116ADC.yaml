@@ -2,9 +2,9 @@ name: sub_8116ADC
 address: '0x08116ADC'
 kind: function
 status: confirmed
-summary: 'Proposed name: epetMenuVariantDispatch_8116ADC. Dispatches the ePET menu update routine by a
-  variant byte stored at offset 8 of the battle object, setting r7 to the global menu-data pointer before
-  calling through a 3-entry jump table.'
+summary: 'Proposed name: epetMenuVariantDispatch_8116ADC. Dispatches the ePET menu update routine by a variant byte
+  stored at offset 8 of the battle object, setting r7 to the global menu-data pointer before calling through a 3-entry
+  jump table.'
 interface: void epetMenuVariantDispatch(u32 r5 /* battle_obj */); // outputs r2,r3,r5,r10,r11; clobbers r0,r1,r4,r6,r8,r9,r12,nzcv,lr;
   preserves r7
 details: 'Loads the global ePETMenuData pointer into r7 (a callee convention for this subsystem). Reads a single-byte
@@ -49,19 +49,18 @@ evidence:
   reproduce: grep -l '^08116adc ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads the byte at object+8, indexes a 3-entry jump table at off_8116AF0, loads the
-    ePETMenuData pointer into r7, and calls the selected handler through mov lr, pc and bx r0.
+  detail: The routine reads the byte at object+8, indexes a 3-entry jump table at off_8116AF0, loads the ePETMenuData
+    pointer into r7, and calls the selected handler through mov lr, pc and bx r0.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The existing entry for this address already names it epetMenuVariantDispatch, and the three
-    targets are a navigation arrow init, a variant update, and another handler, which matches a per-variant
-    menu dispatcher.
+  detail: The existing entry for this address already names it epetMenuVariantDispatch, and the three targets are
+    a navigation arrow init, a variant update, and another handler, which matches a per-variant menu dispatcher.
   refs:
   - cport/src/game/asm32.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116ADC|epetMenuVariantDispatch_8116ADC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116ADC|epetMenuVariantDispatch_8116ADC' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 changes:
 - date: '2026-10-12'
@@ -71,6 +70,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:

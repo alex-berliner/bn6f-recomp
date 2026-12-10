@@ -1,0 +1,41 @@
+name: chipImageTiles_8722074
+address: '0x08722074'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageTiles_8722074. Pixel graphics for one chip icon, referenced as the chip
+  image pointer in the chip data table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both references are chip_image_ptr fields in ChipDataArr_8021DA8 entries, and the two entries
+    use different icon and palette pointers, so the image is shared between two chips.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8722074|chipImageTiles_8722074' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 1344 bytes of packed pixel values, the same size and layout as the other chip image blocks.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8722074|chipImageTiles_8722074)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8722074:: / .byte 0x99, 0x99, 0x99, 0xAA, 0x99, 0x89, 0x8A,
+    0xA9, 0x99 / .byte 0x99, 0x98, 0x9A, 0x9A, 0x98, 0xA8, 0xA9, 0xA9, 0x89 / .byte 0x98, 0xA9, 0x99,
+    0xAA, 0x89, 0xA9, 0x88, 0xA9, 0xAA / .byte 0xAA, 0x9A, 0xA8, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA'
+open_questions:
+- Which chips share this image; the table entries do not name them.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_8722074 -> chipImageTiles_8722074
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8722074

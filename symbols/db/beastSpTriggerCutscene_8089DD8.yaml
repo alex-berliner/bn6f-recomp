@@ -1,0 +1,44 @@
+name: beastSpTriggerCutscene_8089DD8
+address: '0x08089DD8'
+kind: data
+status: probable
+summary: 'Proposed name: beastSpTriggerCutscene_8089DD8. Cutscene script played when the player enters
+  a Beast-area special encounter trigger zone during battle. It shows a text box and sets event flag 0x1731.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_checkBeastSpTrigger_80A7BC0 passes this label to StartCutscene right after it resolves
+    the map group to an event flag, and the C version calls the same script after it marks the trigger
+    as fired.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8089DD8|beastSpTriggerCutscene_8089DD8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm29.s, bn6f/data/dat23.s; referenced from battle_checkBeastSpTrigger_80A7BC0,
+    check_beast_sp_trigger; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script locks the player, decompresses a text archive, sets event flag 0x1731, runs a text
+    script and waits on the chatbox before unlocking the player.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^(byte_8089DD8|beastSpTriggerCutscene_8089DD8)::' bn6f/data/dat23.s
+  result: 'definition and first lines: byte_8089DD8:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87B3D0C + COMPRESSED_PTR / cs_set_event_flag
+    byte1=0xFF event16_2=EVENT_1731'
+open_questions:
+- The exact trigger content is not clear from the context, and it is unknown which Beast encounters use
+  this script.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_8089DD8 -> beastSpTriggerCutscene_8089DD8
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8089DD8

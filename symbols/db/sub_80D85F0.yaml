@@ -2,9 +2,9 @@ name: sub_80D85F0
 address: '0x080D85F0'
 kind: function
 status: confirmed
-summary: 'Proposed name: spawnBattleObject_Type98_80D85F0. Spawns a battle object of subtype 0x98, placing
-  it on the given panel with the supplied element, alliance, damage/stamina counter and extra-vars, and
-  marks its header as active.'
+summary: 'Proposed name: spawnBattleObject_Type98_80D85F0. Spawns a battle object of subtype 0x98, placing it on
+  the given panel with the supplied element, alliance, damage/stamina counter and extra-vars, and marks its header
+  as active.'
 interface: 'u32 spawnBattleObject_Type98_80D85F0(u32 panelX /*r0*/, u32 panelY /*r1*/, u32 element /*r2*/, u32 objectOutR5,
   u32 alliance /*r4*/, u32 damageCtr /*r6*/, u32 extraVars /*r7*/) -> u32 spawnedObject /*r0*/; flags: nz,c/v clobbered
 
@@ -55,17 +55,17 @@ evidence:
   reproduce: grep -l '^080d85f0 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: spawnMetalCube_800748A calls this function when it spawns a MetalCube object on a hole panel,
-    so it is a spawn helper for a specific battle object type.
+  detail: spawnMetalCube_800748A calls this function when it spawns a MetalCube object on a hole panel, so it is
+    a spawn helper for a specific battle object type.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D85F0|spawnBattleObject_Type98_80D85F0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D85F0|spawnBattleObject_Type98_80D85F0' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls object_spawnType3 with type 0x98, then stores panel X and Y, element, alliance, damage
-    counter and extra vars into the new object, and sets the 0x14 bits in its header flags.
+  detail: It calls object_spawnType3 with type 0x98, then stores panel X and Y, element, alliance, damage counter
+    and extra vars into the new object, and sets the 0x14 bits in its header flags.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 changes:
@@ -76,6 +76,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:

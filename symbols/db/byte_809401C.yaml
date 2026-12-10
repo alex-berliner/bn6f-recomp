@@ -2,8 +2,8 @@ name: byte_809401C
 address: '0x0809401C'
 kind: data
 status: probable
-summary: 'Proposed name: cutsceneCameraScrollScript_809401C. Camera script that scrolls the overworld
-  view for a cutscene, then ends.'
+summary: 'Proposed name: cutsceneCameraScrollScript_809401C. Camera script that scrolls the overworld view for a
+  cutscene, then ends.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
@@ -11,19 +11,23 @@ evidence:
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^(byte_809401C|cutsceneCameraScrollScript_809401C)::' bn6f/data/dat26.s
-  result: 'definition and first lines: byte_809401C:: / ccs_simple_scroll hword1=0x0020 hword3=0x0000
-    hword5=0xFF80  / ccs_end /  / end_ccs_8094026:'
+  result: 'definition and first lines: byte_809401C:: / ccs_simple_scroll hword1=0x0020 hword3=0x0000 hword5=0xFF80  /
+    ccs_end /  / end_ccs_8094026:'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_8094028 runs it with cs_run_cutscene_camera_script and then waits for the camera
-    script to finish.
+  detail: cutscenescript_8094028 runs it with cs_run_cutscene_camera_script and then waits for the camera script
+    to finish.
   refs:
   - bn6f/data/dat26.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_809401C|cutsceneCameraScrollScript_809401C'
-    bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_8094028; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_809401C|cutsceneCameraScrollScript_809401C' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_8094028; line 1 is the definition'
 open_questions:
 - The exact scroll target and the scene it belongs to are not shown in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

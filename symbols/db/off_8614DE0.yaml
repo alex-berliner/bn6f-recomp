@@ -2,30 +2,33 @@ name: off_8614DE0
 address: '0x08614DE0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: bgTileGraphicsTwo_8614DE0. Background tile graphics set loaded to VRAM at 0x6000020
-  for the second background variant, shared by battle and HomePages.'
+summary: 'Proposed name: bgTileGraphicsTwo_8614DE0. Background tile graphics set loaded to VRAM at 0x6000020 for
+  the second background variant, shared by battle and HomePages.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_setupBackgroundAssets and HomePages_LoadBGAnim both pass it as the first item with VRAM
-    target 0x6000020 or 0x6008020, followed by dword_8615028 as the tilemap, so it is the graphics half
-    of that pair.
+  detail: battle_setupBackgroundAssets and HomePages_LoadBGAnim both pass it as the first item with VRAM target
+    0x6000020 or 0x6008020, followed by dword_8615028 as the tilemap, so it is the graphics half of that pair.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8614DE0|bgTileGraphicsTwo_8614DE0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8614DE0|bgTileGraphicsTwo_8614DE0' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/HomePages/loader.s; referenced
     from HomePages_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The table is word data with a header-like start, not a plain pointer list, so it is probably
-    a graphics descriptor rather than a true offset table.
+  detail: The table is word data with a header-like start, not a plain pointer list, so it is probably a graphics
+    descriptor rather than a true offset table.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(off_8614DE0|bgTileGraphicsTwo_8614DE0)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: off_8614DE0:: / .word 0x100 / .word 0x18, 0x0 / .word 0x8 / .word
-    0x23C'
+  result: 'definition and first lines: off_8614DE0:: / .word 0x100 / .word 0x18, 0x0 / .word 0x8 / .word 0x23C'
 open_questions:
 - Whether this is raw tile pixel data or a pointer-based header, and why the label uses the off_ prefix.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

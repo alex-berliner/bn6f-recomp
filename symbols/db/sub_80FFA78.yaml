@@ -2,8 +2,8 @@ name: sub_80FFA78
 address: '0x080FFA78'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_judgeMan_lookupTierTableA_80FFA78. Two-instruction thunk that hands a fixed
-  constant table (first word "0x0C101216") and the caller''s r5 to sub_800FE28 and returns its result.'
+summary: 'Proposed name: ai_judgeMan_lookupTierTableA_80FFA78. Two-instruction thunk that hands a fixed constant
+  table (first word "0x0C101216") and the caller''s r5 to sub_800FE28 and returns its result.'
 interface: 'u32 sub_80FFA78(u32 r5); /* in: r5 passed through to sub_800FE28; out: r0 = sub_800FE28''s r0 */'
 details: 'Pushes lr, loads r0 with the address of dword_80FFA88 (a literal pool right after the
 
@@ -66,18 +66,18 @@ evidence:
   reproduce: grep -l '^080ffa78 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the address of the constant word 0x0C101216 (bytes 0x16, 0x12, 0x10, 0x0C)
-    and tail-calls sub_800FE28 with the caller's r5, returning its r0 unchanged.
+  detail: The function loads the address of the constant word 0x0C101216 (bytes 0x16, 0x12, 0x10, 0x0C) and tail-calls
+    sub_800FE28 with the caller's r5, returning its r0 unchanged.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FF904 is the JudgeMan AI step that calls this wrapper, and sub_800FE28 is proposed as
-    a lookup into the AI difficulty tier table, so this is a table read for that AI.
+  detail: sub_80FF904 is the JudgeMan AI step that calls this wrapper, and sub_800FE28 is proposed as a lookup into
+    the AI difficulty tier table, so this is a table read for that AI.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFA78|ai_judgeMan_lookupTierTableA_80FFA78'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFA78|ai_judgeMan_lookupTierTableA_80FFA78' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-20'
@@ -87,6 +87,10 @@ changes:
 - date: '2026-10-20'
   what: doc comment (symdb block) at the definition
   where: bn6f d0391176
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

@@ -2,38 +2,37 @@ name: sub_80E175C
 address: '0x080E175C'
 kind: function
 status: probable
-summary: 'Proposed name: battle_pickCloserColumnObject_80E175C. Picks whichever of two battle objects
-  has its panel column nearer to a reference object, using the row picker when the columns tie.'
+summary: 'Proposed name: battle_pickCloserColumnObject_80E175C. Picks whichever of two battle objects has its panel
+  column nearer to a reference object, using the row picker when the columns tie.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp f8202096; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp f8202096; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: git log -1 --format=%h -S'Next sub_80E175C(' -- cport/src/game
   result: f8202096
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller, battle_pickClosestPanelObject_80E1730, is described as returning whichever
-    of two battle objects is closer to a reference object, so this function is the column-distance step
-    of that picker.
+  detail: Its only caller, battle_pickClosestPanelObject_80E1730, is described as returning whichever of two battle
+    objects is closer to a reference object, so this function is the column-distance step of that picker.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E175C|battle_pickCloserColumnObject_80E175C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E175C|battle_pickCloserColumnObject_80E175C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It compares the absolute PanelX column distance of objects a and b to the reference ref, returns
-    the closer one, and when both distance and column are equal it tail-calls battle_pickCloserRowObject
-    to break the tie by row.
+  detail: It compares the absolute PanelX column distance of objects a and b to the reference ref, returns the closer
+    one, and when both distance and column are equal it tail-calls battle_pickCloserRowObject to break the tie by
+    row.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the columns are equal but the distances tie in another way, it uses the reference Alliance
-    and DirectionFlip bits to choose a side, which is a left or right preference rather than a row comparison.
+  detail: When the columns are equal but the distances tie in another way, it uses the reference Alliance and DirectionFlip
+    bits to choose a side, which is a left or right preference rather than a row comparison.
   refs:
   - cport/src/game/asm31_80E0F02.c
 readable_c: cport/src/game/asm31_80E0F02.c
@@ -41,3 +40,8 @@ open_questions:
 - The exact game-level rule behind the Alliance and DirectionFlip tie-break is not stated in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

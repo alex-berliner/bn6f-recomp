@@ -2,8 +2,8 @@ name: sub_81206C4
 address: '0x081206C4'
 kind: function
 status: confirmed
-summary: 'Proposed name: chip_giveRewardEntryList_81206C4. Iterates a list of 0x20-byte packed chip entries
-  from newest to oldest and hands each one with a nonzero count to GiveChips.'
+summary: 'Proposed name: chip_giveRewardEntryList_81206C4. Iterates a list of 0x20-byte packed chip entries from
+  newest to oldest and hands each one with a nonzero count to GiveChips.'
 interface: void chip_givePackedEntryList_81206C4(ChipEntry* entries /*r0*/, EntryListHeader* header /*r5, preserved*/);
   /* r10 passed in by callers but unused; count read from header+0x28 */
 details: 'Reads a u16 count from header+0x28. If nonzero, walks the entry array in
@@ -67,19 +67,18 @@ evidence:
   reproduce: grep -l '^081206c4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads a count from the owner object at offset 0x28, walks the 0x20-byte entries
-    from last to first, extracts an amount and a packed chip ID and code, and calls GiveChips when the
-    chip ID is nonzero.
+  detail: The function reads a count from the owner object at offset 0x28, walks the 0x20-byte entries from last
+    to first, extracts an amount and a packed chip ID and code, and calls GiveChips when the chip ID is nonzero.
   refs:
   - cport/src/game/asm32_811CAEC.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: petNavi_perFrameUpdate_81339BC calls this function as part of the per-frame update of a PET
-    or Navi state object, which fits handing out chip rewards from a stored list.
+  detail: petNavi_perFrameUpdate_81339BC calls this function as part of the per-frame update of a PET or Navi state
+    object, which fits handing out chip rewards from a stored list.
   refs:
   - cport/src/game/asm32_811CAEC.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81206C4|chip_giveRewardEntryList_81206C4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81206C4|chip_giveRewardEntryList_81206C4' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s'
 changes:
 - date: '2026-10-12'
@@ -89,6 +88,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_811CAEC.c
 coverage:

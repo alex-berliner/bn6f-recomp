@@ -2,29 +2,32 @@ name: dword_812CA5C
 address: '0x0812CA5C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleNoMatchValue_812CA5C. Word holding -1, the ''no match'' result that a lookup
-  routine returns when it finds nothing.'
+summary: 'Proposed name: battleNoMatchValue_812CA5C. Word holding -1, the ''no match'' result that a lookup routine
+  returns when it finds nothing.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The word is 0xFFFFFFFF, and both uses load it right after a bl to sub_81323B0 and compare the
-    result against it.
+  detail: The word is 0xFFFFFFFF, and both uses load it right after a bl to sub_81323B0 and compare the result against
+    it.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -A8 -E '^(dword_812CA5C|battleNoMatchValue_812CA5C)::' bn6f/data/dat33.s
-  result: 'definition and first lines: dword_812CA5C:: / .word 0xFFFFFFFF / dword_812CA60:: / .word 0xFEDC
-    / dword_812CA64::'
+  result: 'definition and first lines: dword_812CA5C:: / .word 0xFFFFFFFF / dword_812CA60:: / .word 0xFEDC / dword_812CA64::'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: loc_812C7F6 branches to loc_812C880 when the result equals the value, and loc_812C92C branches
-    away when it does not, so the value marks a failed or special result.
+  detail: loc_812C7F6 branches to loc_812C880 when the result equals the value, and loc_812C92C branches away when
+    it does not, so the value marks a failed or special result.
   refs:
   - bn6f/data/dat33.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812CA5C|battleNoMatchValue_812CA5C' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat33.s; referenced from loc_812C7F6, loc_812C92C; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812CA5C|battleNoMatchValue_812CA5C' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s; referenced from loc_812C7F6, loc_812C92C; line 1 is the definition'
 open_questions:
 - What sub_81323B0 looks up is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

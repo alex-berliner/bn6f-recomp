@@ -43,7 +43,7 @@ enum {
 #define ID_STEP                ((u32)10)          /* how far the ident moves off and back on */
 #define ID_TEST_ADDEND         ((u32)0x978C92AD)  /* -ID_NUMBER: the tag test sums this in */
 
-#define PCM_RATE_TABLE         A_byte_81C058C  /* m4a's pcmSamplesPerVBlank table */
+#define PCM_RATE_TABLE         A_pcmSamplesPerVBlankTable  /* m4a's pcmSamplesPerVBlank table */
 #define PCM_DMA_BUF_SIZE       ((u32)1584)     /* the bytes one PCM buffer holds */
 #define PCM_FREQ_NUMERATOR     ((u32)597275)   /* 0x91D1B; with the two below this is */
 #define PCM_FREQ_ROUNDING      ((u32)5000)     /* 0x1388  pcmFreq = (597275 * samples */

@@ -1,0 +1,41 @@
+name: cutsceneCameraToNpcCoords_8082DA8
+address: '0x08082DA8'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneCameraToNpcCoords_8082DA8. Camera script that points the cutscene camera
+  at the coordinates of overworld NPC object 0, then ends.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_8082DB0 and cutscenescript_8082E18 both run this label through cs_run_cutscene_camera_script,
+    so it is a camera move used in two cutscenes.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8082DA8|cutsceneCameraToNpcCoords_8082DA8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8082DB0, cutscenescript_8082E18;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body is a single camera write that copies eOverworldNPCObject0_Coords into the camera target
+    field, followed by the end command.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8082DA8|cutsceneCameraToNpcCoords_8082DA8)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8082DA8:: / ccs_write_camera_field_03_14 ptr1=eOverworldNPCObject0_Coord
+    / ccs_end /  / end_ccs_8082DAE:'
+open_questions:
+- Which NPC object 0 is in each cutscene, and what the camera does after the move, is not visible here.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_8082DA8 -> cutsceneCameraToNpcCoords_8082DA8
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8082DA8

@@ -2,8 +2,8 @@ name: sub_81170C0
 address: '0x081170C0'
 kind: function
 status: confirmed
-summary: 'Proposed name: sprite_setRandomMask_81170C0. Builds a randomized sprite visibility mask via
-  two BIOS PRNG draws and applies it to a sprite object through sprite_setUnk0x2c.'
+summary: 'Proposed name: sprite_setRandomMask_81170C0. Builds a randomized sprite visibility mask via two BIOS PRNG
+  draws and applies it to a sprite object through sprite_setUnk0x2c.'
 interface: void sprite_setRandomMask_81170C0(u32 seed /*r0*/, SpriteObj *sprite /*r5*/)
 details: 'Calls GBA BIOS Random (svc 6) twice, chaining the state: first draw with (r0=seed, limit=100), second
   draw with (r0=first_state, limit=10). From the default 23-bit mask 0x7FFFFE00 it conditionally clears three bits
@@ -47,17 +47,17 @@ evidence:
   reproduce: grep -l '^081170c0 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sprite_randVisibilityUpdate is a per-frame flicker updater that calls this function, so the
-    routine produces the random visibility pattern used by that effect.
+  detail: sprite_randVisibilityUpdate is a per-frame flicker updater that calls this function, so the routine produces
+    the random visibility pattern used by that effect.
   refs:
   - cport/src/game/asm32.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81170C0|sprite_setRandomMask_81170C0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81170C0|sprite_setRandomMask_81170C0' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine makes two BIOS Random calls (svc 6), clears randomly chosen bits from the default
-    mask 0x7FFFFE00, and passes the result with the sprite pointer to sprite_setUnk0x2c.
+  detail: The routine makes two BIOS Random calls (svc 6), clears randomly chosen bits from the default mask 0x7FFFFE00,
+    and passes the result with the sprite pointer to sprite_setUnk0x2c.
   refs:
   - cport/src/game/asm32.c
 changes:
@@ -68,6 +68,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:

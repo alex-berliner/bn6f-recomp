@@ -10,20 +10,25 @@ evidence:
   detail: byte_80868C8 points to this label after a 0x1C 0x4 command, within the same main cutscene sequence.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8086A1A|battleBeastSpCutsceneSegmentC_8086A1A'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8086A1A|battleBeastSpCutsceneSegmentC_8086A1A' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from byte_80868C8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It is a shorter command block using the same 0x4A and 0x54 opcodes, consistent with a later
-    step in the sequence.
+  detail: It is a shorter command block using the same 0x4A and 0x54 opcodes, consistent with a later step in the
+    sequence.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^(byte_8086A1A|battleBeastSpCutsceneSegmentC_8086A1A)::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_8086A1A:: / .byte 0x4A, 0x2, 0x84, 0xB4, 0x6, 0x8, 0x54, 0x0,
-    0xD8, 0x68 / .byte 0x8, 0x15, 0x37, 0x6A, 0x8, 0x8, 0x4A, 0x2, 0x38, 0xB5 / .byte 0x8, 0x54, 0x0,
-    0xE0, 0x68, 0x8, 0x8 / byte_8086A37::'
+  result: 'definition and first lines: byte_8086A1A:: / .byte 0x4A, 0x2, 0x84, 0xB4, 0x6, 0x8, 0x54, 0x0, 0xD8,
+    0x68 / .byte 0x8, 0x15, 0x37, 0x6A, 0x8, 0x8, 0x4A, 0x2, 0x38, 0xB5 / .byte 0x8, 0x54, 0x0, 0xE0, 0x68, 0x8,
+    0x8 / byte_8086A37::'
 open_questions:
 - Its role relative to the other two segments is only inferred from ordering.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

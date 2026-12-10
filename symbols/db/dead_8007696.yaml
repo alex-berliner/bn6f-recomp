@@ -2,21 +2,24 @@ name: dead_8007696
 address: '0x08007696'
 kind: function
 status: hypothesis
-summary: Probably an unused entry point that sets a local flag to 1 and then jumps into a shared body
-  at loc_80076A8.
+summary: Probably an unused entry point that sets a local flag to 1 and then jumps into a shared body at loc_80076A8.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function saves registers and reserves 0x14 bytes of stack, stores 1 into a stack slot named
-    stack_800768C_unk_10, then branches to loc_80076A8 without returning here.
+  detail: The function saves registers and reserves 0x14 bytes of stack, stores 1 into a stack slot named stack_800768C_unk_10,
+    then branches to loc_80076A8 without returning here.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The name prefix dead_ matches the fact that no callers were found, so the label is probably
-    not reached from elsewhere in the code.
+  detail: The name prefix dead_ matches the fact that no callers were found, so the label is probably not reached
+    from elsewhere in the code.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dead_8007696' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 open_questions:
-- What loc_80076A8 does and what the stack flag means are not in the context, so the purpose of this entry
-  is unknown.
+- What loc_80076A8 does and what the stack flag means are not in the context, so the purpose of this entry is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

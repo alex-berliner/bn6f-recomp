@@ -2,8 +2,8 @@ name: sub_80FD574
 address: '0x080FD574'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_advanceAttackStep_80FD574. Ticks an AI attack object''s per-frame timer;
-  when it expires, either resets to a follow-up state (state 4) or exits the attack.'
+summary: 'Proposed name: aiAttack_advanceAttackStep_80FD574. Ticks an AI attack object''s per-frame timer; when
+  it expires, either resets to a follow-up state (state 4) or exits the attack.'
 interface: 'void sub_80FD574(void);  /* in: r5=battle object, r7=oAIAttackVars, lr=return; out: r1=; clobbers r0,r2,r3,r6,r7,lr,NZCV
   */'
 details: 'Reads oAIAttackVars_Unk_01 to pick a branch. Branch 0 (winding down): decrements oAIAttackVars_Unk_10
@@ -51,18 +51,18 @@ evidence:
   reproduce: grep -l '^080fd574 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FD4C8 is the attack dispatcher that also calls sub_80FD548, so this function is part of
-    the same per-frame attack state machine.
+  detail: sub_80FD4C8 is the attack dispatcher that also calls sub_80FD548, so this function is part of the same
+    per-frame attack state machine.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD574|aiAttack_advanceAttackStep_80FD574'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD574|aiAttack_advanceAttackStep_80FD574' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the attack element byte is zero, the function waits for the step timer to run out, then
-    clears the animation, clears flag 0x40, sets the currently-moving flag, loads the attack duration
-    into the timer and sets the element to 4. That starts the active phase.
+  detail: When the attack element byte is zero, the function waits for the step timer to run out, then clears the
+    animation, clears flag 0x40, sets the currently-moving flag, loads the attack duration into the timer and sets
+    the element to 4. That starts the active phase.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
@@ -79,6 +79,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

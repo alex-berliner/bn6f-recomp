@@ -2,8 +2,8 @@ name: sub_803BB80
 address: '0x0803BB80'
 kind: function
 status: confirmed
-summary: 'Proposed name: object_consumeUseCounter_803BB80. Decrements a 32-bit "uses remaining" counter
-  on the object pointed to by r5; returns 0 if a use was consumed, 1 if already exhausted.'
+summary: 'Proposed name: object_consumeUseCounter_803BB80. Decrements a 32-bit "uses remaining" counter on the object
+  pointed to by r5; returns 0 if a use was consumed, 1 if already exhausted.'
 interface: '// r5 in: pointer to a struct with a u32 use counter at offset 0x28
 
   // returns r0: 0 = decremented, 1 = already <= 0 (no write)
@@ -68,20 +68,20 @@ evidence:
   reproduce: grep -l '^0803bb80 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the word at r5+0x28, subtracts 1, and branches to a return of 1 if the result
-    is negative. Otherwise it stores the decremented value and returns 0. It only decrements when the
-    counter is positive, so it is a one-use gate.
+  detail: The function loads the word at r5+0x28, subtracts 1, and branches to a return of 1 if the result is negative.
+    Otherwise it stores the decremented value and returns 0. It only decrements when the counter is positive, so
+    it is a one-use gate.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_stepEventScript and object_chatboxStep both call it at the start of a per-frame step
-    and gate the rest of the step on its result. object_netScriptTriggerStep documents that it consumes
-    one use on each call. sub_80497EE branches on the non-zero result.
+  detail: battle_stepEventScript and object_chatboxStep both call it at the start of a per-frame step and gate the
+    rest of the step on its result. object_netScriptTriggerStep documents that it consumes one use on each call.
+    sub_80497EE branches on the non-zero result.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BB80|object_consumeUseCounter_803BB80'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BB80|object_consumeUseCounter_803BB80' bn6f |
+    grep -v '// symdb:'
   result: '9 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-11'
@@ -91,6 +91,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:

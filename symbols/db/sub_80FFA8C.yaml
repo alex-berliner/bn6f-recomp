@@ -2,9 +2,8 @@ name: sub_80FFA8C
 address: '0x080FFA8C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_judgeMan_lookupTierTableB_80FFA8C. Trivial wrapper that calls sub_800FE28
-  with a pointer to a 4-byte constant table {30,28,26,20} and forwards the caller''s r5, returning its
-  r0.'
+summary: 'Proposed name: ai_judgeMan_lookupTierTableB_80FFA8C. Trivial wrapper that calls sub_800FE28 with a pointer
+  to a 4-byte constant table {30,28,26,20} and forwards the caller''s r5, returning its r0.'
 interface: 'u32 sub_80FFA8C(u32 r5 /* forwarded */); // in: r5, lr; out: r0; clobbers r1, r2, lr, flags'
 details: 'Pushes lr, loads the address of byte_80FFA9C into r0, calls sub_800FE28, and returns with pop {pc}. The
   only data is a 4-entry byte table at 0x080FFA9C holding 0x1E, 0x1C, 0x1A, 0x14 (30, 28, 26, 20). The caller''s
@@ -50,18 +49,18 @@ evidence:
   reproduce: grep -l '^080ffa8c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the address of byte_80FFA9C (bytes 0x1E, 0x1C, 0x1A, 0x14) and tail-calls
-    sub_800FE28 with the caller's r5, returning its r0.
+  detail: The function loads the address of byte_80FFA9C (bytes 0x1E, 0x1C, 0x1A, 0x14) and tail-calls sub_800FE28
+    with the caller's r5, returning its r0.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It has the same shape as sub_80FFA78 and is called from the same JudgeMan AI step sub_80FF904,
-    which points to a parallel tier table read.
+  detail: It has the same shape as sub_80FFA78 and is called from the same JudgeMan AI step sub_80FF904, which points
+    to a parallel tier table read.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFA8C|ai_judgeMan_lookupTierTableB_80FFA8C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFA8C|ai_judgeMan_lookupTierTableB_80FFA8C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-20'
@@ -71,6 +70,10 @@ changes:
 - date: '2026-10-20'
   what: doc comment (symdb block) at the definition
   where: bn6f d0391176
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

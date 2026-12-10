@@ -52,14 +52,13 @@ evidence:
   reproduce: grep -l '^0803ba74 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function is the same shape as its neighbour sub_803BA64, but passes 0x90, 0xB0, 0x20, 0x11
-    to chatbox_copyScriptExpandEndMarkers.
+  detail: The function is the same shape as its neighbour sub_803BA64, but passes 0x90, 0xB0, 0x20, 0x11 to chatbox_copyScriptExpandEndMarkers.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It shares callers with sub_803BA64 in sub_803A7B8, sub_803A7EC and battle_moduleInit_803A820,
-    so both are likely part of the same battle setup sequence.
+  detail: It shares callers with sub_803BA64 in sub_803A7B8, sub_803A7EC and battle_moduleInit_803A820, so both
+    are likely part of the same battle setup sequence.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BA74|chatbox_copyScriptEndMarkersAlt_803BA74'
@@ -73,6 +72,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:

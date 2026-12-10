@@ -2,8 +2,8 @@ name: sub_80C5590
 address: '0x080C5590'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnSibling_80C5590. Spawn a sibling battle object inheriting this
-  object''s params/counter/extra-vars/element, then wire the new object''s RelatedObject1Ptr to this one''s.'
+summary: 'Proposed name: battleObject_spawnSibling_80C5590. Spawn a sibling battle object inheriting this object''s
+  params/counter/extra-vars/element, then wire the new object''s RelatedObject1Ptr to this one''s.'
 interface: BattleObject* battleObject_spawnSibling_80C5590(u32 r0, u32 r1, u32 r5_saved /*BattleObject* this*/);
   returns new BattleObject* in r0; r0/r1 preserved across the call; clobbers r2-r4,r6,r7,lr; flags NZCV clobbered.
 details: 'Pushes caller-supplied r0/r1 and lr onto the stack. Loads this (r5) object''s
@@ -69,19 +69,19 @@ evidence:
   reproduce: grep -l '^080c5590 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads Params, DamageAndStaminaDamageCounterDisabler, ExtraVars and Element from
-    r5. It passes them to battle_spawnType4WithExtraVars with r3 set to 0, then copies RelatedObject1Ptr
-    from the source object into the new object.
+  detail: The routine loads Params, DamageAndStaminaDamageCounterDisabler, ExtraVars and Element from r5. It passes
+    them to battle_spawnType4WithExtraVars with r3 set to 0, then copies RelatedObject1Ptr from the source object
+    into the new object.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller battleObject_snakeArmUpdate_80C552A spawns sibling body segments ahead of itself
-    each beat, which matches a sibling spawn helper.
+  detail: The caller battleObject_snakeArmUpdate_80C552A spawns sibling body segments ahead of itself each beat,
+    which matches a sibling spawn helper.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5590|battleObject_spawnSibling_80C5590'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5590|battleObject_spawnSibling_80C5590' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 changes:
 - date: '2026-10-11'
@@ -91,6 +91,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:

@@ -2,8 +2,8 @@ name: sub_81176B0
 address: '0x081176B0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_activateAndRunUpdate_81176B0. Sets a state-struct entity to active
-  with mode/counter 4 and immediately runs its shared update routine.'
+summary: 'Proposed name: battleObject_activateAndRunUpdate_81176B0. Sets a state-struct entity to active with mode/counter
+  4 and immediately runs its shared update routine.'
 interface: void sub_81176B0(r5 = state struct); NZCV and r0-r3 reflect the tail work done by sub_81176C0
 details: 'Tiny state-transition helper. It writes 1 to the byte at +0 of the struct pointed to by r5 (an "active"/enabled
   flag) and 4 to the byte at +8 (a mode/state or step counter field), then calls sub_81176C0, which performs the
@@ -48,14 +48,14 @@ evidence:
   reproduce: grep -l '^081176b0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function writes 1 to the byte at offset 0 of the struct in r5, writes 4 to the byte at offset
-    8, and then calls battleObject_runTripleSoundDispatch_81176C0 before returning.
+  detail: The function writes 1 to the byte at offset 0 of the struct in r5, writes 4 to the byte at offset 8, and
+    then calls battleObject_runTripleSoundDispatch_81176C0 before returning.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8117690 selects this function from a state table, so it is one state of a per-object state
-    machine. Its callee is the shared update entry for the same object type.
+  detail: sub_8117690 selects this function from a state table, so it is one state of a per-object state machine.
+    Its callee is the shared update entry for the same object type.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81176B0|battleObject_activateAndRunUpdate_81176B0'
@@ -78,6 +78,10 @@ changes:
 - date: '2026-10-14'
   what: doc comment (symdb block) at the definition
   where: bn6f ebaed976
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:

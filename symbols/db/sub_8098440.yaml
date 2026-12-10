@@ -2,13 +2,13 @@ name: sub_8098440
 address: '0x08098440'
 kind: function
 status: probable
-summary: 'Proposed name: ow_faceObjectTowardPlayerIfUnset_8098440. If an overworld object has no facing
-  direction yet, makes it face the player by taking the player''s direction and turning it half a turn.'
+summary: 'Proposed name: ow_faceObjectTowardPlayerIfUnset_8098440. If an overworld object has no facing direction
+  yet, makes it face the player by taking the player''s direction and turning it half a turn.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat27.c, installed by recomp f8202096; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat27.c, installed by recomp f8202096; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat27.c
   reproduce: git log -1 --format=%h -S'Next sub_8098440(' -- cport/src/game
@@ -16,15 +16,13 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function checks whether the byte at object+6 is 0xFF. If so, it calls GetOWPlayerFacingDirection,
-    adds 4 and masks with 7, then stores the result at object+6. This is a half turn in an eight direction
-    scheme.
+    adds 4 and masks with 7, then stores the result at object+6. This is a half turn in an eight direction scheme.
   refs:
   - cport/src/game/dat27.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: CutsceneScriptEntranceInteract_8098384 refers to this function, so it is used during a cutscene
-    triggered by an entrance. GetOWPlayerFacingDirection is listed as a callee and returns the player's
-    facing direction.
+  detail: CutsceneScriptEntranceInteract_8098384 refers to this function, so it is used during a cutscene triggered
+    by an entrance. GetOWPlayerFacingDirection is listed as a callee and returns the player's facing direction.
   refs:
   - cport/src/game/dat27.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098440|ow_faceObjectTowardPlayerIfUnset_8098440'
@@ -35,3 +33,8 @@ open_questions:
 - The game-side reason for turning the object to face the player is not shown in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

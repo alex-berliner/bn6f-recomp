@@ -2,9 +2,9 @@ name: sub_80FD748
 address: '0x080FD748'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_selectPanelAndStartSlide_80FD748. Enemy AI attack helper: if the object
-  can move, ask the alliance''s panel-target routine for a destination, reserve that panel, lock sliding
-  and start the slide anim; otherwise drop the AI flag and exit the attack state.'
+summary: 'Proposed name: aiAttack_selectPanelAndStartSlide_80FD748. Enemy AI attack helper: if the object can move,
+  ask the alliance''s panel-target routine for a destination, reserve that panel, lock sliding and start the slide
+  anim; otherwise drop the AI flag and exit the attack state.'
 interface: 'void sub_80FD748(struct BattleObject* r5, u32 r6, struct AIAttackVars* r7);
 
   // uses r5/r6/r7/lr in; clobbers r0,r1,r2,r3,r4,r6,r7,lr; flags NZCV
@@ -61,8 +61,8 @@ evidence:
   reproduce: grep -l '^080fd748 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FD718 dispatches to this function as one of the attack step handlers, so it is an attack
-    step that runs during the attack script.
+  detail: sub_80FD718 dispatches to this function as one of the attack step handlers, so it is an attack step that
+    runs during the attack script.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD748|aiAttack_selectPanelAndStartSlide_80FD748'
@@ -70,9 +70,9 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It checks object_canMove, calls a target-finder through the AI vars callback, then stores the
-    future panel X and Y, calls object_reservePanel, sets the cannot-slide flag, sets CurAnim to 4, and
-    advances the attack step to 4. On failure it calls object_exitAttackState.
+  detail: It checks object_canMove, calls a target-finder through the AI vars callback, then stores the future panel
+    X and Y, calls object_reservePanel, sets the cannot-slide flag, sets CurAnim to 4, and advances the attack step
+    to 4. On failure it calls object_exitAttackState.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -83,6 +83,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:

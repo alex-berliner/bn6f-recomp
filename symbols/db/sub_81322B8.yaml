@@ -2,8 +2,8 @@ name: sub_81322B8
 address: '0x081322B8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: menu_lookupStateTableEntry_81322B8. Returns a small-table byte indexed by byte
-  at offset 0x12 of an object pointed to by r5 (also exposes the table pointer in r1).'
+summary: 'Proposed name: menu_lookupStateTableEntry_81322B8. Returns a small-table byte indexed by byte at offset
+  0x12 of an object pointed to by r5 (also exposes the table pointer in r1).'
 interface: "u32 lookupByteFromField12_81322B8(const void* obj /* r5 */)\n  // in:  r5 = object pointer\n  // out:\
   \ r0 = byte_81322C4[ obj->byte_0x12 ]\n  //      r1 = &byte_81322C4 (base of lookup table)\n"
 details: 'Thumb function at 0x081322B8. Loads the byte at offset 0x12 from the object in r5 as an
@@ -61,18 +61,17 @@ evidence:
   reproduce: grep -l '^081322b8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only referrer is menu_dispatchStateHandler, a menu state dispatcher, which suggests this
-    helper maps a menu record's state byte to a value used for dispatch.
+  detail: The only referrer is menu_dispatchStateHandler, a menu state dispatcher, which suggests this helper maps
+    a menu record's state byte to a value used for dispatch.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322B8|menu_lookupStateTableEntry_81322B8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322B8|menu_lookupStateTableEntry_81322B8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads the byte at offset 0x12 of the object in r5, uses it as an index into the four-byte
-    table byte_81322C4 (0x18, 0x18, 0x1C, 0x00), and returns the entry in r0 while also leaving the table
-    address in r1.
+  detail: It loads the byte at offset 0x12 of the object in r5, uses it as an index into the four-byte table byte_81322C4
+    (0x18, 0x18, 0x1C, 0x00), and returns the entry in r0 while also leaving the table address in r1.
   refs:
   - cport/src/game/asm36.c
 changes:
@@ -83,6 +82,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm36.c
 coverage:

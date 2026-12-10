@@ -2,32 +2,34 @@ name: _sprite_update
 address: '0x03006792'
 kind: function
 status: probable
-summary: Steps a sprite's animation timer and frame pointer forward, and refreshes the sprite's palette
-  row from the current frame data.
+summary: Steps a sprite's animation timer and frame pointer forward, and refreshes the sprite's palette row from
+  the current frame data.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It decrements the frame duration byte on the sprite struct. When the duration goes below zero,
-    it advances the frame data pointer by 3 bytes and copies the new duration and attribute flags. The
-    end-of-animation bits (0x80 and 0x40) decide whether it holds the frame, resets to a one-frame duration,
-    or calls _sprite_loadAnimationData.
+  detail: It decrements the frame duration byte on the sprite struct. When the duration goes below zero, it advances
+    the frame data pointer by 3 bytes and copies the new duration and attribute flags. The end-of-animation bits
+    (0x80 and 0x40) decide whether it holds the frame, resets to a one-frame duration, or calls _sprite_loadAnimationData.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Every path that reaches the end of the routine reads a byte from the current frame data and
-    stores its high nibble into PaletteRowIndex. So the palette row is refreshed each time the routine
-    runs.
+  detail: Every path that reaches the end of the routine reads a byte from the current frame data and stores its
+    high nibble into PaletteRowIndex. So the palette row is refreshed each time the routine runs.
 - method: assembly-reading
   date: '2026-12-09'
   detail: When SpriteFlags2 bit 0x80 is set, the routine uses a second frame table reached through AnimationSubFramePtr
     instead of AnimFrameDataPtr. This is a separate animation path.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sprite_update runs this routine on the object's sprite struct. sprite_chatbox_80026D6 tail-jumps
-    into it, so it is the shared per-sprite update used from more than one place.
+  detail: sprite_update runs this routine on the object's sprite struct. sprite_chatbox_80026D6 tail-jumps into
+    it, so it is the shared per-sprite update used from more than one place.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' '_sprite_update' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/sprite.s'
 open_questions:
-- What the second frame table (SpriteFlags2 bit 0x80) represents, and exactly what _sprite_loadAnimationData
-  loads.
+- What the second frame table (SpriteFlags2 bit 0x80) represents, and exactly what _sprite_loadAnimationData loads.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

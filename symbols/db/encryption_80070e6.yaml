@@ -2,30 +2,34 @@ name: encryption_80070e6
 address: '0x080070E6'
 kind: function
 status: probable
-summary: Checks one entry of the pack data. It returns 0 when the entry passes and 1 when it fails, by
-  comparing the live byte with an XOR 0xFE copy of a stored table.
+summary: Checks one entry of the pack data. It returns 0 when the entry passes and 1 when it fails, by comparing
+  the live byte with an XOR 0xFE copy of a stored table.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function first calls encryption_testPack_8006e84 with the index. If that returns Z set,
-    it exits with r0 unchanged and no error. Otherwise it reads a table pointer from the toolkit at r10
-    plus oToolkit_Unk2004e24_Ptr, XORs the byte at byte_2001600 plus index with 0xFE, and compares it
-    with the live byte at table plus index. A match returns unchanged, and a mismatch returns 1 with Z
-    clear.
+  detail: The function first calls encryption_testPack_8006e84 with the index. If that returns Z set, it exits with
+    r0 unchanged and no error. Otherwise it reads a table pointer from the toolkit at r10 plus oToolkit_Unk2004e24_Ptr,
+    XORs the byte at byte_2001600 plus index with 0xFE, and compares it with the live byte at table plus index.
+    A match returns unchanged, and a mismatch returns 1 with Z clear.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: encryption_800710a calls it in its first two loops and branches on the result, so a mismatch
-    makes that check report failure. submenu_drawChipNameTiles and sub_8006F1E also call it, which fits
-    a check on the pack data used by the chip menus, but their code is not in the context.
+  detail: encryption_800710a calls it in its first two loops and branches on the result, so a mismatch makes that
+    check report failure. submenu_drawChipNameTiles and sub_8006F1E also call it, which fits a check on the pack
+    data used by the chip menus, but their code is not in the context.
   refs:
   - cport/src/game/asm00_1_8005C04.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'encryption_80070e6' bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm33.s'
 readable_c: cport/src/game/asm00_1_8005C04.c
 open_questions:
-- What the stored table at byte_2001600 holds, and whether the pack entries are chip codes. The callers'
-  bodies are not in the context.
+- What the stored table at byte_2001600 holds, and whether the pack entries are chip codes. The callers' bodies
+  are not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

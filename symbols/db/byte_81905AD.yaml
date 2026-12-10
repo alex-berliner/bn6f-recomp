@@ -2,29 +2,34 @@ name: byte_81905AD
 address: '0x081905AC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: bgmTrackChannelSetupA_81905AD. Short channel setup block for a music track that
-  sets key shift, volume, pan, pitch bend, modulation and the instrument before the notes start.'
+summary: 'Proposed name: bgmTrackChannelSetupA_81905AD. Short channel setup block for a music track that sets key
+  shift, volume, pan, pitch bend, modulation and the instrument before the notes start.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Appears as the second entry in the pointer table dword_81909A8, next to the lead melody track,
-    which fits a per-channel setup block.
+  detail: Appears as the second entry in the pointer table dword_81909A8, next to the lead melody track, which fits
+    a per-channel setup block.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81905AD|bgmTrackChannelSetupA_81905AD'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81905AD|bgmTrackChannelSetupA_81905AD' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81909A8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: About 33 bytes of 0xBC to 0xC5 control commands, ending with a program change (0xCD) and a short
-    note, with no long note run. This fits a setup header rather than a melody.
+  detail: About 33 bytes of 0xBC to 0xC5 control commands, ending with a program change (0xCD) and a short note,
+    with no long note run. This fits a setup header rather than a melody.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81905AD|bgmTrackChannelSetupA_81905AD)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81905AD:: / .byte 0xBC, 0x0, 0x81, 0xBD, 0x7, 0x81, 0xBE,
-    0x44, 0x81, 0x / .byte 0x40, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0x81, 0xC3,  / .byte 0x81, 0xC5,
-    0x0, 0x81, 0xC4, 0x5, 0x81, 0x81, 0xCD, 0x / .byte 0x28, 0x81, 0x81'
+  result: 'definition and first lines: byte_81905AD:: / .byte 0xBC, 0x0, 0x81, 0xBD, 0x7, 0x81, 0xBE, 0x44, 0x81,
+    0x / .byte 0x40, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0x81, 0xC3,  / .byte 0x81, 0xC5, 0x0, 0x81, 0xC4, 0x5,
+    0x81, 0x81, 0xCD, 0x / .byte 0x28, 0x81, 0x81'
 open_questions:
 - The exact instrument and the channel it drives are not known from the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

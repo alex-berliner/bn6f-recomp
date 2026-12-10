@@ -2,9 +2,9 @@ name: sub_80311B6
 address: '0x080311B6'
 kind: function
 status: confirmed
-summary: 'Proposed name: scroll_updateObjectDelta_80311B6. Computes an entity''s movement delta since
-  its last recorded position (dropping diagonal moves) and stores it in the scroll/camera state before
-  converting that state''s world position to screen coordinates.'
+summary: 'Proposed name: scroll_updateObjectDelta_80311B6. Computes an entity''s movement delta since its last recorded
+  position (dropping diagonal moves) and stores it in the scroll/camera state before converting that state''s world
+  position to screen coordinates.'
 interface: u32 scroll_updateObjectDelta_80311B6(void* obj /*r0*/, void* aux /*r5, passed through*/); returns whatever
   sprite_worldToScreenPos_80310EC returns in r0
 details: 'Takes an object whose fields +0x00/+0x04 hold its current X/Y world position and +0xC/+0x10 hold its previously
@@ -55,18 +55,18 @@ evidence:
   reproduce: grep -l '^080311b6 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Subtracts the recorded position (+0xC/+0x10) from the current position (+0/+4), writes both
-    deltas to dword_200F3E0 (+0x18/+0x1C), zeroes both when both are nonzero, then calls sprite_worldToScreenPos_80310EC.
+  detail: Subtracts the recorded position (+0xC/+0x10) from the current position (+0/+4), writes both deltas to
+    dword_200F3E0 (+0x18/+0x1C), zeroes both when both are nonzero, then calls sprite_worldToScreenPos_80310EC.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80311F4 and sub_803128E both call it to get the object's camera-relative position before
-    moving the camera, which fits a delta-tracking step for scrolling.
+  detail: sub_80311F4 and sub_803128E both call it to get the object's camera-relative position before moving the
+    camera, which fits a delta-tracking step for scrolling.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80311B6|scroll_updateObjectDelta_80311B6'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80311B6|scroll_updateObjectDelta_80311B6' bn6f |
+    grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm03_0.s'
 changes:
 - date: '2026-10-12'
@@ -76,6 +76,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0_802F2C8.c
 coverage:

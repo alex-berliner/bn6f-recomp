@@ -1,0 +1,41 @@
+name: cutsceneSharedSkipScript_808684C
+address: '0x0808684C'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneSharedSkipScript_808684C. Short script run when the player skips the
+  shared cutscene ending: it sets a chatbox flag and jumps on to the common tail script.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutsceneSharedEpilogueScript_80867E7 registers this label with cs_set_cutscene_skip_script in
+    both branches, right before the pause and text script, so it is the skip handler for that shared ending.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_808684C|cutsceneSharedSkipScript_808684C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutsceneSharedEpilogueScript_80867E7;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The label holds cs_set_chatbox_flags with byte2=0x40 followed by cs_jump to byte_8086832, a
+    two-step skip path.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(dword_808684C|cutsceneSharedSkipScript_808684C)::' bn6f/data/dat21.s
+  result: 'definition and first lines: dword_808684C:: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=byte_8086832
+    /  / thumb_local_start'
+open_questions:
+- The exact skip behaviour of byte_8086832 is not visible in this context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename dword_808684C -> cutsceneSharedSkipScript_808684C
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_808684C

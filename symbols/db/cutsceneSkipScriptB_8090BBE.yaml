@@ -1,0 +1,40 @@
+name: cutsceneSkipScriptB_8090BBE
+address: '0x08090BBE'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneSkipScriptB_8090BBE. Skip handler for a cutscene that sets chatbox flags
+  0x40 and jumps to the end state at byte_8090B64.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8090AA8 installs this label as the cutscene skip script in two places, each after a screen
+    fade, a wait and a pause.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8090BBE|cutsceneSkipScriptB_8090BBE' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from byte_8090AA8; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The entry is cs_set_chatbox_flags 0x40 followed by cs_jump to byte_8090B64, the same shape as
+    dword_80908A0.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -n -A8 -E '^(byte_8090BBE|cutsceneSkipScriptB_8090BBE)::' bn6f/data/dat25.s
+  result: 'definition and first lines: byte_8090BBE:: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=byte_8090B64
+    /  / byte_8090BC6::'
+open_questions:
+- The label is a bare command sequence, so the cutscene it belongs to is not named.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename byte_8090BBE -> cutsceneSkipScriptB_8090BBE
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8090BBE

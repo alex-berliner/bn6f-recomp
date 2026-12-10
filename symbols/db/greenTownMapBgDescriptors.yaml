@@ -1,0 +1,39 @@
+name: greenTownMapBgDescriptors
+address: '0x08032B34'
+kind: data
+status: probable
+summary: 'Proposed name: greenTownMapBgDescriptors. Per-map background descriptors (tileset, palette,
+  tilemap pointers) for the maps of Green Town.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_80329A8 lists this label as its entry for GREEN_TOWN_NUM_MAPS, so the array holds one MapBGDescriptor
+    per Green Town map.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8032B34|greenTownMapBgDescriptors' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/SpritePointersList.s; referenced from off_80329A8; line 1 is
+    the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Each entry is a map_bg_descriptor_struct with tileset_ptr, palette_ptr and tilemap_ptr, pointing
+    to Green Town graphics data.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -n -A8 -E '^(off_8032B34|greenTownMapBgDescriptors)::' bn6f/data/SpritePointersList.s
+  result: 'definition and first lines: off_8032B34:: // [MapBGDescriptor; GREEN_TOWN_NUM_MAPS] / map_bg_descriptor_struct
+    [ / tileset_ptr: byte_85495B4, / palette_ptr: byte_854D26C, / tilemap_ptr: byte_854D410,'
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename off_8032B34 -> greenTownMapBgDescriptors
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- off_8032B34

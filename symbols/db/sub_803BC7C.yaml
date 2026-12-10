@@ -69,19 +69,19 @@ evidence:
   reproduce: grep -l '^0803bc7c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads a frame index from the overlay block, looks up a 4-byte tile descriptor,
-    and calls sprite_queueOamEntryThunk_802FE28 twice, once for the left half and once at column plus
-    2 for the right half. It then advances a counter at +0x0A and wraps it at 0x18.
+  detail: The function reads a frame index from the overlay block, looks up a 4-byte tile descriptor, and calls
+    sprite_queueOamEntryThunk_802FE28 twice, once for the left half and once at column plus 2 for the right half.
+    It then advances a counter at +0x0A and wraps it at 0x18.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are chip-select and guest-library menu frame updates, which draw the overlay frame
-    after polling input and advancing the scene. This fits a per-frame menu overlay drawing step.
+  detail: Its callers are chip-select and guest-library menu frame updates, which draw the overlay frame after polling
+    input and advancing the scene. This fits a per-frame menu overlay drawing step.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BC7C|submenu_drawOverlayFrameTiles_803BC7C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BC7C|submenu_drawOverlayFrameTiles_803BC7C' bn6f
+    | grep -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 changes:
 - date: '2026-10-12'
@@ -91,6 +91,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:

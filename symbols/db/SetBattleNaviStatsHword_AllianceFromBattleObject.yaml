@@ -2,30 +2,29 @@ name: SetBattleNaviStatsHword_AllianceFromBattleObject
 address: '0x08013764'
 kind: function
 status: probable
-summary: Writes one halfword stat of a navi's battle stats, picking the navi from the alliance of a given
-  battle object.
+summary: Writes one halfword stat of a navi's battle stats, picking the navi from the alliance of a given battle
+  object.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the alliance byte from the battle object (r5 plus oBattleObject_Alliance), passes it
-    to GetBattleNaviStatsAddr to get that side's NaviStats address, and stores the halfword r2 at offset
-    r1. The name matches this behaviour.
+  detail: It reads the alliance byte from the battle object (r5 plus oBattleObject_Alliance), passes it to GetBattleNaviStatsAddr
+    to get that side's NaviStats address, and stores the halfword r2 at offset r1. The name matches this behaviour.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_initNaviFromStats initializes a navi battle actor from its selected NaviStats entry,
-    and sub_80E49C4 also calls this function. Both are battle setup or navi-state code, so writing the
-    battle copy of a navi's stats for the object's side fits.
+  detail: battle_initNaviFromStats initializes a navi battle actor from its selected NaviStats entry, and sub_80E49C4
+    also calls this function. Both are battle setup or navi-state code, so writing the battle copy of a navi's stats
+    for the object's side fits.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SetBattleNaviStatsHword_AllianceFromBattleObject'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SetBattleNaviStatsHword_AllianceFromBattleObject' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee GetBattleNaviStatsAddr returns the address of a navi's entry in the battle navi stats
-    table, which is the table this function writes into.
+  detail: The callee GetBattleNaviStatsAddr returns the address of a navi's entry in the battle navi stats table,
+    which is the table this function writes into.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 readable_c: cport/src/game/asm00_2_8012BA2.c
@@ -33,3 +32,8 @@ open_questions:
 - The exact stat meaning of each offset passed in r1 and which values callers write are not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

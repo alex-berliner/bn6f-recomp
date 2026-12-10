@@ -2,8 +2,8 @@ name: sub_80E1B0A
 address: '0x080E1B0A'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_freeAndClearExtraOwner_80E1B0A. Frees a battle object''s memory,
-  clearing the extra-vars linked-list head if the object held it.'
+summary: 'Proposed name: battleObject_freeAndClearExtraOwner_80E1B0A. Frees a battle object''s memory, clearing
+  the extra-vars linked-list head if the object held it.'
 interface: 'void sub_80E1B0A(void); /* r5 in: battle object; returns r5 intact */'
 details: 'Reads the pointer at oBattleObject_ExtraVars off the object in r5; if that
 
@@ -54,14 +54,14 @@ evidence:
   reproduce: grep -l '^080e1b0a ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the pointer at oBattleObject_ExtraVars. If the word there points back to
-    the object, it writes zero to it. It then tail-calls object_freeMemory on the object.
+  detail: The function reads the pointer at oBattleObject_ExtraVars. If the word there points back to the object,
+    it writes zero to it. It then tail-calls object_freeMemory on the object.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: t4_0x12_80E1A90 is the state dispatcher, and this function is its teardown path, which fits
-    a free step after a destroy state.
+  detail: t4_0x12_80E1A90 is the state dispatcher, and this function is its teardown path, which fits a free step
+    after a destroy state.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1B0A|battleObject_freeAndClearExtraOwner_80E1B0A'
@@ -75,6 +75,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80E0F02.c
 coverage:

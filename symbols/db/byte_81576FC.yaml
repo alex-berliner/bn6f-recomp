@@ -2,26 +2,29 @@ name: byte_81576FC
 address: '0x081576FC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: objectSetupRecord_81576FC. Another 12-byte setup record in the same sequence,
-  with a different field layout from its neighbours.'
+summary: 'Proposed name: objectSetupRecord_81576FC. Another 12-byte setup record in the same sequence, with a different
+  field layout from its neighbours.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D references it as part of the consecutive pointer run, so it sits in the same list
-    as the other records.
+  detail: byte_8155E8D references it as part of the consecutive pointer run, so it sits in the same list as the
+    other records.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81576FC|objectSetupRecord_81576FC' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA560; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81576FC|objectSetupRecord_81576FC' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA560; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81BA560 uses it with the 0x800001 header, matching the descriptor pattern of the sibling
-    tables.
+  detail: dword_81BA560 uses it with the 0x800001 header, matching the descriptor pattern of the sibling tables.
   refs:
   - bn6f/data/dat37.s
 open_questions:
 - What the differing bytes (0x9, 0x14, 0x2) mean for this specific entry.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

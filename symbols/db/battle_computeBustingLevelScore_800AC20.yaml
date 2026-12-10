@@ -1,0 +1,62 @@
+name: battle_computeBustingLevelScore_800AC20
+address: '0x0800AC20'
+kind: function
+previous_names:
+- sub_800AC20
+status: probable
+summary: 'Proposed name: battle_computeBustingLevelScore_800AC20. Busting-level calculation, no RNG: compares
+  the battle time (BCD, memory_bcd_8000D84 of battle_getStateUnk40_800A704) against per-mode threshold
+  tables (off_800ADDC / byte_800AE00) and returns the busting level; 0x18F default / 0xF1 when arg ==
+  2.'
+details: 'Body (asm00_1.s:17528-...): called from sub_800AF84 with the mode/effect inputs; no RNG calls
+  anywhere in it. The level ends up at BattleState+0x1E (0x0203489E) and eStruct200A008+0.'
+evidence:
+- method: assembly-reading
+  date: '2026-10-13'
+  detail: Body read; no GetRNG*/GetPositiveSignedRNG* call in the function.
+  reproduce: awk 'index($0,"sub_800AC20:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm00_1.s
+  result: 'the body above (asm00_1.s:17528..): BCD convert of the battle time at 17546 and threshold scans
+    over off_800ADDC / byte_800AE00; no RNG call'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_bustingLevelCategoryForEffect_800AF84 picks a category and forwards to this function,
+    so it is the scoring step behind the busting level shown to the player.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800AC20|battle_computeBustingLevelScore_800AC20'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: 'The routine adds up several weighted terms: battle time compared to thresholds, a per-kind
+    table, a HP ratio check on the player and an HP difference between the two sides. Each term is controlled
+    by one bit of the input flags.'
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The final score is clamped to a range and returned in r0, and the existing notes say the result
+    is stored at BattleState+0x1E, which fits a busting level value.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+refs:
+- docs/vidsync/BN6F_SYMBOLS.md (section 6)
+related:
+- sub_800AF84
+- eStruct200A008_getUnk00
+open_questions: []
+sources:
+- vidsync docs/vidsync/BN6F_SYMBOLS.md
+changes:
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 37e480fa
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename sub_800AC20 -> battle_computeBustingLevelScore_800AC20
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py

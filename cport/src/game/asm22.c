@@ -238,7 +238,7 @@ static void beast_cutscene_transition(u32 state, u32 toolkit, u32 r2_in) {
             call_TestEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF1);
         if (!t5f1.z) {
             ST8(state + 9, 1);
-            call_StartCutscene(A_byte_8086D2C + 4, t5f1.r1);
+            call_StartCutscene(A_beastGigaCutsceneScript_8086D2C + 4, t5f1.r1);
             return;
         }
 
@@ -282,7 +282,7 @@ static void beast_cutscene_transition(u32 state, u32 toolkit, u32 r2_in) {
         /* Green Town Foyer: use event FC0. */
         flag_bank = 0xF;
         flag_lo   = 0xC0;
-        script_addr = A_byte_8086460 + 8;
+        script_addr = A_beastBbsCutsceneScript_8086460 + 8;
     } else {
         map_number = LD8(game_state + oGameState_MapNumber);
         flag_bank  = 5;

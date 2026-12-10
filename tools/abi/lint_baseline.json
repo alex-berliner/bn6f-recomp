@@ -926,7 +926,7 @@
   "sub_800A954": {"guest_call": 2, "regs": 2, "return": 1},
   "sub_800AAF2": {"guest_call": 1, "regs": 1, "return": 1},
   "sub_800B428": {"guest_call": 2, "regs": 2, "return": 1},
-  "sub_800B444": {"guest_call": 3, "regs": 6, "return": 1},
+  "battle_restoreLinkResultRecords_800B444": {"guest_call": 3, "regs": 6, "return": 1},
   "sub_800B75A": {"return": 1},
   "sub_800B79A": {"guest_call": 5, "regs": 4, "return": 3},
   "sub_800B8C2": {"guest_call": 1, "regs": 5, "return": 1},

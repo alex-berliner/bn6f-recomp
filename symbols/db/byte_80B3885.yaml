@@ -2,29 +2,34 @@ name: byte_80B3885
 address: '0x080B3884'
 kind: data
 status: hypothesis
-summary: 'Proposed name: owObjectCommandBlockAlt_80B3885. Command block for an overworld object that uses
-  0x25 entries instead of 0x11, closed by 0xF0.'
+summary: 'Proposed name: owObjectCommandBlockAlt_80B3885. Command block for an overworld object that uses 0x25 entries
+  instead of 0x11, closed by 0xF0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B3740 points to this block from an object record, so it is used by a different record
-    list than the 0x11 blocks.
+  detail: byte_80B3740 points to this block from an object record, so it is used by a different record list than
+    the 0x11 blocks.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B3885|owObjectCommandBlockAlt_80B3885'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B3885|owObjectCommandBlockAlt_80B3885' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B3740; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The entries start with 0x34 and 0x16 and use 0x25 as the second byte, unlike the 0x11 entries
-    in the blocks referenced from byte_80B36FC. This marks it as a separate variant.
+  detail: The entries start with 0x34 and 0x16 and use 0x25 as the second byte, unlike the 0x11 entries in the blocks
+    referenced from byte_80B36FC. This marks it as a separate variant.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B3885|owObjectCommandBlockAlt_80B3885)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B3885:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x25, 0x0,
-    0x11, 0x16 / .byte 0x0, 0xF0 / byte_80B3892:: // MagicStop8<0xF0, [EnemySetup]> / .byte 0x0, 0x22,
-    0x0, 0x0, 0x11, 0x25, 0x25, 0x0, 0x11, 0x16'
+  result: 'definition and first lines: byte_80B3885:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x25, 0x0, 0x11,
+    0x16 / .byte 0x0, 0xF0 / byte_80B3892:: // MagicStop8<0xF0, [EnemySetup]> / .byte 0x0, 0x22, 0x0, 0x0, 0x11,
+    0x25, 0x25, 0x0, 0x11, 0x16'
 open_questions:
 - Whether the 0x25 entries are the same kind of command as the 0x11 entries is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

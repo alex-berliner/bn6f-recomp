@@ -2,30 +2,35 @@ name: byte_86F1B00
 address: '0x086F1B00'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEffectTilesB_86F1B00. Second 64-byte tile block of the same effect graphics
-  group, loaded after battleEffectTilesA.'
+summary: 'Proposed name: battleEffectTilesB_86F1B00. Second 64-byte tile block of the same effect graphics group,
+  loaded after battleEffectTilesA.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_801F2A0 and dword_801F3CC both list this label directly after dword_86F1AC0, so it is
-    the next block in the same load set.
+  detail: dword_801F2A0 and dword_801F3CC both list this label directly after dword_86F1AC0, so it is the next block
+    in the same load set.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F1B00|battleEffectTilesB_86F1B00' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F2A0,
-    dword_801F3CC; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F1B00|battleEffectTilesB_86F1B00' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F2A0, dword_801F3CC;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are 4bpp-style rows of 6, 1, B and A values, similar in style to the neighbouring
-    effect tile block.
+  detail: The bytes are 4bpp-style rows of 6, 1, B and A values, similar in style to the neighbouring effect tile
+    block.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(byte_86F1B00|battleEffectTilesB_86F1B00)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: byte_86F1B00:: / .byte 0x66, 0x66, 0x66, 0x66, 0x11, 0x11, 0x11,
-    0x61, 0x11 / .byte 0x11, 0x11, 0x61, 0x11, 0x66, 0x11, 0x66, 0x61, 0xE6 / .byte 0x11, 0x66, 0x6E,
-    0x16, 0x61, 0x11, 0x66, 0x11, 0x61 / .byte 0x11, 0x11, 0x11, 0x16, 0x11, 0x11, 0x11, 0x16, 0x11'
+  result: 'definition and first lines: byte_86F1B00:: / .byte 0x66, 0x66, 0x66, 0x66, 0x11, 0x11, 0x11, 0x61, 0x11
+    / .byte 0x11, 0x11, 0x61, 0x11, 0x66, 0x11, 0x66, 0x61, 0xE6 / .byte 0x11, 0x66, 0x6E, 0x16, 0x61, 0x11, 0x66,
+    0x11, 0x61 / .byte 0x11, 0x11, 0x11, 0x16, 0x11, 0x11, 0x11, 0x16, 0x11'
 open_questions:
 - Which effect uses this block and whether it is the same effect as battleEffectTilesA.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

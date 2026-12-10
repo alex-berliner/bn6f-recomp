@@ -2,30 +2,35 @@ name: byte_86C0220
 address: '0x086C0220'
 kind: data
 status: hypothesis
-summary: 'Proposed name: chatboxPanelTileFrameB_86C0220. Tile-index sequence block for a chatbox panel
-  animation frame, with a longer ramp of 0xE7 to 0xEF steps.'
+summary: 'Proposed name: chatboxPanelTileFrameB_86C0220. Tile-index sequence block for a chatbox panel animation
+  frame, with a longer ramp of 0xE7 to 0xEF steps.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_8043A5C references this block in two five-pointer tables together with byte_86C0040,
-    byte_86C0400 and byte_86BFE60, so it is one of a fixed set of chatbox animation sequences.
+  detail: chatbox_8043A5C references this block in two five-pointer tables together with byte_86C0040, byte_86C0400
+    and byte_86BFE60, so it is one of a fixed set of chatbox animation sequences.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C0220|chatboxPanelTileFrameB_86C0220'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_60.s; referenced from chatbox_8043A5C;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C0220|chatboxPanelTileFrameB_86C0220' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_60.s; referenced from chatbox_8043A5C; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes form a run of 0xE4/0xF2 pairs that step up through 0xE7, 0xE8, 0xE9 and so on to 0xEF
-    and then 0xF0 to 0xF2, a monotone ramp typical of index sequences.
+  detail: The bytes form a run of 0xE4/0xF2 pairs that step up through 0xE7, 0xE8, 0xE9 and so on to 0xEF and then
+    0xF0 to 0xF2, a monotone ramp typical of index sequences.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_86C0220|chatboxPanelTileFrameB_86C0220)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86C0220:: / .byte 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4,
-    0xF2, 0xE4 / .byte 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2 / .byte 0xE4, 0xF2, 0xE4,
-    0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4 / .byte 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2'
+  result: 'definition and first lines: byte_86C0220:: / .byte 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4
+    / .byte 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2 / .byte 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4,
+    0xF2, 0xE4 / .byte 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2'
 open_questions:
 - Which chatbox state this frame is used for and what the 0xF2 bytes encode are not visible in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: sub_80E1AFA
 address: '0x080E1AFA'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_markDestroyWhenBattleOver_80E1AFA. Marks a BattleObject as ready
-  to be destroyed (CUR_STATE_DESTROY) once the battle has finished.'
+summary: 'Proposed name: battleObject_markDestroyWhenBattleOver_80E1AFA. Marks a BattleObject as ready to be destroyed
+  (CUR_STATE_DESTROY) once the battle has finished.'
 interface: void sub_80E1AFA(BattleObject* r5 /* in */)
 details: 'Called as a BattleObject state callback. Polls battle_isBattleOver; if the battle is not yet
 
@@ -56,14 +56,14 @@ evidence:
   reproduce: grep -l '^080e1afa ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls battle_isBattleOver and returns early when the result is zero. Otherwise
-    it stores CUR_STATE_DESTROY into the object's state phase field.
+  detail: The function calls battle_isBattleOver and returns early when the result is zero. Otherwise it stores
+    CUR_STATE_DESTROY into the object's state phase field.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: t4_0x12_80E1A90 is the per-state dispatcher that runs battle object state handlers, which fits
-    a teardown check that runs every frame.
+  detail: t4_0x12_80E1A90 is the per-state dispatcher that runs battle object state handlers, which fits a teardown
+    check that runs every frame.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1AFA|battleObject_markDestroyWhenBattleOver_80E1AFA'
@@ -77,6 +77,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80E0F02.c
 coverage:

@@ -2,8 +2,8 @@ name: sub_801CF3C
 address: '0x0801CF3C'
 kind: function
 status: confirmed
-summary: 'Proposed name: dmaFillMapTiles_801CF3C. Issues 5 DMA tile-map fills (incrementing row addresses)
-  and optionally 1 BG-map fill, driven by a parameter block at r7.'
+summary: 'Proposed name: dmaFillMapTiles_801CF3C. Issues 5 DMA tile-map fills (incrementing row addresses) and optionally
+  1 BG-map fill, driven by a parameter block at r7.'
 interface: 'void dmaFillMapTiles_801CF3C(u32 r7_paramBlock); /* outputs: r1=fill_count, r2=0, r3=0; preserves r4-r7
   */'
 details: 'Reads a parameter block at r7 with fields: byte 2 (tile column hi), byte 3 (tile column lo), byte 4 (BG-map
@@ -53,12 +53,12 @@ evidence:
   reproduce: grep -l '^0801cf3c ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: eBgCounterDrawStep is described as DMA-filling tilemap rows, and it is listed as a caller, which
-    matches the name.
+  detail: eBgCounterDrawStep is described as DMA-filling tilemap rows, and it is listed as a caller, which matches
+    the name.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801CF3C|dmaFillMapTiles_801CF3C' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801CF3C|dmaFillMapTiles_801CF3C' bn6f | grep -v '//
+    symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-09'
@@ -79,6 +79,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:

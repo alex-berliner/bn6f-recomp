@@ -7,25 +7,28 @@ summary: 'Proposed name: battleSpriteRecordA_8157C60. One of a run of small grap
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_815652D lists this label together with its neighbours in order, so it is one entry of a
-    group of records. dword_81BBC0C references it right after the 0x800001 header word, which suggests
-    a record handed to a loader.
+  detail: byte_815652D lists this label together with its neighbours in order, so it is one entry of a group of
+    records. dword_81BBC0C references it right after the 0x800001 header word, which suggests a record handed to
+    a loader.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157C60|battleSpriteRecordA_8157C60'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBC0C; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157C60|battleSpriteRecordA_8157C60' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBC0C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record is a 0x3C00 flag word, a pointer to byte_8171390, and the value 0xFF00FF. The pointer
-    and key-like constant fit graphics or palette metadata.
+  detail: The record is a 0x3C00 flag word, a pointer to byte_8171390, and the value 0xFF00FF. The pointer and key-like
+    constant fit graphics or palette metadata.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157C60|battleSpriteRecordA_8157C60)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157C60:: / .word 0x3C00 / .word byte_8171390 / .word 0xFF00FF
-    / dword_8157C6C::'
+  result: 'definition and first lines: dword_8157C60:: / .word 0x3C00 / .word byte_8171390 / .word 0xFF00FF / dword_8157C6C::'
 open_questions:
 - Which loader reads these records and what the 0x3C00 flag selects is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

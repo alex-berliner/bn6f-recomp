@@ -2,31 +2,33 @@ name: byte_80B19D0
 address: '0x080B19D0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSettingsSlotRecord_80B19D0. A 17-byte per-setting data block in the same
-  rotating family as the other slot records, ended by 0xF0, that a battle setting entry points to.'
+summary: 'Proposed name: battleSettingsSlotRecord_80B19D0. A 17-byte per-setting data block in the same rotating
+  family as the other slot records, ended by 0xF0, that a battle setting entry points to.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: BattleSettingsList1 references this block at lines 1561 and 1773, following the same 10-byte
-    header (0xBD or 0xD9, 0x64, 0x15, 0x0, 0x7, 0x0, 0x38, 0x0, 0x8C, 0x8), so it is a sub-record of a
-    battle settings entry.
+  detail: BattleSettingsList1 references this block at lines 1561 and 1773, following the same 10-byte header (0xBD
+    or 0xD9, 0x64, 0x15, 0x0, 0x7, 0x0, 0x38, 0x0, 0x8C, 0x8), so it is a sub-record of a battle settings entry.
   refs:
   - bn6f/data/BattleSettings.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B19D0|battleSettingsSlotRecord_80B19D0'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/BattleSettings.s; referenced from BattleSettingsList1; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B19D0|battleSettingsSlotRecord_80B19D0' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/BattleSettings.s; referenced from BattleSettingsList1; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are the same ID-like values as the neighbouring blocks, rotated by one position, with
-    0x30 separators and a closing 0xF0.
+  detail: The bytes are the same ID-like values as the neighbouring blocks, rotated by one position, with 0x30 separators
+    and a closing 0xF0.
   refs:
   - bn6f/data/BattleSettings.s
   reproduce: grep -n -A8 -E '^(byte_80B19D0|battleSettingsSlotRecord_80B19D0)::' bn6f/data/BattleSettings.s
-  result: 'definition and first lines: byte_80B19D0:: / .byte 0x1, 0x26, 0x0, 0x0, 0x0, 0x21, 0x0, 0x0,
-    0x30, 0x25,  / .byte 0x22, 0x0, 0x0, 0xF0 / byte_80B19E1:: / .byte 0x0, 0x22, 0x0, 0x0, 0x1, 0x25,
-    0x0, 0x0, 0x30, 0x32, '
+  result: 'definition and first lines: byte_80B19D0:: / .byte 0x1, 0x26, 0x0, 0x0, 0x0, 0x21, 0x0, 0x0, 0x30, 0x25,  /
+    .byte 0x22, 0x0, 0x0, 0xF0 / byte_80B19E1:: / .byte 0x0, 0x22, 0x0, 0x0, 0x1, 0x25, 0x0, 0x0, 0x30, 0x32, '
 open_questions:
 - The meaning of the values and why the list alternates between 0xBD and 0xD9 header bytes.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,30 +2,34 @@ name: dword_86151BC
 address: '0x086151BC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleBackgroundPaletteAnim_86151BC. Animation data block loaded into the palette
-  buffer for the battle background, with a 0x20 byte size.'
+summary: 'Proposed name: battleBackgroundPaletteAnim_86151BC. Animation data block loaded into the palette buffer
+  for the battle background, with a 0x20 byte size.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both callers pass this label with palette_3001960 as the destination and 0x20 as the size, alongside
-    the BG anim loads, so it is loaded into palette memory during background setup.
+  detail: Both callers pass this label with palette_3001960 as the destination and 0x20 as the size, alongside the
+    BG anim loads, so it is loaded into palette memory during background setup.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86151BC|battleBackgroundPaletteAnim_86151BC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86151BC|battleBackgroundPaletteAnim_86151BC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/HomePages/loader.s; referenced
     from HomePages_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The data starts with a 0x20 size word, but its values exceed 15-bit colour range, so it may
-    not be plain palette colours.
+  detail: The data starts with a 0x20 size word, but its values exceed 15-bit colour range, so it may not be plain
+    palette colours.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_86151BC|battleBackgroundPaletteAnim_86151BC)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_86151BC:: / .word 0x20 / .word 0xF9A0397 / .word 0x3B8E2B95
-    / .word 0x532E4B6E'
+  result: 'definition and first lines: dword_86151BC:: / .word 0x20 / .word 0xF9A0397 / .word 0x3B8E2B95 / .word
+    0x532E4B6E'
 open_questions:
-- Whether this is true palette data or a palette-related animation script, and what the 0x800 paired entry
-  does.
+- Whether this is true palette data or a palette-related animation script, and what the 0x800 paired entry does.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

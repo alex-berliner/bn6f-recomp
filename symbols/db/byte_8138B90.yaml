@@ -2,30 +2,35 @@ name: byte_8138B90
 address: '0x08138B90'
 kind: data
 status: hypothesis
-summary: 'Proposed name: screenFadeScriptSecondary_8138B90. Second fade script loaded by startFadeState,
-  holding a sequence of fade values and timing steps.'
+summary: 'Proposed name: screenFadeScriptSecondary_8138B90. Second fade script loaded by startFadeState, holding
+  a sequence of fade values and timing steps.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: startFadeState stores the address of byte_8138B90 at [r5,#0x1c] as the second script pointer
-    in the same fade state setup.
+  detail: startFadeState stores the address of byte_8138B90 at [r5,#0x1c] as the second script pointer in the same
+    fade state setup.
   refs:
   - bn6f/data/dat36.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8138B90|screenFadeScriptSecondary_8138B90'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat36.s; referenced from startFadeState; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8138B90|screenFadeScriptSecondary_8138B90' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat36.s; referenced from startFadeState; line 1 is the
+    definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The data repeats the value 0x80 with values such as 0xFF, 0x96, 0x6E, 0x5A, 0xB4 and 0xF0, which
-    suggests fade levels or durations, and it ends with a 0x8 0x0 terminator block.
+  detail: The data repeats the value 0x80 with values such as 0xFF, 0x96, 0x6E, 0x5A, 0xB4 and 0xF0, which suggests
+    fade levels or durations, and it ends with a 0x8 0x0 terminator block.
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -n -A8 -E '^(byte_8138B90|screenFadeScriptSecondary_8138B90)::' bn6f/data/dat36.s
-  result: 'definition and first lines: byte_8138B90:: / .byte 0x4, 0xFF, 0x4, 0x96, 0x0, 0x0, 0x4, 0xFF,
-    0x4, 0xFF,  / .byte 0x4, 0xFA, 0x0, 0x1, 0x4, 0xFF, 0x4, 0xFF, 0x4, 0xFF,  / .byte 0x0, 0x80, 0x4,
-    0xFA, 0x0, 0x2, 0x4, 0xFF, 0x4, 0xFF,  / .byte 0x0, 0x80, 0x4, 0xFA, 0x0, 0x3, 0x4, 0xFF, 0x4, 0xFF, '
+  result: 'definition and first lines: byte_8138B90:: / .byte 0x4, 0xFF, 0x4, 0x96, 0x0, 0x0, 0x4, 0xFF, 0x4, 0xFF,  /
+    .byte 0x4, 0xFA, 0x0, 0x1, 0x4, 0xFF, 0x4, 0xFF, 0x4, 0xFF,  / .byte 0x0, 0x80, 0x4, 0xFA, 0x0, 0x2, 0x4, 0xFF,
+    0x4, 0xFF,  / .byte 0x0, 0x80, 0x4, 0xFA, 0x0, 0x3, 0x4, 0xFF, 0x4, 0xFF, '
 open_questions:
 - Whether this is the fade-out counterpart of byte_8138944 and what each value controls.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

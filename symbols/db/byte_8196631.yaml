@@ -2,28 +2,32 @@ name: byte_8196631
 address: '0x08196630'
 kind: data
 status: hypothesis
-summary: 'Proposed name: bgmSongTrack4_8196631. Fourth and short music track sequence of a song, listed
-  in the song''s track table.'
+summary: 'Proposed name: bgmSongTrack4_8196631. Fourth and short music track sequence of a song, listed in the song''s
+  track table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: Listed fourth in the track pointer table dword_819693C, after byte_8196532.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8196631|bgmSongTrack4_8196631' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8196631|bgmSongTrack4_8196631' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_819693C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Only about 25 bytes long, with the opening 0xBC, 0xBD, 0xBE and 0xC0 driver commands and a short
-    run of notes, which suggests a small track rather than a full melody.
+  detail: Only about 25 bytes long, with the opening 0xBC, 0xBD, 0xBE and 0xC0 driver commands and a short run of
+    notes, which suggests a small track rather than a full melody.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8196631|bgmSongTrack4_8196631)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8196631:: / .byte 0xBC, 0x0, 0xBD, 0x0, 0x82, 0xBE, 0x44,
-    0x81, 0xBF, 0x / .byte 0x81, 0xC0, 0x40, 0xA3, 0xD2, 0x2A, 0x48, 0x8C, 0x2A,  / .byte 0x8C, 0xD5,
-    0x2E, 0x48, 0x8C / byte_819664A::'
+  result: 'definition and first lines: byte_8196631:: / .byte 0xBC, 0x0, 0xBD, 0x0, 0x82, 0xBE, 0x44, 0x81, 0xBF,
+    0x / .byte 0x81, 0xC0, 0x40, 0xA3, 0xD2, 0x2A, 0x48, 0x8C, 0x2A,  / .byte 0x8C, 0xD5, 0x2E, 0x48, 0x8C / byte_819664A::'
 open_questions:
 - Whether this is a short accompaniment track or a fragment reused by other tracks is not shown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

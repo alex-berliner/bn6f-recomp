@@ -2,13 +2,12 @@ name: dword_812CD7C
 address: '0x0812CD7C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleNoMatchValue_812CD7C. Word holding -1, the ''no match'' result from a lookup
-  routine, used in the second group of checks.'
+summary: 'Proposed name: battleNoMatchValue_812CD7C. Word holding -1, the ''no match'' result from a lookup routine,
+  used in the second group of checks.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The word is 0xFFFFFFFF and is compared with the result of sub_81323B0 in both uses, the same
-    way as dword_812CA5C.
+  detail: The word is 0xFFFFFFFF and is compared with the result of sub_81323B0 in both uses, the same way as dword_812CA5C.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -A8 -E '^(dword_812CD7C|battleNoMatchValue_812CD7C)::' bn6f/data/dat33.s
@@ -16,16 +15,20 @@ evidence:
     Word / // symdb: hypothesis; evidence and how to reproduce it: reco / dword_812CD80::'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: loc_812CB9C branches to loc_812CC3E when the result equals the value, and loc_812CD08 branches
-    to loc_812CD76 on equality.
+  detail: loc_812CB9C branches to loc_812CC3E when the result equals the value, and loc_812CD08 branches to loc_812CD76
+    on equality.
   refs:
   - bn6f/data/dat33.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812CD7C|battleNoMatchValue_812CD7C' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat33.s; referenced from loc_812CB9C, loc_812CD08; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812CD7C|battleNoMatchValue_812CD7C' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s; referenced from loc_812CB9C, loc_812CD08; line 1 is the definition'
 open_questions:
-- An external symbol note calls this word a 0xFEDC empty marker named battleEmptyIdSentinel_812CD80. That
-  conflicts with the 0xFFFFFFFF definition shown here, and the note is unverified, so it was not used.
+- An external symbol note calls this word a 0xFEDC empty marker named battleEmptyIdSentinel_812CD80. That conflicts
+  with the 0xFFFFFFFF definition shown here, and the note is unverified, so it was not used.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

@@ -2,19 +2,19 @@ name: dword_8618C58
 address: '0x08618C58'
 kind: data
 status: hypothesis
-summary: 'Proposed name: bgAnimSetSkyACDCAlt_8618C58. Second per-background data block used by the Sky
-  ACDC Area loader and the battle background loader.'
+summary: 'Proposed name: bgAnimSetSkyACDCAlt_8618C58. Second per-background data block used by the Sky ACDC Area
+  loader and the battle background loader.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_807A9FE in the SkyACDCArea loader passes it with size 0x1800, the same loader that uses
-    dword_8618AB4, so it is tied to the Sky ACDC Area.
+  detail: sub_807A9FE in the SkyACDCArea loader passes it with size 0x1800, the same loader that uses dword_8618AB4,
+    so it is tied to the Sky ACDC Area.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8618C58|bgAnimSetSkyACDCAlt_8618C58'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/SkyACDCArea/loader.s;
-    referenced from battle_setupBackgroundAssets, sub_807A9FE; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8618C58|bgAnimSetSkyACDCAlt_8618C58' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/SkyACDCArea/loader.s; referenced
+    from battle_setupBackgroundAssets, sub_807A9FE; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_setupBackgroundAssets uses it with size 0x800, so it is also selectable as a battle background.
@@ -22,16 +22,19 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block has a 0x20 header and the same tail pattern as its neighbours, placed right before
-    battleBackgroundAnimData_8618DFC.
+  detail: The block has a 0x20 header and the same tail pattern as its neighbours, placed right before battleBackgroundAnimData_8618DFC.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_8618C58|bgAnimSetSkyACDCAlt_8618C58)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_8618C58:: / .word 0x20, 0x7E8F0000, 0x56E05F00, 0x464052A0,
-    0x270B3E00 / .word 0x11C6226A, 0x3E00960, 0x612903E0, 0x54085C69, 0xB01FF / .word 0x7009100B, 0x1F90FF01,
-    0x53B05F90, 0x1FD03FB0, 0x33B0 / .word 0xF0F003F0, 0xF03FF033, 0x107F809F, 0x1F011110, 0xF000'
+  result: 'definition and first lines: dword_8618C58:: / .word 0x20, 0x7E8F0000, 0x56E05F00, 0x464052A0, 0x270B3E00
+    / .word 0x11C6226A, 0x3E00960, 0x612903E0, 0x54085C69, 0xB01FF / .word 0x7009100B, 0x1F90FF01, 0x53B05F90, 0x1FD03FB0,
+    0x33B0 / .word 0xF0F003F0, 0xF03FF033, 0x107F809F, 0x1F011110, 0xF000'
 open_questions:
-- How this set differs from dword_8618AB4 and which background or battle id selects it. The Alt suffix
-  is a placeholder.
+- How this set differs from dword_8618AB4 and which background or battle id selects it. The Alt suffix is a placeholder.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

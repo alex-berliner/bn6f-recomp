@@ -2,32 +2,34 @@ name: SpawnOverworldMapObject
 address: '0x080047E0'
 kind: function
 status: probable
-summary: Claims the first free overworld map object slot, fills in its flags, index, position, Z, and
-  object ID, and returns the slot address in r5, or 0 if every slot is in use.
+summary: Claims the first free overworld map object slot, fills in its flags, index, position, Z, and object ID,
+  and returns the slot address in r5, or 0 if every slot is in use.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop scans the active bitfield one bit at a time from the top bit down. On the first clear
-    bit it sets that bit, then writes the flags byte (stop sprite update and active), the index byte,
-    X, Y, Z, the object ID, and zeroes the object pointer. Each slot is oMapObject_Size bytes apart, so
-    the returned r5 points at the chosen slot. If the loop runs out, r5 is set to 0.
+  detail: The loop scans the active bitfield one bit at a time from the top bit down. On the first clear bit it
+    sets that bit, then writes the flags byte (stop sprite update and active), the index byte, X, Y, Z, the object
+    ID, and zeroes the object pointer. Each slot is oMapObject_Size bytes apart, so the returned r5 points at the
+    chosen slot. If the loop runs out, r5 is set to 0.
   refs:
   - cport/src/game/asm00_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Several callers spawn groups of objects in one go, such as spawnSevenOverworldMapObjects (type
-    0x1C at 0,0,0), spawnOverworldMapObjects1aLoop (type 0x1A in a loop), and the map group spawners sub_8086F18
-    and spawnOverworldMapObjects_808CBA0. This fits a function that is called once per object to place
-    it.
+  detail: Several callers spawn groups of objects in one go, such as spawnSevenOverworldMapObjects (type 0x1C at
+    0,0,0), spawnOverworldMapObjects1aLoop (type 0x1A in a loop), and the map group spawners sub_8086F18 and spawnOverworldMapObjects_808CBA0.
+    This fits a function that is called once per object to place it.
   refs:
   - cport/src/game/asm00_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SpawnOverworldMapObject' bn6f | grep -v '//
-    symdb:'
-  result: '40 lines in 11 files: bn6f/asm/asm00_1.s, bn6f/asm/asm22.s, bn6f/asm/asm24.s, bn6f/asm/asm25.s,
-    and 7 more'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SpawnOverworldMapObject' bn6f | grep -v '// symdb:'
+  result: '40 lines in 11 files: bn6f/asm/asm00_1.s, bn6f/asm/asm22.s, bn6f/asm/asm24.s, bn6f/asm/asm25.s, and 7
+    more'
 readable_c: cport/src/game/asm00_1.c
 open_questions:
-- What the flag bits and the index byte mean in game terms, and whether callers ever check the returned
-  r5 for 0.
+- What the flag bits and the index byte mean in game terms, and whether callers ever check the returned r5 for 0.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

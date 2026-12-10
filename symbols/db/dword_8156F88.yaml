@@ -2,29 +2,32 @@ name: dword_8156F88
 address: '0x08156F88'
 kind: data
 status: hypothesis
-summary: 'Proposed name: soundDescriptorBlock_8156F88. Second 12-byte sound descriptor record in the same
-  table, with value 0x3C00 and a pointer to byte_8175DBC.'
+summary: 'Proposed name: soundDescriptorBlock_8156F88. Second 12-byte sound descriptor record in the same table,
+  with value 0x3C00 and a pointer to byte_8175DBC.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81B895C uses this record after a 0x800001 header, the same pattern as the other sound
-    records. byte_8155E8D lists it in sequence with its neighbours.
+  detail: dword_81B895C uses this record after a 0x800001 header, the same pattern as the other sound records. byte_8155E8D
+    lists it in sequence with its neighbours.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156F88|soundDescriptorBlock_8156F88'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B895C; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156F88|soundDescriptorBlock_8156F88' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B895C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Same three-word layout as its neighbours, differing only in the first value (0x3C00 instead
-    of 0x3C08) and the pointed-to block.
+  detail: Same three-word layout as its neighbours, differing only in the first value (0x3C00 instead of 0x3C08)
+    and the pointed-to block.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8156F88|soundDescriptorBlock_8156F88)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8156F88:: / .word 0x3C00 / .word byte_8175DBC / .word 0xFF00FF
-    / dword_8156F94::'
+  result: 'definition and first lines: dword_8156F88:: / .word 0x3C00 / .word byte_8175DBC / .word 0xFF00FF / dword_8156F94::'
 open_questions:
 - Why the first value differs by one bit (0x3C00 versus 0x3C08) is not shown here.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

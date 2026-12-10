@@ -2,31 +2,35 @@ name: byte_808F788
 address: '0x0808F788'
 kind: data
 status: hypothesis
-summary: 'Proposed name: weatherCompCutsceneScript_808F788. Second Mr. Weather comp event script. It runs
-  text, sets flag EVENT_BF0, moves the camera back to the map and registers a skip script.'
+summary: 'Proposed name: weatherCompCutsceneScript_808F788. Second Mr. Weather comp event script. It runs text,
+  sets flag EVENT_BF0, moves the camera back to the map and registers a skip script.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: weatherComp_pickScript_8090104 loads this label into a register (off_8090190) as one of its
-    cutscene choices, so it is a comp cutscene selected by the pick logic.
+  detail: weatherComp_pickScript_8090104 loads this label into a register (off_8090190) as one of its cutscene choices,
+    so it is a comp cutscene selected by the pick logic.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808F788|weatherCompCutsceneScript_808F788'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808F788|weatherCompCutsceneScript_808F788' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm25.s, bn6f/data/dat24.s; referenced from weatherComp_pickScript_8090104;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The script sets EVENT_1731 and EVENT_BF0, plays a text script, moves the camera with camera_loadMapCameraPos
-    and then clears a scenario flag. It differs from byte_808F748 in its flags and camera call, and it
-    has a skip script.
+    and then clears a scenario flag. It differs from byte_808F748 in its flags and camera call, and it has a skip
+    script.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^(byte_808F788|weatherCompCutsceneScript_808F788)::' bn6f/data/dat24.s
-  result: 'definition and first lines: byte_808F788:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
-    cs_nop_80377d0 / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731 / cs_set_event_flag byte1=0xFF
-    event16_2=EVENT_BEF'
+  result: 'definition and first lines: byte_808F788:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731 / cs_set_event_flag byte1=0xFF event16_2=EVENT_BEF'
 open_questions:
 - Which weather event this is for, and how it differs from byte_808F748 in game terms.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

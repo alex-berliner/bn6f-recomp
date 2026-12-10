@@ -52,8 +52,8 @@ evidence:
   reproduce: grep -l '^0800b428 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_waitForResultScreenSync waits until both players' tracked ids equal 0x1f2f3f4f. This
-    routine writes that same value, so it is the marker a side sets to announce it is ready.
+  detail: battle_waitForResultScreenSync waits until both players' tracked ids equal 0x1f2f3f4f. This routine writes
+    that same value, so it is the marker a side sets to announce it is ready.
   refs:
   - cport/src/game/asm00_1_800801C.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B428|battle_resetResultRecordForLinkSync_800B428'
@@ -61,14 +61,14 @@ evidence:
   result: '6 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Several link-battle sync and results handlers call this routine. That fits a step that prepares
-    the result record for a link exchange.
+  detail: Several link-battle sync and results handlers call this routine. That fits a step that prepares the result
+    record for a link exchange.
   refs:
   - cport/src/game/asm00_1_800801C.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine calls sub_802C8FA on the record at dword_203CBE4, stores the marker in dword_203CBE0,
-    then calls battle_requestSetBattleMode_80200A4 with mode 4.
+  detail: The routine calls sub_802C8FA on the record at dword_203CBE4, stores the marker in dword_203CBE0, then
+    calls battle_requestSetBattleMode_80200A4 with mode 4.
   refs:
   - cport/src/game/asm00_1_800801C.c
 changes:
@@ -88,6 +88,10 @@ changes:
 - date: '2026-10-14'
   what: doc comment (symdb block) at the definition
   where: bn6f c83478a3
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_1_800801C.c
 coverage:

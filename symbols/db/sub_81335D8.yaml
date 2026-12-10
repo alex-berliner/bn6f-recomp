@@ -2,27 +2,27 @@ name: sub_81335D8
 address: '0x081335D8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_updateObjStateOnChatboxFlag_81335D8. When the chatbox flag 0x80 is set,
-  sets the object state to 4 and copies a byte field into another'
+summary: 'Proposed name: battle_updateObjStateOnChatboxFlag_81335D8. When the chatbox flag 0x80 is set, sets the
+  object state to 4 and copies a byte field into another'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm36.c
   reproduce: git log -1 --format=%h -S'Next sub_81335D8(' -- cport/src/game
   result: afdc958c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It tests flag 0x80 through chatbox_mask_eFlags2009F38 and returns early when the flag is clear.
-    Otherwise it stores 4 at obj+2 and copies obj+0xD into obj+3.
+  detail: It tests flag 0x80 through chatbox_mask_eFlags2009F38 and returns early when the flag is clear. Otherwise
+    it stores 4 at obj+2 and copies obj+0xD into obj+3.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its caller battle_dispatchModeHandler_8133540 is a battle-side mode dispatcher, which suggests
-    the object is a battle object, but the context does not confirm that.
+  detail: Its caller battle_dispatchModeHandler_8133540 is a battle-side mode dispatcher, which suggests the object
+    is a battle object, but the context does not confirm that.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81335D8|battle_updateObjStateOnChatboxFlag_81335D8'
@@ -33,3 +33,8 @@ open_questions:
 - The meaning of the state value 4 and of the fields at +2, +3 and +0xD is not established by the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

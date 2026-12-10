@@ -2,23 +2,23 @@ name: byte_86DDB24
 address: '0x086DDB24'
 kind: data
 status: hypothesis
-summary: 'Proposed name: eReaderSceneBgTile_86DDB24. A single 32-byte tile graphic used as a background
-  fill tile for the eReader scene.'
+summary: 'Proposed name: eReaderSceneBgTile_86DDB24. A single 32-byte tile graphic used as a background fill tile
+  for the eReader scene.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: e_renderBgTilemapLayers uses this label as a 0x20-byte source with the eReader tilemap buffers
-    while it builds the scene background layers.
+  detail: e_renderBgTilemapLayers uses this label as a 0x20-byte source with the eReader tilemap buffers while it
+    builds the scene background layers.
   refs:
   - bn6f/data/dat38_84.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86DDB24|eReaderSceneBgTile_86DDB24' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/asm/asm33.s, bn6f/data/dat38_84.s; referenced
-    from decomp_802B060, e_renderBgTilemapLayers; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86DDB24|eReaderSceneBgTile_86DDB24' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/asm/asm33.s, bn6f/data/dat38_84.s; referenced from decomp_802B060,
+    e_renderBgTilemapLayers; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: decomp_802B060 copies the same 0x20 bytes from this label into iGfxTransferBuffer, so it is
-    a graphic source copied into the transfer buffer.
+  detail: decomp_802B060 copies the same 0x20 bytes from this label into iGfxTransferBuffer, so it is a graphic
+    source copied into the transfer buffer.
   refs:
   - bn6f/data/dat38_84.s
 - method: data-inspection
@@ -27,11 +27,16 @@ evidence:
   refs:
   - bn6f/data/dat38_84.s
   reproduce: grep -n -A8 -E '^(byte_86DDB24|eReaderSceneBgTile_86DDB24)::' bn6f/data/dat38_84.s
-  result: 'definition and first lines: byte_86DDB24:: / .byte 0x0, 0x0, 0x1F, 0x1B, 0x3E, 0xA, 0xF4, 0x18,
-    0xDF, 0x1 / .byte 0xA2, 0x3, 0xBC, 0x7F, 0x96, 0x7F, 0xA4, 0x1C, 0xBD, 0 / .byte 0x7, 0x21, 0xEA,
-    0x59, 0xA4, 0x1C, 0x93, 0x56, 0x7, 0x / .byte 0x47, 0x35'
+  result: 'definition and first lines: byte_86DDB24:: / .byte 0x0, 0x0, 0x1F, 0x1B, 0x3E, 0xA, 0xF4, 0x18, 0xDF,
+    0x1 / .byte 0xA2, 0x3, 0xBC, 0x7F, 0x96, 0x7F, 0xA4, 0x1C, 0xBD, 0 / .byte 0x7, 0x21, 0xEA, 0x59, 0xA4, 0x1C,
+    0x93, 0x56, 0x7, 0x / .byte 0x47, 0x35'
 open_questions:
-- Whether this tile is meant for the eReader scene only, or also for other screens that call decomp_802B060,
-  is unclear.
+- Whether this tile is meant for the eReader scene only, or also for other screens that call decomp_802B060, is
+  unclear.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

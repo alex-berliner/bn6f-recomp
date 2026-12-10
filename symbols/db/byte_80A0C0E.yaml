@@ -2,32 +2,35 @@ name: byte_80A0C0E
 address: '0x080A0C0E'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleShaderZeroEntry_80A0C0E. A two-byte zero entry that the shader routines
-  point to right after a 24-byte colour step table, used as a blank or neutral shader input.'
+summary: 'Proposed name: battleShaderZeroEntry_80A0C0E. A two-byte zero entry that the shader routines point to
+  right after a 24-byte colour step table, used as a blank or neutral shader input.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both battleObject_updateColorShader_8016860 and battle_applyDimmerShaderTo_801728E load this
-    address as a word pointer, followed by the same parameter word 0x20406, after a 24-byte step table
-    that rises and falls (0x0 to 0x1E and back). The shader code treats the table as a warm/cool gradient
-    or hit-flash darken curve.
+  detail: Both battleObject_updateColorShader_8016860 and battle_applyDimmerShaderTo_801728E load this address as
+    a word pointer, followed by the same parameter word 0x20406, after a 24-byte step table that rises and falls
+    (0x0 to 0x1E and back). The shader code treats the table as a warm/cool gradient or hit-flash darken curve.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0C0E|battleShaderZeroEntry_80A0C0E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0C0E|battleShaderZeroEntry_80A0C0E' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat28.s; referenced from battleObject_updateColorShader_8016860,
     battle_applyDimmerShaderTo_801728E; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The label is only two zero bytes, so it holds no real data of its own. It works as a shared
-    sentinel target rather than a table of values.
+  detail: The label is only two zero bytes, so it holds no real data of its own. It works as a shared sentinel target
+    rather than a table of values.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A0C0E|battleShaderZeroEntry_80A0C0E)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A0C0E:: / .byte 0x0, 0x0 / byte_80A0C10:: / .byte 0x3, 0x20
-    / byte_80A0C12::'
+  result: 'definition and first lines: byte_80A0C0E:: / .byte 0x0, 0x0 / byte_80A0C10:: / .byte 0x3, 0x20 / byte_80A0C12::'
 open_questions:
-- Whether the zero bytes are a true neutral value or a padding slot that the shader code reads past the
-  end of the step table.
+- Whether the zero bytes are a true neutral value or a padding slot that the shader code reads past the end of the
+  step table.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

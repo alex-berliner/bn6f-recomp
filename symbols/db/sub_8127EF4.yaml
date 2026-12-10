@@ -2,8 +2,8 @@ name: sub_8127EF4
 address: '0x08127EF4'
 kind: function
 status: confirmed
-summary: 'Proposed name: story_countMatchedFlagGates_8127EF4. Counts how many story event-flag pairs (both
-  lo and hi set) also satisfy a bit-7 table condition matching bit-0 of the object''s status byte at +0xD.'
+summary: 'Proposed name: story_countMatchedFlagGates_8127EF4. Counts how many story event-flag pairs (both lo and
+  hi set) also satisfy a bit-7 table condition matching bit-0 of the object''s status byte at +0xD.'
 interface: u32 countMatchedStoryFlagGates(u16* event_flags, u8* object) -> count in r0
 details: 'Iterates idx from 0x1CA0 to 0x1D1F (128 story event-flag indices).
 
@@ -60,18 +60,18 @@ evidence:
   reproduce: grep -l '^08127ef4 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: npc_runFlagConditionalText uses the count to choose among NPC chatbox text variants, which matches
-    a story-dependent count. scene_updateClosing_8127C64 also calls it.
+  detail: npc_runFlagConditionalText uses the count to choose among NPC chatbox text variants, which matches a story-dependent
+    count. scene_updateClosing_8127C64 also calls it.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127EF4|story_countMatchedFlagGates_8127EF4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127EF4|story_countMatchedFlagGates_8127EF4' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop runs over 128 story flag indices from 0x1CA0 to 0x1D1F. It requires both the low and
-    high flags to be set, compares bit 7 of the table entry with bit 0 of byte 0xD of the object, and
-    increments a counter on a match.
+  detail: The loop runs over 128 story flag indices from 0x1CA0 to 0x1D1F. It requires both the low and high flags
+    to be set, compares bit 7 of the table entry with bit 0 of byte 0xD of the object, and increments a counter
+    on a match.
   refs:
   - cport/src/game/asm33_81263D0.c
 changes:
@@ -82,6 +82,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:

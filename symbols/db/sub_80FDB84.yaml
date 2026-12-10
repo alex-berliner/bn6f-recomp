@@ -3,8 +3,8 @@ address: '0x080FDB84'
 kind: function
 previous_names: []
 status: probable
-summary: 'Proposed name: aiBlastMan_pickRowPanel_80FDB84. BlastMan picker (third): GetPositiveSignedRNG
-  % count (svc 6) over the candidate panels.'
+summary: 'Proposed name: aiBlastMan_pickRowPanel_80FDB84. BlastMan picker (third): GetPositiveSignedRNG % count
+  (svc 6) over the candidate panels.'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -17,14 +17,14 @@ evidence:
     It is one of the panel pickers that the BlastMan AI uses.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDB84|aiBlastMan_pickRowPanel_80FDB84'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDB84|aiBlastMan_pickRowPanel_80FDB84' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
   detail: It first calls object_getClosestPanelMatchingRowFiltered. If that finds nothing, it calls object_getPanelsExceptCurrentFiltered
-    and, when the list is non-empty, uses GetPositiveSignedRNG modulo the count to choose one entry. If
-    the list is empty, it returns the object's bytes at offsets 0x12 and 0x13.
+    and, when the list is non-empty, uses GetPositiveSignedRNG modulo the count to choose one entry. If the list
+    is empty, it returns the object's bytes at offsets 0x12 and 0x13.
   refs:
   - cport/src/game/asm31_80EBE00.c
 refs:
@@ -38,4 +38,8 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f c60545b6
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py

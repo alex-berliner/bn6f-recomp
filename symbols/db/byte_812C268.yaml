@@ -2,20 +2,24 @@ name: byte_812C268
 address: '0x0812C268'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEStructSpawnGroupB_812C268. Second spawn group data for battle eStructs,
-  same 0x16 entry format with a 0xFF end marker, passed to battle_spawnEStructGroup.'
+summary: 'Proposed name: battleEStructSpawnGroupB_812C268. Second spawn group data for battle eStructs, same 0x16
+  entry format with a 0xFF end marker, passed to battle_spawnEStructGroup.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_812D54C loads this address and calls battle_spawnEStructGroup after setting r2 to 0xC0,
-    so it is a sibling group table to the one used by sub_812D52E.
+  detail: sub_812D54C loads this address and calls battle_spawnEStructGroup after setting r2 to 0xC0, so it is a
+    sibling group table to the one used by sub_812D52E.
   refs:
   - bn6f/data/dat33.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812C268|battleEStructSpawnGroupB_812C268'
-    bn6f | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s; referenced from sub_812D54C; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812C268|battleEStructSpawnGroupB_812C268' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s; referenced from sub_812D54C; line 1 is the definition'
 open_questions:
 - Why the caller passes 0xC0 in r2 and what the group is for.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py

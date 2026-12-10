@@ -2,8 +2,8 @@ name: sub_80C0A4C
 address: '0x080C0A4C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchPhaseHandler_80C0A4C. Dispatches a battle object''s current
-  phase handler via a small table at off_80C0A60.'
+summary: 'Proposed name: battleObject_dispatchPhaseHandler_80C0A4C. Dispatches a battle object''s current phase
+  handler via a small table at off_80C0A60.'
 interface: 'void sub_80C0A4C(void);
 
   // r5 = battle object pointer; r2, r3, r7, lr used as inputs by convention
@@ -56,15 +56,15 @@ evidence:
   reproduce: grep -l '^080c0a4c ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Loads the byte oBattleObject_CurPhase from the object in r5, uses it as an index into the four-entry
-    table at off_80C0A60, and jumps to the chosen handler with bx. The push and pop {pc} pair makes the
-    handler return straight to the caller.
+  detail: Loads the byte oBattleObject_CurPhase from the object in r5, uses it as an index into the four-entry table
+    at off_80C0A60, and jumps to the chosen handler with bx. The push and pop {pc} pair makes the handler return
+    straight to the caller.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80C0840 is a per-action update dispatcher that calls this routine and then refreshes the
-    sprite, so this is the phase-level step of the same object update loop.
+  detail: sub_80C0840 is a per-action update dispatcher that calls this routine and then refreshes the sprite, so
+    this is the phase-level step of the same object update loop.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0A4C|battleObject_dispatchPhaseHandler_80C0A4C'
@@ -78,6 +78,10 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
   tool: tools/symdoc.py
 readable_c: cport/src/game/asm31.c
 coverage:

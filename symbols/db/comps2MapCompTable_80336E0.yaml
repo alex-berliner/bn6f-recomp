@@ -1,0 +1,41 @@
+name: comps2MapCompTable_80336E0
+address: '0x080336E0'
+kind: data
+status: probable
+summary: 'Proposed name: comps2MapCompTable_80336E0. Table of map entries for the second COMPS area, mostly
+  pointing at the same shared compressed blocks as the COMPS table, referenced from the map pointer table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: pt_803354C lists this label beside the comment COMPS_2_NUM_MAPS, which ties the table to the
+    second COMPS area.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80336E0|comps2MapCompTable_80336E0' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/SpritePointersList.s; referenced from pt_803354C; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The entries repeat dword_8664988 and dword_8664F04, the same pointers used by the neighbouring
+    off_80336A0 table.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -n -A8 -E '^(off_80336E0|comps2MapCompTable_80336E0)::' bn6f/data/SpritePointersList.s
+  result: 'definition and first lines: off_80336E0:: // [*const ([u32; 4]?, LZ77Compressed<?>); COM /
+    .word dword_8664F04 / .word dword_8664F04 / .word dword_8664988 / .word dword_8664988'
+open_questions:
+- Why the second COMPS area shares the same data as the first is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: rename off_80336E0 -> comps2MapCompTable_80336E0
+  where: bn6f f71d1d03
+  tool: tools/rename_symbol.py
+previous_names:
+- off_80336E0

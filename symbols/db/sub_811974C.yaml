@@ -2,8 +2,8 @@ name: sub_811974C
 address: '0x0811974C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: submenu_clearBusyFlagAndSetMode_811974C. Clears bit 1 of a state byte pointed
-  to by r5 and writes 0xC to its offset-9 byte, likely advancing or resetting some object/NPC state.'
+summary: 'Proposed name: submenu_clearBusyFlagAndSetMode_811974C. Clears bit 1 of a state byte pointed to by r5
+  and writes 0xC to its offset-9 byte, likely advancing or resetting some object/NPC state.'
 interface: void state_ClearBit1AndSetFieldC(void *state /* r5 */) — trashes r0 (=0xC), r1 (=2), NZ flags; tail-calls
   back via popped lr
 details: 'Two-byte-poke routine on a caller-provided struct in r5. It reads the byte at [r5], clears bit 1 (bic
@@ -48,8 +48,8 @@ evidence:
   reproduce: grep -l '^0811974c ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is submenu_dispatchByCurAction_81196C4, a submenu action dispatcher,
-    so this is a small submenu state helper.
+  detail: Its only listed caller is submenu_dispatchByCurAction_81196C4, a submenu action dispatcher, so this is
+    a small submenu state helper.
   refs:
   - cport/src/game/asm32_8119438.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811974C|submenu_clearBusyFlagAndSetMode_811974C'
@@ -57,8 +57,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It clears bit 1 of the byte at [r5] and writes 0xC to the byte at [r5,#9]. This reads as turning
-    off an active flag and moving the state block into a new mode.
+  detail: It clears bit 1 of the byte at [r5] and writes 0xC to the byte at [r5,#9]. This reads as turning off an
+    active flag and moving the state block into a new mode.
   refs:
   - cport/src/game/asm32_8119438.c
 changes:
@@ -71,9 +71,14 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm32_8119438.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm32_8119438.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:
 - battles1

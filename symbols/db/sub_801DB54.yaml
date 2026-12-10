@@ -2,8 +2,8 @@ name: sub_801DB54
 address: '0x0801DB54'
 kind: function
 status: hypothesis
-summary: 'Proposed name: flags_clearBitMaskOne_801DB54. One-line wrapper that invokes sub_801BEC2 with
-  argument 1; its game meaning depends entirely on that callee.'
+summary: 'Proposed name: flags_clearBitMaskOne_801DB54. One-line wrapper that invokes sub_801BEC2 with argument
+  1; its game meaning depends entirely on that callee.'
 interface: 'void sub_801DB54(void); // trampoline: enters with lr only, returns whatever sub_801BEC2 leaves in r0-r2
   and flags'
 details: 'Immediately pushes lr, sets r0 = 1 (mov r0,#1), then executes a redundant
@@ -65,18 +65,18 @@ evidence:
   reproduce: grep -l '^0801db54 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the constant 1 into r0 and tail-calls flags_clearBits_20352C4_801BEC2, with
-    no other work of its own.
+  detail: The function loads the constant 1 into r0 and tail-calls flags_clearBits_20352C4_801BEC2, with no other
+    work of its own.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dispatch_801DACC calls this wrapper alongside sub_801DB6C, so it is one of a small set of fixed-mask
-    flag clears inside a dispatcher.
+  detail: dispatch_801DACC calls this wrapper alongside sub_801DB6C, so it is one of a small set of fixed-mask flag
+    clears inside a dispatcher.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DB54|flags_clearBitMaskOne_801DB54'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DB54|flags_clearBitMaskOne_801DB54' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 changes:
 - date: '2026-10-08'
@@ -88,9 +88,14 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - battle
