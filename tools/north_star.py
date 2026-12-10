@@ -20,7 +20,7 @@ C conversion: every lifted function counts once. Its level:
   0    lifted only
   1/3  register form: readable C that works on the guest registers
   2/3  typed C: a thin adapter over a typed C function
-  1    idiomatic: typed C that passes idiomatic() (none yet: the check is still to come)
+  1    idiomatic: typed C that passes idiomatic() (idiomatic(): the criteria are in its docstring)
 
 The overall percentage is the mean of the two halves. The earlier measure (a symbol done when named with
 an entry, C done when typed) is printed as "before levels" and kept in build/north-star.tsv's columns.
@@ -28,6 +28,7 @@ an entry, C done when typed) is printed as "before levels" and kept in build/nor
 from __future__ import annotations
 
 import argparse
+import bisect
 import datetime as dt
 import os
 import re
@@ -87,9 +88,86 @@ def symbols() -> tuple[dict[str, Counter], float]:
     return levels, 100 * done / (len(units) + len(fields) + len(labels))
 
 
+PART_HEADER = re.compile(r"^/\* ── (\w+) ── \*/", re.M)
+MEMORY_ACCESS = re.compile(r"\b(?:LD|LDS|ST)(?:8|16|32)\s*\(")
+BARE_OFFSET = re.compile(r"(?<![\w.*<])[+-]\s*(?:\(\w+\)\s*)?(0[xX][0-9A-Fa-f]+|[1-9]\d*)[uUlL]*\b(?!\s*(?:<<|\*))")
+REGISTER_NAME = re.compile(r"\b(?:entry_)?(?:r(?:1[0-2]|\d)|lr|sp|pc)\b")
+CRITERIA = ("guest register or flag", "GUEST_CALL", "bare numeric offset in LD/ST", "goto", "register-named value")
+_PARTS: dict[str, list] | None = None
+
+
+def first_argument(text: str, start: int) -> str:
+    """The text of a macro call's first argument, from START (just after the opening parenthesis)."""
+    depth = 0
+    for j in range(start, len(text)):
+        c = text[j]
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth < 0:
+                break
+        elif c == "," and depth == 0:
+            break
+    return text[start:j]
+
+
+def typed_parts() -> dict[str, list]:
+    """Part NAME -> its typed functions (lint.py's Function: static or not, not the generated call_ wrappers),
+    from one scan of each cport/src/game file."""
+    global _PARTS
+    if _PARTS is None:
+        sys.path.insert(0, str(ROOT / "tools" / "abi"))
+        import lint
+        _PARTS = {}
+        for path in sorted((ROOT / "cport/src/game").glob("*.c")):
+            text = path.read_text(errors="replace")
+            heads = [(text.count("\n", 0, m.start()) + 1, m[1]) for m in PART_HEADER.finditer(text)]
+            if not heads:
+                continue
+            lines = [h[0] for h in heads]
+            for fn in lint.scan_file(path.name, text):
+                if fn.kind != "typed" or fn.name.startswith("call_") or fn.exception:
+                    continue
+                i = bisect.bisect_right(lines, fn.line) - 1
+                if i >= 0:
+                    _PARTS.setdefault(heads[i][1], []).append(fn)
+    return _PARTS
+
+
+def failures(fn) -> list[str]:
+    """The idiomatic() criteria one typed function breaks."""
+    out = []
+    if any(fn.hits.get(c) for c in ("regs", "sp", "lr", "flags", "cpu")):
+        out.append(CRITERIA[0])
+    if fn.hits.get("guest_call") or fn.hits.get("return"):
+        out.append(CRITERIA[1])
+    if any(BARE_OFFSET.search(first_argument(fn.text, m.end())) for m in MEMORY_ACCESS.finditer(fn.text)):
+        out.append(CRITERIA[2])
+    if re.search(r"\bgoto\b", fn.text):
+        out.append(CRITERIA[3])
+    if REGISTER_NAME.search(fn.text):
+        out.append(CRITERIA[4])
+    return out
+
+
 def idiomatic(name: str) -> bool:
-    """Whether NAME's typed C reads as idiomatic C (the check is still to come: nothing passes yet)."""
-    return False
+    """Whether NAME's part holds typed C that reads as idiomatic C: it has at least one typed function (the
+    thin adapter and the generated call_ wrappers with their result structs are not judged), and none of its
+    typed functions breaks a criterion of failures():
+      1. no guest register state: R0..R12, SP, LR, the flag macros (SET_FLAGS_*, ZERO_FLAG() ...) and cpu.X
+         do not appear;
+      2. no GUEST_CALL (or run/dispatch/jump_to/swi_call, RETURN_TO_CALLER): calls go through typed calls or
+         call_ wrappers;
+      3. no bare numeric offset in the address argument of LD8/LD16/LD32/ST8/ST16/ST32 (and LDS*): `p + 0x1C`
+         fails, `p + oObject_Flags` passes; a literal that is scaled (`i * 4`, `i << 2`) or is 0 passes;
+      4. no goto;
+      5. no value named like a guest register (r0..r12, entry_r1, lr, sp, pc): a typed function that takes or
+         returns the register file is the guest ABI in C syntax.
+    A function with a `register form: why` comment is an excepted one and is not judged (lint.py's rule).
+    Guest memory itself is reached through the LD/ST macros by design, so they are not a failure."""
+    fns = typed_parts().get(name, [])
+    return bool(fns) and not any(failures(fn) for fn in fns)
 
 
 def conversion() -> Counter:

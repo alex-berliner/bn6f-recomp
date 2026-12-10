@@ -158,6 +158,7 @@ def scan_file(name: str, text: str) -> list[Function]:
     code, comments = strip(text)
     braces = blank_preprocessor(code)
     nl = [k for k, ch in enumerate(text) if ch == "\n"]
+    comment_starts = [c[0] for c in comments]
 
     def line_of(off: int) -> int:
         return bisect.bisect_left(nl, off) + 1
@@ -181,7 +182,8 @@ def scan_file(name: str, text: str) -> list[Function]:
                     funcs.append(Function(fname, kind, name, line_of(start), static, (open_at, k),
                                           code[open_at:k + 1], line_of(open_at)))
                     # a register-form comment inside it, or in the comments right before its header
-                    for c0, c1, ctext in comments:
+                    for c0, c1, ctext in comments[bisect.bisect_left(comment_starts, top_end):
+                                                  bisect.bisect_right(comment_starts, k)]:
                         m = EXCEPTION_RE.search(ctext)
                         if m and (open_at <= c0 <= k or top_end <= c0 and c1 <= start):
                             funcs[-1].exception = " ".join(m.group(1).replace("*", " ").split()) or "?"
