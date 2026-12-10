@@ -1,0 +1,32 @@
+name: dword_86F1400
+address: '0x086F1400'
+kind: data
+status: probable
+summary: 'Proposed name: battleSharedGfxBlockTwo_86F1400. Second shared 64 byte block of 4bit sprite tile
+  pixels, used alongside battleSharedGfxBlock by the same kinds of pointer records.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The label is pointed to from dword_801F08C, dword_801F0D8, dword_801F234, dword_801F2D8 and
+    dword_801F32C. These are the same pointer tables that use dword_86F1440, so both blocks act as shared
+    tile sources for battle part and program advance records.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1400|battleSharedGfxBlockTwo_86F1400'
+    bn6f | grep -v '// symdb:'
+  result: '39 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F08C,
+    dword_801F0D8, dword_801F234, dword_801F2D8, dword_801F32C, dword_801F44C, ...; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 64 bytes are 4bit nibble rows of a similar size and shape to dword_86F1440, with a different
+    arrangement of pixels. This fits a sibling tile block.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(dword_86F1400|battleSharedGfxBlockTwo_86F1400)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86F1400:: / .word 0x0 / .word 0x666666, 0x6688886, 0x66888886,
+    0x67776776, 0x6776677 / .word 0x61166116, 0x61166116, 0x61166116, 0x61166116, 0x6776 / .word 0x67776776,
+    0x66888886, 0x6688886, 0x666666, 0x0'
+open_questions:
+- The exact sprite each block belongs to is not clear from the context.
+sources:
+- tools/name_data.py run 20261210-100702 (claude haiku; nothing run, so at most probable)

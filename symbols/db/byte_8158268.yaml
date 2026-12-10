@@ -1,0 +1,41 @@
+name: byte_8158268
+address: '0x08158268'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Nine bytes of 0xDD filler ending in a zero byte. Its address is stored as
+  a word pointer inside two fixed-size record lists, so it is probably a shared placeholder or empty entry
+  that those records point to.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8158268 sits at 0x08158268 in bn6f/data/dat37.s, 8 bytes up to byte_8158271; 1 x .byte.
+    Neighbours: byte_8158258 before, byte_8158271 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8158268::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8158268:: / .byte 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0xDD,
+    0xDD, 0x0 / byte_8158271:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / // gMPlayTable: struct {MusicPlayerInfo
+    *info; MusicPlayerTr'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 3 reference lines name it, from byte_81569A5, byte_8156C21.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8158268' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block is nine 0xDD bytes followed by a 0x00 terminator, which looks like filler rather than
+    real content.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_81569A5 and byte_8156C21 both store word pointers to this address inside their record blocks,
+    so it is shared as a target.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What the records that point here actually do, and whether 0xDD is a meaningful value or just padding.
+- What byte_81569A5, byte_8156C21 do with it (element size and count, what each field means); reading
+  their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

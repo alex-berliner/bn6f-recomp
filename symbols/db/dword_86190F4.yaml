@@ -1,0 +1,40 @@
+name: dword_86190F4
+address: '0x086190F4'
+kind: data
+status: probable
+summary: 'Proposed name: battleBgAnimTileGfx_86190F4. 4bit tile graphics for animated battle backgrounds.
+  Scripts copy two tiles from it into VRAM at the start of a looping background animation.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battleBgGfxAnimLoopScript_8080598 and battleBgGfxLoopScript_80808B0 both use it as gfx_src in
+    a gfx_anim_4bit_tile_copy of 2 tiles to VRAM, then loop frame data, so it is the source pixel data
+    for a battle background animation.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86190F4|battleBgAnimTileGfx_86190F4'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 4 files: bn6f/data/dat20.s, bn6f/data/dat38_60.s, bn6f/maps/Underground/warps_gfx_anims.s,
+    bn6f/maps/Undernet/warps_gfx_anims.s; referenced from battleBgGfxAnimLoopScript_8080598, battleBgGfxLoopScript_80808B0;
+    line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The top-level Underground and Undernet warps_gfx_anims tables also use it as gfx_src for 2-tile
+    copies, which confirms it is shared GFX for background animation across maps.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 128 bytes are packed 4bit pixel values, with the same nibble values repeated in a way typical
+    of tile pixel data.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_86190F4|battleBgAnimTileGfx_86190F4)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_86190F4:: / .word 0x99889999, 0x88887887, 0x76676666, 0x77766367,
+    0x9999 / .word 0x67899988, 0x77626666, 0x67776876, 0x98899988, 0x8888 / .word 0x26667665, 0x87646677,
+    0x99988999, 0x78888887, 0x6676 / .word 0x68677676, 0x66666676, 0x66773767, 0x87899999, 0x8888'
+open_questions:
+- Which background and which tile frame each copy targets; the exact tile count per frame is only partly
+  known.
+sources:
+- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

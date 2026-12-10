@@ -1,0 +1,43 @@
+name: byte_8605B0C
+address: '0x08605B0C'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Another 32-byte BGR555 palette frame (16 colours) for the Undernet warp colour
+  cycle. It differs from its neighbours only in the last few colour entries, which suggests a single step
+  in the animation.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8605B0C sits at 0x08605B0C in bn6f/data/dat38_60.s, 32 bytes up to byte_8605B2C; 4 x .byte.
+    Neighbours: byte_8605AEC before, byte_8605B2C after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_8605B0C::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_8605B0C:: / .byte 0x0, 0x0, 0x1F, 0x2D, 0xBC, 0x24, 0xB8,
+    0x34, 0xF4, 0x / .byte 0x2F, 0x34, 0x6A, 0x2C, 0x5C, 0x6F, 0xB9, 0x72, 0x38,  / .byte 0xF3, 0x4D,
+    0x73, 0x39, 0xD, 0x1D, 0xBF, 0x70, 0xBF, 0 / .byte 0xFF, 0x42'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 6 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8605B0C' bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Undernet/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used as a gfx_anim_data_ptr entry in bn6f/maps/Undernet/warps_gfx_anims.s at lines 68 and 72,
+    with delays 0x12 and one 0x28 entry. It is part of the same frame cycle as byte_8605ACC, byte_8605AEC,
+    byte_8605B2C and byte_8605B4C, and the animation ends with gfx_anim_loop.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The data is 16 little-endian 16-bit colour values, like the other frames. The first 26 bytes
+    match byte_8605AEC and byte_8605B2C, and the tail changes to 0x70BF repeated, a small shift in the
+    colour ramp.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The exact visual effect and the function that drives the loop are not in the context.
+- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -1,0 +1,40 @@
+name: byte_8614304
+address: '0x08614304'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 32-byte palette frame of 16 BGR555 colors, one of four frames in the same
+  color-cycling animation used on the MrWeatherComp warps. Its tail colors are the second rotation step.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8614304 sits at 0x08614304 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614324; 4 x .byte.
+    Neighbours: byte_86142E4 before, byte_8614324 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_8614304::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_8614304:: / .byte 0x1F, 0x7C, 0x47, 0x54, 0x28, 0x64, 0x9,
+    0x7C, 0x48 / .byte 0x55, 0x6C, 0x66, 0x2E, 0x6F, 0x45, 0x59, 0x92, 0x58 / .byte 0x1F, 0x7C, 0xC, 0x64,
+    0xBE, 0x2C, 0xFF, 0x2C, 0x1B / .byte 0x2C, 0x5C, 0x2C, 0x66, 0x48'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8614304' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced by gfx_anim_data_ptr in the top-level animation sequences at warps_gfx_anims.s lines
+    132 and 136, both feeding a gfx_anim_pal_copy into palette_3001960 with delay 8.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: Shares its first 18 bytes with the other frames. Its tail (0x2CBE, 0x2CFF, 0x2C1B, 0x2C5C, 0x2C66
+    in that order) is a shifted version of the sequence in byte_86142E4 and byte_8614324.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The owning function is not named in the context, so the animation's game-level purpose is unknown.
+- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

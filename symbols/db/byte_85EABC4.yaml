@@ -1,0 +1,44 @@
+name: byte_85EABC4
+address: '0x085EABC4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A third frame of the GreenArea warp palette animation. It has its own set
+  of changed colour entries in the middle and near the end of the 16-colour palette, and it is cycled
+  with the other frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85EABC4 sits at 0x085EABC4 in bn6f/data/dat38_60.s, 32 bytes up to byte_85EABE4; 4 x .byte.
+    Neighbours: byte_85EABA4 before, byte_85EABE4 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85EABC4::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85EABC4:: / .byte 0x80, 0x0, 0xCA, 0x7F, 0x67, 0x7F, 0xC7,
+    0x7E, 0x67 / .byte 0x72, 0xC8, 0x75, 0x65, 0x69, 0x5E, 0x2B, 0x7E, 0x2F / .byte 0xDE, 0x27, 0xDE,
+    0x27, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0xCD, 0x2'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 reference lines name it, from bn6f/maps/GreenArea/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85EABC4' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/GreenArea/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used at top level in bn6f/maps/GreenArea/warps_gfx_anims.s (lines 112 and 114) as a gfx_anim_data_ptr
+    with delay 0x10. It appears in the same frame list as byte_85EAB84, byte_85EABA4 and byte_85EABE4,
+    and the list repeats entries, which suggests a ping-pong cycle.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes hold 16 BGR555 colour words. The shared prefix is the same as the other frames,
+    and the varying words are around offsets 0x0E to 0x17, so this frame differs from its neighbours in
+    the palette entries.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Whether this frame is the peak of the warp effect or only a step, and what the trailing bytes do, are
+  not clear from the context.
+- What bn6f/maps/GreenArea/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

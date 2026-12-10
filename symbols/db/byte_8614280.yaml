@@ -1,0 +1,41 @@
+name: byte_8614280
+address: '0x08614280'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Frame data for a palette animation of the MrWeatherComp warp effect. Each
+  pair of bytes is one 15-bit BGR555 color, so the 32 bytes hold 16 colors. It is read as a gfx_anim_data_ptr
+  frame with an 8-frame delay.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8614280 sits at 0x08614280 in bn6f/data/dat38_60.s, 32 bytes up to byte_86142A0; 4 x .byte.
+    Neighbours: byte_8614260 before, byte_86142A0 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_8614280::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_8614280:: / .byte 0x1F, 0x7C, 0xDC, 0x23, 0xD7, 0x3B, 0xCC,
+    0x6F, 0xFF / .byte 0x2B, 0xFF, 0x47, 0xFF, 0x6B, 0x8C, 0x4B, 0xDF, 0x6F / .byte 0x3B, 0x3B, 0x75,
+    0x62, 0x9F, 0x33, 0xFF, 0x3F, 0xDF / .byte 0x22, 0x3F, 0x2B, 0xBF, 0x17'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8614280' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes pair up into 16-bit little-endian values such as 0x7C1F, which fit the GBA BGR555
+    palette format.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is listed as a gfx_anim_data_ptr entry with delay 0x08 in the top-level warps_gfx_anims.s
+    sequences at lines 112 and 116, alongside byte_86142A0 and byte_8614240.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The exact warp effect and palette slot it targets are not shown in these uses.
+- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

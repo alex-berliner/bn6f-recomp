@@ -1,0 +1,50 @@
+name: byte_85EAB84
+address: '0x085EAB84'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: One frame of a 16-colour palette animation for the GreenArea warp effect.
+  It is 32 bytes of BGR555 colour words that differ from the neighbouring frames only in the later colour
+  entries, and it is cycled in a loop with the other frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85EAB84 sits at 0x085EAB84 in bn6f/data/dat38_60.s, 32 bytes up to byte_85EABA4; 4 x .byte.
+    Neighbours: byte_85EAB64 before, byte_85EABA4 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85EAB84::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85EAB84:: / .byte 0x80, 0x0, 0xCA, 0x7F, 0x67, 0x7F, 0xC7,
+    0x7E, 0x67 / .byte 0x72, 0xC8, 0x75, 0x65, 0x69, 0x9F, 0x8, 0xBF, 0x8 / .byte 0xFF, 0x8, 0x3F, 0x9,
+    0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0xCD, 0x2'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 reference lines name it, from bn6f/maps/GreenArea/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85EAB84' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/GreenArea/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used only at top level in bn6f/maps/GreenArea/warps_gfx_anims.s (lines 110 and 116) as a gfx_anim_data_ptr
+    with delay 0x10, in the same animation list as byte_85EAB64, byte_85EABA4, byte_85EABC4 and byte_85EABE4.
+    The list runs forward and then backward, which looks like a looped effect.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The gfx_anim_pal_copy in the same file has size 0x20 and writes to unk_3001A60, which matches
+    the 32-byte size of this frame. That suggests the frame is a palette set and not map graphics.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The first nine bytes (0x80 0x00 0xCA 0x7F 0x67 0x7F 0xC7 0x7E 0x67) are shared with the other
+    frames. The changing words sit around bytes 0x0E to 0x17, and the frame ends with a 0x02CD style tail
+    shared by the whole set.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Which exact warp (entry or exit) this loop belongs to, and what the trailing 0x02CD bytes mean, are
+  not shown in the context.
+- What bn6f/maps/GreenArea/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

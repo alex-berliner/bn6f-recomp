@@ -1,0 +1,41 @@
+name: byte_8614260
+address: '0x08614260'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: Sixteen 15-bit colour words (32 bytes), read as frame data through gfx_anim_data_ptr
+  for a graphics animation on the MrWeatherComp map. Probably a palette for that animation, a close variant
+  of byte_8614240.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8614260 sits at 0x08614260 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614280; 4 x .byte.
+    Neighbours: byte_8614240 before, byte_8614280 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_8614260::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_8614260:: / .byte 0x1F, 0x7C, 0xDC, 0x23, 0xD7, 0x3B, 0xCC,
+    0x6F, 0xFF / .byte 0x2B, 0xFF, 0x47, 0xFF, 0x6B, 0x8C, 0x4B, 0xDF, 0x6F / .byte 0x3B, 0x3B, 0x75,
+    0x62, 0xFF, 0x3F, 0xDF, 0x22, 0x3F / .byte 0x2B, 0x9F, 0x33, 0xBF, 0x17'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8614260' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is passed as gfx_anim_data_ptr with delay 8 in top-level lists at warps_gfx_anims.s lines
+    111 and 115. The list is not inside a named function, so no consumer is known.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes form 16 little-endian halfwords with high bytes in the 0x00 to 0x7F range, consistent
+    with GBA BGR555 colours. It matches byte_8614240 for the first 24 bytes and differs at the end.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Which function consumes gfx_anim_data_ptr, and whether the data is a palette or animation frames.
+- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

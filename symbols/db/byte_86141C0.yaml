@@ -1,0 +1,44 @@
+name: byte_86141C0
+address: '0x086141C0'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A 32-byte block of 16-bit little-endian colour values (GBA 15-bit BGR palette
+  entries) used as a graphics animation frame in the Mr. Weather warp animations. It is one of several
+  near-identical blocks that look like shifted versions of the same palette, so the set probably cycles
+  colours during the warp effect.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_86141C0 sits at 0x086141C0 in bn6f/data/dat38_60.s, 32 bytes up to byte_86141E0; 4 x .byte.
+    Neighbours: byte_86141A0 before, byte_86141E0 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_86141C0::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86141C0:: / .byte 0xBD, 0x37, 0xDC, 0x23, 0xD7, 0x3B, 0xCC,
+    0x6F, 0xFF / .byte 0x2B, 0xFF, 0x47, 0xFF, 0x6B, 0x8C, 0x4B, 0xDC, 0x7F / .byte 0x9E, 0x4B, 0x3C,
+    0x7F, 0xD, 0x7E, 0x71, 0x7E, 0xF3 / .byte 0x7E, 0x57, 0x7F, 0xBF, 0x17'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86141C0' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes decode as 16 BGR555 colours. Neighbouring blocks repeat the same colours in a shifted
+    order, which fits palette cycling frames.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: It is passed as gfx_anim_data_ptr with delay 0x08 in warps_gfx_anims.s lines 94 and 98, in lists
+    alongside byte_8614180, byte_86141A0, byte_86141E0, byte_8614200 and byte_8614220. The reading routine
+    is not named in the context.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- Which routine reads the gfx_anim_data_ptr list, and whether these blocks are applied as palette or tile
+  data.
+- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

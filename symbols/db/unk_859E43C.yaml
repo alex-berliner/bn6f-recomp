@@ -1,0 +1,25 @@
+name: unk_859E43C
+address: '0x0859E43C'
+kind: data
+status: hypothesis
+summary: Unidentified 32-byte data block (1 x .word) read by bn6f/maps/AquariumComp/warps_gfx_anims.s
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'unk_859E43C sits at 0x0859E43C in bn6f/data/dat38_60.s, 32 bytes up to unk_859E45C; 1 x .word.
+    Neighbours: unk_859E418 before, unk_859E45C after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^unk_859E43C::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: unk_859E43C:: / .word 0x68E05400, 0x7EC07DC0, 0x7FF37F6B, 0x695F7FFB,
+    0x477F /  / unk_859E45C:: / .word 0x68E05400, 0x7EC07DC0, 0x7FF37F6B, 0x37F57FFB, 0x57FF'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 reference lines name it, from bn6f/maps/AquariumComp/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_859E43C' bn6f | grep -v '// symdb:'
+  result: '9 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/AquariumComp/warps_gfx_anims.s'
+open_questions:
+- What bn6f/maps/AquariumComp/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

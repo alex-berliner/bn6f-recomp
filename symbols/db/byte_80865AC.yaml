@@ -1,0 +1,29 @@
+name: byte_80865AC
+address: '0x080865AC'
+kind: data
+status: hypothesis
+summary: Unidentified 26-byte data block (1 x macro cs_lock_player_for_non_npc_dialogue_809e0b0, 1 x macro
+  cs_nop_80377d0, 1 x macro cs_set_event_flag) read by bn6f/maps/AquariumComp/data.s, bn6f/maps/SeasideTown/data.s
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_80865AC sits at 0x080865AC in bn6f/data/dat21.s, 26 bytes up to cutscenescript_80865C6;
+    1 x macro cs_lock_player_for_non_npc_dialogue_809e0b0, 1 x macro cs_nop_80377d0, 1 x macro cs_set_event_flag.
+    Neighbours: battleObjSetupTable_8086584 (Proposed name: battleObjSetupTable_8086584. Table of 20 byte
+    entries t) before, cutscenescript_80865C6 after.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^byte_80865AC::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_80865AC:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731 / cs_call_native_with_return_value
+    ptr1=sub_8086600+1'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 8 reference lines name it, from bn6f/maps/AquariumComp/data.s, bn6f/maps/SeasideTown/data.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80865AC' bn6f | grep -v '// symdb:'
+  result: '9 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/AquariumComp/data.s, bn6f/maps/SeasideTown/data.s'
+open_questions:
+- What bn6f/maps/AquariumComp/data.s, bn6f/maps/SeasideTown/data.s do with it (element size and count,
+  what each field means); reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

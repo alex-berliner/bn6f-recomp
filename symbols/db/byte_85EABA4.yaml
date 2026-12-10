@@ -1,0 +1,42 @@
+name: byte_85EABA4
+address: '0x085EABA4'
+kind: data
+status: hypothesis
+summary: 'Unidentified data: A second frame of the same 16-colour GreenArea warp palette animation. It
+  shares the fixed colour words with the other frames and changes a few entries in the middle of the palette.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_85EABA4 sits at 0x085EABA4 in bn6f/data/dat38_60.s, 32 bytes up to byte_85EABC4; 4 x .byte.
+    Neighbours: byte_85EAB84 before, byte_85EABC4 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_85EABA4::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_85EABA4:: / .byte 0x80, 0x0, 0xCA, 0x7F, 0x67, 0x7F, 0xC7,
+    0x7E, 0x67 / .byte 0x72, 0xC8, 0x75, 0x65, 0x69, 0x1E, 0x16, 0x7E, 0x16 / .byte 0xDE, 0x12, 0x5E,
+    0x17, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0xCD, 0x2'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 4 reference lines name it, from bn6f/maps/GreenArea/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85EABA4' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/GreenArea/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used at top level in bn6f/maps/GreenArea/warps_gfx_anims.s (lines 111 and 115) as a gfx_anim_data_ptr
+    with delay 0x10, next to byte_85EAB84, byte_85EABC4 and byte_85EABE4 in a cycling list that ends with
+    gfx_anim_loop.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes hold 16 BGR555 colour words. The first nine bytes match the other frames, and the
+    entries at offsets 0x0E to 0x17 differ, which fits a gradual palette change between frames.
+  refs:
+  - bn6f/data/dat38_60.s
+open_questions:
+- The exact effect name is unknown from the context, and it is not clear whether the frame is used for
+  entry or exit.
+- What bn6f/maps/GreenArea/warps_gfx_anims.s do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

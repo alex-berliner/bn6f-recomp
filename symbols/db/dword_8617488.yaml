@@ -1,0 +1,30 @@
+name: dword_8617488
+address: '0x08617488'
+kind: data
+status: hypothesis
+summary: Unidentified 4416-byte data block (206 x .word, 36 x .byte) read by battleBgGfxAnimScript_807FB98,
+  battleBgGfxAnimScriptTwo_807FE88, battleBackgroundGfxAnimScript_80802A8
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_8617488 sits at 0x08617488 in bn6f/data/dat38_60.s, 4416 bytes up to byte_86185C8; 206
+    x .word, 36 x .byte. Neighbours: byte_86172E4 (Proposed name: bgAnimSetCentralArea_86172E4. Per-background
+    data block) before, byte_86185C8 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^dword_8617488::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_8617488:: / .word 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
+    0xFFFF / .word 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFF / .word 0xFFFFFFFF, 0x6EFFFFFF,
+    0x456EFFFF, 0x4445DFFF, 0xF544 / .word 0x5FF5445F, 0x55FFFFFF, 0x125FF44F, 0x1125F44F, 0x1114'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 10 reference lines name it, from battleBgGfxAnimScript_807FB98, battleBgGfxAnimScriptTwo_807FE88,
+    battleBackgroundGfxAnimScript_80802A8, battleBgGfxAnimSet0_80805C0, battleBgGfxAnimSet1_8080AA0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8617488' bn6f | grep -v '// symdb:'
+  result: '12 lines in 7 files: bn6f/data/dat20.s, bn6f/data/dat38_60.s, bn6f/include/bytecode/gfx_anim_script.inc,
+    bn6f/maps/CentralArea/warps_gfx_anims.s, and 3 more'
+open_questions:
+- What battleBgGfxAnimScript_807FB98, battleBgGfxAnimScriptTwo_807FE88, battleBackgroundGfxAnimScript_80802A8
+  do with it (element size and count, what each field means); reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
