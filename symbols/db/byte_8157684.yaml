@@ -1,0 +1,33 @@
+name: byte_8157684
+address: '0x08157684'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spriteDescriptorEntryF_8157684. A 24-byte descriptor record, the last entry of
+  the run in the context, with a 0x800002 header in its caller. Probably a sprite or graphics setup entry
+  with two parts.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists this label as the last record, and dword_81BA358 uses it with a 0x800002
+    header word and two follow-on pointers, which is different from the 0x800001 header of the other entries.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157684|spriteDescriptorEntryF_8157684'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA358; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 24-byte record repeats the 0x09, 0x3C pattern and then a second block with 0x0F and 0x0C
+    values, so it is longer than the other 12-byte entries.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8157684|spriteDescriptorEntryF_8157684)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157684:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_815769C:: / .byte 0x9,
+    0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF'
+open_questions:
+- Why this record is twice as long, and why its caller uses a 0x800002 header, is not explained by the
+  context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

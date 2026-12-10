@@ -1,0 +1,26 @@
+name: byte_8157714
+address: '0x08157714'
+kind: data
+status: hypothesis
+summary: 'Proposed name: objectSetupRecord_8157714. A 12-byte setup record in the same pointer run, with
+  a field layout close to its neighbours.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D includes it in the consecutive pointer list between byte_8157708 and byte_8157720.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157714|objectSetupRecord_8157714' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA5A4; line 1
+    is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81BA5A4 uses it with the 0x800001 header, matching the descriptor entries of the other
+    records.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- What fields 0x17, 0x2 and 0x2 represent.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

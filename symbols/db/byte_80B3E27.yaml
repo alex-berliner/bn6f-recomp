@@ -1,0 +1,29 @@
+name: byte_80B3E27
+address: '0x080B3E26'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTerminateCommandList_80B3E27. Short command list used by the battle terminate
+  code, ending in a 0xF0 terminator byte.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B39B0 references this block by word pointer between two header records.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B3E27|battleTerminateCommandList_80B3E27'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B39B0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Same 13-byte layout with 0x22 lead, 0x11 pairs and 0xF0 end as the other small blocks in this
+    run.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B3E27|battleTerminateCommandList_80B3E27)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B3E27:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x1, 0x0,
+    0x11, 0x35, / .byte 0xF0 / byte_80B3E34:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x1, 0x0, 0x11,
+    0x15,'
+open_questions:
+- Same as byte_80B3E0D.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

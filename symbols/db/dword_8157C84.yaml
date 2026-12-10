@@ -1,0 +1,29 @@
+name: dword_8157C84
+address: '0x08157C84'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSpriteRecordD_8157C84. Fourth record in the run. It has a 0x3C00 flag word,
+  a pointer to byte_81626FC, and the value 0xFF00FF.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_815652D places this record between byte_8157C78 and byte_8157C90 in the ordered list. dword_81BBC74
+    references it after the 0x800001 header word.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157C84|battleSpriteRecordD_8157C84'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBC74; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Same word layout as the first record (0x3C00, pointer, 0xFF00FF), with a different pointer target.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_8157C84|battleSpriteRecordD_8157C84)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8157C84:: / .word 0x3C00 / .word byte_81626FC / .word 0xFF00FF
+    / byte_8157C90::'
+open_questions:
+- The target of byte_81626FC and the role of the 0x3C00 flag are not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

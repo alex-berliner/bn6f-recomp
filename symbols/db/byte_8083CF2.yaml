@@ -1,0 +1,30 @@
+name: byte_8083CF2
+address: '0x08083CF2'
+kind: data
+status: hypothesis
+summary: 'Proposed name: storyFlameHitTriggerTable_8083CF2. Table of 16-bit trigger words 0xFD3 to 0xFDB,
+  used when MegaMan is hit by flames, for example after the Story 22 Blastman fight.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8083C6C tests r0 against 1, loads r4 with this table, and then falls through to reqBBS_81409E4,
+    so this table is the last alternative in the on-touch trigger chain.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8083CF2|storyFlameHitTriggerTable_8083CF2'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from sub_8083C6C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is a run of paired 0x0FDx words and a final 0xDB and 0x0F byte, and the source comment
+    ties it to flame hits in RobCtrlComp1 by Blastman.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8083CF2|storyFlameHitTriggerTable_8083CF2)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8083CF2:: / .word 0x0FD40FD3, 0x0FD60FD5, 0x0FD80FD7, 0x0FDA0FD9
+    / .byte 0xDB / .byte 0x0F / '
+open_questions:
+- The flame hit link comes from a source comment, not from the code that reads the table, so it is not
+  fully confirmed.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

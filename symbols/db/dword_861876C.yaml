@@ -1,0 +1,36 @@
+name: dword_861876C
+address: '0x0861876C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: bgAnimSetGreenArea_861876C. Per-background data block for the Green Area background,
+  holding its BG anim and GFX animation set.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: GreenArea_LoadBGAnim passes it with mapBgAnimData_8617190 and size 0x1800 to the BG loader,
+    so it is the Green Area background data for map loading.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_861876C|bgAnimSetGreenArea_861876C' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/GreenArea/loader.s; referenced
+    from GreenArea_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_setupBackgroundAssets selects it for a battle background id with size 0x800, so it is
+    also used by battle backgrounds.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It is a 420 byte block with a 0x20 header and the same layout as its neighbours in the sequence.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_861876C|bgAnimSetGreenArea_861876C)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_861876C:: / .word 0x20, 0x42600000, 0x36B2F20, 0x426046C0,
+    0x67D2E00 / .word 0x493501F9, 0x3E03CD3, 0x2A0003E0, 0x258029C0, 0xB01FF / .word 0x7009100B, 0x1F90FF01,
+    0x53B05F90, 0x1FD03FB0, 0x33B0 / .word 0xF0F003F0, 0xF03FF033, 0x107F809F, 0x1F011110, 0xF000'
+open_questions:
+- Which exact Green Area background this is and what the header words encode.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

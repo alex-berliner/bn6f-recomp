@@ -1,0 +1,32 @@
+name: byte_8158208
+address: '0x08158208'
+kind: data
+status: hypothesis
+summary: 'Proposed name: songTitleBlankMask_8158208. Nine-byte fill block of four 0xFF bytes followed
+  by zeros, used as a pointer target in the song title layout records.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: In dword_81568BC it is the pointer between two fixed-size records that lay out the song title
+    screen, and the context already proposes that table as songTitleTextRecords_81568BC. In byte_8157018
+    it is a pointer followed by 0x400, which suggests the same kind of layout data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8158208|songTitleBlankMask_8158208' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8157018, dword_81568BC; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is four 0xFF bytes followed by five zeros. That looks like a blank or masking fill
+    pattern, but the context does not confirm its use.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8158208|songTitleBlankMask_8158208)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8158208:: / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0x0, 0x0, 0x0, 0x0,
+    0x0 / byte_8158211:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_8158218::'
+open_questions:
+- Whether the 0xFF fill is a transparent or blank mask for the title screen, and what byte_8157018 does
+  with it.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

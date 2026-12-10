@@ -1,0 +1,31 @@
+name: byte_810C364
+address: '0x0810C364'
+kind: data
+status: hypothesis
+summary: 'Proposed name: virusAiDataTable_810C364. A second per-virus AI data table in the same pointer
+  list that the virus update indexes by AI index.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_8108F74 loads this label as a word next to byte_810BED4 (offset 0x1C) and byte_810C8D4,
+    in the same AI index lookup that uses AIData.AIIndex * 4.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810C364|virusAiDataTable_810C364' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm31.s, bn6f/data/dat31.s; referenced from battle_8108F74; line
+    1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is about 36 bytes of repeating entries (0x82, 0x32, 0xA0, 0x64, 0xDC, 0x96, 0xC8 and
+    so on), which look like a list of numeric parameters per AI entry.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -A8 -E '^(byte_810C364|virusAiDataTable_810C364)::' bn6f/data/dat31.s
+  result: 'definition and first lines: byte_810C364:: / .byte 0x82, 0x0, 0x0, 0x8, 0x32, 0x0, 0xA0, 0x0,
+    0x1, 0x8, 0 / .byte 0x0, 0x2, 0x8, 0x96, 0x0, 0x4, 0x1, 0x3, 0x8, 0xC8, 0x / .byte 0x4, 0x8, 0x96,
+    0x0, 0x18, 0x1, 0x5, 0x8, 0xC8, 0x0 / byte_810C388::'
+open_questions:
+- Which parameters the numbers represent and how this table differs from the other AI tables.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

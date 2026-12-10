@@ -1,0 +1,31 @@
+name: byte_81B8B43
+address: '0x081B8B42'
+kind: data
+status: probable
+summary: 'Proposed name: soundSongTrackTwo_81B8B43. Sound sequence data for the second track of a four-track
+  song.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: SoundUnk9D_81B8BA8 references byte_81B8B43 as the second of four track pointers that follow
+    byte_8157018.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B8B43|soundSongTrackTwo_81B8B43' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from SoundUnk9D_81B8BA8; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Same command byte header and 0xB1 end marker as the neighbouring track blocks, with a different
+    tempo-like parameter byte near the start.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81B8B43|soundSongTrackTwo_81B8B43)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81B8B43:: / .byte 0xBC, 0x0, 0x89, 0xBD, 0x1, 0xBE, 0x38,
+    0xBF, 0x0, 0xD / .byte 0x48, 0x7F, 0x83, 0x4A, 0x83, 0x4F, 0x83, 0x4C, 0x83,  / .byte 0x83, 0x51,
+    0x83, 0x48, 0x40, 0x83, 0x4A, 0x83, 0x4F,  / .byte 0x4C, 0x83, 0x4F, 0x83, 0x51, 0x83, 0x48, 0x20,
+    0x83, '
+open_questions:
+- Exact role of this track within the song is not shown.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

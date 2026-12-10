@@ -1,0 +1,29 @@
+name: dword_8157DEC
+address: '0x08157DEC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: uiLayoutRecord_8157DEC. A 12-byte record that starts the next group in the table:
+  0x3C00, a pointer to byte_8161670, and 0xFF00FF.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Listed in byte_81565A5 with dword_8157DF8 and byte_8157E04, which is a separate table from byte_815652D.
+    It is referenced from dword_81BC120, which has the 0x800001 header pattern.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157DEC|uiLayoutRecord_8157DEC' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565A5, dword_81BC120; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Same 12-byte shape with 0x3C00, one pointer, and 0xFF00FF.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_8157DEC|uiLayoutRecord_8157DEC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8157DEC:: / .word 0x3C00 / .word byte_8161670 / .word 0xFF00FF
+    / dword_8157DF8::'
+open_questions:
+- What byte_8161670 holds and whether this group matches the first group in function.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

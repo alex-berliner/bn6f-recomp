@@ -1,0 +1,34 @@
+name: byte_86C0BE0
+address: '0x086C0BE0'
+kind: data
+status: probable
+summary: 'Proposed name: submenuSlotIconPalettes_86C0BE0. 16-colour palette pairs used to tint the submenu
+  slot icons, one pair per slot state.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes read as little-endian BGR555 halfwords (0x0000, 0x7E44, 0x71E1 and so on), a 16-entry
+    palette, with the second 0x20-byte half differing only in some entries, which suggests a normal and
+    a highlighted variant.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86C0BE0|submenuSlotIconPalettes_86C0BE0)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86C0BE0:: / .byte 0x0, 0x0, 0x44, 0x7E, 0xE1, 0x71, 0x44,
+    0x5D, 0x7, 0x4 / .byte 0xC6, 0x18, 0x7F, 0x13, 0xDF, 0x9, 0x9D, 0x8, 0xBE, 0x / .byte 0xD4, 0x6A,
+    0x10, 0x56, 0x6F, 0x2A, 0xAB, 0x2D, 0x5F,  / .byte 0x9C, 0x26, 0x0, 0x0, 0x44, 0x7E, 0xE1, 0x71, 0x44,
+    0x'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: submenu_queueSlotIcons loops over four slots and copies a 0x20-byte palette block per active
+    slot into an IWRAM buffer. Its pointer table lists this label next to its neighbours, one per slot.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C0BE0|submenuSlotIconPalettes_86C0BE0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/data/dat38_60.s; referenced
+    from sub_811AE7C, submenu_queueSlotIcons; line 1 is the definition'
+open_questions:
+- Exactly which slot states the two halves represent, and whether the 0x20-word size in the caller note
+  is bytes or words.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

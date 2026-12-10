@@ -1,0 +1,28 @@
+name: dword_8157D68
+address: '0x08157D68'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spriteFrameRecord_8157D68. A 12-byte sprite record with the same layout as its
+  neighbours, pointing to the same graphics as dword_8157D5C.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record is 0x3C00, a pointer to byte_817DD2C and 0xFF00FF, identical in content to dword_8157D5C.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_8157D68|spriteFrameRecord_8157D68)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8157D68:: / .word 0x3C00 / .word byte_817DD2C / .word 0xFF00FF
+    / byte_8157D74::'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_815652D lists it in sequence, and dword_81BBF44 references it after a 0x800001 header word.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157D68|spriteFrameRecord_8157D68' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBF44; line 1
+    is the definition'
+open_questions:
+- Why two records share the same graphics pointer and whether they differ in use is not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

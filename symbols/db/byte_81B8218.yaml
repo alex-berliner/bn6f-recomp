@@ -1,0 +1,30 @@
+name: byte_81B8218
+address: '0x081B8218'
+kind: data
+status: hypothesis
+summary: 'Proposed name: soundBeep64Track_81B8218. Sound command sequence for the beep sound effect (SOUND_BEEP_64),
+  reached through dword_81B8228.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81B8228 stores this block as its second word, and dword_81B8228 is the SOUND_BEEP_64 entry
+    in sound_MusicTable.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B8218|soundBeep64Track_81B8218' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B8228; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block starts with the track setup bytes 0xBC, 0xBB, 0xBD, 0xBE, 0xBF and ends with 0xB1
+    0x00, which looks like a sound command sequence.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81B8218|soundBeep64Track_81B8218)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81B8218:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xDB, 0x51, 0x7F, 0x8C, 0xB1, 0x0 / dword_81B8228:: / .byte 0x01, 0x00, 0xFF,
+    0x00'
+open_questions:
+- Only the table link to SOUND_BEEP_64 is known. The exact sound the sequence produces is not confirmed.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

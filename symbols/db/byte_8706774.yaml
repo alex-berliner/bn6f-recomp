@@ -1,0 +1,32 @@
+name: byte_8706774
+address: '0x08706774'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageTiles_8706774. Tile graphics for one battle chip picture, selected through
+  the chip_image_ptr field of the chip table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced twice in ChipDataArr_8021DA8 as chip_image_ptr, alongside chip_icon_ptr and chip_palette_ptr,
+    so it is the picture part of a chip entry.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8706774|chipImageTiles_8706774' bn6f |
+    grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are packed pixel pairs with mostly 0xC to 0xF nibbles, consistent with 4bpp tile graphics.
+    About 1344 bytes is a plausible size for one chip image.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8706774|chipImageTiles_8706774)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8706774:: / .byte 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC,
+    0xED, 0xDC / .byte 0xEE, 0xFF, 0xFF, 0xFF, 0xEF, 0xDD, 0xCC, 0xCD, 0xCC / .byte 0xCC, 0xCC, 0xCC,
+    0xCC, 0xCC, 0xDC, 0xCC, 0xDC, 0xED / .byte 0xFF, 0xED, 0xFE, 0xFF, 0xFF, 0xDC, 0xDD, 0xEE, 0xFF'
+open_questions:
+- The exact tile dimensions and the reason each image is used by two table entries are not shown in the
+  context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,28 @@
+name: dword_80A0130
+address: '0x080A0130'
+kind: data
+status: hypothesis
+summary: 'Proposed name: mysteryDataRecordTable_80A0130. Table of tagged 3-word records for mystery data,
+  each a tag followed by two pointers, ending in a zero word.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_80A00EC points to dword_80A0130 as its first record table, so this is one of its three sub-tables.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A0130|mysteryDataRecordTable_80A0130'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from off_80A00EC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: 'The layout matches dword_809FFE8: tag words 0x15000001, 0x15010001, 0x15020005 and 0x15030005,
+    each followed by two pointers and ended by a zero word.'
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(dword_80A0130|mysteryDataRecordTable_80A0130)::' bn6f/data/dat28.s
+  result: 'definition and first lines: dword_80A0130:: / .word 0x15000001 / .word byte_80A0164 / .word
+    byte_80A0194 / .word 0x15010001'
+open_questions:
+- What the tag values and the pointed-to entries mean in game terms.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

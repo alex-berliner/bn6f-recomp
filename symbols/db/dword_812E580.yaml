@@ -1,0 +1,28 @@
+name: dword_812E580
+address: '0x0812E580'
+kind: data
+status: hypothesis
+summary: 'Proposed name: unsetIdSentinelFedb_812E580. Halfword sentinel 0xFEDB compared against the ID
+  field at offset 0xa, in the same role as the other 0xFEDB markers.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The word holds 0xFEDB, the same marker value as dword_812E260 and dword_812E36C.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -A8 -E '^(dword_812E580|unsetIdSentinelFedb_812E580)::' bn6f/data/dat34.s
+  result: 'definition and first lines: dword_812E580:: / .word 0xFEDB / thumb_func_end sub_812E440 /  /
+    thumb_local_start'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: loc_812E3BA loads the halfword at offset 0xa for r4 and for r4+0x10 and branches to loc_812E41E
+    when the value equals this sentinel, mirroring the test in loc_812E2CA.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812E580|unsetIdSentinelFedb_812E580'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s; referenced from loc_812E3BA; line 1 is the definition'
+open_questions:
+- Which object slots these checks cover and what the branch targets do.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

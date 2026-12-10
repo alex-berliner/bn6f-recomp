@@ -1,0 +1,30 @@
+name: byte_80B015D
+address: '0x080B015C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsScript_80B015D. Another short battle settings command stream, referenced
+  from the next entry in battleSettingsList0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleSettingsList0 points to this block with a .word entry, the same pattern as the other blocks
+    in the list.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B015D|battleSettingsScript_80B015D'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block uses the same 0x11 record layout and 0xF0 terminator as its neighbours, so it shares
+    the bytecode format.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B015D|battleSettingsScript_80B015D)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B015D:: / .byte 0x11, 0x24, 0x2B, 0x0, 0x11, 0x36, 0x7,
+    0x0, 0xF0 / byte_80B0166:: / .byte 0x11, 0x34, 0x1, 0x0, 0x11, 0x25, 0x43, 0x1, 0xF0 / byte_80B016F::'
+open_questions:
+- Opcode meanings and what the operands control are unknown from this context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

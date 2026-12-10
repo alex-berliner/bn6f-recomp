@@ -1,0 +1,30 @@
+name: byte_81572A0
+address: '0x081572A0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spriteListRecord_81572A0. A record in the same list. Its last nonzero field differs
+  from the nearby records.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists it between byte_8157294 and byte_81572AC. dword_81B92FC wraps it with the
+    same 0x800001 header and neighbour pattern.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81572A0|spriteListRecord_81572A0' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B92FC; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record has the same 0xC and 0x3C start as its neighbours, but the 0x3 near the end is not
+    seen in the other records shown.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81572A0|spriteListRecord_81572A0)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81572A0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x3, 0x0 / byte_81572AC:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / dword_81572B8::'
+open_questions:
+- Whether the 0x3 field marks a different subtype or is a data variation.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

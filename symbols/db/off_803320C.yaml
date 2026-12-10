@@ -1,0 +1,30 @@
+name: off_803320C
+address: '0x0803320C'
+kind: data
+status: probable
+summary: 'Proposed name: internetMrWeatherMapCallbacks_803320C. Per-map callback list for the Mr Weather
+  Comp maps in the internet map group, three function pointers per map.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: internetMapCallbackTable uses this label for the fourth internet group, tagged MR_WEATHER_COMP_NUM_MAPS
+    with three callbacks per map.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_803320C|internetMrWeatherMapCallbacks_803320C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/SpritePointersList.s; referenced from internetMapCallbackTable;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The visible entries repeat the same three handler pointers used across the list family.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -n -A8 -E '^(off_803320C|internetMrWeatherMapCallbacks_803320C)::' bn6f/data/SpritePointersList.s
+  result: 'definition and first lines: off_803320C:: // [[*const Fn; 3]; MR_WEATHER_COMP_NUM_MAPS] / //
+    0x00 / .word setBGTileIdsBlocks1And2_8030628+1 / .word redrawBGTileIdsWindowCellByCell_8030808+1 /
+    .word redrawBGTileMapWholeWindow_803086C+1'
+open_questions:
+- The callbacks are identical in the visible part, so their specific effect is not known.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

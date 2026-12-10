@@ -1,0 +1,32 @@
+name: byte_8198CA5
+address: '0x08198CA4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: bgmTrackPatternA_8198CA5. Music sequence data, likely a reusable pattern of notes
+  and commands for a background music track, called from other track data.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are note and command codes in a sound-driver style (0xB3 followed by a .word pointer
+    is a pattern call, 0xB0 runs and 0xDB/0xD5 look like voice and timing settings). This suggests a music
+    sequence rather than graphics or text.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8198CA5|bgmTrackPatternA_8198CA5)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8198CA5:: / .byte 0xEF, 0x4E, 0x64, 0xA0, 0x4F, 0xA0, 0xB4,
+    0xDB, 0x50 / .byte 0x8C, 0xD5, 0x4C, 0x89, 0x4C, 0x28, 0x8F, 0x4C, 0x64 / .byte 0x89, 0x4C, 0x28,
+    0x8F, 0xDB, 0x40, 0x64, 0x8C, 0x3F / .byte 0x8C, 0x3E, 0x8C, 0xEF, 0x3D, 0xA0, 0x3C, 0xA0, 0xDB'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both references are 0xB3 or 0xB2 pointer operations inside byte_8198CA5 itself, so it is looped
+    into its own track. No outside user is shown in the context.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8198CA5|bgmTrackPatternA_8198CA5' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8198CA5; line 1 is the definition'
+open_questions:
+- Which track or song uses this pattern, and which sound driver format the codes belong to, is not shown
+  in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

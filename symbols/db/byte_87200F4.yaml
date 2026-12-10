@@ -1,0 +1,31 @@
+name: byte_87200F4
+address: '0x087200F4'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageTiles_87200F4. Chip image tile graphics of about 1344 bytes, paired
+  with chip icon and palette pointers in the chip data table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ChipDataArr_8021DA8 uses this label as chip_image_ptr for two entries (dark_chip_id 0xFF), next
+    to chipIconTiles_872BE14 as chip_icon_ptr and byte_87254D4 or byte_87254F4 as chip_palette_ptr. The
+    label is the full-size image of a chip.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87200F4|chipImageTiles_87200F4' bn6f |
+    grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are packed 4bpp tile pixel data with no table structure, consistent with chip artwork.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_87200F4|chipImageTiles_87200F4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_87200F4:: / .byte 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC,
+    0xCC, 0xCD / .byte 0xCC, 0xCC, 0xCC, 0xEE, 0xDE, 0xDD, 0xCC, 0xFF, 0xFF / .byte 0xEE, 0xEE, 0xBB,
+    0xBB, 0xFF, 0xFF, 0xBB, 0xBB, 0xBB / .byte 0xBB, 0xBB, 0xBB, 0xBB, 0xBB, 0xDD, 0xDD, 0xCC, 0xCC'
+open_questions:
+- Which chip or chips own this block, and whether the 0xFF dark chip entries share it on purpose.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

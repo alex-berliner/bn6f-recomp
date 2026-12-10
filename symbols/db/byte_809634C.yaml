@@ -1,0 +1,30 @@
+name: byte_809634C
+address: '0x0809634C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutsceneSkipExitScript_809634C. Shared ending script for skipped cutscenes that
+  fades the screen, clears event flags, respawns overworld objects and stops the camera script.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_80963A0 sets chatbox flags and then jumps here, and cutscenescript_80963A8 also jumps
+    here after its own fade, so this is a common tail reached from two entry points.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_809634C|cutsceneSkipExitScript_809634C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_80963A8, dword_80963A0;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body disables cutscene skip, fades the screen, clears EVENT_137, adds a message range, respawns
+    overworld NPC objects and stops the cutscene camera, which reads as a cleanup and restore step.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^(byte_809634C|cutsceneSkipExitScript_809634C)::' bn6f/data/dat27.s
+  result: 'definition and first lines: byte_809634C:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
+open_questions:
+- The exact game event that triggers this cleanup is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

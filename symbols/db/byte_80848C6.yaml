@@ -1,0 +1,30 @@
+name: byte_80848C6
+address: '0x080848C6'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutsceneCleanupScript_80848C6. Shared cutscene ending script that fades the screen,
+  clears flags and items, and ends the cutscene process.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both cutscenescript_8084912 and cutscenescript_808491A finish with a cs_jump to this label after
+    a screen fade, so it is a common exit path.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80848C6|cutsceneCleanupScript_80848C6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8084912, cutscenescript_808491A;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script disables cutscene skip, runs a screen fade, terminates GFX animations, clears event
+    flags, kills the cutscene process, and restores objects and the player sprite.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_80848C6|cutsceneCleanupScript_80848C6)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_80848C6:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
+open_questions:
+- Whether this is the only cleanup path or one of several shared endings.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

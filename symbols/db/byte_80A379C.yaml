@@ -1,0 +1,31 @@
+name: byte_80A379C
+address: '0x080A379C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spriteScriptVariantA_80A379C. One of six near-identical 68-byte command blocks,
+  probably a sprite or effect script, paired with a pointer in a table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80A3430 holds a word pointer to this block followed by 8-byte parameter records, so the
+    block is one entry in a list of script data. The context does not show what the table is used for.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A379C|spriteScriptVariantA_80A379C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from byte_80A3430; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is a run of 8-byte records with a 0x20 0xFF header pattern and ends with a 0x2710
+    (10000) value. It shares its opening bytes with byte_80A37E0.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A379C|spriteScriptVariantA_80A379C)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A379C:: / .byte 0x1, 0x20, 0xFF, 0x2, 0x9, 0x1, 0x0, 0x0,
+    0x1, 0x20, 0 / .byte 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0xD, 0x8A, 0x0, 0x0, 0 / .byte 0xFF, 0xFF, 0xA,
+    0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x2,  / .byte 0x0, 0x1, 0x20, 0xFF, 0xE, 0x97, 0x0, 0x0, 0x0, 0x1,
+    0'
+open_questions:
+- Which game system reads these blocks, and what the 0x20 0xFF header and the 10000 terminator value mean.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

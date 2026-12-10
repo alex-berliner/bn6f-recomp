@@ -1,0 +1,32 @@
+name: byte_80B097E
+address: '0x080B097E'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsEntryData_80B097E. Short settings record of 17 bytes that battleSettingsList0
+  points to, used as one battle setup entry.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleSettingsList0 stores this label as a .word pointer inside one of its entries, between
+    fixed header bytes, so it is per-battle data attached to that entry.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B097E|battleSettingsEntryData_80B097E'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record starts with 0x00 0x22 and ends with 0xF0, and uses 0x11 bytes as a repeated marker,
+    which suggests a small structured block rather than text or graphics.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B097E|battleSettingsEntryData_80B097E)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B097E:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x91, 0x0,
+    0x11, 0x15 / .byte 0x0, 0x11, 0x36, 0x3C, 0x0, 0xF0 / byte_80B098F:: / .byte 0x0, 0x22, 0x0, 0x0,
+    0x11, 0x25, 0x43, 0x1, 0xA0, 0x31'
+open_questions:
+- What each byte controls (for example a stage layout, object placement or palette choice) is not shown
+  in the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

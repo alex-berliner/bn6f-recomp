@@ -1,0 +1,30 @@
+name: byte_808A817
+address: '0x0808A816'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutsceneCameraScrollScript_808A817. Camera script that scrolls the cutscene view
+  by fixed offsets.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Run with cs_run_cutscene_camera_script inside cutscenescript_808A824 and followed by cs_wait_camera_script,
+    so it is a timed camera move in that cutscene.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808A817|cutsceneCameraScrollScript_808A817'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808A824; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It is a single ccs_simple_scroll with fixed horizontal and vertical offsets followed by ccs_end,
+    which matches a scroll effect.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^(byte_808A817|cutsceneCameraScrollScript_808A817)::' bn6f/data/dat23.s
+  result: 'definition and first lines: byte_808A817:: / ccs_simple_scroll hword1=0x0024 hword3=0xFF80
+    hword5=0xFF80  / ccs_end /  / end_ccs_808A821:'
+open_questions:
+- The on-screen effect and the reason for the offsets are not clear from the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

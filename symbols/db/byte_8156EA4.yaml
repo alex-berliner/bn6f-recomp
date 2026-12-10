@@ -1,0 +1,30 @@
+name: byte_8156EA4
+address: '0x08156EA4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: soundMenuCurMoveAnimThree_8156EA4. Third 12-byte cursor-move animation step record
+  for the sound menu, from the same table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D includes byte_8156EA4 in its list of consecutive records. It also appears after
+    a 0x700001 header in dword_81B86E8, alongside byte_81B86D0 and byte_81B86F4, which form the same cursor
+    sequence.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156EA4|soundMenuCurMoveAnimThree_8156EA4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B86E8; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Its 12 bytes match the other records in this run, so it is one more step in the same sequence.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8156EA4|soundMenuCurMoveAnimThree_8156EA4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8156EA4:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8156EB0:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8156EBC::'
+open_questions:
+- The exact per-step effect is unknown from the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

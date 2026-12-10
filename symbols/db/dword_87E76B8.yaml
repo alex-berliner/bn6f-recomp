@@ -1,0 +1,30 @@
+name: dword_87E76B8
+address: '0x087E76B8'
+kind: data
+status: hypothesis
+summary: 'Proposed name: reqBBSDrawGfxBlock_87E76B8. Graphics block used by the BBS request screen, copied
+  to VRAM when the screen is drawn.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: reqBBS_draw_813E224 references it with two neighbouring blocks, and reqBBS_vram_813E6D0 transfers
+    it in a 0x20 byte and a 0x60 byte copy to unk_30019C0 and unk_30019E0, so it is screen graphics.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E76B8|reqBBSDrawGfxBlock_87E76B8' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_draw_813E224,
+    reqBBS_vram_813E6D0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 100 bytes of packed words ending in 0x60, which matches the size of the VRAM transfer.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -n -A8 -E '^(dword_87E76B8|reqBBSDrawGfxBlock_87E76B8)::' bn6f/data/dat38_92.s
+  result: 'definition and first lines: dword_87E76B8:: / .word 0x2CE60000, 0x6E6F728F, 0x76902D18, 0x1D5F65EA,
+    0x3D89 / .word 0x5DA03BDF, 0x3E71284, 0x7BFE3BF2, 0x2CE60000, 0x666E6 / .word 0x6E6F2D18, 0x1D5F5DEB,
+    0x3D89739C, 0x5DA03BDF, 0x3E71 / .word 0x7BFE3BF2, 0x73BD0000, 0x66514927, 0x65CC2D18, 0x1D5F'
+open_questions:
+- Whether the data is palette, tile or layout information, and which BBS screen uses it.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

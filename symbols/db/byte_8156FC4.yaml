@@ -1,0 +1,29 @@
+name: byte_8156FC4
+address: '0x08156FC4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: soundDescriptorRecord_8156FC4. Short 12-byte sound record with a leading 0x01
+  and 0x3C pattern, read after a 0x800001 header by dword_81B8A1C.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81B8A1C uses this record after the 0x800001 header, matching the other sound-side structures.
+    byte_8155E8D lists it in sequence with the other records.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156FC4|soundDescriptorRecord_8156FC4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8A1C; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 12 bytes are 0x01, 0x3C, then zeros, ending with a 0x02, similar in shape to byte_8156FAC.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8156FC4|soundDescriptorRecord_8156FC4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8156FC4:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x2, 0x0 / byte_8156FD0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x2, 0x0 / dword_8156FDC::'
+open_questions:
+- The meaning of the 0x01, 0x3C and 0x02 bytes is not established by the uses shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: byte_8157EC4
+address: '0x08157EC4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleEffectPartParams_8157EC4. 12-byte parameter block for a battle effect part,
+  similar to its neighbour but with 0x3C and 0x0F and no 0x01 flag.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_81565E1 references it as the first entry of its run, and dword_81BC498 uses it as the data
+    pointer of a 0x800001 node, so it belongs to the same effect table as byte_8157EAC.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157EC4|battleEffectPartParams_8157EC4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565E1, dword_81BC498; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Bytes are 0x0C, 0x3C, then zeros, ending in 0x0F, 0x00. Like byte_8157EAC it holds plain byte
+    parameters and no pointers.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8157EC4|battleEffectPartParams_8157EC4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157EC4:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8157ED0:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / dword_8157EDC::'
+open_questions:
+- Meaning of the byte fields and why this block differs from byte_8157EAC by one 0x01 byte.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

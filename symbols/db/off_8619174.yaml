@@ -1,0 +1,31 @@
+name: off_8619174
+address: '0x08619174'
+kind: data
+status: probable
+summary: 'Proposed name: battleBackgroundAnimHeader_8619174. Small parameter block that describes the
+  animated battle background for a given background id, passed to the loader together with its GFX animation
+  script set.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_setupBackgroundAssets loads this label along with dword_8619474, a VRAM address and the
+    BG anim data for the current battle background id. GraveyardImmortalArea_LoadBGAnim passes the same
+    pair for its own background.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8619174|battleBackgroundAnimHeader_8619174'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/GraveyardImmortalArea/loader.s;
+    referenced from GraveyardImmortalArea_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 16 bytes are three words (0x150, 0x18 and 0x0, 0x8), which fit a short header of sizes and
+    flags rather than frame data.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(off_8619174|battleBackgroundAnimHeader_8619174)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: off_8619174:: / .word 0x150 / .word 0x18, 0x0 / .word 0x8 / byte_8619184::'
+open_questions:
+- The exact meaning of the 0x150, 0x18 and 0x8 fields is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

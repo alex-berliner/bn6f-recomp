@@ -1,0 +1,31 @@
+name: byte_80B05E8
+address: '0x080B05E8'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsSubBlock_80B05E8. Small 17-byte data block that a battle settings
+  record points to, likely holding per-battle setup commands.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleSettingsList0 stores this label as a .word pointer inside a battle settings record, right
+    after the shared 11-byte header fields, so it is attached to one battle setup entry.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B05E8|battleSettingsSubBlock_80B05E8'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block has a leading 0x22 byte, repeated 0x11 groups with small value pairs, and a closing
+    0xF0 terminator, which looks like a short command stream rather than graphics or text.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B05E8|battleSettingsSubBlock_80B05E8)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B05E8:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x46, 0x0,
+    0x11, 0x35 / .byte 0x0, 0x11, 0x26, 0x22, 0x0, 0xF0 / byte_80B05F9:: / .byte 0x0, 0x22, 0x0, 0x0,
+    0x11, 0x34, 0x76, 0x0, 0x11, 0x25'
+open_questions:
+- Which setup the 0x11 groups control (panel layout, enemy placement, or timing) is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

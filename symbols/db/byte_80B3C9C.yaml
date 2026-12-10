@@ -1,0 +1,29 @@
+name: byte_80B3C9C
+address: '0x080B3C9C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTerminateEntryListC_80B3C9C. Entry block in the battle terminate pointer
+  table, one of the non-default slots.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_80B3970 references this block as the fifth pointer in the table, appearing in the middle
+    of the sequence of slots.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B3C9C|battleTerminateEntryListC_80B3C9C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B3970; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Four records in the same layout, each with a word pointer, terminated by 0xFF.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B3C9C|battleTerminateEntryListC_80B3C9C)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B3C9C:: / .byte 0x32, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38,
+    0x0, 0xE2, 0x4 / .byte 0x0, 0x0 / .word byte_80B4089 / .byte 0x34, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38,
+    0x0, 0xE2, 0x4'
+open_questions:
+- What the record values select during battle termination.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

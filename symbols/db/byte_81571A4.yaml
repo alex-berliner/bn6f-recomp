@@ -1,0 +1,30 @@
+name: byte_81571A4
+address: '0x081571A4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spriteRecordBytesB_81571A4. Second 12-byte raw-byte record in the run, like spriteRecordBytesA
+  but with 0x01 in its fifth byte.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D places this label between two word records, and dword_81B9024 uses it after a 0x800001
+    header, matching the other entries of the table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81571A4|spriteRecordBytesB_81571A4' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9024; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are 0x0C, 0x3C, 0x00, 0x00, 0x01, then zeros, 0x0F and 0x00. It is nearly identical
+    to byte_8157180, with only the fifth byte changed.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81571A4|spriteRecordBytesB_81571A4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81571A4:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / dword_81571B0:: / .word 0x3C08 / .word byte_816F4BC'
+open_questions:
+- What the 0x01 in the fifth byte selects.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

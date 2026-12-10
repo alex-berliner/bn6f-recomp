@@ -1,0 +1,30 @@
+name: byte_819E258
+address: '0x0819E258'
+kind: data
+status: hypothesis
+summary: 'Proposed name: bgmSubPatternA_819E258. Short music sequence fragment that a background music
+  track jumps into through a pointer.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_819E27F holds a 0xB2 command followed by a .word pointer to byte_819E258, which matches
+    a jump or call into a sub-section of a music track. The sequence bytes are note and rest style commands.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819E258|bgmSubPatternA_819E258' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_819E27F; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 17 bytes mix short note-like values (0x35, 0x36, 0x8C, 0xD5) with 0xDB and 0x78 commands,
+    a pattern typical of a music sequence chunk.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_819E258|bgmSubPatternA_819E258)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_819E258:: / .byte 0xDB, 0x35, 0x78, 0x8C, 0x36, 0x8C, 0xD5,
+    0x35, 0x8C / .byte 0xD5, 0x86, 0xDB, 0x92, 0xDB, 0x8C, 0x36, 0x8C / byte_819E269:: / .byte 0xDB, 0x33,
+    0x78, 0x8C, 0xD5, 0x35, 0x86, 0x36, 0x8C'
+open_questions:
+- Which track or song uses this fragment, and what the individual command bytes do in the GBA sound driver.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

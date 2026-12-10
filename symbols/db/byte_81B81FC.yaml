@@ -1,0 +1,29 @@
+name: byte_81B81FC
+address: '0x081B81FC'
+kind: data
+status: probable
+summary: 'Proposed name: soundChannelSetupTable_81B81FC. Setup table for the audio channels of a music
+  entry, saying which channels to load and how many to process.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81B820C uses this block as its second word, and that entry is the SONG_NO_MUSIC entry
+    in sound_MusicTable.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B81FC|soundChannelSetupTable_81B81FC'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B820C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The in-file comment describes it as the per-channel data for the audio routine, with a NumToProcess
+    count and a channel-by-channel layout.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81B81FC|soundChannelSetupTable_81B81FC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81B81FC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xD0, 0x3C, 0x7F, 0x81, 0xB1, 0x0 /  / // num to process in oRomStructLike81B820C_UnkPtrArr_08'
+open_questions:
+- The exact meaning of each of the 16 bytes is only partly inferred from the comments.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

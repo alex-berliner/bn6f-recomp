@@ -1,0 +1,31 @@
+name: byte_87F9474
+address: '0x087F9474'
+kind: data
+status: hypothesis
+summary: 'Proposed name: paletteAnimFrameList_87F9474. Palette animation frame list (32 bytes) used as
+  a gfx_anim_data pointer for the palette 5 animation set.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: resetPaletteScratch_802F2C8 uses this label as gfx_anim_data_ptr with delay 0x07 next to a gfx_anim_pal_copy
+    into unk_3001A60 with index 0x05.
+  refs:
+  - bn6f/data/dat38_99.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F9474|paletteAnimFrameList_87F9474'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_99.s; referenced from resetPaletteScratch_802F2C8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 32 bytes are short 2-byte entries with small values, consistent with the other palette animation
+    lists in the same block.
+  refs:
+  - bn6f/data/dat38_99.s
+  reproduce: grep -n -A8 -E '^(byte_87F9474|paletteAnimFrameList_87F9474)::' bn6f/data/dat38_99.s
+  result: 'definition and first lines: byte_87F9474:: / .byte 0x93, 0x35, 0xB2, 0x45, 0x51, 0x31, 0x90,
+    0x3D, 0x4F / .byte 0x35, 0x2D, 0x35, 0xD, 0x2D, 0xED, 0x28, 0xCC, 0x18 / .byte 0x48, 0x8, 0x28, 0x8,
+    0x47, 0x14, 0x26, 0x8, 0x25 / .byte 0x8, 0x24, 0x4, 0x23, 0x4'
+open_questions:
+- The exact byte layout of each animation step and which palette rows it drives are not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

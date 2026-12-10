@@ -1,0 +1,30 @@
+name: byte_80A31D8
+address: '0x080A31D8'
+kind: data
+status: hypothesis
+summary: 'Proposed name: objectRecordListB_80A31D8. Longer block of about 68 bytes with the same record
+  layout as objectRecordListA, a sibling entry in the object data table'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced from dword_80A3060 in the entry following byte_80A3194, using the same id sequence
+    pattern.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A31D8|objectRecordListB_80A31D8' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A3060; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Shares the 68-byte size and record structure of byte_80A3194, differing mainly in the first
+    byte of each block.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A31D8|objectRecordListB_80A31D8)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A31D8:: / .byte 0x1, 0x20, 0xFF, 0x11, 0x50, 0x0, 0x0, 0x0,
+    0x1, 0x20, / .byte 0x11, 0x10, 0x0, 0x0, 0x0, 0x6, 0x20, 0xFF, 0xF, 0x79, / .byte 0x0, 0x0, 0x6, 0x20,
+    0xFF, 0x0, 0x54, 0x0, 0x0, 0x0, 0 / .byte 0x20, 0xFF, 0xFF, 0x6C, 0x7, 0x0, 0x0, 0x3, 0x20, 0xFF'
+open_questions:
+- Why the first byte differs from objectRecordListA and what that byte selects.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

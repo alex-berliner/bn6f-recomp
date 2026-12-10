@@ -1,0 +1,33 @@
+name: byte_86C0040
+address: '0x086C0040'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chatboxPanelTileFrameA_86C0040. Tile-index sequence block, one of several frames
+  the chatbox routine cycles through for its panel animation.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_8043A5C loads this address in a five-pointer table alongside byte_86BFE60, byte_86C0220
+    and byte_86C0400, which suggests a set of animation frames selected by the script cursor and chatbox
+    state.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C0040|chatboxPanelTileFrameA_86C0040'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_60.s; referenced from chatbox_8043A5C;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is a repeating run of 0xE4/0xF2 pairs with occasional 0xE7 to 0xEF steps, which looks
+    like a sequence of tile or animation indices rather than pixel data.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86C0040|chatboxPanelTileFrameA_86C0040)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86C0040:: / .byte 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4,
+    0xF2, 0xE4 / .byte 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2 / .byte 0xE4, 0xF2, 0xE4,
+    0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4 / .byte 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2, 0xE4, 0xF2'
+open_questions:
+- Exact on-screen effect (border, scroll or open/close animation) and the meaning of the 0xF2 bytes are
+  not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

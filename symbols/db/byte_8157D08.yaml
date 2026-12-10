@@ -1,0 +1,30 @@
+name: byte_8157D08
+address: '0x08157D08'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleCommandScript_8157D08. Small command script chunk of about 12 bytes in
+  the same script table. Exact meaning unknown.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_815652D lists this chunk between byte_8157CFC and byte_8157D14, and dword_81BBD9C pairs
+    it with a 0x800001 header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157D08|battleCommandScript_8157D08' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBD9C; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record ends with a 0x4 value, following the same 0x3C record layout as the other chunks.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8157D08|battleCommandScript_8157D08)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157D08:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x4, 0x0 / byte_8157D14:: / .byte 0x9, 0x3C, 0x0, 0x1D, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x / .byte
+    0x0, 0x1E, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0, 0xC'
+open_questions:
+- What the trailing 0x4 value selects, and how it differs from the 0x2 value in byte_8157CF0.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

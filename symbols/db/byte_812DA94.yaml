@@ -1,0 +1,31 @@
+name: byte_812DA94
+address: '0x0812DA94'
+kind: data
+status: probable
+summary: 'Proposed name: submenuEStructRecordTable_812DA94. Table of submenu eStruct records, each with
+  a tag byte 0x26 and an index, ended by 0xFF bytes.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: submenu_spawnEStructRecordsFromTable passes this table to battle_spawnEStructRecordsFromTable_80465A0,
+    which spawns the records from it.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812DA94|submenuEStructRecordTable_812DA94'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s; referenced from submenu_spawnEStructRecordsFromTable;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes repeat groups of 0x26, n, n, 0xFF for n from 0 to 8, then end in 0xFF filler, which
+    looks like a list of indexed records.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -A8 -E '^(byte_812DA94|submenuEStructRecordTable_812DA94)::' bn6f/data/dat34.s
+  result: 'definition and first lines: byte_812DA94:: / .byte 0x26 / .byte 0x0, 0x0, 0xFF, 0x26, 0x1,
+    0x1, 0xFF, 0x26, 0x2, 0x2,  / .byte 0x3, 0x3, 0xFF, 0x26, 0x4, 0x4, 0xFF, 0x26, 0x5, 0x5,  / .byte
+    0x6, 0x6, 0xFF, 0x26, 0x7, 0x7, 0xFF, 0x26, 0x8, 0x8, '
+open_questions:
+- What the 0x26 tag and the index values stand for in the eStruct records.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

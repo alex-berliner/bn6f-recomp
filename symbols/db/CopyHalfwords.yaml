@@ -1,0 +1,28 @@
+name: CopyHalfwords
+address: '0x0800092A'
+kind: function
+status: probable
+summary: Copies a block of memory 16 bits at a time using the BIOS CpuSet copy routine. It is the general
+  memory copy used for asset loading, screen and palette transfers and folder data.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The mode word is zero, with no fixed-source bit, and the byte count in r2 is shifted right by
+    one into a halfword count before SWI_CpuSet is called. Source and destination stay in r0 and r1, so
+    this is a plain 16-bit copy.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Callers include the ROM asset loader decompAndCopyData, the display-register flush, the overworld
+    tilemap blit, the palette loader and the battle folder setup, which copies 30 packed chips. Together
+    they show a general purpose copy helper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CopyHalfwords' bn6f | grep -v '// symdb:'
+  result: '20 lines in 7 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/asm27.s,
+    and 3 more'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The routine does not zero or otherwise change the data beyond the copy. It is the counterpart
+    of ZeroFillByHalfword with the fill bit left clear.
+open_questions:
+- Whether any caller depends on the copy being done in 32-bit units, which this routine never uses.
+sources:
+- tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)

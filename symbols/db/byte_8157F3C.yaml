@@ -1,0 +1,30 @@
+name: byte_8157F3C
+address: '0x08157F3C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spriteDescriptorRecordA_8157F3C. Small 12-byte descriptor record in a sprite
+  data table, one of a run of sibling records.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_81565F5 lists this record in a run of pointers alongside its neighbours, and dword_81BC6D0
+    stores it as its data pointer after a 0x800001 header word.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157F3C|spriteDescriptorRecordA_8157F3C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565F5, dword_81BC6D0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record starts with bytes 0x0C and 0x3C and is mostly zero, which fits a small attribute
+    or size block rather than pixel data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8157F3C|spriteDescriptorRecordA_8157F3C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157F3C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8157F48:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0 / dword_8157F54::'
+open_questions:
+- Which field is which, and what object or animation uses the 0x3C byte.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

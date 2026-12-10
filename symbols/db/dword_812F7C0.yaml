@@ -1,0 +1,30 @@
+name: dword_812F7C0
+address: '0x0812F7C0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: unsetIdSentinel_812F7C0. Halfword sentinel 0xFEDC. It is tested against a field
+  in one place and written into struct fields in another, marking an unset or cleared id.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: In loc_812F5CC a halfword at [r4,#0xa] is compared with this value and a mismatch branches to
+    loc_812F622. In loc_812F73E the same value is stored into fields at offsets 0x2a and 0xa, so it is
+    both a test and a reset value.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812F7C0|unsetIdSentinel_812F7C0' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s; referenced from loc_812F5CC, loc_812F73E; line 1 is
+    the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The word is 0xFEDC, the first half of the sentinel pair stored in byte_812F520 (0xFEDC, 0xFEDB).
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -n -A8 -E '^(dword_812F7C0|unsetIdSentinel_812F7C0)::' bn6f/data/dat35.s
+  result: 'definition and first lines: dword_812F7C0:: / .word 0xFEDC / dword_812F7C4:: / .word 0xFEDB
+    / thumb_func_end sub_812F628'
+open_questions:
+- What the field at offset 0xA represents and whether 0xFEDB has a separate meaning.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

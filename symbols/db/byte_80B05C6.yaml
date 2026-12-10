@@ -1,0 +1,31 @@
+name: byte_80B05C6
+address: '0x080B05C6'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSpawnScriptMulti_80B05C6. Longer battle setup script with several placement
+  opcodes, ending in 0xF0, pointed to by a battle settings entry.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleSettingsList0 stores a pointer to this blob, the same way it does for the other battle
+    setup scripts.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B05C6|battleSpawnScriptMulti_80B05C6'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: 17-byte blob with the same two 0x11 groups and 0xF0 end marker as the neighbouring multi-opcode
+    scripts.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B05C6|battleSpawnScriptMulti_80B05C6)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B05C6:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x6A, 0x0,
+    0x11, 0x15 / .byte 0x0, 0x11, 0x26, 0x8E, 0x0, 0xF0 / byte_80B05D7:: / .byte 0x0, 0x22, 0x0, 0x0,
+    0x11, 0x24, 0x82, 0x0, 0x11, 0x16'
+open_questions:
+- The meaning of the value bytes and the battle that uses it are unknown from the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

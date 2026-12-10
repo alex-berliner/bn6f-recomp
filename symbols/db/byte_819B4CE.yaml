@@ -1,0 +1,30 @@
+name: byte_819B4CE
+address: '0x0819B4CE'
+kind: data
+status: probable
+summary: 'Proposed name: songNetworkLoopTrack_819B4CE. Track of the network song that jumps back to its
+  own start, so it repeats as a loop.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The label contains a .word that points to its own address directly after a 0xB2 byte, which
+    is a jump back to the start, so the stream loops forever.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_819B4CE|songNetworkLoopTrack_819B4CE)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_819B4CE:: / .byte 0xAC, 0xB0, 0xB0, 0xB0, 0xB0, 0xB0, 0xB0,
+    0xB0, 0xB0 / .byte 0xB0, 0xB0, 0xAC, 0xBD, 0x30, 0x8C, 0x8B, 0xBF, 0x7F / .byte 0x81, 0xDB, 0x38,
+    0x5C, 0x8C, 0x38, 0x28, 0x8C, 0xBF / .byte 0x0, 0xDB, 0x44, 0x5C, 0x8C, 0xD5, 0x44, 0x28, 0x86'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is placed between byte_819B37B and SongNetwork_819B558 in the song data, so it is one of
+    that song's tracks.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819B4CE|songNetworkLoopTrack_819B4CE'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_819B4CE; line 1 is the definition'
+open_questions:
+- Whether the loop is the whole track or one section of it is not clear from the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

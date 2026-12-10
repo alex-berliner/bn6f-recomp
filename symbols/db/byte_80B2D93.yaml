@@ -1,0 +1,30 @@
+name: byte_80B2D93
+address: '0x080B2D92'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleObjectScriptRecord_80B2D93. Short fixed-format record of 0x11 entries ending
+  in 0xF0, pointed to from a word table in byte_80B2AE0. Probably a per-object script or setup block.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B2AE0 holds this label as a .word pointer between fixed 11-byte header rows, so it is
+    one entry of a pointer table rather than inline data.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B2D93|battleObjectScriptRecord_80B2D93'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B2AE0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block has the 0x22 start, 0x11 groups, and 0xF0 end seen in the other records, and it is
+    slightly longer than the 13-byte ones.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B2D93|battleObjectScriptRecord_80B2D93)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B2D93:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x8B, 0x0,
+    0x11, 0x34 / .byte 0x0, 0x11, 0x26, 0x8B, 0x0, 0xF0 / byte_80B2DA4:: / .byte 0x0, 0x22, 0x0, 0x0,
+    0x11, 0x14, 0x25, 0x0, 0x11, 0x34'
+open_questions:
+- The game-level meaning of the 0x11 commands and what the table entries select is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

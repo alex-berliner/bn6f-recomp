@@ -1,0 +1,31 @@
+name: byte_801EE78
+address: '0x0801EE78'
+kind: data
+status: probable
+summary: 'Proposed name: owBgTilemapPatchA_801EE78. Overworld tilemap patch of 16 entries, an 8 by 2 block,
+  copied into background tile block 3.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ow_drawBgTilesSetDrawnFlag loads byte_801EE78 as the tileIds source, copies an 8 by 2 block
+    into block 3 at position (11, 0), and then sets the drawn flag.
+  refs:
+  - bn6f/data/dat00.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_801EE78|owBgTilemapPatchA_801EE78' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat00.s; referenced from ow_drawBgTilesSetDrawnFlag;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes come in pairs with 0xD0 as the high byte, so they read as 16 little endian tilemap
+    entries of 16 bits each, which fits an 8 by 2 block.
+  refs:
+  - bn6f/data/dat00.s
+  reproduce: grep -n -A8 -E '^(byte_801EE78|owBgTilemapPatchA_801EE78)::' bn6f/data/dat00.s
+  result: 'definition and first lines: byte_801EE78:: / .byte 0xAB, 0xD0, 0xAD, 0xD0, 0xAF, 0xD0, 0xB1,
+    0xD0, 0xB3 / .byte 0xD0, 0xB5, 0xD0, 0xB7, 0xD0, 0xB9, 0xD0, 0xAC, 0xD0 / .byte 0xAE, 0xD0, 0xB0,
+    0xD0, 0xB2, 0xD0, 0xB4, 0xD0, 0xB6 / .byte 0xD0, 0xB8, 0xD0, 0xBA, 0xD0'
+open_questions:
+- Which overworld area uses this patch and what the 0xD0 high byte controls.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

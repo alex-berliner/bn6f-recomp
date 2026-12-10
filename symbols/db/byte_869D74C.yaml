@@ -1,0 +1,31 @@
+name: byte_869D74C
+address: '0x0869D74C'
+kind: data
+status: probable
+summary: 'Proposed name: battleToolkitPalette_869D74C. 32-byte palette of 16 colours that the battle toolkit
+  copies into its internal palette blob during setup.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_804C08C and chatbox_setup both pass this label as the source of a queued GFX transfer of
+    0x20 bytes into byte_3001B00, an internal RAM blob that holds palette data.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_869D74C|battleToolkitPalette_869D74C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_60.s; referenced from chatbox_setup,
+    sub_804C08C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes start with 0x0000 and then 0x7FFF, which is a typical GBA BGR555 palette layout (black,
+    then white).
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_869D74C|battleToolkitPalette_869D74C)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_869D74C:: / .byte 0x0, 0x0, 0x0, 0x0, 0xFF, 0x7F, 0xFF, 0x33,
+    0x1F, 0x27 / .byte 0xA, 0x5F, 0x9, 0x1A, 0x11, 0xB4, 0xC, 0x93, 0x1, 0x38 / .byte 0xDD, 0x2, 0x44,
+    0x31, 0xCA, 0x3D, 0x70, 0x56, 0x1F, 0 / byte_869D76C::'
+open_questions:
+- Whether this palette is used only for the chatbox or for the whole battle toolkit HUD.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: byte_80825A7
+address: '0x080825A6'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutsceneStory16MickEndScript_80825A7. Ending script for the Mick argues with
+  Navi cutscene. It plays a sound, clears effects, fades in, sets EVENT_429, and returns the player to
+  the overworld.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_80825E6 and byte_80825EE both jump to this label, so it is the shared body that
+    the skip path and the normal path return to.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80825A7|cutsceneStory16MickEndScript_80825A7'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from byte_80825EE, cutscenescript_80825E6;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body runs sound and graphics-animation terminate commands, fades, sets EVENT_429, makes
+    the player visible, and triggers a pet effect, which reads as the end of a story scene.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_80825A7|cutsceneStory16MickEndScript_80825A7)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_80825A7:: / cs_disable_cutscene_skip_script / cs_sound_cmd_803810e
+    byte1=0x08 byte2=0x1F / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x02 / cs_wait_screen_fade'
+open_questions:
+- Whether it loops back to itself or to a second part of the scene is not clear from the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

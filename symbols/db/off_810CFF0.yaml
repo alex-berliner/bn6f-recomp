@@ -1,0 +1,21 @@
+name: off_810CFF0
+address: '0x0810CFF0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleAiAttackParamHandler_810CFF0. Function pointer (sub_810CF46) stored into
+  the AI attack parameter slot.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: loc_810CE38 loads this word (sub_810CF46+1) and stores it into oAIAttackVars_AiAttackParam,
+    so it is a handler tied to the attack parameters.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810CFF0|battleAiAttackParamHandler_810CFF0'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s; referenced from loc_810CE38; line 1 is the definition'
+open_questions:
+- The attack parameter slot holds a code pointer here, and the context does not show how it is called
+  later.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,26 @@
+name: byte_8157708
+address: '0x08157708'
+kind: data
+status: hypothesis
+summary: 'Proposed name: objectSetupRecord_8157708. A 12-byte setup record in the same sequence as the
+  other entries in byte_8155E8D.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists it in the consecutive pointer run between byte_81576FC and byte_8157714.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157708|objectSetupRecord_8157708' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA588; line 1
+    is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81BA588 pairs it with the 0x800001 header and a second pointer, the same descriptor shape
+    as the other records.
+  refs:
+  - bn6f/data/dat37.s
+open_questions:
+- The meaning of the field values and the game object type this list describes.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

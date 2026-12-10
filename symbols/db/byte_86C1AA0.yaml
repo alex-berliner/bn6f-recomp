@@ -1,0 +1,31 @@
+name: byte_86C1AA0
+address: '0x086C1AA0'
+kind: data
+status: probable
+summary: 'Proposed name: battleStartOverlayTiles. 4bpp tile graphics for the battle start overlay, copied
+  to VRAM when the overlay is drawn.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_drawBattleStartOverlay_8033F80 loads this label as the source of an 0x80-byte DMA into
+    VRAM 0x6017580, only when the check routine does not set Z, and draw_battle_start_overlay names it
+    as the source tile data.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C1AA0|battleStartOverlayTiles' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from battle_drawBattleStartOverlay_8033F80,
+    draw_battle_start_overlay; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are 4bpp nibble patterns (0x57, 0x85, 0x88, 0x33) consistent with tile pixel data,
+    128 bytes of it.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86C1AA0|battleStartOverlayTiles)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86C1AA0:: / .byte 0x0, 0x0, 0x0, 0x50, 0x0, 0x0, 0x0, 0x50,
+    0x0, 0x55, 0 / .byte 0x50, 0x75, 0x77, 0x77, 0x55, 0x87, 0x88, 0x88, 0x35,  / .byte 0x75, 0x13, 0x33,
+    0x88, 0x75, 0x38, 0xAA, 0x33, 0x55,  / .byte 0x57, 0x57, 0x57, 0x0, 0x57, 0x57, 0x57, 0x55, 0x85,
+    0'
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

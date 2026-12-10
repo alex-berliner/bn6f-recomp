@@ -1,0 +1,31 @@
+name: byte_8157CB4
+address: '0x08157CB4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleCommandScript_8157CB4. Short command script chunk of about 24 bytes, probably
+  read by the battle setup code. Exact meaning unknown.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_815652D lists this chunk as one of five consecutive entries, and dword_81BBCF0 pairs it
+    with a 0x800001 header and a neighbouring pointer, which suggests a table of script chunks.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157CB4|battleCommandScript_8157CB4' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBCF0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes repeat a 0x3C-marked record pattern with 0xF terminators, which looks like a sequence
+    of command records rather than pixel or tile data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8157CB4|battleCommandScript_8157CB4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157CB4:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x3, 0x0, 0x0 / byte_8157CCC:: / .byte 0x9,
+    0x3C, 0x0, 0x1C, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0x'
+open_questions:
+- What the 0x3C opcode and the 0x800001 header value mean, and which system runs these chunks.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

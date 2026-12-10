@@ -1,0 +1,31 @@
+name: off_8032FFC
+address: '0x08032FFC'
+kind: data
+status: probable
+summary: 'Proposed name: centralTownMapCallbacks_8032FFC. Per-map callback list for the Central Town maps,
+  one group entry in the real-world map callback table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: realWorldMapCallbackTable places this label second, with the comment CENTRAL_TOWN_NUM_MAPS,
+    so it is the Central Town group.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8032FFC|centralTownMapCallbacks_8032FFC'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/SpritePointersList.s; referenced from realWorldMapCallbackTable;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The visible entries are the same three BG redraw and tile setup pointers used across the table.
+    The label is about 60 bytes, so about five maps.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -n -A8 -E '^(off_8032FFC|centralTownMapCallbacks_8032FFC)::' bn6f/data/SpritePointersList.s
+  result: 'definition and first lines: off_8032FFC:: // [[*const Fn; 3]; CENTRAL_TOWN_NUM_MAPS] / // 0x00
+    / .word setBGTileIdsBlocks1And2_8030628+1 / .word redrawBGTileIdsWindowCellByCell_8030808+1 / .word
+    redrawBGTileMapWholeWindow_803086C+1'
+open_questions:
+- What the three callbacks do per map, and whether Central Town entries differ beyond the shown lines.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

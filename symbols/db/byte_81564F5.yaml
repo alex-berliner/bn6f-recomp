@@ -1,0 +1,30 @@
+name: byte_81564F5
+address: '0x081564F4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: libInfoScreenRecord_81564F5. Small descriptor record with a 3-byte header and
+  several pointers to other data blocks, likely a screen or layout descriptor.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Starts with a 3-byte header (0x7B, 0x15, 0x08) followed by word pointers to dword_8157B10, byte_8157B1C
+    and byte_8157B34, with null words between them. This is a pointer-based struct rather than a flat
+    table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81564F5|libInfoScreenRecord_81564F5)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81564F5:: / .byte 0x7B, 0x15, 0x8 / .word dword_8157B10 /
+    .word 0x0 / .word byte_8157B1C'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: LibInfoText_aSramV113_1 references it next to byte_815650D, in the same list of record blocks.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81564F5|libInfoScreenRecord_81564F5' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from LibInfoText_aSramV113_1; line 1 is the
+    definition'
+open_questions:
+- What the header bytes and the trailing 0x58 mean, and which code reads the pointers, is not shown.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

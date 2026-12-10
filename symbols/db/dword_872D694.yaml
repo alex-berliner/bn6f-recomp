@@ -1,0 +1,38 @@
+name: dword_872D694
+address: '0x0872D694'
+kind: data
+status: probable
+summary: 'Proposed name: beastOutEmotionPaletteGfx_872D694. Emotion palette graphics for Beast Out forms,
+  stored in 0x40-byte blocks per form with 0x20-byte sub-entries per emotion.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: load_beast_outform_gfx queues 0x20 bytes from dword_872D694 + palette_idx * 0x40 + anim_sub
+    * 0x20, where the object emotion state selects the sub-entry. This matches a per-form, per-emotion
+    palette layout.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872D694|beastOutEmotionPaletteGfx_872D694'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s; referenced from battle_ai_tickPwrAtkPresses_801CC94,
+    load_beast_outform_gfx; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_ai_tickPwrAtkPresses_801CC94 reads the same table with a 0x40 stride and a 0x20 blank
+    GFX refresh, so the Beast Out palette block is also used during the AI tick.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is 16-bit colour data (values like 0x7FFF, 0x0000) grouped in 0x40-byte chunks, consistent
+    with GBA palettes.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(dword_872D694|beastOutEmotionPaletteGfx_872D694)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: dword_872D694:: / .word 0x24C20000, 0x5DA32558, 0x6AAF4631, 0x5A8345A2,
+    0x6F44 / .word 0x7BF97FED, 0x7FDB7F96, 0x7FFF6703, 0x2200000, 0x56C11 / .word 0x6B352780, 0x4EA06240,
+    0x53803B01, 0x47F64FFF, 0x7FFB / .word 0x7FFF63E3, 0x1CAD0000, 0x5F975F97, 0x73BF5AE9, 0x2952'
+open_questions:
+- The exact mapping of palette_idx and anim_sub to forms and emotions is not visible in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

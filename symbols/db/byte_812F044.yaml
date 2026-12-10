@@ -1,0 +1,30 @@
+name: byte_812F044
+address: '0x0812F044'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleEStructInitSpawnTable_812F044. Table of battle eStruct spawn records used
+  when the battle setup routine places its initial entities.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_81301DC passes this table's address to battle_spawnEStructRecordsFromTable_80465A0, so the
+    bytes are a list of eStruct spawn records. The context gives no more specific meaning for the table.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812F044|battleEStructInitSpawnTable_812F044'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s; referenced from sub_81301DC; line
+    1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record starts with 0x23 and ends with an 0xFF run, which fits a fixed spawn record list
+    with a terminator.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -n -A8 -E '^(byte_812F044|battleEStructInitSpawnTable_812F044)::' bn6f/data/dat35.s
+  result: 'definition and first lines: byte_812F044:: / .byte 0x23, 0x3, 0x1, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF / byte_812F04C:: / .byte 0x20, 0x0, 0x1, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF / byte_812F054::'
+open_questions:
+- Exactly when sub_81301DC runs and which entities this table spawns.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: dword_8725814
+address: '0x08725814'
+kind: data
+status: hypothesis
+summary: 'Proposed name: beastoutChipIconSheet_8725814. Sheet of 0x20-byte chip icon graphics indexed
+  by chip number, used on the Beast-Out chip selection screen.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: beastout_loadSelectionScreenChipUseGfx loads off_8028750 (pointing here) and adds chip index
+    times 0x20 to it, so each chip has one 0x20-byte icon. The typed version in the C port names the source
+    iconSrc = A_dword_8725814 + chipIndex * 0x20.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8725814|beastoutChipIconSheet_8725814'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced
+    from ChipDataArr_8021DA8, beastout_loadSelectionScreenChipUseGfx, beastout_loadSelectionScreenChipUseGfx_typed;
+    line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ChipDataArr_8021DA8 also lists this label as chip_palette_ptr for a chip entry, so the label
+    may be a palette block or shared data.
+  refs:
+  - bn6f/data/dat38_86.s
+open_questions:
+- The ChipDataArr use calls it a palette pointer while the Beast-Out code treats it as icon tiles. The
+  data is unclear on which is right, and the placeholder words 0x57575757 suggest padding or a fill pattern.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

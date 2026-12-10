@@ -1,0 +1,30 @@
+name: byte_80A2D00
+address: '0x080A2D00'
+kind: data
+status: hypothesis
+summary: 'Proposed name: objectScriptChunkLarge_80A2D00. 68-byte command script, a longer variant of the
+  object scripts, referenced from dword_80A2C74.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Used as the third word of a record in dword_80A2C74 (ID 0x14B20005), sitting next to byte_80A2CC0
+    in the same table.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2D00|objectScriptChunkLarge_80A2D00'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A2C74; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 68 bytes repeat the 0x20 0xFF opcode pattern many times with varying parameters, which suggests
+    a sequence of scripted commands.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A2D00|objectScriptChunkLarge_80A2D00)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A2D00:: / .byte 0x6, 0x20, 0xFF, 0x16, 0x4A, 0x0, 0x0, 0x0,
+    0x6, 0x20, / .byte 0x15, 0x5B, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x7, 0x6E, / .byte 0x0, 0x0, 0x1, 0x20,
+    0xFF, 0x0, 0x7F, 0x0, 0x0, 0x0, 0 / .byte 0x20, 0xFF, 0xFF, 0x60, 0x4, 0x0, 0x0, 0x3, 0x20, 0xFF'
+open_questions:
+- Which in-game sequence uses this script and what each opcode parameter means.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

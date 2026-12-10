@@ -1,0 +1,31 @@
+name: byte_8020B2C
+address: '0x08020B2C'
+kind: data
+status: probable
+summary: 'Proposed name: battleBarrierParamTable. Table of barrier parameters, one six-byte entry per
+  barrier type holding HP, a related value, and a counter.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_installBarrier multiplies the barrier type by 6, adds this table base, and reads halfwords
+    at offsets 0, 2 and 4 to copy HP, the related value and the counter onto the battle entity.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8020B2C|battleBarrierParamTable' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat01.s; referenced from battle_installBarrier;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Entries are 6 bytes each; the first halfword rises 0, 10, 30, 50, 100, 150, 200 and so on, the
+    middle halfword is 0, and the last halfword is 0xFFFF in most entries.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -n -A8 -E '^(byte_8020B2C|battleBarrierParamTable)::' bn6f/data/dat01.s
+  result: 'definition and first lines: byte_8020B2C:: / .byte 0x0, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0xA, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0xFF, 0xFF, 0x32, 0x0, 0x0, 0x0, 0xFF,  / .byte 0x0, 0x0, 0xFF,
+    0xFF, 0x64, 0x0, 0x0, 0x0, 0xFF, 0xFF, / .byte 0x0, 0xFF, 0xFF, 0xC8, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0x1,'
+open_questions:
+- The exact name of the middle value and why the counter is 0xFFFF for most barrier types are unknown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

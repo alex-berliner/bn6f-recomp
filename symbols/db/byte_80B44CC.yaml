@@ -1,0 +1,30 @@
+name: byte_80B44CC
+address: '0x080B44CC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTerminateRecordList_80B44CC. List of four terminate records that match
+  the first block of this table, all with leading byte 0x00 and a pointer to a further data block.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_80B41E4 holds this block as its last pointer entry, so it is the final state the battle
+    terminate code can index.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B44CC|battleTerminateRecordList_80B44CC'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B41E4; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Four 16-byte records end in a 0xFF word, and every record has the same 0x00 leading byte and
+    the same 0x14, 0x15, 0xFF, 0x38, 0xE2, 0x49 fields as byte_80B4328-style blocks.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B44CC|battleTerminateRecordList_80B44CC)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B44CC:: / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
+    0xE2, 0x49 / .byte 0x0 / .word byte_80B48F9 / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49'
+open_questions:
+- Why this block repeats the same leading byte in all four records and what that byte selects.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

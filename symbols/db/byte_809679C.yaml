@@ -1,0 +1,30 @@
+name: byte_809679C
+address: '0x0809679C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutsceneWarpTargetData_809679C. Small parameter block passed to a warp command,
+  describing where the player is sent after a cutscene.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_8096748 sets an event flag and starts a screen fade, then passes this block as
+    ptr3 to cs_warp_cmd_8038040_2, so the block is the destination data for the warp.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_809679C|cutsceneWarpTargetData_809679C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8096748; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: 'The block is 16 bytes: one word 0x04000702 followed by three zero words, which fits a packed
+    destination record.'
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^(byte_809679C|cutsceneWarpTargetData_809679C)::' bn6f/data/dat27.s
+  result: 'definition and first lines: byte_809679C:: / .word 0x04000702, 0x00000000, 0x00000000, 0x00000000
+    /  / cutscenescript_80967AC: / cs_lock_player_for_non_npc_dialogue_809e0b0'
+open_questions:
+- The meaning of the 0x04000702 fields (map, room, position or flags) is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

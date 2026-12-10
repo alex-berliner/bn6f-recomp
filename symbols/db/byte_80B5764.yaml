@@ -1,0 +1,31 @@
+name: byte_80B5764
+address: '0x080B5764'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleAreaSettingsScript_80B5764. Short setup block for one battle area, starting
+  with a 0x22 header and ending with 0xF0, referenced as a pointer from the area settings table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B4FEC stores this label as a .word pointer in a record that also holds fixed bytes (0x17,
+    0x14, 0x15, 0xFF, 0x38, 0xE2, 0x49), so it is the per-entry payload of that table.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B5764|battleAreaSettingsScript_80B5764'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B4FEC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block repeats a 0x22 header and 0x11 entry markers and ends with 0xF0, a common terminator
+    pattern for scripted data. The neighbouring blocks share this layout.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B5764|battleAreaSettingsScript_80B5764)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B5764:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x2B, 0x0,
+    0x11, 0x26 / .byte 0x0, 0xF0 / byte_80B5771:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x85, 0x0,
+    0x11, 0x35'
+open_questions:
+- What the 0x11 opcodes and their operand bytes control in game terms, and whether the 0x22 header is
+  a count or a type code.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

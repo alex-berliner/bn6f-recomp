@@ -1,0 +1,31 @@
+name: byte_81B8342
+address: '0x081B8342'
+kind: data
+status: hypothesis
+summary: 'Proposed name: musicSequenceTrackB_81B8342. Second track command stream of the two-track music
+  entry 0x6C.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81B83FC lists this label as its last track pointer, after byte_81B8324, and NumToProcess
+    is 2.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B8342|musicSequenceTrackB_81B8342' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B83FC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The stream is long and repeats 0xDC and 0x81 note and rest patterns, consistent with a melodic
+    or accompaniment track in a sound driver.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81B8342|musicSequenceTrackB_81B8342)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81B8342:: / .byte 0xBC, 0x0, 0xBD, 0x1, 0xBE, 0x70, 0xBF,
+    0x40, 0xC1, 0x / .byte 0xDC, 0x60, 0x7F, 0x81, 0xC0, 0x40, 0x81, 0x3A, 0x81,  / .byte 0x81, 0x30,
+    0x81, 0x2A, 0x81, 0x25, 0x81, 0x20, 0x81,  / .byte 0x81, 0x15, 0x81, 0x10, 0x81, 0xA, 0x81, 0x5, 0x81,
+    0x'
+open_questions:
+- Which instrument each track uses and what the repeated patterns encode is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

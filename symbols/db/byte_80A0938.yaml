@@ -1,0 +1,29 @@
+name: byte_80A0938
+address: '0x080A0938'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSpawnRecord_80A0938. A 12-byte spawn-style record with a different header,
+  from the same caller table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_80A08D4 references byte_80A0938 between other records of the same kind, with entries marked
+    by 0x15480001 and 0x15490001 ids nearby.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0938|battleSpawnRecord_80A0938' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A08D4; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record starts 0x08 0x20 0xFF 0xFF, a header that differs from the 0x01 entries but keeps
+    the same 12-byte size.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A0938|battleSpawnRecord_80A0938)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A0938:: / .byte 0x8, 0x20, 0xFF, 0xFF, 0x70, 0x0, 0x0, 0x0,
+    0x0, 0x0,  / byte_80A0944:: / .byte 0x9, 0x20, 0xFF, 0x5, 0xB0, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / byte_80A0950::'
+open_questions:
+- Whether the 0x08 header marks a different record kind is unknown.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

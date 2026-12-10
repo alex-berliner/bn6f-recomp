@@ -1,0 +1,32 @@
+name: byte_80216F4
+address: '0x080216F4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: folderChipSlotDataSetB_80216F4. Second near-identical variant used by sub_802E284
+  in the same pointer table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Listed in sub_802E284 as a word in the pointer sequence with byte_802167C, byte_80216B8, byte_8021730
+    and byte_802176C.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80216F4|folderChipSlotDataSetB_80216F4'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat01.s; referenced from sub_802E284; line
+    1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 60 bytes of paired values almost identical to byte_80216B8, so both are versions of one
+    record set.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -n -A8 -E '^(byte_80216F4|folderChipSlotDataSetB_80216F4)::' bn6f/data/dat01.s
+  result: 'definition and first lines: byte_80216F4:: / .byte 0x1, 0x0, 0x1, 0x0, 0x1, 0x2, 0x1, 0x2,
+    0x4, 0x34, 0x4 / .byte 0x6, 0x5, 0x6, 0x36, 0x2, 0x36, 0x2, 0x36, 0x16, 0x36, / .byte 0x47, 0x24,
+    0x47, 0x24, 0x48, 0x24, 0x48, 0x24, 0xAF,  / .byte 0x0, 0x9A, 0x0, 0x9A, 0x16, 0x9A, 0x16, 0xA3, 0x24,
+    0x'
+open_questions:
+- What the variant difference means in game terms is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,29 @@
+name: byte_819BF11
+address: '0x0819BF10'
+kind: data
+status: hypothesis
+summary: 'Proposed name: musicSeqPatternB_819BF11. A longer music sequence pattern of notes and commands.
+  It ends with a call to itself, so it is a looping segment of a track.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is about 402 bytes of note and command data. Its 0xB3 opcode is followed by .word
+    byte_819BF11, a self call, the same structure seen in byte_819BE60.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_819BF11|musicSeqPatternB_819BF11)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_819BF11:: / .byte 0xD5, 0x25, 0x48, 0xD2, 0x2A, 0x50, 0x8C,
+    0xD5, 0x25 / .byte 0x48, 0xD2, 0x2A, 0x50, 0x86, 0x2A, 0x3C, 0x86, 0xD5 / .byte 0x25, 0x48, 0xD2,
+    0x2A, 0x3C, 0x8C, 0xD5, 0x27, 0x48 / .byte 0xD5, 0x2E, 0x8C, 0x25, 0xD2, 0x2A, 0x3C, 0x8C, 0x2A'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Uses of byte_819BF11 in byte_819BF11.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819BF11|musicSeqPatternB_819BF11' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_819BF11; line 1 is the definition'
+open_questions:
+- Which track uses it, and whether it belongs to the same music set as musicSeqPatternA.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

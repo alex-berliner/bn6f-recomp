@@ -1,0 +1,30 @@
+name: byte_808B21A
+address: '0x0808B21A'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutsceneSkipScriptChatbox_808B21A. Cutscene skip script that turns the chatbox
+  flags on and then jumps back to the shared script at byte_808B1DC.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_808B0A4 registers it twice with cs_set_cutscene_skip_script, once before a camera
+    script and once before a text script, so it runs when the player skips that part of the cutscene.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808B21A|cutsceneSkipScriptChatbox_808B21A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808B0A4; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body is only cs_set_chatbox_flags and cs_jump to byte_808B1DC, so it is a short skip handler
+    that restores the chatbox state.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^(byte_808B21A|cutsceneSkipScriptChatbox_808B21A)::' bn6f/data/dat23.s
+  result: 'definition and first lines: byte_808B21A:: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=byte_808B1DC
+    /  / byte_808B222::'
+open_questions:
+- Exactly which chatbox state byte2=0x40 sets, and what byte_808B1DC does, is not shown in this context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

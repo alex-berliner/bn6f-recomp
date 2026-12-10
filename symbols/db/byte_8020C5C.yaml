@@ -1,0 +1,28 @@
+name: byte_8020C5C
+address: '0x08020C5C'
+kind: data
+status: probable
+summary: 'Proposed name: overworldEncounterThresholdTable_8020C5C. Byte table of random encounter thresholds,
+  indexed by step bucket and encounter class, used to decide whether an overworld encounter starts.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: try_encounter reads LD8(A_byte_8020C5C + (step_bucket << 3) + effective_class), so the table
+    is indexed by a step bucket times 8 plus a class value and returns a threshold byte.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8020C5C|overworldEncounterThresholdTable_8020C5C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm29.s, bn6f/data/dat01.s; referenced from sub_80AA86E, try_encounter;
+    line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_80AA86E loads the same table and shifts an index by 3, with the comment saying it is an
+    rng threshold, which matches the threshold reading.
+  refs:
+  - bn6f/data/dat01.s
+open_questions:
+- The symdb note on this block proposes overworldEncounterClassTable, but the uses here show threshold
+  values. The proposed name appears to belong to the next label, so the naming should be checked.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

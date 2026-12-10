@@ -1,0 +1,30 @@
+name: dword_81574F8
+address: '0x081574F8'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spriteSheetHeaderEntry_81574F8. Entry holding a pointer to a sprite graphics
+  block (byte_81787AC) plus a 0xFF00FF value, probably a sprite sheet header in a sprite record list.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 12-byte entry starts with 0x3C08 and points to byte_81787AC, which suggests a pointer to
+    graphics data with a small header and a color or mask word.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81574F8|spriteSheetHeaderEntry_81574F8)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81574F8:: / .word 0x3C08 / .word byte_81787AC / .word 0xFF00FF
+    / byte_8157504::'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists this label in a sliding window with its neighbours, and dword_81B9B98 references
+    it right after a 0x800001 marker, which suggests it is one record in a sprite list.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81574F8|spriteSheetHeaderEntry_81574F8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9B98; line 1
+    is the definition'
+open_questions:
+- The exact meaning of 0x3C08 and 0xFF00FF, and whether byte_81787AC is the graphics or a palette.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: byte_812C278
+address: '0x0812C278'
+kind: data
+status: probable
+summary: 'Proposed name: battleEStructSpawnTableA_812C278. Hardcoded spawn list of battle eStruct records,
+  one of two tables chosen by the spawn wrapper.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_spawnEStructsFromTablePair loads this address as the first of two table pointers (off_812D92C)
+    and jumps to the shared spawn loop, so it is one of the two eStruct spawn batches.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812C278|battleEStructSpawnTableA_812C278'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s; referenced from battle_spawnEStructsFromTablePair,
+    t4_restoreBgTilemapAfterBattle; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes 0x1D, 0x06, 0x00, 0x00 followed by 0xFF terminator filler fit the 0xFF-terminated
+    (id, slot, param) layout described in the wrapper's comment.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -n -A8 -E '^(byte_812C278|battleEStructSpawnTableA_812C278)::' bn6f/data/dat33.s
+  result: 'definition and first lines: byte_812C278:: / .byte 0x1D, 0x6, 0x0, 0x0, 0xFF, 0xFF, 0xFF, 0xFF
+    / byte_812C280:: / .byte 0x1E, 0x6, 0x0, 0x0, 0xFF, 0xFF, 0xFF, 0xFF / byte_812C288::'
+open_questions:
+- What the 0x1D entry represents in game terms, and which battle effect it spawns.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

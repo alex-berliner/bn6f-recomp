@@ -1,0 +1,37 @@
+name: dword_86F2E00
+address: '0x086F2E00'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleAnimTransferBlockA_86F2E00. Small 20-byte data block used as a graphics
+  transfer source and selected by the battle animation mode table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: In sprite_queueGfxBatchAndDispatch it is passed as a source address next to a 0x20 size and
+    a fixed destination, so it is copied into a working buffer as part of a batch of four transfers.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F2E00|battleAnimTransferBlockA_86F2E00'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s; referenced from battle_shouldUseSimpleAnimMode_801D814,
+    sprite_queueGfxBatchAndDispatch; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_shouldUseSimpleAnimMode_801D814 refers to it in the pointer table off_801D92C alongside
+    dword_86F2E20 and dword_86F2E40, so it is one of several per-mode blocks.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Five words with a leading 0x7FFF0000 (a common 15-bit colour value) and otherwise high-entropy
+    values, consistent with a small table or palette-like block.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(dword_86F2E00|battleAnimTransferBlockA_86F2E00)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86F2E00:: / .word 0x7FFF0000, 0x52985F7F, 0xD9093E, 0x39F05AF7,
+    0x5DA025 / dword_86F2E14:: / .word 0x1CE514A3, 0x7E6E39A8, 0x109D7334 / dword_86F2E20::'
+open_questions:
+- Whether the block is palette data, an animation parameter set, or something else, and what the mode
+  index selects.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

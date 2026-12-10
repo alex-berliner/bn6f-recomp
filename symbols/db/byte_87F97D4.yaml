@@ -1,0 +1,30 @@
+name: byte_87F97D4
+address: '0x087F97D4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: paletteAnimZeroFrame_87F97D4. A 32-byte block of zeros used as another blank
+  frame of the palette animation sequence, shown for 7 frames.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: resetPaletteScratch_802F2C8 references byte_87F97D4 several times in its gfx_anim_data_ptr sequences,
+    each with a delay of 7, mixed with the other blocks in the same run.
+  refs:
+  - bn6f/data/dat38_99.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F97D4|paletteAnimZeroFrame_87F97D4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_99.s; referenced from resetPaletteScratch_802F2C8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is 32 zero bytes, matching the other blank blocks in this run.
+  refs:
+  - bn6f/data/dat38_99.s
+  reproduce: grep -n -A8 -E '^(byte_87F97D4|paletteAnimZeroFrame_87F97D4)::' bn6f/data/dat38_99.s
+  result: 'definition and first lines: byte_87F97D4:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / byte_87F97F4:: / .byte
+    0x0, 0x0, 0x2, 0x0, 0x40, 0x0, 0x0, 0x8, 0x42, 0x0, 0x'
+open_questions:
+- Whether the zero frames are meaningful or only padding in the sequence.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

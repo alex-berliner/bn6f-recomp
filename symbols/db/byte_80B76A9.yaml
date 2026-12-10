@@ -1,0 +1,29 @@
+name: byte_80B76A9
+address: '0x080B76A8'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleEncounterEnemies_80B76A9. Enemy list of one Undernet 1 random encounter
+  setting, pointed to by a battle-settings entry.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B7214 references this block as a word pointer inside a 0x10-byte battle-settings entry
+    of the 0x95:0x00 random-encounter list.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B76A9|battleEncounterEnemies_80B76A9'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B7214; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 0x11 record run ending in 0xF0 matches the other per-entry blocks in this run.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B76A9|battleEncounterEnemies_80B76A9)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B76A9:: / .byte 0x0, 0x12, 0x0, 0x0, 0x11, 0x34, 0x6D, 0x0,
+    0x11, 0x15 / .byte 0x0, 0x11, 0x26, 0x71, 0x0, 0xF0 / byte_80B76BA:: / .byte 0x0, 0x12, 0x0, 0x0,
+    0x11, 0x24, 0x6D, 0x0, 0x11, 0x35'
+open_questions:
+- Exact record layout and meaning of the bytes.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

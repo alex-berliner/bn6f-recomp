@@ -1,0 +1,30 @@
+name: byte_8093E2B
+address: '0x08093E2A'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutsceneReturnToOverworldScript_8093E2B. Scene end routine with the same structure
+  as the other overworld return scripts: fade, reset NPCs and player position, set event flag EVENT_E13.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_8093E6C sets chatbox flags and jumps here, and cutscenescript_8093E74 fades out, waits
+    and then jumps here.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8093E2B|cutsceneReturnToOverworldScript_8093E2B'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_8093E74, dword_8093E6C;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body is nearly identical to the other exit routine, with gamestate byte 0x06 0x62, a different
+    player position and EVENT_E13, so it is a sibling return routine for a different scene.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -A8 -E '^(byte_8093E2B|cutsceneReturnToOverworldScript_8093E2B)::' bn6f/data/dat26.s
+  result: 'definition and first lines: byte_8093E2B:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
+open_questions:
+- Which scene uses this exit and what the gamestate byte 0x62 controls.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

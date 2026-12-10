@@ -1,0 +1,30 @@
+name: byte_815703C
+address: '0x0815703C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: soundScriptEntry_815703C. Short 12-byte sound script entry, one of several in
+  a table of sound script pointers.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists byte_815703C in a run of pointers to similar blocks, and dword_81B8BD4 stores
+    it as the pointer after a 0x800001 header word.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815703C|soundScriptEntry_815703C' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8BD4; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes repeat the 0x9, 0x3C prefix seen in neighbouring blocks, with a 0xF terminator, which
+    suggests the same command format.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_815703C|soundScriptEntry_815703C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815703C:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8157048:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8157054::'
+open_questions:
+- The meaning of the 0x800001 header and the individual command fields is not known from the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

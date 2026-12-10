@@ -1,0 +1,29 @@
+name: dword_812DCF8
+address: '0x0812DCF8'
+kind: data
+status: hypothesis
+summary: 'Proposed name: lookupNotFoundSentinel_812DCF8. Word value 0xFFFFFFFF that a lookup result is
+  compared against to detect a miss.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The label holds a single word 0xFFFFFFFF, the same sentinel pattern as dword_812D1F8.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -A8 -E '^(dword_812DCF8|lookupNotFoundSentinel_812DCF8)::' bn6f/data/dat34.s
+  result: 'definition and first lines: dword_812DCF8:: / .word 0xFFFFFFFF / // symdb: Proposed name: unsetIdSentinelPair_812DCFC.
+    Two ha / // symdb: hypothesis; evidence and how to reproduce it: reco / byte_812DCFC::'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: In loc_812DB72 and loc_812DC20, the return value of sub_81323B0 is compared with this word,
+    and equal values branch away.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812DCF8|lookupNotFoundSentinel_812DCF8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s; referenced from loc_812DB72, loc_812DC20; line 1 is
+    the definition'
+open_questions:
+- Whether the miss case here matches the one in the other dat33 routines.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

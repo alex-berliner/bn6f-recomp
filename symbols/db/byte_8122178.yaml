@@ -1,0 +1,30 @@
+name: byte_8122178
+address: '0x08122178'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTimedEntry_8122178. A timed event record with a value of 300 in its second
+  word, followed by a small table of fields and a -1 end marker.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Listed in off_81220FC as the fourth entry, between byte_8122164 and byte_8122194, so it is part
+    of the same run of records.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122178|battleTimedEntry_8122178' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_81220FC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 28-byte record holds 0x12C (300) in its second word, which is 50 above the previous record's
+    250, and ends with 0xFFFFFFFF.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -n -A8 -E '^(byte_8122178|battleTimedEntry_8122178)::' bn6f/data/dat32.s
+  result: 'definition and first lines: byte_8122178:: / .byte 0x0, 0x0, 0x0, 0x0, 0x2C, 0x1, 0x0, 0x0,
+    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0 / byte_8122194:: / .byte
+    0x0, 0x0, 0x0, 0x0, 0x5E, 0x1, 0x0, 0x0, 0x4, 0x0, 0x0'
+open_questions:
+- The meaning of the value 300 and the other fields is not shown by the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

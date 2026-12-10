@@ -1,0 +1,32 @@
+name: byte_86F1D00
+address: '0x086F1D00'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleEffectTileSetA_86F1D00. Packed 4bpp pixel data for a small battle effect
+  tile set, one of several blocks chosen through a pointer table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Listed as one of five consecutive pointers in the table at dword_801F2A0, and the same five-pointer
+    group appears in dword_801F3CC, so it is selected as a block of a set rather than used directly.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F1D00|battleEffectTileSetA_86F1D00'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F2A0,
+    dword_801F3CC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are nibble pairs (0x11, 0x66, 0xAA, 0xBB) with long runs of similar values, which
+    looks like 4bpp tile pixel rows.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(byte_86F1D00|battleEffectTileSetA_86F1D00)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: byte_86F1D00:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xAA, 0xAA, 0x / .byte 0xBB, 0xBB, 0xBB, 0x66, 0x66, 0x66, 0x66, 0x11, 0xE1,  / .byte 0x11, 0x11,
+    0x66, 0x66, 0x11, 0x6F, 0xBB, 0x16, 0x11,  / .byte 0x11, 0x66, 0x11, 0x11, 0x11, 0x6E, 0x11, 0x61,
+    0x66, '
+open_questions:
+- Which effect or screen uses this block, and what the neighbouring pointers in the group represent.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

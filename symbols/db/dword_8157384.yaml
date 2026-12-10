@@ -1,0 +1,30 @@
+name: dword_8157384
+address: '0x08157384'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleEffectGraphicsRef_8157384. three-word record pointing at effect graphics
+  data, with a 0x3C0B tag and a 0xF0000 value'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record holds a 0x3C0B tag, a pointer to byte_81581B8, and a 0xF0000 value, which looks like
+    a graphics reference with a mask.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_8157384|battleEffectGraphicsRef_8157384)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8157384:: / .word 0x3C0B / .word byte_81581B8 / .word 0xF0000
+    / dword_8157390::'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D includes it in a run of consecutive records, and dword_81B9610 uses it after a
+    0x800001 header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157384|battleEffectGraphicsRef_8157384'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9610; line 1
+    is the definition'
+open_questions:
+- The exact role of the 0xF0000 value and of the target byte_81581B8 is not confirmed by the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,32 @@
+name: byte_871A7B4
+address: '0x0871A7B4'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageGfx_871A7B4. Pixel graphics for one battle chip, used as the chip image
+  in the chip data table and shown with a palette chosen by that entry.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ChipDataArr_8021DA8 stores this label in the chip_image_ptr field, next to chipIconTiles_872BE14
+    as chip_icon_ptr and a chip_palette_ptr, so it is the chip's main image graphic.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_871A7B4|chipImageGfx_871A7B4' bn6f | grep
+    -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 1344-byte block holds byte pairs with values like 0xCC, 0x88 and 0xFE, consistent with packed
+    pixel data rather than code or a table of pointers.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_871A7B4|chipImageGfx_871A7B4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_871A7B4:: / .byte 0xCC, 0xCC, 0xDC, 0xDC, 0xCC, 0xCC, 0xCD,
+    0xCD, 0xCC / .byte 0xDC, 0xDC, 0xCD, 0xCC, 0xCC, 0xDD, 0xCC, 0xCD, 0xDC / .byte 0xDD, 0xCC, 0xDC,
+    0xDC, 0xDE, 0xCD, 0xCD, 0xCD, 0xED / .byte 0xED, 0xDC, 0xDC, 0xEE, 0xEE, 0xCD, 0xCC, 0xCC, 0xDC'
+open_questions:
+- The exact pixel dimensions and which chip ID this image belongs to are not shown in the context. Both
+  references reuse it with different palettes.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

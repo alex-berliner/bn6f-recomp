@@ -1,0 +1,30 @@
+name: byte_80A2168
+address: '0x080A2168'
+kind: data
+status: hypothesis
+summary: 'Proposed name: objectSpawnRecordB_80A2168. Small byte record, probably one object spawn entry
+  with position values.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record repeats the 0x01 0x20 opening and has position-like values (0x50 and 0x01CE), matching
+    the other spawn records in this run.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A2168|objectSpawnRecordB_80A2168)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A2168:: / .byte 0x1, 0x20, 0x50, 0x0, 0xCE, 0x1, 0x0, 0x0,
+    0x0, 0x0, 0 / byte_80A2174:: / .byte 0x1, 0x20, 0x50, 0xFF, 0x70, 0x1, 0x0, 0x0, 0x1, 0x20, / .byte
+    0xFF, 0x70, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_80A211C references this record in its second entry group, next to the other records of
+    the same shape.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2168|objectSpawnRecordB_80A2168' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A211C; line 1 is the definition'
+open_questions:
+- What the position values refer to and whether 0x20 is a shared header byte.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

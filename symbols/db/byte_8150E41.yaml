@@ -1,0 +1,31 @@
+name: byte_8150E41
+address: '0x08150E40'
+kind: data
+status: hypothesis
+summary: 'Proposed name: sineWaveOffsetTable_8150E41. Table of signed offsets that rise and fall in a
+  smooth wave, probably used to wobble a sprite or background over time.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes form a smooth signed curve (0x40, 0x3F, 0x40, 0x38 ... 0xDA, 0xC9, 0xBF, 0xB6, 0xB5,
+    0xC3, 0xDF), which suggests a periodic wave table rather than text.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8150E41|sineWaveOffsetTable_8150E41)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8150E41:: / .byte 0x5, 0x25, 0x40, 0x3F, 0x40, 0x38, 0x15,
+    0xF7, 0xE1 / .byte 0xE4, 0xF1, 0xF8, 0xFE, 0x0, 0x4, 0xA, 0x8, 0xFB / .byte 0xFC, 0x2, 0xF, 0x9, 0x6,
+    0xFF, 0x1, 0xE, 0x16 / .byte 0x4, 0xF9, 0x0, 0xD, 0x1D, 0x19, 0x8, 0x5, 0x2'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The label is listed next to byte_815002D and byte_8150D79 in a pointer table inside LibInfoText_aSramV113_0,
+    so the surrounding code does not explain its purpose.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8150E41|sineWaveOffsetTable_8150E41' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from LibInfoText_aSramV113_0; line 1 is the
+    definition'
+open_questions:
+- Which effect uses the wave, and whether the values are offsets or palette/scale steps.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

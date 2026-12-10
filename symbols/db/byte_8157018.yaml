@@ -1,0 +1,31 @@
+name: byte_8157018
+address: '0x08157018'
+kind: data
+status: hypothesis
+summary: 'Proposed name: soundScriptBlock_8157018. Sound data block of 36 bytes with a pointer to another
+  sound block, passed as a data source to the sound routine.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: SoundUnk9D_81B8BA8 takes byte_8157018 as a data word alongside byte_81B8B10 and byte_81B8B43,
+    so it is read as sound data by that routine.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157018|soundScriptBlock_8157018' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from SoundUnk9D_81B8BA8, byte_8155E8D; line
+    1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is a short run of 0x3C-led records ending in a pointer to byte_8158208 and a 0x400
+    value, which looks like a sound command list with a link to another structure.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8157018|soundScriptBlock_8157018)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157018:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x3, 0x0 / .byte 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x4, 0x0, 0x0, 0xB, 0x3C / .word byte_8158208
+    / .word 0x400'
+open_questions:
+- Exact command format and which sound or track this block drives are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

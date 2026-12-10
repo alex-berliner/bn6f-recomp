@@ -1,0 +1,31 @@
+name: byte_81576F0
+address: '0x081576F0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: objectSetupRecordShort_81576F0. A one-byte entry in the same pointer list as
+  the 12-byte setup records, seemingly a short variant of them.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The definition is a single byte (0xC), unlike its neighbours which are 12 bytes, so it is a
+    shorter entry in the same run.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81576F0|objectSetupRecordShort_81576F0)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81576F0:: / .byte 0xC / byte_81576F1:: / .byte 0x3C, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0 / byte_81576FC::'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D includes it in the consecutive pointer run, and dword_81BA53C uses it with the
+    same 0x800001 header pattern seen in the other descriptors.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81576F0|objectSetupRecordShort_81576F0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA53C; line 1
+    is the definition'
+open_questions:
+- Whether this one byte is a full record truncated by layout or an intentional short entry, and what the
+  value 0xC means.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

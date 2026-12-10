@@ -1,0 +1,29 @@
+name: byte_81933EF
+address: '0x081933EE'
+kind: data
+status: hypothesis
+summary: 'Proposed name: bgmTrackPatternD_81933EF. Reusable sound sequence pattern of a background music
+  track, called from within the track data.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Note and duration data in the same sequencer format. Its only reference is a 0xB3 call to its
+    own start, so it is a looped pattern.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81933EF|bgmTrackPatternD_81933EF)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81933EF:: / .byte 0x86, 0xBF, 0x14, 0x86, 0xD5, 0x3A, 0x5C,
+    0x86, 0x3A / .byte 0x28, 0x86, 0x3B, 0x5C, 0x86, 0x3B, 0x28, 0x86, 0x3C / .byte 0x5C, 0x86, 0x3C,
+    0x28, 0x86, 0x3B, 0x5C, 0x86, 0x3B / .byte 0x28, 0x86, 0x39, 0x5C, 0x86, 0x39, 0x28, 0x86, 0x37'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Uses of byte_81933EF in byte_81933EF.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81933EF|bgmTrackPatternD_81933EF' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81933EF; line 1 is the definition'
+open_questions:
+- Which track uses this pattern.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

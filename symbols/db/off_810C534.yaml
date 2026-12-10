@@ -1,0 +1,28 @@
+name: off_810C534
+address: '0x0810C534'
+kind: data
+status: hypothesis
+summary: 'Proposed name: attackHitElementTablePtr_810C534. Literal-pool pointer to the hit element handler
+  table used by sub_810C524.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_810C524 loads this word as a pointer, then indexes the table it points to with the hit element
+    byte at oAIAttackVars_HitElement.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810C534|attackHitElementTablePtr_810C534'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s; referenced from sub_810C524; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The label holds a single word, the address of off_810C538, so it is only an indirection.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -A8 -E '^(off_810C534|attackHitElementTablePtr_810C534)::' bn6f/data/dat31.s
+  result: 'definition and first lines: off_810C534:: / .word off_810C538 / off_810C538:: / .word sub_810C544+1
+    / .word sub_810C604+1'
+open_questions:
+- Whether this indirection is worth its own name, since it only points to off_810C538.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: byte_8157990
+address: '0x08157990'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spriteBlockRecordC_8157990. 12-byte descriptor record in the sequence of sprite
+  block records, sharing the 0x3C0C header pattern.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists this label between byte_8157978 and byte_815799C in one pointer run, and
+    dword_81BB084 uses it after a 0x800001 header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157990|spriteBlockRecordC_8157990' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB084; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 12 bytes match the 0x3C0C and 0x0F pattern of the other short records in this run.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8157990|spriteBlockRecordC_8157990)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157990:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_815799C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / .byte
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0'
+open_questions:
+- The exact field meanings and the purpose of the pointer run are not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

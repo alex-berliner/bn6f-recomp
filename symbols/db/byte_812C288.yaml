@@ -1,0 +1,21 @@
+name: byte_812C288
+address: '0x0812C288'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chipPackHeaderTilemapIds_812C288. Header tilemap entries for the chip pack screen:
+  a run of 28 sequential halfword tile ids with palette bits 0xC3.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_renderChipPackScreenTilemap loads this address as a source buffer next to the unk_202E080
+    target, and its description mentions a header section among the six it renders.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812C288|chipPackHeaderTilemapIds_812C288'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s; referenced from battle_renderChipPackScreenTilemap;
+    line 1 is the definition'
+open_questions:
+- Whether this strip is the header section or another fixed section, and where sub_812C2C0 fits in.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

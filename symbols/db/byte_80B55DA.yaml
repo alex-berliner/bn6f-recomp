@@ -1,0 +1,30 @@
+name: byte_80B55DA
+address: '0x080B55DA'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleAreaVariantBlock_80B55DA. 13-byte settings block for one battle area variant,
+  pointed to by an entry in the area table byte_80B4E64.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B4E64 holds a .word pointer to byte_80B55DA after each 11-byte record, so this block
+    is the data attached to one area entry.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B55DA|battleAreaVariantBlock_80B55DA'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B4E64; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block uses the same 0x22 header, 0x11 marker and 0xF0 terminator as the neighbouring area
+    blocks.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B55DA|battleAreaVariantBlock_80B55DA)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B55DA:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x2B, 0x0,
+    0x11, 0x16 / .byte 0x0, 0xF0 / byte_80B55E7:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x2B, 0x0,
+    0x11, 0x26'
+open_questions:
+- The field meanings and the area variant it serves are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

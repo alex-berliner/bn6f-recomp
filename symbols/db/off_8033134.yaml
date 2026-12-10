@@ -1,0 +1,31 @@
+name: off_8033134
+address: '0x08033134'
+kind: data
+status: probable
+summary: 'Proposed name: skyTownMapCallbacks_8033134. Per-map callback list for the Sky Town maps, one
+  group entry in the real-world map callback table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: realWorldMapCallbackTable places this label sixth, with the comment SKY_TOWN_NUM_MAPS, so it
+    is the Sky Town group.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8033134|skyTownMapCallbacks_8033134' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/SpritePointersList.s; referenced from realWorldMapCallbackTable;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Entries use the same three BG redraw pointers as the other groups. The label is about 48 bytes,
+    so about four maps.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -n -A8 -E '^(off_8033134|skyTownMapCallbacks_8033134)::' bn6f/data/SpritePointersList.s
+  result: 'definition and first lines: off_8033134:: // [[*const Fn; 3]; SKY_TOWN_NUM_MAPS] / // 0x00
+    / .word setBGTileIdsBlocks1And2_8030628+1 / .word redrawBGTileIdsWindowCellByCell_8030808+1 / .word
+    redrawBGTileMapWholeWindow_803086C+1'
+open_questions:
+- What the per-map callbacks do, and whether any Sky Town entry differs from the shared pattern.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

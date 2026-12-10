@@ -1,0 +1,30 @@
+name: byte_81A08D2
+address: '0x081A08D2'
+kind: data
+status: hypothesis
+summary: 'Proposed name: bgmTrackPatternF_81A08D2. Short music sequence fragment, likely a small pattern
+  or fill used inside a larger background track.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: At about 17 bytes it is a short run of note and control codes ending in 0xB4, which fits a small
+    sequence fragment.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81A08D2|bgmTrackPatternF_81A08D2)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81A08D2:: / .byte 0x8C, 0xD5, 0x2C, 0x78, 0x8C, 0xE7, 0x98,
+    0xDB, 0x2D / .byte 0x8C, 0x2C, 0x8C, 0x38, 0x8C, 0x37, 0x8C, 0xB4 / byte_81A08E3:: / .byte 0xDB, 0x36,
+    0x78, 0x8C, 0xD5, 0x2C, 0x8C, 0xE7, 0x98'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both references are 0xB3 pattern calls with a .word pointer to byte_81A08D2, made from the neighbouring
+    block byte_81A08E3. The fragment is reused by that track.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A08D2|bgmTrackPatternF_81A08D2' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81A08E3; line 1 is the definition'
+open_questions:
+- The song that uses this fragment and its exact musical role are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

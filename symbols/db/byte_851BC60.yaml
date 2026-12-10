@@ -1,0 +1,22 @@
+name: byte_851BC60
+address: '0x0851BC60'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cyberAcademyMapTilesetTwo_851BC60. Second tileset (tile graphics) used by a Cyber
+  Academy map background.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Used as tileset_ptr in two map_bg_descriptor_struct entries of off_8032A74. Those entries pair
+    it with byte_851D8D4 or byte_851EC08 and with byte_851DA78, not with the first Cyber Academy tileset.
+  refs:
+  - bn6f/data/dat38_59.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_851BC60|cyberAcademyMapTilesetTwo_851BC60'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from off_8032A74;
+    line 1 is the definition'
+open_questions:
+- Whether this tileset is for the same map area or a different room or state. The context does not show
+  which.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

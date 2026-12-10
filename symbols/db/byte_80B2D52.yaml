@@ -1,0 +1,29 @@
+name: byte_80B2D52
+address: '0x080B2D52'
+kind: data
+status: hypothesis
+summary: 'Proposed name: mapEventScriptBlockD_80B2D52. Short script block referenced from the second table,
+  likely another game event step.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B2AE0 holds a .word pointer to this block, between fixed records shared with the other
+    blocks in this group.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B2D52|mapEventScriptBlockD_80B2D52'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B2AE0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: A short 0x11 command list ending in 0xF0, the same layout as the neighbouring blocks.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B2D52|mapEventScriptBlockD_80B2D52)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B2D52:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x8B, 0x0,
+    0x11, 0x25 / .byte 0x0, 0xF0 / byte_80B2D5F:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x35, 0x67, 0x0,
+    0x11, 0x26'
+open_questions:
+- What the trailing 0x61 byte does and what this step does in the game.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

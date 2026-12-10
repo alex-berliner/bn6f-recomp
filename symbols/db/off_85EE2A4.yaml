@@ -1,0 +1,30 @@
+name: off_85EE2A4
+address: '0x085EE2A4'
+kind: data
+status: probable
+summary: 'Proposed name: mapBGPalette_85EE2A4. Palette data for a map background, referenced as the palette
+  pointer in a map background descriptor table alongside the shared tileset and tilemap.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both uses are map_bg_descriptor_struct entries in off_8032EDC, where this label is the palette_ptr
+    next to the shared tileset and a tilemap.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_85EE2A4|mapBGPalette_85EE2A4' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_8032EDC;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is a 0x200 size word followed by 16-bit BGR555 color values, which matches a palette.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(off_85EE2A4|mapBGPalette_85EE2A4)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: off_85EE2A4:: / .word 0x200 / .word 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0 / .word 0x7D7B0000, 0x60F370D8, 0x307148F3, 0x6796282E, 0x56D2 / .word 0x41B0462E, 0x3EC02D0A,
+    0x37F5340, 0x7E3F0000, 0x71987'
+open_questions:
+- Which map or maps use this palette set, and whether the 0x200 leading word is a byte size.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

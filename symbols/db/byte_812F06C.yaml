@@ -1,0 +1,31 @@
+name: byte_812F06C
+address: '0x0812F06C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleFolderPanelTileIds_812F06C. Run of 20 consecutive tile indices (0xC390
+  to 0xC3A3) copied into VRAM for the chip folder panel.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_drawFolderScreen passes this address as a source pointer together with destination 0x6007200
+    and a count of 5 when it renders the folder panel into background tile block 2.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812F06C|battleFolderPanelTileIds_812F06C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s; referenced from battle_drawFolderScreen;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 40 bytes are 20 little-endian halfwords counting up from 0xC390 to 0xC3A3, which looks like
+    a sequence of tile or graphic indices.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -n -A8 -E '^(byte_812F06C|battleFolderPanelTileIds_812F06C)::' bn6f/data/dat35.s
+  result: 'definition and first lines: byte_812F06C:: / .byte 0x90, 0xC3, 0x91, 0xC3, 0x92, 0xC3, 0x93,
+    0xC3, 0x94 / .byte 0xC3, 0x95, 0xC3, 0x96, 0xC3, 0x97, 0xC3, 0x98, 0xC3 / .byte 0x99, 0xC3, 0x9A,
+    0xC3, 0x9B, 0xC3, 0x9C, 0xC3, 0x9D / .byte 0xC3, 0x9E, 0xC3, 0x9F, 0xC3, 0xA0, 0xC3, 0xA1, 0xC3'
+open_questions:
+- Whether these are tile indices, OAM ids or another index type is not fully shown here.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

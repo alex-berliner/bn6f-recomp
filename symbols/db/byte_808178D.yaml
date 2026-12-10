@@ -1,0 +1,30 @@
+name: byte_808178D
+address: '0x0808178C'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneSkipScriptStory2. Skip script for the story 2 Central Town arrival cutscene.
+  It sets chatbox flags and jumps back to the main cutscene script.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: CutsceneScriptStory2NewGameArriveCentralTown registers this label with cs_set_cutscene_skip_script
+    after a screen fade, the same way the story 0 skip is set up.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808178D|cutsceneSkipScriptStory2' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from CutsceneScriptStory2NewGameArriveCentralTown;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The label is cs_set_chatbox_flags followed by cs_jump to cutscenescript_808174F, the same shape
+    as the story 0 skip script.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_808178D|cutsceneSkipScriptStory2)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_808178D:: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=cutscenescript_808174F
+    /  / cutscenescript_8081795:'
+open_questions:
+- Which part of the story cutscenescript_808174F covers is not stated in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

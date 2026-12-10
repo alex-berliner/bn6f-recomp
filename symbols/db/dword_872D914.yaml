@@ -1,0 +1,39 @@
+name: dword_872D914
+address: '0x0872D914'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleObjectAltTiles_872D914. Small 128-byte block of 4bpp tile pixels, used
+  as the source for an alternate object tile transfer to VRAM and also referenced by the power attack
+  press AI.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: update_object_animation queues this label as the source of a transfer to VRAM_OBJ_TILE_ALT,
+    so it is object tile graphics for a battle object's animation state.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872D914|battleObjectAltTiles_872D914'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s; referenced from battle_ai_tickPwrAtkPresses_801CC94,
+    update_object_animation; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_ai_tickPwrAtkPresses_801CC94 loads the label as a source pointer for a transfer to 0x6017680,
+    so the same block is also used by the AI tick.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is made of solid 4bpp rows such as 0x11111111 and 0x22222222, consistent with small
+    tile graphics.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(dword_872D914|battleObjectAltTiles_872D914)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: dword_872D914:: / .word 0x11111111, 0x22222222, 0x22222222, 0x22222222,
+    0x2222 / .word 0x22222222, 0x22222222, 0x22222222, 0x111111, 0x112222 / .word 0x112222, 0x112222,
+    0x112222, 0x112222, 0x112222 / .word 0x112222, 0x22222222, 0x22222222, 0x22222222, 0x222222'
+open_questions:
+- The exact game-level role is unclear, and the blank 0x20-byte region mentioned in the AI tick may use
+  a different part of this block.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

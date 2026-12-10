@@ -1,0 +1,30 @@
+name: byte_80B3874
+address: '0x080B3874'
+kind: data
+status: hypothesis
+summary: 'Proposed name: owObjectCommandBlock_80B3874. Longer command block for an overworld object, with
+  one more 4-byte entry than its neighbours, closed by 0xF0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B36FC references this block in its object record list, so it is the data one record points
+    to.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B3874|owObjectCommandBlock_80B3874'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B36FC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block follows the same 0x22 prefix and 0x11 entry pattern, with an extra entry before the
+    0xF0 terminator.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B3874|owObjectCommandBlock_80B3874)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B3874:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x1, 0x0,
+    0x11, 0x15, / .byte 0x11, 0x36, 0x1, 0x0, 0xF0 / byte_80B3885:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11,
+    0x34, 0x25, 0x0, 0x11, 0x16'
+open_questions:
+- The reason for the extra entry and the meaning of the parameters are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

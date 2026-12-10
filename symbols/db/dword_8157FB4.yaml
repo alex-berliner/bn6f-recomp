@@ -1,0 +1,30 @@
+name: dword_8157FB4
+address: '0x08157FB4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleEffectSpriteDescriptor_8157FB4. 24-byte descriptor pointing at two graphics
+  blobs, with a magenta 0xFF00FF color key, used for a battle effect sprite.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8156625 uses this label as one of its entries, and dword_81BC908 follows a 0x800002 header
+    with this label as its first pointer, so it is a sprite-set record.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157FB4|battleEffectSpriteDescriptor_8157FB4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156625, dword_81BC908; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It contains two pointers to byte_818887C and byte_818934C plus the 0xFF00FF value, a transparency
+    color that usually marks graphics data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_8157FB4|battleEffectSpriteDescriptor_8157FB4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8157FB4:: / .word 0x3C00 / .word byte_818887C / .byte 0xFF,
+    0x0, 0xFF, 0x0, 0x0, 0x3C, 0x0, 0x0 / .word byte_818934C'
+open_questions:
+- Which effect or sprite set the two referenced graphics belong to.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

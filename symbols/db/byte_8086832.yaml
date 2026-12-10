@@ -1,0 +1,30 @@
+name: byte_8086832
+address: '0x08086832'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneRandomBattleStart_8086832. Closing cutscene steps that clear battle event
+  flags, start a random battle, restore player control, and end the cutscene for a map reload.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_808684C sets chatbox flags and then jumps to this label, so it is the shared tail of a
+    cutscene that ends in a battle.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8086832|cutsceneRandomBattleStart_8086832'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from dword_808684C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script calls cs_start_random_battle, clears EVENT_5ED, EVENT_5F2 and EVENT_1700, re-enables
+    player wall collision, unlocks the player, pauses, and calls cs_end_for_map_reload_maybe_8037c64.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8086832|cutsceneRandomBattleStart_8086832)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8086832:: / cs_disable_cutscene_skip_script / cs_clear_event_flag
+    byte1=0xFF event16_2=EVENT_5ED / cs_clear_event_flag byte1=0xFF event16_2=EVENT_5F2 / cs_clear_event_flag
+    byte1=0xFF event16_2=EVENT_1700'
+open_questions:
+- Which encounters use this tail is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

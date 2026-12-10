@@ -1,0 +1,32 @@
+name: dword_87333B4
+address: '0x087333B4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chipPreviewImageTilesB_87333B4. Second image tile set for the chip and soul preview,
+  with one 32-byte tile per entry for the 42-slot chip pool.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: setup_chip_soul_visual and setupChipListVisual_802BF6C load this address as image_src in the
+    branch that uses dword_87338F4 as the palette.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87333B4|chipPreviewImageTilesB_87333B4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s; referenced from setupChipListVisual_802BF6C,
+    setup_chip_soul_visual; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: 1344 bytes is 42 entries of 32 bytes. The data is 4bpp pixel data, such as 0x88878777 and 0xB8888877,
+    similar in layout to chipPreviewImageTilesA.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(dword_87333B4|chipPreviewImageTilesB_87333B4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: dword_87333B4:: / .word 0x88878777, 0xB8888877, 0xB8B88887, 0xBBBB8887,
+    0xBCCB / .word 0xDCCBB888, 0xEDDCB888, 0xEDDBB888, 0xBB666688, 0xB666 / .word 0x6666B8BB, 0x666ABBAC,
+    0x46AAACCB, 0x14AACDAA, 0x219D / .word 0x21D9DFFE, 0xAEEEDAAB, 0x9EEECA6A, 0x9EEE66AA, 0xCFFC'
+open_questions:
+- How the selection between this set and the A set is made in the caller, and whether the tile content
+  is a distinct chip image or a soul image.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

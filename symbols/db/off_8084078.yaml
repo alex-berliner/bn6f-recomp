@@ -1,0 +1,21 @@
+name: off_8084078
+address: '0x08084078'
+kind: data
+status: probable
+summary: 'Proposed name: gfxAnimSourcePtrOne_8084078. Pointer to graphics animation data block, first
+  of two loaded by load_gfx_anim_8084068.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: load_gfx_anim_8084068 loads this pointer into r0 and calls LoadGFXAnim with it, then does the
+    same with off_808407C. The word points to byte_8140BAC.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8084078|gfxAnimSourcePtrOne_8084078' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from load_gfx_anim_8084068; line 1 is the
+    definition'
+open_questions:
+- What the animation data at byte_8140BAC contains and which screen or object uses it.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

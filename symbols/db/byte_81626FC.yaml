@@ -1,0 +1,30 @@
+name: byte_81626FC
+address: '0x081626FC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: gfxLoadBlob_81626FC. Large graphics data block loaded through two load records
+  with flags 0x3C08 and 0x3C00.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_8156F4C and dword_8157C84 each reference this label right after a 0x3C0x flag word and
+    before the 0xFF00FF mask, matching the load record layout.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81626FC|gfxLoadBlob_81626FC' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8156F4C, dword_8157C84; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 4916 bytes with a short zero header, consistent with packed graphics data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81626FC|gfxLoadBlob_81626FC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81626FC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0xF9, 0x17, 0x2, 0x10, 0x12, 0x29, 0xB, 0x34 / .byte 0x21, 0x22, 0x27,
+    0x24, 0xF, 0x14, 0xF4, 0x16, 0xE7, 0 / .byte 0xF7, 0xE8, 0x1F, 0x1D, 0x2D, 0x18, 0x19, 0x39, 0xD3, '
+open_questions:
+- The exact target and the meaning of the two flag values are not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

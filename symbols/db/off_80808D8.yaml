@@ -1,0 +1,32 @@
+name: off_80808D8
+address: '0x080808D8'
+kind: data
+status: probable
+summary: 'Proposed name: battleBgGfxAnimScriptSet_80808D8. GFX animation script for a battle background:
+  a 4bit tile copy into VRAM followed by a series of animation frame entries, loaded along with the background''s
+  BG anim data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_setupBackgroundAssets loads this label as the GFX animation script set for the current
+    battle background, alongside the BG anim data, and the same label appears in two background entries.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80808D8|battleBgGfxAnimScriptSet_80808D8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm21.s, bn6f/data/dat20.s; referenced from battle_setupBackgroundAssets;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script starts with a gfx_anim_4bit_tile_copy that copies tiles into VRAM and is followed
+    by repeated gfx_anim_data_ptr entries with a fixed delay.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^(off_80808D8|battleBgGfxAnimScriptSet_80808D8)::' bn6f/data/dat20.s
+  result: 'definition and first lines: off_80808D8:: / gfx_anim_4bit_tile_copy gfx_src=dword_8613DDC gfx_dest=unk_6
+    / gfx_anim_data_ptr ptr=byte_8080A68 delay=0x00000008 / gfx_anim_data_ptr ptr=byte_8080A68 delay=0x00000008
+    / gfx_anim_data_ptr ptr=byte_8080A68 delay=0x00000008'
+open_questions:
+- The exact background it belongs to is not identified from the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

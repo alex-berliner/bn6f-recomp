@@ -1,0 +1,27 @@
+name: applyElecOnBubbleMultipler_30074a2
+address: '0x030074A2'
+kind: function
+status: probable
+summary: Returns 1 when an electric attack hits a target that has the flag bit 0x80000000 set, otherwise
+  0. The caller uses this result to apply the multiplier.
+evidence:
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It reads ObjectFlags1 from the target (r6) and tests bit 0x80000000. If the bit is clear, it
+    returns 0 right away.
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: If the bit is set, it compares the attacker's PrimaryElement (r7) with ELEM_ELEC. It returns
+    1 only when the attacker's element is electric, and 0 otherwise.
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_processCollisionHit is the only listed caller. It runs the collision hit logic that accumulates
+    damage and element multipliers, so this function's 0 or 1 result feeds into that accumulation.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'applyElecOnBubbleMultipler_30074a2' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm38.s'
+open_questions:
+- The name suggests the flag means the target is on a bubble, but that meaning is not shown in this code.
+  The multiplier value itself is applied in the caller, which is not fully visible here.
+sources:
+- tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)

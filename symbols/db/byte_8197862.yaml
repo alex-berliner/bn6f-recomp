@@ -1,0 +1,40 @@
+name: byte_8197862
+address: '0x08197862'
+kind: data
+status: hypothesis
+summary: 'Proposed name: musicTrackSequenceTail_8197862. Continuation of the first music track, a looped
+  section that jumps back to itself.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Its only reference is a 0xB3 jump with a word pointing back to byte_8197862, so the data repeats
+    in a loop like other sequence sections.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8197862|musicTrackSequenceTail_8197862)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8197862:: / .byte 0xD5, 0x57, 0x64, 0x86, 0x57, 0x28, 0x85,
+    0xBF, 0x0 / .byte 0x87, 0xD2, 0x55, 0x64, 0x83, 0x55, 0x28, 0x83, 0x53 / .byte 0x64, 0x83, 0x53, 0x28,
+    0x83, 0x52, 0x64, 0x83, 0x52 / .byte 0x28, 0x82, 0xBF, 0x7F, 0x81, 0xD2, 0x4B, 0x64, 0x83'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It sits directly after byte_81976DC in the file and has the same note and control byte pattern,
+    so it is likely the rest of that track.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8197862|musicTrackSequenceTail_8197862)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8197862:: / .byte 0xD5, 0x57, 0x64, 0x86, 0x57, 0x28, 0x85,
+    0xBF, 0x0 / .byte 0x87, 0xD2, 0x55, 0x64, 0x83, 0x55, 0x28, 0x83, 0x53 / .byte 0x64, 0x83, 0x53, 0x28,
+    0x83, 0x52, 0x64, 0x83, 0x52 / .byte 0x28, 0x82, 0xBF, 0x7F, 0x81, 0xD2, 0x4B, 0x64, 0x83'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Uses of byte_8197862 in byte_8197862.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8197862|musicTrackSequenceTail_8197862'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8197862; line 1 is the definition'
+open_questions:
+- It is not referenced from any song header in the context, so the exact track it belongs to is inferred
+  only from its position.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

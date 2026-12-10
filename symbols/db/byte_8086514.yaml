@@ -1,0 +1,30 @@
+name: byte_8086514
+address: '0x08086514'
+kind: data
+status: hypothesis
+summary: 'Proposed name: beastBbsCutsceneSubScript_8086514. Follow-up cutscene block for the Giga Beast
+  BBS scene that runs a screen fade, sets event flags and jumps to a second sub-block.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8086460 contains a .word pointer to this address, so this block is reached from the BBS
+    scene script that precedes it.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8086514|beastBbsCutsceneSubScript_8086514'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from byte_8086460; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes hold cs_set_screen_fade, cs_pause and event opcodes, with a .word pointer to byte_8086538
+    inside the block.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8086514|beastBbsCutsceneSubScript_8086514)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8086514:: / .byte 0x2, 0xFF, 0x1E, 0x11, 0x1A, 0x3, 0xF8,
+    0x5 / .word byte_8086538 / .byte 0x2, 0xFF, 0x28, 0x54, 0x0, 0xDC, 0x64, 0x8, 0x8, 0x2, / .byte 0x1E,
+    0x2A, 0xFF, 0xEF, 0x5, 0x29, 0xFF, 0xEB, 0x5, 0x'
+open_questions:
+- The scene it belongs to and what the jump target byte_8086538 holds are not known from this context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: dword_87E7848
+address: '0x087E7848'
+kind: data
+status: hypothesis
+summary: 'Proposed name: reqBBSBoardAnimTiles_87E7848. Fourth of four consecutive 4bpp tile blocks for
+  the request board, copied to VRAM by reqBBS_vram_813E6D0, probably the last animation frame in the set.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: reqBBS_draw_813E224 lists this block last in its table, followed by off_813E2A8 and reqBBS_eRequestEntriesIDs.
+    reqBBS_vram_813E6D0 uploads it with the same parameters as the other blocks.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E7848|reqBBSBoardAnimTiles_87E7848'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_draw_813E224,
+    reqBBS_vram_813E6D0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is about 96 bytes of 4bpp pixel data, a little shorter than the others, and follows
+    the same structure as the sibling blocks.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -n -A8 -E '^(dword_87E7848|reqBBSBoardAnimTiles_87E7848)::' bn6f/data/dat38_92.s
+  result: 'definition and first lines: dword_87E7848:: / .word 0x4B9E0000, 0x39DA3113, 0x3D7824D4, 0x10DF3515,
+    0x3D89 / .word 0x5DA03BDF, 0x3E71284, 0x7BFE3BF2, 0x4B9E0000, 0x31B92 / .word 0x395724D4, 0x10DF3114,
+    0x3D89739C, 0x5DA03BDF, 0x3E71 / .word 0x7BFE3BF2, 0x4B9E0000, 0x3E1824CF, 0x395724D4, 0x10DF'
+open_questions:
+- Whether the shorter size matters, and what the fourth frame depicts.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

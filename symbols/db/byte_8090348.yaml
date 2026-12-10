@@ -1,0 +1,30 @@
+name: byte_8090348
+address: '0x08090348'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutsceneCameraScrollA_8090348. Camera script that scrolls the view within a cutscene,
+  then signals completion through a variable that the cutscene waits on.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_8090368 sets var 0x08 to 1, runs this camera script, waits for the camera script,
+    then waits for var 0x08 to equal 2. This is a sequenced camera move.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8090348|cutsceneCameraScrollA_8090348'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_8090368; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script is a single ccs_simple_scroll with fixed speed and target values followed by ccs_end,
+    so it is one scroll step.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -n -A8 -E '^(byte_8090348|cutsceneCameraScrollA_8090348)::' bn6f/data/dat25.s
+  result: 'definition and first lines: byte_8090348:: / ccs_simple_scroll hword1=0x0020 hword3=0x0040
+    hword5=0x0040  / ccs_end /  / byte_8090352::'
+open_questions:
+- The direction and destination of the scroll, and why it is paired with byte_8090352.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

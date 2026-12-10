@@ -1,0 +1,30 @@
+name: byte_80B02E5
+address: '0x080B02E4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsLayoutData_80B02E5. Setup block referenced by a battle settings
+  entry, with 0xF0 terminator.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Used once as a .word pointer from battleSettingsList0 at line 256, in the same table as the
+    neighbouring blocks.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B02E5|battleSettingsLayoutData_80B02E5'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Shows the same 0x22 header, 0x11 records and 0xF0 end byte as the rest of the group.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B02E5|battleSettingsLayoutData_80B02E5)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B02E5:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x8, 0x0,
+    0x11, 0x25, / .byte 0xF0 / byte_80B02F2:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x74, 0x0, 0x11,
+    0x26'
+open_questions:
+- Field meanings are not established by the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

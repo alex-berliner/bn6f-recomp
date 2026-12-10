@@ -1,0 +1,30 @@
+name: byte_86BF9C0
+address: '0x086BF9C0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chatboxBorderAnimFrame_86BF9C0. Chatbox border animation frame data, a variant
+  with long runs of E6 and ED/FA values, used in the same rotating animation cycle.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_8043A5C references this block in the same rotating list of frames, and it appears in
+    both lists with the other frame blocks.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86BF9C0|chatboxBorderAnimFrame_86BF9C0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_60.s; referenced from chatbox_8043A5C;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is dominated by E6 and ED/FA values, a different tile pattern from the other frames.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86BF9C0|chatboxBorderAnimFrame_86BF9C0)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86BF9C0:: / .byte 0xEB, 0xF2, 0xE6, 0xF2, 0xE6, 0xF2, 0xE6,
+    0xF2, 0xE6 / .byte 0xF2, 0xE6, 0xF2, 0xE6, 0xF2, 0xE6, 0xF2, 0xE6, 0xF2 / .byte 0xE6, 0xF2, 0xE6,
+    0xF2, 0xE6, 0xF2, 0xE6, 0xF2, 0xE6 / .byte 0xF2, 0xE6, 0xF2, 0xE6, 0xF2, 0xE6, 0xF2, 0xE6, 0xF2'
+open_questions:
+- Exact visual effect of the frame and whether it is the chatbox border or a cursor.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

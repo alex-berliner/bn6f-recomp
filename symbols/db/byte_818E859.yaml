@@ -1,0 +1,32 @@
+name: byte_818E859
+address: '0x0818E858'
+kind: data
+status: hypothesis
+summary: 'Proposed name: songTitleTrackShort_818E859. Short music track sequence used by the song title
+  screen, one of the track pointers it loads.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: SongTitleScreen_818EB20 lists this address in a word table of pointers next to other song blobs,
+    which suggests a set of music tracks for the title screen.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818E859|songTitleTrackShort_818E859' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from SongTitleScreen_818EB20; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes mix note-like values (0x40 to 0x4B range) with command-like bytes (0xB0 to 0xBF, 0xC0),
+    which fits a GBA sound driver track format.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_818E859|songTitleTrackShort_818E859)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_818E859:: / .byte 0xBC, 0x0, 0xBD, 0x19, 0x81, 0xBE, 0x4B,
+    0x81, 0xBF / .byte 0x64, 0x81, 0xC0, 0x40, 0xAF, 0x81 / byte_818E868:: / .byte 0x8C, 0xDB, 0x40, 0x70,
+    0x8C, 0x40, 0x28, 0x8C, 0x3E'
+open_questions:
+- Which track or channel this is, and whether the sound driver command set matches the usual GBA layout,
+  is not confirmed.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

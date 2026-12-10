@@ -1,0 +1,30 @@
+name: byte_8090B64
+address: '0x08090B64'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneSkipEndStateNpc_8090B64. End state for a skipped cutscene that sets event
+  37, spawns overworld NPCs and sets event C0F before placing the player.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8090BBE sets chatbox flags and jumps here, and byte_8090BC6 fades the screen and jumps
+    here.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8090B64|cutsceneSkipEndStateNpc_8090B64'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from byte_8090BBE, byte_8090BC6; line 1 is
+    the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body sets event 37, spawns overworld NPC objects from the map, sets event C0F and makes
+    the player visible at a fixed coordinate.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -n -A8 -E '^(byte_8090B64|cutsceneSkipEndStateNpc_8090B64)::' bn6f/data/dat25.s
+  result: 'definition and first lines: byte_8090B64:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
+open_questions:
+- The cutscene this end state belongs to is not named in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

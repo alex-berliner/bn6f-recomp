@@ -1,0 +1,30 @@
+name: dword_8157F30
+address: '0x08157F30'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spriteAnimPointerRecordThree_8157F30. Third three-word pointer record in the
+  0x7F table, with the 0x3C00 value, a pointer to another data block, and the 0xFF00FF mask.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_81565F5 lists dword_8157F30 as the third pointer in its record. dword_81BC694 uses it as
+    the first entry after a 0x800002 header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157F30|spriteAnimPointerRecordThree_8157F30'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565F5, dword_81BC694; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record is identical in layout to dword_8157EDC and dword_8157F0C, with a different target
+    block (byte_816CD6C).
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_8157F30|spriteAnimPointerRecordThree_8157F30)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8157F30:: / .word 0x3C00 / .word byte_816CD6C / .word 0xFF00FF
+    / byte_8157F3C::'
+open_questions:
+- What byte_816CD6C contains and how it differs from the other pointer targets.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

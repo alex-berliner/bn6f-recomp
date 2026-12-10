@@ -1,0 +1,30 @@
+name: dword_815706C
+address: '0x0815706C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: soundScriptParamWords_815706C. Three-word parameter record for a sound script,
+  holding a 0x3C08 value, a pointer to data at byte_816788C, and a 0xFF00FF mask.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists dword_815706C in the sound script pointer run, and dword_81B8C40 uses it
+    after a 0x800001 header word.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_815706C|soundScriptParamWords_815706C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8C40; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The three words are a 0x3C08 value, a pointer to byte_816788C, and 0xFF00FF, which looks like
+    a parameter block rather than a command list.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_815706C|soundScriptParamWords_815706C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_815706C:: / .word 0x3C08 / .word byte_816788C / .word 0xFF00FF
+    / dword_8157078::'
+open_questions:
+- What the 0x3C08 value and the 0xFF00FF mask select is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

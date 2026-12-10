@@ -1,0 +1,33 @@
+name: byte_8081963
+address: '0x08081962'
+kind: data
+status: hypothesis
+summary: 'Proposed name: tutJackInPlayerWalkScript_8081963. Process script spawned during the tutorial
+  jack-in with the robo dog. It offsets the player animation, moves the player forward, then sets the
+  final animation and ends.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: CutsceneScriptStory4TutJackInRoboDog spawns this label with cs_spawn_cutscene_process and waits
+    for it with cs_wait_cutscene_process, so it runs as a separate timed process during the tutorial.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8081963|tutJackInPlayerWalkScript_8081963'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from CutsceneScriptStory4TutJackInRoboDog;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The label sets a player animation offset, moves the player in the facing direction by 0x28 units,
+    writes a new player animation select, and ends, which looks like a short walk-in motion.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8081963|tutJackInPlayerWalkScript_8081963)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8081963:: / cs_offset_ow_player_fixed_anim_select_8037dac
+    byte2=0xFF byt / cs_move_player_in_facing_direction byte1=0xFF byte2=0x28 sig / cs_write_ow_player_fixed_anim_select_8037dac
+    byte2=0xFF byte / cs_cutscene_end'
+open_questions:
+- Whether the walk is the jack-in approach or another movement in the tutorial is not confirmed by the
+  context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

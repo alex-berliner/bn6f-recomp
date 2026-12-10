@@ -1,0 +1,31 @@
+name: byte_86FEEB4
+address: '0x086FEEB4'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageTiles_86FEEB4. Pixel tile graphics for one chip''s battle image, shared
+  by two chip entries that differ only in icon and palette.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ChipDataArr_8021DA8 uses this label as chip_image_ptr in two entries, each with a separate chip_icon_ptr
+    and chip_palette_ptr.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86FEEB4|chipImageTiles_86FEEB4' bn6f |
+    grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 1344 bytes are packed nibble pixel data dominated by 0xFF, 0xDD and 0x55 values, consistent
+    with 4bpp tiles.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_86FEEB4|chipImageTiles_86FEEB4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_86FEEB4:: / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFE, 0xFF / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xEF, 0xFF, 0xFF / .byte 0xFF, 0xDE, 0xFF,
+    0xFF, 0xFF, 0xDE, 0xFE, 0xFF, 0xFF / .byte 0xDF, 0xEE, 0xFF, 0xFF, 0xEF, 0xFF, 0xFF, 0xEF, 0xEE'
+open_questions:
+- The owning chip and tile arrangement are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

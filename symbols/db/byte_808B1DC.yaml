@@ -1,0 +1,32 @@
+name: byte_808B1DC
+address: '0x0808B1DC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutsceneSkipFinishWithWarp_808B1DC. Skip finish script for a cutscene that ends
+  with a warp. It sets event flags 0x1703 and 0x171B, plays a pet effect and warps the player to a follow-up
+  script.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_808B21A sets chatbox flags and jumps here, and byte_808B222 fades the screen and also jumps
+    here. Both are skip paths for the same cutscene.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808B1DC|cutsceneSkipFinishWithWarp_808B1DC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat23.s; referenced from byte_808B21A, byte_808B222; line 1 is
+    the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script disables the skip script, fades the screen, sets flags 0x1703 and 0x171B, runs a
+    callback, restores the player sprite, makes the player visible, does a pet effect and then warps to
+    byte_808B23C.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^(byte_808B1DC|cutsceneSkipFinishWithWarp_808B1DC)::' bn6f/data/dat23.s
+  result: 'definition and first lines: byte_808B1DC:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_1703'
+open_questions:
+- The cutscene this belongs to and the destination of the warp are not clear from the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

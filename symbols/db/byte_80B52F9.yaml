@@ -1,0 +1,31 @@
+name: byte_80B52F9
+address: '0x080B52F8'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSpawnListCentralAreaA_80B52F9. Spawn list for a Central Area battle setting,
+  ended by a 0xF0 terminator.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleSettingsCentralArea_80B4B78 points to this label as the sub-list inside one of its battle
+    setting records.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B52F9|battleSpawnListCentralAreaA_80B52F9'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from battleSettingsCentralArea_80B4B78; line
+    1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are a short run of 0x11 entries with small IDs followed by 0xF0, matching the structure
+    of byte_80B5306 which holds the same entries in a different order.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B52F9|battleSpawnListCentralAreaA_80B52F9)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B52F9:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x1, 0x0,
+    0x11, 0x35, / .byte 0xF0 / byte_80B5306:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x35, 0x1, 0x0, 0x11,
+    0x16,'
+open_questions:
+- What the 0x11 entry fields mean and which stage uses this list.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

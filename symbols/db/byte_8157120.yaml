@@ -1,0 +1,31 @@
+name: byte_8157120
+address: '0x08157120'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSceneCommandRecordA_8157120. Twelve-byte command record from the scene
+  command table, starting with the 0x0C 0x3C pattern.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Listed as an entry in byte_8155E8D, and referenced by dword_81B8E68 right after a 0xA00001 header
+    word.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157120|battleSceneCommandRecordA_8157120'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8E68; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 12 bytes begin 0x0C, 0x3C, then mostly zeros with small values 0x1 and 0x2. This is the
+    same record shape as its neighbours.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8157120|battleSceneCommandRecordA_8157120)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157120:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x1, 0x2, 0x0 / byte_815712C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / .byte
+    0x0, 0x1D, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0'
+open_questions:
+- What the individual bytes mean and which subsystem reads the record.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

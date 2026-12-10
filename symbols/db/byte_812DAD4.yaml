@@ -1,0 +1,31 @@
+name: byte_812DAD4
+address: '0x0812DAD4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleEStructSpawnRecordA_812DAD4. First of two battle spawn records passed to
+  the E-struct table spawner.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_812EDE4 loads this address into r0 through off_812EDF4 and jumps into the shared path that
+    calls battle_spawnEStructRecordsFromTable_80465A0. It is paired with byte_812DADC through off_812EDF8.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812DAD4|battleEStructSpawnRecordA_812DAD4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s; referenced from sub_812EDE4; line
+    1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record is 0x1D, 0x06, 0x01, 0x00 with 0xFF padding, a different opcode than the submenu
+    records.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -A8 -E '^(byte_812DAD4|battleEStructSpawnRecordA_812DAD4)::' bn6f/data/dat34.s
+  result: 'definition and first lines: byte_812DAD4:: / .byte 0x1D, 0x6, 0x1, 0x0, 0xFF, 0xFF, 0xFF, 0xFF
+    / byte_812DADC:: / .byte 0x1E, 0x6, 0x0, 0x0, 0xFF, 0xFF, 0xFF, 0xFF / thumb_func_start sub_812DAE4'
+open_questions:
+- What the 0x1D value and the following fields mean, and what kind of battle object this spawns, are not
+  shown.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

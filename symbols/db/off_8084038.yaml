@@ -1,0 +1,29 @@
+name: off_8084038
+address: '0x08084038'
+kind: data
+status: probable
+summary: 'Proposed name: gfxAnimStageTableAddrA_8084038. Literal pool word holding the address of the
+  first GFX animation stage pointer table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both loc_8083FD0 and loc_808400C load this word, scale the stage index by 4, read a pointer
+    from the table it addresses, and pass it to LoadGFXAnim. The word itself is only a pointer to gfxAnimStagePtrsA_8084040.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8084038|gfxAnimStageTableAddrA_8084038'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from loc_8083FD0, loc_808400C; line 1 is
+    the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is a single .word whose value is the table label gfxAnimStagePtrsA_8084040.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(off_8084038|gfxAnimStageTableAddrA_8084038)::' bn6f/data/dat21.s
+  result: 'definition and first lines: off_8084038:: / .word gfxAnimStagePtrsA_8084040 / off_808403C::
+    / .word gfxAnimStagePtrsB_8084054 / '
+open_questions:
+- Whether the table is used only by these two stage loaders.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

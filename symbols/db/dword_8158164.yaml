@@ -1,0 +1,34 @@
+name: dword_8158164
+address: '0x08158164'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spriteFrameRecordC_8158164. Short record with a 0x3C00 word and a 0xEC byte,
+  one more entry in the same frame record sequence.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_815669D lists it as the first of a run of similar entries, sharing the 0x81, 0x15, 0x08
+    prefix used by its table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8158164|spriteFrameRecordC_8158164' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815669D, dword_81BCF48; line 1
+    is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81BCF48 uses it with a 0x800001 header word, like the other records in this family.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 0x3C00 word matches the leading word of dword_815814C, which points to a shared record layout.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_8158164|spriteFrameRecordC_8158164)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8158164:: / .word 0x3C00 / .byte 0xEC / byte_8158169:: /
+    .byte 0x1, 0x18, 0x8, 0xFF, 0x0, 0xFF, 0x0'
+open_questions:
+- What the 0xEC byte selects.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

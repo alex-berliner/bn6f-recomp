@@ -1,0 +1,29 @@
+name: dword_8193634
+address: '0x08193634'
+kind: data
+status: probable
+summary: 'Proposed name: bgmSongHeaderEntry_8193634. Song header for a background music piece, listing
+  its track pointers'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sound_MusicTable references this block as one of its music entries, at the 0x40 (0x08) slot,
+    with a 0x001F001F word after it.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8193634|bgmSongHeaderEntry_8193634' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block starts with a header word and then a list of pointers to music track blocks, which
+    matches the layout of a sound song header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_8193634|bgmSongHeaderEntry_8193634)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8193634:: / .word 0xA8140005 / .word dword_81568BC / .word
+    byte_81923B8 / .word byte_8192A06'
+open_questions:
+- Which song or game area uses this slot, and what the header word fields mean.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

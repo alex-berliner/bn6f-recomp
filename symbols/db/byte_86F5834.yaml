@@ -1,0 +1,37 @@
+name: byte_86F5834
+address: '0x086F5834'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTileRecordTable_86F5834. Table of 0x80-byte graphic records indexed by
+  a small id, with a permutation step applied before lookup.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: getIndexed80hRecordPtr_8028164 looks up an index in byte_802819C and returns table base plus
+    entry times 0x80, so the table is a flat array of 0x80-byte records.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F5834|battleTileRecordTable_86F5834'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s; referenced from getIndexed80hRecordPtr_8028164,
+    getPermutedRecord32_8028172; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: getPermutedRecord32_8028172 uses the same base address with a multiply by 0x80, so the table
+    is shared between two record accessors.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The table is 896 bytes, which is seven 0x80-byte records, and the rows are nibble-packed colour
+    values typical of 4bpp graphics.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_86F5834|battleTileRecordTable_86F5834)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_86F5834:: / .byte 0x0 / .byte 0x0, 0x0, 0x33, 0x0, 0x0, 0xC3,
+    0xCC, 0x0, 0x30, 0xC6, / .byte 0x0, 0x63, 0x46, 0xEE, 0x0, 0xCC, 0xE4, 0xEE, 0x30, 0x / .byte 0xEE,
+    0x30, 0x4C, 0xEE, 0xEE, 0x30, 0x4C, 0xEE, 0xFE, '
+open_questions:
+- What the records depict (tiles, sprites, or panel graphics) and what the index means in game terms.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

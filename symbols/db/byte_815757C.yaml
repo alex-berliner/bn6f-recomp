@@ -1,0 +1,30 @@
+name: byte_815757C
+address: '0x0815757C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spriteDescriptorSmallC_815757C. A 12-byte sprite descriptor record in the same
+  repeated table as the other descriptors.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists it in sequence with the neighbouring descriptor records, and dword_81B9F10
+    points to it after a 0x800001 header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815757C|spriteDescriptorSmallC_815757C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9F10; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes match the 12-byte pattern (0xC, 0x3C, small values, 0xF at the end) used by the other
+    small records.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_815757C|spriteDescriptorSmallC_815757C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815757C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / dword_8157588:: / .word 0x3C00 / .word byte_816CD6C'
+open_questions:
+- The specific game object it describes is not given in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

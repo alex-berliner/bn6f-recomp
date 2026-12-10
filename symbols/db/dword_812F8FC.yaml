@@ -1,0 +1,29 @@
+name: dword_812F8FC
+address: '0x0812F8FC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: unsetEntryMarkerFed8_812F8FC. Halfword sentinel 0xFED8 that marks an unset value
+  in a state record, the same pattern as the 0xFEDB marker but with a different value.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: loc_812F7E8 stores 0xFED8 into the record at offset 0xA, and loc_812F818 later compares that
+    field with the same constant and branches on mismatch, mirroring the 0xFEDB check in loc_812F6E2.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812F8FC|unsetEntryMarkerFed8_812F8FC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s; referenced from loc_812F7E8, loc_812F818; line 1 is
+    the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The word holds only 0xFED8, a non-numeric-looking marker value.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -n -A8 -E '^(dword_812F8FC|unsetEntryMarkerFed8_812F8FC)::' bn6f/data/dat35.s
+  result: 'definition and first lines: dword_812F8FC:: / .word 0xFED8 / dword_812F900:: / .word 0xFED9
+    / thumb_func_end sub_812F858'
+open_questions:
+- Why this path uses 0xFED8 instead of 0xFEDB is not shown in this context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: byte_8156DE4
+address: '0x08156DE4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: effectSpriteRecordsA_8156DE4. One 12-byte record block (one record) in an indexed
+  list of small sprite-effect records, probably used as a single-entry set.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists this block among five similar blocks by address. dword_81B84F0 wraps it with
+    the header word 0x800001, where the low byte matches the one-record count of this 12-byte block.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156DE4|effectSpriteRecordsA_8156DE4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B84F0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is 12 bytes starting with 0x09 and 0x3C, the same pattern as its neighbours, which
+    suggests a fixed-size record type.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8156DE4|effectSpriteRecordsA_8156DE4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8156DE4:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8156DF0:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x1, 0x2 / .byte
+    0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0'
+open_questions:
+- The game-level purpose of the record fields (0x09, 0x3C, 0x02) is not visible in this context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

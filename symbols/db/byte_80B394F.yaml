@@ -1,0 +1,30 @@
+name: byte_80B394F
+address: '0x080B394E'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTerminateEntryDataB_80B394F. Second small battle terminate entry data block,
+  referenced from byte_80B380C beside the first one.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B380C points to this block with a word, right after a record that uses the same header
+    bytes, so it is a sibling entry block.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B394F|battleTerminateEntryDataB_80B394F'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B380C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It has the same layout as byte_80B3942 with a few different values (0x21, 0x36), so the two
+    blocks are variants of one record type.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B394F|battleTerminateEntryDataB_80B394F)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B394F:: / .byte 0x0, 0x21, 0x0, 0x0, 0x11, 0x24, 0x85, 0x0,
+    0x11, 0x36 / .byte 0x0, 0xF0 / byte_80B395C:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x8B, 0x0,
+    0x11, 0x34'
+open_questions:
+- Exact meaning of the differing values and the case that selects this block.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

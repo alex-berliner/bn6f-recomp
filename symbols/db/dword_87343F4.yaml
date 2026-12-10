@@ -1,0 +1,31 @@
+name: dword_87343F4
+address: '0x087343F4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chipPreviewTileSetB_87343F4. Second preview image source, the alternate tile
+  set chosen for a different chip or soul preview case.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: setupChipListVisual_802BF6C loads it (off_802C03C) alongside dword_8734934 and sets it as image_src
+    in setup_chip_soul_visual, so it is one of the two image choices in the preview path.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87343F4|chipPreviewTileSetB_87343F4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s; referenced from setupChipListVisual_802BF6C,
+    setup_chip_soul_visual; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Same 1344 byte size as dword_8733914 and similar packed word layout, so it is probably a sibling
+    tile block.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(dword_87343F4|chipPreviewTileSetB_87343F4)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: dword_87343F4:: / .word 0xFFFFEEDB, 0xFFFFFDBA, 0xFFFFEBAB, 0xFFFEBBBD,
+    0xEEEB / .word 0xEDCCEEDB, 0xDEDDDEFF, 0xEDDEEFFF, 0xFFFEEECE, 0xFFFF / .word 0xEFFFEEFF, 0xEEEEEFFF,
+    0xDDEEEFFF, 0xDDEDEEEE, 0xCCDD / .word 0xCCCCCDDD, 0xDEEEEEFF, 0xDEEEEEEF, 0xDDEEEEEE, 0xCDDD'
+open_questions:
+- Whether this is a tile set or a palette, and which case selects it.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

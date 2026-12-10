@@ -1,0 +1,28 @@
+name: byte_80A0F94
+address: '0x080A0F94'
+kind: data
+status: hypothesis
+summary: 'Proposed name: internetMysteryObjectRecord_80A0F94. One 12-byte record in a mystery map entry
+  list, apparently a positioned object with a type flag.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_80A0F78 points to this block as its first sub-record.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0F94|internetMysteryObjectRecord_80A0F94'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A0F78; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes 01 20 7C 00 74 00 read as a flag, a type byte of 0x20, and two little-endian values
+    0x7C and 0x74 that could be coordinates.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A0F94|internetMysteryObjectRecord_80A0F94)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A0F94:: / .byte 0x1, 0x20, 0x7C, 0x0, 0x74, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0 / byte_80A0FA0:: / .byte 0x1, 0x20, 0x3C, 0x0, 0x72, 0xFF, 0x0, 0x0, 0x0, 0x0,  / byte_80A0FAC::'
+open_questions:
+- Whether the two 16-bit values are screen coordinates and what the 0x20 byte means.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

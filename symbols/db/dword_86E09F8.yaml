@@ -1,0 +1,31 @@
+name: dword_86E09F8
+address: '0x086E09F8'
+kind: data
+status: hypothesis
+summary: 'Proposed name: sceneCommonTileGfx_86E09F8. Shared tile data copied to VRAM as a base graphics
+  set when a scene loads.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: loadSceneGfx_80075CA queues a VRAM and palette transfer that takes this label as its source,
+    next to palette_3001960 and byte_3001690.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E09F8|sceneCommonTileGfx_86E09F8' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/data/dat38_85.s; referenced from loadSceneGfx_80075CA;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The start holds 4bpp tile pixel patterns and long runs of 0x11111111 and 0x1 fill words, which
+    suggests a generic tile set rather than one scene's art.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(dword_86E09F8|sceneCommonTileGfx_86E09F8)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86E09F8:: / .word 0x3E00000, 0x3E07C00, 0x1F7FE0, 0x3FF7C1F,
+    0x7BDE0000 / .word 0x3C07800, 0x1E7BC0, 0x3DE781E, 0x0, 0x0 / .word 0x0, 0x0, 0x0, 0x0, 0x0 / .word
+    0x0'
+open_questions:
+- Whether it is a blank or default tile set used by many scenes, and which tile indices it fills.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

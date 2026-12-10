@@ -1,0 +1,31 @@
+name: dword_812E25C
+address: '0x0812E25C'
+kind: data
+status: probable
+summary: 'Proposed name: unsetIdSentinelFedc_812E25C. Halfword sentinel 0xFEDC that marks an ID field
+  as unset. Code compares against it and stores it into the same kind of field.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The word holds 0xFEDC, a value far from any normal index, so it works as a marker value rather
+    than a count or address.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -A8 -E '^(dword_812E25C|unsetIdSentinelFedc_812E25C)::' bn6f/data/dat34.s
+  result: 'definition and first lines: dword_812E25C:: / .word 0xFEDC / dword_812E260:: / .word 0xFEDB
+    / thumb_func_end sub_812E08C'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: loc_812E046 loads the halfword at offset 0xa and branches away when it differs from this value.
+    loc_812E1D6 writes the same value into fields at offsets 0x26, 0x2a and 0x8/0xa, which is how an unset
+    slot would be initialised.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812E25C|unsetIdSentinelFedc_812E25C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s; referenced from loc_812E046, loc_812E1D6; line 1 is
+    the definition'
+open_questions:
+- Which ID the field at offset 0xa holds, and what the unset state means for the game object.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

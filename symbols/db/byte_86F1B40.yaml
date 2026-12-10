@@ -1,0 +1,33 @@
+name: byte_86F1B40
+address: '0x086F1B40'
+kind: data
+status: probable
+summary: 'Proposed name: programAdvanceFaceIconFrame_86F1B40. One 64-byte frame of the Program Advance
+  face icon animation sequence.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both dword_801F2A0 and dword_801F3CC list this label in a consecutive run of five frame pointers,
+    sliding one entry per line, so it is one step in an ordered frame sequence.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F1B40|programAdvanceFaceIconFrame_86F1B40'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F2A0,
+    dword_801F3CC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 64 bytes share the same border pattern of 0xAA/0xBB and 0x66 rows as its neighbours, with
+    small changes in the interior, which fits one animation frame of the same icon.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(byte_86F1B40|programAdvanceFaceIconFrame_86F1B40)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: byte_86F1B40:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0xAA, 0xAA, 0x / .byte 0xBB, 0xBB, 0xBB, 0x66, 0x66, 0x66, 0x66, 0x61, 0x11,  / .byte 0x61, 0x11,
+    0xE1, 0x66, 0x16, 0xF1, 0x66, 0xAB, 0x16,  / .byte 0x11, 0xBB, 0x6B, 0x11, 0x11, 0xBB, 0x66, 0x66,
+    0x16, '
+open_questions:
+- Which exact icon the sequence draws, and how the frame index is driven at runtime, is not visible in
+  this context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

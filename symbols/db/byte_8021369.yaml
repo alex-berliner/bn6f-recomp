@@ -1,0 +1,31 @@
+name: byte_8021369
+address: '0x08021368'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleBusterAttackValue_8021369. Single byte constant read alongside the buster
+  attack check in the battle object AI.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: aiAttackingBuster_8013396 loads the address of this byte through a literal pool and then reads
+    a field from the battle object, which points to a comparison value used when testing whether a buster
+    attack is active.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8021369|battleBusterAttackValue_8021369'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat01.s; referenced from aiAttackingBuster_8013396;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is a single byte with value 3, sitting in the middle of a data section near other
+    attack-power tables.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -n -A8 -E '^(byte_8021369|battleBusterAttackValue_8021369)::' bn6f/data/dat01.s
+  result: 'definition and first lines: byte_8021369:: / .byte 0x3 / byte_802136A:: / .byte 0xB / byte_802136B::'
+open_questions:
+- The context does not show how the value is compared, so its role could be a state id, a limit, or a
+  mask.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

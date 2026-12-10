@@ -1,0 +1,32 @@
+name: byte_8138944
+address: '0x08138944'
+kind: data
+status: hypothesis
+summary: 'Proposed name: screenFadeScriptPrimary_8138944. First of two screen fade step scripts that startFadeState
+  loads into the fade state object.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: startFadeState stores the address of byte_8138944 at [r5,#0x18] right after starting a screen
+    fade with SetScreenFade(0x80,0xFF), so it is the first of the two fade scripts it sets up.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8138944|screenFadeScriptPrimary_8138944'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat36.s; referenced from startFadeState; line
+    1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is a long run of short command records (0x18 0x4 groups with incrementing counters),
+    which looks like a timed step sequence rather than plain graphics data.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -n -A8 -E '^(byte_8138944|screenFadeScriptPrimary_8138944)::' bn6f/data/dat36.s
+  result: 'definition and first lines: byte_8138944:: / .byte 0x0 / .byte 0x68, 0xB, 0x18, 0x4, 0x1, 0x0,
+    0x6C, 0x7, 0x18, 0x4,  / .byte 0x8, 0x18, 0x4, 0x4, 0x0, 0x6B, 0xC, 0x18, 0x4, 0x4, 0 / .byte 0x18,
+    0x4, 0x1, 0x0, 0x1, 0x4, 0x18, 0x4, 0x1, 0x0, 0x'
+open_questions:
+- Which fade direction (fade in or fade out) this script drives, and what the individual command bytes
+  do.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

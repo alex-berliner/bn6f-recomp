@@ -1,0 +1,30 @@
+name: byte_8160680
+address: '0x08160680'
+kind: data
+status: hypothesis
+summary: 'Proposed name: gfxLoadSourceBlock_8160680. Larger encoded data block (about 135 bytes) used
+  as a source for a graphics load record.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_81C5543 holds byte_8160680 with pointers to byte_81C550C and byte_81C5543 and a 0x80 0x0
+    tail, the same load record pattern as the smaller chunks.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8160680|gfxLoadSourceBlock_8160680' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81C5543; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 135 bytes of unstructured values, larger than the neighbouring chunks, which suggests
+    a bigger payload.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8160680|gfxLoadSourceBlock_8160680)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8160680:: / .byte 0xC, 0xCA, 0xA, 0x14, 0x3C, 0x4E, 0xF, 0xF0,
+    0xF1 / .byte 0xF9, 0xCD, 0xD, 0xFA, 0x1C, 0x32, 0x44, 0x2, 0xD9 / .byte 0xB4, 0x82, 0xB5, 0xF6, 0x2F,
+    0x2D, 0x3F, 0x2B, 0x33 / .byte 0xFA, 0xE0, 0x4, 0x12, 0x16, 0x24, 0xF5, 0x0, 0xE3'
+open_questions:
+- Whether it is compressed graphics, tile data or a map, and its exact size.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

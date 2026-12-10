@@ -1,0 +1,32 @@
+name: byte_81A8D57
+address: '0x081A8D56'
+kind: data
+status: hypothesis
+summary: 'Proposed name: bgmSequenceTrackData_81A8D57. Music sequence data for one background track, made
+  of note, duration and control bytes, selected from a track pointer table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Listed as an entry in dword_81A929C, a table of pointers to sequence blocks, so it is one of
+    several selectable tracks.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A8D57|bgmSequenceTrackData_81A8D57'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81A929C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Begins with control bytes 0xBC, 0xBD, 0xBE, 0xBF, 0xC0 (setup-style values) and then repeats
+    note-like bytes (0x25, 0x29, 0x2A, 0x2E, 0x36) with durations (0x34, 0x3C, 0x48), a pattern typical
+    of a GBA sound driver sequence.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81A8D57|bgmSequenceTrackData_81A8D57)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81A8D57:: / .byte 0xBC, 0x0, 0xBD, 0x0, 0x82, 0xBE, 0x40,
+    0x81, 0xBF, 0x / .byte 0x81, 0xC0, 0x40, 0x88, 0xD2, 0x2A, 0x48, 0x8C, 0x2A,  / .byte 0x8C, 0xD5,
+    0x2E, 0x48, 0x8C, 0xD2, 0x2A, 0x86, 0x2A,  / .byte 0x86, 0x2A, 0x48, 0x8C, 0x2A, 0x3C, 0x8C, 0xD5,
+    0x2E, '
+open_questions:
+- Which song or scene uses this track, and what the individual control bytes do exactly.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

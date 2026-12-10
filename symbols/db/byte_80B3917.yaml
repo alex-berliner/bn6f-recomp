@@ -1,0 +1,28 @@
+name: byte_80B3917
+address: '0x080B3916'
+kind: data
+status: hypothesis
+summary: 'Proposed name: mapEventScriptList_80B3917. Short byte-coded event command list, likely a map
+  or cutscene script entry'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 13-byte block uses the 0x11 command pattern and ends with 0xF0 like the rest of this run.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B3917|mapEventScriptList_80B3917)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B3917:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x73, 0x0,
+    0x11, 0x25 / .byte 0x0, 0xF0 / byte_80B3924:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x73, 0x0,
+    0x11, 0x25'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B37C8 points to it from its table of script blocks.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B3917|mapEventScriptList_80B3917' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B37C8; line 1 is the definition'
+open_questions:
+- The exact command set and what the operands refer to.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

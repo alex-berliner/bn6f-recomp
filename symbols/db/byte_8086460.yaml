@@ -1,0 +1,31 @@
+name: byte_8086460
+address: '0x08086460'
+kind: data
+status: probable
+summary: 'Proposed name: beastBbsCutsceneScript_8086460. Entry cutscene script for the Giga Beast BBS
+  sequence, picked at start-screen time and launched through the beast cutscene table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: startScreen_runBeastCutscene_8086FD8 loads byte_8086460+8 as the script address for the beast
+    cutscene, and beast_cutscene_transition in asm22.c uses the same address as its script_addr.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8086460|beastBbsCutsceneScript_8086460'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm22.s, bn6f/data/dat21.s; referenced from beast_cutscene_transition,
+    startScreen_runBeastCutscene_8086FD8; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block sits right after beastBbsCutsceneScripts_8086340 and contains a pointer to that table,
+    so it is the script the BBS table selects from.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8086460|beastBbsCutsceneScript_8086460)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8086460:: / .byte 0x2A, 0xFF, 0xE4, 0x5, 0x2, 0xFF, 0x1E,
+    0x0, 0x29, 0xF / .byte 0xE4, 0x5, 0x4A, 0x2, 0xEC, 0xB5, 0x6, 0x8, 0x2, 0xFF / .byte 0x1E, 0x54, 0x0,
+    0x24, 0x63, 0x8, 0x8, 0x2, 0xFF, 0xA / .byte 0x35, 0x8, 0x1, 0x9, 0x8, 0x2, 0x54, 0x0, 0x2C, 0x63'
+open_questions:
+- Which of the BBS scripts is the start of this one and what the individual branches show on screen.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

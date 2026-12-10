@@ -1,0 +1,31 @@
+name: byte_80217A8
+address: '0x080217A8'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTileIndexTable_80217A8. Copy of a 60-byte tile index block that sub_802E284
+  selects from a five-entry pointer window, probably one frame of battle tile data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_802E284 lists this label in its five-pointer window with byte_8021730, byte_802176C, byte_80217E4,
+    byte_8021820 and byte_802185C, consistent with indexed selection.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80217A8|battleTileIndexTable_80217A8'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat01.s; referenced from sub_802E284; line
+    1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 60-byte content is the same paired-value pattern as the other copies in the window.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -n -A8 -E '^(byte_80217A8|battleTileIndexTable_80217A8)::' bn6f/data/dat01.s
+  result: 'definition and first lines: byte_80217A8:: / .byte 0x1, 0x0, 0x1, 0x0, 0x1, 0x2, 0x1, 0x2,
+    0x4, 0x34, 0x4 / .byte 0x6, 0x5, 0x6, 0x36, 0x2, 0x36, 0x2, 0x36, 0x16, 0x36, / .byte 0x47, 0x24,
+    0x47, 0x24, 0x48, 0x24, 0x48, 0x24, 0xAF,  / .byte 0x0, 0x9A, 0x0, 0x9A, 0x16, 0x9A, 0x16, 0xA3, 0x24,
+    0x'
+open_questions:
+- Which subsystem uses these values and what the paired bytes mean.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

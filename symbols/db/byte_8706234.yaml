@@ -1,0 +1,30 @@
+name: byte_8706234
+address: '0x08706234'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageTiles_8706234. Pixel graphics for one battle chip image, selected through
+  the chip_image_ptr field of the chip data table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: ChipDataArr_8021DA8 uses this block as chip_image_ptr in two entries (ChipDataArr.s lines 3162
+    and 3193), each with its own icon and palette pointers.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8706234|chipImageTiles_8706234' bn6f |
+    grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is about 1344 bytes of packed nibble pairs, consistent with tile pixel data.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8706234|chipImageTiles_8706234)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8706234:: / .byte 0xFB, 0xFF, 0xBB, 0xBA, 0xBA, 0xFF, 0xBF,
+    0xAB, 0xA9 / .byte 0xFB, 0xFF, 0xBB, 0x99, 0xBA, 0xFF, 0xBF, 0x99, 0xA9 / .byte 0xFB, 0xFF, 0x9A,
+    0x99, 0xBA, 0xFF, 0xAA, 0x99, 0xA9 / .byte 0xFB, 0xAA, 0x9A, 0x99, 0xBA, 0xAA, 0xBA, 0xFF, 0xBF'
+open_questions:
+- Which chip or chips use this image and where it is drawn. The dark_chip_id is 0xFF in both entries.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

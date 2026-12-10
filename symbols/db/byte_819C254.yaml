@@ -1,0 +1,30 @@
+name: byte_819C254
+address: '0x0819C254'
+kind: data
+status: hypothesis
+summary: 'Proposed name: musicTrackHeaderB_819C254. Track header that starts a music track. It sets up
+  voice, volume and pan, then continues into note data and ends with a loop command.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_819C360 lists byte_819C254 as one of its track entries, next to byte_819C0A3, so it is
+    a track start.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819C254|musicTrackHeaderB_819C254' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_819C360; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block opens with 0xBC, 0xBD, 0xBE and 0xBF setup commands like the other headers, and ends
+    with a 0xB3 call and loop bytes.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_819C254|musicTrackHeaderB_819C254)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_819C254:: / .byte 0xBC, 0x0, 0xBD, 0x31, 0x81, 0xBE, 0x4B,
+    0x81, 0xBF / .byte 0x7F, 0x81, 0xC0, 0x40, 0x89, 0x9F, 0x83, 0xBF, 0x7F / .byte 0x81, 0xD2, 0x3E,
+    0x50, 0x86, 0x37, 0x3C, 0x86, 0x3E / .byte 0x28, 0x86, 0x38, 0x3C, 0x85, 0xBF, 0x0, 0x81, 0xD2'
+open_questions:
+- Which track of the music set this is, and whether it is a battle or field track.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

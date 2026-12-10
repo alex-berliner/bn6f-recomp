@@ -1,0 +1,29 @@
+name: byte_80B33FF
+address: '0x080B33FE'
+kind: data
+status: hypothesis
+summary: 'Proposed name: menuTileWriteScript_80B33FF. Short scripted list of tile write commands, probably
+  for a menu or screen layout, picked from a table by pointer.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced by a .word pointer inside the table byte_80B2FE0 as one of its records.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B33FF|menuTileWriteScript_80B33FF' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B2FE0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Longer record of 0x11 command groups that also ends in 0xF0, so it is the same kind of script
+    with more steps.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B33FF|menuTileWriteScript_80B33FF)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B33FF:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x3, 0x0,
+    0x11, 0x15, / .byte 0x11, 0x35, 0x80, 0x0, 0xF0 / byte_80B3410:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11,
+    0x14, 0x9E, 0x0, 0x11, 0x25'
+open_questions:
+- The exact command meaning and which screen uses it are not visible in the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: byte_8192931
+address: '0x08192930'
+kind: data
+status: probable
+summary: 'Proposed name: bgmTrackSectionA_8192931. Music sequence section of about 213 bytes that is part
+  of a background music track, with jump commands into other sections.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its address is stored as a word in byte_8165998 right after a run of bytes, so byte_8165998
+    is a table of track or section pointers.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8192931|bgmTrackSectionA_8192931' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8165998; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are note and sequencer command pairs with 0xBF, 0xD2 and 0xB0 values, and it jumps
+    to byte_81923DC with a 0xB2 command. This matches music sequence data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8192931|bgmTrackSectionA_8192931)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8192931:: / .byte 0x64, 0x83, 0x3C, 0x34, 0x89, 0x46, 0x64,
+    0x83, 0x46 / .byte 0x34, 0x83, 0x43, 0x64, 0x83, 0x43, 0x34, 0x82, 0xBF / .byte 0x7F, 0x81, 0xD2,
+    0x3C, 0x64, 0x83, 0x3C, 0x34, 0x89 / .byte 0x46, 0x64, 0x83, 0x46, 0x34, 0x83, 0x43, 0x64, 0x83'
+open_questions:
+- The exact song and the role of byte_8165998 as a sound or track table.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

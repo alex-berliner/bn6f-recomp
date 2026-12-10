@@ -1,0 +1,32 @@
+name: byte_8158038
+address: '0x08158038'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spritePartAttrTable_8158038. Single 12-byte attribute record for a sprite part,
+  with leading 0x0C and 0x3C bytes and a 0x0F terminator.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8156645 uses byte_8158038 as its first pointer, ahead of dword_8158044 and dword_8158050.
+    dword_81BCB00 reads it as the data pointer after a 0x800001 header, which matches the part records
+    in the same group.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8158038|spritePartAttrTable_8158038' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156645, dword_81BCB00; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 12 bytes have the same layout as each record in byte_8158014 (leading 0x0C, 0x3C, and a
+    trailing 0x0F), so it belongs to the same attribute family.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8158038|spritePartAttrTable_8158038)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8158038:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / dword_8158044:: / .word 0x3C00 / .word byte_81776F8'
+open_questions:
+- Why this record differs from the first one in byte_8158014 (the 0x01 byte is absent) and what each byte
+  does.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

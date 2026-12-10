@@ -1,0 +1,30 @@
+name: off_86E968C
+address: '0x086E968C'
+kind: data
+status: probable
+summary: 'Proposed name: battleCounterDigitTiles_86E968C. Ten 8x8 4bpp digit tiles, one per digit 0 to
+  9, copied into VRAM to draw the battle counter number.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_queueDigitTileGfx multiplies the digit by 0x20 and adds this table, then queues one 32-byte
+    tile copy, so each digit has its own tile.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_86E968C|battleCounterDigitTiles_86E968C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s; referenced from battle_queueDigitTileGfx;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The table is 320 bytes, which is ten 32-byte tiles, matching the ten decimal digits.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(off_86E968C|battleCounterDigitTiles_86E968C)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: off_86E968C:: / .word 0x8888800 / .word 0x88777880, 0x87787780,
+    0x87787780, 0x87787780, 0x8778 / .word 0x88777880, 0x8888800, 0x8888800, 0x8777800, 0x8778800 / .word
+    0x8778800, 0x8778000, 0x8778000, 0x8778000, 0x8888000'
+open_questions:
+- Whether the counter is the only UI using these tiles.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

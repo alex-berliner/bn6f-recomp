@@ -1,0 +1,29 @@
+name: dword_812CA60
+address: '0x0812CA60'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleEmptyIdFedc_812CA60. Word constant 0xFEDC used as an empty or unset ID
+  marker when checking a slot.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The word is 0xFEDC, and loc_812C846 compares it against a halfword at offset 0xA of a struct.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -n -A8 -E '^(dword_812CA60|battleEmptyIdFedc_812CA60)::' bn6f/data/dat33.s
+  result: 'definition and first lines: dword_812CA60:: / .word 0xFEDC / dword_812CA64:: / .word 0xFEDB
+    / thumb_func_end sub_812C884'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: loc_812C9D8 stores the same constant into two struct fields, which suggests it is written as
+    a default or cleared value.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812CA60|battleEmptyIdFedc_812CA60' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s; referenced from loc_812C846, loc_812C9D8; line 1 is
+    the definition'
+open_questions:
+- The name of the struct and the exact meaning of the 0xA field are not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

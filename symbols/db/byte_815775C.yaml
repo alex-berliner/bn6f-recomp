@@ -1,0 +1,30 @@
+name: byte_815775C
+address: '0x0815775C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: frameTimedEntryData_815775C. Short 12-byte record with a 0xC prefix, a 0x3C value
+  and a 0xF end marker, another entry of the timed sequence list.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81BA698 uses this label as its data pointer with the 0x800001 header, following the same
+    node pattern. byte_8155E8D lists it between the neighbouring records.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815775C|frameTimedEntryData_815775C' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA698; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Its bytes match the 12-byte pattern of byte_8157738, with the 0xC, 0x3C prefix and 0xF, 0x0
+    terminator.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_815775C|frameTimedEntryData_815775C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815775C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / dword_8157768:: / .word 0x3C00 / .word byte_8166BB0'
+open_questions:
+- 'Same as the other short entries: the meaning of the fields is inferred only from layout.'
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: dword_8619474
+address: '0x08619474'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleBackgroundGfxAnimSet_8619474. Set of GFX animation frame entries for an
+  animated battle background, loaded alongside its header.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_setupBackgroundAssets and GraveyardImmortalArea_LoadBGAnim both load this label as the
+    GFX animation script set that goes with off_8619174 and a VRAM target.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8619474|battleBackgroundGfxAnimSet_8619474'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/GraveyardImmortalArea/loader.s;
+    referenced from GraveyardImmortalArea_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 444 bytes of 16-bit words with small repeating values, consistent with per-frame tile
+    or palette index data, though the context does not confirm the format.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(dword_8619474|battleBackgroundGfxAnimSet_8619474)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_8619474:: / .word 0x2020, 0xC, 0x0 / .word 0x80010, 0x7040800,
+    0x5040604, 0x4040004, 0x4020403 / .word 0x1380401, 0xF001B000, 0x1401B01F, 0x4001304, 0x411041 / .word
+    0xF0410, 0xD040E04, 0xB040C04, 0x40A040E, 0xF0276009'
+open_questions:
+- Whether the words are tile indices, palette indices or script opcodes, and how many frames the set holds.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

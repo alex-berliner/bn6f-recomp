@@ -1,0 +1,20 @@
+name: dword_812C7A4
+address: '0x0812C7A4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleEmptyIdSentinel_812C7A4. The halfword value 0xFEDC written into battle
+  struct id fields to mark them as unused or empty.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: loc_812C6C8 stores this value as a halfword into the struct at offset 0x2A and also into the
+    record at offset 0xA, which fits a clear or empty marker for an id-like field.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812C7A4|battleEmptyIdSentinel_812C7A4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s; referenced from loc_812C6C8; line 1 is the definition'
+open_questions:
+- Which id field this is and whether 0xFEDC is always used as an empty marker.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

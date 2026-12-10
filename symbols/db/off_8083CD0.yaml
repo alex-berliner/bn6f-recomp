@@ -1,0 +1,30 @@
+name: off_8083CD0
+address: '0x08083CD0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: scenarioStateBlockPtrAddr_8083CD0. Literal pool entry holding the address of
+  the scenario state block pointer. The caller loads it and then dereferences it to get the current state
+  block.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: 'sub_8083C6C loads r5 from off_8083CD0 and then loads [r5, #0] before testing EVENT_4E9, so
+    this entry is a pointer to the pointer to the state block.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8083CD0|scenarioStateBlockPtrAddr_8083CD0'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from sub_8083C6C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The entry is a single .word equal to scenarioStateBlockPtr_8083C38, which is the address of
+    the state block pointer, not the state block itself.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(off_8083CD0|scenarioStateBlockPtrAddr_8083CD0)::' bn6f/data/dat21.s
+  result: 'definition and first lines: off_8083CD0:: / .word scenarioStateBlockPtr_8083C38 /  / byte_8083CD4::
+    / .byte 0xEC, 0x4, 0xED, 0x4, 0xEE, 0x4, 0xEF, 0x4, 0xF0, 0x4,'
+open_questions:
+- Whether the state block is only used for story 7 on-touch BBS handling is not fully shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

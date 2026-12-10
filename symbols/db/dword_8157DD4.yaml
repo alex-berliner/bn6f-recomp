@@ -1,0 +1,29 @@
+name: dword_8157DD4
+address: '0x08157DD4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: uiLayoutRecord_8157DD4. A 12-byte record in the series: 0x3C00, a pointer to
+  byte_8184CC4 (same target as dword_8157DC8), and 0xFF00FF.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Listed in byte_815652D just before the .byte 0xE0 entry that ends the run of these records.
+    It is referenced from dword_81BC064, which has the same 0x800001 header form.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157DD4|uiLayoutRecord_8157DD4' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BC064; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Same layout as its neighbours, with a pointer to the same block as dword_8157DC8.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_8157DD4|uiLayoutRecord_8157DD4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8157DD4:: / .word 0x3C00 / .word byte_8184CC4 / .word 0xFF00FF
+    / byte_8157DE0::'
+open_questions:
+- Why two records point to byte_8184CC4 and what the 0x3C00 value controls.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: byte_80B8089
+address: '0x080B8088'
+kind: data
+status: hypothesis
+summary: 'Proposed name: objectScriptStream_80B8089. Short command stream for a map object, read through
+  a pointer in the table at byte_80B7B14.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Matches the same command layout, ending in 0xF0, as the neighbouring records at byte_80B8067
+    and byte_80B8078.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B8089|objectScriptStream_80B8089)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B8089:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x63, 0x0,
+    0x11, 0x15 / .byte 0x0, 0x11, 0x36, 0xAB, 0x0, 0xF0 / byte_80B809A:: / .byte 0x0, 0x22, 0x0, 0x0,
+    0x11, 0x25, 0x6E, 0x1, 0xF0'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its .word reference in byte_80B7B14 is followed by a different record (0x00, 0xFF, 0x16 ...),
+    which suggests the table mixes stream pointers with other entry types.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B8089|objectScriptStream_80B8089' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B7B14; line 1 is the definition'
+open_questions:
+- Why the table switches to a different entry format right after this record is not explained by the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

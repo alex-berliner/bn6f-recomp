@@ -1,0 +1,31 @@
+name: byte_80A3824
+address: '0x080A3824'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spriteScriptVariantC_80A3824. Third script block in the same table, with a different
+  value set (0x0C, 0xC9, 0x8B) from the first two, probably a sprite or effect script.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80A3430 references this block in the same run as byte_80A37E0 and byte_80A3868, so it is
+    part of one table of script entries.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A3824|spriteScriptVariantC_80A3824'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from byte_80A3430; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It has the same 68-byte record layout as the other blocks, with different values in the 0x9/0xC
+    and 0x11/0x8B positions, which suggests a second variant.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A3824|spriteScriptVariantC_80A3824)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A3824:: / .byte 0x1, 0x20, 0xFF, 0x9, 0xC, 0x1, 0x0, 0x0,
+    0x1, 0x20, 0 / .byte 0xC9, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x11, 0x8B, 0x0, / .byte 0x5, 0x20, 0xFF,
+    0xFF, 0xA, 0x0, 0x0, 0x0, 0x1, 0x20,  / .byte 0xC, 0x1, 0x0, 0x0, 0x1, 0x20, 0xFF, 0xC, 0xC9, 0x0,
+    0'
+open_questions:
+- What the differing values encode, and which in-game object uses this variant.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

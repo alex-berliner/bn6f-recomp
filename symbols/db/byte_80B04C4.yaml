@@ -1,0 +1,30 @@
+name: byte_80B04C4
+address: '0x080B04C4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsParamBlock_80B04C4. Small fixed-size settings record that battleSettingsList0
+  points to by address.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleSettingsList0 uses this block through a .word pointer, the same way it uses the other
+    blocks in this run.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B04C4|battleSettingsParamBlock_80B04C4'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record has the same 9-byte shape with the 0x25 group header and 0xF0 terminator, differing
+    only in the 7th and 8th bytes (0x13, 0x1).
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B04C4|battleSettingsParamBlock_80B04C4)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B04C4:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x13, 0x1,
+    0xF0 / byte_80B04CD:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x37, 0x1, 0xF0 / byte_80B04D6::'
+open_questions:
+- The purpose of the individual parameter bytes is unknown.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: byte_81A92BC
+address: '0x081A92BC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: musicTrackSequence_81A92BC. Music track data: a stream of setup and note commands
+  that the sound driver plays back for one instrument track.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81A9908 lists byte_81A92BC as one of its track pointers, next to byte_81A953B and byte_81A9610,
+    so it is one track of the same song.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A92BC|musicTrackSequence_81A92BC' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81A9908; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes use command codes such as 0xBC to 0xC5 for setup, 0x64 and 0x83 to 0x86 for note and
+    duration events, and 0xD2 for sub-commands, and the stream ends with 0x81 after a run of 0x83 and
+    0xB0 filler.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81A92BC|musicTrackSequence_81A92BC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81A92BC:: / .byte 0xBC, 0x0, 0xBB, 0x50, 0xBD, 0x2, 0xC4,
+    0x7, 0xBE, 0x4 / .byte 0xBF, 0x7F, 0xB9, 0x0, 0x0, 0x1, 0xC2, 0x1C, 0xC5, 0x0 / .byte 0xC3, 0xE, 0xCD,
+    0x9, 0x3, 0xC0, 0x40, 0xD2, 0x2F, 0x6 / .byte 0x83, 0x2F, 0x34, 0x83, 0x33, 0x64, 0x83, 0x33, 0x34, '
+open_questions:
+- Which instrument this track drives and the exact meaning of each command code.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

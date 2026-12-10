@@ -1,0 +1,30 @@
+name: dword_8091EE4
+address: '0x08091EE4'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneSkipChatboxScript_8091EE4. Skip script for a cutscene that sets the chatbox
+  flags and then jumps into the shared cutscene body at byte_8091EC5.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_8091E34 registers this label as the skip script in two places, before two different
+    text scripts run.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8091EE4|cutsceneSkipChatboxScript_8091EE4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_8091E34; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body is only a chatbox flags command followed by a jump to byte_8091EC5, the same pattern
+    as cutsceneSkipChatboxScript_8090EF4.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -n -A8 -E '^(dword_8091EE4|cutsceneSkipChatboxScript_8091EE4)::' bn6f/data/dat25.s
+  result: 'definition and first lines: dword_8091EE4:: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=byte_8091EC5
+    /  / cutscenescript_8091EEC:'
+open_questions:
+- What byte_8091EC5 does and which cutscene cutscenescript_8091E34 handles.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

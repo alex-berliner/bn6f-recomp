@@ -1,0 +1,31 @@
+name: byte_87F9554
+address: '0x087F9554'
+kind: data
+status: probable
+summary: 'Proposed name: paletteAnimFrameGroupE_87F9554. A 32-byte palette animation frame of 16 colours,
+  part of the index 0x06 palette cycle.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: resetPaletteScratch_802F2C8 uses it as a gfx_anim_data_ptr entry with delay 0x07 in two sequences
+    that end in gfx_anim_loop, alongside byte_87F9514 and byte_87F9534.
+  refs:
+  - bn6f/data/dat38_99.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F9554|paletteAnimFrameGroupE_87F9554'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_99.s; referenced from resetPaletteScratch_802F2C8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 32 bytes decode as 16 BGR555 colour values (for example 0x5BFF, 0x3B9F), the same layout
+    as the other palette frames.
+  refs:
+  - bn6f/data/dat38_99.s
+  reproduce: grep -n -A8 -E '^(byte_87F9554|paletteAnimFrameGroupE_87F9554)::' bn6f/data/dat38_99.s
+  result: 'definition and first lines: byte_87F9554:: / .byte 0xFF, 0x5B, 0x9F, 0x3B, 0x5F, 0x17, 0xBF,
+    0x1A, 0x5C / .byte 0x1E, 0x19, 0x22, 0xD7, 0x21, 0x77, 0x1D, 0x15, 0x1D / .byte 0x15, 0x1D, 0x55,
+    0x1D, 0x34, 0x1D, 0x63, 0xC, 0x63 / .byte 0xC, 0x63, 0xC, 0x63, 0xC'
+open_questions:
+- The object or effect this cycle is for is not identified in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

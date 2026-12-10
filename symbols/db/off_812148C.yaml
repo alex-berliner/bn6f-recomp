@@ -1,0 +1,30 @@
+name: off_812148C
+address: '0x0812148C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: sub8121198TableB_812148C. Second of four pointers in the pointer table pt_8121200,
+  which sub_8121198 reads. Points at a list of parameter record pointers.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8121198 uses pt_8121200, a four-entry pointer table whose second entry is off_812148C. The
+    label is the only reference to off_812148C, so its role comes from that slot in the table.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812148C|sub8121198TableB_812148C' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat32.s; referenced from sub_8121198; line
+    1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: off_812148C is a single word pointing to off_8121490, so it is a pointer to a sub-table rather
+    than data itself.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -n -A8 -E '^(off_812148C|sub8121198TableB_812148C)::' bn6f/data/dat32.s
+  result: 'definition and first lines: off_812148C:: / .word off_8121490 / off_8121490:: / .word byte_81214CC
+    / .word byte_81214E0'
+open_questions:
+- What game subsystem sub_8121198 serves, and what the selected parameter records control.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

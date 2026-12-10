@@ -1,0 +1,28 @@
+name: dword_81566B8
+address: '0x081566B8'
+kind: data
+status: hypothesis
+summary: 'Proposed name: soundSampleDescriptor_81566B8. Small record holding a flag word and a pointer
+  to sample data, used as one entry in a sound table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is listed twice inside byte_8155E8D among other fixed-size entries, and each entry pairs
+    a flag word with a pointer to data, which suggests a per-sample or per-sound descriptor.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81566B8|soundSampleDescriptor_81566B8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record is a 0xC0003408 word, then a pointer to byte_8152B20, then five parameter bytes.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81566B8|soundSampleDescriptor_81566B8)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81566B8:: / .word 0xC0003408 / .word byte_8152B20 / .byte
+    0xFF, 0xFF, 0xBE, 0xD0, 0x8 / byte_81566C5::'
+open_questions:
+- What the flag value 0xC0003408 and the trailing bytes mean.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

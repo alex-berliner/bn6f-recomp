@@ -1,0 +1,31 @@
+name: byte_80B0154
+address: '0x080B0154'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsScript_80B0154. Short byte command stream referenced from a battle
+  settings list entry, likely a per-battle event script.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleSettingsList0 stores a .word pointer to this block inside an entry, so the block is data
+    attached to a battle settings record rather than a standalone table.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B0154|battleSettingsScript_80B0154'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is a sequence of 0x11-led records ending in 0xF0, which reads as a command bytecode
+    stream rather than plain values.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B0154|battleSettingsScript_80B0154)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B0154:: / .byte 0x11, 0x14, 0x6D, 0x0, 0x11, 0x35, 0x1F,
+    0x0, 0xF0 / byte_80B015D:: / .byte 0x11, 0x24, 0x2B, 0x0, 0x11, 0x36, 0x7, 0x0, 0xF0 / byte_80B0166::'
+open_questions:
+- The exact meaning of the 0x11 opcode and its operands is not visible from this context, so the script's
+  purpose is unconfirmed.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

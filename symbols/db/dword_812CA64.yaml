@@ -1,0 +1,29 @@
+name: dword_812CA64
+address: '0x0812CA64'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleEmptyIdFedb_812CA64. Word constant 0xFEDB used as a second empty or unset
+  ID marker, compared against a struct halfword at offset 0xA.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The word is 0xFEDB, which differs from the 0xFEDC marker used nearby.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -n -A8 -E '^(dword_812CA64|battleEmptyIdFedb_812CA64)::' bn6f/data/dat33.s
+  result: 'definition and first lines: dword_812CA64:: / .word 0xFEDB / thumb_func_end sub_812C884 /  /
+    thumb_local_start'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: loc_812C954 loads the halfword at offset 0xA, compares it with this constant, and branches on
+    equality. loc_812C90E stores it into a struct field.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812CA64|battleEmptyIdFedb_812CA64' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s; referenced from loc_812C90E, loc_812C954; line 1 is
+    the definition'
+open_questions:
+- Why two different sentinel values (0xFEDC and 0xFEDB) are used is not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

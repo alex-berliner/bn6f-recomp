@@ -1,0 +1,31 @@
+name: byte_80B08E5
+address: '0x080B08E4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsSetupScript_80B08E5. Short setup record for one battle setting,
+  selected through a pointer in battleSettingsList0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleSettingsList0 holds a .word pointer to this block in one of its entries, so it is data
+    for a battle setting entry.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B08E5|battleSettingsSetupScript_80B08E5'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Same layout as the other records (0x22 header, 0x11 groups, 0xF0 end), with a different argument
+    pattern.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B08E5|battleSettingsSetupScript_80B08E5)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B08E5:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x4, 0x0,
+    0x11, 0x35, / .byte 0x11, 0x16, 0x6A, 0x0, 0xF0 / byte_80B08F6:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11,
+    0x34, 0x4, 0x0, 0x11, 0x15,'
+open_questions:
+- The exact function of the argument bytes.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

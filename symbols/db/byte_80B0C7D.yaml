@@ -1,0 +1,31 @@
+name: byte_80B0C7D
+address: '0x080B0C7C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleLayoutScript_80B0C7D. Short block of placement commands that a battle settings
+  entry points to, likely setting up objects or panels for one battle.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleSettingsList0 stores this label as a .word pointer inside a battle settings record, so
+    it is per-battle data rather than code.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B0C7D|battleLayoutScript_80B0C7D' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Same 0x22 header, 0x11 triplet layout and 0xF0 terminator as its neighbours, with different
+    field values.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B0C7D|battleLayoutScript_80B0C7D)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B0C7D:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x51, 0x0,
+    0x11, 0x16 / .byte 0x0, 0x11, 0x36, 0x62, 0x0, 0xF0 / byte_80B0C8E:: / .byte 0x0, 0x22, 0x0, 0x0,
+    0x11, 0x24, 0x15, 0x0, 0x11, 0x15'
+open_questions:
+- Exact meaning of the 0x11 triplet fields and whether they are panel, object, or tile coordinates.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: byte_80B006C
+address: '0x080B006C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsSetupScript_80B006C. short byte script of setup commands that a
+  battleSettingsList0 entry points to, ending in 0xF0'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleSettingsList0 stores this label as a .word pointer inside each battle entry, right after
+    a 0x0, 0x0 pair, so it is per-battle data attached to the entry.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B006C|battleSettingsSetupScript_80B006C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is a run of 4-byte records starting with 0x11 and ends with 0xF0, which looks like
+    a command list rather than a graphic or table of values.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B006C|battleSettingsSetupScript_80B006C)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B006C:: / .byte 0x11, 0x15, 0x7, 0x0, 0x11, 0x26, 0x1F,
+    0x0, 0xF0 / byte_80B0075:: / .byte 0x11, 0x16, 0x4F, 0x0, 0x11, 0x36, 0x55, 0x0, 0xF0 / byte_80B007E::'
+open_questions:
+- The meaning of the individual command bytes (0x11, 0x30, 0xF0) and what the setup actually changes in
+  battle is unknown.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

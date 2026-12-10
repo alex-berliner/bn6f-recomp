@@ -1,0 +1,30 @@
+name: byte_80B41D2
+address: '0x080B41D2'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTerminateScriptBlock_80B41D2. Small 18 byte data block that a larger battle
+  data block points to, sitting just before the battle terminate state table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B3DCC holds a .word pointing at this block, between 0xFF separators, so it is a sub-block
+    of a larger data structure rather than a standalone table.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B41D2|battleTerminateScriptBlock_80B41D2'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B3DCC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is adjacent in the file to off_80B41E4, the table the project note identifies as the
+    battle terminate table, but it is not one of that table's entries.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B41D2|battleTerminateScriptBlock_80B41D2)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B41D2:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x67, 0x0,
+    0x11, 0x34 / .byte 0x0, 0x11, 0x26, 0x7F, 0x0, 0xF0, 0x0 / // symdb: Proposed name: battleTerminateStateTable_80B41E4.  /
+    // symdb: hypothesis; evidence and how to reproduce it: reco'
+open_questions:
+- What the 18 bytes control and which code reads them is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

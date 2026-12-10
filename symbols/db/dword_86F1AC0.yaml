@@ -1,0 +1,31 @@
+name: dword_86F1AC0
+address: '0x086F1AC0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleEffectTilesA_86F1AC0. First 64-byte tile block of an effect graphics group,
+  loaded together with the following effect tile blocks.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_801F2A0 and dword_801F3CC each list this address followed by byte_86F1B00 and byte_86F1B40
+    with a size or address word before it, so the four blocks load as one set.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1AC0|battleEffectTilesA_86F1AC0' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F2A0,
+    dword_801F3CC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block holds 4bpp-style rows of 1, 6, A and B nibbles, consistent with effect or sprite tile
+    graphics.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(dword_86F1AC0|battleEffectTilesA_86F1AC0)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86F1AC0:: / .word 0x60000000, 0x60000000, 0x66000000, 0x16000000,
+    0x16AA / .word 0x116BAA00, 0x116ABBAA, 0x1116BBBA, 0x1116ABA0, 0x6111 / .word 0x61116600, 0xA6111600,
+    0xB6111600, 0xB6666600, 0xA000 / .word 0x0'
+open_questions:
+- What the effect is and the meaning of the leading 0x2180C and 0x21884 words.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

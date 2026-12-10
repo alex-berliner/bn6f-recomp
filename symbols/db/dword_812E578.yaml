@@ -1,0 +1,30 @@
+name: dword_812E578
+address: '0x0812E578'
+kind: data
+status: hypothesis
+summary: 'Proposed name: searchNotFoundSentinel_812E578. Word value 0xFFFFFFFF, the return value meaning
+  no match from sub_81323B0. Callers exit their search when the result equals it.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The word holds 0xFFFFFFFF, which is the usual all-bits-set error or not-found return in ARM
+    code.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -A8 -E '^(dword_812E578|searchNotFoundSentinel_812E578)::' bn6f/data/dat34.s
+  result: 'definition and first lines: dword_812E578:: / .word 0xFFFFFFFF / // symdb: Proposed name: unsetIdSentinelWord_812E57C.
+    A 0xFE / // symdb: hypothesis; evidence and how to reproduce it: reco / dword_812E57C::'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both loc_812E398 and loc_812E504 call sub_81323B0, move the result into r4, compare it with
+    this word and branch out with beq when equal, so the value means the call found nothing.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812E578|searchNotFoundSentinel_812E578'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s; referenced from loc_812E398, loc_812E504; line 1 is
+    the definition'
+open_questions:
+- What sub_81323B0 searches for and whether 0xFFFFFFFF is the only failure value it returns.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: byte_80B038E
+address: '0x080B038E'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsSubBlock_80B038E. Small 13-byte data block that one battle settings
+  list entry points to. Its exact fields are not known.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleSettingsList0 stores this label as a .word pointer in the entry at line 295, next to the
+    battle settings fields that precede it.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B038E|battleSettingsSubBlock_80B038E'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block starts with 0x0, 0x22 and ends with 0xF0. It has two 0x11 records with small parameter
+    bytes, which suggests a fixed-format sub-record rather than text or graphics.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B038E|battleSettingsSubBlock_80B038E)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B038E:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x3E, 0x0,
+    0x11, 0x26 / .byte 0x0, 0xF0 / byte_80B039B:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x35, 0x56, 0x0,
+    0x11, 0x16'
+open_questions:
+- What the 0x11 records and the 0x22 and 0xF0 bytes control, and which battle setting uses this block.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

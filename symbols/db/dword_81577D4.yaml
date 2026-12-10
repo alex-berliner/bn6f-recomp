@@ -1,0 +1,30 @@
+name: dword_81577D4
+address: '0x081577D4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSpriteDescGfxRef_81577D4. Twelve-byte descriptor entry that holds a 0x3C08
+  value, a pointer to byte_817A4B4 and a 0xFF00FF mask, used as one record of a sprite descriptor list.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists this label among its five consecutive entries, and dword_81BA820 stores it
+    as a pointer right after a 0xA00001 header word, so it is a record inside a larger descriptor table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81577D4|battleSpriteDescGfxRef_81577D4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA820; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record contains a pointer to byte_817A4B4 and a 0xFF00FF mask, which suggests a graphics
+    reference plus a mask rather than plain code.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81577D4|battleSpriteDescGfxRef_81577D4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81577D4:: / .word 0x3C08 / .word byte_817A4B4 / .word 0xFF00FF
+    / byte_81577E0::'
+open_questions:
+- What byte_817A4B4 points to and what the 0x3C08 and 0xFF00FF fields select is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

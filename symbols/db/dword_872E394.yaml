@@ -1,0 +1,30 @@
+name: dword_872E394
+address: '0x0872E394'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battlePwrAtkEffectTiles_872E394. Tile graphics frame in 4bpp pixel data, one
+  of a series of blocks that the power attack press AI sequence references.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_ai_tickPwrAtkPresses_801CC94 references this label in two pointer tables, next to dword_872E294
+    and dword_872E494, so it is part of the same ordered run.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872E394|battlePwrAtkEffectTiles_872E394'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s; referenced from battle_ai_tickPwrAtkPresses_801CC94;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The words are 4bpp pixel rows forming 256 bytes of tile data.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(dword_872E394|battlePwrAtkEffectTiles_872E394)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: dword_872E394:: / .word 0x11111100, 0xDDDDD100, 0xDDDDD100, 0xDDDDD100,
+    0x3DD3 / .word 0x33349100, 0x33499100, 0x45599100, 0x11111111, 0xAAAA / .word 0xAAAAAA1D, 0x11AAAD33,
+    0x11111733, 0x1166C183, 0xBE6F / .word 0x7F6EF881, 0x11111111, 0x1CCCCBAA, 0xCBAAAAAA, 0xAAAA'
+open_questions:
+- The visual effect and the frame order are not established by the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

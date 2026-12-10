@@ -1,0 +1,29 @@
+name: byte_80B0462
+address: '0x080B0462'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsShortScript_80B0462. Nine-byte command list with one 0x11 entry
+  and 0xF0 end marker, used by a battle settings record.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleSettingsList0 references it by word pointer, and the same record also points at byte_80B046B,
+    so the two are used together.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B0462|battleSettingsShortScript_80B0462'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Same 9-byte layout as the other short scripts in this run, differing only in parameter bytes.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B0462|battleSettingsShortScript_80B0462)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B0462:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x25, 0x1,
+    0xF0 / byte_80B046B:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0xB5, 0x0, 0xF0 / byte_80B0474::'
+open_questions:
+- Whether this and byte_80B046B are used together as a pair in one battle.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

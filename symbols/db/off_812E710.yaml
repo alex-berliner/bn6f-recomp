@@ -1,0 +1,28 @@
+name: off_812E710
+address: '0x0812E710'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSpawnRecordTablePtr_812E710. Pointer to the table of enemy spawn records
+  (byte_8129150) that is loaded during battle setup.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: loc_812E6E4 loads this pointer and passes it to battle_spawnEStructRecordsFromTable_80465A0,
+    so the pointed data is a table of records used to spawn entities.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812E710|battleSpawnRecordTablePtr_812E710'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat34.s; referenced from loc_812E6E4; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The word points directly to byte_8129150, which is the data the spawn routine reads.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -A8 -E '^(off_812E710|battleSpawnRecordTablePtr_812E710)::' bn6f/data/dat34.s
+  result: 'definition and first lines: off_812E710:: / .word byte_8129150 / thumb_func_end sub_812E6CC
+    /  / thumb_local_start'
+open_questions:
+- The exact record layout and whether these are enemy or other entity records are not shown here.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

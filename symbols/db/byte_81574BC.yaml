@@ -1,0 +1,30 @@
+name: byte_81574BC
+address: '0x081574BC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSpawnRecord_81574BC. One 12-byte record in a run of similar records, referenced
+  from a table and from a wrapper object. Probably a per-object spawn or effect setup entry.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Third entry of byte_8155E8D and wrapped by dword_81B9AEC with the same 0x800001 header pattern,
+    which points to a shared object-record structure.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81574BC|battleSpawnRecord_81574BC' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9AEC; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Starts with 0x0C and 0x3C and ends with 0x0F. Same field layout as its neighbours, differing
+    only in a few small values.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81574BC|battleSpawnRecord_81574BC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81574BC:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_81574C8:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0 / byte_81574D4::'
+open_questions:
+- Meaning of the varying fields and the exact object type.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

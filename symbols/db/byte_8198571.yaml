@@ -1,0 +1,29 @@
+name: byte_8198571
+address: '0x08198570'
+kind: data
+status: hypothesis
+summary: 'Proposed name: bgmTrackLoopSection_8198571. A short run of note data that a music track jumps
+  back to, forming a loop.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Reached through a 0xB2 jump command in byte_8198582, so it is a jump target inside the track.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8198571|bgmTrackLoopSection_8198571' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8198582; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Starts with a setup pair and then note bytes with a trailing sub-jump, which fits a section
+    that is repeated.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8198571|bgmTrackLoopSection_8198571)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8198571:: / .byte 0xBF, 0x7F, 0xC0, 0x40, 0xDB, 0x39, 0x50,
+    0x8C, 0x39 / .byte 0x28, 0x98, 0x39, 0x50, 0x8C, 0x39, 0x28, 0x9C / byte_8198582:: / .byte 0x8C, 0xBF,
+    0x0, 0xDB, 0x3C, 0x50, 0x98, 0xC0, 0x20'
+open_questions:
+- Whether this is the loop start of the song and how many notes it covers.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

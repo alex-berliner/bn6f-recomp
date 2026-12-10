@@ -1,0 +1,29 @@
+name: byte_80B278C
+address: '0x080B278C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsRecordList_80B278C. Battle settings record list referenced from
+  the default battle settings table at byte_80B2408. Exact contents are not yet decoded.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B2408 uses this list through .word byte_80B278C as one of its battle settings list entries.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B278C|battleSettingsRecordList_80B278C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B2408; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 25 bytes with several 0x11 records and an 0xF0 terminator, the longest of this group of
+    lists.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B278C|battleSettingsRecordList_80B278C)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B278C:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x79, 0x0,
+    0x11, 0x35 / .byte 0x0, 0x11, 0x26, 0x2, 0x0, 0x20, 0x14, 0x2F, 0x0, 0x30 / .byte 0x0, 0x0, 0xF0 /
+    byte_80B27A5::'
+open_questions:
+- The meaning of the record fields and the battle or setting this list configures.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

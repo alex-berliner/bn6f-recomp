@@ -1,0 +1,30 @@
+name: byte_8157798
+address: '0x08157798'
+kind: data
+status: hypothesis
+summary: 'Proposed name: entityDescriptorRecord_8157798. A 12-byte descriptor record in the same pointer-table
+  run as its neighbours. Its exact role is not clear from the context.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists this label between byte_8157774 and byte_81577A4 in the same sequence, and
+    dword_81BA74C pairs it with a 0x800001 header and a following pointer.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157798|entityDescriptorRecord_8157798'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA74C; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record has the same 12-byte layout as byte_815778C, starting with 0xC and 0x3C, and ends
+    with 0x0F.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8157798|entityDescriptorRecord_8157798)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157798:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_81577A4:: / .byte 0x9, 0x3C, 0x0, 0x15, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0x / byte_81577B0::'
+open_questions:
+- What the individual bytes encode, and which game object or system the table describes.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

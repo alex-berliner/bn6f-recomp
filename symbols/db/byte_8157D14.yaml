@@ -1,0 +1,31 @@
+name: byte_8157D14
+address: '0x08157D14'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleCommandScript_8157D14. Command script chunk of about 48 bytes, the longest
+  in this run. Exact meaning unknown.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_815652D lists this chunk as the last of the run shown, and dword_81BBDD8 pairs it with
+    a 0x800002 header and two pointers.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157D14|battleCommandScript_8157D14' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBDD8; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The chunk holds several 0x3C records with 0x1D and 0x1E index-like values, followed by zero-filled
+    padding.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8157D14|battleCommandScript_8157D14)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157D14:: / .byte 0x9, 0x3C, 0x0, 0x1D, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x1E, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0, 0xC / .byte 0x1, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0xF, 0x0, 0xC, 0x3C, 0x0 / .byte 0x0, 0x0, 0x0, 0x0, 0xF, 0x0'
+open_questions:
+- Whether the chunk runs past the end of this group, and what the 0x1D and 0x1E values refer to.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

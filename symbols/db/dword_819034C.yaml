@@ -1,0 +1,29 @@
+name: dword_819034C
+address: '0x0819034C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: musicTrackPointerTable_819034C. Table of pointers to the sequence data blocks
+  that make up one music track.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sound_MusicTable lists dword_819034C as a music entry with the 0x001F001F pair, so it sits in
+    the music track table. Its body is a short list of word pointers to byte blocks rather than code.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_819034C|musicTrackPointerTable_819034C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The table starts with a header word 0xA8140006 and then holds eight pointers to nearby byte
+    blocks in the same data file, which fits a per-track list of sequence parts.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_819034C|musicTrackPointerTable_819034C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_819034C:: / .word 0xA8140006 / .word dword_81568BC / .word
+    byte_818F108 / .word byte_818F643'
+open_questions:
+- What the header word encodes and what the 0x001F001F pair controls in sound_MusicTable.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

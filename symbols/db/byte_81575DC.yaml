@@ -1,0 +1,29 @@
+name: byte_81575DC
+address: '0x081575DC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSpriteRecordE_81575DC. 12-byte record in the run that the record list at
+  byte_8155E8D points to, used by the table at dword_81BA100.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D references this label in its run of record pointers, and dword_81BA100 uses it
+    as its data pointer after a 0x800001 header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81575DC|battleSpriteRecordE_81575DC' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA100; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 12-byte body has the same 0x3C and 0x0F layout as the neighbouring records.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81575DC|battleSpriteRecordE_81575DC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81575DC:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_81575E8:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_81575F4::'
+open_questions:
+- The game object or animation it describes is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

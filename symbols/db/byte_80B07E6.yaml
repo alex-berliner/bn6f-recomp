@@ -1,0 +1,31 @@
+name: byte_80B07E6
+address: '0x080B07E6'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsSpawnScript_80B07E6. Short 17 byte data block of battle settings,
+  read through battleSettingsList0. Likely a spawn or placement script for one battle setup.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleSettingsList0 stores a pointer to this block in each entry of its list, so it is per-battle
+    data rather than shared code or graphics.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B07E6|battleSettingsSpawnScript_80B07E6'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block starts with 0x00 0x22 0x00 0x00 and repeats 0x11 triplets before a closing 0xF0, which
+    looks like a small command stream, but the opcodes are not confirmed.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B07E6|battleSettingsSpawnScript_80B07E6)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B07E6:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x46, 0x0,
+    0x11, 0x25 / .byte 0x0, 0x11, 0x36, 0x22, 0x0, 0xF0 / byte_80B07F7:: / .byte 0x0, 0x22, 0x0, 0x0,
+    0x11, 0x34, 0x88, 0x0, 0x11, 0x15'
+open_questions:
+- What the 0x11 triplets and the 0xF0 terminator actually control in battle.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

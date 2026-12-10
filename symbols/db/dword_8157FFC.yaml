@@ -1,0 +1,30 @@
+name: dword_8157FFC
+address: '0x08157FFC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleEffectSpriteDescriptor_8157FFC. 12-byte descriptor with one graphics pointer
+  (byte_817DD2C) and a magenta color key, same family as the other effect sprite records.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8156631 lists this label between dword_8157FF0 and dword_8158008, and dword_81BCA3C uses
+    it after a 0x800001 header, the same role as the neighbouring descriptor.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157FFC|battleEffectSpriteDescriptor_8157FFC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156631, dword_81BCA3C; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It is a 12-byte block with 0x3C00, one graphics pointer and 0xFF00FF, matching the descriptor
+    layout used by dword_8157FF0.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_8157FFC|battleEffectSpriteDescriptor_8157FFC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8157FFC:: / .word 0x3C00 / .word byte_817DD2C / .word 0xFF00FF
+    / dword_8158008::'
+open_questions:
+- Which graphics block byte_817DD2C is and which effect uses this entry.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

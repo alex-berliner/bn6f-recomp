@@ -1,0 +1,31 @@
+name: byte_8021898
+address: '0x08021898'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleTilemapBlock_8021898. One 60-byte block of tilemap-like entries, one of
+  a sliding run of such blocks passed to the same caller pair.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Appears in both sub_802E252 and sub_802E284 pointer tables as part of a moving window of consecutive
+    blocks.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8021898|battleTilemapBlock_8021898' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat01.s; referenced from sub_802E252, sub_802E284;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 30 byte pairs have tilemap-style high bytes, consistent with a screen or panel fragment.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -n -A8 -E '^(byte_8021898|battleTilemapBlock_8021898)::' bn6f/data/dat01.s
+  result: 'definition and first lines: byte_8021898:: / .byte 0x1, 0x0, 0x1, 0x0, 0x1, 0x2, 0x1, 0x2,
+    0x4, 0x34, 0x4 / .byte 0x6, 0x5, 0x6, 0x36, 0x2, 0x36, 0x2, 0x36, 0x16, 0x36, / .byte 0x47, 0x24,
+    0x47, 0x24, 0x48, 0x24, 0x48, 0x24, 0xAF,  / .byte 0x0, 0x9A, 0x0, 0x9A, 0x16, 0x9A, 0x16, 0xA3, 0x24,
+    0x'
+open_questions:
+- Whether the blocks really differ, and what the caller draws or copies with them, is unknown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

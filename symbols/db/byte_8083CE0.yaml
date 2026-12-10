@@ -1,0 +1,29 @@
+name: byte_8083CE0
+address: '0x08083CE0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: storyTouchTriggerTableB_8083CE0. Second table of paired trigger IDs from 0xF2
+  to 0xFA, each followed by 0x04, selected by a result value in the story on-touch handler.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8083C6C compares r0 with 0 and 1 and then loads r4 with this table address, so it is one
+    of several alternative tables picked at runtime.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8083CE0|storyTouchTriggerTableB_8083CE0'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from sub_8083C6C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The table has the same ID and 0x04 pair layout as byte_8083CD4 but with the next range of IDs,
+    which suggests a sibling table.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8083CE0|storyTouchTriggerTableB_8083CE0)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8083CE0:: / .byte 0xF2, 0x4, 0xF3, 0x4, 0xF4, 0x4, 0xF5, 0x4,
+    0xF6, 0x4, / .byte 0x4, 0xF8, 0x4, 0xF9, 0x4, 0xFA, 0x4 /  / byte_8083CF2::'
+open_questions:
+- Which condition selects this table over table A is not fully shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

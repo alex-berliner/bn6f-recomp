@@ -1,0 +1,30 @@
+name: byte_807F840
+address: '0x0807F840'
+kind: data
+status: hypothesis
+summary: 'Proposed name: gfxAnimFrameSeqA_807F840. Frame index sequence for a GFX animation, stored as
+  16-bit values, used as one of the animation frame lists in the background animation set.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_807F690 refers to this label as gfx_anim_data_ptr with a delay of 0x14 and alternates it
+    with byte_807F800, so it is an animation data list used in the same sequence.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_807F840|gfxAnimFrameSeqA_807F840' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat20.s; referenced from off_807F690; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data includes a run of sequential 16-bit values from 0x00 to 0x0C after a zero block, which
+    suggests an ordered frame index list.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^(byte_807F840|gfxAnimFrameSeqA_807F840)::' bn6f/data/dat20.s
+  result: 'definition and first lines: byte_807F840:: / .byte 0x35, 0x0, 0x2C, 0x0, 0x36, 0x0, 0x37, 0x0,
+    0x38, 0x0, / .byte 0x0, 0x3A, 0x0, 0x10, 0x0, 0x11, 0x0, 0x12, 0x0, 0x13, / .byte 0x3B, 0x0, 0x3C,
+    0x0, 0x32, 0x0, 0x33, 0x0, 0x3D, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x2, 0x0'
+open_questions:
+- Whether the values are frame indices or tile indices is not confirmed.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

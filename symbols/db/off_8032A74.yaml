@@ -1,0 +1,27 @@
+name: off_8032A74
+address: '0x08032A74'
+kind: data
+status: probable
+summary: 'Proposed name: cyberAcademyMapBgDescriptors. Per-map background descriptors (tileset, palette
+  and tilemap pointers) for the maps of Cyber Academy.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_80329A8 lists this table as the third per-region group, labelled [MapBGDescriptor; CYBER_ACADEMY_NUM_MAPS].
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8032A74|cyberAcademyMapBgDescriptors' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/SpritePointersList.s; referenced from off_80329A8; line 1 is
+    the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The entries reuse cyberAcademyMapTileset_85162E0 with different palettes and tilemaps, which
+    fits a set of Cyber Academy map backgrounds.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -n -A8 -E '^(off_8032A74|cyberAcademyMapBgDescriptors)::' bn6f/data/SpritePointersList.s
+  result: 'definition and first lines: off_8032A74:: // [MapBGDescriptor; CYBER_ACADEMY_NUM_MAPS] / map_bg_descriptor_struct
+    [ / tileset_ptr: cyberAcademyMapTileset_85162E0, / palette_ptr: byte_8519D64, / tilemap_ptr: byte_851A0AC,'
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

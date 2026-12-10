@@ -1,0 +1,30 @@
+name: dword_86F1D40
+address: '0x086F1D40'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleEffectTileSetB_86F1D40. Sparse packed pixel data for a battle effect tile
+  set, stored next to the other blocks of the same pointer group.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced in the same five-pointer group in dword_801F2A0 and dword_801F3CC as byte_86F1D00,
+    so it is a sibling block in that set.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1D40|battleEffectTileSetB_86F1D40'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F2A0,
+    dword_801F3CC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Words hold packed nibble values (0xAA, 0xAABB, 0xBBBB6111) with zero padding at both ends, which
+    matches small 4bpp graphic data.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(dword_86F1D40|battleEffectTileSetB_86F1D40)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86F1D40:: / .word 0x0, 0x0 / .word 0xAA / .word 0xAABB, 0xAA6666,
+    0xAABB6111, 0xBBBB6111, 0xBBBBA611 / .word 0xBBBBB611, 0xBBBBBA61, 0xAABBBB61, 0xAABBA6, 0xAAB6'
+open_questions:
+- Exact tile layout and which effect uses the group.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

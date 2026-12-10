@@ -1,0 +1,32 @@
+name: off_8615BA4
+address: '0x08615BA4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleBgAnimDataSetA_8615BA4. Background animation data block for one battle
+  background set, loaded to VRAM 0x6000020 by the background loader.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_setupBackgroundAssets passes off_8615BA4 with VRAM dest 0x6000020 and byte_8615D14 as
+    the next source, in the same pattern as the other background loads. HomePages_LoadBGAnim uses the
+    same triple, so the label is passed to LoadBGAnimData as the anim data source.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8615BA4|battleBgAnimDataSetA_8615BA4' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/HomePages/loader.s; referenced
+    from HomePages_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block begins with a small header of words (0x78, 0x18, 0), which fits a frame or script
+    header rather than raw tile pixels.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(off_8615BA4|battleBgAnimDataSetA_8615BA4)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: off_8615BA4:: / .word 0x78 / .word 0x18, 0x0 / .byte 0x8, 0x0,
+    0x0, 0x0, 0x64, 0x1, 0x0, 0x0, 0xE0, 0x1, 0x / .byte 0x1, 0x0, 0x32, 0xFF, 0xFF, 0xF0, 0x1, 0xF0,
+    0x1, 0x4F'
+open_questions:
+- The exact animation format and which background id uses this set are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,38 @@
+name: byte_86172E4
+address: '0x086172E4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: bgAnimSetCentralArea_86172E4. Per-background data block for the Central Area
+  background, holding its BG anim and GFX animation set.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: CentralArea_LoadBGAnim passes it with mapBgAnimData_8617190 and size 0x1800 to the BG loader,
+    so it is the Central Area background data for map loading.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86172E4|bgAnimSetCentralArea_86172E4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/CentralArea/loader.s;
+    referenced from CentralArea_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_setupBackgroundAssets uses it with the same loader pattern, selecting it for a battle
+    background id, so it is a per-background entry shared by map and battle loading.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It is a 420 byte block that starts with a 0x20 header, the same layout as its sibling blocks
+    dword_861876C, dword_8618910, dword_8618AB4 and dword_8618C58.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86172E4|bgAnimSetCentralArea_86172E4)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86172E4:: / .byte 0x20, 0x0, 0x0, 0x0, 0x0, 0x0, 0xE2, 0x7D,
+    0x83, 0x7D, / .byte 0x71, 0x84, 0x6C, 0x4, 0x60, 0x1, 0x4C, 0x33, 0x69, 0x / .byte 0xB, 0x44, 0xE0,
+    0x28, 0xE0, 0x3, 0xE0, 0x3, 0x21, 0x2 / .byte 0x28, 0x0, 0x28, 0x1A, 0xF0, 0x1F, 0xB0, 0xB, 0x10,
+    0x'
+open_questions:
+- Which exact Central Area background this selects and what the header bytes encode.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

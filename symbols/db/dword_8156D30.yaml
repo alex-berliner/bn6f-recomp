@@ -1,0 +1,35 @@
+name: dword_8156D30
+address: '0x08156D30'
+kind: data
+status: hypothesis
+summary: 'Proposed name: soundTypeParams_8156D30. Parameter block for a sound type, holding a count, a
+  data pointer and two mask-like words.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: SoundType_81B8244 uses it right after a NumToProcess byte, which indicates it configures how
+    many items a sound type processes.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156D30|soundTypeParams_8156D30' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from SoundType_81B8244, byte_8155E8D; line
+    1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It also appears in byte_8155E8D beside byte_8156D3C and other records, all of the same sound-setup
+    kind.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is 0x3C08, a pointer to byte_81596B0, and 0xFF00FF.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_8156D30|soundTypeParams_8156D30)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8156D30:: / .word 0x3C08 / .word byte_81596B0 / .word 0xFF00FF
+    / byte_8156D3C::'
+open_questions:
+- The exact meaning of 0x3C08 and 0xFF00FF, and what byte_81596B0 holds.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

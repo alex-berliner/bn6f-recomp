@@ -1,0 +1,28 @@
+name: byte_80A0828
+address: '0x080A0828'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSpriteEntryRecord_80A0828. 12-byte record with a 0x01 0x20 header, referenced
+  by the fourth entry of the table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_80A07D0 refers to this record in its fourth entry, consistent with the other per-entry
+    blocks.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0828|battleSpriteEntryRecord_80A0828'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A07D0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Starts with 0x01 0x20 followed by values such as 0xFEEE and 0xFFB6, which look like signed offsets.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A0828|battleSpriteEntryRecord_80A0828)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A0828:: / .byte 0x1, 0x20, 0xEE, 0xFE, 0xB6, 0xFF, 0x0,
+    0x0, 0x0, 0x0, / byte_80A0834:: / .byte 0x1, 0x20, 0xFF, 0x12, 0xB, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / byte_80A083F::'
+open_questions:
+- The field meanings and the game object it describes.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

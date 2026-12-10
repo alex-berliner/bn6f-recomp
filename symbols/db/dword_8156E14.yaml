@@ -1,0 +1,30 @@
+name: dword_8156E14
+address: '0x08156E14'
+kind: data
+status: hypothesis
+summary: 'Proposed name: effectSpriteGfxRefA_8156E14. A three-word reference entry pairing a sprite graphics
+  pointer with a color value, in the same indexed list.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81B8560 wraps this entry with the header 0x800001 and byte_8155E8D lists it between the
+    record blocks.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156E14|effectSpriteGfxRefA_8156E14'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8560; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: 'The entry is three words: 0x3C08, a pointer to byte_815CDB8, and 0xFF00FF. Its shape differs
+    from the 12-byte records, and the pointer suggests graphics data.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_8156E14|effectSpriteGfxRefA_8156E14)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8156E14:: / .word 0x3C08 / .word byte_815CDB8 / .word 0xFF00FF
+    / byte_8156E20::'
+open_questions:
+- Whether byte_815CDB8 is tile or palette data is not shown in this context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

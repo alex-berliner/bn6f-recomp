@@ -1,0 +1,29 @@
+name: dword_812F7BC
+address: '0x0812F7BC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: lookupNoResultSentinel_812F7BC. Word value -1 compared with the result of sub_81323B0.
+  An equal result branches to a different path, likely a failed lookup.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: In loc_812F572 and loc_812F6C6 the result of sub_81323B0 is compared with this word, and an
+    equal result branches away (to loc_812F622 and loc_812F7B6). This is the same pattern as dword_812F29C.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812F7BC|lookupNoResultSentinel_812F7BC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s; referenced from loc_812F572, loc_812F6C6; line 1 is
+    the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The word is 0xFFFFFFFF, a common all-bits-set sentinel for a missing index.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -n -A8 -E '^(dword_812F7BC|lookupNoResultSentinel_812F7BC)::' bn6f/data/dat35.s
+  result: 'definition and first lines: dword_812F7BC:: / .word 0xFFFFFFFF / dword_812F7C0:: / .word 0xFEDC
+    / dword_812F7C4::'
+open_questions:
+- What sub_81323B0 looks up, and what the branch targets do when the value is not found.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

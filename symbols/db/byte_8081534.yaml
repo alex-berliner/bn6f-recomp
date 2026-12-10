@@ -1,0 +1,32 @@
+name: byte_8081534
+address: '0x08081534'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutsceneScriptNewGameStart_8081534. Cutscene script that runs at the start of
+  a new game: fades the screen, sets battle-bbs message ranges, places the player sprite, sets an event
+  flag, and enters the map.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_8081578 and cutscenescript_8081580 both end with cs_jump to this label, so it is a shared
+    continuation of the cutscene scripts in that file.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8081534|cutsceneScriptNewGameStart_8081534'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8081580, dword_8081578;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The commands fade the screen, add message ranges, set the player sprite and visibility, set
+    EVENT_403, and set the enter-map fade, which matches an opening or new game setup.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8081534|cutsceneScriptNewGameStart_8081534)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8081534:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x02 / cs_wait_screen_fade / cs_pause byte1=0xFF byte2=0x3C'
+open_questions:
+- The exact story point is only inferred from its position next to the new game cutscene and its event
+  flag setting.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

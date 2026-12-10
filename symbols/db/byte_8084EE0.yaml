@@ -1,0 +1,29 @@
+name: byte_8084EE0
+address: '0x08084EE0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutsceneCameraPanScript_8084EE0. Camera script with two scroll steps that pans
+  the view, run after a chatbox wait in the entry cutscene.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8084F10 waits on the chatbox and then runs this label as a camera script and waits for
+    it to finish, so it is a scripted camera move in that cutscene.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8084EE0|cutsceneCameraPanScript_8084EE0'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from byte_8084F10; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data holds two ccs_simple_scroll commands with different offsets, which suggests a multi-step
+    pan rather than a single scroll.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8084EE0|cutsceneCameraPanScript_8084EE0)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8084EE0:: / ccs_simple_scroll hword1=0x00B8 hword3=0xFF00
+    hword5=0x0000  / ccs_simple_scroll hword1=0x0024 hword3=0xFF80 hword5=0x0080  / ccs_end / '
+open_questions:
+- The purpose of the two steps is not shown, and the pan may be a camera move for a text or event beat.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: byte_80869D6
+address: '0x080869D6'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleBeastSpCutsceneSegmentB_80869D6. Second script segment of the beast special-attack
+  cutscene, called from the main cutscene script after segment A.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80868C8 references this label between 0x1C 0x4 commands in the same ordered sequence as
+    the other segments.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80869D6|battleBeastSpCutsceneSegmentB_80869D6'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from byte_80868C8; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block uses the same command pattern as byte_8086992 (0x4A, 0x54, 0x15, 0x37 with pointers),
+    so it is a sibling step list.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_80869D6|battleBeastSpCutsceneSegmentB_80869D6)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_80869D6:: / .byte 0x4A, 0x2, 0xD4, 0x89, 0x6, 0x8, 0x54, 0x0,
+    0xB8, 0x68 / .byte 0x8, 0x15, 0x37, 0x6A, 0x8, 0x8, 0x4A, 0x2, 0x8C, 0x8A / .byte 0x8, 0x54, 0x0,
+    0xC0, 0x68, 0x8, 0x8, 0x15 / .word byte_8086A37'
+open_questions:
+- Which on-screen action this segment drives is not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

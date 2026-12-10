@@ -1,0 +1,27 @@
+name: byte_813B522
+address: '0x0813B522'
+kind: data
+status: probable
+summary: 'Proposed name: beastSpSecretCodeTable_813B522. Table of 10-entry button sequences for the secret
+  codes, where each row holds the expected inputs for one code slot.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: beastsp_checkSecretCode loads this table address and check_secret_code reads it at offset (code_slot
+    >> 2) * 10, so each row is a 10-step code and the code slot picks the row.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813B522|beastSpSecretCodeTable_813B522'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm37_0.s, bn6f/data/dat36.s; referenced from beastsp_checkSecretCode,
+    check_secret_code; line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: check_secret_code advances progress through the row, resets it on a wrong press and toggles
+    event flags on the tenth correct press, which matches a list of button codes.
+  refs:
+  - bn6f/data/dat36.s
+open_questions:
+- How the 0x00, 0x02, 0x04 and 0x06 values map to specific buttons.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

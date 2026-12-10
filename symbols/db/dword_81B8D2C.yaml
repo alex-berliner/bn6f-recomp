@@ -1,0 +1,31 @@
+name: dword_81B8D2C
+address: '0x081B8D2C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: musicSongHeader_81B8D2C. Song header record for one background music track, listed
+  in the sound music table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Listed as a word-pointer entry in sound_MusicTable, so it is one of the music song entries,
+    not a sound effect or graphics pointer.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B8D2C|musicSongHeader_81B8D2C' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: 'Four words: a 0x800001 header value, a pointer to dword_81570C0 (likely a shared instrument
+    or voice group), and a pointer to the track data byte_81B8D14. This layout fits a song header that
+    points to its tracks.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81B8D2C|musicSongHeader_81B8D2C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81B8D2C:: / .word 0x800001 / .word dword_81570C0 / .word
+    byte_81B8D14 / byte_81B8D38::'
+open_questions:
+- Which song this is and what the 0x800001 value controls are not shown. The table index it belongs to
+  is unclear from the comments.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

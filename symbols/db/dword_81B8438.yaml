@@ -1,0 +1,29 @@
+name: dword_81B8438
+address: '0x081B8438'
+kind: data
+status: probable
+summary: 'Proposed name: soundSongHeader_81B8438. Song header for music entry 0x6F. It holds a flag word,
+  a pointer to a sample or voice table, and a pointer to the track data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sound_MusicTable lists dword_81B8438 as the entry for index 0x378 (0x6F), so it is the per-song
+    record the table points to.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B8438|soundSongHeader_81B8438' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: 'It is three words: 0x800001, a pointer to dword_8156DA8, and a pointer to byte_81B8428. The
+    same three-word shape repeats for the other song headers in the table.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81B8438|soundSongHeader_81B8438)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81B8438:: / .word 0x800001 / .word dword_8156DA8 / .word
+    byte_81B8428 / byte_81B8444::'
+open_questions:
+- The meaning of the 0x800001 flag word and the target of dword_8156DA8 are not known from this context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

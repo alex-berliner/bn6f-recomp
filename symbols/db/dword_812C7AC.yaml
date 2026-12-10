@@ -1,0 +1,21 @@
+name: dword_812C7AC
+address: '0x0812C7AC'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleObjectCoordLimit_812C7AC. Threshold value of 0xB560 that a battle object
+  halfword field must not exceed before the code continues.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: loc_812C562 and loc_812C764 both read a halfword at offset 0xA, compare it with this word, and
+    branch away when it is greater, the same pattern as dword_812C4E4.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812C7AC|battleObjectCoordLimit_812C7AC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s; referenced from loc_812C562, loc_812C764; line 1 is
+    the definition'
+open_questions:
+- Whether this is the same limit as dword_812C4E4 in game terms, and what the field at offset 0xA holds.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

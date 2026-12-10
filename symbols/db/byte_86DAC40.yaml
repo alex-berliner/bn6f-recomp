@@ -1,0 +1,32 @@
+name: byte_86DAC40
+address: '0x086DAC40'
+kind: data
+status: hypothesis
+summary: 'Proposed name: keyedTableEntryData_86DAC40. The pointer list paired with a key ID table, read
+  by getKeyedTableEntry to return a per-key entry.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: getKeyedTableEntry_811FB84 uses this label as the second item of several key and pointer-list
+    pairs, and returns the slot indexed by toolkit byte 6.
+  refs:
+  - bn6f/data/dat38_78.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86DAC40|keyedTableEntryData_86DAC40' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat38_78.s; referenced from getKeyedTableEntry_811FB84;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is a run of 16-bit entries with small incrementing indices and flag values, which fits
+    a table of slot records rather than pixel data.
+  refs:
+  - bn6f/data/dat38_78.s
+  reproduce: grep -n -A8 -E '^(byte_86DAC40|keyedTableEntryData_86DAC40)::' bn6f/data/dat38_78.s
+  result: 'definition and first lines: byte_86DAC40:: / .byte 0x0, 0x0, 0x2B, 0x67, 0x7F, 0x17, 0xBE,
+    0xE, 0x38, 0x2 / .byte 0xFF, 0x1F, 0x2B, 0x67, 0xC2, 0x45, 0x40, 0x2D, 0xC0,  / .byte 0x10, 0x44,
+    0x1, 0x0, 0x4, 0x0, 0x44, 0x1, 0x0, 0x0, 0 / .byte 0x6, 0x60, 0xD0, 0x1, 0x0, 0x13, 0x20, 0x1C, 0x20,
+    0x2'
+open_questions:
+- The specific content each key refers to is not shown in the context, and the name is generic.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

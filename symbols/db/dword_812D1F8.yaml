@@ -1,0 +1,29 @@
+name: dword_812D1F8
+address: '0x0812D1F8'
+kind: data
+status: hypothesis
+summary: 'Proposed name: lookupNotFoundSentinel_812D1F8. Word value 0xFFFFFFFF that a lookup result is
+  compared against to detect a miss.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The label holds a single word 0xFFFFFFFF, which is a common 'no result' value.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -n -A8 -E '^(dword_812D1F8|lookupNotFoundSentinel_812D1F8)::' bn6f/data/dat33.s
+  result: 'definition and first lines: dword_812D1F8:: / .word 0xFFFFFFFF / byte_812D1FC:: / .byte 0xDC,
+    0xFE, 0x0, 0x0, 0xDB, 0xFE, 0x0, 0x0 / thumb_func_end sub_812D164'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: In loc_812CFFA and loc_812D0EA, the return value of sub_81323B0 is compared with this word,
+    and equal values branch to a different path.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812D1F8|lookupNotFoundSentinel_812D1F8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s; referenced from loc_812CFFA, loc_812D0EA; line 1 is
+    the definition'
+open_questions:
+- What sub_81323B0 looks up, and which game data the miss branch skips.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

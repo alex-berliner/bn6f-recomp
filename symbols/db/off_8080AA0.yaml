@@ -1,0 +1,32 @@
+name: off_8080AA0
+address: '0x08080AA0'
+kind: data
+status: probable
+summary: 'Proposed name: battleBgGfxAnimSet1_8080AA0. GFX animation script set for a battle background,
+  using tile buffer 1: copies 36 tiles to VRAM, then cycles two tile sequences and a few frame sets. Parallel
+  to the buffer 0 set.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_setupBackgroundAssets loads this script set for the current battle background id, in
+    the same table as the buffer 0 set.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8080AA0|battleBgGfxAnimSet1_8080AA0' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm21.s, bn6f/data/dat20.s; referenced from battle_setupBackgroundAssets;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script opens with the same 0x24-tile copy from the same source as off_80805C0, but into
+    buffer 1, then alternates gfxAnimTileSequenceC and D.
+  refs:
+  - bn6f/data/dat20.s
+  reproduce: grep -n -A8 -E '^(off_8080AA0|battleBgGfxAnimSet1_8080AA0)::' bn6f/data/dat20.s
+  result: 'definition and first lines: off_8080AA0:: / gfx_anim_4bit_tile_copy gfx_src=dword_8617488 gfx_dest=unk_6
+    / gfx_anim_data_ptr ptr=gfxAnimTileSequenceC_8080B98 delay=0x0 / gfx_anim_data_ptr ptr=gfxAnimTileSequenceD_8080BE0
+    delay=0x0 / gfx_anim_data_ptr ptr=gfxAnimTileSequenceC_8080B98 delay=0x0'
+open_questions:
+- Which battle background uses this set.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,32 @@
+name: byte_80B0B5C
+address: '0x080B0B5C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsScript_80B0B5C. Short per-battle setup script of 0x11 entries ending
+  in 0xF0, referenced from the battle settings list.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleSettingsList0 stores this label as a .word pointer inside each battle settings record,
+    so it is a per-battle sub-table, not a standalone asset.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B0B5C|battleSettingsScript_80B0B5C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block starts with a 0x22 header and repeats 0x11 groups of three bytes, then ends with 0xF0.
+    That reads like a small command script, but the opcodes are not confirmed.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B0B5C|battleSettingsScript_80B0B5C)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B0B5C:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x74, 0x0,
+    0x11, 0x35 / .byte 0x0, 0x11, 0x26, 0x15, 0x0, 0xF0 / byte_80B0B6D:: / .byte 0x0, 0x22, 0x0, 0x0,
+    0x11, 0x14, 0x74, 0x0, 0x11, 0x35'
+open_questions:
+- Whether the 0x11 groups are battle object opcodes or placement records, and what the 0x74, 0x75, 0x93
+  and similar values select.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

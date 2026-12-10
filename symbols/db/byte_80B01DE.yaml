@@ -1,0 +1,31 @@
+name: byte_80B01DE
+address: '0x080B01DE'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsScript_80B01DE. Short battle setup command stream referenced from
+  a battleSettingsList0 entry. Ends with 0xF0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleSettingsList0 stores this label as a word pointer at line 203 in one battle setting entry,
+    so the block is specific to that battle.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B01DE|battleSettingsScript_80B01DE'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block uses the same 0x22 header and 0x11 command groups as its neighbours and ends with
+    0xF0.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B01DE|battleSettingsScript_80B01DE)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B01DE:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x1, 0x0,
+    0x11, 0x15, / .byte 0x11, 0x36, 0x3, 0x0, 0xF0 / byte_80B01EF:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11,
+    0x25, 0x49, 0x1, 0xF0'
+open_questions:
+- Opcode meanings and what the commands target are unknown.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

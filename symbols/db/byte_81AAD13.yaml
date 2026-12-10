@@ -1,0 +1,31 @@
+name: byte_81AAD13
+address: '0x081AAD12'
+kind: data
+status: hypothesis
+summary: 'Proposed name: soundTrackSeqMelodyA_81AAD13. Long note sequence for a sound track: pitch bytes
+  in the 0x34 to 0x55 range, each followed by duration bytes such as 0x3C, 0x70 and 0x86.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 191 bytes repeat the pattern of a note byte followed by a length byte (0x3C, 0x70, 0x86,
+    0x8C, 0x20), which is typical of music note data, and it begins right after the 0xBD header bytes
+    of the track.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81AAD13|soundTrackSeqMelodyA_81AAD13)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81AAD13:: / .byte 0xBD, 0x7, 0xDB, 0x45, 0x70, 0x8C, 0xD5,
+    0x45, 0x3C / .byte 0x8C, 0x51, 0x70, 0x86, 0x51, 0x3C, 0x86, 0x50, 0x70 / .byte 0x86, 0x50, 0x3C,
+    0x86, 0x4F, 0x70, 0x86, 0x4F, 0x3C / .byte 0x86, 0x4E, 0x70, 0x86, 0x4E, 0x3C, 0x86, 0x4C, 0x70'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced from inside byte_81AAD13 itself with a .word self-pointer, which fits a sequence
+    that loops back to a point in its own data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81AAD13|soundTrackSeqMelodyA_81AAD13'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81AAD13; line 1 is the definition'
+open_questions:
+- Whether this is background music or a sound effect, and which track header points to it.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

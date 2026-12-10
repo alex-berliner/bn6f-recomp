@@ -1,0 +1,30 @@
+name: dword_815718C
+address: '0x0815718C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spriteRecordWordsC_815718C. Third word-form record in the run, with flag 0x3C00,
+  a graphics pointer to byte_816CD6C and the 0xFF00FF colour key.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D places this label in the middle of the sequence, and dword_81B8FD8 uses it after
+    a 0x800001 header, matching the other records.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_815718C|spriteRecordWordsC_815718C' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8FD8; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record holds 0x3C00, a pointer to byte_816CD6C (a different graphics block from the 816E890
+    used by the earlier records) and 0xFF00FF.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_815718C|spriteRecordWordsC_815718C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_815718C:: / .word 0x3C00 / .word byte_816CD6C / .word 0xFF00FF
+    / dword_8157198::'
+open_questions:
+- Why this record points to a different graphics block than its neighbours.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

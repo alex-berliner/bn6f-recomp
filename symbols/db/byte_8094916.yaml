@@ -1,0 +1,30 @@
+name: byte_8094916
+address: '0x08094916'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutsceneReturnToOverworldScript_8094916. Scene end routine that fades out, resets
+  the player and NPCs, plays a pet effect, sets EVENT_E1F and warps to a new map location.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_809495A fades out, waits and then jumps here, and byte_8094952 sets chatbox flags
+    and jumps here as a skip path.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8094916|cutsceneReturnToOverworldScript_8094916'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from byte_8094952, cutscenescript_809495A;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body follows the same template as the other return routines but adds cs_do_pet_effect, a
+    0x5A pause, cs_set_enter_map_screen_fade and a warp to byte_8094974, so it ends in a map change.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^(byte_8094916|cutsceneReturnToOverworldScript_8094916)::' bn6f/data/dat27.s
+  result: 'definition and first lines: byte_8094916:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
+open_questions:
+- Which scene and destination map this warp leads to, and what the pet effect is for.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

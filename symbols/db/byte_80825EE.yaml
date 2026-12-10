@@ -1,0 +1,31 @@
+name: byte_80825EE
+address: '0x080825EE'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneSkipMickArgueStory16_80825EE. Cutscene skip script for the Mick argues
+  with Navi cutscene. It loads graphics animations, fades, and jumps into the shared ending script.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: CutsceneScriptStory16MickArguesWithNavi_80824E8 uses this label as the cutscene skip script
+    in both text sections, so it is the skip handler for that cutscene.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80825EE|cutsceneSkipMickArgueStory16_80825EE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from CutsceneScriptStory16MickArguesWithNavi_80824E8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body sets chatbox flags, loads graphics animations, fades, waits one frame, and then jumps
+    to byte_80825A7, which is the shared ending.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_80825EE|cutsceneSkipMickArgueStory16_80825EE)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_80825EE:: / cs_set_chatbox_flags byte2=0x40 / cs_load_gfx_anims
+    ptr1=off_80348FC / cs_set_screen_fade byte1=0xFF byte2=0x18 byte3=0xFF / cs_wait_screen_fade'
+open_questions:
+- The graphics animation loaded by the skip path is referenced only by its offset, so its exact visual
+  role is unknown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

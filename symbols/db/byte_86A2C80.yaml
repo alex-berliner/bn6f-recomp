@@ -1,0 +1,32 @@
+name: byte_86A2C80
+address: '0x086A2C80'
+kind: data
+status: probable
+summary: 'Proposed name: battleFieldTilemap_86A2C80. The 32 by 32 background tilemap for the battlefield
+  stage, uploaded each frame by the battlefield setup code.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleObject_initBattleFieldTilesAndSfxTimer_804C770 passes this label as the source of a 0x20
+    by 0x20 background tile block, and init_battle_field_tiles makes the same call.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86A2C80|battleFieldTilemap_86A2C80' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_60.s; referenced from battleObject_initBattleFieldTilesAndSfxTimer_804C770,
+    init_battle_field_tiles; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The size is 2048 bytes, which equals 32 by 32 entries of 2 bytes each. The repeating words 0xD27A
+    and 0xD27B are typical 16-bit tilemap entries.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(byte_86A2C80|battleFieldTilemap_86A2C80)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_86A2C80:: / .byte 0x7A, 0xD2, 0x7A, 0xD2, 0x7A, 0xD2, 0x7A,
+    0xD2, 0x7A / .byte 0xD2, 0x7A, 0xD2, 0x7A, 0xD2, 0x7A, 0xD2, 0x7A, 0xD2 / .byte 0x7A, 0xD2, 0x7A,
+    0xD2, 0x7A, 0xD2, 0x7A, 0xD2, 0x7A / .byte 0xD2, 0x7A, 0xD2, 0x7A, 0xD2, 0x7A, 0xD2, 0x7A, 0xD2'
+open_questions:
+- Whether the tilemap changes with stage type, since the setup code dispatches a per-type layout through
+  a jump table.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

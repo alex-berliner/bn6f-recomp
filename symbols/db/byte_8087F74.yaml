@@ -1,0 +1,30 @@
+name: byte_8087F74
+address: '0x08087F74'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneSoundLoopProcess_8087F74. Cutscene process that loops a sound effect
+  until the map reloads.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_8087A08 spawns this label as a cutscene process after spawning an overworld map
+    object, so it runs alongside the scene.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8087F74|cutsceneSoundLoopProcess_8087F74'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat22.s; referenced from byte_8087F74, cutscenescript_8087A08;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body plays sound 0x0198, pauses 16 frames, then jumps back to itself, ending with a map
+    reload end opcode. It is an endless sound loop.
+  refs:
+  - bn6f/data/dat22.s
+  reproduce: grep -n -A8 -E '^(byte_8087F74|cutsceneSoundLoopProcess_8087F74)::' bn6f/data/dat22.s
+  result: 'definition and first lines: byte_8087F74:: / cs_play_sound hword1=0x0198 / cs_pause byte1=0xFF
+    byte2=0x10 / cs_jump destination1=byte_8087F74 / cs_end_for_map_reload_maybe_8037c64'
+open_questions:
+- Which scene this sound belongs to is not stated.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

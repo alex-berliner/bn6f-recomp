@@ -1,0 +1,30 @@
+name: byte_8082FA2
+address: '0x08082FA2'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneCameraSetPosScript_8082FA2. Cutscene camera script that moves the camera
+  to a fixed position, run by the cutscene that sets an event flag and fades the screen.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script is a single ccs_set_camera_pos with fixed coordinates followed by ccs_end, so it
+    only positions the camera.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8082FA2|cutsceneCameraSetPosScript_8082FA2)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8082FA2:: / ccs_set_camera_pos hword1=0x00C0 hword3=0xFF40
+    hword5=0x0000 / ccs_end /  / ccs_8082FAA:'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_8082FB4 runs it twice through cs_run_cutscene_camera_script, with pauses, a screen
+    fade and a cs_set_event_flag for EVENT_494 around the calls.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8082FA2|cutsceneCameraSetPosScript_8082FA2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8082FB4; line 1 is the
+    definition'
+open_questions:
+- Which exact scene the camera position frames is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

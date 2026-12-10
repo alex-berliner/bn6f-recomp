@@ -1,0 +1,31 @@
+name: byte_80B1A14
+address: '0x080B1A14'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSettingsStageSetup_80B1A14. Setup block of four 4-byte records ending in
+  0xF0, pointed to by a battle settings list entry.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 17 bytes form four 4-byte records (type/param pairs with zero padding) followed by an 0xF0
+    terminator, a layout typical of a short per-battle setup script or stage list.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B1A14|battleSettingsStageSetup_80B1A14)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B1A14:: / .byte 0x1, 0x25, 0x0, 0x0, 0x0, 0x22, 0x0, 0x0,
+    0x30, 0x35,  / .byte 0x12, 0x0, 0x0, 0xF0 / // symdb: Proposed name: battleSettingsStageSetup_80B1A25.
+    1 / // symdb: hypothesis; evidence and how to reproduce it: reco'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: BattleSettingsList1 references it with .word at two places, each time right after a shared 12-byte
+    header, so it acts as one selectable stage setup for a battle entry.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B1A14|battleSettingsStageSetup_80B1A14'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/BattleSettings.s; referenced from BattleSettingsList1; line 1
+    is the definition'
+open_questions:
+- What the individual record fields (0x01/0x25, 0x00/0x22, 0x30/0x35, 0x30/0x12) control in game.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

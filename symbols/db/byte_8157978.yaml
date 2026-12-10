@@ -1,0 +1,31 @@
+name: byte_8157978
+address: '0x08157978'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spriteBlockRecordB_8157978. 24-byte descriptor record in the same sequence as
+  the other spriteBlockRecord blocks, with repeated 0x3C0C and 0x0F halfword patterns.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D places this label in a run of consecutive pointers, and dword_81BB044 uses it after
+    a 0x900001 header, which differs from the 0x800001 header of the neighbouring records.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157978|spriteBlockRecordB_8157978' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB044; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes repeat the 0x3C0C and 0x0F pattern seen in the neighbouring 12 and 24 byte records,
+    so it is the same record kind in a longer form.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8157978|spriteBlockRecordB_8157978)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157978:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0 / byte_8157990:: / .byte 0xC,
+    0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF'
+open_questions:
+- Why this record uses a 0x900001 header and what its 24 bytes mean is not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

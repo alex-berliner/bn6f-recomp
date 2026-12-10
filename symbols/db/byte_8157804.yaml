@@ -1,0 +1,29 @@
+name: byte_8157804
+address: '0x08157804'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSpriteDescPartB_8157804. Twelve-byte sprite descriptor record with a 0x9
+  code and a 0x3C byte, one entry in the battle sprite descriptor list.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists this label in its consecutive entries, and dword_81BA944 uses it as a pointer
+    after a 0x800001 header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157804|battleSpriteDescPartB_8157804'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA944; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Its layout matches the 0x9 and 0x3C pattern used in the other descriptor records in this run.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8157804|battleSpriteDescPartB_8157804)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157804:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8157810:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_815781C::'
+open_questions:
+- The game meaning of the 0x9 code and the 0x0F trailing byte is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

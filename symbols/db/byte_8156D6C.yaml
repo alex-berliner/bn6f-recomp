@@ -1,0 +1,30 @@
+name: byte_8156D6C
+address: '0x08156D6C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: soundSelectFrameRecordFour_8156D6C. Fourth 12-byte sound select frame record,
+  with a 0x1F field near the start.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81B82FC uses a 0x800001 header word with a pointer to byte_8156D6C, which differs from
+    the 0x700001 headers of the earlier entries. byte_8155E8D includes it in the window.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156D6C|soundSelectFrameRecordFour_8156D6C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B82FC; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It has 0x1F in the fourth byte, the same value that appears in byte_8156D84, which may link
+    the two records.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8156D6C|soundSelectFrameRecordFour_8156D6C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8156D6C:: / .byte 0x9, 0x3C, 0x0, 0x1F, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x1, 0x / dword_8156D78:: / .word 0x3C08 / .word byte_81597A0'
+open_questions:
+- Why the header word changes to 0x800001 is not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

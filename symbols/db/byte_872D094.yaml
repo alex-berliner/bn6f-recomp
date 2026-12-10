@@ -1,0 +1,32 @@
+name: byte_872D094
+address: '0x0872D094'
+kind: data
+status: probable
+summary: 'Proposed name: beastOutFormTiles_872D094. Table of Beast Out form tile graphics, one 256-byte
+  block per form, selected by palette index.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: load_beast_outform_gfx computes the tile source as byte_872D094 plus palette_idx * 0x100, so
+    each form selects a separate 256-byte block. battle_ai_tickPwrAtkPresses_801CC94 uses the same base
+    in its pointer pool.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872D094|beastOutFormTiles_872D094' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s; referenced from battle_ai_tickPwrAtkPresses_801CC94,
+    load_beast_outform_gfx; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 1536 bytes, which is six 0x100 blocks. The contents are 4bpp tile data with mixed 0x0,
+    0x7, 0x9 and 0xA patterns.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_872D094|beastOutFormTiles_872D094)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_872D094:: / .byte 0x0, 0x11, 0x11, 0x11, 0x0, 0xC1, 0x78,
+    0x77, 0x0, 0xC / .byte 0x77, 0x97, 0x0, 0x81, 0x77, 0x97, 0x0, 0x81, 0x77, 0x / .byte 0x0, 0x71, 0x77,
+    0x99, 0x0, 0x71, 0x77, 0x99, 0x0, 0x7 / .byte 0x77, 0x99, 0x11, 0x11, 0x11, 0x11, 0x99, 0x99, 0x99, '
+open_questions:
+- How many forms there are and which form each index maps to.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

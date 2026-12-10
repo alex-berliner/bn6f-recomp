@@ -1,0 +1,28 @@
+name: byte_81B859C
+address: '0x081B859C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: soundSongTrackData_81B859C. Music track command stream of the song at table index
+  0x79, referenced by its song header.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81B85AC, the song header at index 0x79, stores this label as a track pointer.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B859C|soundSongTrackData_81B859C' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B85AC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes follow the same command style (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, then notes and 0xB1 end)
+    as the other track streams.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81B859C|soundSongTrackData_81B859C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81B859C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xED, 0x3C, 0x7F, 0x9E, 0xB1, 0x0 / dword_81B85AC:: / .word 0x800001'
+open_questions:
+- Which channel this track drives and the exact command set.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: byte_80B5897
+address: '0x080B5896'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleCentralAreaSubBlockB_80B5897. Short sub-block of Central Area entry records
+  pointed to from the second Central Area setting list.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B5174 references this block with a .word pointer in its entry list, placing it among
+    the Central Area setting sub-blocks.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B5897|battleCentralAreaSubBlockB_80B5897'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B5174; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 13-byte layout matches the other Central Area records (0x22 and 0x11 markers, 0xF0 end byte),
+    so it is a record block of the same family.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B5897|battleCentralAreaSubBlockB_80B5897)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B5897:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x9D, 0x0,
+    0x11, 0x36 / .byte 0x0, 0xF0 / byte_80B58A4:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x35, 0x9D, 0x0,
+    0x11, 0x16'
+open_questions:
+- Which area or room each record describes is not shown by the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

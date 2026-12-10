@@ -1,0 +1,28 @@
+name: off_8122920
+address: '0x08122920'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleSetupEntryList_8122920. List of pointers to individual setup entries, roughly
+  fourteen or more of them, each pointing to a small data block.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Reached only through off_812291C, which points to this list as its single entry.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8122920|battleSetupEntryList_8122920' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_812291C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: A run of consecutive word pointers to byte blocks such as byte_812295C, byte_8122970 and byte_8122984,
+    in a fixed order, with a 60 byte span.
+  refs:
+  - bn6f/data/dat32.s
+  reproduce: grep -n -A8 -E '^(off_8122920|battleSetupEntryList_8122920)::' bn6f/data/dat32.s
+  result: 'definition and first lines: off_8122920:: / .word byte_812295C / .word byte_8122970 / .word
+    byte_8122984 / .word byte_81229A0'
+open_questions:
+- What each pointed-to entry holds and how the list index is chosen.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

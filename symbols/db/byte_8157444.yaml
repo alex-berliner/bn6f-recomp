@@ -1,0 +1,30 @@
+name: byte_8157444
+address: '0x08157444'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spriteDescriptorRecord_8157444. A 12-byte descriptor record with bytes 0x09,
+  0x3C and small values after. It is one entry in the sprite table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists this label between dword_815742C and byte_8157450, and dword_81B9934 uses
+    it after a 0x800001 header word.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157444|spriteDescriptorRecord_8157444'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9934; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are 0x09, 0x3C, 0x00, 0x00, 0x02, then zeros with 0x01 and 0x07 near the end. The
+    layout is close to byte_8157438 but with different values.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8157444|spriteDescriptorRecord_8157444)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157444:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
+    0x1, 0x7, 0x0 / byte_8157450:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / dword_815745C::'
+open_questions:
+- The meaning of the byte fields and whether 0x09 is an index or a count.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: off_80331C4
+address: '0x080331C4'
+kind: data
+status: probable
+summary: 'Proposed name: internetAquariumMapCallbacks_80331C4. Per-map callback list for the Aquarium
+  Comp maps in the internet map group, three function pointers per map.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: internetMapCallbackTable uses this label for the second internet group, tagged AQUARIUM_COMP_NUM_MAPS
+    with three callbacks per map.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80331C4|internetAquariumMapCallbacks_80331C4'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/SpritePointersList.s; referenced from internetMapCallbackTable;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The three visible map entries all hold the same three handler pointers.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -n -A8 -E '^(off_80331C4|internetAquariumMapCallbacks_80331C4)::' bn6f/data/SpritePointersList.s
+  result: 'definition and first lines: off_80331C4:: // [[*const Fn; 3]; AQUARIUM_COMP_NUM_MAPS] / //
+    0x00 / .word setBGTileIdsBlocks1And2_8030628+1 / .word redrawBGTileIdsWindowCellByCell_8030808+1 /
+    .word redrawBGTileMapWholeWindow_803086C+1'
+open_questions:
+- The per-map differences are not visible, so the exact callback roles remain unknown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

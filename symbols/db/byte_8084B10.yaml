@@ -1,0 +1,30 @@
+name: byte_8084B10
+address: '0x08084B10'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutsceneWarpDestination_8084B10. Four-word warp parameter block passed to a warp
+  command, likely giving the destination and target values.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_8084ACC passes this label as ptr3 to cs_warp_cmd_8038040_2, so it is the warp
+    data for that call.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8084B10|cutsceneWarpDestination_8084B10'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8084ACC; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is four words (0x05000003, 0x01460000, 0x001C0000, 0x00400000), which look like packed
+    warp fields such as map, position, or flags.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8084B10|cutsceneWarpDestination_8084B10)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8084B10:: / .word 0x05000003, 0x01460000, 0x001C0000, 0x00400000
+    /  / ccs_8084B20: / ccs_set_camera_pos hword1=0x0940 hword3=0x0900 hword5=0xFE00'
+open_questions:
+- The meaning of each individual word is not confirmed.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

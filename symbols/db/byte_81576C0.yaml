@@ -1,0 +1,28 @@
+name: byte_81576C0
+address: '0x081576C0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spriteEffectRecord_81576C0. Fourth 12-byte sprite effect record in the run.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Listed in byte_8155E8D and referenced from the 0x800001 block at dword_81BA494, so it sits in
+    the same sequence.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81576C0|spriteEffectRecord_81576C0' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA494; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Same as byte_81576B4 except the offset 4 byte is 0x1 instead of 0x0.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81576C0|spriteEffectRecord_81576C0)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81576C0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / dword_81576CC:: / .word 0x3C08 / .word byte_817980C'
+open_questions:
+- The meaning of the offset 4 value is unknown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

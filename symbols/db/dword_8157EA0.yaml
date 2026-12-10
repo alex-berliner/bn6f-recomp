@@ -1,0 +1,30 @@
+name: dword_8157EA0
+address: '0x08157EA0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleEffectPartDesc_8157EA0. Small 12-byte descriptor for one part of a battle
+  effect, with parameter 0x3C00 and graphics pointer byte_8186CC0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_81565C5 references it as the fourth entry of the run. dword_81BC3E8 uses it as the data
+    pointer of a 0x800001 node chained to byte_81BC3D0 and byte_81BC3F4.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157EA0|battleEffectPartDesc_8157EA0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565C5, dword_81BC3E8; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Contents are 0x3C00, a graphics pointer to byte_8186CC0, and 0xFF00FF, the same 12-byte shape
+    as the other descriptors.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_8157EA0|battleEffectPartDesc_8157EA0)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8157EA0:: / .word 0x3C00 / .word byte_8186CC0 / .word 0xFF00FF
+    / byte_8157EAC::'
+open_questions:
+- What the 0x3C00 parameter selects and what byte_8186CC0 contains.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

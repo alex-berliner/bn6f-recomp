@@ -1,0 +1,31 @@
+name: byte_8092274
+address: '0x08092274'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutsceneFixedBattleScript_8092274. Cutscene script body that starts a fixed battle
+  (battle id 0x7B), with event flag changes and a map reload at the end.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutsceneSkipChatboxScript_8092297 sets the chatbox flags and then jumps here, so this is the
+    main body behind that entry point. byte_809229F also jumps here after a screen fade wait.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8092274|cutsceneFixedBattleScript_8092274'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from byte_809229F, cutsceneSkipChatboxScript_8092297;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The body runs cs_start_fixed_battle with hword1=0x007B, flips several event flags, and ends
+    with cs_end_for_map_reload_maybe_8037c64, which suggests a battle scene that reloads the map afterwards.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -n -A8 -E '^(byte_8092274|cutsceneFixedBattleScript_8092274)::' bn6f/data/dat25.s
+  result: 'definition and first lines: byte_8092274:: / cs_disable_cutscene_skip_script / cs_set_event_flag
+    byte1=0xFF event16_2=EVENT_C2B / cs_change_navi_maybe_80382fe byte1=0x00 / cs_clear_event_flag byte1=0xFF
+    event16_2=EVENT_172A'
+open_questions:
+- What the fixed battle with id 0x7B is, and which encounter this cutscene sets up.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

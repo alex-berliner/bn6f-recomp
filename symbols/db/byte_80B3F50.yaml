@@ -1,0 +1,30 @@
+name: byte_80B3F50
+address: '0x080B3F50'
+kind: data
+status: hypothesis
+summary: 'Proposed name: eventScriptStream_80B3F50. Short bytecode stream of script commands, probably
+  one event or scene step, pointed to from a table of script entries.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record starts with 0x22 and ends with a 0xF0 terminator, with 0x11 command groups in between,
+    which looks like a bytecode stream rather than graphics or plain values.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B3F50|eventScriptStream_80B3F50)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B3F50:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x85, 0x0,
+    0x11, 0x25 / .byte 0x0, 0x11, 0x36, 0x85, 0x0, 0xF0 / byte_80B3F61:: / .byte 0x0, 0x22, 0x0, 0x0,
+    0x11, 0x35, 0x7, 0x0, 0x11, 0x16,'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B3B04 reaches it only through a .word pointer in an entry record next to 0xFF and 0x38
+    values, so it is an entry in a script table.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B3F50|eventScriptStream_80B3F50' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B3B04; line 1 is the definition'
+open_questions:
+- What the commands do and which game system runs them is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

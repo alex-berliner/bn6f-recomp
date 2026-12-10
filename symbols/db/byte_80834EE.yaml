@@ -1,0 +1,29 @@
+name: byte_80834EE
+address: '0x080834EE'
+kind: data
+status: probable
+summary: 'Proposed name: cutsceneCameraScriptScroll_80834EE. Camera script that waits one frame and then
+  scrolls the camera to a set position.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_80834FC runs this as a camera script, then waits for the camera script to finish
+    with cs_wait_camera_script, so the scroll is a timed move.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80834EE|cutsceneCameraScriptScroll_80834EE'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_80834FC; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is ccs_wait, then ccs_simple_scroll to fixed values 0x00D0 and 0x0080, then ccs_end.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_80834EE|cutsceneCameraScriptScroll_80834EE)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_80834EE:: / ccs_wait hword1=0x0001 / ccs_simple_scroll hword1=0x00D0
+    hword3=0x0080 hword5=0x0000  / ccs_end / '
+open_questions:
+- The scroll target and its use in the scene are not further identified.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

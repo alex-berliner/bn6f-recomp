@@ -1,0 +1,29 @@
+name: byte_81B8674
+address: '0x081B8674'
+kind: data
+status: hypothesis
+summary: 'Proposed name: soundUnk7ETrackData_81B8674. Sound-driver track bytes for the sound ID 0x7E entry,
+  a second variant of the command stream with different 0xBE value.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: SoundUnk7E_81B8684 uses byte_81B8674 as its track pointer, so these bytes are that entry's track
+    body.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B8674|soundUnk7ETrackData_81B8674' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from SoundUnk7E_81B8684; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes start with the same opcode run as byte_81B8650 but end differently (0xB1 0x0), so
+    this looks like a sibling track.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81B8674|soundUnk7ETrackData_81B8674)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81B8674:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xD2, 0x3C, 0x7F, 0x83, 0xB1, 0x0 / SoundUnk7E_81B8684:: / .word 0x700001'
+open_questions:
+- Name of the SoundUnk7E entry; the name is a placeholder from the source comment SOUND_UNK_7E.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

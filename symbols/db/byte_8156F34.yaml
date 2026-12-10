@@ -1,0 +1,30 @@
+name: byte_8156F34
+address: '0x08156F34'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spriteFrameHeader_8156F34. Short 12-byte header record for a sprite animation
+  frame, listed in a frame pointer table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists it alongside the other frame records, and dword_81B8880 refers to it right
+    after the 0x800001 marker, which looks like a list entry header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156F34|spriteFrameHeader_8156F34' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8880; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 12 bytes are 0x09, 0x3C, then mostly zeros, ending in 0x0F. This is a small fixed-size record,
+    not pixel data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8156F34|spriteFrameHeader_8156F34)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8156F34:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / dword_8156F40:: / .word 0x3C08 / .word byte_8161670'
+open_questions:
+- What the individual bytes control (timing, size, or flags) and which sprite uses this list.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

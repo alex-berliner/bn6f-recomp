@@ -1,0 +1,32 @@
+name: off_85F4D84
+address: '0x085F4D84'
+kind: data
+status: probable
+summary: 'Proposed name: mapBgPaletteData_85F4D84. Palette data for a map background, a 0x200-byte colour
+  block used together with the shared map tileset and a tilemap.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_8032EF4 builds two map_bg_descriptor_struct entries that set palette_ptr to off_85F4D84,
+    with tileset_ptr mapBgSharedTileset_85D4E48 and tilemap_ptr dword_85F4F28 or dword_85F7C58. It is
+    the palette half of a map background descriptor.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_85F4D84|mapBgPaletteData_85F4D84' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_8032EF4;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block opens with a .word 0x200 size value followed by 16-bit colour words, which fits a
+    palette in the GBA BGR555 format.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^(off_85F4D84|mapBgPaletteData_85F4D84)::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: off_85F4D84:: / .word 0x200 / .word 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0 / .word 0x7FBD0000, 0x7F187F9B, 0x6E537AB8, 0x7FDC656D, 0x76F5 / .word 0x4D8C6631, 0x5A7862FC,
+    0x351A4DDE, 0x7FFB0000, 0x6F56'
+open_questions:
+- Which maps use these two descriptors, and whether the palette is shared by all of them.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

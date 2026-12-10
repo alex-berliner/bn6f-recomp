@@ -1,0 +1,30 @@
+name: byte_818EED4
+address: '0x0818EED4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: soundSongSubTrack_818EED4. Short music sub-sequence that is reused inside a longer
+  song track.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_818EEFB holds a .word pointer to byte_818EED4 inside its own byte stream, so it is reached
+    as a sub-sequence of the longer track.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818EED4|soundSongSubTrack_818EED4' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_818EEFB; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are note and rest-like commands (0xD5, 0xD2, 0xB0 and similar), which fits a music
+    track fragment.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_818EED4|soundSongSubTrack_818EED4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_818EED4:: / .byte 0xD5, 0x26, 0x64, 0xE7, 0x31, 0x50, 0x98,
+    0xD5, 0x26 / .byte 0x64, 0xD2, 0x2A, 0x48, 0x8C, 0xD5, 0x2E, 0x5C, 0x8C / .byte 0xD2, 0x2A, 0x50,
+    0xD5, 0x32, 0x48, 0x8C, 0xD2, 0x2A / .byte 0x3C, 0xD5, 0x37, 0x64, 0x8C, 0xD2, 0x2A, 0x50, 0xD5'
+open_questions:
+- The exact song and the role of this fragment are not known from the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

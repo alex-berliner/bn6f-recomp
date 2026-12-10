@@ -1,0 +1,31 @@
+name: byte_8156E98
+address: '0x08156E98'
+kind: data
+status: hypothesis
+summary: 'Proposed name: soundMenuCurMoveAnimTwo_8156E98. Second 12-byte cursor-move animation step record
+  for the sound menu, in the same table as the other step records.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists byte_8156E98 among its consecutive records. It is also paired with a 0x700001
+    header and byte_81B86B0 in dword_81B86C4, which sits next to the cursor-move code.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156E98|soundMenuCurMoveAnimTwo_8156E98'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B86C4; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Its 12 bytes are identical to byte_8156E8C, so it is a repeated step entry rather than a different
+    kind of data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8156E98|soundMenuCurMoveAnimTwo_8156E98)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8156E98:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8156EA4:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8156EB0::'
+open_questions:
+- Why the same record is repeated in several slots, and whether each slot plays a different animation
+  phase, is not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,31 @@
+name: byte_8710A34
+address: '0x08710A34'
+kind: data
+status: probable
+summary: 'Proposed name: chipImageTiles_8710A34. Pixel graphic for one chip, stored alongside its icon
+  and palette in the chip data table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Used as chip_image_ptr in two entries of ChipDataArr_8021DA8, each with its own chip_icon_ptr
+    and chip_palette_ptr.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8710A34|chipImageTiles_8710A34' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 1344 bytes of packed nibble pixel values with repeating tile-like runs, consistent with
+    4bpp graphics.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(byte_8710A34|chipImageTiles_8710A34)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_8710A34:: / .byte 0x41, 0x55, 0x15, 0x1E, 0x41, 0x55, 0x15,
+    0x1E, 0x51 / .byte 0x5E, 0x15, 0x75, 0x41, 0xE5, 0x15, 0x67, 0x41, 0x55 / .byte 0x75, 0x86, 0x41,
+    0x5E, 0x75, 0x8A, 0x41, 0x55, 0xA7 / .byte 0x78, 0xED, 0x5E, 0xA7, 0x78, 0x11, 0x1E, 0x11, 0x51'
+open_questions:
+- Which chip this image belongs to and why two entries share it.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

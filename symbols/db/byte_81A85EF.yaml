@@ -1,0 +1,30 @@
+name: byte_81A85EF
+address: '0x081A85EE'
+kind: data
+status: hypothesis
+summary: 'Proposed name: musicSequencePhrase_81A85EF. Sound data of a music phrase: note and command bytes
+  that a music track can call as a reusable block.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are a repeating pattern of note-like values (0x35 to 0x4F, 0x86 spacers) with 0xD5,
+    0xBF and 0x7F/0x0 control bytes. This looks like music sequence data, not graphics or text.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81A85EF|musicSequencePhrase_81A85EF)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81A85EF:: / .byte 0xD5, 0x49, 0x64, 0x86, 0x46, 0x8C, 0x55,
+    0x85, 0xBF / .byte 0x0, 0x81, 0xD5, 0x52, 0x8C, 0x49, 0x86, 0x46, 0x85 / .byte 0xBF, 0x7F, 0x87, 0xD5,
+    0x55, 0x86, 0x52, 0x8B, 0xBF / .byte 0x0, 0x81, 0xD5, 0x49, 0x86, 0x46, 0x86, 0x86, 0xD5'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: A .word pointer to this label follows a 0xB2 byte in a neighbouring sequence block, the same
+    pattern as a jump or call to a sub-section. That suggests this block is a phrase reused by other tracks.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A85EF|musicSequencePhrase_81A85EF' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81A85EF; line 1 is the definition'
+open_questions:
+- Which song or track set this phrase belongs to, and whether 0xB2 is a jump or a call in this engine.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,28 @@
+name: byte_8081C1F
+address: '0x08081C1E'
+kind: data
+status: hypothesis
+summary: 'Proposed name: cutsceneFadeOutAndWarp_8081C1F. Cutscene ending block that disables skip, fades
+  the screen out, sets event flags, and warps the player to a new map.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8081C5B jumps to this label, so it is reached as a shared tail of a cutscene sequence.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8081C1F|cutsceneFadeOutAndWarp_8081C1F'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from byte_8081C5B; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block disables the skip script, runs a screen fade and wait, writes a gamestate byte, sets
+    EVENT_F9, EVENT_414, and EVENT_417, pauses, then issues a warp command whose pointer is unk_8081C60.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8081C1F|cutsceneFadeOutAndWarp_8081C1F)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8081C1F:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_write_gamestate_byte byte1=0x06 byte2=0x01'
+open_questions:
+- Which map the warp targets and what the gamestate byte 0x06 0x01 controls.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

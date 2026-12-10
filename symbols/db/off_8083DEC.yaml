@@ -1,0 +1,30 @@
+name: off_8083DEC
+address: '0x08083DEC'
+kind: data
+status: probable
+summary: 'Proposed name: scenarioStatePtrRefTwo_8083DEC. Second literal pool word holding the address
+  of scenarioStateBlockPtr_8083C38, used by the intro cutscene code.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The word is a pointer to the same scenarioStateBlockPtr_8083C38 as off_8083D74.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(off_8083DEC|scenarioStatePtrRefTwo_8083DEC)::' bn6f/data/dat21.s
+  result: 'definition and first lines: off_8083DEC:: / .word scenarioStateBlockPtr_8083C38 /  / // symdb:
+    Per-frame state machine that drives a cutscene/int / // symdb: () -> r0 = 0/1 (continuation flag for
+    the caller''s'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: clear_8083D7C loads the state block and clears a flag, and sub_8083DC4 sets EVENT_4FB and copies
+    a struct from the state block.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8083DEC|scenarioStatePtrRefTwo_8083DEC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from clear_8083D7C, sub_8083DC4; line 1 is
+    the definition'
+open_questions:
+- Whether this copy of the pointer is used only by the intro state machine is not confirmed by the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

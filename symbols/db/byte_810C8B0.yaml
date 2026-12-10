@@ -1,0 +1,30 @@
+name: byte_810C8B0
+address: '0x0810C8B0'
+kind: data
+status: hypothesis
+summary: 'Proposed name: panelParamArgsByAlliance_810C8B0. Two 8-byte argument sets for the panel parameter
+  lookup. The set used depends on alliance.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_810C8AC points here, and both use sites load the table through it before calling GetAllianceDependentPanelParamArgs
+    with a PanelY value, then push the two returned words. The data is therefore the argument pairs for
+    that call.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810C8B0|panelParamArgsByAlliance_810C8B0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat31.s; referenced from off_810C8AC; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The table is two 8-byte entries, each a word of 0x10 followed by a word with a high-byte pattern
+    (0x0B800000 and 0x07800000), which fits fixed-point or packed position arguments.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -A8 -E '^(byte_810C8B0|panelParamArgsByAlliance_810C8B0)::' bn6f/data/dat31.s
+  result: 'definition and first lines: byte_810C8B0:: / .byte 0x10, 0x0, 0x0, 0x0, 0x0, 0x0, 0x80, 0xB,
+    0x10, 0x0, 0 / .byte 0x80, 0x7 / off_810C8C0:: / .word sub_810C850+1'
+open_questions:
+- The exact meaning of the two words in each entry is not confirmed.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

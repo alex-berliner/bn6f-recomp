@@ -1,0 +1,31 @@
+name: off_8020A94
+address: '0x08020A94'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleStatusEffectRecordsSetD_8020A94. Set of 8-byte status effect records for
+  panel status effects on battle objects, fourth of six sub-tables.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battleStatusEffectTable_80209EC lists off_8020A94 as the fourth pointer to a status effect sub-table,
+    indexed by the status effect high nibble.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8020A94|battleStatusEffectRecordsSetD_8020A94'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat01.s; referenced from battleStatusEffectTable_80209EC; line
+    1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Starts with a 0x40 word, then 8-byte records with 16-bit values such as 0x2, 0x3C, 0x78, 0x12C
+    and 0x258 next to a 0x22 field. The layout matches the other sub-tables.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -n -A8 -E '^(off_8020A94|battleStatusEffectRecordsSetD_8020A94)::' bn6f/data/dat01.s
+  result: 'definition and first lines: off_8020A94:: / .word 0x40 / .byte 0x2, 0x0, 0x22, 0x0, 0x40, 0x0,
+    0x0, 0x0, 0x3C, 0x0, 0 / .byte 0x0, 0x0, 0x0, 0x78, 0x0, 0x22, 0x0, 0x40, 0x0, 0x0, 0 / .byte 0x22,
+    0x0, 0x40, 0x0, 0x0, 0x0, 0x2C, 0x1, 0x22, 0x0, '
+open_questions:
+- Which status effect this set belongs to, and the meaning of the leading 0x40 word and the 0x22 field.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

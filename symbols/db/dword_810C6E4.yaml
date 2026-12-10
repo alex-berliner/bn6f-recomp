@@ -1,0 +1,28 @@
+name: dword_810C6E4
+address: '0x0810C6E4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: fixedPointOneValue_810C6E4. Constant 0x10000, which is 1.0 in 16.16 fixed point,
+  passed to a spawn call.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_810C4B4 loads this word into r4 just before calling battle_spawnObject3COnPanel, with r3
+    set to 0x10 shifted left by 16.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_810C6E4|fixedPointOneValue_810C6E4' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s; referenced from sub_810C4B4; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The stored value is 0x10000, the usual 16.16 fixed-point representation of 1.0.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -A8 -E '^(dword_810C6E4|fixedPointOneValue_810C6E4)::' bn6f/data/dat31.s
+  result: 'definition and first lines: dword_810C6E4:: / .word 0x10000 / dword_810C6E8:: / .word 0xF880080
+    / dword_810C6EC::'
+open_questions:
+- What the r4 argument means to battle_spawnObject3COnPanel, so the fixed-point reading can be confirmed.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

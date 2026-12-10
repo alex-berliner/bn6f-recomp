@@ -1,0 +1,28 @@
+name: byte_8157540
+address: '0x08157540'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spritePartRecordTypeC_8157540. 12-byte sprite part record of the 0x9 type with
+  variant 1, likely a sprite part definition close to spritePartRecordTypeB.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Same 0x9, 0x3C layout as the type B records, with the variant field changed from 0x2 to 0x1.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8157540|spritePartRecordTypeC_8157540)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157540:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_815754C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x3, 0x0 / dword_8157558::'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Appears in the byte_8155E8D window and as the first entry after the 0x800001 marker in dword_81B9E2C.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157540|spritePartRecordTypeC_8157540'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9E2C; line 1
+    is the definition'
+open_questions:
+- What the variant value 0x1 versus 0x2 changes in the game.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

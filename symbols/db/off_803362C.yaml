@@ -1,0 +1,29 @@
+name: off_803362C
+address: '0x0803362C'
+kind: data
+status: probable
+summary: 'Proposed name: expoSiteMapDataTable_803362C. Table of pointers to the compressed per-map data
+  for every map on the Expo Site.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: pt_8033530 lists this label sixth, with the comment EXPO_SITE_NUM_MAPS, placing it in the per-area
+    map pointer list.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_803362C|expoSiteMapDataTable_803362C' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/SpritePointersList.s; referenced from pt_8033530; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 24 bytes, six .word pointers to compressed blobs, one per map.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -n -A8 -E '^(off_803362C|expoSiteMapDataTable_803362C)::' bn6f/data/SpritePointersList.s
+  result: 'definition and first lines: off_803362C:: // [*const ([u32; 4]?, LZ77Compressed<?>); EXP /
+    .word dword_8633084 / .word dword_8634E64 / .word dword_8635EB4 / .word dword_8636A7C'
+open_questions:
+- The exact content of the LZ77 blobs is not resolved from this context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

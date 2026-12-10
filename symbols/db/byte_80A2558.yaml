@@ -1,0 +1,30 @@
+name: byte_80A2558
+address: '0x080A2558'
+kind: data
+status: hypothesis
+summary: 'Proposed name: internetMysteryDataEntry_80A2558. Short fixed-size record from the Internet mystery
+  data block, referenced from the table dword_80A24E4.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Pointed to from dword_80A24E4 alongside byte_80A2518 and byte_80A2524, in the same five-word
+    grouping as the other records in this block.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2558|internetMysteryDataEntry_80A2558'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A24E4; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: A 12-byte record starting with 0x08, 0x20, 0xFF 0xFF, 0x70 and zero padding, matching the layout
+    of the other 12-byte records.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A2558|internetMysteryDataEntry_80A2558)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A2558:: / .byte 0x8, 0x20, 0xFF, 0xFF, 0x70, 0x0, 0x0, 0x0,
+    0x0, 0x0,  / byte_80A2564:: / .byte 0x6, 0x20, 0xFF, 0x11, 0x17, 0x0, 0x0, 0x0, 0x6, 0x20, / .byte
+    0xB, 0x40, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x9, 0x74, '
+open_questions:
+- What the record describes in game terms, and the meaning of the 0x20 and 0xFF fields.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,35 @@
+name: dword_815814C
+address: '0x0815814C'
+kind: data
+status: hypothesis
+summary: 'Proposed name: spriteFrameTileRefs_815814C. Short entry pairing a 0x3C00 word with a pointer
+  to graphics data and a 0xFF terminator byte, probably a reference to tile data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8156689 places it after the two record labels, so it is the next field in the same table
+    run.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_815814C|spriteFrameTileRefs_815814C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156689, dword_81BCF10; line 1
+    is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81BCF10 stores it with a 0x800001 header and a link to the following block.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: It contains a pointer to byte_8161670 followed by 0xFF, which is typical of a reference list
+    with an end marker.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_815814C|spriteFrameTileRefs_815814C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_815814C:: / .word 0x3C00 / .word byte_8161670 / .byte 0xFF
+    / byte_8158155::'
+open_questions:
+- What byte_8161670 holds and whether the 0xFF byte ends the list.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,30 @@
+name: byte_8086638
+address: '0x08086638'
+kind: data
+status: probable
+summary: 'Proposed name: owCutsceneCameraPosA_8086638. Overworld cutscene camera script that sets the
+  camera position and then ends, run by cutscenescript_8086720.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: cutscenescript_8086720 passes this label as ptr1 to cs_run_cutscene_camera_script, right after
+    cs_spawn_ow_npc_objects_from_list. That makes it a camera step in an overworld cutscene.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8086638|owCutsceneCameraPosA_8086638'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8086720; line 1 is the
+    definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The script is one ccs_set_camera_pos command with hword1=0xFF80 and hword3=0xE980, then ccs_end.
+    It only moves the camera.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(byte_8086638|owCutsceneCameraPosA_8086638)::' bn6f/data/dat21.s
+  result: 'definition and first lines: byte_8086638:: / ccs_set_camera_pos hword1=0xFF80 hword3=0xE980
+    hword5=0x0000 / ccs_end /  / ccs_8086640:'
+open_questions:
+- Which map or event the camera position is for.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

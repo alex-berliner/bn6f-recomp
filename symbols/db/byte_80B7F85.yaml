@@ -1,0 +1,30 @@
+name: byte_80B7F85
+address: '0x080B7F84'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleEntryScriptBlock_80B7F85. Short byte block of unclear purpose, one entry
+  of a pointer table in byte_80B7B14. Ends with 0xF0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B7B14 references this block by pointer, and the following record starts directly after
+    it in the table.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B7F85|battleEntryScriptBlock_80B7F85'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B7B14; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Same 0x11 group structure and 0xF0 terminator as the neighbouring blocks.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B7F85|battleEntryScriptBlock_80B7F85)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B7F85:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0xF, 0x0,
+    0x11, 0x15, / .byte 0x0, 0xF0 / byte_80B7F92:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0xF, 0x0,
+    0x11, 0x15,'
+open_questions:
+- Opcode meanings and the consuming system. The reference record after this block looks irregular, so
+  the table boundary here is worth checking.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

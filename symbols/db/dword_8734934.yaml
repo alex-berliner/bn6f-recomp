@@ -1,0 +1,32 @@
+name: dword_8734934
+address: '0x08734934'
+kind: data
+status: hypothesis
+summary: 'Proposed name: chipPreviewExtraTable_8734934. Table of extra preview graphics indexed by a per-chip
+  offset, read in 0x60 byte steps when a preview is built.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: setupChipListVisual_802BF6C adds a 0x60 stride offset to this label (add r1, r1, r2) before
+    the transfer, and setup_chip_soul_visual uses it as extra_src plus offset, so each entry is picked
+    by the chip id.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8734934|chipPreviewExtraTable_8734934'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s; referenced from setupChipListVisual_802BF6C,
+    setup_chip_soul_visual; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 9280 bytes, far larger than the other preview blocks, and it starts with repeated 8 word
+    records, consistent with a per-chip table.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^(dword_8734934|chipPreviewExtraTable_8734934)::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: dword_8734934:: / .word 0x38C80000, 0x5D8E510B, 0x288C69F1, 0x44F634B1,
+    0x2F5D / .word 0x5EF27F57, 0x3EA44B27, 0x25A03222, 0x38C80000, 0x5D8E / .word 0x288C69F1, 0x44F634B1,
+    0x2F5D1A5A, 0x437C5FBE, 0x2297 / .word 0x19911E14, 0x38C80000, 0x5D8E510B, 0x288C69F1, 0x44F6'
+open_questions:
+- Whether the 0x60 entries are palette or tile data, and what the first repeated block represents.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

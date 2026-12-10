@@ -1,0 +1,31 @@
+name: byte_81575F4
+address: '0x081575F4'
+kind: data
+status: hypothesis
+summary: 'Proposed name: battleAnimPartDesc_81575F4. Fixed 12-byte descriptor record in a list of five
+  consecutive records, likely describing one animation part for a battle sprite.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists this record together with four adjacent records in one block of pointers.
+    dword_81BA160 pairs it with a 0x800001 header and a second pointer, which suggests a list entry that
+    refers to the record.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81575F4|battleAnimPartDesc_81575F4' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA160; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record starts with a small type byte (0xC), then 0x3C, then mostly zero bytes with one trailing
+    0xF. The layout matches the other records in the same run.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81575F4|battleAnimPartDesc_81575F4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81575F4:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8157600:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x3, 0x0 / byte_815760C::'
+open_questions:
+- The exact game meaning of the 0x3C and 0xF fields and of the 0x800001 header is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,0 +1,26 @@
+name: off_8083FBC
+address: '0x08083FBC'
+kind: data
+status: probable
+summary: 'Proposed name: chatboxDispatchHandlerPtr. Literal pool word pointing to the chatbox dispatch
+  handler sub_804C074, passed as the second argument to the scratch eStruct setup.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The word is sub_804C074 plus one, the Thumb form of the handler address.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^(off_8083FBC|chatboxDispatchHandlerPtr)::' bn6f/data/dat21.s
+  result: 'definition and first lines: off_8083FBC:: / .word sub_804C074+1 /  / thumb_local_start / load_gfx_anim_8083FC0:'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: chatbox_startDispatchEntry and sub_8083F80 both load it as r1 before calling Initialize_eStruct200a6a0
+    with the chatbox dispatch table.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8083FBC|chatboxDispatchHandlerPtr' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from chatbox_startDispatchEntry, sub_8083F80;
+    line 1 is the definition'
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
