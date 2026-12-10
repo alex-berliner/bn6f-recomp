@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One conversion batch, end to end (the `batch` command of tools/claude_convert.py; docs/PROCESS.md §4).
 
-  tools/claude_convert.py batch [--retype N] [--idiomatic N] [--new N] [--source A.s,B.s | auto] [--max-bytes 400] [--order unlock|address] [-j 8]
+  tools/claude_convert.py batch [--retype N] [--idiomatic N] [--unwrap N] [--new N] [--source A.s,B.s | auto] [--max-bytes 400] [--order unlock|address] [-j 8]
                                 [--stock N] [--names NAME... | --names-file FILE] [--batches K]
 
 What one batch does, in order (each step is restartable; state is build-claude-convert/_batch/state.json):
@@ -12,6 +12,9 @@ To stop between batches: touch build-claude-convert/_batch/stop (the loop remove
      --source (a bn6f assembly file, a comma list, or `auto`: the sources with the most candidates first),
      --stock N results that passed an earlier run and were never installed, --names / --names-file named
      functions (a result with a passing attempt is reused: a function taken out before is put back),
+     --unwrap N typed parts whose generated call_ wrappers can become direct calls of the callees' typed
+     functions (tools/unwrap.py: no model; the parts with no GUEST_CALL left first; results in
+     build-claude-convert/_unwrap/NAME; same install, gate, suite, bisect and commit as the rest),
      --idiomatic N executed typed parts that fail north_star.rewritten() (idiomatic() minus the call check), rewritten (results in
      build-claude-convert/_idiomatic/NAME, never in the stock; the part is replaced, the old one kept there);
   3. installs by name (retype names and new names in separate install calls; a wrapper-name clash is
@@ -93,8 +96,11 @@ def ssh(cmd: str, timeout: int = 120) -> subprocess.CompletedProcess:
 IDIOM: set[str] = set()     # this batch's idiomatic rewrites: their results are in OUT/_idiomatic/NAME
 
 
+UNWRAP: set[str] = set()    # this batch's unwraps (tools/unwrap.py): results in OUT/_unwrap/NAME, no model
+
+
 def rfile(name: str) -> Path:
-    return (OUT / "_idiomatic" if name in IDIOM else OUT) / name / "result.json"
+    return (OUT / "_idiomatic" if name in IDIOM else OUT / "_unwrap" if name in UNWRAP else OUT) / name / "result.json"
 
 
 def res(name: str) -> dict[str, Any]:
@@ -273,10 +279,12 @@ def install(names: list[str], blocked: str) -> None:
     """Retype names, idiomatic names and new names in separate install calls."""
     todo = [n for n in names if rfile(n).exists() and res(n).get("passed") and not res(n)["installed"]]
     idiom = [n for n in todo if n in IDIOM]
-    for group in ([n for n in todo if n not in IDIOM and res(n).get("retype")], idiom,
-                  [n for n in todo if n not in IDIOM and not res(n).get("retype")]):
+    unwrap = [n for n in todo if n in UNWRAP]
+    for group in ([n for n in todo if n not in IDIOM | UNWRAP and res(n).get("retype")], idiom, unwrap,
+                  [n for n in todo if n not in IDIOM | UNWRAP and not res(n).get("retype")]):
         if group:
-            r = cc("install", *(["--idiomatic"] if group == idiom and idiom else []), *group, timeout=3600, blocked=blocked)
+            flag = ["--idiomatic"] if group is idiom else ["--unwrap"] if group is unwrap else []
+            r = cc("install", *flag, *group, timeout=3600, blocked=blocked)
             say("install", len(group), (r.stdout[-200:] + r.stderr[-300:]).replace("\n", " | "))
             for line in r.stdout.splitlines():   # every left-out result with the layout's reason
                 if line.startswith("not installed "):
@@ -285,7 +293,8 @@ def install(names: list[str], blocked: str) -> None:
 
 def uninstall(names: list[str], why: str, blocked: str = "") -> None:
     names = [n for n in names if res(n)["installed"]]
-    for group, flag in (([n for n in names if n not in IDIOM], []), ([n for n in names if n in IDIOM], ["--idiomatic"])):
+    for group, flag in (([n for n in names if n not in IDIOM | UNWRAP], []), ([n for n in names if n in IDIOM], ["--idiomatic"]),
+                        ([n for n in names if n in UNWRAP], ["--unwrap"])):
         if group:
             cc("uninstall", *flag, *group, blocked=blocked)
     for n in names:
@@ -482,7 +491,9 @@ def commit(st: dict[str, Any], p: dict[str, Any], tag: str, blocked: str) -> str
     after = stats_line()
     n_rt = sum(1 for n in ins if res(n).get("retype"))
     n_id = sum(1 for n in ins if n in IDIOM)
-    kind = ("idiomatic" if n_id == len(ins) else "convert+idiomatic") if n_id else \
+    n_un = sum(1 for n in ins if n in UNWRAP)
+    kind = "unwrap" if n_un == len(ins) else "convert+unwrap" if n_un else \
+        ("idiomatic" if n_id == len(ins) else "convert+idiomatic") if n_id else \
         "convert+retype" if 0 < n_rt < len(ins) else ("retype" if n_rt else "convert")
     row = (f"| {time.strftime('%Y-%m-%d')} | {p['desc']} | {att} | {pas} | {len(ins)} | {tokens_text(tok)} | "
            f"{p['quota_before']} -> {s}% / {w}% | {tag}: 123 of 123 | PENDING-{p['N']} |\n")
@@ -496,10 +507,15 @@ def commit(st: dict[str, Any], p: dict[str, Any], tag: str, blocked: str) -> str
             paths.append(f)
     paths += ["tools/abi/retype_queue.tsv", "tools/abi/lint_baseline.json", str(CONV_LOG.relative_to(ROOT))]
     paths = [f for f in dict.fromkeys(paths) if (ROOT / f).exists()]
-    what = (f"{n_id} typed parts rewritten as idiomatic C (north_star.rewritten() passes; {len(ins) - n_id} more "
+    what = (f"{n_un} typed parts call their typed callees directly now ({sum(len(res(n).get('callees', [])) for n in ins if n in UNWRAP)} "
+            f"wrappers became direct calls, {sum(1 for n in ins if n in UNWRAP and not res(n).get('left'))} parts have no GUEST_CALL left; "
+            f"no model, tools/unwrap.py)" if n_un == len(ins) else
+            f"{n_id} typed parts rewritten as idiomatic C (north_star.rewritten() passes; {len(ins) - n_id} more "
             f"are typed C with thin adapters)" if n_id else f"{len(ins)} more functions are typed C with thin adapters")
-    msg = (f"{kind.capitalize()} batch {p['N']}: {what} "
-           f"({pas} of {att} passed farm.py's test; haiku first, sonnet if it failed); route suite on the spare, "
+    msg = (f"{kind.capitalize()} batch {p['N']}: {what} " +
+           (f"(no model call: the callees' adapters are the call; their typed functions were tested by their own batches); " if n_un == len(ins) else
+           f"({pas} of {att} passed farm.py's test; haiku first, sonnet if it failed); ") +
+           f"route suite on the spare, "
            f"clean build, tools/verify/suite.sh -j 14 --tag {tag}: 123 of 123 routes passed; {after}\n\n{ATTRIBUTION}")
     mf = STATE_DIR / "msg.txt"
     mf.write_text(msg)
@@ -730,6 +746,18 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         IDIOM.update(p["convert_idiomatic"])
         p["names"] += p["convert_idiomatic"]
         p["parts"].append(f"idiomatic {len(rows)}")
+    if getattr(a, "unwrap", 0):
+        import unwrap
+        skip = {pth.parent.name for pth in (OUT / "_unwrap").glob("*/result.json")
+                if json.loads(pth.read_text()).get("taken_out")}
+        rows = [x for x in unwrap.ranked() if x.part not in skip and x.part not in p["names"]][:a.unwrap]
+        for x in rows:
+            unwrap.stub(x.part)
+        p["convert_unwrap"] = [x.part for x in rows]
+        UNWRAP.update(p["convert_unwrap"])
+        p["names"] += p["convert_unwrap"]
+        p["parts"].append(f"unwrap {len(rows)} parts ({sum(len(x.unwrap) for x in rows)} wrappers, "
+                          f"{sum(1 for x in rows if not x.left)} end with no GUEST_CALL)")
     if a.new:
         sources = [x for x in (a.source or "auto").split(",") if x]
         rows = []
@@ -756,7 +784,7 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         p["parts"].append("new " + ", ".join(f"{s} {sum(1 for _, x in rows if x == s)}" for s in dict.fromkeys(x for _, x in rows)))
     p["names"] = list(dict.fromkeys(p["names"]))
     p["retype_n"] = len(p["convert_retype"])
-    p["new_n"] = len(p["convert_new"]) or sum(1 for n in p["names"] if n not in IDIOM and rfile(n).exists() and not res(n).get("retype"))
+    p["new_n"] = len(p["convert_new"]) or sum(1 for n in p["names"] if n not in IDIOM | UNWRAP and rfile(n).exists() and not res(n).get("retype"))
     p["desc"] = "; ".join(p["parts"]) or "nothing picked"
     return p
 
@@ -778,19 +806,21 @@ def one_batch(a: Any, st: dict[str, Any]) -> bool:
     p = st["pending"]
     IDIOM.clear()
     IDIOM.update(p.get("convert_idiomatic", []))
+    UNWRAP.clear()
+    UNWRAP.update(p.get("convert_unwrap", []))
     say(f"batch {p['N']}: {p['desc']} ({len(p['names'])} functions)")
     blocked = a.blocked
     if not p.get("converted"):
         convert(p["convert_retype"], True, a)
         convert(p.get("convert_idiomatic", []), False, a)
-        convert([n for n in p["names"] if n not in p["convert_retype"] and n not in IDIOM and not rfile(n).exists()], False, a)
+        convert([n for n in p["names"] if n not in p["convert_retype"] and n not in IDIOM | UNWRAP and not rfile(n).exists()], False, a)
         p["names"] = [n for n in p["names"] if rfile(n).exists()]
         p["converted"] = True
         save_state(st)
     batch = [n for n in p["names"] if res(n).get("winner") and not res(n).get("taken_out", None) or res(n).get("installed")]
     if not p.get("prefiltered"):
         stock = [n for n in batch if res(n)["passed"] and not res(n)["installed"] and n not in p["convert_retype"]
-                 and n not in p["convert_new"] and n not in IDIOM]
+                 and n not in p["convert_new"] and n not in IDIOM | UNWRAP]
         keep = set(preserves_prefilter(stock)) | (set(batch) - set(stock))
         batch = [n for n in batch if n in keep]
         p["prefiltered"] = True

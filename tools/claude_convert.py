@@ -438,6 +438,11 @@ def idiomatic_prompt(name: str) -> str:
 
 
 def first_prompt(name: str) -> str:
+    import unwrap
+    kept = unwrap.exports_of(name)
+    if kept:
+        offsets += ("Other files call these functions of the part directly: each keeps its name, return and parameter "
+                    "types, and is not static:\n" + "\n".join(f"- {p}" for p in kept.values()) + "\n")
     if IDIOMATIC:
         return idiomatic_prompt(name)
     text = _first_prompt(name)
@@ -479,6 +484,11 @@ NOT_IDIOMATIC = ("the code behaves as the original but is not idiomatic yet (too
                  "adapter and the generated call_ wrappers are not judged; every one of these places must go):\n")
 
 
+    if ok and (IDIOMATIC or RETYPE):
+        import unwrap
+        lost = unwrap.keeps_exports(code, unwrap.exports_of(name))
+        if lost:
+            return False, "other parts call functions of this part directly; keep them as they are:\n" + "\n".join(f"- {x}" for x in lost)
 def failure_kind(report: str) -> str:
     """The first failing check of a report, as a word; 'nothing compared' when every captured call was out of domain."""
     if report.startswith(NOT_IDIOMATIC[:40]):
@@ -808,6 +818,10 @@ def cmd_finish(args: argparse.Namespace) -> None:
     lines = path.read_text().splitlines()
     kept = [l for l in lines if l.startswith("#") or l.split("\t")[0] not in done]
     path.write_text("\n".join(kept) + "\n")
+    if args.unwrap:
+        import unwrap
+        print("installed:", " ".join(unwrap.apply(args.names)))
+        return
     print(f"{len(lines) - len(kept)} rows out of the retype queue")
     baseline = ROOT / "tools" / "abi" / "lint_baseline.json"
     run = subprocess.run([sys.executable, str(ROOT / "tools" / "abi" / "lint.py"), "--write-baseline", str(baseline)],
@@ -835,6 +849,10 @@ def cmd_report(args: argparse.Namespace) -> None:
               f"(in {sum(a['input'] + a['cache_write'] for a in calls)}, out {sum(a['output'] for a in calls)}, "
               f"cache reads {sum(a['cache_read'] for a in calls)}), passed {sum(a['passed'] for a in calls)}, "
               f"${sum(a['cost_usd'] or 0 for a in calls):.2f} at list price")
+    if args.unwrap:
+        import unwrap
+        print("taken out:", " ".join(unwrap.restore(args.names)))
+        return
     print("by size band (all calls of a function): functions, passed, mean tokens")
     for lo, hi, label in BANDS:
         group = [r for r in rows if lo <= size.get(r["name"], -1) <= hi]
@@ -950,15 +968,18 @@ def main() -> None:
     p.add_argument("--names", nargs="*", default=[], help="named functions (a passing result is reused, a taken-out one put back)")
     p.add_argument("--names-file", help="the same, one name per line")
     p.add_argument("--max-bytes", type=int, default=400)
+    p.add_argument("--unwrap", action="store_true", help="the parts whose wrappers become direct calls (tools/unwrap.py)")
     p.add_argument("--order", choices=("unlock", "address"), default="unlock", help="see pick --order")
     p.add_argument("-j", "--jobs", type=int, default=8)
     p.add_argument("--models", default=",".join(DEFAULT_MODELS))
     p.add_argument("--batches", type=int, default=1, help="batches to run one after the other")
     p.add_argument("--blocked", default="", help="laid-out files nothing is installed into (taken from HEAD for the suite)")
     p.set_defaults(fn=cmd_batch)
+    p.add_argument("--unwrap", action="store_true", help="the unwrapped parts (build-claude-convert/_unwrap)")
     args = ap.parse_args()
     args.fn(args)
 
 
 if __name__ == "__main__":
     main()
+    p.add_argument("--unwrap", type=int, default=0, help="make this many parts call their typed callees directly (tools/unwrap.py; no model)")

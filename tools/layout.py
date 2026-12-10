@@ -187,6 +187,9 @@ def header(name: str, b: Bn6f, table: Mapping[str, tuple[int, ...]]) -> str:
 # ── parts ──
 
 LOCAL = ("macro", "enumerator", "type", "data", "function")
+# A prototype line of a typed callee (tools/unwrap.py puts one above a wrapper that calls the callee directly): the
+# part declares the name, so it does not "use" what the part of the callee defines in the same file.
+PROTOTYPE = re.compile(r"^(?:u8|u16|u32|s8|s16|s32|bool|void) \*?(\w+)\([^)\n]*\);$", re.M)
 
 
 @dataclass
@@ -204,10 +207,11 @@ class Part:
     def of(cls, owner: str, text: str, origin: str) -> Part:
         items = stamps.parse_c(text)
         defined = [it for it in items if it.kind in LOCAL and not it.next]
+        declared = set(PROTOTYPE.findall(text))
         return cls(owner, text, origin, tuple(NEXT.findall(text)),
                    frozenset(n for it in defined for n in it.names),
                    frozenset(n for it in defined if it.kind == "macro" for n in it.names),
-                   frozenset(i for it in items for i in it.idents))
+                   frozenset(i for it in items for i in it.idents) - declared)
 
     def digest(self) -> str:
         """The part's exact text (comments and layout included), for proving a move changed nothing."""
