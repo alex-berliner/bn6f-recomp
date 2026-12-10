@@ -348,7 +348,9 @@ Rules:
    offset of the struct the pointer points to: `p + oBattleObject_X`. The names that have the offsets found in
    this part are listed below. Use a name only when the struct is known from the part, its callees or the summary;
    when two structs have a field at that offset, pick the one the pointer is. Never invent a constant and never
-   define one with #define. Do not hide a number behind sizeof() or other arithmetic. A scaled index (`i * 4`,
+   define one with #define. A local `#define X_OFFSET n` (any #define of a field offset) already in the part is a
+   duplicate of a bn6f name when bn6f has the field: delete the define and use the o<Struct>_<Field> name (its
+   value is listed below as well). Keep a define only when no named field has that offset, with a short comment. Do not hide a number behind sizeof() or other arithmetic. A scaled index (`i * 4`,
    `i << 2`) and an offset of 0 are fine as they are.
 4. The generated wrappers at the top: a `call_X_result` struct names its fields r0, r1, ...; reading `.r0` is a
    register name. Rename the fields in the typedef to meaningful names (the typedef only: its wrapper builds the
@@ -411,6 +413,8 @@ def idiomatic_hints(name: str, lifted: str, part: str, fns: list[Any]) -> tuple[
         for m in north_star.MEMORY_ACCESS.finditer(fn.text):
             for b in north_star.BARE_OFFSET.finditer(north_star.first_argument(fn.text, m.end())):
                 wanted[int(b[1], 0)] = None
+    for m in re.finditer(r"^#define\s+(\w*(?:OFFSET|_OFF)\w*)\s+(0[xX][0-9A-Fa-f]+|\d+)[uU]?\b", part, re.M):
+        wanted[int(m[2], 0)] = None
     mentioned = set(re.findall(r"\bo([A-Za-z0-9]+)_", part + " " + " ".join(about)))
     lines = []
     for value in wanted:
@@ -418,7 +422,7 @@ def idiomatic_hints(name: str, lifted: str, part: str, fns: list[Any]) -> tuple[
         names = sorted(names, key=lambda n: (n.split("_")[0][1:] not in mentioned, n))[:12]
         lines.append(f"- {value:#x} ({value}): " + (", ".join(names) if names else "no named field has this offset: "
                                                   "leave the number and add a short comment"))
-    offsets = ("Named offsets with the values found in the bare offsets (structs this part mentions first; "
+    offsets = ("Named offsets with the values found in the bare offsets and in the part's own #define offsets (structs this part mentions first; "
                "bn6f/include/structs):\n" + "\n".join(lines) + "\n") if lines else ""
     return about_text, offsets
 
@@ -490,6 +494,12 @@ def check(name: str, code: str) -> tuple[bool, str]:
 
 NOT_IDIOMATIC = ("the code behaves as the original but is not idiomatic yet (tools/north_star.py idiomatic(); the "
                  "adapter and the generated call_ wrappers are not judged; every one of these places must go):\n")
+        dup = [f"`#define {m[1]} {m[2]}`: bn6f names it {', '.join(offset_names()[int(m[2], 0)][:4])}"
+               for m in re.finditer(r"^#define\s+(\w*(?:OFFSET|_OFF)\w*)\s+(0[xX][0-9A-Fa-f]+|\d+)[uU]?\s*(?:/[/*].*)?$", code, re.M)
+               if int(m[2], 0) in offset_names()]
+        if dup:
+            return False, ("a local offset #define duplicates a bn6f struct field name; delete it and use the "
+                           "o<Struct>_<Field> name:\n" + "\n".join(f"- {d}" for d in dup[:12]))
 
 
     if ok and (IDIOMATIC or RETYPE):
