@@ -805,6 +805,139 @@ Next battle_battleEndDelayStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_updateLoseSequence ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result_battle_updateLoseSequence;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result_battle_updateLoseSequence call_dispatch_801DACC_battle_updateLoseSequence(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result_battle_updateLoseSequence){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
+static inline void call_flags_clearBits_eStruct2035280_801BED6_battle_updateLoseSequence(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
+}
+
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_updateLoseSequence(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlayMusic_result_battle_updateLoseSequence;
+/* register form: generated wrapper: PlayMusic has no typed C interface yet */
+static inline call_PlayMusic_result_battle_updateLoseSequence call_PlayMusic_battle_updateLoseSequence(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlayMusic);
+    return (call_PlayMusic_result_battle_updateLoseSequence){ R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_dispatchKindEffect_801E792_result_battle_updateLoseSequence;
+/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
+static inline call_battle_dispatchKindEffect_801E792_result_battle_updateLoseSequence call_battle_dispatchKindEffect_801E792_battle_updateLoseSequence(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_dispatchKindEffect_801E792);
+    return (call_battle_dispatchKindEffect_801E792_result_battle_updateLoseSequence){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_updateLoseSequence;
+/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
+static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_updateLoseSequence call_comm_checkCrossNetBattleReady_801E754_battle_updateLoseSequence(void) {
+    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
+    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_updateLoseSequence){ R0, R1, R2 };
+}
+
+typedef struct { u32 r1; } call_eStruct200A008_setUnk02_result_battle_updateLoseSequence;
+/* register form: generated wrapper: eStruct200A008_setUnk02 has no typed C interface yet */
+static inline call_eStruct200A008_setUnk02_result_battle_updateLoseSequence call_eStruct200A008_setUnk02_battle_updateLoseSequence(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct200A008_setUnk02);
+    return (call_eStruct200A008_setUnk02_result_battle_updateLoseSequence){ R1 };
+}
+
+/* Fields of the battle sequence state (r5); names are local to this function. */
+#define LOSE_SEQ_STEP   3   /* 0 until the one-time setup has run */
+#define LOSE_SEQ_STATE  4   /* battle sequence state */
+#define LOSE_SEQ_TIMER  8   /* halfword frame countdown */
+
+/* Battle effect bits tested here */
+#define LOSE_EFFECT_SHORT_SEQUENCE  0x02
+#define LOSE_EFFECT_LOSER_MUSIC     0x08
+
+/* One-time setup of the lose sequence: mark the losing side, start the jingle
+ * if this battle has one, set the countdown and show the effect. */
+static void battle_startLoseSequence(u32 seq, u32 toolkit) {
+    const u32 hudFlags = 0x4C43;
+    call_dispatch_801DACC_result_battle_updateLoseSequence regs = call_dispatch_801DACC_battle_updateLoseSequence(hudFlags);
+    call_flags_clearBits_eStruct2035280_801BED6_battle_updateLoseSequence(hudFlags);
+
+    u32 battleState = LD32(toolkit + oToolkit_BattleStatePtr);
+    ST8(battleState + oBattleState_LoserSide, LD8(battleState + oBattleState_PlayerSide) ^ 1);
+
+    /* register values handed on to the effect dispatcher */
+    u32 r2 = 1;
+    u32 r3 = regs.r3;
+    u32 r6 = regs.r6;
+    u32 r7 = regs.r7;
+
+    if (call_GetBattleEffects_battle_updateLoseSequence() & LOSE_EFFECT_LOSER_MUSIC) {
+        call_PlayMusic_result_battle_updateLoseSequence music = call_PlayMusic_battle_updateLoseSequence(SONG_LOSER, r2);
+        r2 = music.r2;
+        r3 = music.r3;
+        r6 = music.r6;
+        r7 = music.r7;
+    }
+
+    u32 duration = (call_GetBattleEffects_battle_updateLoseSequence() & LOSE_EFFECT_SHORT_SEQUENCE) ? 0x41 : 0x66;
+    ST16(seq + LOSE_SEQ_TIMER, duration);
+    call_battle_dispatchKindEffect_801E792_battle_updateLoseSequence(0x18, LOSE_EFFECT_SHORT_SEQUENCE, r2, r3,
+                                           duration, seq, r6, r7);
+    ST8(seq + LOSE_SEQ_STEP, 4);
+}
+
+/* Per-frame update of the lose sequence. Once the countdown has expired (and the
+ * cross-net check returns 0), move on to the battle end state.
+ * Returns the last value tested, which the caller's flags reflect. */
+static u32 battle_runLoseSequence(u32 seq, u32 toolkit) {
+    if (LD8(seq + LOSE_SEQ_STEP) == 0)
+        battle_startLoseSequence(seq, toolkit);
+
+    ST16(seq + LOSE_SEQ_TIMER, LD16(seq + LOSE_SEQ_TIMER) - 1);
+
+    u32 netStatus = call_comm_checkCrossNetBattleReady_801E754_battle_updateLoseSequence().r0;
+    if (netStatus != 0)
+        return netStatus;
+
+    s32 timeLeft = LDS16(seq + LOSE_SEQ_TIMER);
+    if (timeLeft > 0)
+        return (u32)timeLeft;
+
+    ST8(seq + LOSE_SEQ_STATE, 2);
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    ST8(gameState + oGameState_BattleEndSubState, 2);
+    call_eStruct200A008_setUnk02_battle_updateLoseSequence(1);
+    return 1;
+}
+
+Next battle_updateLoseSequence(void) {
+    u32 callerR4 = R4;   /* r4 is preserved, but the effect call takes it as an argument */
+    R0 = battle_runLoseSequence(R5, R10);
+    R4 = callerR4;
+    SET_FLAGS_CMP(R0, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── clearWorkArea_8008D40 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_ZeroFillByWord_result_sub_8008D40;

@@ -3583,6 +3583,96 @@ Next battle_chipSelectAnimTileStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_updateHealEffect ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_decodePackedIdFields_802C54C_result;
+/* register form: generated wrapper: decodePackedIdFields_802C54C has no typed C interface yet */
+static inline call_decodePackedIdFields_802C54C_result call_decodePackedIdFields_802C54C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(decodePackedIdFields_802C54C);
+    return (call_decodePackedIdFields_802C54C_result){ R1, R2 };
+}
+
+typedef struct { u32 r0, r2, r4, r6; } call_battle_preUpdateAndGetPlayerObject_80103EC_result_battle_updateHealEffect;
+/* register form: generated wrapper: battle_preUpdateAndGetPlayerObject_80103EC has no typed C interface yet */
+static inline call_battle_preUpdateAndGetPlayerObject_80103EC_result_battle_updateHealEffect call_battle_preUpdateAndGetPlayerObject_80103EC_battle_updateHealEffect(void) {
+    GUEST_CALL(battle_preUpdateAndGetPlayerObject_80103EC);
+    return (call_battle_preUpdateAndGetPlayerObject_80103EC_result_battle_updateHealEffect){ R0, R2, R4, R6 };
+}
+
+/* register form: generated wrapper: object_addHP has no typed C interface yet */
+static inline void call_object_addHP(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_addHP);
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_updateHealEffect;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_updateHealEffect call_PlaySoundEffect_battle_updateHealEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_updateHealEffect){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Heal effect object fields */
+#define HEAL_EFFECT_ACTIVE   0x02  /* halfword, cleared to remove the effect */
+#define HEAL_EFFECT_STATE    0x03  /* 0 = waiting to heal, 4 = healed */
+#define HEAL_EFFECT_TIMER    0x0B  /* frames left before the heal lands */
+#define HEAL_EFFECT_PACKED   0x10  /* packed id fields holding the heal amount */
+#define HEAL_EFFECT_SPRITE   0x18  /* pointer used once the heal is done */
+
+#define HEAL_EFFECT_STATE_HEALED 4
+
+typedef struct {
+    u32 effect;   /* left in r5 */
+    u32 r7;       /* left in r7: battle state or sprite data pointer */
+} HealEffectRegs;
+
+/* Wait for the timer, then heal the player; on the following update, remove the effect.
+ * A heal amount of 0 restores the player to full HP. */
+static HealEffectRegs update_heal_effect(u32 effect, u32 toolkit, u32 r7) {
+    HealEffectRegs regs = { effect, r7 };
+
+    if (LD8(effect + HEAL_EFFECT_STATE) != 0) {
+        regs.r7 = LD32(effect + HEAL_EFFECT_SPRITE) + 8;
+        ST16(effect + HEAL_EFFECT_ACTIVE, 0);
+        return regs;
+    }
+
+    u8 timer = LD8(effect + HEAL_EFFECT_TIMER) - 1;
+    ST8(effect + HEAL_EFFECT_TIMER, timer);
+    if (timer != 0)
+        return regs;
+
+    u32 amount = call_decodePackedIdFields_802C54C(LD16(effect + HEAL_EFFECT_PACKED)).r1;
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    call_battle_preUpdateAndGetPlayerObject_80103EC_result_battle_updateHealEffect found =
+        call_battle_preUpdateAndGetPlayerObject_80103EC_battle_updateHealEffect();
+    u32 player = found.r0;
+
+    if (amount == 0)
+        ST16(player + oBattleObject_HP, LD16(player + oBattleObject_MaxHP));
+    else
+        call_object_addHP(amount, player);
+
+    call_PlaySoundEffect_battle_updateHealEffect(SOUND_UNK_8A, found.r2);
+    ST16(battle_state + oBattleState_PlayerHPSnapshot, LD16(player + oBattleObject_HP));
+
+    ST8(effect + HEAL_EFFECT_STATE, HEAL_EFFECT_STATE_HEALED);
+    regs.r7 = battle_state;
+    return regs;
+}
+
+/* battle_updateHealEffect(r5 = effect object, r10 = toolkit) -> r5, r7 */
+Next battle_updateHealEffect(void) {
+    HealEffectRegs regs = update_heal_effect(R5, R10, R7);
+    R5 = regs.effect;
+    R7 = regs.r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── runObjectStateHandler_802C1D4 ── */
 /* runObjectStateHandler_802C1D4: two-way handler dispatcher for the object in R5.
  *

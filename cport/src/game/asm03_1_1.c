@@ -3517,6 +3517,191 @@ Next sub_803DEAC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_updateLinkState_803DEB4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_stateMachineRunStep_8144250_result;
+/* register form: generated wrapper: link_stateMachineRunStep_8144250 has no typed C interface yet */
+static inline call_link_stateMachineRunStep_8144250_result call_link_stateMachineRunStep_8144250(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(link_stateMachineRunStep_8144250);
+    return (call_link_stateMachineRunStep_8144250_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: timer_IsEnabled_8144CE0 has no typed C interface yet */
+static inline u32 call_timer_IsEnabled_8144CE0(void) {
+    GUEST_CALL(timer_IsEnabled_8144CE0);
+    return R0;
+}
+
+typedef struct { u32 r3; bool z, n, v; } call_TestEventFlagFromImmediate_result;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r8, r9, r10, r11, r12; } call_sub_803E018_result;
+/* register form: generated wrapper: sub_803E018 has no typed C interface yet */
+static inline call_sub_803E018_result call_sub_803E018(u32 r0, u32 r2, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R2 = r2;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_803E018);
+    return (call_sub_803E018_result){ R0, R1, R2, R3, R4, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r6, r8, r9, r10, r11, r12; } call_sub_803E200_result;
+/* register form: generated wrapper: sub_803E200 has no typed C interface yet */
+static inline call_sub_803E200_result call_sub_803E200(u32 r2, u32 r3, u32 r4, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_803E200);
+    return (call_sub_803E200_result){ R0, R1, R2, R3, R6, R8, R9, R10, R11, R12 };
+}
+
+/* Result of one link-battle update. r1/r2 are the scratch values the original
+ * leaves behind, which callers' register state still sees. */
+typedef struct {
+    u32 status;
+    u32 r1;
+    u32 r2;
+} LinkUpdateResult;
+
+/* Fields of the received link word */
+#define LINK_MSG_LOW_BITS     0x3
+#define LINK_MSG_STATE_MASK   0x1C
+#define LINK_MSG_STATE_SHIFT  2
+#define LINK_MSG_FLAG_20      0x20
+#define LINK_MSG_FLAG_40      0x40
+#define LINK_MSG_FLAG_200000  0x200000
+
+/* The state machine step can leave its return address in r1. The generated
+ * wrapper's placeholder return address is translated back to the address
+ * following the original call. */
+#define WRAPPER_RETURN_ADDRESS    0xFFFFFFF1u
+#define STATE_STEP_RETURN_ADDRESS 0x0803DEC5u
+
+/* Run one step of the link state machine during a battle and work out the
+ * resulting link status (1 by default; 4, 8 or 0x20 for special outcomes). */
+static LinkUpdateResult update_link_state(u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    LinkUpdateResult result;
+    call_link_stateMachineRunStep_8144250_result step =
+        call_link_stateMachineRunStep_8144250(A_eLinkState + 6, A_byte_200DD10, A_unk_2009480,
+                                              r4, r5, 1, A_eLinkState);
+    u32 link = step.r7;
+    u32 message = step.r0;
+    u32 status = step.r6;
+
+    result.r1 = step.r1 == WRAPPER_RETURN_ADDRESS ? STATE_STEP_RETURN_ADDRESS : step.r1;
+    result.r2 = step.r2;
+    ST32(link + (A_dword_2009A18 - A_eLinkState), message);
+
+    if (call_timer_IsEnabled_8144CE0() == 5) {
+        result.status = 4;
+        return result;
+    }
+
+    u32 timer_state = call_timer_IsEnabled_8144CE0();
+    if (timer_state == 1) {
+        /* with the event flag set, count down before raising the byte at +6 */
+        bool flag_set = !call_TestEventFlagFromImmediate(EVENT_172F >> 8, EVENT_172F & 0xFF).z;
+        u32 countdown = flag_set ? LD16(link + 0xC) : 0;
+        if (countdown != 0)
+            ST16(link + 0xC, countdown - 1);
+        else
+            ST8(link + 6, 1);
+    } else if (timer_state == 2) {
+        result.r2 = LD8(link + 7);
+        if (result.r2 == 2) {
+            ST8(link + 7, 0xFF);
+        } else {
+            ST8(link + 7, timer_state);
+            ST8(link + 6, 1);
+        }
+    }
+
+    u32 low_bits = message & LINK_MSG_LOW_BITS;
+    u32 state = (message & LINK_MSG_STATE_MASK) >> LINK_MSG_STATE_SHIFT;
+    ST8(link + 4, state);
+
+    bool run_handler;
+    if (message & LINK_MSG_FLAG_20) {
+        result.r1 = LINK_MSG_FLAG_40;
+        run_handler = (s32)state >= 2 && (message & LINK_MSG_FLAG_40) != 0;
+        if (!run_handler) {
+            result.r1 = LINK_MSG_FLAG_200000;
+            if (message & LINK_MSG_FLAG_200000)
+                status = 4;
+        }
+    } else {
+        result.r1 = LINK_MSG_FLAG_40;
+        run_handler = (message & LINK_MSG_FLAG_40) != 0;
+    }
+
+    if (run_handler) {
+        /* the original also has the low bits in r1 here */
+        result.r1 = low_bits;
+        call_sub_803E018_result handled =
+            call_sub_803E018(message, state, step.r4, step.r6, link,
+                             step.r8, step.r9, step.r11, step.r12);
+        status = handled.r0;
+        result.r1 = handled.r1;
+        result.r2 = handled.r2;
+
+        if (status == 2) {
+            call_sub_803E200_result check =
+                call_sub_803E200(handled.r2, handled.r3, handled.r4, state,
+                                 handled.r8, handled.r9, handled.r11, handled.r12);
+            result.r1 = check.r1;
+            result.r2 = check.r2;
+            if (check.r0 == 2)
+                status = 0x20;
+            else if (check.r0 == 0x20)
+                status = 4;
+            else if (check.r0 != 0)
+                status = 8;
+        }
+    }
+
+    if (status == 4) {
+        /* status stays 4 whatever the byte at +5 holds; it is still read into r1 */
+        result.r1 = LD8(A_eLinkState + 5);
+    }
+
+    result.status = status;
+    return result;
+}
+
+Next battle_updateLinkState_803DEB4(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    LinkUpdateResult result = update_link_state(R4, R5, R8, R9, R11, R12);
+    R0 = result.status;
+    R1 = result.r1;
+    R2 = result.r2;
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
+    RETURN_TO_CALLER();
+}
+
 /* ── link_getELinkStateAddress_803E8F8 ── */
 /* link_getELinkStateAddress_803E8F8: 0803E8F8-0803E900 THUMB, bn6f asm03_1_1.s:11956
  * Returns the address of the eLinkState struct in r0. Nothing else is touched. */

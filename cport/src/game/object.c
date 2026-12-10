@@ -207,6 +207,50 @@ Next object_dimScreen(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_waitScreenFadeEnd ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r5; } call_SetScreenFade_result_battle_waitScreenFadeEnd;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_battle_waitScreenFadeEnd call_SetScreenFade_battle_waitScreenFadeEnd(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_battle_waitScreenFadeEnd){ R2, R5 };
+}
+
+typedef struct { u32 r0, r1, r3; bool c, v; } call_IsScreenFadeActive_result_battle_waitScreenFadeEnd;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_battle_waitScreenFadeEnd call_IsScreenFadeActive_battle_waitScreenFadeEnd(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_battle_waitScreenFadeEnd){ R0, R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Battle step: start a screen fade on the first frame, then wait for it to finish
+ * and advance the object's current action. */
+static void wait_screen_fade_end(u32 obj) {
+    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+        /* The rest of the step uses r5 as SetScreenFade leaves it. */
+        obj = call_SetScreenFade_battle_waitScreenFadeEnd(0x78, 0x80).r5;
+        ST16(obj + oBattleObject_Timer, 0);
+        ST8(obj + oBattleObject_PhaseInitialized, 4);
+    }
+
+    ST16(obj + oBattleObject_Timer, LD16(obj + oBattleObject_Timer) + 1);
+
+    /* IsScreenFadeActive returns zero in r0 once the fade is over. */
+    if (call_IsScreenFadeActive_battle_waitScreenFadeEnd().r0 == 0) {
+        ST8(obj + oBattleObject_CurAction, LD8(obj + oBattleObject_CurAction) + 4);
+        /* Reset both the phase and its initialized flag for the next action. */
+        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    }
+}
+
+/* battle_waitScreenFadeEnd(r5 = battle object) */
+Next battle_waitScreenFadeEnd(void) {
+    wait_screen_fade_end(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_drawChipName ── */
 #define CHIP_FLAG_MASK    0x10000u
 #define CHIP_SOUND_EFFECT 0x173u

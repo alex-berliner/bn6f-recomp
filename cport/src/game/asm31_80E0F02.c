@@ -6149,6 +6149,32 @@ Next battle_spawnObject42LinkedToSource(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_updateRegionAttackObject ── */
+/* Run one region attack handler. The handler works on the object still in r5
+ * (and takes r2 and r10 as they were on entry); r0/r1 hold the table offset and
+ * handler address, as in the original dispatch. */
+static void call_region_attack_handler(u32 action, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = action;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of a region attack object: dispatch on its current action.
+ * Handlers in table order: wait for the screen fade to end, the delayed region
+ * attack update, then sub_80E566C. */
+static void update_region_attack_object(u32 obj) {
+    u32 action = LD8(obj + oBattleObject_CurAction);   /* byte offset into the table */
+    u32 handler = LD32(A_off_80E55F4 + action);
+
+    call_region_attack_handler(action, handler);
+}
+
+/* battle_updateRegionAttackObject(r5 = attack object) */
+Next battle_updateRegionAttackObject(void) {
+    update_region_attack_object(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_offsetPointByAngle ── */
 typedef struct {
     u32 x;
@@ -7110,6 +7136,89 @@ Next ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_updateTimedDespawn ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_battle_updateTimedDespawn;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_battle_updateTimedDespawn call_battle_isBattleOver_battle_updateTimedDespawn(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_battle_updateTimedDespawn){ R0, R1, R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_battle_updateTimedDespawn;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_battle_updateTimedDespawn call_object_freeMemory_battle_updateTimedDespawn(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_battle_updateTimedDespawn){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* r0 plus the exit flags, encoded so the adapter can set them without branching:
+ * C and V are those of (addA + addB), N and Z are those of nzValue. */
+typedef struct {
+    u32 r0;
+    u32 nzValue;
+    u32 addA;
+    u32 addB;
+} TimedDespawnResult;
+
+/* Operand pair whose ADD produces the given carry and overflow flags. */
+static void encode_carry_overflow_battle_updateTimedDespawn(TimedDespawnResult *result, bool carry, bool overflow) {
+    if (carry && overflow) {
+        result->addA = 0x80000000;
+        result->addB = 0x80000000;
+    } else if (carry) {
+        result->addA = 0xFFFFFFFF;
+        result->addB = 1;
+    } else if (overflow) {
+        result->addA = 0x7FFFFFFF;
+        result->addB = 1;
+    } else {
+        result->addA = 0;
+        result->addB = 0;
+    }
+}
+
+/* Count down a battle object's lifetime and free it once the timer runs out,
+ * or immediately if the battle is over. */
+static TimedDespawnResult update_timed_despawn(u32 object) {
+    TimedDespawnResult result;
+
+    if (call_battle_isBattleOver_battle_updateTimedDespawn().r0 == 0) {
+        u32 timeLeft = LD16(object + oBattleObject_Timer) - 1;
+        ST16(object + oBattleObject_Timer, timeLeft);
+
+        if ((s32)timeLeft > 0) {
+            /* Still alive: flags are those of the decrement (no borrow, no overflow). */
+            result.r0 = timeLeft;
+            result.nzValue = timeLeft;
+            encode_carry_overflow_battle_updateTimedDespawn(&result, true, false);
+            return result;
+        }
+    }
+
+    /* Despawn: r0 and flags are whatever freeing the object left behind. */
+    call_object_freeMemory_result_battle_updateTimedDespawn freed = call_object_freeMemory_battle_updateTimedDespawn(object);
+    result.r0 = freed.r0;
+    if (freed.z)
+        result.nzValue = 0;
+    else if (freed.n)
+        result.nzValue = 0x80000000;
+    else
+        result.nzValue = 1;
+    encode_carry_overflow_battle_updateTimedDespawn(&result, freed.c, freed.v);
+    return result;
+}
+
+/* battle_updateTimedDespawn(r5 = battle object) -> r0, nz, c, v */
+Next battle_updateTimedDespawn(void) {
+    TimedDespawnResult result = update_timed_despawn(R5);
+    R0 = result.r0;
+    SET_FLAGS_ADD(result.addA, result.addB);
+    SET_FLAGS_NZ(result.nzValue);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnType4Init ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType4_result_battle_spawnType4Init;
@@ -7533,6 +7642,37 @@ Next ai_setAttackParamCooldown(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_waitTimerThenSetPhase4 ── */
+typedef struct {
+    u32 timerBefore; /* timer value before this tick (drives C and V) */
+    u32 r0;          /* decremented timer, or the new phase value 4 */
+} WaitTimerResult_battle_waitTimerThenSetPhase4;
+
+/* Count down the battle object's timer by one frame. Once it drops below zero,
+ * switch to phase 4 (which also clears the phase-initialized byte). */
+static WaitTimerResult_battle_waitTimerThenSetPhase4 wait_timer_then_set_phase4(u32 obj) {
+    WaitTimerResult_battle_waitTimerThenSetPhase4 result;
+
+    result.timerBefore = LD16(obj + oBattleObject_Timer);
+    result.r0 = result.timerBefore - 1;
+    ST16(obj + oBattleObject_Timer, result.r0);
+
+    if ((s32)result.r0 < 0) {
+        result.r0 = 4;
+        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, result.r0);
+    }
+    return result;
+}
+
+/* battle_waitTimerThenSetPhase4(r5 = battle object) -> r0, flags */
+Next battle_waitTimerThenSetPhase4(void) {
+    WaitTimerResult_battle_waitTimerThenSetPhase4 result = wait_timer_then_set_phase4(R5);
+    R0 = result.r0;
+    SET_FLAGS_CMP(result.timerBefore, 1); /* C and V come from the timer decrement */
+    SET_FLAGS_NZ(R0);                     /* N and Z follow the value left in r0 */
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_dispatchCurActionNoop_80E8F5C ── */
 /* Call a current-action handler through its code address. The original leaves the
  * action's table offset in r0 and the handler address in r1 for the callee. */
@@ -7827,6 +7967,25 @@ Next ai_clearRelatedFlagAndEndAction(void) {
     u32 obj = R5;
     R0 = clear_related_flag_and_end_action(obj);
     R5 = obj; /* the callee wrapper pointed r5 at the related object */
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_wait40FramesInit ── */
+/* Start a 40-frame wait on a battle object: arm its timer and move it to the
+ * update state (this also resets the action, phase and phase-initialized bytes).
+ * Returns the state word that was written, which the original leaves in r0. */
+static u32 start_40_frame_wait(u32 object) {
+    u32 state = CUR_STATE_UPDATE;
+
+    ST16(object + oBattleObject_Timer, 40);
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, state);
+    return state;
+}
+
+/* battle_wait40FramesInit(r5 = battle object) -> r0, nz */
+Next battle_wait40FramesInit(void) {
+    R0 = start_40_frame_wait(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
