@@ -676,6 +676,22 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   takes N candidates into a batch (a restart of a running batch loop is needed to pick the option up; the commit
   message says "idiomatic batch"). Pilot, 20 parts (10 register-names-only stubs, 10 offsets-only), nothing
   installed: 20 of 20 passed both checks.
+- **Call-graph order** (2026-12-10; `--order unlock`, the default for `--new` and `--idiomatic`): a part is level 1
+  only when it makes no GUEST_CALL, so converting a callee frees its callers. `north_star.unlock_counts()` gives, per
+  callee, the typed parts that lose their last wrapper if it gets a typed interface, then the 1/k share of the parts
+  with k untyped callees; `pick --reasons` prints it. `--idiomatic` puts the parts that end at level 1 on their own
+  first. Check: `python3 tools/claude_convert.py pick --reasons --limit 10`.
+- **Unwrap** (2026-12-10; `tools/unwrap.py`, `batch --unwrap N`; no model): a generated `call_X` wrapper runs
+  `GUEST_CALL(X)`. When X is a thin adapter over a typed function (`R0 = f(R0, R1); RETURN_TO_CALLER();`) the wrapper
+  runs the adapter's statements instead, so the registers end as before and the part loses its GUEST_CALL. The
+  typed function loses `static` and the caller's part gets its prototype (`tools/layout.py` reads a prototype line as
+  a declaration, not a use of the neighbour's definition). Only plain statements and `SET_FLAGS_*` qualify, with
+  primitive parameter types; `tools/unwrap.py stats` counts what would change, `list` ranks (parts that end with no
+  GUEST_CALL first). The batch installs, gates, runs the suite, bisects and commits it like any other step (results in
+  `build-claude-convert/_unwrap/NAME`, the old part in `old_part.c`). A rewrite of a part whose functions are called
+  from other files has to keep them (name, types, not static): `unwrap.keeps_exports` is part of `check()`.
+  The idiomatic prompt also asks for `A_eToolkit` instead of an r10 parameter (the test pins r10 to it,
+  `farm.pinned_cfg`) and for `o<Struct>_<Field>` names in place of a local `#define X_OFFSET n`.
 - **Batch** (2026-12-08; `tools/claude_batch.py`, called as `python3 tools/claude_convert.py batch`): one batch end
   to end, so a batch is one command and not a set of scratch scripts. Steps: wait while `tools/claude_usage.sh` shows the
   5-hour or weekly meter at 80% or more (the weekly one ends the run); pick and convert; install by name (retype
@@ -693,7 +709,9 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   | Option | Meaning |
   |---|---|
   | `--retype N` | convert N executed register-form bodies (queue rows first) |
-  | `--idiomatic N` | rewrite N executed typed parts that fail `idiomatic()` (see Idiomatic rewrite) |
+  | `--idiomatic N` | rewrite N executed typed parts that fail `rewritten()` (see Idiomatic rewrite) |
+  | `--unwrap N` | make N typed parts call their typed callees directly (see Unwrap); no model call |
+  | `--order unlock\|address` | for `--new` and `--idiomatic`: `unlock` (default) puts the functions whose conversion frees the most callers first (see Call-graph order); `address` is the old order |
   | `--new N`, `--source A.s,B.s` or `auto`, `--max-bytes 400` | convert N executed lifted-only functions; `auto` takes the sources with the most candidates first |
   | `--stock N` | install N results that passed an earlier run and were never installed (new functions first); they get farm.test's preserves check again before install |
   | `--names NAME...`, `--names-file FILE` | named functions: a passing result is reused, a taken-out one is put back |
@@ -930,10 +948,13 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
     entry, or a real name with no entry (nobody recorded evidence); 2/3 probable; 1 confirmed (runtime evidence,
     §6). The entry is symbols/db/NAME.yaml; its status decides the level.
   - C conversion (lifted functions): 0 lifted only; 1/3 register form; 2/3 typed C (a thin adapter over a typed
-    function); 1 idiomatic, decided by `idiomatic()`: the part has a typed function, and no typed function in it
-    uses guest registers or flags, GUEST_CALL, goto, a bare numeric offset in an LD/ST address, or a value
-    named like a register (r0..r12, entry_rN, lr, sp, pc). The adapter, call_ wrappers and functions with a
-    `register form: why` comment are not judged.
+    function); 1 idiomatic, decided by `idiomatic()` = `rewritten()` and no GUEST_CALL in the part. `rewritten()`:
+    the part has a typed function, and no typed function in it uses guest registers or flags, GUEST_CALL, goto, a
+    bare numeric offset in an LD/ST address, or a value named like a register (r0..r12, entry_rN, lr, sp, pc);
+    the adapter, call_ wrappers and functions with a `register form: why` comment are not judged. Strict part
+    (2026-12-10): the part may not call through a generated wrapper either (`untyped_callees()`; `reasons()` adds
+    "calls an untyped callee: X, Y"), so every callee is a direct typed call (Unwrap). The strict rule moved the
+    recorded row from 35.3% (idiomatic 1,356) to 34.2% (idiomatic 438; 10:48).
   The earlier measure (binary: named with an entry, typed) is printed as "before levels". First rows: 33.0%
   with levels before `idiomatic()` existed (2026-12-10 10:01; symbols 40.9%, C 25.1%), 35.1% with it (10:14;
   symbols 41.7%, C 28.4%: 1,340 of 4,642 typed functions idiomatic).
